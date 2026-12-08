@@ -200,3 +200,14 @@ def test_local_service_passes_search_through(serve, fake):
     cached = CachedGeocoder(fake)
     assert cached.find("opera")[0].place.id == "test:opera_house"
     assert cached.get("test:eiffel").place.id == "test:eiffel"
+
+
+def test_parse_round_trip_and_batches(serve):
+    server = serve(Settings(server=ServerSettings(max_batch=2)))
+    client = Client(url(server))
+    single = client.parse("Kitchener, ON, CA")
+    assert single["places"][0]["admin1_code"] == "ON" and single["remote"] is False
+    results = client.parse(["Toronto, ON", "Remote (US)", "London", "na; US", "Ulm, BW, DE"], context=None)
+    assert len(results) == 5  # three requests of at most two
+    assert results[1]["remote"] is True and results[1]["places"][0]["country"] == "US"
+    assert client.parse(["London"], context="CA")[0]["places"][0]["country"] == "CA"

@@ -200,6 +200,31 @@ class Client:
         except (KeyError, TypeError, ValueError) as e:
             raise TransportError(f"unexpected answer from {self.url}: {e}") from None
 
+    def parse(self, texts, *, context=None):
+        """Free-text locations ("Toronto, ON; Remote - US") read by the server, cities confirmed by
+        its search -> one dict per text, in order, as POST /v1/parse answers (remote, work_modes,
+        remote_scope, places, unparsed). A single string gives a single dict. `context`: the
+        country or countries the texts most likely refer to. Long lists are sent in batches."""
+        single = isinstance(texts, str)
+        texts = [texts] if single else list(texts)
+        if isinstance(context, str):
+            context = [context]
+        size, out = self._batch_size(), []
+        for start in range(0, len(texts), size):
+            body = {
+                "texts": texts[start : start + size],
+                "context": None if context is None else list(context),
+            }
+            payload = self._request("POST", "/v1/parse", body)
+            try:
+                results = payload["results"]
+            except (KeyError, TypeError):
+                raise TransportError(f"unexpected answer from {self.url}") from None
+            if not isinstance(results, list) or len(results) != len(body["texts"]):
+                raise TransportError(f"unexpected answer from {self.url}: wrong number of results")
+            out += results
+        return out[0] if single else out
+
     def get(self, ident, *, worldview=None, geometry=False):
         """The Entity with placewise id `ident`; KeyError when the server doesn't have it."""
         from urllib.parse import urlencode

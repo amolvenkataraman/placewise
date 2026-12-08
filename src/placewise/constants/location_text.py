@@ -30,10 +30,13 @@ DIRECTIONS = (
 NOT_A_CITY_WORDS = (
     "building", "bldg", "tower", "floor", "suite", "ste", "fab", "complex", "facility", "facilities", "zone",
     "factory", "home", "offsite", "warehouse", "street", "road", "avenue", "blvd", "pkwy", "hwy", "multiple",
-    "various",
+    "various", "travel", "required",
 )  # fmt: skip
 # placeholders that name nothing
 PLACEHOLDERS = ("tbd", "tba", "n/a", "unspecified", "not specified")
+# placeholders that are a code in capitals ("NA" may be Namibia), so they name nothing only when a
+# whole part is written in lower case: "na; US"
+LOWERCASE_PLACEHOLDERS = ("na", "none", "null", "nil")
 
 # words before a place that aren't part of it: "Remote in USA", "Based in Toronto", "within the US"
 LEADING_WORDS = (

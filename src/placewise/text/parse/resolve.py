@@ -3,7 +3,9 @@
 import re
 from dataclasses import dataclass
 
+from placewise.constants import countries
 from placewise.constants._keys import key
+from placewise.constants.location_text import PLACEHOLDERS
 from placewise.model.places import Place
 
 from .. import cities as _cities
@@ -180,6 +182,17 @@ def _resolve_group(group, context, gazetteer):
         if (country, admin1) not in seen:
             seen.add((country, admin1))
             cands.append(_Candidate(country, admin1))
+    if city_tok is not None and city_tok.kind == "city" and alias is None:
+        # a region name read as a city ("Ontario, CA") may still be the region, last
+        for r in city_tok.readings:
+            if (
+                r.by_name
+                and r.admin1
+                and (r.country, r.admin1) not in seen
+                and _consistent([[r], *region_readings], True)
+            ):
+                seen.add((r.country, r.admin1))
+                cands.append(_Candidate(r.country, r.admin1, no_city=True))
     for c, w in zip(cands, _weights(len(cands)), strict=True):
         c.weight = w
 
@@ -191,7 +204,9 @@ def _resolve_group(group, context, gazetteer):
                 c.admin1 = next(iter(found))
         # the first reading a known city fits settles it: "Mumbai, MH", "Atlanta, Georgia", but
         # "Richmond, CA" stays California, the reading the text gives first
-        evidence = next((c for c in cands if _cities.is_known(city, c.country, c.admin1)), None)
+        evidence = next(
+            (c for c in cands if not c.no_city and _cities.is_known(city, c.country, c.admin1)), None
+        )
     if clash and len(cands) > 1:  # "Georgia"
         for c in cands:
             c.weight = 0.5 if not city else (0.7 if c.admin1 else 0.3)
@@ -205,10 +220,20 @@ def _resolve_group(group, context, gazetteer):
         and len(cands) > 1
     ):  # "CA-Remote": a remote listing's lone code is its country
         cands = _promote(cands, lambda c: c.admin1 is None, 0.6)
-    if evidence is not None:
+
+    def in_context(c):
+        # within a context country, the reading of a region name as the region beats an unknown
+        # city of that name: "Canada; Ontario, CA" is the province, not Ontario, California
+        return c.country in context and (
+            c.no_city or not any(d.no_city and d.country == c.country for d in cands)
+        )
+
+    if evidence is not None and not (
+        context and evidence.country not in context and any(c.no_city and c.country in context for c in cands)
+    ):
         cands = _promote(cands, lambda c: c is evidence)
     elif context:
-        cands = _promote(cands, lambda c: c.country in context)
+        cands = _promote(cands, in_context)
     if not city:
         # a region name that a metro lists as a city, with only its country after it: "Delhi, India"
         first, top = group.regions[0], cands[0]
@@ -227,19 +252,23 @@ def _finish(group, cands, city, metro, gazetteer, context):
                 place = None if c.no_city else gazetteer.match(city, c.country, c.admin1)
                 if place is not None:
                     c.place = place
+                    if not c.admin1:
+                        c.admin1 = _place_admin1(place, c.country)
                     hits.append(c)
             if hits:
-                total = sum(c.weight for c in hits) or 1
-                for c in hits:
+                # unconfirmed city readings go; readings of the text as a region stay where they rank
+                cands = [c for c in cands if c.place is not None or c.no_city]
+                total = sum(c.weight for c in cands) or 1
+                for c in cands:
                     c.weight /= total
-                cands, verified = hits, True
+                verified = True
         else:
             ctx = next(iter(context)) if len(context) == 1 else None
             place = gazetteer.match(city, ctx, None)
             if place is not None:
                 codes = place.codes or {}
                 country = codes.get("iso2") or codes.get("country") or ctx
-                cands, verified = [_Candidate(country, codes.get("admin1"), place=place)], True
+                cands, verified = [_Candidate(country, _place_admin1(place, country), place=place)], True
     if not cands:
         cands = [_Candidate(None, weight=0.5)]
     parts, span = [], group.span
@@ -254,7 +283,9 @@ def _finish(group, cands, city, metro, gazetteer, context):
             {
                 "city": name,
                 "admin1_code": c.admin1,
-                "admin1_name": c.admin1_name or _admin1_name(c.country, c.admin1),
+                "admin1_name": c.admin1_name
+                or _admin1_name(c.country, c.admin1)
+                or _gazetteer_admin1_name(gazetteer, c.country, c.admin1),
                 "country_iso2": c.country,
                 "region": region,
                 "confidence": round(min(max(c.weight, 0.0), 1.0), 6),
@@ -268,6 +299,27 @@ def _finish(group, cands, city, metro, gazetteer, context):
     return LocationPart(**first, alternatives=tuple(LocationPart(**fields) for fields in rest))
 
 
+def _place_admin1(place, country):
+    """The admin1 code of a confirmed place, at the level the tables here use: where the packs
+    hold a finer one (council areas in the UK), the admin1 of the one known city of that name."""
+    code = (place.codes or {}).get("admin1")
+    table = countries.SUBREGIONS.get(country)
+    if table is None or code in table.BY_CODE:
+        return code
+    found = _cities.admin1s(place.name, country)
+    return next(iter(found)) if len(found) == 1 else None
+
+
+def _gazetteer_admin1_name(gazetteer, country, admin1):
+    """The admin1's name from a gazetteer that offers `admin1_name` (it is optional)."""
+    lookup = getattr(gazetteer, "admin1_name", None)
+    return lookup(country, admin1) if lookup is not None and country and admin1 else None
+
+
+_PLACEHOLDER_KEYS = frozenset(key(p) for p in PLACEHOLDERS)
+_MIN_EMBEDDED_LETTERS = 3  # "N", "A", "Å": a single letter of site text is no city
+
+
 def _embedded(group, gazetteer):
     """A city the gazetteer knows inside site or address text: "1530 FM 973 Taylor, TX"."""
     if not group.junk or group.city or group.metro:
@@ -277,10 +329,14 @@ def _embedded(group, gazetteer):
         (c[0].country, next((r.admin1 for r in c if r.admin1), None)) if c else (None, None) for c in combos
     ]
     for tok in group.junk:
+        if key(tok.text) in _PLACEHOLDER_KEYS:  # "N/A"
+            continue
         words = [w for w in _WORD_BREAKS.split(tok.text) if w and not any(ch.isdigit() for ch in w)]
         for size in range(min(4, len(words)), 0, -1):
             for begin in range(len(words) - size, -1, -1):
                 name = " ".join(words[begin : begin + size])
+                if sum(ch.isalpha() for ch in name) < _MIN_EMBEDDED_LETTERS:
+                    continue
                 for country, admin1 in targets:
                     if gazetteer.match(name, country, admin1) is not None:
                         return tok, name

@@ -3,6 +3,7 @@
 import itertools
 from dataclasses import dataclass, field
 
+from .. import metros as _metros
 from .readings import _Reading
 from .tokenize import _display, _Token
 
@@ -63,6 +64,14 @@ def _joins_metro(group, tok):
     return False
 
 
+def _restated(first, tok):
+    """Is `tok` the code of the region `first` names, which no city is named after ("California, CA")?"""
+    named = {(r.country, r.admin1) for r in first.readings if r.by_name and r.admin1}
+    return (
+        bool(named & {(r.country, r.admin1) for r in tok.readings}) and _metros.city_alias(first.text) is None
+    )
+
+
 def _group(tokens):
     """Tokens -> places: a city, then its admin1 and country; a new city or a region that can't
     belong starts the next place."""
@@ -94,13 +103,15 @@ def _group(tokens):
             new()
         elif current.regions:
             first = current.regions[0]
-            # "Ontario, CA", "Washington, DC": a region name before a state or province is a city
+            # "Ontario, CA", "Washington, DC", "New York, NY": a region name before a state or
+            # province is a city; "California, CA" is the state, written twice
             if (
                 not current.city
                 and not current.metro
                 and len(current.regions) == 1
                 and any(r.by_name and r.admin1 for r in first.readings)
                 and any(r.admin1 and not r.india_code for r in tok.readings)
+                and not _restated(first, tok)
             ):
                 first.kind, first.text = "city", _display(first.text)
                 current.city, current.regions = first, [tok]

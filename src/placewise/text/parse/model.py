@@ -12,7 +12,9 @@ from placewise.model.places import Place
 
 @runtime_checkable
 class Gazetteer(Protocol):
-    """What `parse_location` needs from the lookup layer to confirm a city."""
+    """What `parse_location` needs from the lookup layer to confirm a city. It may also have
+    `admin1_name(country_iso2, code) -> str | None`, naming any country's subdivisions
+    (placewise.search.SearchGazetteer has both)."""
 
     def match(self, city: str, country_iso2: str | None, admin1_code: str | None) -> Place | None: ...
 

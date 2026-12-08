@@ -64,6 +64,8 @@ class _App:
         self._inflight = 0
         self._idle = threading.Condition()
         self._attribution = {}
+        self._gazetteer = None
+        self._gazetteer_lock = threading.Lock()
 
     # connection limit: excess connections get a 503 straight from the accepting thread
     def process_request(self, request, client_address):
@@ -121,6 +123,20 @@ class _App:
             if worldview is not None and worldview.lock:
                 return worldview
         return None
+
+    def gazetteer(self):
+        """The one SearchGazetteer /v1/parse confirms cities with (so its caches are shared), or
+        None when the geocoder has no forward search."""
+        with self._gazetteer_lock:
+            if self._gazetteer is None:
+                geocoder = self.geocoder
+                if callable(getattr(geocoder, "find", None)) and callable(getattr(geocoder, "get", None)):
+                    from placewise.search import SearchGazetteer
+
+                    self._gazetteer = SearchGazetteer(geocoder)
+                else:
+                    self._gazetteer = False
+            return self._gazetteer or None
 
     def health(self):
         out = {

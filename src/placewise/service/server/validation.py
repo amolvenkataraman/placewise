@@ -98,3 +98,21 @@ def decode_json(raw):
 
 def _reject_constant(name):
     raise ValueError(f"{name} is not valid JSON")
+
+
+def parse_context(value):
+    """/v1/parse "context": null, one country code or name, or a list of them."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        value = [value]
+    if (
+        not isinstance(value, list)
+        or len(value) > const.MAX_PARSE_CONTEXT
+        or not all(isinstance(v, str) and 0 < len(v) <= const.MAX_QUERY_VALUE_CHARS for v in value)
+    ):
+        raise bad(
+            f'"context" must be null or a list of up to {const.MAX_PARSE_CONTEXT} country codes, '
+            'e.g. ["US", "CA"]'
+        )
+    return value or None

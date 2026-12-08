@@ -33,6 +33,7 @@ DEFAULT_KEY_RATE_PER_MIN = 600  # per API key; set per key with `keys add --rate
 DEFAULT_IP_RATE_PER_MIN = 1200  # per client address when keys aren't required
 BURST_SECONDS = 10  # a bucket holds this many seconds of its rate
 POINTS_PER_TOKEN = 100  # a batch costs one token per this many points (at least one)
+TEXTS_PER_TOKEN = 100  # /v1/parse: one token per this many location strings (at least one)
 MAX_BUCKETS = 100_000  # idle (full) buckets are forgotten beyond this
 
 # -- local service ----------------------------------------------------------------------------------
@@ -43,5 +44,7 @@ SOCKET_MODE = 0o600  # a Unix socket only its owner can connect to
 # -- client -----------------------------------------------------------------------------------------
 CLIENT_TIMEOUT_S = 30.0
 MAX_FIND_TEXT_CHARS = 200  # /v1/find q= and other text values (within=, id=)
+MAX_PARSE_TEXT_CHARS = 2000  # one location string in /v1/parse
+MAX_PARSE_CONTEXT = 50  # context countries in /v1/parse
 MAX_FIND_LIMIT = 50  # results per /v1/find request
 DEFAULT_FIND_LIMIT = 10

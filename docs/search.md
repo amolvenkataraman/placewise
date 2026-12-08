@@ -204,7 +204,10 @@ by name and by `get`. See `docs/overrides.md`.
   them as JSON (keeps `near` out of URLs), `GET /v1/get?id=...`; `placewise.Client.find/get`.
 - Location search: `placewise.search.SearchGazetteer` is a `Gazetteer` for
   `placewise.text.parse_location`, confirming cities (exact name or alias, settlement kinds only) and
-  returning their Place with point, box, id, `codes["iso2"]` and `codes["admin1"]`.
+  returning their Place with point, box, id, `codes["iso2"]` and `codes["admin1"]`. When the admin1
+  a text names isn't one the packs hold (England, where the packs have council areas), it retries
+  with the country alone; `admin1_name(country, code)` names any ISO 3166-2 subdivision the packs
+  hold (`("DE", "BW")` → Baden-Württemberg).
 
 ## Speed
 

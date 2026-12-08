@@ -111,7 +111,15 @@ is `"onsite"` (upper, snake and title case spellings; `True` means remote). The 
   always count. Replaced ISO codes (OR, CT, TG, UT) and old names (Orissa) still read.
 - A remote listing's lone two-letter code prefers its country: `Remote - CA` is Canada (0.6).
 - A region name before a state or province is a city: `Ontario, CA`, `Washington, DC`,
-  `Indiana, PA`. Before only its country it stays the region: `Ontario, Canada`.
+  `Indiana, PA`, with the region as the alternative (`Canada; Ontario, CA` is the province). Before
+  only its country it stays the region: `Ontario, Canada`; before its own code it is the region
+  written twice (`California, CA`) unless a city is named after it (`New York, NY`).
+- A US state code between a city and another country's code is that country's subdivision when the
+  gazetteer knows one by that code (`Ulm, BW, DE` is Baden-Württemberg), else dropped to `unparsed`
+  (`Budapest, OR, HU` is Hungary).
+- City abbreviations in a list stay cities: `SEA, SF, NY, Toronto` is Seattle, San Francisco, New
+  York City and Toronto. A lower-case placeholder (`na`, `none`) is no country code, and `N/A` and
+  `in` (`Remote in US`) are never read as places.
 - `Georgia`: the US state with a US city or a US context, the country with one of its cities
   (Tbilisi ...), 0.5 / 0.5 alone.
 - Bare names that several well-known cities share (`London`, `Cambridge`, `Birmingham`,
@@ -132,8 +140,13 @@ is `"onsite"` (upper, snake and title case spellings; `True` means remote). The 
 `g.match(city, country_iso2, admin1_code) -> Place | None`. Candidates it confirms win and get
 `city_verified=True` and `place`; the rest are dropped. A bare city is looked up with the context
 country (or None) and takes its country and admin1 from `place.codes["iso2"]` and
-`place.codes["admin1"]`. Site text with a city in it (`Site 4 Taylor, TX`) is searched word
-by word.
+`place.codes["admin1"]` (mapped to this table's level, so a London council area reads `ENG`). Site
+text with a city in it (`Site 4 Taylor, TX`) is searched word by word (words of three letters or
+more, never placeholders). A reading that names a region instead of a city (`Ontario, CA` as the
+province) is kept beside confirmed cities. An optional `g.admin1_name(country_iso2, code) -> str |
+None` names subdivisions of countries without a table here (`Bayern`, `Île-de-France`) and confirms
+codes the tables don't know (`BW`, `DE`). `placewise.search.SearchGazetteer` is both, over a
+`Geocoder`, its search or a `Client`; the server's `POST /v1/parse` uses one.
 
 ## Filters
 
@@ -148,9 +161,12 @@ the countries they belong to), `deny_countries`, `deny_admin1`, `deny_metros`, `
 when the US is among the places, else the first country's currency (`constants.countries.CURRENCIES`),
 else a city hint (Toronto, Vancouver → CAD; London → GBP; Berlin, Paris → EUR).
 
-## Not yet (needs the gazetteer)
+## Not yet
 
-Placing bare cities (`Toronto`, `Geneva`), canonical spellings (`St Paul` → Saint Paul,
-`Mclean` → McLean), neighbourhoods to their city beyond the aliases, admin1 for countries without a
-table here (Mexico, Australia, Germany ...), and cities inside site text. Several places run together with no separator (`Seattle, WA SF NYC Sunnyvale, CA`)
-aren't split.
+Without a gazetteer: placing bare cities (`Toronto`, `Geneva`), canonical spellings (`St Paul` →
+Saint Paul), admin1 for countries without a table here (Mexico, Germany ...) and cities inside site
+text. With one or without: neighbourhoods to their city beyond the aliases; French cities take
+their department (`Paris` → `75`), not the region; a region name in a list of cities reads as the
+state of the city before it (`Seattle, New York` is Seattle, NY); a subdivision name the tables
+don't know becomes a city (`Saudi Arabia, Eastern Province`); several places run together with no
+separator (`Seattle, WA SF NYC Sunnyvale, CA`) aren't split.
