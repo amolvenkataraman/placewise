@@ -4,7 +4,7 @@
 <img alt="placewise: Offline geocoding that names places the way people do, plus a geo toolkit. No API bills." src="https://raw.githubusercontent.com/amolvenkataraman/placewise/master/.github/assets/banner.svg" width="100%">
 
 ![python: 3.10+](https://img.shields.io/badge/python-3.10%2B-0f6f68?labelColor=15181c&color=0f6f68)
-[![licence: Apache-2.0](https://img.shields.io/badge/licence-Apache--2.0-0f6f68?labelColor=15181c&color=0f6f68)](https://github.com/amolvenkataraman/placewise/blob/master/LICENSE)
+[![licence: Apache-2.0 OR MIT](https://img.shields.io/badge/licence-Apache--2.0%20OR%20MIT-0f6f68?labelColor=15181c&color=0f6f68)](#licence)
 [![data: placewise-data](https://img.shields.io/badge/data-placewise--data-0f6f68?labelColor=15181c&color=0f6f68)](https://github.com/amolvenkataraman/placewise-data)
 
 [Why](#why) · [Coverage](#coverage) · [Quick start](#quick-start) · [What it does](#what-it-does) · [Data](#data) · [Status](#status)
@@ -395,9 +395,13 @@ prefix (`MYAPP_PLACES_DB`, not `PLACEWISE_MYAPP_DB`). The only other names it ta
 
 ## Licence
 
-The code is licensed under the [Apache License 2.0](LICENSE) (see also [NOTICE](NOTICE)). The data
-packs keep their sources' licences (`ATTRIBUTION.md`); placewise's own curated datasets, in the
-placewise-data repository, are CC BY 4.0.
+The code is licensed under either of the [Apache License, Version 2.0](LICENSE-APACHE) or the
+[MIT license](LICENSE-MIT), at your option (see also [NOTICE](NOTICE)). Unless you state otherwise,
+any contribution you intentionally submit for inclusion in this work, as defined in the Apache-2.0
+license, is dual licensed as above, without any additional terms or conditions.
+
+The data packs keep their sources' licences (`ATTRIBUTION.md`); placewise's own curated datasets,
+in the placewise-data repository, are CC BY 4.0.
 
 ## Disclaimer
 
