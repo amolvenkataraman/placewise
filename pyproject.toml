@@ -3,8 +3,8 @@ name = "placewise"
 version = "0.1.0a2"
 description = "Offline, two-way geocoding and geo toolkit: the place people would name, plus distances, bearings, shapes and coordinates."
 readme = "README.md"
-license = "Apache-2.0"
-license-files = ["LICENSE", "NOTICE"]
+license = "Apache-2.0 OR MIT"
+license-files = ["LICENSE-APACHE", "LICENSE-MIT", "NOTICE"]
 authors = [{ name = "Amol Venkataraman" }]
 keywords = ["geocoding", "reverse geocoding", "offline", "gis", "gps", "gpx", "location", "time zones", "india"]
 classifiers = [
