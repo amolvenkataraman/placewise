@@ -207,7 +207,9 @@ by name and by `get`. See `docs/overrides.md`.
   returning their Place with point, box, id, `codes["iso2"]` and `codes["admin1"]`. When the admin1
   a text names isn't one the packs hold (England, where the packs have council areas), it retries
   with the country alone; `admin1_name(country, code)` names any ISO 3166-2 subdivision the packs
-  hold (`("DE", "BW")` → Baden-Württemberg).
+  hold (`("DE", "BW")` → Baden-Württemberg, also where the packs' ids aren't ISO codes: `("AU",
+  "NSW")`), and `admin1_named(country, text)` reads a subdivision written by name, alias, code or
+  abbreviation (`("CN", "Guangdong Province")` → `GD`, `("MX", "Jal.")` → `JAL`).
 
 ## Speed
 

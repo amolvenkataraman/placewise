@@ -69,11 +69,12 @@ world.subregion("CA-ON").name                # "Ontario"
 world.subregion("Ontario").code              # "CA-ON"
 world.subregion("ON", country="CA").codes    # {"sgc": "35"}; US states carry {"fips": ...}
 world.subregion("AR")                        # KeyError: ambiguous: US-AR, IN-AR; pass country=
-world.subregions("FR")                       # LookupError: subdivisions of France are not available yet
+world.subregions("DE")                       # LookupError: subdivisions of Germany are not available yet
 ```
 
-Tables exist for the United States, Canada, India and the United Kingdom (its four countries:
-England, Scotland and Wales are ISO "country", Northern Ireland "province"). Other countries raise
+Tables exist for the United States, Canada, India, the United Kingdom (its four countries:
+England, Scotland and Wales are ISO "country", Northern Ireland "province") and France (its 13
+metropolitan and 5 overseas regions; the data packs hold its departments). Other countries raise
 `LookupError` rather than return an empty list.
 
 ## Metro regions

@@ -1,6 +1,7 @@
-"""Forms from real location lists that were read wrongly: subdivision codes of countries without a
-table, placeholders, restated states, abbreviations in a list, a region name with its own country,
-and what a gazetteer adds (admin1 names everywhere, admin1s the packs hold at another level)."""
+"""Forms from real location lists that were read wrongly: subdivision codes and names of countries
+without a table, placeholders, restated states, abbreviations and state names in a list of cities,
+a region name with its own country, French regions, and what a gazetteer adds (admin1 names
+everywhere, admin1s the packs hold at another level)."""
 
 from typing import ClassVar
 
@@ -16,7 +17,7 @@ def places(parsed):
 
 class Gazetteer:
     """Cities and admin1s the way packs hold them: England has no admin1 of its own (council areas
-    do), Germany's states and Hungary's capital are there."""
+    do), France has departments, Germany's states, Australia's and China's provinces are there."""
 
     CITIES: ClassVar[dict] = {
         ("ulm", "DE"): "BW",
@@ -30,6 +31,13 @@ class Gazetteer:
         ("ontario", "US"): "CA",
         ("austin", "US"): "TX",
         ("a", "NO"): "16",  # a one-letter village: "N/A" must not find it
+        ("lyon", "FR"): "69",
+        ("sydney", "AU"): "NSW",
+        ("shenzhen", "CN"): "GD",
+        ("hamburg", "DE"): "HH",
+        ("berlin", "DE"): "BE",
+        ("cape town", "ZA"): "WC",
+        ("seattle", "US"): "WA",
     }
     ADMIN1: ClassVar[dict] = {
         ("DE", "BW"): "Baden-Württemberg",
@@ -41,6 +49,16 @@ class Gazetteer:
         ("CA", "ON"): "Ontario",
         ("US", "CA"): "California",
         ("US", "TX"): "Texas",
+        ("US", "WA"): "Washington",
+        ("FR", "69"): "Rhône",
+        ("AU", "NSW"): "New South Wales",
+        ("AU", "QLD"): "Queensland",
+        ("AU", "WA"): "Western Australia",
+        ("CN", "GD"): "Guangdong",
+        ("DE", "HH"): "Hamburg",
+        ("DE", "BE"): "Berlin",
+        ("ZA", "WC"): "Western Cape",
+        ("SA", "04"): "Eastern Province",
     }
 
     def match(self, city, country_iso2, admin1_code):
@@ -59,6 +77,13 @@ class Gazetteer:
 
     def admin1_name(self, country_iso2, code):
         return self.ADMIN1.get((country_iso2, code))
+
+    def admin1_named(self, country_iso2, text):
+        wanted = {text.lower(), text.lower().removesuffix(" province")}
+        for (country, code), name in self.ADMIN1.items():
+            if country == country_iso2 and wanted & {name.lower(), code.lower()}:
+                return code
+        return None
 
 
 # --- without a gazetteer --------------------------------------------------------------------------
@@ -143,7 +168,9 @@ def test_codes_that_agree_are_left_alone():
         ("Remote, Munich, BY, DE", [("Munich", "BY", "DE")], "Bavaria"),
         ("Budapest, OR, HU", [("Budapest", "BU", "HU")], "Budapest"),
         ("Madrid, MD, ES", [("Madrid", "M", "ES")], "Madrid"),
-        ("Paris, France", [("Paris", "75", "FR")], "Paris"),
+        # the packs' French department is read as its region
+        ("Paris, France", [("Paris", "IDF", "FR")], "Île-de-France"),
+        ("Lyon, France", [("Lyon", "ARA", "FR")], "Auvergne-Rhône-Alpes"),
     ],
 )
 def test_subdivisions_of_any_country(text, expected, name):
@@ -185,3 +212,54 @@ def test_a_region_reading_survives_verification():
     # alone it is still the city, now confirmed
     (part,) = parse_location("Ontario, CA", Gazetteer()).parts
     assert (part.city, part.country_iso2, part.city_verified) == ("Ontario", "US", True)
+
+
+@pytest.mark.parametrize(
+    ("text", "expected", "name"),
+    [
+        ("Sydney, NSW, AU", [("Sydney", "NSW", "AU")], "New South Wales"),
+        ("Shenzhen, Guangdong Province, CN", [("Shenzhen", "GD", "CN")], "Guangdong"),
+        ("Queensland, Australia", [(None, "QLD", "AU")], "Queensland"),
+        ("Western Australia, Australia", [(None, "WA", "AU")], "Western Australia"),
+        ("Saudi Arabia, Eastern Province", [(None, "04", "SA")], "Eastern Province"),
+        ("Cape Town, Western Cape", [("Cape Town", "WC", "ZA")], "Western Cape"),  # the city's country
+    ],
+)
+def test_subdivision_names_of_countries_without_a_table(text, expected, name):
+    parsed = parse_location(text, Gazetteer())
+    assert places(parsed) == expected and parsed.parts[0].admin1_name == name
+
+
+def test_a_subdivision_that_is_also_a_city():
+    # a city stays a city, unless it follows a city inside it
+    assert places(parse_location("Berlin, Germany", Gazetteer())) == [("Berlin", "BE", "DE")]
+    assert places(parse_location("Hamburg, Berlin, DE", Gazetteer())) == [
+        ("Hamburg", "HH", "DE"),
+        ("Berlin", "BE", "DE"),
+    ]
+    (part,) = parse_location("Eastern Province", Gazetteer(), context="SA").parts
+    assert (part.city, part.admin1_code) == (None, "04")
+
+
+def test_french_regions_without_a_gazetteer():
+    assert places(parse_location("Paris, IDF, FR")) == [("Paris", "IDF", "FR")]
+    (part,) = parse_location("Nantes, Pays de la Loire, France").parts
+    assert (part.admin1_code, part.admin1_name) == ("PDL", "Pays de la Loire")
+    assert places(parse_location("Rennes, Bretagne")) == [("Rennes", "BRE", "FR")]
+    assert places(parse_location("NOR")) == [(None, None, "NO")]  # Norway's code stays Norway
+
+
+def test_a_state_name_after_a_city_elsewhere_is_another_city():
+    parsed = parse_location("San Francisco, Seattle, New York, Chicago; US")
+    assert [p.city for p in parsed.parts] == ["San Francisco", "Seattle", "New York City", "Chicago", None]
+    assert places(parse_location("Seattle, New York", Gazetteer())) == [
+        ("Seattle", "WA", "US"),
+        ("New York City", "NY", "US"),
+    ]
+    # a city in that state, or one placewise doesn't know, keeps it
+    for text, admin1 in [
+        ("Albany, New York", "NY"),
+        ("Smallville, New York", "NY"),
+        ("Seattle, Washington", "WA"),
+    ]:
+        assert places(parse_location(text))[0][1] == admin1, text

@@ -301,11 +301,14 @@ def _finish(group, cands, city, metro, gazetteer, context):
 
 def _place_admin1(place, country):
     """The admin1 code of a confirmed place, at the level the tables here use: where the packs
-    hold a finer one (council areas in the UK), the admin1 of the one known city of that name."""
+    hold a finer one, the region of a French department, or the admin1 of the one known city of
+    that name (council areas in the UK)."""
     code = (place.codes or {}).get("admin1")
     table = countries.SUBREGIONS.get(country)
     if table is None or code in table.BY_CODE:
         return code
+    if (mapped := getattr(table, "PACK_CODES", {}).get(code)) is not None:  # a French department
+        return mapped
     found = _cities.admin1s(place.name, country)
     return next(iter(found)) if len(found) == 1 else None
 

@@ -14,7 +14,7 @@ from . import metros as _metros
 from . import regions as _regions
 from .parse import parse_location
 
-_ADMIN1_TABLES = tuple(countries.SUBREGIONS.items())  # US, CA, IN, GB
+_ADMIN1_TABLES = tuple(countries.SUBREGIONS.items())  # US, CA, IN, GB, FR
 
 
 @dataclass(frozen=True, slots=True)

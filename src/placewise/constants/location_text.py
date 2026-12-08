@@ -30,7 +30,7 @@ DIRECTIONS = (
 NOT_A_CITY_WORDS = (
     "building", "bldg", "tower", "floor", "suite", "ste", "fab", "complex", "facility", "facilities", "zone",
     "factory", "home", "offsite", "warehouse", "street", "road", "avenue", "blvd", "pkwy", "hwy", "multiple",
-    "various", "travel", "required",
+    "various", "travel", "required", "flexible", "any",
 )  # fmt: skip
 # placeholders that name nothing
 PLACEHOLDERS = ("tbd", "tba", "n/a", "unspecified", "not specified")

@@ -9,6 +9,7 @@ from dataclasses import dataclass
 from placewise.constants._keys import key
 from placewise.constants.location_text import LOWERCASE_PLACEHOLDERS
 
+from .. import cities as _cities
 from .. import metros as _metros
 from .. import regions as _regions
 from .patterns import HIERARCHY as _HIERARCHY
@@ -258,6 +259,10 @@ def _plain_tokens(text, start, end):
                 and (alias := _metros.city_alias(tok.text)) is not None
             ):  # "SF, NY"
                 tok.kind, tok.alias = "alias", alias
+            elif (
+                tok.kind == "region" and _city_not_in(before, tok) and (alias := _metros.city_alias(tok.text))
+            ):
+                tok.kind, tok.alias = "alias", alias  # "Seattle, New York": two cities
             if tok.kind != "junk":
                 before = tok
     return tokens
@@ -270,6 +275,15 @@ def _another_city(before, tok):
         return False
     own = (before.alias.country, before.alias.admin1)
     return not any(r.country == own[0] and r.admin1 in (None, own[1]) for r in tok.readings)
+
+
+def _city_not_in(before, tok):
+    """Is the region name `tok`, after the known city `before`, none of the places that city is in?
+    "Seattle, New York" lists two cities; "Albany, New York" is one."""
+    if before is None or before.kind != "city" or not any(r.by_name for r in tok.readings):
+        return False
+    known = _cities.places_of(before.text)
+    return bool(known) and not any((r.country, r.admin1) in known for r in tok.readings)
 
 
 def _broadest_first(tokens):

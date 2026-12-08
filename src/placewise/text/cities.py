@@ -28,3 +28,8 @@ def is_known(city, country, admin1):
 def admin1s(city, country):
     """The admin1 codes of known cities of this name in this country."""
     return {a for c, a in _index().get(key(city), ()) if c == country} if city else set()
+
+
+def places_of(city):
+    """Every (country, admin1) with a known city of this name."""
+    return _index().get(key(city), set()) if city else set()
