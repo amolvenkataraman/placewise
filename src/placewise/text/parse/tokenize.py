@@ -7,7 +7,9 @@ import re
 from dataclasses import dataclass
 
 from placewise.constants._keys import key
+from placewise.constants.location_text import LOWERCASE_PLACEHOLDERS
 
+from .. import cities as _cities
 from .. import metros as _metros
 from .. import regions as _regions
 from .patterns import HIERARCHY as _HIERARCHY
@@ -56,6 +58,8 @@ def _display(text):
 def _token(text, start, end, first):
     """Classify text[start:end] (already trimmed)."""
     chunk = text.get(start, end)
+    if chunk in LOWERCASE_PLACEHOLDERS:  # "na", not Namibia
+        return _Token(chunk, start, end, "junk")
     upper = _is_upper(chunk)
     alias = _metros.city_alias(chunk)
     reads = _readings(chunk, upper)
@@ -218,6 +222,9 @@ def _plain_tokens(text, start, end):
         text.blank(start, start + m.end())
     tokens, reversed_inside = [], False
     for s, e in _split(text, start, end, _HIERARCHY):
+        m = _LEADING.match(text.get(s, e))
+        if m and m.end():  # "San Francisco, Remote in US": "in" is a word here, not Indiana
+            text.blank(s, s + m.end())
         chunk_tokens = []
         for cs, ce in _expand(text, s, e):
             cs, ce = _trim(text, cs, ce)
@@ -236,10 +243,47 @@ def _plain_tokens(text, start, end):
         or not _own_name(t.text, [tokens[i - 1]])
     ]
     if len([t for t in tokens if t.kind != "junk"]) > 1:
+        before = None
         for tok in tokens:  # "NY, USA": a short alias is a city only alone ("NY" is New York City)
-            if tok.kind == "alias" and tok.readings and len(key(tok.text)) <= 2:
+            if (
+                tok.kind == "alias"
+                and tok.readings
+                and len(key(tok.text)) <= 2
+                and not _another_city(before, tok)
+            ):
                 tok.kind = "region"
+            elif (
+                tok.kind == "region"
+                and len(key(tok.text)) <= 3
+                and _another_city(before, tok)
+                and (alias := _metros.city_alias(tok.text)) is not None
+            ):  # "SF, NY"
+                tok.kind, tok.alias = "alias", alias
+            elif (
+                tok.kind == "region" and _city_not_in(before, tok) and (alias := _metros.city_alias(tok.text))
+            ):
+                tok.kind, tok.alias = "alias", alias  # "Seattle, New York": two cities
+            if tok.kind != "junk":
+                before = tok
     return tokens
+
+
+def _another_city(before, tok):
+    """Is the short alias `tok` a second city after the alias `before`, because none of its region
+    readings fits it? "SF, NY" is San Francisco and New York City; "NYC, NY" is one place."""
+    if before is None or before.kind != "alias":
+        return False
+    own = (before.alias.country, before.alias.admin1)
+    return not any(r.country == own[0] and r.admin1 in (None, own[1]) for r in tok.readings)
+
+
+def _city_not_in(before, tok):
+    """Is the region name `tok`, after the known city `before`, none of the places that city is in?
+    "Seattle, New York" lists two cities; "Albany, New York" is one."""
+    if before is None or before.kind != "city" or not any(r.by_name for r in tok.readings):
+        return False
+    known = _cities.places_of(before.text)
+    return bool(known) and not any((r.country, r.admin1) in known for r in tok.readings)
 
 
 def _broadest_first(tokens):

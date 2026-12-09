@@ -3,14 +3,16 @@
 import functools
 
 from placewise.constants import countries
+from placewise.constants._keys import key
 from placewise.constants.location_text import ADDRESS_KEYS
 from placewise.constants.work_modes import MODES
 
 from .. import metros as _metros
-from .group import _group
+from .group import _consistent, _group
 from .model import ParsedLocation
 from .modes import _work_modes
 from .patterns import ANY_POSTAL_CODE, DASHES, LEVEL1, LEVEL2, MORE, POSTAL_CODES, SPACES
+from .readings import _Reading
 from .resolve import _embedded, _resolve
 from .tokenize import _protected_and, _split, _Text, _Token, _tokens
 
@@ -27,6 +29,127 @@ def _contexts(context):
             raise ValueError(f"unknown context country {c!r}")
         out.add(code)
     return frozenset(out)
+
+
+def _key(part):
+    """What makes two parts the same place."""
+    return (
+        _metros.key(part.city) if part.city else None,
+        part.admin1_code,
+        part.country_iso2,
+        part.region if not part.city else None,
+    )
+
+
+def _subdivision_code(toks, gazetteer):
+    """ "Ulm, BW, DE": in a city, a code and a country code, a code that can't be a subdivision of
+    that country here (BW reads as Botswana) is one this module has no table for. A gazetteer with
+    `admin1_name` says whether the country has it (DE-BW, Baden-Württemberg). One it hasn't that
+    reads as a US state or Canadian province ("Budapest, OR, HU") is set aside as text that named
+    no place; the country code at the end decides."""
+    places = [t for t in toks if t.kind != "junk"]
+    if len(places) < 3:
+        return
+    city, code, country = places[-3:]
+    if city.kind not in ("city", "alias") or code.kind not in ("region", "alias") or country.kind != "region":
+        return
+    if not (code.readings and _short_code(code) and _short_code(country)):
+        return
+    nations = [r.country for r in country.readings if r.admin1 is None and not r.india_code]
+    if not nations or _consistent([code.readings, country.readings], True):
+        return
+    nation, sub = nations[0], key(code.text).upper()
+    lookup = getattr(gazetteer, "admin1_name", None)
+    if lookup is not None and lookup(nation, sub):
+        code.kind, code.readings = "region", (_Reading(nation, sub),)
+    elif any(r.admin1 and not r.india_code for r in code.readings):
+        code.kind, code.readings = "junk", ()
+    else:
+        return
+    country.readings = tuple(r for r in country.readings if r.country == nation and r.admin1 is None)
+
+
+def _subdivision_name(toks, gazetteer, ctx):
+    """ "Sydney, NSW, AU", "Shenzhen, Guangdong Province, CN", "Queensland, Australia", "Cape Town,
+    Western Cape": a name in a country this module has no table for, read as a city, that the
+    gazetteer (`admin1_named`) knows as the country's subdivision. A name that is also a city stays
+    the city unless it follows a city inside it ("Hamburg, Berlin" is two cities; "Madrid, ES" is
+    the city). The country is the one written first or last, the context, or the city's before it."""
+    named = getattr(gazetteer, "admin1_named", None)
+    places = [t for t in toks if t.kind != "junk"]
+    if named is None or not places:
+        return
+    nation = country_tok = None
+    for t in (places[-1], places[0]):
+        if found := _nations(t):
+            nation, country_tok = found[0], t
+            break
+    if nation is None and len(ctx) == 1:
+        nation = next(iter(ctx))
+    if nation in countries.SUBREGIONS:  # the tables here read those
+        return
+    converted, i = False, 0
+    while i < len(places):
+        tok, before = places[i], places[i - 1] if i else None
+        nxt = places[i + 1] if i + 1 < len(places) else None
+        i += 1
+        if tok.kind != "city" or key(tok.text).endswith(" city"):  # "Taipei City" is the city
+            continue
+        here = nation or _country_of(before, gazetteer)
+        if here is None or here in countries.SUBREGIONS:
+            continue
+        if (
+            nxt is not None
+            and here in _nations(nxt)
+            and nxt.start - tok.end == 1
+            and (code := named(here, f"{tok.text} {nxt.text}"))
+        ):
+            # "Western Australia" read as the city "Western" in Australia
+            tok.text, tok.end = f"{tok.text} {nxt.text}", nxt.end
+            toks.remove(nxt)
+            places.remove(nxt)
+            country_tok = None if nxt is country_tok else country_tok
+        elif not (code := named(here, tok.text)) or (
+            gazetteer.match(tok.text, here, None) is not None and not _inside(before, here, code, gazetteer)
+        ):
+            continue
+        tok.kind, tok.readings = "region", (_Reading(here, code, by_name=len(key(tok.text)) > 3),)
+        converted = converted or here == nation
+    if converted and country_tok is not None:
+        country_tok.readings = tuple(
+            r for r in country_tok.readings if r.country == nation and r.admin1 is None
+        )
+
+
+def _nations(tok):
+    """The countries a region token can be."""
+    if tok.kind != "region":
+        return []
+    return [r.country for r in tok.readings if r.admin1 is None and not r.india_code]
+
+
+def _city_name(tok):
+    if tok is None or tok.kind not in ("city", "alias"):
+        return None
+    return tok.alias.city if tok.kind == "alias" else tok.text
+
+
+def _country_of(tok, gazetteer):
+    """The country of the city `tok` names, as the gazetteer places it, or None."""
+    name = _city_name(tok)
+    place = gazetteer.match(name, None, None) if name else None
+    return (place.codes or {}).get("iso2") if place is not None else None
+
+
+def _inside(tok, country, code, gazetteer):
+    """Is the city `tok` names in that subdivision?"""
+    name = _city_name(tok)
+    return name is not None and gazetteer.match(name, country, code) is not None
+
+
+def _short_code(tok):
+    letters = key(tok.text)
+    return tok.upper and 2 <= len(letters) <= 3 and letters.isalpha()
 
 
 def parse_location(text, gazetteer=None, *, context=None):
@@ -75,6 +198,8 @@ def _parse(raw, gazetteer, ctx):
         for ps, pe in _split(work, s, e, LEVEL2, keep=_protected_and):
             is_remote = any(rs < pe and re_ > ps for rs, re_ in remote_spans)
             toks, leftovers = _tokens(work, ps, pe)
+            _subdivision_code(toks, gazetteer)
+            _subdivision_name(toks, gazetteer, ctx)
             unparsed.extend(leftovers)
             pieces.append((toks, is_remote))
         seg_groups.append(pieces)
@@ -134,20 +259,18 @@ def _parse(raw, gazetteer, ctx):
             p.country_iso2 for p in parts if p.country_iso2 and not p.alternatives and p.confidence >= 0.9
         }
         if len(certain) == 1 and any(p.alternatives for p in parts):
+            # a new reading that only repeats another part is kept as written: "Ontario, CAN;
+            # Ontario, CA" is the province and the city in California
+            taken = {_key(p) for p in parts}
             parts = [
-                p if not p.alternatives else q
+                p if not p.alternatives or (_key(q) != _key(p) and _key(q) in taken) else q
                 for p, q in zip(parts, resolve_all(frozenset(certain)), strict=True)
             ]
 
     # one place given twice is one part
     unique, seen = [], {}
     for p in parts:
-        k = (
-            _metros.key(p.city) if p.city else None,
-            p.admin1_code,
-            p.country_iso2,
-            p.region if not p.city else None,
-        )
+        k = _key(p)
         if k in seen:
             continue
         seen[k] = p

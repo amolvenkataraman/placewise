@@ -11,6 +11,10 @@ the Result's fields, or beside "results"); /v1/version describes the lock.
          &prefix=1&strict=0&worldview=&geometry=1      {"results": [Entity, ...]}
     POST /v1/find  {"q": ..., the same names as JSON values}   (keeps `near` out of URLs)
     GET  /v1/get?id=&worldview=&geometry=1  one Entity (404 not_found for an unknown id)
+    POST /v1/parse  {"texts": ["Toronto, ON; Remote - US", ...], "context": ["US", "CA"] | null}
+         {"results": [{"remote", "work_modes", "remote_scope", "places": [Place, ...], "unparsed"}, ...]}
+         free-text locations read by placewise.text.parse_location, cities confirmed by forward
+         search; one result per text, in order (see parse_result)
     GET  /v1/health                          {"status", "data_version", "uptime_s"}
     GET  /v1/attribution[?format=json][&all=1]  the served packs' sources (all=1: every source),
                                              as attribution markdown or registry entries
@@ -28,6 +32,7 @@ from urllib.parse import urlsplit
 from placewise.config import WorldviewLockedError, effective_worldview
 from placewise.constants import server as const
 from placewise.model import Entity, Result
+from placewise.text import parse_location
 
 from . import validation
 from .http import HandlerBase
@@ -37,6 +42,7 @@ from .validation import ApiError, bad, coordinate, no_query_params, query_params
 LOOKUP = f"{const.API_PREFIX}/lookup"
 FIND = f"{const.API_PREFIX}/find"
 GET = f"{const.API_PREFIX}/get"
+PARSE = f"{const.API_PREFIX}/parse"
 HEALTH = f"{const.API_PREFIX}/health"
 ATTRIBUTION = f"{const.API_PREFIX}/attribution"
 VERSION = f"{const.API_PREFIX}/version"
@@ -45,6 +51,7 @@ ROUTES = {
     LOOKUP: (("GET", "POST"), True),
     FIND: (("GET", "POST"), True),
     GET: (("GET",), True),
+    PARSE: (("POST",), True),
     HEALTH: (("GET",), False),
     ATTRIBUTION: (("GET",), False),
     VERSION: (("GET",), False),
@@ -90,6 +97,12 @@ class Handler(SecurityChecks, HandlerBase):
             if parts.path == GET:
                 return self._get(parts.query)
             return self._find(parts.query if self.command == "GET" else None)
+        if parts.path == PARSE:
+            bucket = f"key:{key.id}" if key else f"ip:{self._client_id()}"
+            per_minute = key.rate_limit if key else server.ip_rate_limit
+            self._rate_limit(bucket, per_minute, 1)
+            no_query_params(parts.query)
+            return self._parse(bucket, per_minute)
         if parts.path == HEALTH:
             return self._health(parts.query)
         if parts.path == VERSION:
@@ -173,6 +186,38 @@ class Handler(SecurityChecks, HandlerBase):
             raise ApiError(404, "not_found", "no place with that id in the served packs") from None
         self._write_json(200, _locked(entity.to_dict(), locked))
 
+    def _parse(self, bucket, per_minute):
+        server = self.server
+        doc = self._read_json()
+        if not isinstance(doc, dict):
+            raise bad('the body must be a JSON object: {"texts": ["Toronto, ON", ...]}')
+        if unknown := sorted(set(doc) - {"texts", "context"}):
+            raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: texts, context")
+        texts = doc.get("texts")
+        if not isinstance(texts, list):
+            raise bad('"texts" must be a list of location strings')
+        max_batch = server.settings.server.max_batch
+        if len(texts) > max_batch:
+            raise ApiError(413, "batch_too_large", f"at most {max_batch} texts per request; split the batch")
+        for i, text in enumerate(texts):
+            if text is not None and not isinstance(text, str):
+                raise bad(f"texts[{i}] must be a string or null")
+            if text and len(text) > const.MAX_PARSE_TEXT_CHARS:
+                raise bad(f"texts[{i}] is longer than {const.MAX_PARSE_TEXT_CHARS} characters")
+        context = validation.parse_context(doc.get("context"))
+        extra = max(1, math.ceil(len(texts) / const.TEXTS_PER_TOKEN)) - 1
+        if extra:
+            server.limiter.charge(bucket, per_minute, extra)
+        gazetteer = server.gazetteer()
+        results = []
+        for text in texts:
+            try:
+                parsed = parse_location(text or "", gazetteer, context=context)
+            except ValueError as e:  # an unknown context country
+                raise bad(str(e)[:200]) from None
+            results.append(parse_result(parsed))
+        self._write_json(200, {"results": results})
+
     def _search(self, method, text, **options):
         call = getattr(self.server.geocoder, method, None)
         if call is None:
@@ -252,6 +297,40 @@ def find_options(params):
     for name, default in (("prefix", False), ("strict", True), ("geometry", False)):
         out[name] = _flag(name, params.get(name, default))
     return out
+
+
+def parse_result(parsed):
+    """A ParsedLocation as /v1/parse answers it. `places` are the parts' likeliest readings in the
+    order written, each place once, keys left out when unknown: city, admin1_code (without the
+    country: "ON", "BW"), admin1_name, country (alpha-2), metro ("GTA"), id (the place's placewise id
+    when search confirmed the city), remote (the place a remote listing is limited to) and
+    confidence. `remote` is whether any part of the text says remote."""
+    places, seen = [], set()
+    for part in parsed.parts:
+        place = {
+            "city": part.city,
+            "admin1_code": part.admin1_code,
+            "admin1_name": part.admin1_name,
+            "country": part.country_iso2,
+            "metro": part.region,
+            "id": part.place.id if part.city_verified and part.place is not None else None,
+        }
+        place = {k: v for k, v in place.items() if v is not None}
+        k = (place.get("city"), place.get("admin1_code"), place.get("country"), place.get("metro"))
+        if not place or k in seen:
+            continue
+        seen.add(k)
+        if part.remote:
+            place["remote"] = True
+        place["confidence"] = part.confidence
+        places.append(place)
+    return {
+        "remote": parsed.is_remote,
+        "work_modes": list(parsed.work_modes),
+        "remote_scope": list(parsed.remote_scope),
+        "places": places,
+        "unparsed": list(parsed.unparsed),
+    }
 
 
 def _list(name, value):

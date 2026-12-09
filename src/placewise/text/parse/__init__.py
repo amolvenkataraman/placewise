@@ -15,7 +15,7 @@ How a string is read:
 4. Parts are grouped into places: a city, then its admin1 and country. A second city, or a region
    that can't belong with the ones before it, starts the next place ("Toronto, ON, Vancouver, BC").
 5. Each place's codes and names are read against the reference tables (constants.countries: the
-   ISO list, the usa, can, ind and gbr subregions, regions, city aliases and known cities); every consistent
+   ISO list, the usa, can, ind, gbr and fra subregions, regions, city aliases and known cities); every consistent
    reading is a candidate, the likeliest first, the rest kept as `alternatives`.
 
 Ambiguity rules:

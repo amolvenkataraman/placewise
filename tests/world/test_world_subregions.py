@@ -31,12 +31,19 @@ def test_canada_india_and_the_uk():
     assert india == {"state": 28, "union territory": 8}
     uk = {s.code: s.kind for s in world.subregions("GB")}
     assert uk == {"GB-ENG": "country", "GB-SCT": "country", "GB-WLS": "country", "GB-NIR": "province"}
+    france = Counter(s.kind for s in world.subregions("FR"))
+    assert france == {
+        "metropolitan region": 12,
+        "metropolitan collectivity with special status": 1,
+        "overseas region": 5,
+    }
+    assert world.subregion("FR-IDF").name == "Île-de-France"
 
 
 def test_countries_without_a_table_raise_lookup_error():
     with pytest.raises(LookupError, match="not available yet") as info:
-        world.subregions("FR")
-    assert "France" in str(info.value) and not isinstance(info.value, KeyError)
+        world.subregions("DE")
+    assert "Germany" in str(info.value) and not isinstance(info.value, KeyError)
 
 
 def test_bad_kind_is_an_error():
@@ -74,4 +81,4 @@ def test_subregion_errors():
     with pytest.raises(KeyError):
         world.subregion("ON", country="US")
     with pytest.raises(LookupError, match="not available yet"):
-        world.subregion("FR-75")
+        world.subregion("DE-BY")

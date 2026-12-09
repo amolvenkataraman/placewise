@@ -11,9 +11,29 @@ coordinate-free logs. This page covers hosting it for other people.
 |---|---|
 | `GET /v1/lookup?lat=43.6426&lon=-79.3871&worldview=IN,de_facto` | one `Result` |
 | `POST /v1/lookup` `{"points": [[lat, lon], ...], "worldview": ["UN"]}` | `{"results": [Result, ...]}` |
+| `POST /v1/parse` `{"texts": ["Toronto, ON; Remote - US", ...], "context": ["US", "CA"]}` | `{"results": [{"remote", "work_modes", "remote_scope", "places", "unparsed"}, ...]}`, one per text (below) |
 | `GET /v1/health` | `{"status", "data_version", "uptime_s"}` (and `cache` for the service) |
 | `GET /v1/attribution` / `?format=json` | the attribution markdown / registry entries of the sources of the packs served (`&all=1`: every source) |
 | `GET /v1/version` | `{"placewise", "api", "data_version", "max_batch", "worldview": {"order", "locked"}}` |
+
+`POST /v1/parse` reads free-text locations (job listings, profiles) with
+`placewise.text.parse_location`, confirming and placing cities with the server's own forward
+search, so it needs the packs' name indexes. `texts` holds up to `server.max_batch` strings (each
+at most 2,000 characters; `null` reads as empty); `context` is null or the country codes or names
+the texts most likely refer to (an unknown one is a 400). Each result's `places` are the parts'
+likeliest readings in the order written, each place once, keys left out when unknown:
+
+```json
+{"city": "Ulm", "admin1_code": "BW", "admin1_name": "Baden-Württemberg", "country": "DE",
+ "id": "geonames:2820256", "confidence": 1.0}
+```
+
+`admin1_code` is the ISO 3166-2 code without the country (`ON`, `BW`, `ENG`), `metro` a region
+such as `GTA`, `id` the city's placewise id when search confirmed it, and `"remote": true` marks a
+place a remote listing is limited to (`Remote - US`). The result's own `remote` says whether any
+part of the text is remote (remote, WFH, distributed, anywhere); `unparsed` lists the text read as
+no place (`N/A`, site names). A batch costs one rate-limit token per 100 texts.
+`placewise.Client.parse(texts, context=None)` sends it in batches.
 
 A `Result` is exactly `Result.to_dict()`. When the operator locked the worldview, each response
 also says `"worldview_locked": true` once (beside a single Result's fields, or beside `results`).
@@ -26,7 +46,7 @@ Errors are `{"error": {"code": ..., "message": ...}}`:
 | 403 | `forbidden`, `worldview_locked` | browser origin not allowed; wrong Host on loopback; proxied request to a keyless server; a different worldview with `conflict = "reject"` |
 | 404 / 405 | `not_found` / `method_not_allowed` | unknown path / wrong method (`Allow` lists the right ones) |
 | 411 / 415 | `length_required` / `unsupported_media_type` | POST without Content-Length / not `application/json` |
-| 413 | `batch_too_large` / `payload_too_large` | more than `server.max_batch` points / body over 1 MiB |
+| 413 | `batch_too_large` / `payload_too_large` | more than `server.max_batch` points or texts / body over 1 MiB |
 | 429 | `rate_limited` | over the key's (or address's) rate; wait `Retry-After` seconds |
 | 500 / 503 | `internal` / `busy` | a failure (details are never sent) / too many connections |
 
