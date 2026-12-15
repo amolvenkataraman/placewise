@@ -182,7 +182,11 @@ def test_every_source_licence_is_a_known_id():
     from placewise.constants import licences
 
     assert {s.licence for s in SOURCES.values()} <= licences.KNOWN
-    assert not {s.licence for s in SOURCES.values()} & licences.SHARE_ALIKE  # world pack is not share-alike
+    # share-alike sources (OpenStreetMap, measured for placewise-data#10) feed only -sa packs, so
+    # never the world pack
+    for s in SOURCES.values():
+        if s.licence in licences.SHARE_ALIKE:
+            assert all(pack.endswith("-sa") for pack in s.used_in), s.id
 
 
 def test_curated_admin1_english_names():

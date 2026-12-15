@@ -56,9 +56,16 @@ class Source:
 
 
 class Coverage:
-    def __init__(self, packs, views=None, policy=None):
+    """`specs` overrides layers.spec for the `<pack>/<layer>` names it lists; `keys_of(name, spec,
+    language)` gives the coverage keys a layer's presence feeds (default: the one key
+    (spec.layer, spec.level, language)), so a comparison can keep sources apart in keys of their
+    own and still have their union (packbuild.osm.measure)."""
+
+    def __init__(self, packs, views=None, policy=None, specs=None, keys_of=None):
         """`policy`: the language policy (packbuild.languages.Policy); default: datasets/languages."""
         self.packs = list(packs)
+        self.specs = dict(specs or {})
+        self.keys_of = keys_of or (lambda name, spec, language: [(spec.layer, spec.level, language)])
         self.geo = Geocoder(packs=self.packs)
         self.admin = self.geo.admin
         self.wv = self.admin.worldviews
@@ -99,7 +106,7 @@ class Coverage:
         for pack in self.packs:
             for layer in pack:
                 name = f"{pack.name}/{layer.name}"
-                spec = layers.spec(pack.name, layer)
+                spec = self.specs.get(name) or layers.spec(pack.name, layer)
                 country = self.feature_country(pack, layer)
                 admin1 = self.feature_admin1(pack, layer, country, spec)
                 self.features[name] = (country, spec, admin1)
@@ -108,10 +115,10 @@ class Coverage:
                 names = self.names_of(layer, spec, country, admin1)
                 keys, carries = [], []
                 for language in (layers.ANY, *names):
-                    keys.append(self._key(spec.layer, spec.level, language, name))
-                    carries.append(
-                        np.ones(layer.count, dtype=bool) if language == layers.ANY else names[language]
-                    )
+                    has = np.ones(layer.count, dtype=bool) if language == layers.ANY else names[language]
+                    for key in self.keys_of(name, spec, language):
+                        keys.append(self._key(*key, name))
+                        carries.append(has)
                 view_only = np.full(layer.count, "", dtype=object)
                 for f, view in layers.VIEW_ONLY.items():
                     if f in layer.fields:
