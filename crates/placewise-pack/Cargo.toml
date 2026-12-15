@@ -1,0 +1,15 @@
+[package]
+name = "placewise-pack"
+description = "placewise packs: reading the pack format through a byte source (no filesystem)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true
