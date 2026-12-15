@@ -1,0 +1,4 @@
+{
+  "about": "Differences from the golden corpus that are accepted, each with its reason (python -m placewise.tools.golden diff --approved golden/approved-deviations.json). An entry matches a field glob (country.name, near[].distance_km, *), narrowed by op (lookup, lookup_many, find, suggest), set (e2e, edges, borders, disputed, search, uniform), text (a search's text) or points ([[lat, lon], ...]); \"reason\" is required, \"issue\" names where it was decided. Phase 1 (#19): deviations are allowed when defensible, and the #9 report lists every class with its decision.",
+  "deviations": []
+}
