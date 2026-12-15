@@ -55,7 +55,8 @@ jobs:
             rm -rf "$RUNNER_TEMP/venv"
             uv venv --python "$py" "$RUNNER_TEMP/venv"
             uv pip install --python "$RUNNER_TEMP/venv" dist/*.whl --group dev
-            PY=$(ls "$RUNNER_TEMP"/venv/bin/python "$RUNNER_TEMP"/venv/Scripts/python.exe 2>/dev/null | head -1)
+            PY="$RUNNER_TEMP/venv/bin/python"
+            [ -x "$PY" ] || PY="$RUNNER_TEMP/venv/Scripts/python.exe" # Windows
             # the installed wheel, not the checkout's sources, is under test
             "$PY" -c "import placewise, placewise._core as c; assert 'site-packages' in placewise.__file__, placewise.__file__; print(placewise.__file__, c.__file__)"
             "$PY" -m pytest -q -p no:cacheprovider
