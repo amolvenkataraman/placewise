@@ -844,9 +844,10 @@ uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --see
   are the land: Antarctica and the sea are left out.
 - **Keys** (`packbuild/coverage/layers.py`): (layer, admin level, name language). Each pack layer
   maps to one: `admin` 0-3, `locality`, `postal`, `metro`, `region`, `park` ...; `*` is any
-  feature, `en` one named in English, `local` one named in a local language of its country (the
-  languages GeoNames lists for it in the world pack's `country_facts`, until placewise-data's
-  language policy replaces them). A key is present at a cell when a polygon of a layer mapped to it
+  feature, `en` one named in English, `local` one named in a language of its place's local-use list
+  in placewise-data's language policy ([Language policy](#language-policy): the list of the
+  feature's admin-1 where the policy has one, else its country's; read from the `--data` checkout,
+  its digest recorded in the report's `inputs`). A key is present at a cell when a polygon of a layer mapped to it
   contains the centre, or a point is within its reach: the GeoNames city radius (30 km), a
   postcode's `reach_km`, a park point's `radius_km`. The country and the world admin1 are the
   engine's own answers (country polygon, else the nearest within 12 nmi; borders refined by the
@@ -869,6 +870,31 @@ uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --see
 
 The reports credit GHS-POP and state the change, as CC BY 4.0 asks (placewise-data
 `research/licences/CC-BY-4.0.md`).
+
+## Language policy
+
+placewise-data's `datasets/languages/` (placewise-data#1, CC BY 4.0) says which languages people in
+each country, first-level region and disputed area use for place names, in order of local use: the
+list `local` stands for in placewise's name resolution (#14) and the pack planner's split of local
+names from names packs (#21). `packbuild/languages.py` loads it (`Policy`: the area's list under a
+view, else the admin-1's, else the country's), checks it and prints its CLDR seed:
+
+```
+uv run python -m packbuild.languages check --world-pack ~/.placewise/packbuild/out/world-2026.11.1 --cldr
+uv run python -m packbuild.languages seed      # CLDR territoryInfo's order beside every curated departure
+```
+
+The check fails, listing every problem, on a tag that isn't canonical BCP-47 (or Chinese without
+its script, or one language in two forms with nothing telling them apart), a tag not declared in
+`tags` or one declared and unused, an ISO 3166-1 country without an entry, an unknown source or one
+without a URL or archived path, a subdivision id that isn't an admin-1 of that country in the world
+pack, a disputed area or non-ISO unit of the world pack without an entry (or an entry for none), a
+view the pack doesn't have, a holder that is neither a country nor an `ne:` unit with an entry;
+with `--cldr`, a language or script CLDR's likelySubtags (the locked `cldr` download) doesn't know.
+The seed reads CLDR's `territory_info` download (official and de facto official languages, most
+spoken first). Tests: `tests/packbuild/test_languages.py`; the real dataset against the world pack
+in `tests/e2e/test_e2e_languages.py`. Method and curation rules: placewise-data
+`research/languages.md`.
 
 ## Releasing data
 
