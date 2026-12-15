@@ -281,6 +281,8 @@ def render(geographic, legal):
             aliases[alias_key(alias)] = group["id"]
     as_of = max(geographic["as_of"], legal["as_of"])
     out = [
+        "# SPDX-License-Identifier: CC-BY-4.0",
+        "# Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md",
         '"""GENERATED from datasets/country_groups by packbuild.country_groups; do not edit.',
         "",
         "Regenerate with `uv run python -m packbuild.country_groups`. Each group carries its source and",

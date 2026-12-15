@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md
 """GENERATED from datasets/names/aliases.json by packbuild.cities; do not edit.
 
 Other names of cities (airport codes, short forms, nicknames, former names) -> the city's English

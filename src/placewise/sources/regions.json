@@ -34,7 +34,8 @@
         "credit": "placewise curated datasets, CC BY 4.0",
         "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): each region's name, aliases, kind, cited definition and member units. The outlines in the packs are unions of the member units' boundaries, so they are also credited to the boundary source.",
         "used_in": [
-          "usa/regions"
+          "usa/regions",
+          "package: constants/countries/regions.py (generated)"
         ]
       }
     ],
@@ -84,7 +85,8 @@
         "credit": "placewise curated datasets, CC BY 4.0",
         "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): each region's name, aliases, kind, cited definition and member units. The outlines in the packs are unions of the member units' boundaries, so they are also credited to the boundary source.",
         "used_in": [
-          "can/regions"
+          "can/regions",
+          "package: constants/countries/regions.py (generated)"
         ]
       }
     ],
@@ -119,7 +121,8 @@
         "credit": "placewise curated datasets, CC BY 4.0",
         "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): each region's name, aliases, kind, cited definition and member units. The outlines in the packs are unions of the member units' boundaries, so they are also credited to the boundary source.",
         "used_in": [
-          "ind/regions"
+          "ind/regions",
+          "package: constants/countries/regions.py (generated)"
         ]
       }
     ]

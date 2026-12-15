@@ -189,8 +189,46 @@ def test_attribution_for_a_subset_lists_only_those_sources_and_their_regions():
 
 def test_country_facts_list_their_sources():
     world = {s.id: s for s in attribution.load_registry()["countries"]["world"]}
-    assert set(world) == {"geonames", "cldr", "wikidata", "naturalearth"}
+    assert set(world) == {"geonames", "cldr", "wikidata", "naturalearth", "placewise-country-groups"}
     assert world["cldr"].licence == "Unicode-3.0" and world["wikidata"].licence == "CC0-1.0"
     assert all("/cldr-json/49.0.0/" in u for u in world["cldr"].downloads.values())  # a pinned release
     assert set(world["geonames"].downloads) == {"country_info", "time_zones", "cities"}
-    assert all("world/country_facts" in s.used_in for s in world.values())
+    facts = {k: s for k, s in world.items() if k != "placewise-country-groups"}  # groups: the package only
+    assert all("world/country_facts" in s.used_in for s in facts.values())
+
+
+def _generated_modules():
+    package = Path(__file__).resolve().parents[1] / "src" / "placewise"
+    for path in sorted(package.rglob("*.py")):
+        text = path.read_text(encoding="utf-8")
+        body = "\n".join(line for line in text.splitlines() if not line.startswith("#")).lstrip()
+        if body.startswith('"""GENERATED'):
+            yield path.relative_to(package), text
+
+
+def test_data_generated_into_the_package_names_its_licence_and_source():
+    # a table packbuild writes into the package ships in the wheel: its first line names its licence,
+    # the wheel's licence expression includes it, and a registry source lists it as "package: ..."
+    import tomllib
+
+    from placewise.constants.licences import LICENCES
+
+    repo = Path(__file__).resolve().parents[1]
+    expression = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["license"]
+    listed = [
+        re.escape(e.removeprefix("package: ").removesuffix(" (generated)")).replace("<country>", "[a-z]{3}")
+        for s in attribution.load_sources().values()
+        for e in s.used_in
+        if e.startswith("package: ")
+    ]
+    modules = list(_generated_modules())
+    assert modules
+    for rel, text in modules:
+        first = text.splitlines()[0]
+        assert first.startswith("# SPDX-License-Identifier: "), f"{rel}: no SPDX line"
+        licence = first.removeprefix("# SPDX-License-Identifier: ")
+        assert licence in LICENCES, f"{rel}: {licence}"
+        assert re.search(rf"\b{re.escape(licence)}\b", expression), f"{rel}: {licence} not in {expression}"
+        assert any(re.fullmatch(p, rel.as_posix()) for p in listed), (
+            f"{rel}: no registry source lists it as package: ..."
+        )

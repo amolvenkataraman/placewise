@@ -30,9 +30,10 @@ def _modules(base):
 
 
 def _generated(text):
-    """Generated data modules say so in their first line ("GENERATED ... do not edit")."""
-    first = text.split("\n", 1)[0]
-    return "GENERATED" in first and "do not edit" in text[:500]
+    """Generated data modules say so in their first line after the licence comments ("GENERATED ...
+    do not edit")."""
+    first = next((line for line in text.splitlines() if not line.startswith("#")), "")
+    return "GENERATED" in first and "do not edit" in text[:700]
 
 
 def _packages():

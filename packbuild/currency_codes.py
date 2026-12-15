@@ -58,7 +58,9 @@ def render(table, release):
     permission notice (placewise-data research/licences/Unicode-3.0.md), so the module carries it."""
     rows = "\n".join(f'    "{country}": "{currency}",' for country, currency in table.items())
     notice = "\n".join(f"# {line}".rstrip() for line in UNICODE_NOTICE.splitlines())
-    return f'''"""GENERATED from Unicode CLDR {release} currencyData by packbuild.currency_codes; do not edit.
+    return f'''# SPDX-License-Identifier: Unicode-3.0
+# Data: Unicode CLDR, Unicode License v3; see ATTRIBUTION.md
+"""GENERATED from Unicode CLDR {release} currencyData by packbuild.currency_codes; do not edit.
 
 ISO 4217 code of each country's main current legal tender (CLDR lists the most used first), for
 telling which currency amounts for a location are likely in. Countries with no currency of their
