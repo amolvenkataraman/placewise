@@ -170,21 +170,25 @@ shape but in none (a pier, Horseshoe Falls) takes the nearest one, with rule `ne
 
 ## India (India pack)
 
-The India pack's `states`, `districts` and `cities` are unions of PIN code areas keyed to the
-Local Government Directory (LGD; packbuild/README.md, India pack). A pack built before them falls
-back to the PIN areas alone.
+The India pack's `states` and `districts` are unions of PIN code areas as the India Post directory
+files them (packbuild/README.md, India pack). Packs up to 2026.11.1 keyed them, and their `cities`
+and `neighbourhoods`, to the Local Government Directory (LGD), whose licence placewise no longer
+accepts; the rules below still use `cities` and `neighbourhoods` where a pack has them. A pack built
+before the states falls back to the PIN areas alone.
 
 - **admin1**: the `states` feature's state (`ind/states:polygon`; ISO 3166-2:IN after 2023, mapped
   to the world pack's older codes such as IN-OR for Odisha). Gurugram is in Haryana even where
   Natural Earth's coarse line says Delhi, and the city score, which halves cities of another
   admin1, then picks Gurugram. Without `states`: the PIN area's state (`ind/pincodes:state`).
-- **admin2**: the LGD district, with the name in use (Gurugram, Mysuru, Chhatrapati Sambhajinagar).
-- **locality** and **city**: the `cities` feature, an urban local body drawn as its PIN areas
-  (Bengaluru as the former BBMP area, Delhi's reunified corporation, New Delhi's NDMC, Navi
-  Mumbai); a point in no city polygon (towns whose PIN areas are big and rural) takes the GeoNames
-  score.
-- **sublocality**: the nearest `neighbourhoods` point of the point's city within 1.5 km, one of
-  its own PIN area first (a post office's name: "Koramangala S.O" -> Koramangala; institutions such
+- **admin2**: the district, with the name in use (Gurugram, Mysuru, Chhatrapati Sambhajinagar);
+  India Post's directory still files 56 newer districts (Andhra Pradesh's of 2022, Ladakh's of
+  2024) under the ones they came from.
+- **locality** and **city**: the world rules' GeoNames score (packs since 2026.12 have no
+  `cities`). In packs that have it, the `cities` feature, an urban local body drawn as its PIN
+  areas (Bengaluru as the former BBMP area, Delhi's reunified corporation, New Delhi's NDMC, Navi
+  Mumbai); a point in no city polygon takes the GeoNames score.
+- **sublocality**: in packs that have them, the nearest `neighbourhoods` point of the point's city
+  within 1.5 km, one of its own PIN area first (a post office's name: "Koramangala S.O" -> Koramangala; institutions such
   as courts and colleges are left out); else the PIN area's post office name before its type word
   ("Whitefield S.O" -> Whitefield, "Gandhi Bazar SO Amritsar" -> Gandhi Bazar), unless it is the
   city's own name.
