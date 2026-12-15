@@ -28,14 +28,30 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..fetch import fetch
-from ..sources import url
-from ..sources.ind._common import text
-from ..sources.ind.indiapost import state_code
+from ...fetch import fetch
+from ...sources import url
+from ...sources.ind._common import text
+from ...sources.ind.indiapost import state_code
 from . import sevenzip
 
 SOURCE = "lgd-directory"
 TABLES = ("states", "districts", "subdistricts", "urban_local_bodies", "pincode_villages", "pincode_urban")
+# every column `read` takes from each table: what the pack depends on (compare checks these)
+COLUMNS = {
+    "states": (
+        "State Code", "State Name (In English)", "State Name (In Local)", "Census 2011 Code", "State or UT",
+    ),
+    "districts": ("State Code", "District Code", "District Name(In English)", "Census 2011 Code"),
+    "subdistricts": (
+        "State Code", "District Code", "Sub-district Code", "Sub-district Name", "Census 2011 Code",
+    ),
+    "urban_local_bodies": (
+        "State Code", "Local Body Code", "Local Body Name (In English)", "Local Body Name (In Local)",
+        "Census 2011 Code",
+    ),
+    "pincode_villages": ("District Code", "SubDistrict Code", "Pincode"),
+    "pincode_urban": ("Localbody Code", "Localbody Type Name", "Pincode"),
+}  # fmt: skip
 _PIN = re.compile(r"^[1-9]\d{5}$")
 
 

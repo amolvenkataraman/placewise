@@ -501,11 +501,14 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
 - **LGD.** The Local Government Directory's daily reports (states, districts, sub-districts, ULBs,
   village -> PIN and ULB -> PIN tables) are GODL-India on data.gov.in, which blocks scripted
   downloads; the registry names a community mirror's monthly 7z archives, read with the standard
-  library (`packbuild/ind/sevenzip.py`; the newest day of the month is used). **Licence not
+  library (`packbuild/ind/lgd/sevenzip.py`; the newest day of the month is used). **Licence not
   settled:** those archives are lgdirectory.gov.in's own reports, whose terms (reproduction only,
   no adaptation) the gate refuses, and GODL covers the data.gov.in copies, which they have not been
   shown to be (placewise-data `research/sources/lgd-directory.md`). `sources.lock.json` blocks them
-  from releases until the data.gov.in resources replace them.
+  from releases until the data.gov.in resources replace them. To settle it with one download
+  per table, `python -m packbuild.ind.lgd.compare TABLE GODL.csv MIRROR.7z --day 01Dec2026`
+  checks a data.gov.in CSV against the mirror's report of that day, row for row over every column
+  the build reads (`lgd.COLUMNS`), and exits 0 only when they are identical.
 - **Crosswalk** (`packbuild/ind/crosswalk.py`). A PIN area's district and sub-district are those
   most of its LGD villages are in (17,143 areas), else the directory's district matched to LGD by
   name and the curated former names (2,039), else its ULB's or its neighbours'. It belongs to a
