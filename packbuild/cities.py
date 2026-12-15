@@ -86,7 +86,9 @@ def render_cities(country, rows):
     """The generated cities module for one country."""
     name = countries.BY_ALPHA2[country].name
     items = [f"({json.dumps(n, ensure_ascii=False)}, {json.dumps(a)}, {p})," for n, a, p, _ in rows]
-    return f'''"""GENERATED from GeoNames cities1000 (CC BY 4.0) by packbuild.cities; do not edit.
+    return f'''# SPDX-License-Identifier: CC-BY-4.0
+# Data: GeoNames (geonames.org), CC BY 4.0; see ATTRIBUTION.md
+"""GENERATED from GeoNames cities1000 (CC BY 4.0) by packbuild.cities; do not edit.
 
 Cities of {name} with {POPULATION_MIN:,} people or more, plus every admin1 seat and the capital:
 (name, admin1 ISO 3166-2 suffix, population), the most populous first. Location search uses them to

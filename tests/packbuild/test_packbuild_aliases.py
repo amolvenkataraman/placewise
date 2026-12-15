@@ -147,7 +147,8 @@ def test_render_writes_city_and_country_aliases():
             {"text": "Ernakulam", "kind": "suppress", "city": "Kochi", "country": "IN", "geonames": 1273874},
         ]
     )
-    assert text.startswith('"""GENERATED from datasets/names/aliases.json by packbuild.cities; do not edit.')
+    assert text.startswith("# SPDX-License-Identifier: CC-BY-4.0\n")
+    assert '"""GENERATED from datasets/names/aliases.json by packbuild.cities; do not edit.' in text
     namespace = {}
     exec(compile(text, "city_aliases.py", "exec"), {"__name__": "placewise.constants.countries.x"}, namespace)
     found = namespace["CITY_ALIASES"]
