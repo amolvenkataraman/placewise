@@ -5,6 +5,7 @@ use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::answer::{Admin as AdminAnswer, Rule};
+use placewise_engine::timezones::Work;
 use placewise_engine::worldview::{Curated, Order};
 use placewise_pack::DirContainer;
 use pyo3::exceptions::PyValueError;
@@ -266,6 +267,74 @@ impl Engine {
             arr(py, a.cidx),
             PyList::new(py, rule_names(&a.cmode))?,
             PyList::new(py, csrc)?,
+        ))
+    }
+
+    /// Whether any pack gives time zones (crates/placewise-engine, timezones.rs).
+    fn has_timezones(&self) -> bool {
+        self.inner.timezones.any()
+    }
+
+    /// The zone of each point the packs answer, and its source ("world/timezones:polygon"):
+    /// None where none. `work`: the country packs' (country, points, finest unit per point).
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn timezones<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        cidx: I64s<'py>,
+        cmode: &Bound<'py, PyAny>,
+        view: I64s<'py>,
+        aidx: I64s<'py>,
+        foreign: I64s<'py>,
+        work: Vec<(String, I64s<'py>, I64s<'py>)>,
+    ) -> PyResult<(Vec<Option<String>>, Vec<Option<String>>)> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let mut a = AdminAnswer::new(lat.len());
+        a.cidx = values(&cidx).into_owned();
+        a.cmode = rules(cmode)?;
+        a.view = values(&view).into_owned();
+        a.aidx = values(&aidx).into_owned();
+        a.foreign = values(&foreign).into_owned();
+        for n in [
+            a.cidx.len(),
+            a.cmode.len(),
+            a.view.len(),
+            a.aidx.len(),
+            a.foreign.len(),
+        ] {
+            same_length(lat.len(), n)?;
+        }
+        if work.iter().any(|(_, pts, rows)| {
+            values(pts).iter().any(|&p| p < 0 || p as usize >= lat.len())
+                || values(pts).len() != values(rows).len()
+        }) {
+            return Err(PyValueError::new_err("work names points outside the batch"));
+        }
+        let work: Vec<Work> = work
+            .iter()
+            .filter_map(|(c, pts, rows)| {
+                let country = match c.as_str() {
+                    "US" => "US",
+                    "CA" => "CA",
+                    _ => return None,
+                };
+                Some(Work {
+                    country,
+                    pts: values(pts).iter().map(|&p| p as usize).collect(),
+                    rows: values(rows).into_owned(),
+                })
+            })
+            .collect();
+        let e = &self.inner;
+        let z = py
+            .detach(|| e.timezones.answer(&e.catalog, &e.admin, &a, &lat, &lon, &work))
+            .map_err(py_err)?;
+        Ok((
+            z.zone.into_iter().map(|z| z.map(|z| z.to_string())).collect(),
+            z.source.into_iter().map(|s| s.map(|s| s.text())).collect(),
         ))
     }
 
