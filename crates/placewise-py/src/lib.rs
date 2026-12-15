@@ -10,6 +10,7 @@ use pyo3::prelude::*;
 mod engine;
 mod files;
 mod geo;
+mod nearby;
 mod pack;
 
 /// Sum of a float64 array, read in place: a smoke test of the zero-copy NumPy boundary.
