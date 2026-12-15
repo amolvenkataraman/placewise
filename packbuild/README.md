@@ -89,7 +89,7 @@ reports `changed`, and the build keeps reading the locked copy. `lock` also list
 `{"method": "browser", "recipe": "tgos", "page": "https://data.gov.tw/dataset/7441"}`, and stores
 the file through the same archive path, sidecar and hash check as any other download. The registry
 and lockfile say what to fetch (URL, licence, file, hash); a recipe, one small module per site
-(`statcan`, `tgos`), says how to get it from the site's pages. The browser is polite: its own user
+(`datagovin`, `statcan`, `tgos`), says how to get it from the site's pages. The browser is polite: its own user
 agent with `placewise-build` appended, 5 s between requests to a host, and no attempt at a human
 check. A CAPTCHA or "verify you are human" box, or a refusal, makes the input `failed` with the
 reason, and a person downloads it and runs `add`.
@@ -103,9 +103,10 @@ uv run playwright install chromium
 uv run --group browser python -m packbuild.sources fetch nlsc-taiwan-boundaries
 ```
 
-On 2026-12-15 neither recipe's site let it through: www12.statcan.gc.ca shows Cloudflare
-Turnstile's "Verify you are human" box, and www.tgos.tw answers HTTP 403 to the build machine's
-network, its home page included.
+On 2026-12-15 no recipe's site let it through: www12.statcan.gc.ca shows Cloudflare
+Turnstile's "Verify you are human" box, www.tgos.tw answers HTTP 403 to the build machine's
+network, its home page included, and so does www.data.gov.in (Akamai's "Access Denied", every
+page; data.gov.in and api.data.gov.in refuse the connection).
 
 **Builds read only locked bytes.** Every input a build reads (`fetch.fetch`, the ArcGIS page
 fetchers, HydroLAKES, a file given by hand such as `--pincode-boundaries`) is checked by
