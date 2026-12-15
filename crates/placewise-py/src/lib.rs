@@ -10,7 +10,6 @@ use pyo3::prelude::*;
 mod engine;
 mod files;
 mod geo;
-mod nearby;
 mod pack;
 mod results;
 
