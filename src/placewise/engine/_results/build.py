@@ -101,7 +101,7 @@ def build(geo, lat, lon, a, named, order, locked):
         tz = air = water_near = disputed = None
         if country is not None:
             sources["country"] = csrc[i] if csrc is not None and csrc[i] else src_country[cmode[i]]
-        if admin1 is not None:
+        if admin1 is not None and amode[i]:  # else a country pack's rule gave it, and its source
             sources["admin1"] = src_admin1[amode[i]]
         city_place = locality = city_l0[i]
         if ci >= 0:

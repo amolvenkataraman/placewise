@@ -88,8 +88,8 @@ def with_tz(layer, zones):
     )
 
 
-def write_world(out, tz=None):
-    """tz: {country or admin1 id: zone} for packs that carry zones on their units."""
+def write_world(out, tz=None, admin1=ADMIN1):
+    """tz: {country or admin1 id: zone} for packs that carry zones on their units; admin1: its rows."""
     countries = LayerData(
         "countries", "polygon",
         {"id": [c[1] for c in COUNTRIES], "name": [c[2] for c in COUNTRIES],
@@ -99,9 +99,9 @@ def write_world(out, tz=None):
     )  # fmt: skip
     admin1 = LayerData(
         "admin1", "polygon",
-        {"id": [a[1] for a in ADMIN1], "name": [a[2] for a in ADMIN1], "country": [a[3] for a in ADMIN1],
-         "adm0_a3": [a[4] for a in ADMIN1]},
-        ("synthetic",), features=[box(*a[0]) for a in ADMIN1],
+        {"id": [a[1] for a in admin1], "name": [a[2] for a in admin1], "country": [a[3] for a in admin1],
+         "adm0_a3": [a[4] for a in admin1]},
+        ("synthetic",), features=[box(*a[0]) for a in admin1],
     )  # fmt: skip
     cities = LayerData(
         "cities", "point",
