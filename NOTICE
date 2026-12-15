@@ -5,10 +5,14 @@ This product is licensed under either of the Apache License, Version 2.0 (see LI
 the MIT license (see LICENSE-MIT), at your option.
 
 The data packs and curated datasets are not covered by this licence: each pack carries data under
-the licences of the datasets it was built from (see ATTRIBUTION.md), and the curated datasets in
-the placewise-data repository are licensed CC BY 4.0.
+the licences of the datasets it was built from (see ATTRIBUTION.md). placewise's own contribution to
+the packs (the selection and arrangement of the data, the joins between sources and the curated
+attributes) and the curated datasets in the placewise-data repository are licensed CC BY 4.0.
 
-The package also ships a few tables generated from data, which stay under their sources' terms:
+The package also ships a few tables generated from data, which stay under their sources' terms
+and are not covered by the code licence. Each file's first line names its licence
+(SPDX-License-Identifier), and ATTRIBUTION.md, shipped with the package, gives every credit line and
+licence notice:
 
 - src/placewise/constants/countries/<country>/cities.py: from GeoNames (geonames.org), licensed
   CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); placewise selected the cities and

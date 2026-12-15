@@ -404,8 +404,12 @@ The code is licensed under either of the [Apache License, Version 2.0](LICENSE-A
 any contribution you intentionally submit for inclusion in this work, as defined in the Apache-2.0
 license, is dual licensed as above, without any additional terms or conditions.
 
-The data packs keep their sources' licences (`ATTRIBUTION.md`); placewise's own curated datasets,
-in the placewise-data repository, are CC BY 4.0.
+The data packs keep their sources' licences (`ATTRIBUTION.md`); placewise's own contribution to the
+packs, and its curated datasets in the placewise-data repository, are CC BY 4.0. The package also
+ships a few small tables generated from data (cities from GeoNames and placewise's curated names,
+regions and country groups, CC BY 4.0; currency codes from Unicode CLDR, Unicode License v3), so
+the package as a whole is `(Apache-2.0 OR MIT) AND CC-BY-4.0 AND Unicode-3.0`; [NOTICE](NOTICE)
+lists them.
 
 ## Disclaimer
 

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# Data: GeoNames (geonames.org), CC BY 4.0; see ATTRIBUTION.md
 """GENERATED from GeoNames cities1000 (CC BY 4.0) by packbuild.cities; do not edit.
 
 Cities of United States with 100,000 people or more, plus every admin1 seat and the capital:

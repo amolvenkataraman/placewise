@@ -68,6 +68,17 @@
           "countries": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip"
         },
         "notes": "country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames has no capital."
+      },
+      {
+        "id": "placewise-country-groups",
+        "name": "placewise curated datasets: country groups (datasets/country_groups)",
+        "url": "https://github.com/amolvenkataraman/placewise-data/tree/main/datasets",
+        "licence": "CC-BY-4.0",
+        "credit": "placewise curated datasets, CC BY 4.0",
+        "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): continents, UN M49 regions, business regions, unions and treaties with dated memberships, each group citing its own source. The package's offline groups table is generated from it.",
+        "used_in": [
+          "package: constants/countries/groups.py (generated)"
+        ]
       }
     ]
   }
