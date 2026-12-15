@@ -33,6 +33,7 @@ should still read each licence for its own obligations.
 | [Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0](https://cldr.unicode.org) | Unicode-3.0 | world/country_facts, package: constants/countries/currency_codes.py (generated) |
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
 | [GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | CC-BY-4.0 | - |
+| [OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)](https://www.openstreetmap.org/) | ODbL-1.0 | - |
 | [QRank](https://qrank.toolforge.org) | CC0-1.0 | world-notable/notable |
 | [National Park Service Administrative Boundaries of National Park System Units](https://irma.nps.gov/DataStore/Reference/Profile/2321443) | LicenseRef-public-domain | usa-parks/parks_national, usa-parks/parks_regional, usa-parks-local/parks_local |
 | [USDA Forest Service Administrative Forest Boundaries](https://data.fs.usda.gov/geodata/edw/datasets.php) | LicenseRef-public-domain | usa-parks/parks_state |
@@ -75,7 +76,7 @@ should still read each licence for its own obligations.
 | boundaries | ukr | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
 | countries | world | GeoNames, Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0, Wikidata, Natural Earth 1:10m Cultural Vectors |
-| coverage | world | GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre |
+| coverage | world | GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre, OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | notable | world | Wikidata, QRank |
 | parks | world | Wikidata |
 | parks | can | Canadian Protected and Conserved Areas Database (CPCAD), December 2025 |
@@ -157,6 +158,8 @@ should still read each licence for its own obligations.
   ```
 
 - [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
+- [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`): share-alike; analysis: [research/licences/ODbL-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/ODbL-1.0.md)
+  - Notice: The share-alike pack is a Derivative Database offered under the ODbL; the recipe that makes it (packbuild and sources.lock.json) is published.
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
 
 ## OurAirports
@@ -360,6 +363,16 @@ English names of lakes (Q23397), reservoirs (Q131681), lagoons (Q187223), salt l
 - Website: https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php
 
 Residential population per cell, the 2020 epoch at 1 km in World Mollweide (ESRI:54009), 322 MB zip: GPWv4.11 census counts disaggregated to cells by GHSL built-up volume. The folder's copyright.txt: '(c) European Union, 1995-2026 ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' Used only to weight coverage: cells are summed into blocks, each block is placed by its centre, and only per-country shares are published (packbuild.coverage); no grid values are redistributed. Read without GDAL (packbuild/sources/ghsl/geotiff.py). The same epoch and projection as the ghsl settlement grid, whose classes are computed from this population grid.
+
+## OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)
+
+- Credit: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/
+- Licence: [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`)
+- Website: https://www.openstreetmap.org/
+- Share-alike: shipped only in the separate share-alike pack.
+- Derived database offered at: https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm
+
+Measured only (placewise-data#10, research/osm-sa-study.md): which admin levels, localities and local-language names OpenStreetMap adds over the attribution-only sources, country by country, to decide whether -sa packs ship. No pack uses it; ODbL data may only ever go in a pack named <name>-sa (packbuild.release). Country extracts, not the planet: download.openstreetmap.fr's (OpenStreetMap France, daily, cut by polygon) where it has the country, else Geofabrik's (daily); the US as OpenStreetMap France's four census regions. Both are the OpenStreetMap database under ODbL 1.0, individual contents under the DbCL 1.0. packbuild.osm keeps only boundary=administrative relations (with the ways and nodes they use) and place=* nodes, with their name and name:* tags.
 
 ## QRank
 
