@@ -1,19 +1,16 @@
 """The published pack index: fetching it from the index URL or a mirror, parsing it and caching it
-in the data directory for offline use."""
+in the data directory for offline use. Parsing and validation are placewise-store's
+(crates/placewise-store, index.rs); fetching is urllib's (net.py)."""
 
-import contextlib
-import json
-import os
-import tempfile
 from dataclasses import dataclass, field
 
+from placewise import _core
 from placewise.constants import store as const
 from placewise.model import PackInfo
 
 from .. import net
-from ..coverage import from_entry
+from ..coverage import Coverage
 from ..errors import DownloadError, OfflineError, StoreError
-from ..paths import check_name, check_version
 
 
 @dataclass(frozen=True)
@@ -22,6 +19,7 @@ class _Index:
     urls: dict = field(default_factory=dict)  # name -> absolute archive URL
     source: str = ""  # where the index came from
     coverage: dict = field(default_factory=dict)  # name -> Coverage
+    core: object = None  # the parsed index (placewise._core.StoreIndex) installs and plans from
 
 
 class IndexMixin:
@@ -72,87 +70,33 @@ class IndexMixin:
                 "fetch it once while online (placewise data list)"
             )
         try:
-            return parse_index(path.read_bytes(), path.as_uri())
+            return read_index(path)
         except StoreError as e:
             raise StoreError(f"cached index {path} is damaged ({e}); fetch it again while online") from None
 
     def _write_cache(self, index):
         # the cached copy carries absolute URLs, so it means the same thing wherever it's read from
-        doc = {
-            "schema": const.INDEX_SCHEMA,
-            "source": index.source,
-            "packs": {
-                name: {
-                    **info.to_dict(),
-                    "sources": list(info.sources),
-                    "url": index.urls[name],
-                    **index.coverage[name].to_entry(),
-                }
-                for name, info in index.packs.items()
-            },
-        }
-        for entry in doc["packs"].values():
-            entry.pop("name", None)
-        _atomic_write(self.layout.index, json.dumps(doc, indent=1, sort_keys=True).encode())
+        index.core.write_cache(self.layout.index)
 
 
 def parse_index(data, source):
     """An _Index from index.json bytes; relative URLs resolve against `source`."""
-    try:
-        doc = json.loads(data.decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        raise StoreError(f"index is not valid JSON ({e})") from None
-    if not isinstance(doc, dict):
-        raise StoreError("index is not a JSON object")
-    if doc.get("schema") != const.INDEX_SCHEMA:
-        raise StoreError(
-            f"index schema {doc.get('schema')!r} isn't supported (expected {const.INDEX_SCHEMA})"
-        )
-    entries = doc.get("packs")
-    if not isinstance(entries, dict):
-        raise StoreError("index has no packs table")
+    return _from_core(_core.StoreIndex.parse(data, source))
+
+
+def read_index(path):
+    """The _Index cached at `path` (read by placewise-store: on Windows its open file doesn't stop
+    another thread replacing the cache)."""
+    return _from_core(_core.StoreIndex.read(path, path.as_uri()))
+
+
+def _from_core(core):
     packs, urls, coverage = {}, {}, {}
-    for name, entry in entries.items():
-        try:
-            check_name(name)
-            if not isinstance(entry, dict):
-                raise ValueError("not an object")
-            version = check_version(_field(entry, "version", str))
-            url = _field(entry, "url", str)
-            sources = entry.get("sources", [])
-            if not isinstance(sources, list) or not all(isinstance(s, str) for s in sources):
-                raise ValueError("sources must be a list of strings")
-            info = PackInfo(
-                name=name,
-                version=version,
-                schema=_field(entry, "schema", int),
-                sha256=_field(entry, "sha256", str),
-                size_bytes=_field(entry, "size_bytes", int),
-                sources=tuple(sources),
-            )
-            coverage[name] = from_entry(name, entry)
-        except ValueError as e:
-            raise StoreError(f"index entry {name!r} is invalid: {e}") from None
-        packs[name] = info
-        urls[name] = net.resolve(source, url)
-    return _Index(packs, urls, source, coverage)
-
-
-def _field(entry, key, kind):
-    value = entry.get(key)
-    if not isinstance(value, kind) or isinstance(value, bool):
-        raise ValueError(f"{key} must be a {kind.__name__}")
-    return value
-
-
-def _atomic_write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    fd, tmp = tempfile.mkstemp(prefix=const.TEMP_PREFIX, dir=path.parent)
-    try:
-        with os.fdopen(fd, "wb") as f:
-            f.write(data)
-        os.replace(tmp, path)
-    except BaseException:
-        with contextlib.suppress(OSError):
-            os.unlink(tmp)
-        raise
+    for name, version, schema, sha256, size, sources, url, cov in core.entries():
+        kind, covers, requires, installed = cov
+        packs[name] = PackInfo(
+            name=name, version=version, schema=schema, sha256=sha256, size_bytes=size, sources=tuple(sources)
+        )
+        urls[name] = url
+        coverage[name] = Coverage(kind, tuple(covers), tuple(requires), installed)
+    return _Index(packs, urls, core.source, coverage, core)
