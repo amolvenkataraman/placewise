@@ -6,6 +6,9 @@ API_PREFIX = "/v1"
 # -- requests ---------------------------------------------------------------------------------------
 # A full default batch (10,000 points at full float precision) is about 400 KB of JSON.
 MAX_BODY_BYTES = 1_048_576
+# JSON bodies nest at most this deep (the API's own nest 3): Python's JSON decoder recurses per level,
+# and 100,000 "[" overflowed a request thread's stack on musl (128 KB) and crashed the server
+MAX_JSON_DEPTH = 32
 MAX_QUERY_VALUE_CHARS = 64  # one lat, lon or worldview value
 REQUEST_TIMEOUT_S = 30  # per socket read, so a slow or idle client can't hold a thread forever
 MAX_CONNECTIONS = 256  # concurrent connections; more get an immediate 503
