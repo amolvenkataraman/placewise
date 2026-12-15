@@ -143,7 +143,9 @@ def _doc(attr, osm, union, agreement=None, people=10_000_000):
             ("attr+blocked", attr),
             ("all", union),
         ):
-            shares[f"{cls}:admin{level}:*"] = [v, v]
+            for lang in ("*", "local"):
+                shares[f"{cls}:admin{level}:{lang}"] = [v, v]
+            shares[f"{cls}:locality:local"] = [v, v]
     return {
         "countries": {"RU": {"population": people, "shares": shares}},
         "agreement": agreement or [],
@@ -175,6 +177,12 @@ def test_rules_ship_a_level_only_with_enough_gain_and_quality():
     # sizes become release assets as the planner pools them: under 2 MiB, Russia joins a pool
     (pooled,) = report.assets(strict)
     assert pooled["countries"] == ["RU"] and pooled["deflate"] == 55
+    # the summary renders from the doc alone
+    doc["proposals"] = report.proposals(doc)
+    doc.update(generator="test", grid={"cells": 1, "block": 2},
+               inputs={"population": {"credit": "GHS-POP", "changes": "blocks"}})  # fmt: skip
+    doc["countries"]["RU"]["osm_levels"] = {"6:*": [0.95, 0.9], "6:local": [0.95, 0.9]}
+    assert "| RU |" in report.markdown(doc)
 
 
 def test_openstreetmap_is_registered_share_alike_and_in_no_pack():

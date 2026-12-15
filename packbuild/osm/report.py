@@ -22,7 +22,7 @@ import re
 from ..planner.place import Item, place
 from ..planner.regions import default_tree, scope_name
 from ..planner.units import Policy
-from . import measure, study
+from . import extract, levels, measure, study
 
 # reference: boundary agreement by population, where a national reference exists;
 # complete: OpenStreetMap's own population coverage of the level, where none does
@@ -154,12 +154,12 @@ def markdown(doc):
     lines += ["", "## Each OpenStreetMap admin_level's population share (any name / local name)", "",
               "`sub`: any unit at admin_level 5 or deeper. Bold: the level `packbuild/osm/levels.py` maps to "
               "admin2 or admin3.", "",
-              "| Country | " + " | ".join(map(str, (*study.extract.LEVELS, "sub"))) + " |",
-              "|---|" + "---|" * (len(study.extract.LEVELS) + 1)]  # fmt: skip
+              "| Country | " + " | ".join(map(str, (*extract.LEVELS, "sub"))) + " |",
+              "|---|" + "---|" * (len(extract.LEVELS) + 1)]  # fmt: skip
     for code, c in doc["countries"].items():
-        mapped = set(study.levels.LEVELS.get(code, {}).values())
+        mapped = set(levels.LEVELS.get(code, {}).values())
         cells = []
-        for lv in (*study.extract.LEVELS, "sub"):
+        for lv in (*extract.LEVELS, "sub"):
             a, loc = c["osm_levels"].get(f"{lv}:*"), c["osm_levels"].get(f"{lv}:local")
             cell = "-" if a is None else f"{_pct(a[0])} / {_pct(loc[0] if loc else 0)}"
             cells.append(f"**{cell}**" if lv in mapped and a is not None else cell)
