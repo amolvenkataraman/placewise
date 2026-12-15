@@ -899,6 +899,49 @@ uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --see
 The reports credit GHS-POP and state the change, as CC BY 4.0 asks (placewise-data
 `research/licences/CC-BY-4.0.md`).
 
+## OpenStreetMap study (`packbuild.osm`)
+
+`python -m packbuild.osm` (placewise-data#10) measures what OpenStreetMap (source `openstreetmap`,
+ODbL, in the registry's `coverage.json` and in no pack) would add over the attribution-only
+sources, country by country, and writes placewise-data's `coverage/computed/osm-sa-study.json` and
+`.md`; the analysis and the proposed `-sa` rule are placewise-data's `research/osm-sa-study.md`.
+
+```
+uv sync --group osm                       # pyosmium, pyogrio (GDAL), pyproj: the study only
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+export PACKBUILD_CACHE=<a folder on the archive's file system>   # hard links, not copies
+uv run python -m packbuild.sources fetch openstreetmap   # 30 country extracts, 48.5 GB
+uv run --group osm python -m packbuild.osm ~/.placewise/packs/{world,world-towns,usa,can,ind}-2026.11.1
+uv run python -m packbuild.osm --rules-only     # the rules and summary again, from the JSON
+```
+
+- **Extracts** (`extract.py`): each archived country extract is cut to its
+  `boundary=administrative` relations (admin_level 4-9), with the ways and nodes they use, and its
+  `place=*` nodes (pyosmium's BackReferenceWriter); libosmium assembles the relations into
+  multipolygons. The cut lives in the cache, never in the archive.
+- **Study packs**, written under `--out` and never released: `<alpha3>-sa` (`study.py`), a
+  polygon layer per OpenStreetMap admin_level (`level4` ... `level9`) and the settlements
+  (`places`, each reaching 10, 5, 2 or 1 km for a city, town, village or hamlet), every feature
+  given to the country the engine answers at a point inside it; `<alpha3>-attr` (`attr.py`), the
+  attribution-only admin 2 and 3 no shipped pack has yet (COD-AB's global admin 2, MLIT N03 with
+  each designated city's wards joined, BKG VG250 Kreise and Gemeinden, IGN ADMIN EXPRESS
+  départements and communes). `levels.py` says which admin_level is placewise's admin 2 and 3 in
+  each country.
+- **Coverage** (`measure.py`): one `packbuild.coverage` run (its `specs` and `keys_of` hooks) over
+  the GHS-POP cells inside the study countries' bounding boxes, every source in keys of its class
+  (`attr`: publishable today; `blocked`: attribution-only inputs `sources.lock.json` blocks;
+  `osm`) and of their unions, so every share is `packbuild/coverage/metrics.py`'s own. Each
+  OpenStreetMap level also has its own key, to check the level table against, and so has any unit
+  below admin 1 (`sub`), so a level a country skips is told from a gap.
+- **Agreement** with the national references (US counties, Canada's census divisions and
+  subdivisions, India's districts, N03, VG250, ADMIN EXPRESS): reference and OSM units are paired by
+  mutual best population overlap, and metrics.Agreement's G is the share of the reference's people
+  (land, cells) whose OSM unit is their unit's partner; also whether the paired names agree.
+- **Rules** (`report.py`): the gain of OpenStreetMap at a level over a baseline, and three candidate
+  thresholds (strict, moderate, permissive) with a quality gate, giving each its `-sa` pack list and
+  sizes (zlib-compressed study packs as a stand-in for schema 3's zstd), and the release assets
+  they would take as `packbuild.planner` pools them (2 MiB or more a pack of its own).
+
 ## Names prototype (placewise#14; in no pack)
 
 `python -m packbuild.localnames` gathers, for every feature of a set of packs, the names other

@@ -34,6 +34,7 @@ should still read each licence for its own obligations.
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
 | [placewise curated datasets: country groups (datasets/country_groups)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | package: constants/countries/groups.py (generated) |
 | [GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | CC-BY-4.0 | - |
+| [OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)](https://www.openstreetmap.org/) | ODbL-1.0 | - |
 | [Natural Earth 1:10m Physical Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world-water/marine, world-water/lakes, world-water/rivers |
 | [GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency](https://geonames.nga.mil/geonames/GNSHome/welcome.html) | LicenseRef-public-domain | - |
 | [Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post](https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html) | LicenseRef-public-domain | - |
@@ -80,7 +81,7 @@ should still read each licence for its own obligations.
 | boundaries | ukr | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
 | countries | world | GeoNames, Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0, Wikidata, Natural Earth 1:10m Cultural Vectors, placewise curated datasets: country groups (datasets/country_groups) |
-| coverage | world | GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre |
+| coverage | world | GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre, OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | names | world | GeoNames, Wikidata, Natural Earth 1:10m Cultural Vectors, Natural Earth 1:10m Physical Vectors, Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0, GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency |
 | names | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan, Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post |
 | names | kor | 전국 법정동 (legal-dong code list), Ministry of Land, Infrastructure and Transport, Korea |
@@ -166,6 +167,8 @@ should still read each licence for its own obligations.
   ```
 
 - [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
+- [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`): share-alike; analysis: [research/licences/ODbL-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/ODbL-1.0.md)
+  - Notice: The share-alike pack is a Derivative Database offered under the ODbL; the recipe that makes it (packbuild and sources.lock.json) is published.
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
 
 ## OurAirports
@@ -387,6 +390,16 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 - Website: https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php
 
 Residential population per cell, the 2020 epoch at 1 km in World Mollweide (ESRI:54009), 322 MB zip: GPWv4.11 census counts disaggregated to cells by GHSL built-up volume. The folder's copyright.txt: '(c) European Union, 1995-2026 ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' Used only to weight coverage: cells are summed into blocks, each block is placed by its centre, and only per-country shares are published (packbuild.coverage); no grid values are redistributed. Read without GDAL (packbuild/sources/ghsl/geotiff.py). The same epoch and projection as the ghsl settlement grid, whose classes are computed from this population grid.
+
+## OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)
+
+- Credit: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/
+- Licence: [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`)
+- Website: https://www.openstreetmap.org/
+- Share-alike: shipped only in the separate share-alike pack.
+- Derived database offered at: https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm
+
+Measured only (placewise-data#10, research/osm-sa-study.md): which admin levels, localities and local-language names OpenStreetMap adds over the attribution-only sources, country by country, to decide whether -sa packs ship. No pack uses it; ODbL data may only ever go in a pack named <name>-sa (packbuild.release). Country extracts, not the planet: download.openstreetmap.fr's (OpenStreetMap France, daily, cut by polygon) where it has the country, else Geofabrik's (daily); the US as OpenStreetMap France's four census regions. Both are the OpenStreetMap database under ODbL 1.0, individual contents under the DbCL 1.0. packbuild.osm keeps only boundary=administrative relations (with the ways and nodes they use) and place=* nodes, with their name and name:* tags.
 
 ## Natural Earth 1:10m Physical Vectors
 

@@ -1,6 +1,6 @@
 {
   "purpose": "coverage",
-  "description": "Reference data packbuild measures the packs' coverage against (packbuild coverage, placewise#23). Nothing from these sources goes in a pack: they weight the computed coverage numbers placewise-data publishes in coverage/computed/.",
+  "description": "Reference data packbuild measures the packs' coverage against (packbuild coverage, placewise#23), and candidate sources measured beside the packs before any pack may use them (OpenStreetMap: packbuild.osm, placewise-data#10). Nothing from these sources goes in a pack: they weight or are compared in the computed coverage numbers placewise-data publishes in coverage/computed/.",
   "regions": {
     "world": [
       {
@@ -14,6 +14,48 @@
           "pop": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/GHS_POP_E2020_GLOBE_R2023A_54009_1000_V1_0.zip"
         },
         "notes": "Residential population per cell, the 2020 epoch at 1 km in World Mollweide (ESRI:54009), 322 MB zip: GPWv4.11 census counts disaggregated to cells by GHSL built-up volume. The folder's copyright.txt: '(c) European Union, 1995-2026 ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' Used only to weight coverage: cells are summed into blocks, each block is placed by its centre, and only per-country shares are published (packbuild.coverage); no grid values are redistributed. Read without GDAL (packbuild/sources/ghsl/geotiff.py). The same epoch and projection as the ghsl settlement grid, whose classes are computed from this population grid."
+      },
+      {
+        "id": "openstreetmap",
+        "name": "OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)",
+        "url": "https://www.openstreetmap.org/",
+        "licence": "ODbL-1.0",
+        "credit": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/",
+        "derived_database": "https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm",
+        "used_in": [],
+        "downloads": {
+          "chn": "https://download.openstreetmap.fr/extracts/asia/china.osm.pbf",
+          "hkg": "https://download.openstreetmap.fr/extracts/asia/china/hong_kong.osm.pbf",
+          "mac": "https://download.openstreetmap.fr/extracts/asia/china/macau.osm.pbf",
+          "twn": "https://download.geofabrik.de/asia/taiwan-latest.osm.pbf",
+          "rus": "https://download.openstreetmap.fr/extracts/russia.osm.pbf",
+          "irn": "https://download.geofabrik.de/asia/iran-latest.osm.pbf",
+          "dza": "https://download.openstreetmap.fr/extracts/africa/algeria.osm.pbf",
+          "are": "https://download.openstreetmap.fr/extracts/asia/united_arab_emirates.osm.pbf",
+          "isr_pse": "https://download.openstreetmap.fr/extracts/asia/israel_and_palestine.osm.pbf",
+          "jor": "https://download.geofabrik.de/asia/jordan-latest.osm.pbf",
+          "geo": "https://download.openstreetmap.fr/extracts/asia/georgia.osm.pbf",
+          "alb": "https://download.geofabrik.de/europe/albania-latest.osm.pbf",
+          "kos": "https://download.geofabrik.de/europe/kosovo-latest.osm.pbf",
+          "nic": "https://download.openstreetmap.fr/extracts/central-america/nicaragua.osm.pbf",
+          "tkm": "https://download.geofabrik.de/asia/turkmenistan-latest.osm.pbf",
+          "mar": "https://download.openstreetmap.fr/extracts/africa/morocco.osm.pbf",
+          "cub": "https://download.geofabrik.de/central-america/cuba-latest.osm.pbf",
+          "tjk": "https://download.geofabrik.de/asia/tajikistan-latest.osm.pbf",
+          "kor": "https://download.geofabrik.de/asia/south-korea-latest.osm.pbf",
+          "bra": "https://download.openstreetmap.fr/extracts/south-america/brazil.osm.pbf",
+          "mex": "https://download.openstreetmap.fr/extracts/north-america/mexico.osm.pbf",
+          "ind": "https://download.openstreetmap.fr/extracts/asia/india.osm.pbf",
+          "jpn": "https://download.openstreetmap.fr/extracts/asia/japan.osm.pbf",
+          "deu": "https://download.openstreetmap.fr/extracts/europe/germany.osm.pbf",
+          "fra": "https://download.openstreetmap.fr/extracts/europe/france.osm.pbf",
+          "can": "https://download.openstreetmap.fr/extracts/north-america/canada.osm.pbf",
+          "usa_midwest": "https://download.openstreetmap.fr/extracts/north-america/us-midwest.osm.pbf",
+          "usa_northeast": "https://download.openstreetmap.fr/extracts/north-america/us-northeast.osm.pbf",
+          "usa_south": "https://download.openstreetmap.fr/extracts/north-america/us-south.osm.pbf",
+          "usa_west": "https://download.openstreetmap.fr/extracts/north-america/us-west.osm.pbf"
+        },
+        "notes": "Measured only (placewise-data#10, research/osm-sa-study.md): which admin levels, localities and local-language names OpenStreetMap adds over the attribution-only sources, country by country, to decide whether -sa packs ship. No pack uses it; ODbL data may only ever go in a pack named <name>-sa (packbuild.release). Country extracts, not the planet: download.openstreetmap.fr's (OpenStreetMap France, daily, cut by polygon) where it has the country, else Geofabrik's (daily); the US as OpenStreetMap France's four census regions. Both are the OpenStreetMap database under ODbL 1.0, individual contents under the DbCL 1.0. packbuild.osm keeps only boundary=administrative relations (with the ways and nodes they use) and place=* nodes, with their name and name:* tags."
       }
     ]
   }
