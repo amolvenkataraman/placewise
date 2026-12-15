@@ -359,6 +359,62 @@ impl Engine {
         ))
     }
 
+    /// GeoNames cities per point: a dict of city, city_km, tz (rows), local and local_km
+    /// (CITY_CANDIDATES per point), notable and notable_km (k_notable per point), flat.
+    #[allow(clippy::too_many_arguments)]
+    fn cities<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        near: bool,
+        near_km: f64,
+        k_notable: usize,
+        cidx: I64s<'py>,
+        view: I64s<'py>,
+        aidx: I64s<'py>,
+        foreign: I64s<'py>,
+        tz_needed: PyReadonlyArray1<'py, bool>,
+    ) -> PyResult<Option<Bound<'py, PyDict>>> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let mut a = AdminAnswer::new(lat.len());
+        a.cidx = values(&cidx).into_owned();
+        a.view = values(&view).into_owned();
+        a.aidx = values(&aidx).into_owned();
+        a.foreign = values(&foreign).into_owned();
+        let tz_needed = values(&tz_needed).into_owned();
+        for n in [
+            a.cidx.len(),
+            a.view.len(),
+            a.aidx.len(),
+            a.foreign.len(),
+            tz_needed.len(),
+        ] {
+            same_length(lat.len(), n)?;
+        }
+        let e = &self.inner;
+        let found = py
+            .detach(|| -> Result<_, placewise_pack::Error> {
+                let Some(c) = e.cities()? else { return Ok(None) };
+                c.answer(
+                    &e.catalog, &e.admin, &a, &lat, &lon, near, near_km, k_notable, &tz_needed,
+                )
+                .map(Some)
+            })
+            .map_err(py_err)?;
+        let Some(c) = found else { return Ok(None) };
+        let d = PyDict::new(py);
+        d.set_item("city", arr(py, c.city))?;
+        d.set_item("city_km", arr(py, c.city_km))?;
+        d.set_item("tz", arr(py, c.tz))?;
+        d.set_item("local", arr(py, c.local))?;
+        d.set_item("local_km", arr(py, c.local_km))?;
+        d.set_item("notable", arr(py, c.notable))?;
+        d.set_item("notable_km", arr(py, c.notable_km))?;
+        Ok(Some(d))
+    }
+
     /// Per country polygon, the row the order reports it as (-1: none).
     fn resolve<'py>(&self, py: Python<'py>, order: Vec<String>) -> Option<Bound<'py, PyArray1<i64>>> {
         let wv = self.inner.admin.worldviews.as_ref()?;

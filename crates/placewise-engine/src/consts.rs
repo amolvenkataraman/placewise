@@ -71,3 +71,17 @@ pub const TZ_NONE: &str = "-";
 pub const TZ_SEPARATOR: &str = "|";
 /// How far the nearest-city time-zone searches reach.
 pub const TZ_SEARCH_KM: f64 = 3_000.0;
+
+// the provisional city score and notable cities (placewise.constants.lookup)
+pub const CITY_RADIUS_KM: f64 = 30.0;
+pub const CITY_SCORE_ALPHA: f64 = 0.3;
+pub const CITY_SCORE_D0_KM: f64 = 2.0;
+pub const CITY_MIN_POPULATION: f64 = 1_000.0;
+pub const CITY_OTHER_ADMIN1_FACTOR: f64 = 0.5;
+pub const CITY_CANDIDATES: usize = 16;
+/// GeoNames feature codes that are not towns of their own.
+pub const CITY_EXCLUDED_FEATURE_CODES: [&str; 5] = ["PPLCH", "PPLH", "PPLQ", "PPLW", "PPLX"];
+pub const NOTABLE_POPULATION: f64 = 50_000.0;
+pub const NOTABLE_CANDIDATES: usize = 8;
+/// Far offshore, the label names the best city within this.
+pub const OFFSHORE_LABEL_KM: f64 = 100.0;

@@ -154,3 +154,20 @@ pub struct Zones {
     pub zone: Vec<Option<std::sync::Arc<str>>>,
     pub source: Vec<Option<Source>>,
 }
+
+/// GeoNames cities per point (placewise.engine._cities): the provisional city, the nearest-city
+/// time zone, the notable cities and each land point's nearest cities.
+#[derive(Clone, Debug, Default)]
+pub struct Cities {
+    pub city: Vec<i64>,
+    pub city_km: Vec<f64>,
+    /// the city row whose `timezone` answers where no zone polygon did (-1: none)
+    pub tz: Vec<i64>,
+    /// CITY_CANDIDATES per point, row-major: the nearest cities of land points
+    pub local: Vec<i64>,
+    pub local_km: Vec<f64>,
+    /// `k_notable` per point, row-major
+    pub notable: Vec<i64>,
+    pub notable_km: Vec<f64>,
+    pub k_notable: usize,
+}
