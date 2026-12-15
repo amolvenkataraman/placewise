@@ -4,23 +4,26 @@ place and verified, or not there at all.
 
 `Store` composes its operations (operations/): the index (index.py), installing (install.py),
 maintenance (maintenance.py) and packs on demand (ondemand.py); this module holds what they share:
-settings, the on-disk layout, what's installed and the lock.
+settings, the on-disk layout, what's installed and the lock. The work on disk is placewise-store's
+(crates/placewise-store, through placewise._core.PackStore); settings, modes, the network (urllib,
+net.py) and the messages stay here.
 """
 
 import os
 import threading
 from pathlib import Path
 
+from placewise import _core
 from placewise.constants import store as const
 from placewise.model import DataSettings
 
 from .errors import PackNotInstalled
-from .lock import DirLock
+from .lock import DirLock, lock_timings
 from .operations.index import IndexMixin
 from .operations.install import InstallMixin
 from .operations.maintenance import MaintenanceMixin
 from .operations.ondemand import OnDemandMixin
-from .paths import Layout, check_name, parse_pack_dir, resolve_data_dir, version_key
+from .paths import Layout, check_name, resolve_data_dir
 
 
 class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
@@ -55,17 +58,7 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
 
     def installed(self) -> dict[str, list[str]]:
         """Installed versions per pack, oldest first."""
-        found = {}
-        if not self.layout.packs.is_dir():
-            return found
-        with os.scandir(self.layout.packs) as entries:
-            for entry in entries:
-                # temp dirs start with a dot; a symlink isn't something install created
-                if entry.name.startswith(".") or not entry.is_dir(follow_symlinks=False):
-                    continue
-                if parsed := parse_pack_dir(entry.name):
-                    found.setdefault(parsed[0], []).append(parsed[1])
-        return {name: sorted(versions, key=version_key) for name, versions in sorted(found.items())}
+        return self._packs().installed()
 
     def current(self, name) -> Path:
         """The installed version to read: the pinned one if DataSettings.pin is set, else the newest."""
@@ -82,3 +75,7 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
 
     def _lock(self):
         return DirLock(self.layout.lock)
+
+    def _packs(self):
+        """placewise-store over this data directory, with the lock timings configured now."""
+        return _core.PackStore(self.layout.root, *lock_timings())

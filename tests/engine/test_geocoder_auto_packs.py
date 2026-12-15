@@ -75,8 +75,8 @@ def test_auto_fetches_the_country_pack_a_point_needs(tmp_path, naming_release, c
 def test_a_batch_fetches_everything_it_needs_at_once_and_only_once(tmp_path, naming_release, monkeypatch):
     geo = _geocoder(tmp_path / "data", naming_release)
     fetched = []
-    real = net.fetch_file
-    monkeypatch.setattr(net, "fetch_file", lambda url, *a, **k: fetched.append(url) or real(url, *a, **k))
+    real = net.open_stream
+    monkeypatch.setattr(net, "open_stream", lambda url, *a, **k: fetched.append(url) or real(url, *a, **k))
     lats, lons = zip(*[LAS_VEGAS, PIN_AREA, LAS_VEGAS], strict=True)
     results = geo.lookup_many(lats, lons)
     assert sorted(u.rsplit("/", 1)[1] for u in fetched) == ["in-2026.11.tar.xz", "us-2026.11.tar.xz"]

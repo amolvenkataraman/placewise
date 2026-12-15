@@ -38,25 +38,9 @@ class OnDemandMixin:
         if index is None:
             return []
         kinds = (set(self.settings.auto_packs) | set(extra_kinds)) - {const.KIND_BASE}
-        installed = self.installed()
-        out = []
-
-        def add(name, path):
-            if name in out or name in installed or name in path or name not in index.packs:
-                return
-            for required in index.coverage[name].requires:
-                add(required, (*path, name))
-            out.append(name)
-
-        for name in sorted(index.coverage):
-            cov = index.coverage[name]
-            if (
-                cov.kind in kinds
-                and (usable is None or name in usable)
-                and (everywhere or cov.serves(countries))
-            ):
-                add(name, ())
-        return out
+        return index.core.plan(
+            set(self.installed()), kinds, set(countries), None if usable is None else set(usable), everywhere
+        )
 
     def pending(self, usable=None) -> set:
         """The countries (alpha-2, or "*" for world-wide) served by the packs of the auto kinds
