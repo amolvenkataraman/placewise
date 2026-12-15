@@ -1,0 +1,31 @@
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0-alpha.2"
+edition = "2024"
+rust-version = "1.85"
+license = "Apache-2.0 OR MIT"
+authors = ["Amol Venkataraman"]
+repository = "https://github.com/amolvenkataraman/placewise"
+# nothing is published before 0.2.0 (#9)
+publish = false
+
+[workspace.dependencies]
+placewise-pack = { path = "crates/placewise-pack" }
+placewise-engine = { path = "crates/placewise-engine" }
+pyo3 = { version = "0.30", features = ["abi3-py310"] }
+numpy = "0.30"
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[workspace.lints.clippy]
+# the cross-compile rules of docs/code-structure.md ("Rust crates"), listed in clippy.toml
+disallowed_methods = "deny"
+disallowed_types = "deny"
+
+[profile.release]
+lto = "thin"
+codegen-units = 1

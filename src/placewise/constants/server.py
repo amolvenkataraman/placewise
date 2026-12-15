@@ -6,6 +6,9 @@ API_PREFIX = "/v1"
 # -- requests ---------------------------------------------------------------------------------------
 # A full default batch (10,000 points at full float precision) is about 400 KB of JSON.
 MAX_BODY_BYTES = 1_048_576
+# JSON bodies nest at most this deep (the API's own nest 3): Python's JSON decoder recurses per level,
+# and 100,000 "[" overflowed a request thread's stack on musl (128 KB) and crashed the server
+MAX_JSON_DEPTH = 32
 MAX_QUERY_VALUE_CHARS = 64  # one lat, lon or worldview value
 REQUEST_TIMEOUT_S = 30  # per socket read, so a slow or idle client can't hold a thread forever
 MAX_CONNECTIONS = 256  # concurrent connections; more get an immediate 503
@@ -48,3 +51,7 @@ MAX_PARSE_TEXT_CHARS = 2000  # one location string in /v1/parse
 MAX_PARSE_CONTEXT = 50  # context countries in /v1/parse
 MAX_FIND_LIMIT = 50  # results per /v1/find request
 DEFAULT_FIND_LIMIT = 10
+
+# `placewise sandbox`: the local map, served on loopback only
+SANDBOX_PORT = 8771
+SANDBOX_FILE_CHUNK = 1 << 20  # bytes per write when streaming a served file

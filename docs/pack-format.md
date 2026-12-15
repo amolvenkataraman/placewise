@@ -6,6 +6,10 @@ lower-case ISO 3166-1 alpha-3 code). This document is the contract between the c
 builds packs (`build/`), the code that stores them (`placewise.store`) and the code that reads them
 (`placewise.packs`). A reader in another language should be implementable from this page alone.
 
+**Schema 3** (single-file, range-readable packs with names and worldview tables, for 0.3.0) is
+specified, as a draft under review, in [pack-format-v3.md](pack-format-v3.md) (#10). Until it
+ships, this page is the format every client reads.
+
 Design goals, in order: **fast to open** (memory-mapped, no parsing at start-up), **small**, **simple**
 (numpy's own `.npy` files and JSON, nothing custom where a standard exists), **verifiable**
 (every file checksummed) and **attributable** (every layer names its sources).

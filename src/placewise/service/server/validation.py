@@ -3,6 +3,7 @@ JSON bodies, plus the ApiError every check raises (turned into a JSON error answ
 
 import json
 import math
+import re
 from urllib.parse import parse_qs
 
 from placewise.constants import server as const
@@ -88,12 +89,29 @@ def content_length(headers, required=True):
     return int(text)
 
 
+_STRINGS = re.compile(rb'"(?:[^"\\]|\\.)*"')
+_NOT_BRACKETS = re.compile(rb"[^\[\]{}]+")
+
+
 def decode_json(raw):
-    """A request body as JSON; NaN and Infinity are refused like any other invalid JSON."""
+    """A request body as JSON; NaN and Infinity are refused like any other invalid JSON, and so is
+    nesting deeper than MAX_JSON_DEPTH (checked before parsing)."""
+    if _too_deep(raw):
+        raise bad(f"the body nests deeper than {const.MAX_JSON_DEPTH} levels")
     try:
         return json.loads(raw.decode("utf-8"), parse_constant=_reject_constant)
     except (ValueError, RecursionError):
         raise bad("the body is not valid JSON") from None
+
+
+def _too_deep(raw):
+    """Whether brackets outside strings nest deeper than MAX_JSON_DEPTH."""
+    depth = 0
+    for b in _NOT_BRACKETS.sub(b"", _STRINGS.sub(b"", raw)):
+        depth += 1 if b in b"[{" else -1
+        if depth > const.MAX_JSON_DEPTH:
+            return True
+    return False
 
 
 def _reject_constant(name):

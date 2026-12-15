@@ -16,7 +16,7 @@ from .attribution import add_attribution
 from .data import add_data
 from .find import add_find
 from .lookup import add_lookup
-from .serve import add_serve
+from .serve import add_sandbox, add_serve
 from .server import add_server
 
 
@@ -50,4 +50,4 @@ def _build_parser():
 
 
 # Top-level commands, in help order.
-_COMMANDS = (add_lookup, add_find, add_data, add_attribution, add_serve, add_server)
+_COMMANDS = (add_lookup, add_find, add_data, add_attribution, add_serve, add_server, add_sandbox)

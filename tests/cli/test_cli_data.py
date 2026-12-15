@@ -157,7 +157,8 @@ def test_data_commands_read_placewise_toml(capsys, tmp_path, monkeypatch, releas
     monkeypatch.delenv("PLACEWISE_INDEX_URL")
     monkeypatch.delenv("PLACEWISE_DATA_DIR")
     config = tmp_path / "placewise.toml"
-    config.write_text(f'[data]\nindex_url = "{release.index_url}"\ndata_dir = "{tmp_path / "toml-data"}"\n')
+    # TOML literal strings: a Windows path's backslashes aren't escapes
+    config.write_text(f"[data]\nindex_url = '{release.index_url}'\ndata_dir = '{tmp_path / 'toml-data'}'\n")
     monkeypatch.setenv("PLACEWISE_CONFIG", str(config))
     assert main(["data", "install", "world"]) == 0
     assert (tmp_path / "toml-data" / "packs" / "world-2026.11").is_dir()
@@ -167,7 +168,7 @@ def test_data_commands_read_placewise_toml(capsys, tmp_path, monkeypatch, releas
 
 def test_options_beat_placewise_toml(capsys, tmp_path, monkeypatch, data_dir):
     config = tmp_path / "placewise.toml"
-    config.write_text(f'[data]\ndata_dir = "{tmp_path / "toml-data"}"\n')
+    config.write_text(f"[data]\ndata_dir = '{tmp_path / 'toml-data'}'\n")
     monkeypatch.setenv("PLACEWISE_CONFIG", str(config))
     assert main(["--data-dir", str(data_dir), "data", "where"]) == 0
     assert capsys.readouterr().out.strip() == str(data_dir)
