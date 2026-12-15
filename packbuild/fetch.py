@@ -9,6 +9,10 @@ pages, HydroLAKES, LGD's 7z) is noted with `track`. A builder's `main` ends with
 `delete_downloads(args)`, which deletes exactly those, with their sidecars, once the pack is
 written (owner: no duplicate data on disk); a failed build never gets there, so a retry finds its
 downloads cached. `--keep-downloads` (`add_keep_downloads`) keeps them.
+
+In archive mode ($PACKBUILD_ARCHIVE, packbuild.archive) a download goes into the archive first and
+the cache gets a hard link (or copy) of it: deleting the cache's copy leaves the archived one, and
+nothing inside the archive is ever deleted here.
 """
 
 import datetime as dt
@@ -62,7 +66,7 @@ def delete_downloads(args):
     deleted, size = [], 0
     for path in found:
         full = path.resolve()
-        if cache not in full.parents or _holds_out(full, out):
+        if cache not in full.parents or _holds_out(full, out) or _holds_archive(full):
             continue
         if full.is_dir() and not full.is_symlink():
             size += sum(f.stat().st_size for f in full.rglob("*") if f.is_file())
@@ -83,6 +87,14 @@ def _holds_out(path, out):
     return out is not None and (path == out or out in path.parents or path in out.parents)
 
 
+def _holds_archive(path):
+    """Whether `path` is inside the archive, or a folder holding it (archive mode)."""
+    from . import archive
+
+    root = archive.root()
+    return root is not None and (archive.contains(path) or Path(root).resolve() in path.parents)
+
+
 def _prune(folder, cache, out):
     """Remove `folder` and its parents below `cache` while they are empty (never out/)."""
     while folder != cache and cache in folder.parents and folder != out:
@@ -93,18 +105,32 @@ def _prune(folder, cache, out):
         folder = folder.parent
 
 
-def fetch(url, cache_dir=DEFAULT_CACHE, refresh=False, timeout=60):
-    """Path of the cached copy of `url`, downloading it first if needed."""
+def fetch(url, cache_dir=DEFAULT_CACHE, refresh=False, timeout=60, source=None):
+    """Path of the cached copy of `url`, downloading it first if needed. In archive mode the copy is
+    a link to the archived input (registry `source` settles a URL two sources list)."""
     cache_dir = Path(cache_dir)
     name = Path(urllib.parse.urlparse(url).path).name
     if not name:
         raise ValueError(f"no file name in {url!r}")
     path = cache_dir / name
     meta_path = path.with_name(name + ".json")
+    from . import archive
+
+    if archive.root() is not None:
+        stored = archive.store(url, source=source, refresh=refresh, timeout=timeout)
+        return track(archive.link(stored, path))
     if path.exists() and meta_path.exists() and not refresh:
         return track(path)
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    partial = path.with_name(name + ".part")
+    download(url, path, timeout=timeout)
+    return track(path)
+
+
+def download(url, path, timeout=60):
+    """Download `url` to `path` with its `<name>.json` sidecar (url, sha256, size, retrieved); a
+    failed download leaves nothing behind. Returns the sidecar dict."""
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    partial = path.with_name(path.name + ".part")
     digest, size = hashlib.sha256(), 0
     request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
@@ -123,8 +149,8 @@ def fetch(url, cache_dir=DEFAULT_CACHE, refresh=False, timeout=60):
         "size": size,
         "retrieved": dt.datetime.now(dt.timezone.utc).date().isoformat(),
     }
-    meta_path.write_text(json.dumps(meta, indent=2) + "\n")
-    return track(path)
+    path.with_name(path.name + ".json").write_text(json.dumps(meta, indent=2) + "\n")
+    return meta
 
 
 def metadata(path):

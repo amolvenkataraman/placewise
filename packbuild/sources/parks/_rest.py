@@ -27,6 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
+from ... import archive
 from ...fetch import USER_AGENT, track
 
 _RETRY_STATUS = {500, 502, 503, 504}
@@ -35,11 +36,18 @@ log = logging.getLogger(__name__)
 
 def fetch_query(
     layer_url, where, cache_dir, name, *, fields="*", out_sr=3857, offset=None, precision=None,
-    page_size=500, refresh=False, post=None,
+    page_size=500, refresh=False, post=None, source=None,
 ):  # fmt: skip
     """Folder of query pages for the features of `layer_url` matching `where`. `post(url, params)`
-    returns the response body (default: urllib POST); tests pass their own."""
+    returns the response body (default: urllib POST); tests pass their own. In archive mode the
+    folder is the archived one (packbuild.archive; `source` is the registry source of the layer)."""
     post = post or _post
+    located = None
+    if archive.root() is not None:
+        found, cache_dir, located = archive.page_folder(layer_url, name, source, refresh)
+        if found is not None:
+            return track(found)
+        refresh = True
     cache_dir = Path(cache_dir)
     dest, meta_path = cache_dir / name, cache_dir / f"{name}.json"
     if dest.is_dir() and meta_path.exists() and not refresh:
@@ -90,8 +98,21 @@ def fetch_query(
         "sha256": digest.hexdigest(),
         "size": size,
         "retrieved": dt.datetime.now(dt.timezone.utc).date().isoformat(),
+        "fetch": {
+            "method": "arcgis-query",
+            "url": layer_url,
+            "where": where,
+            "name": name,
+            "fields": fields,
+            "out_sr": out_sr,
+            "offset": offset,
+            "precision": precision,
+            "page_size": page_size,
+        },
     }
     meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+    if located is not None:
+        archive.annotate(dest, located, meta)
     return track(dest)
 
 

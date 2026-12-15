@@ -29,6 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
+from . import archive
 from .fetch import USER_AGENT, track
 
 BATCH_KM = 8_000  # ~4 s of server time at full resolution
@@ -50,12 +51,20 @@ def fetch_layer(
     solo_km=None,
     full_km=None,
     page_size=500,
+    source=None,
 ):
     """Folder of query pages for the layer whose name ends with `layer_name` (e.g. "lcsd000b21s_e").
-    The size limits default to the module's BATCH_KM, SOLO_KM and FULL_KM."""
+    The size limits default to the module's BATCH_KM, SOLO_KM and FULL_KM. In archive mode the
+    folder is the archived one (packbuild.archive; `source` is the registry source of the service)."""
     batch_km = BATCH_KM if batch_km is None else batch_km
     solo_km = SOLO_KM if solo_km is None else solo_km
     full_km = FULL_KM if full_km is None else full_km
+    located = None
+    if archive.root() is not None:
+        found, cache_dir, located = archive.page_folder(service_url, layer_name, source, refresh)
+        if found is not None:
+            return track(found)
+        refresh = True
     cache_dir = Path(cache_dir)
     dest = cache_dir / layer_name
     meta_path = cache_dir / f"{layer_name}.json"
@@ -119,8 +128,20 @@ def fetch_layer(
         "sha256": digest.hexdigest(),
         "size": size,
         "retrieved": dt.datetime.now(dt.timezone.utc).date().isoformat(),
+        "fetch": {
+            "method": "arcgis-layer",
+            "service": service_url,
+            "layer": layer_name,
+            "out_sr": out_sr,
+            "batch_km": batch_km,
+            "solo_km": solo_km,
+            "full_km": full_km,
+            "page_size": page_size,
+        },
     }
     meta_path.write_text(json.dumps(meta, indent=2) + "\n")
+    if located is not None:
+        archive.annotate(dest, located, meta)
     return track(dest)
 
 

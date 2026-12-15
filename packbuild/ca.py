@@ -67,7 +67,9 @@ def build_layers(
         zip_url = url(source_id, name)
         stem = Path(urllib.parse.urlparse(zip_url).path).stem  # e.g. lcsd000b21a_e
         if via == "service":
-            return arcgis.fetch_layer(url(source_id, "service"), service_layer_name(stem), cache_dir, refresh)
+            return arcgis.fetch_layer(
+                url(source_id, "service"), service_layer_name(stem), cache_dir, refresh, source=source_id
+            )
         folder = unzip(get(zip_url))
         found = sorted(folder.rglob(f"{stem}.shp")) or sorted(folder.rglob("*.shp"))
         if len(found) != 1:

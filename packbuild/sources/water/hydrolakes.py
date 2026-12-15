@@ -23,6 +23,7 @@ from pathlib import Path
 
 from placewise.constants import water as const
 
+from ... import archive as raw_archive
 from ...fetch import track
 from ...layer import LayerData
 from . import shapes
@@ -45,6 +46,9 @@ def fetch_largest(url, cache_dir, min_area_km2, refresh=False, opener=open_range
     which is deleted as soon as the members are out."""
     folder = track(Path(cache_dir) / FOLDER, sidecar=False)  # the whole zip, if fetched, is in it
     folder.mkdir(parents=True, exist_ok=True)
+    if raw_archive.root() is not None:  # archive mode keeps the whole zip and reads it from there
+        whole_zip = LocalZip(raw_archive.store(url, source=SOURCE, refresh=refresh, timeout=600))
+        return _fetch(whole_zip, url, folder, min_area_km2, refresh)
     try:
         return _fetch(RemoteZip(url, opener=opener), url, folder, min_area_km2, refresh)
     except RangeIgnoredError as e:
