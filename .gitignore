@@ -6,3 +6,6 @@ __pycache__/
 dist/
 /.cache/
 *.egg-info/
+target/
+src/placewise/*.so
+src/placewise/*.pyd
