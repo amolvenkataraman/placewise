@@ -1,0 +1,256 @@
+"""Wikidata for the names prototype, from QLever's Wikidata endpoint, asking only for what the packs
+reference: the items of GeoNames ids and national codes the packs store (lookups), then the names
+of every linked item (labels, aliases, official names P1448, native labels P1705 and short names
+P1813, in every language).
+
+Each request names its keys one by one (a VALUES list), so the answer holds the packs' items and
+nothing else. Batches of BATCH keys are POSTed in turn (one request at a time, a pause between, a
+descriptive User-Agent, Retry-After honoured) and each TSV answer is kept verbatim as one page of
+an input of kind "pages" (packbuild.archive), one folder per lookup:
+
+    <archive>/wikidata/<retrieved>/names_labels/<folder>/ids.txt         the keys asked, one per line
+    <archive>/wikidata/<retrieved>/names_labels/<folder>/page-NNNN.tsv   the answer to batch NNNN
+    <archive>/wikidata/<retrieved>/names_labels/<folder>.json            sidecar; sha256 over the pages
+
+Folders: `geonames` (keys: GeoNames ids; rows gn, qid), `codes` (keys "<property> <code>": US
+county FIPS P882, India's LGD district P12746, state P12747 and local body P6425 codes; rows
+property, code, qid) and `labels` (keys: Q-ids; rows qid, kind, name). The sidecar's `fetch`
+recipe ({"method": "wikidata-values", "folder": ...}) lets `python -m packbuild.sources fetch
+wikidata` ask again for the same keys (from the newest archived ids.txt).
+"""
+
+import logging
+import shutil
+import tempfile
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from pathlib import Path
+
+from ... import archive
+from ...sources import url
+
+log = logging.getLogger(__name__)
+SOURCE, DOWNLOAD = "wikidata", "names_labels"
+LABELS, GEONAMES, CODES = "labels", "geonames", "codes"
+METHOD = "wikidata-values"
+BATCH = 2000
+PAUSE_S = 1.0
+USER_AGENT = (
+    "placewise-packbuild/0.3 (offline geocoder data build; https://github.com/amolvenkataraman/placewise)"
+)
+KINDS = ("label", "alias", "official", "native", "short")
+CODE_PROPERTIES = {
+    "fips_county": "P882",
+    "lgd_district": "P12746",
+    "lgd_state": "P12747",
+    "lgd_local": "P6425",
+}
+
+_PREFIXES = """PREFIX wd: <http://www.wikidata.org/entity/>
+PREFIX wdt: <http://www.wikidata.org/prop/direct/>
+PREFIX rdfs: <http://www.w3.org/2000/01/rdf-schema#>
+PREFIX skos: <http://www.w3.org/2004/02/skos/core#>
+"""
+LABELS_QUERY = (
+    _PREFIXES
+    + """SELECT ?q ?kind ?name WHERE {
+  VALUES ?item { %s }
+  { ?item rdfs:label ?name BIND("label" AS ?kind) }
+  UNION { ?item skos:altLabel ?name BIND("alias" AS ?kind) }
+  UNION { ?item wdt:P1448 ?name BIND("official" AS ?kind) }
+  UNION { ?item wdt:P1705 ?name BIND("native" AS ?kind) }
+  UNION { ?item wdt:P1813 ?name BIND("short" AS ?kind) }
+  BIND(STRAFTER(STR(?item), "entity/") AS ?q)
+}"""
+)
+GEONAMES_QUERY = (
+    _PREFIXES
+    + """SELECT ?gn ?q WHERE {
+  VALUES ?gn { %s }
+  ?item wdt:P1566 ?gn .
+  BIND(STRAFTER(STR(?item), "entity/") AS ?q)
+}"""
+)
+CODES_QUERY = (
+    _PREFIXES
+    + """SELECT ?p ?code ?q WHERE {
+  VALUES ?code { %s }
+  ?item wdt:%s ?code .
+  BIND("%s" AS ?p)
+  BIND(STRAFTER(STR(?item), "entity/") AS ?q)
+}"""
+)
+
+
+def _quoted(values):
+    return " ".join('"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"' for v in values)
+
+
+def queries(folder, keys, batch=BATCH):
+    """[(query text)] for the keys of a folder, in batches."""
+    out = []
+    if folder == LABELS:
+        for s in range(0, len(keys), batch):
+            out.append(LABELS_QUERY % " ".join(f"wd:{q}" for q in keys[s : s + batch]))
+    elif folder == GEONAMES:
+        for s in range(0, len(keys), batch):
+            out.append(GEONAMES_QUERY % _quoted(keys[s : s + batch]))
+    elif folder == CODES:
+        by_prop = {}
+        for k in keys:
+            prop, code = k.split(" ", 1)
+            by_prop.setdefault(prop, []).append(code)
+        for prop in sorted(by_prop):
+            codes = by_prop[prop]
+            for s in range(0, len(codes), batch):
+                out.append(CODES_QUERY % (_quoted(codes[s : s + batch]), prop, prop))
+    else:
+        raise ValueError(f"no Wikidata lookup {folder!r}")
+    return out
+
+
+def _sort_key(folder):
+    if folder == LABELS:
+        return lambda q: int(q[1:])
+    if folder == GEONAMES:
+        return lambda g: int(g)
+    return lambda k: k
+
+
+def _post(endpoint, text, timeout=600, tries=6):
+    data = urllib.parse.urlencode({"query": text}).encode()
+    delay = 10.0
+    for attempt in range(tries):
+        request = urllib.request.Request(
+            endpoint,
+            data=data,
+            headers={"User-Agent": USER_AGENT, "Accept": "text/tab-separated-values"},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=timeout) as response:
+                return response.read()
+        except urllib.error.HTTPError as err:
+            if err.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
+                raise
+            wait = float(err.headers.get("Retry-After") or delay)
+        except (urllib.error.URLError, TimeoutError):
+            if attempt == tries - 1:
+                raise
+            wait = delay
+        log.info("QLever busy; retrying in %.0f s", wait)
+        time.sleep(wait)
+        delay *= 2
+    raise RuntimeError("unreachable")
+
+
+def fetch(folder, keys, refresh=False, batch=BATCH, pause=PAUSE_S):
+    """The archived page folder answering `keys` for lookup `folder`, fetched now unless an
+    archived copy exists (or with `refresh`)."""
+    endpoint = url(SOURCE, DOWNLOAD)
+    keys = sorted(set(keys), key=_sort_key(folder))
+    found, parent, located = archive.page_folder(endpoint, folder, SOURCE, refresh)
+    if found is not None:
+        return found
+    parent.mkdir(parents=True, exist_ok=True)
+    tmp = Path(tempfile.mkdtemp(prefix=f".{folder}.", dir=parent))
+    try:
+        (tmp / "ids.txt").write_text("".join(f"{k}\n" for k in keys), encoding="utf-8")
+        texts = queries(folder, keys, batch)
+        for n, text in enumerate(texts):
+            body = _post(endpoint, text)
+            (tmp / f"page-{n:04d}.tsv").write_bytes(body)
+            log.info("wikidata %s: batch %d of %d (%d bytes)", folder, n + 1, len(texts), len(body))
+            time.sleep(pause)
+        target = parent / folder
+        if target.exists():
+            archive._writable(target)
+            shutil.rmtree(target)
+        tmp.rename(target)
+    except BaseException:
+        shutil.rmtree(tmp, ignore_errors=True)
+        raise
+    sha, size = archive.digest(target)
+    meta = {
+        "url": endpoint, "sha256": sha, "size": size, "retrieved": archive.today(),
+        "fetch": {"method": METHOD, "folder": folder, "batch": batch, "keys": "ids.txt"},
+    }  # fmt: skip
+    archive.annotate(target, located, meta)
+    return target
+
+
+def refetch(entry, root):
+    """`python -m packbuild.sources fetch wikidata`: ask again for the keys of the newest archived
+    copy of this input."""
+    recipe = entry.get("fetch") or {}
+    have = archive.copies(root, entry["source"], entry["file"])
+    if not have:
+        raise ValueError(
+            f"{entry['file']}: no archived copy to take the keys from "
+            "(python -m packbuild.localnames wikidata)"
+        )
+    keys = (have[max(have)] / "ids.txt").read_text(encoding="utf-8").splitlines()
+    return fetch(recipe["folder"], [k for k in keys if k], refresh=True, batch=recipe.get("batch", BATCH))
+
+
+def locked(folder):
+    """The locked page folder of a lookup (packbuild.localnames.sources.inputs)."""
+    from . import inputs
+
+    return inputs.path(SOURCE, DOWNLOAD, folder)
+
+
+def rows(folder):
+    """Yield the rows (lists of str, literals unquoted) of every page of a page folder; a labels
+    row's name is (text, language)."""
+    for page in sorted(Path(folder).glob("page-*.tsv")):
+        with page.open(encoding="utf-8") as f:
+            next(f, None)  # header
+            for line in f:
+                parts = line.rstrip("\n").split("\t")
+                yield [_unquote(p) for p in parts[:-1]] + [parts[-1]]
+
+
+def read_labels(folder):
+    """Yield (qid, kind, language code, name) of a labels folder."""
+    for parts in rows(folder):
+        if len(parts) != 3:
+            continue
+        q, kind, literal = parts
+        name, lang = parse_literal(literal)
+        if name is not None:
+            yield q, kind, lang, name
+
+
+def read_lookup(folder):
+    """{key: qid} of a geonames folder (key: gn) or a codes folder (key: "<property> <code>")."""
+    out = {}
+    for parts in rows(folder):
+        parts = [_unquote(p) for p in parts]
+        if len(parts) == 2:
+            out.setdefault(parts[0], parts[1])
+        elif len(parts) == 3:
+            out.setdefault(f"{parts[0]} {parts[1]}", parts[2])
+    return out
+
+
+def _unquote(value):
+    return value[1:-1] if len(value) >= 2 and value[0] == '"' and value[-1] == '"' else value
+
+
+_ESCAPES = {"\\t": "\t", "\\n": "\n", "\\r": "\r", '\\"': '"', "\\\\": "\\"}
+
+
+def parse_literal(literal):
+    """("text", "lang") of a TSV literal "text"@lang; (None, None) for anything else."""
+    if not literal.startswith('"'):
+        return None, None
+    at = literal.rfind('"@')
+    if at <= 0:
+        return None, None
+    text = literal[1:at]
+    if "\\" in text:
+        for k, v in _ESCAPES.items():
+            text = text.replace(k, v)
+    return text, literal[at + 2 :]
