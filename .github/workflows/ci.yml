@@ -48,12 +48,16 @@ jobs:
       # tests/e2e skips itself here (no packs); the e2e job runs it
       - run: uv run pytest -q
 
+  # The e2e suite, then the golden corpus (#2) on this commit and on its base, diffed against the
+  # approved deviations: a CI-sized corpus (the full one, with 1M uniform points, runs locally).
   e2e:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # the base commit, for the golden diff
       # the curated datasets some e2e tests read (packbuild/datasets.py)
       - uses: actions/checkout@v7
         with:
@@ -89,3 +93,37 @@ jobs:
           E2E_PACKS_DIR: ${{ env.PACKS_DIR }}
           PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
         run: uv run pytest -q -rs tests/e2e
+      - name: Golden corpus, this commit
+        run: >-
+          uv run python -m placewise.tools.golden run "$RUNNER_TEMP/head.jsonl.gz" --packs "$PACKS_DIR"
+          --uniform 20000 --borders 5000 --disputed 200 --workers 2
+      - name: Golden corpus, the base (master, or the commit before on master), same queries
+        run: |
+          if [ "$GITHUB_REF" = refs/heads/master ]; then base=$(git rev-parse HEAD^1)
+          else base=$(git merge-base origin/master HEAD); fi
+          [ "$base" != "$(git rev-parse HEAD)" ] || base=$(git rev-parse HEAD^1)
+          echo "base: $(git log --oneline -1 "$base")"
+          git worktree add --detach "$RUNNER_TEMP/base" "$base"
+          # this commit's tool, the base's engine
+          rm -rf "$RUNNER_TEMP/base/src/placewise/tools"
+          cp -r src/placewise/tools "$RUNNER_TEMP/base/src/placewise/tools"
+          cd "$RUNNER_TEMP/base"
+          uv sync
+          uv run python -m placewise.tools.golden run "$RUNNER_TEMP/base.jsonl.gz" --packs "$PACKS_DIR" \
+            --queries-from "$RUNNER_TEMP/head.jsonl.gz" --workers 2
+      - name: Golden diff (fails on any difference not in golden/approved-deviations.json)
+        run: |
+          set +e
+          uv run python -m placewise.tools.golden diff "$RUNNER_TEMP/base.jsonl.gz" "$RUNNER_TEMP/head.jsonl.gz" \
+            --approved golden/approved-deviations.json > golden-diff.txt
+          status=$?
+          if [ "$(wc -l < golden-diff.txt)" -gt 300 ]; then
+            head -n 200 golden-diff.txt; echo "... (all of it: the golden-diff artifact)"; tail -n 60 golden-diff.txt
+          else cat golden-diff.txt; fi
+          exit $status
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: golden-diff
+          path: golden-diff.txt
+          if-no-files-found: ignore
