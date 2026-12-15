@@ -30,6 +30,20 @@ def test_every_listed_licence_has_a_family_and_an_analysis_path():
     assert first | {"LicenseRef-CC-BY-2.5-IN"} <= licences.KNOWN
 
 
+def test_the_korean_and_mexican_licences_pass_and_salb_ibge_and_ign_argentina_do_not():
+    # placewise-data research/licences/, 2026-12-15: KOGL Type 1 and INEGI's terms are attribution
+    # only; SALB is non-commercial, IGN Argentina's terms restrict commercial use, IBGE states none
+    assert {"LicenseRef-KOGL-Type-1", "LicenseRef-INEGI-Terminos-de-Libre-Uso"} <= licences.KNOWN
+    for refused in (
+        "LicenseRef-UN-SALB-Terms-of-Use",
+        "LicenseRef-IBGE-Terms",
+        "LicenseRef-IGN-Argentina-Terminos",
+    ):
+        assert refused not in licences.LICENCES
+        with pytest.raises(ValueError, match="no accepted analysis"):
+            _source(refused)
+
+
 def test_attribution_only_licences_pass_once_analysed():
     assert _source("LicenseRef-CC-BY-2.5-IN").licence == "LicenseRef-CC-BY-2.5-IN"  # refused before #28
     assert not _source("CC-BY-4.0").share_alike
@@ -76,6 +90,70 @@ def test_attribution_lists_each_licence_once_with_its_notice_and_analysis():
     assert "- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons" in text
     subset = attribution.render_markdown(only=["naturalearth"])
     assert "Unicode" not in subset and "LicenseRef-public-domain.md" in subset
+
+
+# --- credit lines: each source's credit carries what its licence's notice requires ---
+
+# notices one source's terms add to its licence's (placewise-data research/sources/<id>.md, Terms)
+SOURCE_NOTICES = {
+    # the postal readme's line for the UK codes (export/zip/readme.txt)
+    "geonames": ("Contains Royal Mail data Royal Mail copyright and database right 2022",),
+    # the reference guide's and table 98-10-0019-01's Canada Post notice
+    "statcan-fsa-2021": (
+        "This data includes information copied with permission from Canada Post Corporation.",
+        "Postal code is an official mark of Canada Post",
+    ),
+    "statcan-population-2021": (
+        "This data includes information copied with permission from Canada Post Corporation.",
+        "Postal code is an official mark of Canada Post Corporation.",
+    ),
+    "ghsl": ("© European Union, 1995-",),  # the copyright notice CC BY 4.0 says to keep
+    "abs-asgs": ("© Commonwealth of Australia",),
+    "gdw": ("This product incorporates data from the GDW database © Global Dam Watch",),
+    "ons-lad": (
+        "Source: Office for National Statistics licensed under the Open Government Licence",
+        "Contains OS data © Crown copyright and database right",
+    ),
+    "mlit-ksj-n03": ("を加工して作成",),
+    "naturalearth": ("Made with Natural Earth.",),
+}
+
+
+@pytest.mark.parametrize("source", sorted(attribution.load_sources()))
+def test_every_registry_credit_meets_its_licence_notice(source):
+    s = attribution.load_sources()[source]
+    assert licences.LICENCES[s.licence].credit_gaps(s.credit) == [], f"{source}: {s.credit}"
+
+
+@pytest.mark.parametrize("source", sorted(SOURCE_NOTICES))
+def test_source_specific_notices_are_in_the_credit(source):
+    credit = attribution.load_sources()[source].credit
+    for notice in SOURCE_NOTICES[source]:
+        assert notice in credit, f"{source}'s credit lacks {notice!r}"
+
+
+def test_credit_gaps_names_each_missing_element():
+    godl = licences.LICENCES["LicenseRef-GODL-India"]
+    old = (
+        "Department of Posts, Ministry of Communications, Government of India. All India Pincode "
+        "Directory, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the "
+        "Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl"
+    )
+    assert godl.credit_gaps(old) == [
+        "the year of publication",
+        "the date of publication (dd/mm)",
+        "the URL of the data",
+        "the licence's name and URL",
+    ]
+    statcan = licences.LICENCES["LicenseRef-StatCan-Open-Licence"]
+    assert statcan.credit_gaps("Statistics Canada, 2021 Census") == ["the Value-added Product notice"]
+    assert licences.LICENCES["CC0-1.0"].credit_gaps("anything") == []  # nothing required
+
+
+def test_every_attribution_licence_says_what_a_credit_needs():
+    for lic in licences.LICENCES.values():
+        if lic.family != licences.PUBLIC_DOMAIN and lic.id != "CDLA-Permissive-2.0":  # its text ships
+            assert lic.credit, f"{lic.id}: no credit requirements"
 
 
 # --- packbuild.research: the analyses in placewise-data agree with the gate ---

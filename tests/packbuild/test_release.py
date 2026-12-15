@@ -9,14 +9,14 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from packbuild import release
+from packbuild import lockfile, release
 from placewise.packs import LayerData, PackIntegrityError, open_pack, write_pack
 from placewise.store import Store
 
 CREATED = "2026-11-17T00:00:00Z"
 
 
-def _pack(out, name, version="2026.11", sources=("naturalearth",)):
+def _pack(out, name, version="2026.11", sources=("naturalearth",), inputs=()):
     layer = LayerData(
         name="spots",
         kind="point",
@@ -25,7 +25,18 @@ def _pack(out, name, version="2026.11", sources=("naturalearth",)):
         lat=np.array([10.0, -20.5]),
         lon=np.array([30.25, -40.0]),
     )
-    return write_pack(out, name, version, [layer], created=CREATED)
+    path = write_pack(out, name, version, [layer], created=CREATED)
+    lockfile.write_inputs(path, inputs)  # what packbuild's write_pack records
+    return path
+
+
+@pytest.fixture(autouse=True)
+def lock(tmp_path, monkeypatch):
+    """An empty sources.lock.json as placewise-data's; tests add entries with lockfile.dump."""
+    path = tmp_path / "sources.lock.json"
+    lockfile.dump([], path)
+    monkeypatch.setenv(lockfile.ENV_LOCKFILE, str(path))
+    return path
 
 
 @pytest.fixture

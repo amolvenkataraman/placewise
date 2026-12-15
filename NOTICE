@@ -7,3 +7,14 @@ the MIT license (see LICENSE-MIT), at your option.
 The data packs and curated datasets are not covered by this licence: each pack carries data under
 the licences of the datasets it was built from (see ATTRIBUTION.md), and the curated datasets in
 the placewise-data repository are licensed CC BY 4.0.
+
+The package also ships a few tables generated from data, which stay under their sources' terms:
+
+- src/placewise/constants/countries/<country>/cities.py: from GeoNames (geonames.org), licensed
+  CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); placewise selected the cities and
+  reformatted them.
+- src/placewise/constants/countries/currency_codes.py: from the Unicode Common Locale Data
+  Repository (CLDR), under the Unicode License v3, whose copyright and permission notice is in
+  that file.
+- src/placewise/constants/countries/regions.py, city_aliases.py and groups.py: from placewise's
+  curated datasets (https://github.com/amolvenkataraman/placewise-data), licensed CC BY 4.0.

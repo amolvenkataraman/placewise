@@ -26,3 +26,14 @@ def test_the_module_matches_the_cached_source():
         "constants/countries/currency_codes.py is out of date: run python -m packbuild.currency_codes"
     )
     assert cc.main(["--check"]) == 0
+
+
+def test_the_module_carries_the_unicode_licence_notice():
+    from placewise.constants.licences import UNICODE_NOTICE
+
+    text = cc.render({"CA": "CAD"}, "49.0.0")
+    shipped = cc.MODULE.read_text(encoding="utf-8")
+    for line in UNICODE_NOTICE.splitlines():
+        assert f"# {line}".rstrip() in text
+        assert f"# {line}".rstrip() in shipped
+    assert "cldr-json 49.0.0" in text

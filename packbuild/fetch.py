@@ -13,6 +13,9 @@ downloads cached. `--keep-downloads` (`add_keep_downloads`) keeps them.
 In archive mode ($PACKBUILD_ARCHIVE, packbuild.archive) a download goes into the archive first and
 the cache gets a hard link (or copy) of it: deleting the cache's copy leaves the archived one, and
 nothing inside the archive is ever deleted here.
+
+Whatever `fetch` returns has been checked against sources.lock.json (packbuild.lockfile.verify):
+a build never reads bytes the lockfile does not accept.
 """
 
 import datetime as dt
@@ -107,22 +110,23 @@ def _prune(folder, cache, out):
 
 def fetch(url, cache_dir=DEFAULT_CACHE, refresh=False, timeout=60, source=None):
     """Path of the cached copy of `url`, downloading it first if needed. In archive mode the copy is
-    a link to the archived input (registry `source` settles a URL two sources list)."""
+    a link to the archived input (registry `source` settles a URL two sources list). Either way its
+    bytes must be the ones sources.lock.json accepts (packbuild.lockfile.verify: a LockError
+    otherwise), so `refresh` fetches new bytes but a build only uses them once they are locked."""
     cache_dir = Path(cache_dir)
     name = Path(urllib.parse.urlparse(url).path).name
     if not name:
         raise ValueError(f"no file name in {url!r}")
     path = cache_dir / name
     meta_path = path.with_name(name + ".json")
-    from . import archive
+    from . import archive, lockfile
 
     if archive.root() is not None:
         stored = archive.store(url, source=source, refresh=refresh, timeout=timeout)
-        return track(archive.link(stored, path))
-    if path.exists() and meta_path.exists() and not refresh:
-        return track(path)
-    download(url, path, timeout=timeout)
-    return track(path)
+        return track(lockfile.verify(archive.link(stored, path), url, source))
+    if not (path.exists() and meta_path.exists()) or refresh:
+        download(url, path, timeout=timeout)
+    return track(lockfile.verify(path, url, source))
 
 
 def download(url, path, timeout=60):

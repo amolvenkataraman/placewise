@@ -29,7 +29,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass
 from pathlib import Path
 
-from . import names, regions_layer
+from . import lockfile, names, regions_layer
 from .fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch, unzip
 from .ind import crosswalk, defacto, lgd, places
 from .ind import layers as ind_layers
@@ -72,10 +72,14 @@ def build_layers(
         pincode_boundaries = fetch(
             url(indiapost.BOUNDARY_SOURCE, "boundary_mirror"), cache_dir, refresh=refresh
         )
+    else:  # a copy downloaded by hand is read only if the lockfile accepts its bytes
+        lockfile.verify(pincode_boundaries, None, indiapost.BOUNDARY_SOURCE)
     if pincode_directory is None:
         pincode_directory = fetch(
             url(indiapost.DIRECTORY_SOURCE, "directory_mirror"), cache_dir, refresh=refresh
         )
+    else:
+        lockfile.verify(pincode_directory, None, indiapost.DIRECTORY_SOURCE)
     pincodes = indiapost.pincodes(pincode_boundaries, pincode_directory)
     # an office keeps its coordinates only in or near its own PIN area (indiapost.OFFICE_BUFFER_KM)
     offices, _ = indiapost.keep_placed_offices(indiapost.post_offices(pincode_directory), pincodes)

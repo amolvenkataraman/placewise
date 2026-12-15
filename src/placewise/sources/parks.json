@@ -57,7 +57,7 @@
         "name": "Canadian Protected and Conserved Areas Database (CPCAD), December 2025",
         "url": "https://open.canada.ca/data/en/dataset/6c343726-1e92-451a-876a-76e17d398a1c",
         "licence": "OGL-Canada-2.0",
-        "credit": "Contains information licensed under the Open Government Licence - Canada. Environment and Climate Change Canada, Canadian Protected and Conserved Areas Database (CPCAD), December 2025.",
+        "credit": "Contains information licensed under the Open Government Licence – Canada. Environment and Climate Change Canada, Canadian Protected and Conserved Areas Database (CPCAD), December 2025.",
         "used_in": [
           "can-parks/parks_national",
           "can-parks/parks_state",

@@ -49,7 +49,8 @@ registry doesn't list is refused. The sidecar is `fetch`'s (URL, SHA-256, size, 
 plus source, download, file, kind and licence. A service read as pages (StatCan's map service,
 the park services) is one input, a folder `<download>/<layer>/page-*.json`, whose sidecar's
 SHA-256 covers the pages in order and whose `fetch` records how to ask for them again. HydroLAKES
-is archived whole (820 MB) and read from there instead of by range requests.
+is archived whole (820 MB) and read from there instead of by range requests (outside archive mode
+a build downloads it whole too, since range reads can't be checked against the lockfile).
 
 The build reads a hard link (a copy across file systems) placed in its cache, so
 `delete_downloads` removes only that; it also never deletes anything inside the archive. An input
@@ -106,6 +107,32 @@ On 2026-12-15 neither recipe's site let it through: www12.statcan.gc.ca shows Cl
 Turnstile's "Verify you are human" box, and www.tgos.tw answers HTTP 403 to the build machine's
 network, its home page included.
 
+**Builds read only locked bytes.** Every input a build reads (`fetch.fetch`, the ArcGIS page
+fetchers, HydroLAKES, a file given by hand such as `--pincode-boundaries`) is checked by
+`lockfile.verify` against its `sources.lock.json` entry, and the build stops with a
+`lockfile.LockError` on an input the lockfile lacks, one it lists with `archived: false`, or bytes
+with another SHA-256 (a changed upstream, a stale cache). The message says how to accept them; the
+only way is an explicit refresh plus a reviewed lockfile change:
+
+```
+uv run python -m packbuild.sources fetch geonames           # or a builder's --refresh: the new bytes go in the archive
+uv run python -m packbuild.sources lock --refresh geonames  # the entry moves to them; review and commit in placewise-data
+```
+
+There is no switch to build from unlocked bytes, and no lockfile means no build.
+
+**Release blocks.** A lockfile entry may carry `"publish": {"status": "blocked", "reason": ...,
+"decision": ..., "parts": [ISO alpha-3, ...]}` (`parts` narrows it to some countries of a
+multi-country file). Builds and coverage still read it; releases never carry it. Each builder's
+`write_pack` (`packbuild.layer`) writes `.inputs/<name>-<version>.json` in the output folder: every input
+the process read, with its SHA-256 and, where a builder called `lockfile.narrow`, the countries it
+took. `packbuild.release` refuses a pack with no such record, one built from bytes the lockfile no
+longer accepts, and one that meets a block. Today COD-AB's CHN file and the CHN, CUB, MAR and TJK
+parts of its global admin 2 are blocked (FAO GAUL provenance unclear), and so are LGD's six reports
+(lgdirectory.gov.in's own terms are refused; placewise-data `research/sources/lgd-directory.md`),
+which keeps the `ind` pack out of releases until they are replaced. A block stays until the
+maintainer signs off by removing it.
+
 ## Licence gate
 
 A source passes when its licence's only conditions are attribution, notices or non-endorsement
@@ -117,7 +144,7 @@ once, by a change that adds its written analysis to placewise-data
 | Family | Rule | Examples |
 |---|---|---|
 | `public-domain` | accepted | US federal works, Natural Earth, CC0, PDDL |
-| `attribution` | accepted | CC BY 4.0, CC BY 3.0 IGO, CC BY 2.5 IN, OGL-UK, OGL-Canada, StatCan Open Licence, GODL-India, Etalab 2.0, dl-de/by-2.0, NLOD, Taiwan OGDL, Unicode-3.0, ODC-By, CDLA-Permissive |
+| `attribution` | accepted | CC BY 4.0, CC BY 3.0 IGO, CC BY 2.5 IN, OGL-UK, OGL-Canada, StatCan Open Licence, GODL-India, Etalab 2.0, dl-de/by-2.0, NLOD, Taiwan OGDL, Unicode-3.0, ODC-By, CDLA-Permissive, KOGL Type 1, INEGI |
 | `share-alike` | accepted only in `<name>-sa` packs (`packbuild.release` refuses it elsewhere) | ODbL, CC BY-SA 4.0 |
 | `non-commercial`, `no-derivatives`, `restricted`, `none` | always refused, analysis or not | CC BY-NC-SA (IHO Sea Areas), no-redistribution terms, unlicensed portals |
 
@@ -473,7 +500,11 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
 - **LGD.** The Local Government Directory's daily reports (states, districts, sub-districts, ULBs,
   village -> PIN and ULB -> PIN tables) are GODL-India on data.gov.in, which blocks scripted
   downloads; the registry names a community mirror's monthly 7z archives, read with the standard
-  library (`packbuild/ind/sevenzip.py`; the newest day of the month is used).
+  library (`packbuild/ind/sevenzip.py`; the newest day of the month is used). **Licence not
+  settled:** those archives are lgdirectory.gov.in's own reports, whose terms (reproduction only,
+  no adaptation) the gate refuses, and GODL covers the data.gov.in copies, which they have not been
+  shown to be (placewise-data `research/sources/lgd-directory.md`). `sources.lock.json` blocks them
+  from releases until the data.gov.in resources replace them.
 - **Crosswalk** (`packbuild/ind/crosswalk.py`). A PIN area's district and sub-district are those
   most of its LGD villages are in (17,143 areas), else the directory's district matched to LGD by
   name and the curated former names (2,039), else its ULB's or its neighbours'. It belongs to a
@@ -870,10 +901,11 @@ PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release \
 
 `packbuild.release.prepare_release(pack_dirs, out_dir)` re-hashes every pack (`open_pack(verify=True)`)
 and refuses a pack name given twice, a pack schema other than the index's, a directory not named
-`<name>-<version>`, a source id missing from the registry, and a share-alike source
+`<name>-<version>`, a source id missing from the registry, a share-alike source
 (`placewise.constants.licences.SHARE_ALIKE`) in any pack whose name doesn't end in `-sa`
-(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs. It
-writes into `--out`:
+(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs, and
+a pack whose inputs record is missing, names bytes `sources.lock.json` does not accept, or meets a
+publish block (above). It writes into `--out`:
 
 | File | |
 |---|---|

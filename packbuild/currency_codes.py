@@ -15,6 +15,8 @@ import re
 import sys
 from pathlib import Path
 
+from placewise.constants.licences import UNICODE_NOTICE
+
 from .fetch import DEFAULT_CACHE, fetch
 from .sources import cldr, url
 
@@ -52,8 +54,10 @@ def codes(path, countries=None):
 
 
 def render(table, release):
-    """The generated module's text."""
+    """The generated module's text. CLDR data travels with the Unicode License v3's copyright and
+    permission notice (placewise-data research/licences/Unicode-3.0.md), so the module carries it."""
     rows = "\n".join(f'    "{country}": "{currency}",' for country, currency in table.items())
+    notice = "\n".join(f"# {line}".rstrip() for line in UNICODE_NOTICE.splitlines())
     return f'''"""GENERATED from Unicode CLDR {release} currencyData by packbuild.currency_codes; do not edit.
 
 ISO 4217 code of each country's main current legal tender (CLDR lists the most used first), for
@@ -61,6 +65,12 @@ telling which currency amounts for a location are likely in. Countries with no c
 own in CLDR (Antarctica) are left out. Other country facts are in the world pack.
 Regenerate with `uv run python -m packbuild.currency_codes`.
 """
+
+# The data below is from the Unicode Common Locale Data Repository (CLDR), cldr-json {release},
+# https://cldr.unicode.org/, under the Unicode License v3 (Unicode-3.0), whose copyright and
+# permission notice follows.
+#
+{notice}
 
 # fmt: off
 # ISO 3166-1 alpha-2 -> ISO 4217
