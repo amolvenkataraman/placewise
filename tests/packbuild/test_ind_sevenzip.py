@@ -5,7 +5,7 @@ import base64
 
 import pytest
 
-from packbuild.ind import sevenzip
+from packbuild.ind.lgd import sevenzip
 
 # 7z a -mx=9 a.7z t.01Oct2026.csv t.31Oct2026.csv empty.txt   (LZMA2, solid, encoded header)
 LZMA2 = base64.b64decode(
