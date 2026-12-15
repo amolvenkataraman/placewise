@@ -14,7 +14,14 @@ any block size. Per batch:
 
 Feature counts read the layers' columns once. A feature's country: its `country` column, else its
 national pack's country, else its admin0 unit (`adm0_a3`), else the country polygon at its point
-(points) or its bounding box's centre (polygons); "" when none.
+(points) or its bounding box's centre (polygons); "" when none. Its admin-1, needed only in the
+countries the language policy splits by region and never for a country itself: its own id in the
+world admin1 layer, else the world admin1 polygon of its country at the same point.
+
+A name is in a **local** language when its tag is in the local-use list of the feature's place in
+placewise-data's language policy (packbuild.languages: its admin-1's list where the policy has one,
+else its country's; tags match as packbuild.languages.matches says), or when the field is itself
+tagged `local` (a builder's own local-language name).
 """
 
 import logging
@@ -27,6 +34,7 @@ from placewise.constants import lookup as lookup_const
 from placewise.constants.countries.countries import BY_ALPHA3
 from placewise.engine import Geocoder
 
+from .. import languages as policy_mod
 from . import layers
 from .metrics import Agreement, Sums, feature_shares
 
@@ -48,7 +56,8 @@ class Source:
 
 
 class Coverage:
-    def __init__(self, packs, views=None):
+    def __init__(self, packs, views=None, policy=None):
+        """`policy`: the language policy (packbuild.languages.Policy); default: datasets/languages."""
         self.packs = list(packs)
         self.geo = Geocoder(packs=self.packs)
         self.admin = self.geo.admin
@@ -61,8 +70,8 @@ class Coverage:
         group_of = {c: i for i, c in enumerate(self.codes)}
         self.group_of_row = np.array([group_of[c] for c in self.wv.code], dtype=np.int64)
         self.views = [DE_FACTO, *(v.upper() for v in (views if views is not None else self.wv.available))]
-        self.languages = local_languages(self.world)
-        self.features = {}  # "<pack>/<layer>" -> (country per feature, spec)
+        self.policy = policy if policy is not None else policy_mod.Policy.load()
+        self.features = {}  # "<pack>/<layer>" -> (country, spec, admin-1 id or None), per feature
         self.keys, self.key_from, self.sources = [], {}, []
         self._admin1 = None  # the world admin1 Source, answered by the engine
         self._build_sources()
@@ -92,10 +101,11 @@ class Coverage:
                 name = f"{pack.name}/{layer.name}"
                 spec = layers.spec(pack.name, layer)
                 country = self.feature_country(pack, layer)
-                self.features[name] = (country, spec)
+                admin1 = self.feature_admin1(pack, layer, country, spec)
+                self.features[name] = (country, spec, admin1)
                 if not spec.spatial or not layer.count:
                     continue
-                names = self.names_of(layer, spec, country)
+                names = self.names_of(layer, spec, country, admin1)
                 keys, carries = [], []
                 for language in (layers.ANY, *names):
                     keys.append(self._key(spec.layer, spec.level, language, name))
@@ -150,20 +160,54 @@ class Coverage:
             out[todo[hit]] = [self.wv.code[self.wv.de_facto_row[r]] for r in rows[hit]]
         return out
 
-    def names_of(self, layer, spec, country):
+    def feature_admin1(self, pack, layer, country, spec):
+        """Each feature's world admin-1 id where its country is one the language policy splits by
+        region, None elsewhere and for countries themselves (module docstring)."""
+        n = layer.count
+        out = np.full(n, None, dtype=object)
+        if spec.layer == layers.ADMIN and spec.level == 0:
+            return out
+        if pack is self.world and layer.name == lookup_const.ADMIN1:
+            return np.array(layer.column("id"), dtype=object)
+        todo = np.flatnonzero(np.isin(country, list(self.policy.subdivided)))
+        if not len(todo):
+            return out
+        if layer.kind == "point":
+            lat, lon = np.asarray(layer.lat)[todo], np.asarray(layer.lon)[todo]
+        else:
+            b = np.asarray(layer.bboxes())[todo]
+            lat, lon = (b[:, 0] + b[:, 2]) / 2, (b[:, 1] + b[:, 3]) / 2
+        rows = np.atleast_1d(self.admin.admin1.query(lat, lon)).astype(np.int64)
+        ids, owners = self._admin1_ids()
+        hit = (rows >= 0) & (owners[np.maximum(rows, 0)] == country[todo])
+        out[todo[hit]] = ids[rows[hit]]
+        return out
+
+    def _admin1_ids(self):
+        if "_a1ids" not in self.__dict__:
+            a1 = self.admin.admin1
+            self._a1ids = (
+                np.array(a1.column("id"), dtype=object),
+                np.array([c or "" for c in a1.column("country")], dtype=object),
+            )
+        return self._a1ids
+
+    def names_of(self, layer, spec, country, admin1=None):
         """{language: per-feature bool} for the layer's name fields, and `local` (module docstring
-        of packbuild.coverage.layers)."""
+        of packbuild.coverage.layers): a name whose tag is in the local-use list of the feature's
+        admin-1 (`admin1`, per feature, None for none) or country."""
         tags = {}
         for f, tag in spec.names.items():
             if f in layer.fields:
                 has = filled(layer, f)
                 tags[tag] = tags[tag] | has if tag in tags else has
         local = tags.get(layers.LOCAL, np.zeros(layer.count, dtype=bool)).copy()
+        places = list(zip(country, admin1 if admin1 is not None else [None] * len(country), strict=True))
         for tag, has in tags.items():
             if tag == layers.LOCAL:
                 continue
-            speaks = np.array([tag in self.languages.get(c, ()) for c in country], dtype=bool)
-            local |= has & speaks
+            known = {p: self.policy.is_local(tag, *p) for p in set(places)}
+            local |= has & np.array([known[p] for p in places], dtype=bool)
         tags[layers.LOCAL] = local
         return tags
 
@@ -306,9 +350,9 @@ class Coverage:
         for pack in self.packs:
             for layer in pack:
                 name = f"{pack.name}/{layer.name}"
-                country, spec = self.features[name]
+                country, spec, admin1 = self.features[name]
                 attrs = {}
-                names = self.names_of(layer, spec, country)
+                names = self.names_of(layer, spec, country, admin1)
                 for tag, has in names.items():
                     if tag != layers.LOCAL or len(names) > 1:
                         attrs[f"name:{tag}"] = feature_shares(country, has)
@@ -345,16 +389,3 @@ def filled(layer, field, positive=False):
     if positive:
         ok &= values > 0
     return ok
-
-
-def local_languages(world):
-    """{ISO alpha-2: {base language tag}}: the languages GeoNames lists per country (the world
-    pack's country_facts `languages`), until placewise-data's language policy dataset (data#1)
-    replaces it."""
-    if "country_facts" not in world:
-        return {}
-    facts = world["country_facts"]
-    out = {}
-    for code, langs in zip(facts.column("iso2"), facts.column("languages"), strict=True):
-        out[code] = {t.split("-")[0].lower() for t in (langs or "").split(",") if t}
-    return out
