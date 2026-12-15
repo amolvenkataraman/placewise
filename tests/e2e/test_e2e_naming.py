@@ -5,7 +5,7 @@ Where the answer still differs from the design's target, the test says why (the 
 rule that's missing) so a fix shows up as a test to update, not a silent change."""
 
 import pytest
-from e2e_kit import naming_geocoder
+from e2e_kit import ind_has_cities, naming_geocoder
 
 
 @pytest.fixture(scope="module")
@@ -139,7 +139,8 @@ def test_whitefield_bengaluru(geo):
     r = geo.lookup(12.9958, 77.7608)
     assert (r.sublocality.name, r.city.name, r.admin1.name) == ("Whitefield", "Bengaluru", "Karnataka")
     assert r.postal.name == "560066"
-    assert r.admin2.name == "Bengaluru Urban" and r.sources["city"] == "ind/cities:polygon"
+    city = "ind/cities:polygon" if ind_has_cities() else "world/cities:score"
+    assert r.admin2.name == "Bengaluru Urban" and r.sources["city"] == city
     assert [p.name for p in r.regions] == ["Bengaluru", "Bengaluru Metropolitan Region"]
 
 
@@ -187,17 +188,24 @@ def test_lookup_many_agrees_with_lookup(geo):
 
 
 @pytest.mark.parametrize(
-    ("point", "sublocality", "city"),
+    ("point", "with_cities", "without"),
     [
-        ((12.9352, 77.6245), "Koramangala VI Bk", "Bengaluru"),  # post-office neighbourhoods
-        ((28.6315, 77.2167), "Connaught Place", "New Delhi"),
-        ((13.0339, 80.2696), "Mylapore", "Chennai"),
+        ((12.9352, 77.6245), ("Koramangala VI Bk", "Bengaluru"), ("Koramangala VI Bk", "Bengaluru")),
+        # without cities, Connaught Place's PIN area (110001, New Delhi GPO) names it, in Delhi
+        ((28.6315, 77.2167), ("Connaught Place", "New Delhi"), ("New Delhi", "Delhi")),
+        ((13.0339, 80.2696), ("Mylapore", "Chennai"), ("Mylapore", "Chennai")),
     ],
 )
-def test_india_neighbourhoods(geo, point, sublocality, city):
+def test_india_neighbourhoods(geo, point, with_cities, without):
+    # post-office neighbourhoods of LGD's cities; packs since 2026.12 have neither, so the PIN
+    # area's own office names the sublocality
     r = geo.lookup(*point)
-    assert (r.sublocality.name, r.city.name) == (sublocality, city)
-    assert r.sources["sublocality"] == "ind/neighbourhoods:nearest"
+    if ind_has_cities():
+        assert (r.sublocality.name, r.city.name) == with_cities
+        assert r.sources["sublocality"] == "ind/neighbourhoods:nearest"
+    else:
+        assert (r.sublocality.name, r.city.name) == without
+        assert r.sources["sublocality"] == "ind/pincodes:name"
 
 
 @pytest.mark.parametrize(
