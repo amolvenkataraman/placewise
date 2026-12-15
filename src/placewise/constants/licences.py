@@ -1,29 +1,201 @@
-"""Data licences the build accepts (SPDX identifiers, or LicenseRef- for ones SPDX lacks)."""
+"""Data licences, classified by family: the licence gate (placewise#28).
 
-KNOWN = frozenset(
-    {
-        "LicenseRef-public-domain",  # US federal works, Natural Earth
-        "CC0-1.0",
-        "PDDL-1.0",
-        "CC-BY-4.0",
-        "CC-BY-3.0-IGO",
-        "ODC-By-1.0",
-        "OGL-UK-3.0",
-        "OGL-Canada-2.0",
-        "LicenseRef-StatCan-Open-Licence",
-        "etalab-2.0",
-        "DL-DE-BY-2.0",
-        "NLOD-2.0",
-        "OGDL-Taiwan-1.0",
-        "LicenseRef-GODL-India",
-        "CDLA-Permissive-2.0",
-        "Unicode-3.0",  # Unicode License v3 (Unicode CLDR): permissive, keep the copyright notice
-        "ODbL-1.0",
-        "CC-BY-SA-4.0",
-    }
+A source passes when its licence's only conditions are attribution, notices or non-endorsement,
+and each licence id is admitted once, by a change that adds its written analysis to placewise-data
+(`research/licences/<id>.md`, whose front matter gives the same family and `verdict: accepted`;
+`python -m packbuild.sources check` holds the two together):
+
+- `public-domain` and `attribution` licences are accepted in any pack;
+- `share-alike` licences (ODbL, CC BY-SA) are accepted only in share-alike packs, named `<name>-sa`
+  (`constants.packs.SHARE_ALIKE_SUFFIX`; packbuild.release refuses them elsewhere);
+- `non-commercial`, `no-derivatives`, `restricted` (any other condition: no redistribution,
+  registration, a field of use) and `none` (unlicensed) are always refused, analysis or not.
+
+A licence id not listed in LICENCES is refused with a message naming the analysis it lacks. Ids
+are SPDX identifiers, or `LicenseRef-` for ones SPDX lacks.
+"""
+
+from dataclasses import dataclass
+
+PUBLIC_DOMAIN = "public-domain"
+ATTRIBUTION = "attribution"
+SHARE_ALIKE_FAMILY = "share-alike"
+NON_COMMERCIAL = "non-commercial"
+NO_DERIVATIVES = "no-derivatives"
+RESTRICTED = "restricted"
+NONE = "none"
+FAMILIES = (PUBLIC_DOMAIN, ATTRIBUTION, SHARE_ALIKE_FAMILY, NON_COMMERCIAL, NO_DERIVATIVES, RESTRICTED, NONE)
+ACCEPTED_FAMILIES = frozenset({PUBLIC_DOMAIN, ATTRIBUTION, SHARE_ALIKE_FAMILY})
+ANALYSES = "research/licences"  # in the placewise-data repository
+ANALYSES_URL = "https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences"
+
+_CHANGES = (
+    "placewise selected, reprojected, simplified and combined this data with other sources; the "
+    "original is at each source's website. Provided without warranty: see the licence's disclaimer "
+    "and DISCLAIMER.md."
 )
+
+
+@dataclass(frozen=True, slots=True)
+class Licence:
+    id: str
+    family: str
+    name: str
+    url: str | None  # the licence text
+    notice: str | None = None  # what ATTRIBUTION.md must carry beyond each source's credit line
+
+    def __post_init__(self):
+        if self.family not in FAMILIES:
+            raise ValueError(f"{self.id}: family {self.family!r} is not one of {FAMILIES}")
+
+    @property
+    def analysis(self):
+        """The analysis in placewise-data this licence's admission rests on."""
+        return f"{ANALYSES}/{self.id}.md"
+
+    @property
+    def accepted(self):
+        return self.family in ACCEPTED_FAMILIES
+
+
+# cldr-json 49.0.0's LICENSE (the release packbuild's cldr downloads pin); its year range moves
+# with the pin
+UNICODE_NOTICE = """\
+UNICODE LICENSE V3
+
+COPYRIGHT AND PERMISSION NOTICE
+
+Copyright © 2015-2024 Unicode, Inc.
+
+NOTICE TO USER: Carefully read the following legal agreement. BY DOWNLOADING, INSTALLING, COPYING
+OR OTHERWISE USING DATA FILES, AND/OR SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND
+BY, ALL OF THE TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT DOWNLOAD,
+INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy of data files and any
+associated documentation (the "Data Files") or software and any associated documentation (the
+"Software") to deal in the Data Files or Software without restriction, including without
+limitation the rights to use, copy, modify, merge, publish, distribute, and/or sell copies of the
+Data Files or Software, and to permit persons to whom the Data Files or Software are furnished to
+do so, provided that either (a) this copyright and permission notice appear with all copies of the
+Data Files or Software, or (b) this copyright and permission notice appear in associated
+Documentation.
+
+THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS.
+
+IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE BE LIABLE FOR ANY CLAIM,
+OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF
+USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+
+Except as contained in this notice, the name of a copyright holder shall not be used in
+advertising or otherwise to promote the sale, use or other dealings in these Data Files or
+Software without prior written authorization of the copyright holder."""
+
+# every licence with an accepted analysis in placewise-data's research/licences/
+LICENCES = {
+    licence.id: licence
+    for licence in (
+        Licence(
+            "LicenseRef-public-domain", PUBLIC_DOMAIN, "Public domain (no copyright conditions)", None,
+            "No conditions. Each source's record in placewise-data (research/sources/) cites its "
+            "basis: a statute (17 U.S.C. 105 for US federal works) or the publisher's dedication.",
+        ),
+        Licence("CC0-1.0", PUBLIC_DOMAIN, "CC0 1.0 Universal", "https://creativecommons.org/publicdomain/zero/1.0/"),
+        Licence(
+            "PDDL-1.0", PUBLIC_DOMAIN, "Open Data Commons Public Domain Dedication and License 1.0",
+            "https://opendatacommons.org/licenses/pddl/1-0/",
+        ),
+        Licence(
+            "CC-BY-4.0", ATTRIBUTION, "Creative Commons Attribution 4.0 International",
+            "https://creativecommons.org/licenses/by/4.0/", f"Changes: {_CHANGES}",
+        ),
+        Licence(
+            "CC-BY-3.0-IGO", ATTRIBUTION, "Creative Commons Attribution 3.0 IGO",
+            "https://creativecommons.org/licenses/by/3.0/igo/legalcode", f"Changes: {_CHANGES}",
+        ),
+        Licence(
+            "LicenseRef-CC-BY-2.5-IN", ATTRIBUTION, "Creative Commons Attribution 2.5 India",
+            "https://creativecommons.org/licenses/by/2.5/in/legalcode", f"Changes: {_CHANGES}",
+        ),
+        Licence(
+            "ODC-By-1.0", ATTRIBUTION, "Open Data Commons Attribution License 1.0",
+            "https://opendatacommons.org/licenses/by/1-0/",
+            "Each source's credit names the database and its URL and keeps its copyright notice.",
+        ),
+        Licence(
+            "Unicode-3.0", ATTRIBUTION, "Unicode License v3", "https://www.unicode.org/license.txt",
+            UNICODE_NOTICE,
+        ),
+        Licence(
+            "OGL-UK-3.0", ATTRIBUTION, "Open Government Licence v3.0",
+            "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
+            "Contains public sector information licensed under the Open Government Licence v3.0 (or "
+            "the attribution statement each provider specifies).",
+        ),
+        Licence(
+            "OGL-Canada-2.0", ATTRIBUTION, "Open Government Licence - Canada 2.0",
+            "https://open.canada.ca/en/open-government-licence-canada",
+        ),
+        Licence(
+            "LicenseRef-StatCan-Open-Licence", ATTRIBUTION, "Statistics Canada Open Licence",
+            "https://www.statcan.gc.ca/en/terms-conditions/open-licence",
+            "Each source's credit is the licence's notice for value-added products: \"Adapted from "
+            "Statistics Canada, <product>, <reference date>. This does not constitute an endorsement "
+            "by Statistics Canada of this product.\"",
+        ),
+        Licence(
+            "etalab-2.0", ATTRIBUTION, "Licence Ouverte / Open Licence 2.0 (Etalab)",
+            "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0",
+            "Each source's credit names the producer, the dataset and the date of its last update.",
+        ),
+        Licence(
+            "DL-DE-BY-2.0", ATTRIBUTION, "Datenlizenz Deutschland - Namensnennung - Version 2.0",
+            "https://www.govdata.de/dl-de/by-2-0",
+            "Each source's credit is the provider's source note, the dataset and its URI; "
+            "Daten geändert (data changed by placewise).",
+        ),
+        Licence(
+            "NLOD-2.0", ATTRIBUTION, "Norwegian Licence for Open Government Data 2.0",
+            "https://data.norge.no/nlod/en/2.0", f"Changes: {_CHANGES}",
+        ),
+        Licence(
+            "OGDL-Taiwan-1.0", ATTRIBUTION, "Open Government Data License, version 1.0 (Taiwan)",
+            "https://data.gov.tw/license",
+            "The Open Data is made available to the public under the Open Government Data License, "
+            "User can make use of it when complying to the condition and obligation of its terms. "
+            "(此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，"
+            "使用者於遵守本條款各項規定之前提下，得利用之。)",
+        ),
+        Licence(
+            "LicenseRef-GODL-India", ATTRIBUTION, "Government Open Data License - India",
+            "https://www.data.gov.in/Godl",
+            "Published under Government Open Data License - India: https://www.data.gov.in/Godl",
+        ),
+        Licence(
+            "CDLA-Permissive-2.0", ATTRIBUTION, "Community Data License Agreement - Permissive - Version 2.0",
+            "https://cdla.dev/permissive-2-0/", "The full text of the agreement travels with the data.",
+        ),
+        Licence(
+            "ODbL-1.0", SHARE_ALIKE_FAMILY, "Open Database License 1.0",
+            "https://opendatacommons.org/licenses/odbl/1-0/",
+            "The share-alike pack is a Derivative Database offered under the ODbL; the recipe that "
+            "makes it (packbuild and sources.lock.json) is published.",
+        ),
+        Licence(
+            "CC-BY-SA-4.0", SHARE_ALIKE_FAMILY, "Creative Commons Attribution-ShareAlike 4.0 International",
+            "https://creativecommons.org/licenses/by-sa/4.0/",
+            f"Changes: {_CHANGES} The share-alike pack, as adapted material, is licensed CC BY-SA 4.0.",
+        ),
+    )
+}  # fmt: skip
+
+# derived views the build reads
+KNOWN = frozenset(i for i, lic in LICENCES.items() if lic.accepted)
 # allowed only in the separate share-alike pack
-SHARE_ALIKE = frozenset({"ODbL-1.0", "CC-BY-SA-4.0"})
+SHARE_ALIKE = frozenset(i for i, lic in LICENCES.items() if lic.family == SHARE_ALIKE_FAMILY)
 # ODbL makes whoever distributes a derived database offer it (and its recipe) somewhere
 NEEDS_DERIVED_DATABASE = frozenset({"ODbL-1.0"})
 # sources whose terms forbid redistribution or commercial use: never shipped, never used to clean others
@@ -36,3 +208,35 @@ DENIED_SOURCES = frozenset(
         "wikivoyage",
     }
 )
+
+
+def family_of(licence_id):
+    """The family of a licence id: its entry's, else what the id says (an SPDX "-NC" or "-ND"
+    licence, an "-SA" one or ODbL), else None (unknown until analysed)."""
+    if licence_id in LICENCES:
+        return LICENCES[licence_id].family
+    parts = licence_id.upper().split("-")
+    if "NC" in parts:
+        return NON_COMMERCIAL
+    if "ND" in parts:
+        return NO_DERIVATIVES
+    if "SA" in parts or licence_id.upper().startswith("ODBL"):
+        return SHARE_ALIKE_FAMILY
+    return None
+
+
+def check(licence_id, source="a source"):
+    """The Licence a source may use, or ValueError saying why the gate refuses it: a refused family
+    (even with an analysis), or no accepted analysis yet."""
+    family = family_of(licence_id)
+    if family is not None and family not in ACCEPTED_FAMILIES:
+        raise ValueError(
+            f"licence {licence_id!r} of {source} is refused: {family} licences never pass the gate "
+            "(placewise#28)"
+        )
+    if licence_id not in LICENCES:
+        raise ValueError(
+            f"licence {licence_id!r} of {source} has no accepted analysis: add {ANALYSES}/{licence_id}.md to "
+            "placewise-data and list the licence in placewise.constants.licences.LICENCES (placewise#28)"
+        )
+    return LICENCES[licence_id]

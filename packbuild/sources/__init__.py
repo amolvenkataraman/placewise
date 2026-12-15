@@ -2,8 +2,9 @@
 
 The datasets themselves (attribution, licence, download URLs) are described in the shipped source
 registry, src/placewise/sources/<purpose>.json (one file per purpose, listing sources per region);
-loading it is the licence gate, so a denied source or an unusable licence fails at import, before
-anything is built.
+loading it is the licence gate (placewise.constants.licences: each licence id has a family and is
+admitted by its analysis in placewise-data's research/licences/), so a denied source or a refused
+or unanalysed licence fails at import, before anything is built.
 """
 
 from placewise.attribution import load_sources

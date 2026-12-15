@@ -72,10 +72,60 @@ should still read each licence for its own obligations.
 | timezones | usa | placewise curated datasets: time zones (datasets/timezones), US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
 | water | world | Natural Earth 1:10m Physical Vectors, HydroLAKES v1.0, Global Dam Watch (GDW) database v1.0, Wikidata |
 
+## Licences
+
+- Public domain (no copyright conditions) (`LicenseRef-public-domain`): public-domain; analysis: [research/licences/LicenseRef-public-domain.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-public-domain.md)
+  - Notice: No conditions. Each source's record in placewise-data (research/sources/) cites its basis: a statute (17 U.S.C. 105 for US federal works) or the publisher's dedication.
+- [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`): attribution; analysis: [research/licences/LicenseRef-StatCan-Open-Licence.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-StatCan-Open-Licence.md)
+  - Notice: Each source's credit is the licence's notice for value-added products: "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product."
+- [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`): attribution; analysis: [research/licences/LicenseRef-GODL-India.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-GODL-India.md)
+  - Notice: Published under Government Open Data License - India: https://www.data.gov.in/Godl
+- [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`): attribution; analysis: [research/licences/CC-BY-4.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC-BY-4.0.md)
+  - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
+- [Unicode License v3](https://www.unicode.org/license.txt) (`Unicode-3.0`): attribution; analysis: [research/licences/Unicode-3.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/Unicode-3.0.md)
+
+  ```
+  UNICODE LICENSE V3
+
+  COPYRIGHT AND PERMISSION NOTICE
+
+  Copyright © 2015-2024 Unicode, Inc.
+
+  NOTICE TO USER: Carefully read the following legal agreement. BY DOWNLOADING, INSTALLING, COPYING
+  OR OTHERWISE USING DATA FILES, AND/OR SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND
+  BY, ALL OF THE TERMS AND CONDITIONS OF THIS AGREEMENT. IF YOU DO NOT AGREE, DO NOT DOWNLOAD,
+  INSTALL, COPY, DISTRIBUTE OR USE THE DATA FILES OR SOFTWARE.
+
+  Permission is hereby granted, free of charge, to any person obtaining a copy of data files and any
+  associated documentation (the "Data Files") or software and any associated documentation (the
+  "Software") to deal in the Data Files or Software without restriction, including without
+  limitation the rights to use, copy, modify, merge, publish, distribute, and/or sell copies of the
+  Data Files or Software, and to permit persons to whom the Data Files or Software are furnished to
+  do so, provided that either (a) this copyright and permission notice appear with all copies of the
+  Data Files or Software, or (b) this copyright and permission notice appear in associated
+  Documentation.
+
+  THE DATA FILES AND SOFTWARE ARE PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+  IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
+  PURPOSE AND NONINFRINGEMENT OF THIRD PARTY RIGHTS.
+
+  IN NO EVENT SHALL THE COPYRIGHT HOLDER OR HOLDERS INCLUDED IN THIS NOTICE BE LIABLE FOR ANY CLAIM,
+  OR ANY SPECIAL INDIRECT OR CONSEQUENTIAL DAMAGES, OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS OF
+  USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION,
+  ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THE DATA FILES OR SOFTWARE.
+
+  Except as contained in this notice, the name of a copyright holder shall not be used in
+  advertising or otherwise to promote the sale, use or other dealings in these Data Files or
+  Software without prior written authorization of the copyright holder.
+  ```
+
+- [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
+- [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
+
 ## OurAirports
 
 - Credit: OurAirports (ourairports.com), public domain
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://ourairports.com/data/
 
 Released into the public domain by the maintainers. The world pack keeps large and medium airports plus small ones with scheduled service.
@@ -83,7 +133,7 @@ Released into the public domain by the maintainers. The world pack keeps large a
 ## Natural Earth 1:10m Cultural Vectors
 
 - Credit: Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://www.naturalearthdata.com
 
 Public domain (naturalearthdata.com/about/terms-of-use). Borders are de facto; per-country ADM0_A3_XX and FCLASS_XX columns describe other worldviews and are kept for the worldview setting; the disputed-areas file (99 polygons with every view's ADM0_A3_XX) is the world pack's worldviews layer. Text fields are NUL-padded.
@@ -95,7 +145,7 @@ country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames 
 ## US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations
 
 - Credit: U.S. Census Bureau (census.gov), public domain
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html
 
 Works of the US federal government are not subject to copyright (17 U.S.C. 105). Boundaries are the 2025 cartographic boundary files at 1:500,000 (generalised from TIGER/Line and clipped to the shoreline, so points in bays and coastal water fall in no county or place); ZIP Code Tabulation Areas exist only in the 2020 vintage, since ZCTAs are defined once per decennial census. ZCTAs approximate USPS ZIP Code delivery areas, which USPS does not publish as areas. Place populations are the Vintage 2025 Population Estimates (SUB-EST2025, July 2025) for incorporated places (and Urban Honolulu CDP, Hawaii having no incorporated places), and the American Community Survey 2020-2024 5-year estimates (table B01003, total population, from the table-based summary file, which needs no API key) for census-designated places and any place SUB-EST lacks; ZCTA populations are ACS too. CBSA and CSA membership is the July 2023 delineation (OMB Bulletin 23-01): list 1 for counties, list 2 for principal cities. Each ZCTA's postal city name is the city ZIP Code Business Patterns 2023 (County Business Patterns program) gives its ZIP Code, matched to a census place by name within the state, preferring places the 2020 ZCTA-to-place relationship file says overlap the ZCTA; ZIP Codes Business Patterns lacks are named from the other US postal source in postal.json. The files are NAD83 (EPSG:4269), used as WGS84: the two differ by 1-2 m in the US, within the generalisation of these files.
@@ -105,7 +155,7 @@ The American Indian/Alaska Native/Native Hawaiian Areas cartographic boundary fi
 ## Statistics Canada, 2021 Census Boundary Files (cartographic)
 
 - Credit: Adapted from Statistics Canada, 2021 Census Boundary Files (cartographic), reference date January 1, 2021. This does not constitute an endorsement by Statistics Canada of this product.
-- Licence: LicenseRef-StatCan-Open-Licence
+- Licence: [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`)
 - Website: https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21
 
 Statistics Canada Open Licence (statcan.gc.ca/en/terms-conditions/open-licence); the credit is the licence's required notice for value-added products (the pack reprojects and simplifies the boundaries). Catalogue 92-160-X, reference guide 92-160-G. Cartographic files: clipped to the shoreline (coastal water belongs to no area) but not generalised, with a vertex every few metres; the build simplifies them (Douglas-Peucker, 10 m, per feature). Published only in Statistics Canada Lambert (EPSG:3347, NAD83); the build unprojects to longitude/latitude and uses NAD83 as WGS84 (1-2 m apart in Canada). The zips (Shapefile) sit on www12.statcan.gc.ca, which answers scripted downloads with a browser check (HTTP 403); 'service' is StatCan's own ArcGIS REST service of the same 2021 cartographic files (layers lpr_000b21s_e etc.), which the build can read instead (--via service). Names are StatCan's official forms, some bilingual ('Greater Sudbury / Grand Sudbury'). The Open Government Portal lists the same files under the Open Government Licence - Canada.
@@ -113,7 +163,7 @@ Statistics Canada Open Licence (statcan.gc.ca/en/terms-conditions/open-licence);
 ## Local Government Directory (LGD), Ministry of Panchayati Raj
 
 - Credit: Ministry of Panchayati Raj, Government of India. Local Government Directory (lgdirectory.gov.in), as published on the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl
-- Licence: LicenseRef-GODL-India
+- Licence: [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`)
 - Website: https://lgdirectory.gov.in/
 
 LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, the same reports data.gov.in carries under GODL (every data.gov.in page: 'licensed under the Government Open Data License - India'). data.gov.in blocks scripted downloads, so the build reads a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1; one CSV per day, the newest day is read); the mirror adds nothing to the reports. Codes are LGD's (lgd:state:<code>, lgd:district:<code>, lgd:ulb:<code>). LGD's PIN tables are noisy (a PIN code listed for every ULB of a state is an office address, not membership), so the India pack's states, districts and cities are postal approximations: unions of the PIN areas LGD's tables put in each unit (packbuild/README.md, India pack).
@@ -123,7 +173,7 @@ Which city each neighbourhood point belongs to (its PIN area's city in the cross
 ## All India Pincode Boundary (Department of Posts, Open Government Data Platform India)
 
 - Credit: Department of Posts, Ministry of Communications, Government of India. All India Pincode Boundary Geo JSON, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl
-- Licence: LicenseRef-GODL-India
+- Licence: [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`)
 - Website: https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json
 
 The derived states, districts and cities are unions of PIN code areas (each area's LGD unit from the crosswalk), drawn unsimplified so they answer exactly as the PIN areas do.
@@ -135,7 +185,7 @@ India's curated regions are drawn as unions of PIN code areas grouped by distric
 ## All India Pincode Directory (Department of Posts, Open Government Data Platform India)
 
 - Credit: Department of Posts, Ministry of Communications, Government of India. All India Pincode Directory, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl
-- Licence: LicenseRef-GODL-India
+- Licence: [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`)
 - Website: https://www.data.gov.in/catalog/all-india-pincode-directory
 
 Where LGD lists no village for a PIN code, the directory's district (matched to LGD by name and the curated former names) gives the PIN area's district.
@@ -149,7 +199,7 @@ The directory's district column decides which PIN areas make up a district.
 ## placewise curated datasets: names and airports (datasets/names, datasets/airports)
 
 - Credit: placewise curated datasets, CC BY 4.0
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://github.com/amolvenkataraman/placewise-data/tree/main/datasets
 
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per LGD code, the name placewise shows, former names with the year of the rename and other names in use, each citing the notification or a page citing it; cities LGD's PIN table doesn't draw (Bengaluru as the former BBMP area, Delhi's reunified corporation); words that make a post-office name an institution.
@@ -159,7 +209,7 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 ## GeoNames
 
 - Credit: GeoNames (geonames.org), CC BY 4.0
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.geonames.org
 
 The world pack's country_facts layer takes capital, area, population, top-level domain, calling code, postal code format, languages and neighbours from countryInfo.txt, each country's IANA time zones from timeZones.txt, and the capital's coordinates from cities1000 (the PPLC city). countryInfo gives no reference year for its population and area figures, so the layer carries none.
@@ -173,7 +223,7 @@ GeoNames postal codes for the United States (export/zip/US.zip: 41,490 ZIP Codes
 ## Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0
 
 - Credit: Unicode Common Locale Data Repository (CLDR), Copyright © 2015-2024 Unicode, Inc., Unicode License v3
-- Licence: Unicode-3.0
+- Licence: [Unicode License v3](https://www.unicode.org/license.txt) (`Unicode-3.0`)
 - Website: https://cldr.unicode.org
 
 The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.0.0. Currency per territory (the first current legal tender in currencyData, an ISO 4217 code; also the package's offline currency_codes table) with its English name and symbols; measurement system (CLDR 'UK' is read as imperial-mixed) and first day of the week per territory, falling back to CLDR's world default (001) as CLDR does; and the short date pattern of each territory's likely locale (likelySubtags 'und-XX'), read from '<dates><locale>/ca-gregorian.json'. cldr-json locale files are resolved, so a regional locale already carries what it inherits. CLDR has no driving side.
@@ -181,7 +231,7 @@ The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.
 ## Wikidata
 
 - Credit: Wikidata (wikidata.org), CC0
-- Licence: CC0-1.0
+- Licence: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`)
 - Website: https://www.wikidata.org
 
 Driving side (property P1622, values Q11920728 left and Q14565199 right) of every item with an ISO 3166-1 alpha-2 code (P297), leaving out deprecated statements and ones with an end time (P582). A code whose current statements disagree gets no driving side. The query result is cached on the first build; rebuilding with --refresh asks again.
@@ -197,7 +247,7 @@ English names of lakes (Q23397), reservoirs (Q131681), lagoons (Q187223), salt l
 ## QRank
 
 - Credit: QRank (qrank.toolforge.org), CC0
-- Licence: CC0-1.0
+- Licence: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`)
 - Website: https://qrank.toolforge.org
 
 Page views of each Wikidata item over the 52 weeks before 15 November 2026, summed across Wikimedia projects (version 2026-11-15, 125,969,489 bytes, SHA-256 b7e8e69a73e267498cbead148a802d5aaf6c7fb3bb100a890b85da12a8755c33 as listed in its datapackage.json). QRank keeps only its three newest files, so the dated URL disappears within weeks: rebuilds read the cached copy; to move on, bump the date here. The dedication: 'The QRank data is dedicated to the Public Domain via Creative Commons Zero 1.0.'
@@ -205,7 +255,7 @@ Page views of each Wikidata item over the 52 weeks before 15 November 2026, summ
 ## National Park Service Administrative Boundaries of National Park System Units
 
 - Credit: National Park Service, Land Resources Division (public domain)
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://irma.nps.gov/DataStore/Reference/Profile/2321443
 
 Works of the US federal government are not subject to copyright (17 U.S.C. 105); data.gov labels the dataset with the US public domain mark. Read from the Land Resources Division's ArcGIS feature service (layer nps_boundary, the same administrative boundaries IRMA publishes as a File Geodatabase, which placewise can't read without GDAL), in Web Mercator, generalised by the service to 10 m (maxAllowableOffset). Ids are nps:<UNIT_CODE> (nps:YOSE).
@@ -213,7 +263,7 @@ Works of the US federal government are not subject to copyright (17 U.S.C. 105);
 ## USDA Forest Service Administrative Forest Boundaries
 
 - Credit: USDA Forest Service (public domain)
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://data.fs.usda.gov/geodata/edw/datasets.php
 
 A US federal work (17 U.S.C. 105); the FGDC metadata's access constraints are 'None' and its use constraints a no-warranty disclaimer. Shapefile in NAD83 longitude/latitude, read as WGS84 (1-2 m apart in the US), simplified by the build to 10 m. One feature per administrative forest (the unit the Forest Service runs, which can join several proclaimed forests); ids are usfs:<FORESTORGCODE>.
@@ -221,7 +271,7 @@ A US federal work (17 U.S.C. 105); the FGDC metadata's access constraints are 'N
 ## Protected Areas Database of the United States (PAD-US) 4.1
 
 - Credit: U.S. Geological Survey (USGS) Gap Analysis Project (GAP), 2024, Protected Areas Database of the United States (PAD-US) 4.1: U.S. Geological Survey data release, https://doi.org/10.5066/P96WBCHS
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e
 
 ScienceBase rights: 'Public Domain.' The credit is USGS's requested citation (not a legal requirement). PAD-US 4.1 (published 2025-03-31) ships as a File Geodatabase only, so the build reads USGS's own ArcGIS feature services of the same edition: the Fee layer (PADUS4_1FeeManagers) for state parks, state and local conservation and recreation areas and local parks, and the Proclamation layer for national wildlife refuges, in Web Mercator, generalised by the service to 10 m. USGS: not for regulatory use, not finer than 1:24,000. PAD-US has no persistent unit ids; the build derives pad-us:<state>:<designation type>:<name>:<geohash> ids (docs/parks.md).
@@ -229,7 +279,7 @@ ScienceBase rights: 'Public Domain.' The credit is USGS's requested citation (no
 ## Canadian Protected and Conserved Areas Database (CPCAD), December 2025
 
 - Credit: Contains information licensed under the Open Government Licence - Canada. Environment and Climate Change Canada, Canadian Protected and Conserved Areas Database (CPCAD), December 2025.
-- Licence: OGL-Canada-2.0
+- Licence: [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`)
 - Website: https://open.canada.ca/data/en/dataset/6c343726-1e92-451a-876a-76e17d398a1c
 
 The Open Government Portal record and the map service's copyright text give the Open Government Licence - Canada. The database is published as a File Geodatabase, so the build reads ECCC's map service of it in its native EPSG:3978 (NAD83 / Canada Atlas Lambert), generalised by the service to 10 m, and unprojects it (packbuild/projection.py; NAD83 used as WGS84). Only public protected areas are kept: private, NGO and habitat-only designations and OECMs are dropped (docs/parks.md). Ids are cpcad:<PARENT_ID>. CPCAD has no city parks apart from some municipal natural areas and British Columbia's municipal parks.
@@ -237,7 +287,7 @@ The Open Government Portal record and the map service's copyright text give the 
 ## Nationally designated areas for public access (vector data), July 2026 (version 24)
 
 - Credit: European Environment Agency (EEA), Nationally designated areas for public access (vector data) - July 2026, https://doi.org/10.2909/028003e7-7585-4d69-92fc-7f81e0cc2340 (CC BY 4.0)
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://sdi.eea.europa.eu/catalogue/srv/eng/catalog.search#/metadata/028003e7-7585-4d69-92fc-7f81e0cc2340
 
 The record's licence: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: European Environment Agency (EEA).' The nationally designated areas (formerly CDDA) the 38 Eionet countries report, the official European source behind the WDPA; the public version leaves out sites the EEA may not publish (some or all of Estonia's, Ireland's and Türkiye's: Türkiye has none) and has no United Kingdom since 2021. The continental-Europe GeoPackage (1.7 GB, EPSG:3035 ETRS89-LAEA, read with sqlite3 and unprojected by packbuild/projection.py, ETRS89 used as WGS84), its ProtectedSite outlines joined to DesignatedArea and DesignationType; simplified by the build to 10 m. Each new version has a new catalogue record and share link (look up 'Nationally designated areas for public access (vector data)'). Ids are eea:<natDAId> (the site code, which is also its WDPA id); names are the national ones as reported, English where Wikidata has an English label for the WDPA id (docs/parks.md). Natura 2000 is not used: it repeats these sites under habitat names, and NatDA already holds the national parks, nature parks and reserves people name.
@@ -245,7 +295,7 @@ The record's licence: 'License CC-BY 4.0 (https://creativecommons.org/licenses/b
 ## GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre
 
 - Credit: © European Union, 1995-2026, GHSL (JRC), CC BY 4.0; Schiavina M., Melchiorri M., Pesaresi M. (2023): GHS-SMOD R2023A, doi:10.2905/A0DF7A6F-49DE-46EA-9BDE-563437A6E2BA
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://human-settlement.emergency.copernicus.eu/ghs_smod2023.php
 
 The 2020 epoch of the Degree of Urbanisation grid (1 km, World Mollweide ESRI:54009), 36 MB zip. The folder's copyright.txt: '(c) European Union, 1995-2026 ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' Changes: urban centres (class 30) and dense and semi-dense urban clusters (23, 22) traced into outlines, cut at Natural Earth's borders, simplified, unprojected and named from GeoNames; populations from the zip's own urban centre and dense urban cluster extracts (packbuild.towns). The grid is read without GDAL (packbuild/sources/ghsl/geotiff.py: BigTIFF, LZW tiles). Releases are immutable, release-coded folders on the JRC FTP; new ones come every 2-3 years.
@@ -253,7 +303,7 @@ The 2020 epoch of the Degree of Urbanisation grid (1 km, World Mollweide ESRI:54
 ## Statistics Canada, 2021 Census of Population, population and dwelling counts
 
 - Credit: Adapted from Statistics Canada, Census of Population 2021, Population and dwelling counts (tables 98-10-0002-01, 98-10-0005-01 and 98-10-0019-01), reference date May 11, 2021. This does not constitute an endorsement by Statistics Canada of this product.
-- Licence: LicenseRef-StatCan-Open-Licence
+- Licence: [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`)
 - Website: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810000201
 
 Full-table CSV downloads. 98-10-0002-01 covers Canada, provinces and territories, census divisions and census subdivisions; 98-10-0005-01 CMAs and CAs (whole and by provincial part); 98-10-0019-01 forward sortation areas. Joined to the boundaries on DGUID. 63 CSDs (incompletely enumerated Indian reserves and settlements) have no count (symbol '..'); they are stored as null, not zero.
@@ -261,7 +311,7 @@ Full-table CSV downloads. 98-10-0002-01 covers Canada, provinces and territories
 ## Canadian Geographical Names Database (CGNDB), Natural Resources Canada
 
 - Credit: Contains information licensed under the Open Government Licence – Canada (Canadian Geographical Names Database, Natural Resources Canada).
-- Licence: OGL-Canada-2.0
+- Licence: [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`)
 - Website: https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c
 
 Official geographical names approved by the Geographical Names Board of Canada and its provincial and territorial members, refreshed weekly (the national English-format CSV; names keep the language they were decided in, English or French, and are not translated). The Canada pack keeps generic category 'Populated Place' (hamlets, communities, towns, urban communities, neighbourhoods, Montreal's boroughs: about 26,000 points) without railway points, post offices, stations and former or vacated places, with the 'Relevance at Scale' field as a prominence. Coordinates are NAD83, used as WGS84. Points only, no boundaries or populations.
@@ -269,7 +319,7 @@ Official geographical names approved by the Geographical Names Board of Canada a
 ## Statistics Canada, 2021 Census Forward Sortation Area Boundary File (cartographic)
 
 - Credit: Adapted from Statistics Canada, 2021 Census Forward Sortation Area Boundary File, reference date January 1, 2021. This does not constitute an endorsement by Statistics Canada of this product. This data includes information copied with permission from Canada Post Corporation. Postal code is an official mark of Canada Post.
-- Licence: LicenseRef-StatCan-Open-Licence
+- Licence: [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`)
 - Website: https://www150.statcan.gc.ca/n1/en/catalogue/92-179-X
 
 Catalogue 92-179-X, reference guide 92-179-G, whose use is governed by the Statistics Canada Open Licence; the guide carries the Canada Post notice repeated in the credit. 1,643 census FSAs (first three characters of the postal code) built from the postal codes census respondents reported: each dissemination area is assigned one FSA, so boundaries follow dissemination areas and can differ from Canada Post's delivery FSAs. Full six-character postal codes and their locations are Canada Post data, not open data, and are not used anywhere in placewise. Same projection, download and browser-check notes as statcan-boundaries-2021; the service is layer lfsa000b21s_e of the same map service.
@@ -277,7 +327,7 @@ Catalogue 92-179-X, reference guide 92-179-G, whose use is governed by the Stati
 ## placewise curated datasets: regions (datasets/regions)
 
 - Credit: placewise curated datasets, CC BY 4.0
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://github.com/amolvenkataraman/placewise-data/tree/main/datasets
 
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): each region's name, aliases, kind, cited definition and member units. The outlines in the packs are unions of the member units' boundaries, so they are also credited to the boundary source.
@@ -285,7 +335,7 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 ## placewise curated datasets: time zones (datasets/timezones)
 
 - Credit: placewise curated datasets, CC BY 4.0
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://github.com/amolvenkataraman/placewise-data/tree/main/datasets
 
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): the IANA zone of each country, admin-1 unit, county or census subdivision, with the tz database (public domain), 49 CFR Part 71 (public domain) and the provincial acts cited per entry, and a few hand-drawn areas (Eucla, the western Aleutians, research stations). The outlines in the packs are the units' own boundaries, so they are also credited to the boundary source. Zone names are checked against the tz database at build time.
@@ -293,7 +343,7 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 ## Natural Earth 1:10m Physical Vectors
 
 - Credit: Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
-- Licence: LicenseRef-public-domain
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://www.naturalearthdata.com
 
 Public domain (naturalearthdata.com/about/terms-of-use). Version 5.1 marine polygons (geography_marine_polys: 306 seas, gulfs, bays, straits and ocean halves covering the whole ocean, 271 with Wikidata ids), lakes with the North America and Europe supplements, and river centerlines with the same supplements. Marine names are name_en (from Wikidata labels) except oceans and rivers, which keep name ('North Atlantic Ocean' where name_en says 'Atlantic Ocean'); lakes keep name, which holds the generic ('Lake Ontario' where name_en says 'Ontario'); unnamed features and lake centerlines are left out. namealt holds alternatives such as Persian Gulf / Arabian Gulf and Sea of Japan / East Sea (aliases; per-worldview water names are not applied yet). These replace the Marine Regions IHO Sea Areas, which are CC BY-NC-SA 4.0 (non-commercial: rejected).
@@ -301,7 +351,7 @@ Public domain (naturalearthdata.com/about/terms-of-use). Version 5.1 marine poly
 ## HydroLAKES v1.0
 
 - Credit: HydroLAKES: Messager, M.L., Lehner, B., Grill, G., Nedeva, I., Schmitt, O. (2016): Estimating the volume and age of water stored in global lakes using a geo-statistical approach. Nature Communications 7: 13603. doi:10.1038/ncomms13603. Data at www.hydrosheds.org, CC BY 4.0
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.hydrosheds.org/products/hydrolakes
 
 CC BY 4.0 (HydroLAKES Technical Documentation v1.0, section 4.1), which also asks users "to refrain from redistributing the data in whole in its original format on other websites without the explicit written permission from the authors": the pack carries a filtered, simplified derivative in placewise's own format (lakes of 10 km² or more, about 1.2% of the 1.43 million lakes, outlines simplified to 30 m), not the original files. The build reads only the start of the 820 MB archive by HTTP range requests (its records run largest first), about 220 MB in all. Names are joined from Natural Earth and Wikidata (packbuild.sources.water.names); HydroLAKES' Country field is the country of the outflow (Lake Ontario: United States), so it is not used: a lake's country comes from the world pack's polygons and the worldview.
@@ -309,7 +359,7 @@ CC BY 4.0 (HydroLAKES Technical Documentation v1.0, section 4.1), which also ask
 ## Global Dam Watch (GDW) database v1.0
 
 - Credit: This product incorporates data from the GDW database © Global Dam Watch (2024). Lehner, B., Beames, P., Mulligan, M., Zarfl, C., De Felice, L., van Soesbergen, A., Thieme, M., Garcia de Leaniz, C., Anand, M., Belletti, B., et al. (2024): The Global Dam Watch database of river barrier and reservoir information for large-scale applications. Scientific Data 11: 1069. Data at doi:10.6084/m9.figshare.25988293, CC BY 4.0
-- Licence: CC-BY-4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.globaldamwatch.org
 
 CC BY 4.0 (figshare record 10.6084/m9.figshare.25988293 and GDW Technical Documentation v1.0, section 4.1), which also asks users "to refrain from redistributing the data in whole in its original format on other websites without the explicit written permission from the authors": the pack carries a filtered, simplified derivative in placewise's own format, not the original files. Section 4.5 asks products using the data to show the copyright line that opens the credit. The download is the shapefile archive (GDW_v1_0_shp.zip, 70 MB: 41,145 barriers and 35,295 reservoir polygons); only the reservoir polygons are read. Kept: reservoirs of 10 km² or more (the lakes' threshold) with a name, built as reservoirs (natural lakes behind a lake-control dam, such as Lake Tahoe, stay lakes), outlines simplified to 30 m, and only those no named lake of the lakes layer already covers (Lake Mead, Hirakud and most large reservoirs are named HydroLAKES outlines; GDW adds the rest, such as the Tehri reservoir). Names are the reservoir's own (RES_NAME), else the dam's (DAM_NAME) less its 'Dam', with 'Reservoir' added where the name doesn't say it is water (Tehri -> Tehri Reservoir).
