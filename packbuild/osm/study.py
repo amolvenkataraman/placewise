@@ -102,6 +102,9 @@ BY_CODE = {c.code: c for c in COUNTRIES}
 # source classes, each with keys of its own ("<class>:admin", 2, language), and the unions
 ATTR, BLOCKED, OSM_CLASS = "attr", "blocked", "osm"
 OSM_LEVEL = "osm-level"  # keys ("osm-level", admin_level, language): every OpenStreetMap level
+# key ("osm-sub", None, language): any OpenStreetMap unit below admin 1 (admin_level 5 and deeper), so a
+# level a country skips (China's four municipalities have no prefecture level) is told from a gap
+OSM_SUB = "osm-sub"
 UNIONS = {ATTR: ("attr", "attr+osm", "attr+blocked", "all"), BLOCKED: ("blocked", "attr+blocked", "all"),
           OSM_CLASS: ("osm", "attr+osm", "all")}  # fmt: skip
 CLASSES = {
@@ -423,7 +426,7 @@ def specs_for(osm_packs, attr_packs):
             level = levels.placewise_level(by_alpha3[alpha3], osm_level)
             out[f"{alpha3}-sa/level{osm_level}"] = (
                 cov_layers.Spec(f"{OSM_CLASS}:{cov_layers.ADMIN}", level, names) if level in (2, 3)
-                else cov_layers.Spec(OSM_LEVEL, osm_level, names)
+                else cov_layers.Spec(f"{OSM_CLASS}:{OSM_LEVEL}", osm_level, names)
             )  # fmt: skip
         out[f"{alpha3}-sa/places"] = cov_layers.Spec(f"{OSM_CLASS}:{cov_layers.LOCALITY}", names=names,
                                                      reach_km="reach_km")  # fmt: skip
@@ -449,7 +452,10 @@ def keys_of(name, spec, language):
     out = [(f"{u}:{base}", spec.level, language) for u in UNIONS[cls]]
     _, _, layer = name.partition("-sa/")
     if layer.startswith("level"):
-        out.append((OSM_LEVEL, int(layer.removeprefix("level")), language))
+        osm_level = int(layer.removeprefix("level"))
+        out.append((OSM_LEVEL, osm_level, language))
+        if osm_level >= 5:
+            out.append((OSM_SUB, None, language))
     return out
 
 
@@ -499,11 +505,11 @@ def measure(packs, specs, batches, codes):
                     name = cov_layers.key_name(f"{cls}:{base}", level, lang)
                     shares[name] = [_r(ps[g, i]), _r(as_[g, i])] if i is not None else [0.0, 0.0]
         by_level = {}
-        for osm_level in extract.LEVELS:
+        for osm_level in (*extract.LEVELS, None):
             for lang in (cov_layers.ANY, cov_layers.LOCAL):
-                i = index.get((OSM_LEVEL, osm_level, lang))
+                i = index.get((OSM_LEVEL, osm_level, lang) if osm_level else (OSM_SUB, None, lang))
                 if i is not None and ps[g, i]:
-                    by_level[f"{osm_level}:{lang}"] = [_r(ps[g, i]), _r(as_[g, i])]
+                    by_level[f"{osm_level or 'sub'}:{lang}"] = [_r(ps[g, i]), _r(as_[g, i])]
         out[code] = {"population": round(float(pop.total[g])), "land_km2": round(float(area.total[g]), 1),
                      "shares": shares, "osm_levels": by_level}  # fmt: skip
     return out, cov
@@ -572,16 +578,23 @@ def _agreement_doc(e):
         [partner.get(r) == o for r, o in zip(ref.tolist(), osm.tolist(), strict=True)], dtype=bool
     )
     g = share(w[agreed].sum(axis=0), w.sum(axis=0)) if len(w) else [None] * 3
+    answered = osm >= 0
+    gw = share(w[agreed].sum(axis=0), w[answered].sum(axis=0)) if answered.any() else [None] * 3
     ref_names = _local_names(e["layer"])
     osm_names = e["osm"].column("name")
-    same = [_norm(ref_names[r]) == _norm(osm_names[o]) for r, o in partner.items() if ref_names[r]]
+    named = [(_norm(ref_names[r]), _norm(osm_names[o] or "")) for r, o in partner.items() if ref_names[r]]
+    same = [a == b for a, b in named]
+    # one name inside the other: "München" and "Landkreis München", "Paris" and "Paris 1er Arrondissement"
+    within_ = [bool(b) and (a in b or b in a) for a, b in named]
     return {
         "country": e["code"], "level": e["level"], "reference": e["ref"],
         "osm": osm_layer(e["code"], e["level"]),
         "population": _r(g[0]), "area": _r(g[1]), "cell_share": _r(g[2]),
+        "where_osm_answers": {"population": _r(gw[0]), "area": _r(gw[1]), "cell_share": _r(gw[2])},
         "reference_units": int(e["layer"].count), "osm_units": int(e["osm"].count),
         "matched_units": len(partner),
         "matched_names_equal": _r(share(sum(same), len(same))) if same else None,
+        "matched_names_contained": _r(share(sum(within_), len(within_))) if within_ else None,
     }  # fmt: skip
 
 

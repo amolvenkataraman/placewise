@@ -56,7 +56,7 @@ def test_keys_of_keeps_each_class_apart_and_feeds_its_unions():
     osm = layers.Spec("osm:admin", 2)
     assert study.keys_of("chn-sa/level5", osm, "local") == [
         ("osm:admin", 2, "local"), ("attr+osm:admin", 2, "local"), ("all:admin", 2, "local"),
-        (study.OSM_LEVEL, 5, "local"),
+        (study.OSM_LEVEL, 5, "local"), (study.OSM_SUB, None, "local"),
     ]  # fmt: skip
     assert study.keys_of("world/admin1", layers.Spec("admin", 1), "*") == [("admin", 1, "*")]
 
@@ -151,7 +151,7 @@ def test_rules_ship_a_level_only_with_enough_gain_and_quality():
         ("rus-sa", [2, 3], False, 55)
     ]
     # OSM that covers too little of the country fails the completeness check
-    assert report.apply(_doc(0.0, 0.6, 0.6), report.RULES["permissive"]) == []
+    assert report.apply(_doc(0.0, 0.4, 0.4), report.RULES["permissive"]) == []
     # a level the baseline already answers gains nothing
     assert report.apply(_doc(0.97, 0.95, 0.99), report.RULES["permissive"]) == []
     # where a reference exists, its agreement decides, and the pack is verified

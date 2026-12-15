@@ -10,10 +10,10 @@ not; P is packbuild.coverage.metrics' population share. The same with `:local` k
 local-language names.
 
 A **rule** ships `<alpha3>-sa` with level L when gain(C, L) >= its threshold, the people added are at
-least its floor, and L passes the quality check: where a national reference exists, the boundary
-agreement by population (packbuild.osm.study.agreement) is at least QUALITY; elsewhere (no
-reference) OpenStreetMap's own coverage of L is at least COMPLETE, and the pack is marked
-unverified.
+least its floor, and L passes the rule's quality check: where a national reference exists, the
+boundary agreement by population (packbuild.osm.study.agreement) is at least its `reference`;
+elsewhere (no reference) OpenStreetMap's own coverage of L is at least its `complete`, and the pack
+is marked unverified.
 """
 
 import json
@@ -21,12 +21,12 @@ import re
 
 from . import study
 
-QUALITY = 0.90  # boundary agreement by population, where a reference exists
-COMPLETE = 0.90  # OpenStreetMap's own population coverage of the level, where none does
+# reference: boundary agreement by population, where a national reference exists;
+# complete: OpenStreetMap's own population coverage of the level, where none does
 RULES = {
-    "strict": {"gain": 0.50, "people": 1_000_000},
-    "moderate": {"gain": 0.20, "people": 250_000},
-    "permissive": {"gain": 0.05, "people": 0},
+    "strict": {"gain": 0.90, "people": 1_000_000, "reference": 0.90, "complete": 0.95},
+    "moderate": {"gain": 0.50, "people": 250_000, "reference": 0.90, "complete": 0.90},
+    "permissive": {"gain": 0.05, "people": 0, "reference": 0.80, "complete": 0.50},
 }
 LEVELS = (2, 3)
 
@@ -59,7 +59,7 @@ def apply(doc, rule, baseline="attr"):
             if g < rule["gain"] or n < rule["people"]:
                 continue
             kind, q = quality(doc, code, level)
-            if q is None or q < (QUALITY if kind == "reference" else COMPLETE):
+            if q is None or q < rule["reference" if kind == "reference" else "complete"]:
                 continue
             levels.append(level)
             people = max(people, n)
@@ -86,7 +86,6 @@ def proposals(doc):
         for name, rule in RULES.items():
             out[name + suffix] = {
                 "rule": rule,
-                "quality": {"reference": QUALITY, "completeness": COMPLETE},
                 "baseline": baseline,
                 "packs": apply(doc, rule, baseline),
             }
@@ -136,14 +135,29 @@ def markdown(doc):
             f"| {p('attr+osm:admin2:local')} | {p('attr:admin3:*')} | {p('osm:admin3:*')} "
             f"| {p('attr+osm:admin3:*')} | {p('attr:locality:local')} | {p('attr+osm:locality:local')} |"
         )
+    lines += ["", "## Each OpenStreetMap admin_level's population share (any name / local name)", "",
+              "`sub`: any unit at admin_level 5 or deeper. Bold: the level `packbuild/osm/levels.py` maps to "
+              "admin2 or admin3.", "",
+              "| Country | " + " | ".join(map(str, (*study.extract.LEVELS, "sub"))) + " |",
+              "|---|" + "---|" * (len(study.extract.LEVELS) + 1)]  # fmt: skip
+    for code, c in doc["countries"].items():
+        mapped = set(study.levels.LEVELS.get(code, {}).values())
+        cells = []
+        for lv in (*study.extract.LEVELS, "sub"):
+            a, loc = c["osm_levels"].get(f"{lv}:*"), c["osm_levels"].get(f"{lv}:local")
+            cell = "-" if a is None else f"{_pct(a[0])} / {_pct(loc[0] if loc else 0)}"
+            cells.append(f"**{cell}**" if lv in mapped and a is not None else cell)
+        lines.append(f"| {code} | " + " | ".join(cells) + " |")
     lines += ["", "## Boundary agreement with national references", "",
-              "| Country | Level | Reference | Population | Land | Units ref / OSM / matched | Names equal |",
-              "|---|---|---|---|---|---|---|"]  # fmt: skip
+              "| Country | Level | Reference | Population | Where OSM answers | Land "
+              "| Units ref / OSM / matched | Names equal / contained |",
+              "|---|---|---|---|---|---|---|---|"]  # fmt: skip
     for a in doc["agreement"]:
         lines.append(
             f"| {a['country']} | admin{a['level']} | `{a['reference']}` | {_pct(a['population'])} "
-            f"| {_pct(a['area'])} | {a['reference_units']:,} / {a['osm_units']:,} / {a['matched_units']:,} "
-            f"| {_pct(a['matched_names_equal'])} |"
+            f"| {_pct(a['where_osm_answers']['population'])} | {_pct(a['area'])} "
+            f"| {a['reference_units']:,} / {a['osm_units']:,} / {a['matched_units']:,} "
+            f"| {_pct(a['matched_names_equal'])} / {_pct(a['matched_names_contained'])} |"
         )
     lines += ["", "## Candidate rules", ""]
     for name, p in doc["proposals"].items():
@@ -154,7 +168,9 @@ def markdown(doc):
             for x in packs
         )
         lines.append(
-            f"- **{name}** (gain >= {_pct(p['rule']['gain'])}, people >= {p['rule']['people']:,}, over "
+            f"- **{name}** (gain >= {_pct(p['rule']['gain'])}, people >= {p['rule']['people']:,}, "
+            f"agreement >= {_pct(p['rule']['reference'])} or OSM's coverage >= "
+            f"{_pct(p['rule']['complete'])}, over "
             f"`{p['baseline']}`): {len(packs)} packs, {total / 1e6:.1f} MB deflated: {listed or 'none'}."
         )
     return "\n".join(lines) + "\n"

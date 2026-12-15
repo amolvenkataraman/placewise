@@ -20,7 +20,7 @@ LEVELS = {
     "RU": {2: 6, 3: 8},  # municipal districts and urban okrugs, settlements
     "IR": {2: 5, 3: 6},  # counties (shahrestan), districts (bakhsh)
     "DZ": {2: 6, 3: 8},  # daïras, communes
-    "AE": {2: 6},  # municipal sectors (where mapped)
+    "AE": {2: 8},  # communities and sectors (6 holds only two units)
     "IL": {2: 5, 3: 8},  # sub-districts (nafot), municipalities
     "PS": {2: 5, 3: 8},  # governorates, municipalities
     "JO": {2: 5, 3: 6},  # liwa (districts), qda (sub-districts)
