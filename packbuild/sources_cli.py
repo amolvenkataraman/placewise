@@ -96,6 +96,10 @@ def _download(e, root):
 
         layer_url, where, name = recipe.pop("url"), recipe.pop("where"), recipe.pop("name")
         return _rest.fetch_query(layer_url, where, root, name, refresh=True, source=e["source"], **recipe)
+    if method == "wikidata-values":  # items named one by one (packbuild.localnames.sources.wikidata)
+        from .localnames.sources import wikidata
+
+        return wikidata.refetch(e, root)
     raise ValueError(f"{e['source']} {e['file']}: no way to fetch kind {e['kind']!r} (fetch: {method!r})")
 
 

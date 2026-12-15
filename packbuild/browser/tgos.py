@@ -8,18 +8,8 @@ browser too (a refusal of the network, not a browser check): RefusedError, and a
 network TGOS serves.
 """
 
-from urllib.parse import unquote
+from . import follow
 
 
 def download(session, url, dest, page):
-    session.visit(page)
-    links = session.page.locator("a[href]")
-    for i in range(links.count()):
-        href = links.nth(i).get_attribute("href") or ""
-        if unquote(href) == unquote(url):
-            return session.download(url, dest, link=f"a[href={_quote(href)}]")
-    return session.download(url, dest)  # no longer linked there: asked for from the page anyway
-
-
-def _quote(value):
-    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
+    return follow(session, url, dest, page)

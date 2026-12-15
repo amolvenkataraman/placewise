@@ -3,7 +3,7 @@ place comes after it, codes read as words, postal codes, rivers known without th
 
 import numpy as np
 import pytest
-from search_kit import CREATED, FakeNameIndex, _real_index, write_packs
+from search_kit import CREATED, write_packs
 
 from packbuild import names
 from placewise.engine import Geocoder
@@ -90,12 +90,9 @@ def _extra(tmp_path, name="extra", places=EXTRA):
             rows.append((alias, "things", i, kind, rank, "alias"))
         if abbreviation:
             rows.append((abbreviation, "things", i, kind, rank, "abbreviation"))
-    pack = open_pack(
+    return open_pack(
         write_pack(tmp_path, name, "2026.11", [layer], created=CREATED, names=NameData.from_rows(rows))
     )
-    if _real_index(pack) is None:
-        pack.__dict__["names"] = FakeNameIndex(pack, rows)
-    return pack
 
 
 @pytest.fixture(scope="module")

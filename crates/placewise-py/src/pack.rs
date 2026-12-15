@@ -13,7 +13,7 @@ use pyo3::prelude::*;
 
 use crate::files::DirFiles;
 
-type DirPack = placewise_pack::Pack<DirContainer<DirFiles>>;
+pub(crate) type DirPack = placewise_pack::Pack<DirContainer<DirFiles>>;
 
 create_exception!(
     placewise._core,
@@ -28,7 +28,7 @@ create_exception!(
     "A file is missing or doesn't match the checksum or size pack.json records for it."
 );
 
-fn py_err(e: Error) -> PyErr {
+pub(crate) fn py_err(e: Error) -> PyErr {
     match e {
         Error::Format(m) => PackFormatError::new_err(m),
         Error::Integrity(m) => PackIntegrityError::new_err(m),
@@ -58,7 +58,7 @@ pub(crate) fn same_length(a: usize, b: usize) -> PyResult<()> {
 /// A pack directory (schema 1 or 2), memory-mapped.
 #[pyclass(frozen, module = "placewise._core")]
 pub struct Pack {
-    inner: Arc<DirPack>,
+    pub(crate) inner: Arc<DirPack>,
 }
 
 #[pymethods]

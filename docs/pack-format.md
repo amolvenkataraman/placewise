@@ -222,7 +222,9 @@ names/
 `names.json`: `{"format": 1, "layers": [...], "kinds": [...], "name_kinds": [...], "entries": E,
 "names": Kn, "codes": Kc}`. `layers` are the indexed layers (an entry's `layer` indexes it),
 `kinds` the place kinds (`PlaceKind` values) an entry's `kind` indexes, `name_kinds` = official,
-alias, former, abbreviation, code (an entry's `name_kind` indexes it).
+alias, former, abbreviation, code (an entry's `name_kind` indexes it). An optional `"keys"` names
+the form the keys were made with (`docs/search.md`, "Keys"); absent, as in every pack so far, it is
+`"latin1"`, the one described below. A reader refuses a form it doesn't know.
 
 **Entries** are one per (normalised text, feature): `layer` (u1, or u2 past 256 layers), `row`
 (i4), `kind` (u1), `rank` (f4, the feature's prior prominence in [0, 1]: population, area, tier,

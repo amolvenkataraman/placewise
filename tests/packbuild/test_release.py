@@ -163,6 +163,14 @@ def test_refuses_a_directory_not_named_after_its_pack(tmp_path, built):
         release.prepare_release([moved], tmp_path / "release")
 
 
+def test_refuses_a_release_over_the_asset_budget(tmp_path, built):
+    # two packs and four other files: six assets
+    with pytest.raises(ValueError, match="6 release assets over the budget of 5"):
+        release.prepare_release(built, tmp_path / "release", budget=5)
+    assert not (tmp_path / "release").exists()
+    assert release.ASSET_BUDGET == 800
+
+
 def test_refuses_nothing_to_release(tmp_path):
     with pytest.raises(ValueError, match="no packs"):
         release.prepare_release([], tmp_path / "release")

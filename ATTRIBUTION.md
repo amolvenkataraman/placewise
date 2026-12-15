@@ -34,6 +34,11 @@ should still read each licence for its own obligations.
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
 | [GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | CC-BY-4.0 | - |
 | [OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)](https://www.openstreetmap.org/) | ODbL-1.0 | - |
+| [Natural Earth 1:10m Physical Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world-water/marine, world-water/lakes, world-water/rivers |
+| [GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency](https://geonames.nga.mil/geonames/GNSHome/welcome.html) | LicenseRef-public-domain | - |
+| [Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post](https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html) | LicenseRef-public-domain | - |
+| [전국 법정동 (legal-dong code list), Ministry of Land, Infrastructure and Transport, Korea](https://www.data.go.kr/data/15063424/fileData.do) | LicenseRef-public-domain | - |
+| [地名譯寫資料 (place name romanization data), Department of Land Administration, Ministry of the Interior (Taiwan)](https://data.gov.tw/dataset/7064) | OGDL-Taiwan-1.0 | - |
 | [QRank](https://qrank.toolforge.org) | CC0-1.0 | world-notable/notable |
 | [National Park Service Administrative Boundaries of National Park System Units](https://irma.nps.gov/DataStore/Reference/Profile/2321443) | LicenseRef-public-domain | usa-parks/parks_national, usa-parks/parks_regional, usa-parks-local/parks_local |
 | [USDA Forest Service Administrative Forest Boundaries](https://data.fs.usda.gov/geodata/edw/datasets.php) | LicenseRef-public-domain | usa-parks/parks_state |
@@ -46,7 +51,6 @@ should still read each licence for its own obligations.
 | [Statistics Canada, 2021 Census Forward Sortation Area Boundary File (cartographic)](https://www150.statcan.gc.ca/n1/en/catalogue/92-179-X) | LicenseRef-StatCan-Open-Licence | can/fsa |
 | [placewise curated datasets: regions (datasets/regions)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | usa/regions, can/regions, ind/regions |
 | [placewise curated datasets: time zones (datasets/timezones)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | world/countries, world/admin1, world/timezones, usa/counties, usa/timezones, can/csd |
-| [Natural Earth 1:10m Physical Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world-water/marine, world-water/lakes, world-water/rivers |
 | [HydroLAKES v1.0](https://www.hydrosheds.org/products/hydrolakes) | CC-BY-4.0 | world-water/lakes |
 | [Global Dam Watch (GDW) database v1.0](https://www.globaldamwatch.org) | CC-BY-4.0 | world-water/reservoirs |
 | [Maritime Boundaries Geodatabase (EEZ v12, territorial seas v4 and related zones), Flanders Marine Institute](https://www.marineregions.org/eez.php) | CC-BY-4.0 | world-water/maritime |
@@ -77,6 +81,10 @@ should still read each licence for its own obligations.
 | boundaries | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
 | countries | world | GeoNames, Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0, Wikidata, Natural Earth 1:10m Cultural Vectors |
 | coverage | world | GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre, OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
+| names | world | GeoNames, Wikidata, Natural Earth 1:10m Cultural Vectors, Natural Earth 1:10m Physical Vectors, Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0, GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency |
+| names | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan, Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post |
+| names | kor | 전국 법정동 (legal-dong code list), Ministry of Land, Infrastructure and Transport, Korea |
+| names | twn | 地名譯寫資料 (place name romanization data), Department of Land Administration, Ministry of the Interior (Taiwan) |
 | notable | world | Wikidata, QRank |
 | parks | world | Wikidata |
 | parks | can | Canadian Protected and Conserved Areas Database (CPCAD), December 2025 |
@@ -182,6 +190,8 @@ The de facto country polygons the India pack cuts PIN areas along: PIN areas fol
 
 country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames has no capital.
 
+Names: the NAME_<lang> columns (ar, bn, de, el, en, es, fa, fr, he, hi, hu, id, it, ja, ko, nl, pl, pt, ru, sv, tr, uk, ur, vi, zh, zht) of countries, admin-1 units and populated places, joined by ISO code, GeoNames id or WIKIDATAID.
+
 ## OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)
 
 - Credit: OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.
@@ -278,6 +288,8 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 
 Licence per the dataset page: 'このデータの使用許諾条件: オープンデータ（CC_BY_4.0）'. Prefectures and municipalities (市区町村, wards of designated cities separately), reference date 2026-01-01, JGD2011 geographic. Built from GSI's Digital Map (Fundamental Geospatial Data) administrative boundaries (測量法に基づく国土地理院長承認（複製）). Includes the Northern Territories municipalities and Takeshima under Okinoshima town as Japan administers on paper: Japan's official view, usable for the official-boundary view as well as for admin2.
 
+Names: the official Japanese names of Japan's 47 prefectures (N03_001) and municipalities and wards (N03_003, N03_004), keyed by the 5-digit municipal code (N03_007); the attribute table only, read from the zip. Japan's national names authority for these units, so its names rank first for them.
+
 ## Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG
 
 - Credit: © BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Daten geändert
@@ -326,6 +338,8 @@ data.gov.tw datasets 7442 (counties), 7441 (townships) and 7438 (villages), lice
 
 The world pack's country_facts layer takes capital, area, population, top-level domain, calling code, postal code format, languages and neighbours from countryInfo.txt, each country's IANA time zones from timeZones.txt, and the capital's coordinates from cities1000 (the PPLC city). countryInfo gives no reference year for its population and area figures, so the layer carries none.
 
+Names: every alternate name of the GeoNames features the packs reference (cities, towns, admin1 and countries by geonameid), with its ISO 639 language code and the preferred, short, colloquial and historic flags; the 'wkdt' rows link a feature to its Wikidata item, used to join Wikidata's labels.
+
 Places with population 1000+. Each city carries an IANA time zone, used for time zones until a boundary pack exists. alternateNamesV2 (all alternate names, streamed from the zip) gives the world pack's alias columns on cities, admin1 and countries: English names, abbreviations, IATA codes attached to cities and short names; historic names only where a curated dataset confirms them (packbuild.world_aliases).
 
 GeoNames postal codes for about 120 countries (export/zip/allCountries.zip: one row per code and place, with admin names and a point), under CC BY 4.0 per its readme, rebuilt daily. The optional world-postal pack keeps them as points (they are not areas, so a lookup reports the nearest code within a per-country reach, never that a point is inside one), leaving out: the United States, Canada and India, whose country packs carry postal areas; Singapore, Portugal and the United Arab Emirates, whose files have no documented source (the UAE has no postcode system); Hong Kong and Macau, whose single codes are placeholders; Northern Ireland's codes (BT), which fall under Land and Property Services' terms (internal business use only), not the Royal Mail licence of the rest of the UK file ("Contains Royal Mail data Royal Mail copyright and database right 2022"); and business-mail CEDEX codes. Per the readme the file keeps only part of some countries' codes: the UK's outward codes (SW1A) and the Netherlands' four digits, the first part in Chile, Ireland and Malta, Chinese codes ending in 00, Argentina's first five characters and Brazil's major codes only. Points are mostly the place name's coordinates or the centre of the code's addresses (the accuracy column), so a code's point can sit a few km from parts of its area; Crown Dependency (GG, JE, IM) rows have no documented source either and are kept, flagged here.
@@ -340,6 +354,8 @@ GeoNames postal codes for the United States (export/zip/US.zip: 41,490 ZIP Codes
 
 The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.0.0. Currency per territory (the first current legal tender in currencyData, an ISO 4217 code; also the package's offline currency_codes table) with its English name and symbols; measurement system (CLDR 'UK' is read as imperial-mixed) and first day of the week per territory, falling back to CLDR's world default (001) as CLDR does; and the short date pattern of each territory's likely locale (likelySubtags 'und-XX'), read from '<dates><locale>/ca-gregorian.json'. cldr-json locale files are resolved, so a regional locale already carries what it inherits. CLDR has no driving side.
 
+Names: CLDR 49's territory names (common/main/<locale>.xml, with -alt-short and -alt-variant forms) and subdivision names (common/subdivisions/<locale>.xml) in every locale, and territoryInfo's official and de facto official languages (common/supplemental/supplementalData.xml). The release's XML (cldr-common-49.zip, the same release as the cldr-json 49.0.0 files the other purposes read) is one download instead of one per locale; its LICENSE is the Unicode License v3.
+
 ## Wikidata
 
 - Credit: Wikidata (wikidata.org), CC0
@@ -347,6 +363,8 @@ The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.
 - Website: https://www.wikidata.org
 
 Driving side (property P1622, values Q11920728 left and Q14565199 right) of every item with an ISO 3166-1 alpha-2 code (P297), leaving out deprecated statements and ones with an end time (P582). A code whose current statements disagree gets no driving side. The query result is cached on the first build; rebuilding with --refresh asks again.
+
+Names: labels, aliases, official names (P1448), native labels (P1705) and short names (P1813) in every language of the Wikidata items the packs reference (by QID where a layer stores one; through GeoNames' 'wkdt' links, Natural Earth's WIKIDATAID or the notable layer's IATA and ICAO codes otherwise). Asked from QLever's Wikidata endpoint by POST in batches of item ids (VALUES), one TSV answer per batch: an input of kind 'pages' whose folder holds page-NNNN.tsv and ids.txt, the item ids asked (packbuild.localnames.sources.wikidata).
 
 One SPARQL query per kind of place (packbuild/sources/notable/kinds.py holds the class allowlist and builds these URLs; a test keeps them equal), run on QLever's Wikidata endpoint (qlever.dev, University of Freiburg; an academic service without an SLA, much faster than WDQS, which times out on classes this big) and cached as TSV with a sidecar (URL, SHA-256, retrieval date), so a rebuild reads the cache offline. Items of the classes or their subclasses with a coordinate, an English label and at least one sitelink, never dissolved, demolished or closed (P576, P3999). Country (P17) is informational only: the boundary layers and the chosen worldview decide where a place is.
 
@@ -373,6 +391,48 @@ Residential population per cell, the 2020 epoch at 1 km in World Mollweide (ESRI
 - Derived database offered at: https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm
 
 Measured only (placewise-data#10, research/osm-sa-study.md): which admin levels, localities and local-language names OpenStreetMap adds over the attribution-only sources, country by country, to decide whether -sa packs ship. No pack uses it; ODbL data may only ever go in a pack named <name>-sa (packbuild.release). Country extracts, not the planet: download.openstreetmap.fr's (OpenStreetMap France, daily, cut by polygon) where it has the country, else Geofabrik's (daily); the US as OpenStreetMap France's four census regions. Both are the OpenStreetMap database under ODbL 1.0, individual contents under the DbCL 1.0. packbuild.osm keeps only boundary=administrative relations (with the ways and nodes they use) and place=* nodes, with their name and name:* tags.
+
+## Natural Earth 1:10m Physical Vectors
+
+- Credit: Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
+- Website: https://www.naturalearthdata.com
+
+Names: the NAME_<lang> columns of seas, lakes and rivers, joined by WIKIDATAID.
+
+Public domain (naturalearthdata.com/about/terms-of-use). Version 5.1 marine polygons (geography_marine_polys: 306 seas, gulfs, bays, straits and ocean halves covering the whole ocean, 271 with Wikidata ids), lakes with the North America and Europe supplements, and river centerlines with the same supplements. Marine names are name_en (from Wikidata labels) except oceans and rivers, which keep name ('North Atlantic Ocean' where name_en says 'Atlantic Ocean'); lakes keep name, which holds the generic ('Lake Ontario' where name_en says 'Ontario'); unnamed features and lake centerlines are left out. namealt holds alternatives such as Persian Gulf / Arabian Gulf and Sea of Japan / East Sea (aliases; per-worldview water names are not applied yet). These replace the Marine Regions IHO Sea Areas, which are CC BY-NC-SA 4.0 (non-commercial: rejected).
+
+## GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency
+
+- Credit: Toponymic information is based on the Geographic Names Database, containing official standard names approved by the United States Board on Geographic Names and maintained by the National Geospatial-Intelligence Agency. The National Geospatial-Intelligence Agency name, initials, and seal are protected by 10 United States Code § 425.
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
+- Website: https://geonames.nga.mil/geonames/GNSHome/welcome.html
+
+Names outside the United States approved by the US Board on Geographic Names: approved (N), conventional (C, English), variant (V) and non-Roman-script (NS, VS) names of populated places, administrative divisions, water and terrain, with the BGN romanization used. A work of the US Government (17 U.S.C. 105). The host geonames.nga.mil did not resolve or accept connections from the build machine on 2026-12-15 (DNS failure; TLS reset on its published addresses): the input is registered but not archived.
+
+## Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post
+
+- Credit: 郵便番号データ（ローマ字） / Postal code data in romaji, Japan Post (日本郵便株式会社)
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
+- Website: https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html
+
+Japan Post's postal code file with each address's prefecture, municipality and town in kanji and in Hepburn romaji (upper case, cut at 35 characters), Shift_JIS CSV, updated about once a year. The download page: '郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。' (Japan Post claims no copyright in the postal code data; it may be distributed freely). Names: romanised prefecture and municipality names (tag ja-Latn, kind transliteration), joined to N03 by their kanji names.
+
+## 전국 법정동 (legal-dong code list), Ministry of Land, Infrastructure and Transport, Korea
+
+- Credit: 국토교통부_전국 법정동 / Ministry of Land, Infrastructure and Transport (Korea), nationwide legal-dong codes, data.go.kr 15063424
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
+- Website: https://www.data.go.kr/data/15063424/fileData.do
+
+Every legal-dong code (10 digits) with its province (시도명), city or county (시군구명), town (읍면동명) and village (리명) names in Korean, with creation dates; CSV, about 49,000 rows (edition 2026-07-29). data.go.kr lists the dataset's 이용허락범위 (scope of permitted use) as '제한 없음' (no restriction), the label it gives works that public bodies release for free use without conditions under the Copyright Act's article 24-2 (공공저작물의 자유이용). Names: official Korean names of provinces and of cities, counties and districts, joined to admin1 and cities by name within their province. The file's id (atchFileId) changes when the portal posts a new edition.
+
+## 地名譯寫資料 (place name romanization data), Department of Land Administration, Ministry of the Interior (Taiwan)
+
+- Credit: 內政部地政司 2025 地名譯寫資料 / Department of Land Administration, Ministry of the Interior, 2025, place name romanization data. 此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出 / made available under the Open Government Data License, version 1.0: https://data.gov.tw/license
+- Licence: [Open Government Data License, version 1.0 (Taiwan)](https://data.gov.tw/license) (`OGDL-Taiwan-1.0`)
+- Website: https://data.gov.tw/dataset/7064
+
+About 96,000 place names (villages and other administrative areas, settlements, streets, landmark facilities, mountains, lakes and other natural features) in Traditional Chinese with Tongyong and Hanyu Pinyin and the ministry's recommended English form, with county and township names and codes; UTF-8 CSV (edition 2025-05-28), licence code 1 on data.gov.tw (Open Government Data License, version 1.0). Names: official Traditional Chinese names (zh-Hant-TW) and the recommended romanisations (zh-Latn-pinyin, transliteration; en where the recommendation adds an English generic), joined to admin1 by county code and to cities and other features by name within their county.
 
 ## QRank
 
@@ -469,14 +529,6 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 - Website: https://github.com/amolvenkataraman/placewise-data/tree/main/datasets
 
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): the IANA zone of each country, admin-1 unit, county or census subdivision, with the tz database (public domain), 49 CFR Part 71 (public domain) and the provincial acts cited per entry, and a few hand-drawn areas (Eucla, the western Aleutians, research stations). The outlines in the packs are the units' own boundaries, so they are also credited to the boundary source. Zone names are checked against the tz database at build time.
-
-## Natural Earth 1:10m Physical Vectors
-
-- Credit: Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.
-- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
-- Website: https://www.naturalearthdata.com
-
-Public domain (naturalearthdata.com/about/terms-of-use). Version 5.1 marine polygons (geography_marine_polys: 306 seas, gulfs, bays, straits and ocean halves covering the whole ocean, 271 with Wikidata ids), lakes with the North America and Europe supplements, and river centerlines with the same supplements. Marine names are name_en (from Wikidata labels) except oceans and rivers, which keep name ('North Atlantic Ocean' where name_en says 'Atlantic Ocean'); lakes keep name, which holds the generic ('Lake Ontario' where name_en says 'Ontario'); unnamed features and lake centerlines are left out. namealt holds alternatives such as Persian Gulf / Arabian Gulf and Sea of Japan / East Sea (aliases; per-worldview water names are not applied yet). These replace the Marine Regions IHO Sea Areas, which are CC BY-NC-SA 4.0 (non-commercial: rejected).
 
 ## HydroLAKES v1.0
 

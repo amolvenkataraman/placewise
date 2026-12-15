@@ -9,16 +9,12 @@ alpha pack        towns (Alpha City and Riverton as outlines), metros (Alpha Cit
 world-parks pack  park_points: Alpha Falls National Park again, as a point
 """
 
-import difflib
 import math
 
 import numpy as np
 
-from placewise.constants._keys import city_key, key
-from placewise.constants.names import NAME_KINDS, PLACE_KINDS
 from placewise.engine import Geocoder
-from placewise.model import BBox
-from placewise.packs import Candidates, LayerData, NameData, Resolved, open_pack, write_pack
+from placewise.packs import LayerData, NameData, open_pack, write_pack
 from tests.engine.lookup_kit import CREATED, admin1_layer, box_feature, countries_layer
 
 ALPHA_CITY_BOX = (0.70, -139.62, 0.80, -139.40)
@@ -181,111 +177,8 @@ PARKS_NAMES = [
 ]
 
 
-class FakeNameIndex:
-    """The NameIndex interface (research SEARCH-INTERFACE.md) over a list of rows, in plain Python:
-    exact, prefix, fuzzy (difflib), codes, key, layer_kind, resolve."""
-
-    def __init__(self, pack, rows):
-        self.pack = pack
-        self.layers = tuple(dict.fromkeys(r[1] for r in rows))
-        self.rows = rows
-        self.keys = [key(r[0]) if r[5] == "code" else city_key(r[0]) for r in rows]
-
-    def __len__(self):
-        return len(self.rows)
-
-    def _candidates(self, entries, scores):
-        if not entries:
-            return Candidates.empty()
-        out = {f: [] for f in Candidates.__slots__}
-        for e, s in zip(entries, scores, strict=True):
-            _, layer, row, kind, rank, name_kind = self.rows[e]
-            lat, lon, radius = self._where(layer, row)
-            for f, v in (
-                ("entry", e), ("layer", self.layers.index(layer)), ("row", row),
-                ("kind", PLACE_KINDS.index(kind)),
-                ("rank", rank), ("name_kind", NAME_KINDS.index(name_kind)), ("match_score", s), ("lat", lat),
-                ("lon", lon), ("radius_km", radius),
-            ):  # fmt: skip
-                out[f].append(v)
-        dtypes = dict(entry=np.int64, layer=np.int16, row=np.int64, kind=np.uint8, rank=np.float32,
-                      name_kind=np.uint8, match_score=np.float32, lat=np.float64, lon=np.float64,
-                      radius_km=np.float32)  # fmt: skip
-        return Candidates(**{f: np.array(v, dtype=dtypes[f]) for f, v in out.items()})
-
-    def _where(self, layer, row):
-        lyr = self.pack[layer]
-        if lyr.kind == "point":
-            radius = lyr.value("radius_km", row) if "radius_km" in lyr.fields else 1.0
-            return float(lyr.lat[row]), float(lyr.lon[row]), float(radius)
-        s, w, n, e = lyr.bbox(row).as_tuple()
-        lat, lon = (s + n) / 2, (w + e) / 2  # the kit's outlines are boxes: the centre is inside
-        return lat, lon, float(np.hypot(n - lat, e - lon) * 111.2)
-
-    def _by_rank(self, entries, scores=None):
-        scores = scores or [1.0] * len(entries)
-        pairs = sorted(zip(entries, scores, strict=True), key=lambda p: (-p[1], -self.rows[p[0]][4]))
-        return self._candidates([p[0] for p in pairs], [p[1] for p in pairs])
-
-    def exact(self, text, limit=None):
-        k = city_key(text)
-        found = [i for i, r in enumerate(self.rows) if r[5] != "code" and self.keys[i] == k]
-        return self._by_rank(found[:limit] if limit else found)
-
-    def prefix(self, text, limit=10):
-        k = city_key(text)
-        found = [i for i, r in enumerate(self.rows) if r[5] != "code" and self.keys[i].startswith(k)]
-        return self._by_rank(found[:limit], [len(k) / len(self.keys[i]) for i in found[:limit]])
-
-    def fuzzy(self, text, limit=10):
-        k = city_key(text)
-        scored = [
-            (i, difflib.SequenceMatcher(None, k, self.keys[i]).ratio())
-            for i, r in enumerate(self.rows)
-            if r[5] != "code"
-        ]
-        scored = [p for p in scored if p[1] >= 0.75][:limit]
-        return self._by_rank([p[0] for p in scored], [p[1] for p in scored])
-
-    def codes(self, text):
-        k = key(text)
-        if k.startswith("wikidata:"):
-            k = k.split(":", 1)[1]
-        found = [i for i, r in enumerate(self.rows) if r[5] == "code" and self.keys[i] in (k, key(text))]
-        return self._by_rank(found)
-
-    def key(self, entry):
-        return self.keys[int(entry)]
-
-    def layer_kind(self, layer):
-        name = self.layers[layer] if isinstance(layer, int | np.integer) else layer
-        return self.pack[name].kind
-
-    def resolve(self, layer, row, outlines=False):
-        name = self.layers[layer] if isinstance(layer, int | np.integer) else layer
-        lyr = self.pack[name]
-        lat, lon, radius = self._where(name, row)
-        columns = lyr.row(row)
-        if lyr.kind == "point":
-            box = BBox(lat - 0.01, lon - 0.01, lat + 0.01, lon + 0.01)
-            parts = ()
-        else:
-            box = lyr.bbox(row)
-            parts = lyr.feature(row).outlines if outlines else ()
-        return Resolved(name, int(row), columns["id"], columns["name"], columns, lat, lon, radius, box, parts)
-
-
-def _real_index(pack):
-    try:
-        index = pack.names
-        index.exact("x")
-        return index
-    except (NotImplementedError, AttributeError, TypeError):
-        return None
-
-
 def write_packs(out_dir):
-    """The three packs, opened, each with a name index (the real one when the reader has it)."""
+    """The three packs, opened, each with a name index."""
     built = []
     for name, layers, rows in (
         ("world", world_layers(), None),
@@ -293,16 +186,8 @@ def write_packs(out_dir):
         ("parkspots", parks_layers(), PARKS_NAMES),
     ):
         rows = rows if rows is not None else world_names(layers)
-        try:
-            path = write_pack(
-                out_dir, name, "2026.11", layers, created=CREATED, names=NameData.from_rows(rows)
-            )
-        except NotImplementedError:
-            path = write_pack(out_dir, name, "2026.11", layers, created=CREATED)
-        pack = open_pack(path)
-        if _real_index(pack) is None:
-            pack.__dict__["names"] = FakeNameIndex(pack, rows)
-        built.append(pack)
+        path = write_pack(out_dir, name, "2026.11", layers, created=CREATED, names=NameData.from_rows(rows))
+        built.append(open_pack(path))
     return built
 
 

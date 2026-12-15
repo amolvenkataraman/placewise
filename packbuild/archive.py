@@ -209,10 +209,11 @@ def contains(path_):
 
 def digest(path_):
     """(sha256, size) of an archived input: a file's bytes, or a page folder's pages in order (what
-    packbuild.arcgis and sources.parks._rest record)."""
+    packbuild.arcgis, sources.parks._rest and localnames.sources.wikidata record)."""
     path_ = Path(path_)
     h, size = hashlib.sha256(), 0
-    files = sorted(path_.glob("page-*.json")) if path_.is_dir() else [path_]
+    # pages are ArcGIS JSON answers, or QLever TSV answers (packbuild.localnames.sources.wikidata)
+    files = sorted([*path_.glob("page-*.json"), *path_.glob("page-*.tsv")]) if path_.is_dir() else [path_]
     for f in files:
         with f.open("rb") as fh:
             while chunk := fh.read(_CHUNK):
