@@ -1,0 +1,219 @@
+//! The published pack index, `index.json` (docs/pack-format.md, "Index"): what each pack is, where
+//! to fetch it and what it covers.
+//!
+//! Schema 1 is read today. Schema 3 (`index-v3.json`, docs/pack-format-v3.md) adds a release-wide
+//! `version`, per-pack `fallback`, `languages`, `worldviews` and the like; this type already
+//! carries the parts the store acts on (`mirrors`, `requires`, `fallback`), so reading schema 3
+//! is a second parser filling the same [`Entry`].
+
+use std::collections::BTreeMap;
+
+use serde_json::{Map, Value, json};
+
+use crate::consts::INDEX_SCHEMA;
+use crate::coverage::{Coverage, strings};
+use crate::url::{as_directory, resolve};
+use crate::{Error, check_name, check_version};
+
+/// One pack the index offers.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Entry {
+    pub name: String,
+    pub version: String,
+    /// The pack's own format version (the store installs [`crate::consts::PACK_SCHEMAS`]).
+    pub schema: u64,
+    /// Of the download, lowercase hex.
+    pub sha256: String,
+    /// Of the download.
+    pub size_bytes: u64,
+    pub sources: Vec<String>,
+    /// The URL as the index wrote it (often relative).
+    pub href: String,
+    /// `href` resolved against the index's own URL.
+    pub url: String,
+    pub coverage: Coverage,
+    /// Packs consulted when this one has no answer (schema 3); optional for an install.
+    pub fallback: Vec<String>,
+}
+
+/// A parsed, validated index.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Index {
+    pub schema: u64,
+    /// Where the index was read from; relative pack URLs resolve against it.
+    pub source: String,
+    /// Base URLs of copies of the release, tried in order after the pack's own URL (#18).
+    pub mirrors: Vec<String>,
+    packs: Vec<Entry>,
+    by_name: BTreeMap<String, usize>,
+}
+
+fn index_error(m: impl Into<String>) -> Error {
+    Error::Store(m.into())
+}
+
+impl Index {
+    /// Parse `index.json` bytes read from `source` (a URL: relative pack URLs and mirrors resolve
+    /// against it). Unknown keys are ignored; a malformed entry fails the whole index.
+    pub fn parse(data: &[u8], source: &str) -> Result<Self, Error> {
+        let doc: Value = serde_json::from_slice(data)
+            .map_err(|e| index_error(format!("index is not valid JSON ({e})")))?;
+        let Value::Object(doc) = doc else {
+            return Err(index_error("index is not a JSON object"));
+        };
+        let schema = doc.get("schema");
+        if schema.and_then(Value::as_u64) != Some(INDEX_SCHEMA) || schema.is_some_and(Value::is_f64) {
+            let shown = schema.map_or("None".into(), Value::to_string);
+            return Err(index_error(format!(
+                "index schema {shown} isn't supported (expected {INDEX_SCHEMA})"
+            )));
+        }
+        let mirrors = strings(&doc, "mirrors")
+            .map_err(|_| index_error("index mirrors must be a list of URLs"))?
+            .unwrap_or_default()
+            .iter()
+            .map(|m| as_directory(&resolve(source, m)))
+            .collect();
+        let Some(Value::Object(entries)) = doc.get("packs") else {
+            return Err(index_error("index has no packs table"));
+        };
+        let mut packs = Vec::with_capacity(entries.len());
+        let mut by_name = BTreeMap::new();
+        for (name, entry) in entries {
+            let parsed = parse_entry(name, entry, source)
+                .map_err(|e| index_error(format!("index entry '{name}' is invalid: {e}")))?;
+            by_name.insert(name.clone(), packs.len());
+            packs.push(parsed);
+        }
+        Ok(Self {
+            schema: INDEX_SCHEMA,
+            source: source.to_owned(),
+            mirrors,
+            packs,
+            by_name,
+        })
+    }
+
+    /// The entries, in the index's order.
+    pub fn entries(&self) -> &[Entry] {
+        &self.packs
+    }
+
+    pub fn get(&self, name: &str) -> Option<&Entry> {
+        self.by_name.get(name).map(|&i| &self.packs[i])
+    }
+
+    /// The pack names, sorted.
+    pub fn names(&self) -> impl Iterator<Item = &str> {
+        self.by_name.keys().map(String::as_str)
+    }
+
+    /// Where to fetch pack `name`, in order: its URL (resolved against the index), then the same
+    /// file on each of the index's mirrors, then on each of `extra` (base URLs the caller or its
+    /// settings add). Duplicates are dropped. Empty for a pack the index doesn't offer.
+    pub fn candidates(&self, name: &str, extra: &[String]) -> Vec<String> {
+        let Some(entry) = self.get(name) else {
+            return Vec::new();
+        };
+        let mut out = vec![entry.url.clone()];
+        let bases = self
+            .mirrors
+            .iter()
+            .cloned()
+            .chain(extra.iter().map(|m| as_directory(m)));
+        for base in bases {
+            let url = resolve(&base, &entry.href);
+            if !out.contains(&url) {
+                out.push(url);
+            }
+        }
+        out
+    }
+
+    /// The index as the data directory caches it for offline use: absolute URLs, so it means the
+    /// same thing wherever it is read from.
+    pub fn to_cache_json(&self) -> Vec<u8> {
+        let mut packs = Map::new();
+        let mut names: Vec<&Entry> = self.packs.iter().collect();
+        names.sort_by(|a, b| a.name.cmp(&b.name));
+        for e in names {
+            let mut entry = Map::new();
+            // sorted keys, as Python's json.dumps(sort_keys=True) wrote them
+            entry.insert("covers".into(), json!(e.coverage.covers));
+            if !e.fallback.is_empty() {
+                entry.insert("fallback".into(), json!(e.fallback));
+            }
+            if let Some(b) = e.coverage.installed_bytes {
+                entry.insert("installed_bytes".into(), json!(b));
+            }
+            entry.insert("kind".into(), json!(e.coverage.kind));
+            entry.insert("requires".into(), json!(e.coverage.requires));
+            entry.insert("schema".into(), json!(e.schema));
+            entry.insert("sha256".into(), json!(e.sha256));
+            entry.insert("size_bytes".into(), json!(e.size_bytes));
+            entry.insert("sources".into(), json!(e.sources));
+            entry.insert("url".into(), json!(e.url));
+            entry.insert("version".into(), json!(e.version));
+            packs.insert(e.name.clone(), Value::Object(entry));
+        }
+        let mut doc = Map::new();
+        if !self.mirrors.is_empty() {
+            doc.insert("mirrors".into(), json!(self.mirrors));
+        }
+        doc.insert("packs".into(), Value::Object(packs));
+        doc.insert("schema".into(), json!(self.schema));
+        doc.insert("source".into(), json!(self.source));
+        serde_json::to_vec_pretty(&Value::Object(doc)).unwrap_or_default()
+    }
+}
+
+fn parse_entry(name: &str, entry: &Value, source: &str) -> Result<Entry, String> {
+    check_name(name).map_err(|e| e.to_string())?;
+    let Value::Object(entry) = entry else {
+        return Err("not an object".into());
+    };
+    let text = |key: &str| {
+        entry
+            .get(key)
+            .and_then(Value::as_str)
+            .map(str::to_owned)
+            .ok_or_else(|| format!("{key} must be a str"))
+    };
+    let whole = |key: &str| {
+        let v = entry.get(key);
+        match v.and_then(Value::as_i64) {
+            Some(n) if !v.is_some_and(Value::is_f64) => Ok(n),
+            _ => Err(format!("{key} must be a int")),
+        }
+    };
+    let version = text("version")?;
+    check_version(&version).map_err(|e| e.to_string())?;
+    let href = text("url")?;
+    let sources = strings(entry, "sources")?.unwrap_or_default();
+    let schema = whole("schema")?;
+    let sha256 = text("sha256")?;
+    let size = whole("size_bytes")?;
+    if sha256.len() != 64 || !sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
+        return Err("sha256 must be 64 lowercase hex characters".into());
+    }
+    let (Ok(schema), Ok(size_bytes)) = (u64::try_from(schema), u64::try_from(size)) else {
+        return Err("schema must be >= 1 and size can't be negative".into());
+    };
+    if schema < 1 {
+        return Err("schema must be >= 1 and size can't be negative".into());
+    }
+    let coverage = Coverage::from_entry(name, entry)?;
+    let fallback = strings(entry, "fallback")?.unwrap_or_default();
+    Ok(Entry {
+        name: name.to_owned(),
+        version,
+        schema,
+        sha256,
+        size_bytes,
+        sources,
+        url: resolve(source, &href),
+        href,
+        coverage,
+        fallback,
+    })
+}
