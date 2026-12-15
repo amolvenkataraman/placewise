@@ -70,7 +70,7 @@ uv run python -m packbuild.sources fetch --all            # fill the archive fro
 uv run python -m packbuild.sources fetch geonames         # just one source's inputs
 uv run python -m packbuild.sources lock                   # add archived inputs the lockfile lacks
 uv run python -m packbuild.sources lock --refresh geonames   # move a source's entries to its newest copies
-uv run python -m packbuild.sources add qrank qrank ~/Downloads/qrank-20261115.csv.gz   # a file fetched by hand
+uv run python -m packbuild.sources add qrank qrank ~/Downloads/qrank-20261213.csv.gz   # a file fetched by hand
 ```
 
 `fetch` reports each input as `ok` (an archived copy has the locked hash), `fetched` (downloaded
@@ -655,7 +655,7 @@ Registry `sources/notable.json` (`wikidata`, `qrank`).
 - **Downloads.** The queries run on QLever's Wikidata endpoint (WDQS times out on classes this
   big; the Wikidata API rate-limits) as TSV, about 110 MB for all kinds, each cached with its
   sidecar in `notable-<kind>/wikidata`; a cached result whose sidecar names another query is
-  fetched again. QRank is pinned to one dated file (2026-11-15, SHA-256 in the registry notes);
+  fetched again. QRank is pinned to one dated file (2026-12-13, SHA-256 in the registry notes);
   QRank keeps only its three newest, so a rebuild after that needs the pin moved, or
   `--keep-downloads` on the build before to keep the cached copy.
 - **Selection** (`sources/notable/rank.py`), 2026.11: 881,484 candidates; a floor of 1,000 page
