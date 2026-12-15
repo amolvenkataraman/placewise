@@ -1,4 +1,5 @@
-"""Water: the sea or lake a point is on, and the sea, lake or river beside it.
+"""Water: the sea or lake a point is on, and the sea, lake or river beside it, found by the
+compiled engine (crates/placewise-engine, water.rs); the relation, phrase and Answers are made here.
 
 Reads the `marine`, `lakes`, `reservoirs` and `rivers` layers of the first pack that has each (the
 world-water pack; constants in placewise.constants.water, docs/water.md). Reservoirs (Global Dam
@@ -30,10 +31,6 @@ from placewise.constants import water as const
 from placewise.constants.overrides import SOURCE_PREFIX
 from placewise.geo import compass, initial_bearing
 from placewise.model import Nearby, Place, PlaceKind, Relation
-
-from .._index import best_per_query
-
-_ON = (const.MARINE, *const.LAKE_LAYERS)  # a["wet_layer"] indexes this
 
 
 @dataclass(frozen=True, slots=True)
@@ -99,14 +96,12 @@ def article(name, kind):
 
 
 class Water:
-    def __init__(self, packs, layers):
-        self.layers = layers
-        self.keys = {}
-        for name in const.LAYERS:
-            pack = next((p for p in packs if name in p), None)
-            if pack is not None:
-                self.keys[name] = layers.add(pack, name, maker=_place)
-        self._per_lake = {}  # (what, layer name) -> per-row array (_lake_array)
+    def __init__(self, packs, layers, engine):
+        self.layers, self._engine = layers, engine
+        self.keys = engine.water_layers()  # layer name -> key, for the layers some pack has
+        for name, key in self.keys.items():
+            pack = next(p for p in packs if f"{p.name}/{name}" == key)
+            layers.add(pack, name, maker=_place)
 
     def __bool__(self):
         return bool(self.keys)
@@ -115,105 +110,15 @@ class Water:
         key = self.keys.get(name)
         return self.layers.layer(key) if key is not None else None
 
-    # -- the vectorised answer ----------------------------------------------------------------------
-
-    def answer(self, a, lat, lon, countries):
-        """Fill a["wet_layer", "wet_row", "wet_km", "wet_at", "wet_snapped", "wet_near"]."""
-        n = len(lat)
-        a["wet_layer"], a["wet_row"] = np.full(n, -1, dtype=np.int64), np.full(n, -1, dtype=np.int64)
-        a["wet_km"], a["wet_at"] = np.full(n, np.nan), np.full((n, 2), np.nan)
-        a["wet_snapped"] = np.zeros(n, dtype=bool)
-        self._on_lakes(a, lat, lon)
-        self._on_sea(a, lat, lon, countries)
-        rest = np.flatnonzero(a["wet_layer"] < 0)
-        a["wet_near"] = {}
-        lake_km = max(km for _, km in const.LAKE_NEAR_KM)
-        searches = [(name, lake_km) for name in const.LAKE_LAYERS]
-        searches += [(const.MARINE, const.SEA_NEAR_KM), (const.RIVERS, const.RIVER_NEAR_KM)]
-        for name, radius in searches:
-            layer = self.layer(name)
-            if layer is not None and len(rest):
-                limit = self._lake_array("near", name) if name in const.LAKE_LAYERS else None
-                a["wet_near"][name] = _nearest_within(layer, lat, lon, rest, radius, limit)
-
-    def _on_lakes(self, a, lat, lon):
-        """On a lake, then on a reservoir for the points on neither yet."""
-        for name in const.LAKE_LAYERS:
-            lakes = self.layer(name)
-            todo = np.flatnonzero(a["wet_layer"] < 0)
-            if lakes is None or not lakes.count or not len(todo):
-                continue
-            found = np.atleast_1d(lakes.query(lat[todo], lon[todo])).astype(np.int64)
-            hit, row = todo[found >= 0], found[found >= 0]
-            if not len(hit):
-                continue
-            f, km, at_lat, at_lon = (np.atleast_1d(x) for x in lakes.nearest_boundary(lat[hit], lon[hit]))
-            km, at = km.astype(np.float64), np.column_stack([at_lat, at_lon])
-            for j in np.flatnonzero(f != row):  # another lake's shore is nearer (a lake on an island)
-                km[j] = lakes.nearest_edge_km(lat[hit[j]], lon[hit[j]], row[j])
-                at[j] = np.nan
-            on = km >= self._lake_array("margin", name)[row]
-            self._set(a, hit[on], _ON.index(name), row[on], km[on], at[on])
-
-    def _on_sea(self, a, lat, lon, countries):
-        marine = self.layer(const.MARINE)
-        if marine is None or countries is None:
-            return
-        cand = np.flatnonzero((a["cmode"] != lookup_const.POLYGON) & (a["wet_layer"] < 0))
-        if not len(cand):
-            return
-        km, at = a["water_km"][cand].copy(), a["water_at"][cand].copy()  # far offshore: known
-        todo = np.flatnonzero(~np.isfinite(km))
-        if len(todo):
-            _, d, at_lat, at_lon = countries.nearest_boundary(lat[cand[todo]], lon[cand[todo]])
-            km[todo], at[todo] = d, np.column_stack([at_lat, at_lon])
-        keep = km >= const.SEA_SHORE_MARGIN_KM
-        sea, km, at = cand[keep], km[keep], at[keep]
-        row = np.atleast_1d(marine.query(lat[sea], lon[sea])).astype(np.int64)
-        miss = np.flatnonzero(row < 0)
-        snapped = np.zeros(len(sea), dtype=bool)
-        if len(miss):
-            q, f, d = marine.near_boundary(lat[sea[miss]], lon[sea[miss]], const.MARINE_SNAP_KM)
-            best = best_per_query(q, d, len(miss))
-            row[miss[best >= 0]] = f[best[best >= 0]]
-            snapped[miss[best >= 0]] = True
-        ok = row >= 0
-        self._set(a, sea[ok], _ON.index(const.MARINE), row[ok], km[ok], at[ok])
-        a["wet_snapped"][sea[ok]] = snapped[ok]
-
-    @staticmethod
-    def _set(a, pts, layer, row, km, at):
-        a["wet_layer"][pts], a["wet_row"][pts], a["wet_km"][pts], a["wet_at"][pts] = layer, row, km, at
-
-    def _lake_array(self, what, name):
-        """Per row of lake layer `name`: its shore margin ("margin", by source), its area ("area"),
-        its surface in metres above sea level ("elevation", NaN where unknown or in packs built
-        without the column) or how close its shore must be to count as near, by its area
-        ("near"); made once."""
-        key = (what, name)
-        if key not in self._per_lake:
-            lakes = self.layer(name)
-            if what == "margin":
-                sources = lakes.column("source").tolist() if "source" in lakes.fields else [""] * lakes.count
-                margins = const.LAKE_SHORE_MARGIN_KM
-                out = np.array(
-                    [margins.get(s, const.LAKE_SHORE_MARGIN_DEFAULT_KM) for s in sources], dtype=np.float64
-                )
-            elif what == "elevation":
-                out = np.full(lakes.count, np.nan)
-                if const.ELEVATION in lakes.fields:
-                    out[:] = np.asarray(lakes.column(const.ELEVATION), dtype=np.float64)
-                    out[out < const.ELEVATION_NULL_BELOW_M] = np.nan
-            elif what == "area":
-                has = "area_km2" in lakes.fields
-                out = np.asarray(lakes.column("area_km2"), dtype=np.float64) if has else np.zeros(lakes.count)
-            else:
-                area = self._lake_array("area", name)
-                out = np.zeros(len(area))
-                for min_area, km in sorted(const.LAKE_NEAR_KM):
-                    out[area >= min_area] = km
-            self._per_lake[key] = out
-        return self._per_lake[key]
+    def answer(self, a, lat, lon):
+        """Fill a["wet"]: the water each point is on and beside (the engine's dict: key, row, km,
+        at_lat, at_lon, snapped, surface, near)."""
+        at = np.asarray(a["water_at"], dtype=np.float64)
+        a["wet"] = self._engine.water(
+            np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
+            a["cmode"].tolist(), np.ascontiguousarray(a["water_km"], dtype=np.float64),
+            np.ascontiguousarray(at[:, 0]), np.ascontiguousarray(at[:, 1]),
+        )  # fmt: skip
 
     # -- per point, for the Results -----------------------------------------------------------------
 
@@ -221,52 +126,33 @@ class Water:
         """An Answer per point (None where there is no water to report)."""
         n = len(lat)
         out = [None] * n
-        wet, row, km = a["wet_layer"], a["wet_row"], a["wet_km"]
+        wet = a["wet"]
+        key, row, km = wet["key"], wet["row"].tolist(), wet["km"].tolist()
+        at_lat, at_lon = wet["at_lat"], wet["at_lon"]
         altitude = a.get("altitude")  # metres above sea level per point (NaN: not given), or None
-        on_pts = np.flatnonzero(wet >= 0)
+        on_pts = np.array([i for i, k in enumerate(key) if k is not None], dtype=np.int64)
         deg, word = np.full(n, np.nan), np.full(n, "", dtype=object)
-        aimed = on_pts[np.isfinite(a["wet_at"][on_pts, 0])]
+        aimed = on_pts[np.isfinite(at_lat[on_pts])]
         if len(aimed):
-            b = np.atleast_1d(
-                initial_bearing(lat[aimed], lon[aimed], a["wet_at"][aimed, 0], a["wet_at"][aimed, 1])
-            )
+            b = np.atleast_1d(initial_bearing(lat[aimed], lon[aimed], at_lat[aimed], at_lon[aimed]))
             deg[aimed], word[aimed] = b, np.atleast_1d(compass(b, lookup_const.COMPASS_POINTS))
         near = {}
-        for name, (nrow, nkm) in a.get("wet_near", {}).items():
-            key = self.keys[name]
+        for nkey, nrow, nkm in wet["near"]:
             for i in np.flatnonzero(nrow >= 0).tolist():
-                place = self.layers.place(key, int(nrow[i]))
+                place = self.layers.place(nkey, int(nrow[i]))
                 near.setdefault(i, []).append(Nearby(place, Relation.NEAR, float(nkm[i])))
+        surface, snapped = wet["surface"], wet["snapped"]
         for i in on_pts.tolist():
-            name = _ON[wet[i]]
-            key, r = self.keys[name], int(row[i])
             how = Relation.ON
             if altitude is not None:
-                sea = name == const.MARINE
-                surface = const.SEA_SURFACE_M if sea else self._lake_array("elevation", name)[r]
-                how = relation(float(altitude[i]), float(surface))
+                how = relation(float(altitude[i]), float(surface[i]))
             bearing = None if np.isnan(deg[i]) else float(deg[i])
-            on = Nearby(self.layers.place(key, r), how, float(km[i]), bearing, word[i] or None)
-            rule = const.NEAREST if a["wet_snapped"][i] else const.POLYGON
-            out[i] = Answer(on, f"{key}:{rule}", tuple(near.pop(i, ())))
+            on = Nearby(self.layers.place(key[i], row[i]), how, km[i], bearing, word[i] or None)
+            rule = const.NEAREST if snapped[i] else const.POLYGON
+            out[i] = Answer(on, f"{key[i]}:{rule}", tuple(near.pop(i, ())))
         for i, entries in near.items():
             out[i] = Answer(None, None, tuple(entries))
         return out
-
-
-def _nearest_within(layer, lat, lon, pts, radius_km, limit_km=None):
-    """(row, km) per point (-1, inf where none): the layer's feature whose edge is nearest to each
-    of `pts`, within radius_km (and within limit_km[row] when given)."""
-    n = len(lat)
-    rows, kms = np.full(n, -1, dtype=np.int64), np.full(n, np.inf)
-    q, f, d = layer.near_boundary(lat[pts], lon[pts], radius_km)
-    if limit_km is not None:
-        keep = d <= limit_km[f]
-        q, f, d = q[keep], f[keep], d[keep]
-    best = best_per_query(q, d, len(pts))
-    hit = best >= 0
-    rows[pts[hit]], kms[pts[hit]] = f[best[hit]], d[best[hit]]
-    return rows, kms
 
 
 def _place(get, layer, row):

@@ -109,30 +109,29 @@ class Geocoder:
     @once
     def airports(self):
         """The airports layer's sizes and service (placewise.engine._nearby.airports), or None."""
-        layer = self.layers.layer(const.AIRPORTS)
-        return Airports(layer) if layer is not None else None
+        return Airports(self._engine) if self.layers.has(const.AIRPORTS) else None
 
     @once
     def parks(self):
         """The park packs' layers (placewise.engine._nearby.parks), or None when no pack has any."""
-        return Parks(self.packs, self.layers, self.settings.near) or None
+        return Parks(self.packs, self.layers, self.settings.near, self._engine) or None
 
     @once
     def water(self):
         """The water layers (placewise.engine._nearby.water); falsy when no pack has them."""
-        return Water(self.packs, self.layers)
+        return Water(self.packs, self.layers, self._engine)
 
     @once
     def notable(self):
         """The world-notable pack's layer (placewise.engine._nearby.notable), or None when no pack
         has it."""
-        return Notable(self.packs, self.layers) or None
+        return Notable(self.packs, self.layers, self._engine) or None
 
     @once
     def postal(self):
         """The world-postal pack's postcodes (placewise.engine._nearby.postal), or None when no pack
         has them."""
-        return WorldPostal(self.packs, self.layers) or None
+        return WorldPostal(self.packs, self.layers, self._engine) or None
 
     @once
     def naming(self):
@@ -280,7 +279,7 @@ class Geocoder:
         if (everything or self._rules_read_parks) and self.parks is not None:
             a["parks"] = self.parks.answer(lat, lon, near)
         if everything and self.water:
-            self.water.answer(a, lat, lon, self.layers.layer(const.COUNTRIES))
+            self.water.answer(a, lat, lon)
         if near and self.notable is not None:
             a["notable_places"] = self.notable.answer(lat, lon)
         return a, named
