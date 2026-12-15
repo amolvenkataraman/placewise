@@ -1,0 +1,165 @@
+"""placewise-data's decision register, as the release gate reads it: `decisions/index.json`.
+
+The register (placewise-data's decisions/README.md) holds one Pkl record per contested name or
+assignment. Each record pins the inputs it depends on (sources.lock.json entries and dataset files,
+by SHA-256) and the decisions it applies; an approval snapshots those hashes. index.json, which
+placewise-data generates from the records, carries for every record its pins, its approval
+snapshot (`approved` per dependency, and the `fingerprint`) and the status Pkl computed.
+
+The gate does not trust that computed status: index.json may be stale. `statuses` recomputes every
+record's status from the snapshot against the lockfile and the dataset files the release is built
+from. An approved record is **expired** when an input's or dataset file's hash differs from its
+snapshot, or a decision it depends on is not approved (expired included) or was approved again
+since; expiry so runs down `depends_on`. Where index.json's own hashes disagree with what the gate
+computes, the index is stale and the release is refused.
+
+A pack carries strings a record decides when its inputs record (packbuild.lockfile, `.inputs/`)
+names a lockfile entry the record depends on: Natural Earth's disputed areas, for one, carry every
+contested assignment. `release_problems` refuses such a pack unless every live record (proposed,
+approved, expired; not rejected or superseded) depending on its inputs is approved and unexpired.
+Local builds are not checked.
+"""
+
+import hashlib
+import json
+import os
+from pathlib import Path
+
+from . import datasets
+
+ENV_DECISIONS = "PACKBUILD_DECISIONS"  # the register's index.json, when not beside the datasets
+NAME = "index.json"
+SCHEMA = 2
+LIVE = ("proposed", "approved", "expired")  # rejected and superseded records decide nothing
+
+
+def default_path():
+    """$PACKBUILD_DECISIONS, else decisions/index.json beside the datasets folder (placewise-data)."""
+    env = os.environ.get(ENV_DECISIONS)
+    return Path(env).expanduser() if env else datasets.root().parent / "decisions" / NAME
+
+
+def load(path):
+    """The register's index.json; ValueError when it is not one this gate reads."""
+    path = Path(path)
+    doc = json.loads(path.read_text(encoding="utf-8"))
+    if doc.get("schema_version") != SCHEMA:
+        raise ValueError(
+            f"{path}: schema_version {doc.get('schema_version')!r}, expected {SCHEMA} (the Pkl register; "
+            "update placewise-data, or run python3 scripts/decisions.py build there)"
+        )
+    return doc
+
+
+def fingerprint(entry):
+    """The SHA-256 of an approval's snapshot: its sorted `<key> <hash>` lines (placewise-data's
+    decisions/schema/Decision.pkl)."""
+    lines = sorted(f"{d['key']} {d['approved']}" for d in entry["dependencies"])
+    return hashlib.sha256("\n".join(lines).encode("utf-8")).hexdigest()
+
+
+def _sha256(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as fh:
+        while chunk := fh.read(1 << 20):
+            digest.update(chunk)
+    return digest.hexdigest()
+
+
+def statuses(doc, lock_entries, data_root):
+    """({id: (status, [reason, ...])}, [stale, ...]) for every record of `doc`, recomputed from its
+    snapshot against `lock_entries` (sources.lock.json's) and the dataset files under `data_root`
+    (the placewise-data checkout). `stale` lists where index.json's hashes are not the current ones."""
+    locked = {(e["source"], e["file"]): e.get("sha256") for e in lock_entries}
+    by_id = {e["id"]: e for e in doc["decisions"]}
+    hashes, stale = {}, []
+
+    def current(dep):
+        key = (dep["kind"], dep["ref"])
+        if key not in hashes:
+            if dep["kind"] == "input":
+                source, _, file = dep["ref"].partition("/")
+                hashes[key] = locked.get((source, file))
+            else:
+                path = Path(data_root) / dep["ref"]
+                hashes[key] = _sha256(path) if path.is_file() else None
+        return hashes[key]
+
+    for entry in doc["decisions"]:
+        for dep in entry["dependencies"]:
+            if dep["kind"] != "decision" and dep["current"] != current(dep):
+                now = current(dep) or "missing"
+                stale.append(f"{entry['id']}: {dep['key']} is {now} now, index.json says {dep['current']}")
+        if entry["approval"] and entry["approval"]["fingerprint"] != fingerprint(entry):
+            stale.append(f"{entry['id']}: the approval fingerprint does not match its snapshot")
+
+    done = {}
+
+    def effective(id_, path=()):
+        if id_ in done:
+            return done[id_]
+        if id_ in path:
+            raise ValueError(f"decision register: depends_on cycle {' -> '.join((*path, id_))}")
+        entry = by_id.get(id_)
+        if entry is None:
+            raise ValueError(f"decision register: {path[-1]} depends on {id_}, which is not in it")
+        recorded, reasons = entry["recorded_status"], []
+        if recorded == "approved":
+            for dep in entry["dependencies"]:
+                if dep["kind"] == "decision":
+                    status, _ = effective(dep["ref"], (*path, id_))
+                    if status != "approved":
+                        reasons.append(f"decision {dep['ref']} is {status}")
+                    elif by_id[dep["ref"]]["approval"]["fingerprint"] != dep["approved"]:
+                        reasons.append(f"decision {dep['ref']} was approved again since")
+                elif current(dep) != dep["approved"]:
+                    reasons.append(f"{dep['key']} changed since approval")
+        done[id_] = ("expired" if reasons else recorded, reasons)
+        return done[id_]
+
+    return {id_: effective(id_) for id_ in by_id}, stale
+
+
+def release_problems(pack_dir, doc, computed):
+    """Why the pack at `pack_dir` may not be published under the register `doc` (with `computed`
+    from `statuses`): each live record it carries strings of that is not approved, or expired."""
+    from .lockfile import inputs_path
+
+    record = inputs_path(pack_dir)
+    if not record.is_file():
+        return []  # packbuild.lockfile.release_problems refuses it already
+    used = {
+        f"{i['source']}/{i['file']}" for i in json.loads(record.read_text(encoding="utf-8")).get("inputs", [])
+    }
+    problems = []
+    for entry in doc["decisions"]:
+        status, reasons = computed[entry["id"]]
+        if status not in LIVE or status == "approved":
+            continue
+        hit = sorted(d["ref"] for d in entry["dependencies"] if d["kind"] == "input" and d["ref"] in used)
+        if not hit:
+            continue
+        why = f" ({'; '.join(reasons)})" if reasons else ""
+        problems.append(
+            f"{Path(pack_dir).name}: built from {', '.join(hit)}, whose contested strings decision "
+            f"{entry['id']} ({entry['title']}) decides, and {entry['id']} is {status}{why}. A release "
+            "needs it approved in placewise-data (decisions/README.md)"
+        )
+    return problems
+
+
+def check_release(pack_dirs, lock_entries, path=None):
+    """Every problem the register raises against releasing `pack_dirs`: no register, a stale one,
+    or a pack carrying strings of a record that is not approved (or expired)."""
+    path = Path(path) if path is not None else default_path()
+    if not path.is_file():
+        return [
+            f"no decision register at {path}: a release checks every pack's contested strings against "
+            f"it; check out placewise-data beside placewise or set ${ENV_DECISIONS}"
+        ]
+    doc = load(path)
+    computed, stale = statuses(doc, lock_entries, path.parent.parent)
+    if stale:
+        rebuild = "run python3 scripts/decisions.py build in placewise-data"
+        return [f"{path} is stale ({rebuild}): {s}" for s in stale]
+    return [p for pack in pack_dirs for p in release_problems(pack, doc, computed)]
