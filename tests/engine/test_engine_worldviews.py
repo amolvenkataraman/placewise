@@ -135,13 +135,3 @@ def test_lookup_many_equals_lookup(geo, order):
     many = geo.lookup_many(lat, lon, worldview=order)
     for r, a, b in zip(many, lat, lon, strict=True):
         assert r.to_dict() == geo.lookup(float(a), float(b), worldview=order).to_dict()
-
-
-def test_view_only_features_answer_only_under_their_view(geo):
-    a = {"applied": np.array(["IN", "de_facto", "IN", "de_facto"], dtype=object)}
-    pts = np.arange(4)
-    rows = np.array([0, 0, 1, -1])
-    flags = ["1", "", "0"]  # feature 0 is view-only
-    assert geo.admin.view_only(a, pts, rows, flags, "IN").tolist() == [0, -1, 1, -1]
-    assert geo.admin.view_only(a, pts, rows, None, "IN").tolist() == [0, 0, 1, -1]
-    assert geo.admin.view_only(a, pts, rows, np.array([1, 0, 0]), "IN").tolist() == [0, -1, 1, -1]

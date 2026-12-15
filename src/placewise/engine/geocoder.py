@@ -49,9 +49,9 @@ from ._nearby.postal import WorldPostal
 from ._nearby.water import Water, in_flight
 from ._results.build import build as build_results
 from ._results.build import compose
-from ._timezones import Timezones
 from ._worldview import curated
 from .naming import Naming
+from .naming import tables as naming_tables
 from .naming.towns import Towns
 
 
@@ -92,7 +92,7 @@ class Geocoder:
         self.packs = packs
         self.layers = Layers(packs)
         # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once
-        self._engine = _core.Engine([p._core.pack for p in packs], curated())
+        self._engine = _core.Engine([p._core.pack for p in packs], curated(), naming_tables())
         self.admin = Admin(self.layers, self._engine)
         self.data_version = "+".join(f"{p.name}-{p.version}" for p in packs)
         for name, attr in vars(type(self)).items():
@@ -104,13 +104,7 @@ class Geocoder:
 
     @once
     def cities(self):
-        return Cities(self.layers, self.admin, self._engine) if self.layers.has(const.CITIES) else None
-
-    @once
-    def timezones(self):
-        """The packs' time zones (placewise.engine._timezones), or None when no pack has any."""
-        found = Timezones(self._engine)
-        return found if found else None
+        return Cities(self.layers) if self.layers.has(const.CITIES) else None
 
     @once
     def airports(self):
@@ -143,7 +137,7 @@ class Geocoder:
     @once
     def naming(self):
         """The country packs' rules; they need the GeoNames cities beside them."""
-        return Naming(self.packs, self.layers, self.admin, self.cities) if self.cities is not None else None
+        return Naming(self.packs, self.layers) if self.cities is not None else None
 
     @once
     def towns(self):
@@ -248,20 +242,29 @@ class Geocoder:
 
     def _answer(self, lat, lon, order, near, everything=True):
         """(a, named): the steps' arrays; without `everything`, only the places a point is in."""
+        n = len(lat)
+        k_notable = max(const.NOTABLE_CANDIDATES, self.settings.near.max_near + 1)
+        found = self._engine.lookup(
+            np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
+            list(order), bool(near), float(self._near_km(PlaceKind.LOCALITY)), k_notable, bool(everything),
+        )  # fmt: skip
         a = {}
-        self.admin.answer(a, lat, lon, order)
+        self.admin.fill(a, found.pop("admin"))
+        for name in ("tz_zone", "tz_source"):
+            if name in found:
+                a[name] = np.array(found.pop(name), dtype=object)
+        if "city" in found:
+            k = const.CITY_CANDIDATES
+            a["city"], a["city_km"], a["tz"] = found["city"], found["city_km"], found["tz"]
+            a["local"], a["local_km"] = found["local"].reshape(n, k), found["local_km"].reshape(n, k)
+            a["notable"] = found["notable"].reshape(n, k_notable)
+            a["notable_km"] = found["notable_km"].reshape(n, k_notable)
+        if "town" in found and self.towns is not None:
+            for name in ("town", "town_place", "town_city", "town_locality"):
+                a[name] = found[name]
         named = {}
-        naming = self.naming
-        work = naming.boundaries(a, lat, lon) if naming else ()
-        if everything and self.timezones is not None:
-            self.timezones.answer(a, lat, lon, work)
-        if self.cities is not None:
-            k_notable = max(const.NOTABLE_CANDIDATES, self.settings.near.max_near + 1)
-            self.cities.answer(a, lat, lon, near, self._near_km(PlaceKind.LOCALITY), k_notable)
-            if self.towns is not None:
-                self.towns.answer(a, lat, lon, work)
-        if work:
-            named = naming.names(a, lat, lon, work)
+        if "named" in found and self.naming:
+            named = self.naming.names(found["named"], n)
         if self.postal is not None:
             todo = self.admin.undisputed(a)
             if "postal" in named:
