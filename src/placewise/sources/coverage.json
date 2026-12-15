@@ -1,0 +1,20 @@
+{
+  "purpose": "coverage",
+  "description": "Reference data packbuild measures the packs' coverage against (packbuild coverage, placewise#23). Nothing from these sources goes in a pack: they weight the computed coverage numbers placewise-data publishes in coverage/computed/.",
+  "regions": {
+    "world": [
+      {
+        "id": "ghsl-pop",
+        "name": "GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre",
+        "url": "https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php",
+        "licence": "CC-BY-4.0",
+        "credit": "© European Union, 1995-2026, GHSL (JRC), CC BY 4.0; Schiavina M., Freire S., MacManus K. (2023): GHS-POP R2023A, doi:10.2905/2FF68A52-5B5B-4A22-8F40-C41DA8332CFE",
+        "used_in": [],
+        "downloads": {
+          "pop": "https://jeodpp.jrc.ec.europa.eu/ftp/jrc-opendata/GHSL/GHS_POP_GLOBE_R2023A/GHS_POP_E2020_GLOBE_R2023A_54009_1000/V1-0/GHS_POP_E2020_GLOBE_R2023A_54009_1000_V1_0.zip"
+        },
+        "notes": "Residential population per cell, the 2020 epoch at 1 km in World Mollweide (ESRI:54009), 322 MB zip: GPWv4.11 census counts disaggregated to cells by GHSL built-up volume. The folder's copyright.txt: '(c) European Union, 1995-2026 ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' Used only to weight coverage: cells are summed into blocks, each block is placed by its centre, and only per-country shares are published (packbuild.coverage); no grid values are redistributed. Read without GDAL (packbuild/sources/ghsl/geotiff.py). The same epoch and projection as the ghsl settlement grid, whose classes are computed from this population grid."
+      }
+    ]
+  }
+}
