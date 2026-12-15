@@ -7,7 +7,9 @@ on request (`geometry=True`, with `.contains(lat, lon)`), where it is (`city`, `
 as ISO alpha-2) and how sure that is (`context_matches`, `context_certain`; see
 [How sure the context is](#how-sure-the-context-is)), a score, and `alternates`: the same place as
 other packs hold it.
-Code: `placewise.search`; constants: `placewise.constants.search`; index: the packs' `names/`
+Code: `crates/placewise-search` (Rust: reading the query, matching, ranking, merging) under
+`placewise.search` (Python: the context arguments, the Entities); constants:
+`placewise.constants.search`, mirrored in the crate's `consts.rs`; index: the packs' `names/`
 directory (`docs/pack-format.md`).
 
 ```python
@@ -171,6 +173,11 @@ distance: True when its country and admin1 hold the point.
   (Toronto before Toron, a castle, for "Toro"), and a code that is a postal code comes before
   other codes ("10001": the ZIP Code, not a railway station's code).
 
+**Ties** are broken the same way on every platform: equal scores by the prior, then by where the
+candidate was found (pack order, then the name index's order: key, rank, layer, row). Inside an
+index, a prefix lookup over more than 8 x `limit` entries keeps the best by rank and a fuzzy lookup
+measures the 64 keys sharing the most trigrams, each with ties to the lower entry or key number.
+
 Typo matches are only gathered when no exact match has a prior of at least 0.35, so a typo of a big
 city ("Torono") still finds it while exact names of real places win; and when the text matches
 anything exactly, only typos of one letter compete ("Malabar Hill", the Mumbai neighbourhood, not
@@ -211,19 +218,53 @@ by name and by `get`. See `docs/overrides.md`.
   "NSW")`), and `admin1_named(country, text)` reads a subdivision written by name, alias, code or
   abbreviation (`("CN", "Guangdong Province")` → `GD`, `("MX", "Jal.")` → `JAL`).
 
+## Keys
+
+Names are compared by key: `St. Paul`, `Saint Paul` and `ST PAUL` are all `saint paul`. The keys
+a pack's name index holds are the ones it was written with, so search keys a query with each
+pack's own form (`KeyForm` in `crates/placewise-search/src/keys.rs`; `names.json` may name it,
+`docs/pack-format.md`), never with one global rule. Every pack so far uses the first form,
+`placewise.constants._keys.key` and `city_key`:
+
+1. compatibility decomposition (NFKD) with combining marks dropped: accents and width fold
+   ("Québec", "Ｑｕｅｂｅｃ": `quebec`);
+2. lower case;
+3. punctuation: `’` as `'`, dots dropped, `&` as "and", hyphens, dashes, underscores and space
+   runs as one space, single letters run together ("N Y C": `nyc`);
+4. for names, St / Ft / Mt spelled out.
+
+That form suits Latin script and breaks others (dropping marks loses vowels in Indic scripts and
+tones in Vietnamese). Multilingual names (#14) get a later form, NFKC with full case folding and
+Han variant folding (traditional, simplified and Japanese forms to one) for matching only, as
+another step of the same pipeline; packs written with it say so, and older packs keep matching as
+they do. Character classes follow Python's (`str.isspace`, `\w`), so the Rust and Python keys are
+the same: `tests/search/test_search_host.py` checks samples, and all 1.1 million names and
+aliases of the 2026.11 packs were compared when search moved to Rust.
+
 ## Speed
 
 Each pack's name index is memory-mapped, its fuzzy trigram postings included; the first query
-opens what it touches. Measured in fresh processes on world + usa + can + ind + world-water + the
-three park packs (`tests/search/bench_search_coldstart.py`): the first query for a name ~0.1-0.25 s,
-the first typo ~0.3 s, the first airport or postal code ~0.4 s (its results carry a city, so the
-reverse lookup's indexes load), then a median of ~1.5 ms per query and under 10 ms for every query
-in the e2e list (typos ~6 ms). Packs written before the postings were stored build them in memory
-on the first typo (~0.7 s more). Entities' context (city, region, country) is looked up for all
-results at once, with only the steps that place a point (no water, airport or time zone polygons),
-and cached (4,096 points per worldview). Coordinates typed as text get a full reverse lookup, whose
-first call builds the water shore index (~6 s). Outlines are built only with `geometry=True`: a
-country's outline has tens of thousands of vertices.
+opens what it touches. Reading the query, matching, ranking and merging run in Rust (#7); the
+Entities' context (city, region, country) is reverse lookup's, in the engine. Measured with
+`benchmarks/bench.py`'s search step (all 14 packs, 364 queries, each prefix half the query, one
+thread), before and after on the same machine (a shared 16-core Linux server, Python 3.12, data
+2026.11.1):
+
+| | NumPy search | Rust search |
+|---|---|---|
+| `find`, median / p95 | 1.04 / 5.9 ms | 0.71 / 3.2 ms |
+| `suggest`, median / p95 | 3.44 / 7.2 ms | 1.44 / 4.6 ms |
+
+(The README's 3.4 / 19 ms and 9.8 / 37 ms were measured on a 2019 laptop.) Of what remains, the
+compiled search takes about 0.4 ms a query; the rest is the Entities' reverse lookups (#6). In
+fresh processes on world + usa + can + ind + world-water + the three park packs
+(`tests/search/bench_search_coldstart.py`) the first query for a name takes ~0.1-0.25 s, the first
+airport or postal code ~0.4 s (its results carry a city, so the reverse lookup's indexes load).
+Packs written before the postings were stored build them in memory on the first typo. Entities'
+context is looked up for all results at once, with only the steps that place a point (no water,
+airport or time zone polygons), and cached (4,096 points per worldview). Coordinates typed as
+text get a full reverse lookup, whose first call builds the water shore index (~6 s). Outlines are
+built only with `geometry=True`: a country's outline has tens of thousands of vertices.
 
 ## Limits
 
@@ -245,4 +286,5 @@ airport and postal codes, typos, prefixes, former names and transliterations, mo
 Canada and India) and prints top-1 and top-3 accuracy per category and warm latency. On the
 2026.11 packs: top-1 99.7%, top-3 100% (before this evaluation's ranking work: 86.7% and 96.3%;
 98.3% and 99.4% on the first 354 before the fixes for abbreviations, airports by name, typos
-against exact names and nearby small places); warm median 2.1 ms, p95 8 ms.
+against exact names and nearby small places), the same after the move to Rust; warm median
+0.5 ms, p95 1.3 ms.

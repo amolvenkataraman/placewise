@@ -79,7 +79,8 @@ landmark and postcode outline. `near=False` skips it when only the containing pl
 First lookups are slower with the parks and water packs because their distance indexes are built
 on first use (making that lazy by region is planned). Batches now run in passes of 10,000 points
 (`docs/naming.md`, "Batches"): measured since the table above, a 100k-point batch peaks about 1 GB
-lower and runs faster.
+lower and runs faster. Search has since moved to Rust: on one server, `find` went from 1.0 / 5.9 ms
+to 0.7 / 3.2 ms and `suggest` from 3.4 / 7.2 ms to 1.4 / 4.6 ms (`docs/search.md`, "Speed").
 
 **Accuracy** (`tests/e2e`, real packs, public places only)
 
