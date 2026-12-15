@@ -1,0 +1,328 @@
+//! `placewise._core.Engine`: the reverse-lookup engine (`placewise-engine`) over memory-mapped
+//! packs, NumPy arrays in and out, the GIL released while it runs.
+
+use std::sync::Arc;
+
+use numpy::{PyArray1, PyReadonlyArray1};
+use placewise_engine::answer::{Admin as AdminAnswer, Rule};
+use placewise_engine::worldview::{Curated, Order};
+use placewise_pack::DirContainer;
+use pyo3::exceptions::PyValueError;
+use pyo3::prelude::*;
+use pyo3::types::{PyDict, PyList};
+
+use crate::files::DirFiles;
+use crate::pack::{Pack, py_err, same_length, values};
+
+type Inner = placewise_engine::Engine<DirContainer<DirFiles>>;
+type I64s<'py> = PyReadonlyArray1<'py, i64>;
+type F64s<'py> = PyReadonlyArray1<'py, f64>;
+
+/// The engine over a set of packs (in the Geocoder's order).
+#[pyclass(frozen, module = "placewise._core")]
+pub struct Engine {
+    inner: Arc<Inner>,
+}
+
+/// A dict's items as (key, value) pairs, in its order.
+fn items<'py>(obj: &Bound<'py, PyAny>) -> PyResult<Vec<(Bound<'py, PyAny>, Bound<'py, PyAny>)>> {
+    obj.call_method0("items")?
+        .try_iter()?
+        .map(|kv| kv?.extract())
+        .collect()
+}
+
+fn pairs(obj: &Bound<'_, PyAny>) -> PyResult<Vec<(String, String)>> {
+    items(obj)?
+        .into_iter()
+        .map(|(k, v)| Ok((k.extract()?, v.extract()?)))
+        .collect()
+}
+
+type Tables = Vec<(String, Vec<(String, String)>)>;
+
+fn tables(obj: &Bound<'_, PyAny>) -> PyResult<Tables> {
+    items(obj)?
+        .into_iter()
+        .map(|(k, v)| Ok((k.extract()?, pairs(&v)?)))
+        .collect()
+}
+
+fn curated(obj: &Bound<'_, PyAny>) -> PyResult<Curated> {
+    let mut holders: Vec<String> = obj
+        .get_item("unflagged_holders")?
+        .try_iter()?
+        .map(|v| v?.extract())
+        .collect::<PyResult<_>>()?;
+    holders.sort();
+    Ok(Curated {
+        de_facto_units: pairs(&obj.get_item("de_facto_units")?)?,
+        unflagged_holders: holders,
+        view_units: tables(&obj.get_item("view_units")?)?,
+        view_admin1: tables(&obj.get_item("view_admin1")?)?,
+        view_area_names: tables(&obj.get_item("view_area_names")?)?,
+    })
+}
+
+fn rules(list: &Bound<'_, PyAny>) -> PyResult<Vec<Rule>> {
+    list.try_iter()?
+        .map(|v| {
+            let s: String = v?.extract()?;
+            Rule::parse(&s).ok_or_else(|| PyValueError::new_err(format!("unknown rule {s:?}")))
+        })
+        .collect()
+}
+
+fn rule_names(rules: &[Rule]) -> Vec<&'static str> {
+    rules.iter().map(|r| r.as_str()).collect()
+}
+
+fn arr<'py, T: numpy::Element>(py: Python<'py>, v: Vec<T>) -> Bound<'py, PyArray1<T>> {
+    PyArray1::from_vec(py, v)
+}
+
+/// The engine's fixed values by name (`placewise_engine::consts`), for the test that keeps them
+/// equal to `placewise.constants`.
+#[pyfunction]
+pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+    use placewise_engine::consts as c;
+    let d = PyDict::new(py);
+    for (k, v) in [
+        ("lookup.COUNTRIES", c::COUNTRIES),
+        ("lookup.ADMIN1", c::ADMIN1),
+        ("lookup.CITIES", c::CITIES),
+        ("lookup.AIRPORTS", c::AIRPORTS),
+        ("worldviews.WORLDVIEWS", c::WORLDVIEWS),
+        ("lookup.ISO_ID_PREFIX", c::ISO_ID_PREFIX),
+        ("lookup.NO_VIEW", c::NO_VIEW),
+        ("lookup.DE_FACTO", c::DE_FACTO),
+        ("lookup.DISPUTED", c::DISPUTED),
+    ] {
+        d.set_item(k, v)?;
+    }
+    d.set_item("lookup.VIEW_COLUMN", format!("{}{{view}}", c::VIEW_COLUMN_PREFIX))?;
+    for (k, v) in [
+        ("lookup.TERRITORIAL_KM", c::TERRITORIAL_KM),
+        ("lookup.WATER_SEARCH_KM", c::WATER_SEARCH_KM),
+        ("lookup.BORDER_DEPTH_KM", c::BORDER_DEPTH_KM),
+    ] {
+        d.set_item(k, v)?;
+    }
+    Ok(d)
+}
+
+/// `Curated::default()` as a dict of the shape the Engine takes.
+#[pyfunction]
+pub fn engine_curated_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+    let c = Curated::default();
+    let d = PyDict::new(py);
+    let table = |t: &Tables| -> PyResult<Bound<'_, PyDict>> {
+        let out = PyDict::new(py);
+        for (k, v) in t {
+            let inner = PyDict::new(py);
+            for (a, b) in v {
+                inner.set_item(a, b)?;
+            }
+            out.set_item(k, inner)?;
+        }
+        Ok(out)
+    };
+    let units = PyDict::new(py);
+    for (a, b) in &c.de_facto_units {
+        units.set_item(a, b)?;
+    }
+    d.set_item("de_facto_units", units)?;
+    d.set_item("unflagged_holders", &c.unflagged_holders)?;
+    d.set_item("view_units", table(&c.view_units)?)?;
+    d.set_item("view_admin1", table(&c.view_admin1)?)?;
+    d.set_item("view_area_names", table(&c.view_area_names)?)?;
+    Ok(d)
+}
+
+#[pymethods]
+impl Engine {
+    #[new]
+    fn new(py: Python<'_>, packs: Vec<PyRef<'_, Pack>>, curated_tables: &Bound<'_, PyAny>) -> PyResult<Self> {
+        let packs = packs.iter().map(|p| Arc::clone(&p.inner)).collect();
+        let curated = curated(curated_tables)?;
+        let inner = py.detach(|| Inner::new(packs, &curated)).map_err(py_err)?;
+        Ok(Self {
+            inner: Arc::new(inner),
+        })
+    }
+
+    /// The worldviews read from the countries layer (None without one): n, code, iso2, names,
+    /// claimant_rows, row_of_iso2, row_of_adm0, iso3_to_iso2, available, has_areas.
+    fn worldviews<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyDict>>> {
+        let Some(wv) = &self.inner.admin.worldviews else {
+            return Ok(None);
+        };
+        let d = PyDict::new(py);
+        d.set_item("n", wv.n)?;
+        d.set_item("code", &wv.code)?;
+        d.set_item("iso2", &wv.iso2)?;
+        d.set_item("names", &wv.names)?;
+        d.set_item("claimant_rows", &wv.claimant_rows)?;
+        d.set_item("row_of_iso2", &wv.row_of_iso2)?;
+        d.set_item("row_of_adm0", &wv.row_of_adm0)?;
+        d.set_item("iso3_to_iso2", &wv.iso3_to_iso2)?;
+        d.set_item("available", &wv.available)?;
+        d.set_item("has_areas", wv.areas.is_some())?;
+        d.set_item("de_facto_row", arr(py, wv.de_facto_row.clone()))?;
+        Ok(Some(d))
+    }
+
+    /// Per admin1 feature: its unit's countries row, the foreign country its ISO code names,
+    /// whether it is never answered as it stands.
+    fn admin1_tables<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        let a = &self.inner.admin;
+        let d = PyDict::new(py);
+        d.set_item("country", arr(py, a.admin1_country.clone()))?;
+        d.set_item("foreign", arr(py, a.admin1_foreign.clone()))?;
+        d.set_item("unanswered", arr(py, a.admin1_unanswered.clone()))?;
+        d.set_item("row_of_id", &a.admin1_row_of_id)?;
+        Ok(d)
+    }
+
+    /// The country codes as integers: (vocab, claimants per countries row, own code per row).
+    #[allow(clippy::type_complexity)]
+    fn country_codes<'py>(
+        &self,
+        py: Python<'py>,
+    ) -> PyResult<(Bound<'py, PyDict>, Vec<Vec<i64>>, Bound<'py, PyArray1<i64>>)> {
+        let codes = py
+            .detach(|| self.inner.admin.codes(&self.inner.catalog))
+            .map_err(py_err)?;
+        let vocab = PyDict::new(py);
+        for (k, v) in &codes.vocab {
+            vocab.set_item(k, v)?;
+        }
+        Ok((vocab, codes.claimants.clone(), arr(py, codes.country.clone())))
+    }
+
+    /// Country and disputed area of each point, before the units and the worldview:
+    /// (cidx, cmode, area).
+    #[allow(clippy::type_complexity)]
+    fn admin_places<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+    ) -> PyResult<(
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyList>,
+        Bound<'py, PyArray1<i64>>,
+    )> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let e = &self.inner;
+        let a = py
+            .detach(|| e.admin.places(&e.catalog, &lat, &lon))
+            .map_err(py_err)?;
+        Ok((
+            arr(py, a.cidx),
+            PyList::new(py, rule_names(&a.cmode))?,
+            arr(py, a.area),
+        ))
+    }
+
+    /// The worldview and admin1 once the country is final: (view, applied, aidx, amode, foreign).
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn admin_finish<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        order: Vec<String>,
+        cidx: I64s<'py>,
+        cmode: &Bound<'py, PyAny>,
+        area: I64s<'py>,
+    ) -> PyResult<(
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyList>,
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyList>,
+        Bound<'py, PyArray1<i64>>,
+    )> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let mut a = AdminAnswer::new(lat.len());
+        a.cidx = values(&cidx).into_owned();
+        a.cmode = rules(cmode)?;
+        a.area = values(&area).into_owned();
+        same_length(lat.len(), a.cidx.len())?;
+        let order = Order::new(&order);
+        let e = &self.inner;
+        py.detach(|| e.admin.finish(&e.catalog, &order, &mut a, &lat, &lon))
+            .map_err(py_err)?;
+        let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
+        Ok((
+            arr(py, a.view),
+            PyList::new(py, applied)?,
+            arr(py, a.aidx),
+            PyList::new(py, rule_names(&a.amode))?,
+            arr(py, a.foreign),
+        ))
+    }
+
+    /// Per country polygon, the row the order reports it as (-1: none).
+    fn resolve<'py>(&self, py: Python<'py>, order: Vec<String>) -> Option<Bound<'py, PyArray1<i64>>> {
+        let wv = self.inner.admin.worldviews.as_ref()?;
+        Some(arr(py, wv.resolve(&Order::new(&order))))
+    }
+
+    /// Far offshore, the nearest country's boundary: (row, km, lat, lon) per point.
+    #[allow(clippy::type_complexity)]
+    fn offshore<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        cidx: I64s<'py>,
+    ) -> PyResult<(
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyArray1<f64>>,
+        Bound<'py, PyArray1<f64>>,
+        Bound<'py, PyArray1<f64>>,
+    )> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let mut a = AdminAnswer::new(lat.len());
+        a.cidx = values(&cidx).into_owned();
+        same_length(lat.len(), a.cidx.len())?;
+        let e = &self.inner;
+        let o = py
+            .detach(|| e.admin.offshore(&e.catalog, &a, &lat, &lon))
+            .map_err(py_err)?;
+        let (at_lat, at_lon) = o.water_at.into_iter().unzip();
+        Ok((
+            arr(py, o.water),
+            arr(py, o.water_km),
+            arr(py, at_lat),
+            arr(py, at_lon),
+        ))
+    }
+
+    /// What a point's Disputed says: (name, claimants sorted, administered_by, [(view, code)]),
+    /// or None. `admin1_name` names admin1 `ai` when the dispute is an admin1's foreign code.
+    #[allow(clippy::type_complexity)]
+    fn disputed(
+        &self,
+        ci: i64,
+        area: i64,
+        foreign: i64,
+        applied: &str,
+        admin1_name: String,
+    ) -> Option<(String, Vec<String>, String, Vec<(String, String)>)> {
+        let d = self
+            .inner
+            .admin
+            .disputed(ci, area, foreign, applied, || admin1_name)?;
+        Some((
+            d.name,
+            d.claimants.into_iter().collect(),
+            d.administered_by,
+            d.views,
+        ))
+    }
+}

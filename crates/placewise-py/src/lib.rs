@@ -7,6 +7,7 @@
 use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
 
+mod engine;
 mod files;
 mod geo;
 mod pack;
@@ -26,6 +27,9 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_function(wrap_pyfunction!(_sum_f64, m)?)?;
     geo::register(m)?;
+    m.add_class::<engine::Engine>()?;
+    m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
+    m.add_function(wrap_pyfunction!(engine::engine_curated_defaults, m)?)?;
     m.add_class::<pack::Pack>()?;
     m.add_class::<pack::PolygonLayer>()?;
     m.add("PackFormatError", m.py().get_type::<pack::PackFormatError>())?;
