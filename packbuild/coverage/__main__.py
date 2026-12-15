@@ -1,6 +1,9 @@
 """`python -m packbuild.coverage PACK_DIR ...`: measure the packs' coverage and write placewise-data's
 coverage/computed/<data version>.json and .md (and, with --seed-manual, coverage/manual.csv).
 
+`local` names are counted against placewise-data's language policy (datasets/languages, read from the
+same checkout); the report records its digest.
+
 The population grid is the registry's `ghsl-pop` download: in archive mode the copy
 sources.lock.json pins ($PACKBUILD_ARCHIVE), else the download cache; --population reads a file
 instead. Nothing is uploaded.
@@ -14,7 +17,7 @@ from pathlib import Path
 from placewise import __version__
 from placewise.packs import open_pack
 
-from .. import archive, datasets
+from .. import archive, datasets, languages
 from ..fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch
 from ..sources import SOURCES, url
 from . import grid, report
@@ -63,8 +66,17 @@ def main(argv=None):
         }
     }  # fmt: skip
     views = None if args.views is None else [v for v in args.views.split(",") if v]
+    folder = data / "datasets" / languages.FOLDER
+    if not (folder / f"{languages.WORLD}.json").is_file():
+        parser.error(f"no language policy at {folder} (placewise-data's datasets/languages)")
+    policy = languages.Policy.load(folder)
+    inputs["languages"] = {
+        "dataset": f"placewise-data datasets/{languages.FOLDER}",
+        "sha256": languages.digest(folder),
+        "licence": "CC-BY-4.0",
+    }
 
-    cov = Coverage(packs, views=views)
+    cov = Coverage(packs, views=views, policy=policy)
     cov.run(grid.blocks(grid.open_grid(path), args.block))
     doc = report.document(
         cov, version, inputs, args.block, f"python -m packbuild.coverage (placewise {__version__})"
