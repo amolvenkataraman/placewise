@@ -8,7 +8,8 @@ USA_LAYERS = {
     "county": "counties", "place": "places", "postal": "zcta", "cbsa": "cbsa", "csa": "csa",
     "postal_cities": "postal_cities",
 }  # fmt: skip
-USA_STATES, CAN_PROVINCES = "states", "provinces"  # admin-1 layers (their time zones, engine._timezones)
+# admin-1 layers (their time zones: crates/placewise-engine, timezones.rs)
+USA_STATES, CAN_PROVINCES = "states", "provinces"
 # the optional pack holding the US ZIP Code areas (`zcta`); without it the usa pack's `postal_cities`
 # (the ZIP Codes' postal cities where they can name a locality) still corrects the locality
 USA_ZIP_PACK = "usa-zip"
@@ -19,6 +20,7 @@ IND_LAYERS = {
     "postal": "pincodes", "state": "states", "district": "districts", "city": "cities",
     "neighbourhood": "neighbourhoods",
 }  # fmt: skip
+IND_PINCODE_NAME = "pincode"  # a PIN area's name is its code (its `name` is its head post office)
 # the India pack's id suffix for the part of a unit only India's view puts in India (a district
 # reaching into Gilgit-Baltistan has "lgd:district:9" and "lgd:district:9#india-view")
 IND_VIEW_ONLY_SUFFIX = "#india-view"

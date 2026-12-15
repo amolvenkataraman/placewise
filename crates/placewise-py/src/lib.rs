@@ -12,6 +12,7 @@ mod files;
 mod geo;
 mod nearby;
 mod pack;
+mod results;
 
 /// Sum of a float64 array, read in place: a smoke test of the zero-copy NumPy boundary.
 #[pyfunction]
@@ -32,6 +33,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_curated_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_naming_defaults, m)?)?;
+    results::register(m)?;
     m.add_class::<pack::Pack>()?;
     m.add_class::<pack::PolygonLayer>()?;
     m.add("PackFormatError", m.py().get_type::<pack::PackFormatError>())?;

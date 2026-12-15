@@ -16,6 +16,7 @@ use pyo3::types::{PyDict, PyList, PyTuple};
 use crate::files::DirFiles;
 use crate::nearby;
 use crate::pack::{Pack, py_err, same_length, values};
+use crate::results;
 
 pub(crate) type Inner = placewise_engine::Engine<DirContainer<DirFiles>>;
 type I64s<'py> = PyReadonlyArray1<'py, i64>;
@@ -227,6 +228,12 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("water.RESERVOIRS", c::RESERVOIRS),
         ("water.RIVERS", c::RIVERS),
         ("water.ELEVATION", c::ELEVATION),
+        ("lookup.OFFSHORE_LABEL", c::OFFSHORE_LABEL),
+        ("lookup.TZ_NAUTICAL", c::TZ_NAUTICAL),
+        ("water.ON_WORD", c::WATER_ON_WORD),
+        ("water.OVER_WORD", c::WATER_OVER_WORD),
+        ("water.THE", c::WATER_THE),
+        ("naming.IND_PINCODE_NAME", c::IND_PINCODE_NAME),
     ] {
         d.set_item(k, v)?;
     }
@@ -253,6 +260,8 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("water.RIVER_NEAR_KM", c::RIVER_NEAR_KM),
         ("water.SEA_SURFACE_M", c::SEA_SURFACE_M),
         ("water.ELEVATION_NULL_BELOW_M", c::ELEVATION_NULL_BELOW_M),
+        ("water.OVER_HEIGHT_M", c::WATER_OVER_HEIGHT_M),
+        ("water.AIRBORNE_M", c::WATER_AIRBORNE_M),
     ] {
         d.set_item(k, v)?;
     }
@@ -281,6 +290,13 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("notable.NOT_NEAR", c::NOTABLE_NOT_NEAR)?;
     d.set_item("water.LAKE_LAYERS", c::LAKE_LAYERS)?;
     d.set_item("lookup.CITY_CANDIDATES", c::CITY_CANDIDATES)?;
+    d.set_item("lookup.COMPASS_POINTS", c::COMPASS_POINTS)?;
+    d.set_item("lookup.MATCH_WITHIN_RULES", c::MATCH_WITHIN_RULES)?;
+    d.set_item("parks.LABEL_MAX_TIER", c::PARK_LABEL_MAX_TIER)?;
+    d.set_item("parks.LABEL_SKIP_DESIGNATIONS", c::PARK_LABEL_SKIP_DESIGNATIONS)?;
+    d.set_item("water.THE_TYPES", c::WATER_THE_TYPES)?;
+    d.set_item("water.THE_SUFFIXES", c::WATER_THE_SUFFIXES)?;
+    d.set_item("water.THE_PREFIXES", c::WATER_THE_PREFIXES)?;
     d.set_item("lookup.NOTABLE_CANDIDATES", c::NOTABLE_CANDIDATES)?;
     d.set_item(
         "lookup.CITY_EXCLUDED_FEATURE_CODES",
@@ -319,20 +335,24 @@ pub fn engine_curated_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 
 #[pymethods]
 impl Engine {
+    /// `country_names`: the countries layer's Place names per row (the Results' labels read
+    /// them); None: the layer's own.
     #[new]
-    #[pyo3(signature = (packs, curated_tables, naming_tables=None))]
+    #[pyo3(signature = (packs, curated_tables, naming_tables=None, country_names=None))]
     fn new(
         py: Python<'_>,
         packs: Vec<PyRef<'_, Pack>>,
         curated_tables: &Bound<'_, PyAny>,
         naming_tables: Option<&Bound<'_, PyAny>>,
+        country_names: Option<Vec<String>>,
     ) -> PyResult<Self> {
         let packs = packs.iter().map(|p| Arc::clone(&p.inner)).collect();
         let curated = curated(curated_tables)?;
         let tables = self::naming_tables(naming_tables)?;
-        let inner = py
+        let mut inner = py
             .detach(|| Inner::new(packs, &curated, tables))
             .map_err(py_err)?;
+        inner.country_names = country_names.unwrap_or_default();
         Ok(Self {
             inner: Arc::new(inner),
         })
@@ -443,6 +463,47 @@ impl Engine {
             d.set_item("named", named_dict(py, e, named)?)?;
         }
         Ok(d)
+    }
+
+    /// The Results of a batch of distinct points (crates/placewise-engine, Engine::results):
+    /// (places, fields, regions, within, near, airport, water, tz, disputed, sources, labels,
+    /// matches). `places`: the Places to make, [(layer key, row, make)], make "" (the layer's
+    /// Place), "sublocality", "borough" or "office"; then per point: `fields` the place index of
+    /// each of country, admin1, admin2, city, locality, sublocality, borough, postal (-1: none);
+    /// `regions` and `within` tuples of place indexes; `near` a tuple of (place, relation, km,
+    /// bearing or None, compass or None), `airport` and `water` one or None; `tz` a zone or None;
+    /// `disputed` (cidx, area, aidx, foreign, applied) on land, else None; `sources` a dict;
+    /// `labels` a str; `matches` a tuple of (field, relation, km or None). `altitude`: metres
+    /// above mean sea level per point (NaN: unknown); `park_names` (named, key_rows, key_ids) as
+    /// `parks` takes them, needed for parks.
+    #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, park_names=None))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn results<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        altitude: Option<F64s<'py>>,
+        order: Vec<String>,
+        near: bool,
+        everything: bool,
+        parks: bool,
+        settings: PyRef<'py, results::LookupSettings>,
+        park_names: Option<(Vec<PyReadonlyArray1<'py, bool>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        results::results(
+            py,
+            &self.inner,
+            lat,
+            lon,
+            altitude,
+            order,
+            near,
+            everything,
+            parks,
+            &settings,
+            park_names,
+        )
     }
 
     /// Whether any country pack's units can correct the country (crates/placewise-engine,
@@ -556,6 +617,11 @@ impl Engine {
         at_lon: F64s<'py>,
     ) -> PyResult<Option<Bound<'py, PyDict>>> {
         nearby::water(py, &self.inner, lat, lon, cmode, water_km, at_lat, at_lon)
+    }
+
+    /// Whether some pack has notable places (the world-notable pack's layer).
+    fn has_notable(&self) -> PyResult<bool> {
+        Ok(self.inner.notable().map_err(py_err)?.is_some())
     }
 
     /// Notable places near each point: (count, key, row, km), flat, nearest first; None
