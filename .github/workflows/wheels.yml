@@ -38,9 +38,10 @@ jobs:
           - { platform: macos-arm64, runner: macos-latest, target: aarch64, test: native }
           - { platform: macos-x86_64, runner: macos-15-intel, target: x86_64, test: native }
           # packbuild (the maintainers' pack builder, not in the wheel) doesn't run on Windows yet,
-          # nor do concurrent installs into one data directory: see the #3 closing comment
+          # nor do concurrent store operations on one data directory (os.replace onto a file another
+          # thread has open is refused there): see the #3 closing comment
           - { platform: windows-x64, runner: windows-latest, target: x64, test: native,
-              skip: "--ignore=tests/packbuild --deselect tests/store/test_store_lock.py::test_concurrent_installs_do_not_collide" }
+              skip: "--ignore=tests/packbuild --deselect tests/store/test_store_lock.py::test_concurrent_installs_do_not_collide --deselect tests/store/operations/test_store_ondemand.py::test_concurrent_batches_download_a_pack_once" }
     steps:
       - uses: actions/checkout@v7
       - uses: PyO3/maturin-action@v1
