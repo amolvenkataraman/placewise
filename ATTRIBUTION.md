@@ -108,11 +108,11 @@ should still read each licence for its own obligations.
 - [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`): attribution; analysis: [research/licences/LicenseRef-StatCan-Open-Licence.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-StatCan-Open-Licence.md)
   - Notice: Each source's credit is the licence's notice for value-added products: "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product."
 - [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`): attribution; analysis: [research/licences/LicenseRef-GODL-India.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-GODL-India.md)
-  - Notice: Published under Government Open Data License - India: https://www.data.gov.in/Godl
+  - Notice: Each source's credit is the licence's section 5 statement: "<Name of Data Provider>, <Year of Publication>, <Name of Data>, <Name of Data Repository/Website>, <Version Number and/or Date of Publication (dd/mm)>, <DOI / URL / URI>. Published under Government Open Data License - India: https://www.data.gov.in/Godl"
 - [Datenlizenz Deutschland - Namensnennung - Version 2.0](https://www.govdata.de/dl-de/by-2-0) (`DL-DE-BY-2.0`): attribution; analysis: [research/licences/DL-DE-BY-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/DL-DE-BY-2.0.md)
   - Notice: Each source's credit is the provider's source note, the dataset and its URI; Daten geändert (data changed by placewise).
 - [Licence Ouverte / Open Licence 2.0 (Etalab)](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) (`etalab-2.0`): attribution; analysis: [research/licences/etalab-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/etalab-2.0.md)
-  - Notice: Each source's credit names the producer, the dataset and the date of its last update.
+  - Notice: Each source's credit names the producer, the dataset, its URL and the date of its last update.
 - [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (`OGL-UK-3.0`): attribution; analysis: [research/licences/OGL-UK-3.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-UK-3.0.md)
   - Notice: Contains public sector information licensed under the Open Government Licence v3.0 (or the attribution statement each provider specifies).
 - [Open Government Data License, version 1.0 (Taiwan)](https://data.gov.tw/license) (`OGDL-Taiwan-1.0`): attribution; analysis: [research/licences/OGDL-Taiwan-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGDL-Taiwan-1.0.md)
@@ -179,7 +179,7 @@ country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames 
 
 ## OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)
 
-- Credit: OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.
+- Credit: OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.
 - Licence: [Creative Commons Attribution 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode) (`CC-BY-3.0-IGO`)
 - Website: https://data.humdata.org/dataset/cod-ab-global
 
@@ -221,17 +221,17 @@ Statistics Canada Open Licence (statcan.gc.ca/en/terms-conditions/open-licence);
 
 ## Local Government Directory (LGD), Ministry of Panchayati Raj
 
-- Credit: Ministry of Panchayati Raj, Government of India. Local Government Directory (lgdirectory.gov.in), as published on the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl
+- Credit: Ministry of Panchayati Raj, Government of India, 2022, Local Government Directory (LGD): states, districts, sub-districts, local bodies, and villages and local bodies with PIN codes (reports of 31/10/2026), Open Government Data (OGD) Platform India, 22/07/2022, https://www.data.gov.in/catalog/local-government-directory-lgd. Published under Government Open Data License - India: https://www.data.gov.in/Godl
 - Licence: [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`)
 - Website: https://lgdirectory.gov.in/
 
-LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, the same reports data.gov.in carries under GODL (every data.gov.in page: 'licensed under the Government Open Data License - India'). data.gov.in blocks scripted downloads, so the build reads a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1; one CSV per day, the newest day is read); the mirror adds nothing to the reports. Codes are LGD's (lgd:state:<code>, lgd:district:<code>, lgd:ulb:<code>). LGD's PIN tables are noisy (a PIN code listed for every ULB of a state is an office address, not membership), so the India pack's states, districts and cities are postal approximations: unions of the PIN areas LGD's tables put in each unit (packbuild/README.md, India pack).
+LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, the same reports the Ministry publishes on data.gov.in under GODL (every data.gov.in page: 'licensed under the Government Open Data License - India'). data.gov.in blocks scripted downloads, so the build reads a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1; one CSV per day, the newest day is read); the mirror adds nothing to the reports. Codes are LGD's (lgd:state:<code>, lgd:district:<code>, lgd:ulb:<code>). LGD's PIN tables are noisy (a PIN code listed for every ULB of a state is an office address, not membership), so the India pack's states, districts and cities are postal approximations: unions of the PIN areas LGD's tables put in each unit (packbuild/README.md, India pack). Licence not settled (placewise-data research/sources/lgd-directory.md, 2026-12-15): the bytes are lgdirectory.gov.in's own reports, whose terms (the Government of India website copyright policy: reproduction only, accurately, no adaptation) the gate refuses (research/licences/LicenseRef-GoI-Website-Copyright-Policy.md); GODL covers the copies the Ministry publishes on data.gov.in, which have not been shown to be these bytes. sources.lock.json therefore blocks the six inputs from any release until they are replaced with the data.gov.in resources (or shown identical to them) and the maintainer signs off.
 
 Which city each neighbourhood point belongs to (its PIN area's city in the crosswalk).
 
 ## All India Pincode Boundary (Department of Posts, Open Government Data Platform India)
 
-- Credit: Department of Posts, Ministry of Communications, Government of India. All India Pincode Boundary Geo JSON, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl
+- Credit: Department of Posts, Ministry of Communications, Government of India, 2025, All India Pincode Boundary Geo JSON, Open Government Data (OGD) Platform India, 09/05/2025, https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json. Published under Government Open Data License - India: https://www.data.gov.in/Godl
 - Licence: [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`)
 - Website: https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json
 
@@ -243,7 +243,7 @@ India's curated regions are drawn as unions of PIN code areas grouped by distric
 
 ## All India Pincode Directory (Department of Posts, Open Government Data Platform India)
 
-- Credit: Department of Posts, Ministry of Communications, Government of India. All India Pincode Directory, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl
+- Credit: Department of Posts, Ministry of Communications, Government of India, 2020, All India Pincode Directory (resource "All India Pincode Directory till last month", copy of May 2024), Open Government Data (OGD) Platform India, 04/12/2020, https://www.data.gov.in/catalog/all-india-pincode-directory. Published under Government Open Data License - India: https://www.data.gov.in/Godl
 - Licence: [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`)
 - Website: https://www.data.gov.in/catalog/all-india-pincode-directory
 
@@ -275,7 +275,7 @@ Licence per the dataset page: 'このデータの使用許諾条件: オープ�
 
 ## Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG
 
-- Credit: © BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026; Daten geändert
+- Credit: © BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Daten geändert
 - Licence: [Datenlizenz Deutschland - Namensnennung - Version 2.0](https://www.govdata.de/dl-de/by-2-0) (`DL-DE-BY-2.0`)
 - Website: https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html
 
@@ -283,7 +283,7 @@ Open data of the Federal Agency for Cartography and Geodesy under the Datenlizen
 
 ## ADMIN EXPRESS COG CARTO, IGN
 
-- Credit: IGN, ADMIN EXPRESS COG CARTO 4.0, édition 2026-01-01, Licence Ouverte / Open Licence 2.0 (Etalab)
+- Credit: IGN, ADMIN EXPRESS COG CARTO 4.0, édition 2026-01-01: original data downloaded from https://geoservices.ign.fr/adminexpress, updated on 2026-01-01; transformed by placewise. Licence Ouverte / Open Licence 2.0 (Etalab)
 - Licence: [Licence Ouverte / Open Licence 2.0 (Etalab)](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) (`etalab-2.0`)
 - Website: https://geoservices.ign.fr/adminexpress
 
@@ -299,7 +299,7 @@ Régions, départements (101 incl. overseas), arrondissements, EPCI and communes
 
 ## Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS
 
-- Credit: Australian Bureau of Statistics, ASGS Edition 3 digital boundary files (Local Government Areas 2025, States and Territories 2021), CC BY 4.0
+- Credit: Australian Bureau of Statistics, ASGS Edition 3 digital boundary files (Local Government Areas 2025, States and Territories 2021), © Commonwealth of Australia, CC BY 4.0
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files
 
@@ -315,7 +315,7 @@ data.gov.tw datasets 7442 (counties), 7441 (townships) and 7438 (villages), lice
 
 ## GeoNames
 
-- Credit: GeoNames (geonames.org), CC BY 4.0
+- Credit: GeoNames (geonames.org), CC BY 4.0. UK postal codes: Contains Royal Mail data Royal Mail copyright and database right 2022.
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.geonames.org
 
@@ -385,7 +385,7 @@ ScienceBase rights: 'Public Domain.' The credit is USGS's requested citation (no
 
 ## Canadian Protected and Conserved Areas Database (CPCAD), December 2025
 
-- Credit: Contains information licensed under the Open Government Licence - Canada. Environment and Climate Change Canada, Canadian Protected and Conserved Areas Database (CPCAD), December 2025.
+- Credit: Contains information licensed under the Open Government Licence – Canada. Environment and Climate Change Canada, Canadian Protected and Conserved Areas Database (CPCAD), December 2025.
 - Licence: [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`)
 - Website: https://open.canada.ca/data/en/dataset/6c343726-1e92-451a-876a-76e17d398a1c
 
@@ -409,7 +409,7 @@ The 2020 epoch of the Degree of Urbanisation grid (1 km, World Mollweide ESRI:54
 
 ## Statistics Canada, 2021 Census of Population, population and dwelling counts
 
-- Credit: Adapted from Statistics Canada, Census of Population 2021, Population and dwelling counts (tables 98-10-0002-01, 98-10-0005-01 and 98-10-0019-01), reference date May 11, 2021. This does not constitute an endorsement by Statistics Canada of this product.
+- Credit: Adapted from Statistics Canada, Census of Population 2021, Population and dwelling counts (tables 98-10-0002-01, 98-10-0005-01 and 98-10-0019-01), reference date May 11, 2021. This does not constitute an endorsement by Statistics Canada of this product. This data includes information copied with permission from Canada Post Corporation. Postal code is an official mark of Canada Post Corporation.
 - Licence: [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`)
 - Website: https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810000201
 

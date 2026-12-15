@@ -8,7 +8,7 @@
         "name": "GeoNames",
         "url": "https://www.geonames.org",
         "licence": "CC-BY-4.0",
-        "credit": "GeoNames (geonames.org), CC BY 4.0",
+        "credit": "GeoNames (geonames.org), CC BY 4.0. UK postal codes: Contains Royal Mail data Royal Mail copyright and database right 2022.",
         "used_in": [
           "world/country_facts"
         ],

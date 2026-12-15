@@ -105,8 +105,10 @@ multi-country file). Builds and coverage still read it; releases never carry it.
 the process read, with its SHA-256 and, where a builder called `lockfile.narrow`, the countries it
 took. `packbuild.release` refuses a pack with no such record, one built from bytes the lockfile no
 longer accepts, and one that meets a block. Today COD-AB's CHN file and the CHN, CUB, MAR and TJK
-parts of its global admin 2 are blocked (FAO GAUL provenance unclear) until the maintainer signs
-off by removing the block.
+parts of its global admin 2 are blocked (FAO GAUL provenance unclear), and so are LGD's six reports
+(lgdirectory.gov.in's own terms are refused; placewise-data `research/sources/lgd-directory.md`),
+which keeps the `ind` pack out of releases until they are replaced. A block stays until the
+maintainer signs off by removing it.
 
 ## Licence gate
 
@@ -475,7 +477,11 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
 - **LGD.** The Local Government Directory's daily reports (states, districts, sub-districts, ULBs,
   village -> PIN and ULB -> PIN tables) are GODL-India on data.gov.in, which blocks scripted
   downloads; the registry names a community mirror's monthly 7z archives, read with the standard
-  library (`packbuild/ind/sevenzip.py`; the newest day of the month is used).
+  library (`packbuild/ind/sevenzip.py`; the newest day of the month is used). **Licence not
+  settled:** those archives are lgdirectory.gov.in's own reports, whose terms (reproduction only,
+  no adaptation) the gate refuses, and GODL covers the data.gov.in copies, which they have not been
+  shown to be (placewise-data `research/sources/lgd-directory.md`). `sources.lock.json` blocks them
+  from releases until the data.gov.in resources replace them.
 - **Crosswalk** (`packbuild/ind/crosswalk.py`). A PIN area's district and sub-district are those
   most of its LGD villages are in (17,143 areas), else the directory's district matched to LGD by
   name and the curated former names (2,039), else its ULB's or its neighbours'. It belongs to a

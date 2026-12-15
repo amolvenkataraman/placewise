@@ -13,8 +13,13 @@ and each licence id is admitted once, by a change that adds its written analysis
 
 A licence id not listed in LICENCES is refused with a message naming the analysis it lacks. Ids
 are SPDX identifiers, or `LicenseRef-` for ones SPDX lacks.
+
+Each licence also lists what a source's credit line must contain under it (`credit`), from the
+"Required notice" of its analysis, where that can be checked mechanically; `credit_gaps` names what
+a credit lacks, and the tests hold every registry source to it.
 """
 
+import re
 from dataclasses import dataclass
 
 PUBLIC_DOMAIN = "public-domain"
@@ -43,6 +48,8 @@ class Licence:
     name: str
     url: str | None  # the licence text
     notice: str | None = None  # what ATTRIBUTION.md must carry beyond each source's credit line
+    # what each source's credit line must contain: (the element the analysis requires, a regex)
+    credit: tuple[tuple[str, str], ...] = ()
 
     def __post_init__(self):
         if self.family not in FAMILIES:
@@ -56,6 +63,10 @@ class Licence:
     @property
     def accepted(self):
         return self.family in ACCEPTED_FAMILIES
+
+    def credit_gaps(self, credit):
+        """The elements of this licence's required notice a credit line lacks ([] when it has all)."""
+        return [what for what, pattern in self.credit if not re.search(pattern, credit)]
 
 
 # cldr-json 49.0.0's LICENSE (the release packbuild's cldr downloads pin); its year range moves
@@ -94,6 +105,8 @@ Except as contained in this notice, the name of a copyright holder shall not be 
 advertising or otherwise to promote the sale, use or other dealings in these Data Files or
 Software without prior written authorization of the copyright holder."""
 
+_URL = r"https?://\S+"
+
 # every licence with an accepted analysis in placewise-data's research/licences/
 LICENCES = {
     licence.id: licence
@@ -111,33 +124,45 @@ LICENCES = {
         Licence(
             "CC-BY-4.0", ATTRIBUTION, "Creative Commons Attribution 4.0 International",
             "https://creativecommons.org/licenses/by/4.0/", f"Changes: {_CHANGES}",
+            credit=(("the licence, CC BY 4.0", r"CC BY 4\.0"),),
         ),
         Licence(
             "CC-BY-3.0-IGO", ATTRIBUTION, "Creative Commons Attribution 3.0 IGO",
             "https://creativecommons.org/licenses/by/3.0/igo/legalcode", f"Changes: {_CHANGES}",
+            credit=(("the licence, CC BY 3.0 IGO", r"CC BY 3\.0 IGO"), ("the URI of the work", _URL)),
         ),
         Licence(
             "LicenseRef-CC-BY-2.5-IN", ATTRIBUTION, "Creative Commons Attribution 2.5 India",
             "https://creativecommons.org/licenses/by/2.5/in/legalcode", f"Changes: {_CHANGES}",
+            credit=(("the licence, CC BY 2.5 IN", r"CC BY 2\.5 IN"),),
         ),
         Licence(
             "ODC-By-1.0", ATTRIBUTION, "Open Data Commons Attribution License 1.0",
             "https://opendatacommons.org/licenses/by/1-0/",
             "Each source's credit names the database and its URL and keeps its copyright notice.",
+            credit=(("the URL of the database", _URL),),
         ),
         Licence(
             "Unicode-3.0", ATTRIBUTION, "Unicode License v3", "https://www.unicode.org/license.txt",
             UNICODE_NOTICE,
+            credit=(("the release's copyright line", r"Copyright © \d{4}(-\d{4})? Unicode, Inc\."),),
         ),
         Licence(
             "OGL-UK-3.0", ATTRIBUTION, "Open Government Licence v3.0",
             "https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/",
             "Contains public sector information licensed under the Open Government Licence v3.0 (or "
             "the attribution statement each provider specifies).",
+            credit=(("the licence, Open Government Licence v3.0", r"Open Government Licence v\.?3\.0"),),
         ),
         Licence(
             "OGL-Canada-2.0", ATTRIBUTION, "Open Government Licence - Canada 2.0",
             "https://open.canada.ca/en/open-government-licence-canada",
+            credit=(
+                (
+                    "the licence's attribution statement",
+                    r"Contains information licensed under the Open Government Licence – Canada",
+                ),
+            ),
         ),
         Licence(
             "LicenseRef-StatCan-Open-Licence", ATTRIBUTION, "Statistics Canada Open Licence",
@@ -145,21 +170,38 @@ LICENCES = {
             "Each source's credit is the licence's notice for value-added products: \"Adapted from "
             "Statistics Canada, <product>, <reference date>. This does not constitute an endorsement "
             "by Statistics Canada of this product.\"",
+            credit=(
+                (
+                    "the Value-added Product notice",
+                    r"^Adapted from Statistics Canada, .+, reference date .+\. This does not constitute an "
+                    r"endorsement by Statistics Canada of this product\.",
+                ),
+            ),
         ),
         Licence(
             "etalab-2.0", ATTRIBUTION, "Licence Ouverte / Open Licence 2.0 (Etalab)",
             "https://www.data.gouv.fr/pages/legal/licences/etalab-2-0",
-            "Each source's credit names the producer, the dataset and the date of its last update.",
+            "Each source's credit names the producer, the dataset, its URL and the date of its last "
+            "update.",
+            credit=(("the date of the last update", r"\b\d{4}-\d{2}-\d{2}\b"), ("the source link", _URL)),
         ),
         Licence(
             "DL-DE-BY-2.0", ATTRIBUTION, "Datenlizenz Deutschland - Namensnennung - Version 2.0",
             "https://www.govdata.de/dl-de/by-2-0",
             "Each source's credit is the provider's source note, the dataset and its URI; "
             "Daten geändert (data changed by placewise).",
+            credit=(
+                ("the provider's source note", r"©"),
+                ("the licence mark, dl-de/by-2-0", r"dl-de/by-2-0"),
+                ("the reference to the licence text", r"www\.govdata\.de/dl-de/by-2-0"),
+                ("the dataset URI", r"https?://(?!www\.govdata\.de)\S+"),
+                ("the note that the data was changed", r"Daten geändert"),
+            ),
         ),
         Licence(
             "NLOD-2.0", ATTRIBUTION, "Norwegian Licence for Open Government Data 2.0",
             "https://data.norge.no/nlod/en/2.0", f"Changes: {_CHANGES}",
+            credit=(("the licence, NLOD", r"NLOD|Norwegian [Ll]icence for Open Government [Dd]ata"),),
         ),
         Licence(
             "OGDL-Taiwan-1.0", ATTRIBUTION, "Open Government Data License, version 1.0 (Taiwan)",
@@ -168,11 +210,28 @@ LICENCES = {
             "User can make use of it when complying to the condition and obligation of its terms. "
             "(此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，"
             "使用者於遵守本條款各項規定之前提下，得利用之。)",
+            credit=(
+                ("the year of the release", r"\b(19|20)\d{2}\b"),
+                ("the licence statement", r"Open Government Data License"),
+                ("the licence URL", r"https://data\.gov\.tw/license"),
+            ),
         ),
         Licence(
             "LicenseRef-GODL-India", ATTRIBUTION, "Government Open Data License - India",
             "https://www.data.gov.in/Godl",
-            "Published under Government Open Data License - India: https://www.data.gov.in/Godl",
+            "Each source's credit is the licence's section 5 statement: \"<Name of Data Provider>, <Year "
+            "of Publication>, <Name of Data>, <Name of Data Repository/Website>, <Version Number and/or "
+            "Date of Publication (dd/mm)>, <DOI / URL / URI>. Published under Government Open Data "
+            "License - India: https://www.data.gov.in/Godl\"",
+            credit=(
+                ("the year of publication", r", (19|20)\d{2}, "),
+                ("the date of publication (dd/mm)", r"\b\d{2}/\d{2}\b"),
+                ("the URL of the data", r"https?://(?!www\.data\.gov\.in/Godl)\S+/\S+"),
+                (
+                    "the licence's name and URL",
+                    r"Published under Government Open Data License - India: https://www\.data\.gov\.in/Godl$",
+                ),
+            ),
         ),
         Licence(
             "CDLA-Permissive-2.0", ATTRIBUTION, "Community Data License Agreement - Permissive - Version 2.0",
@@ -183,11 +242,13 @@ LICENCES = {
             "https://opendatacommons.org/licenses/odbl/1-0/",
             "The share-alike pack is a Derivative Database offered under the ODbL; the recipe that "
             "makes it (packbuild and sources.lock.json) is published.",
+            credit=(("the licence, ODbL", r"Open Database License|ODbL"),),
         ),
         Licence(
             "CC-BY-SA-4.0", SHARE_ALIKE_FAMILY, "Creative Commons Attribution-ShareAlike 4.0 International",
             "https://creativecommons.org/licenses/by-sa/4.0/",
             f"Changes: {_CHANGES} The share-alike pack, as adapted material, is licensed CC BY-SA 4.0.",
+            credit=(("the licence, CC BY-SA 4.0", r"CC BY-SA 4\.0"),),
         ),
     )
 }  # fmt: skip

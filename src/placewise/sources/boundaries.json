@@ -26,7 +26,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "world-admin2/admin2"
         ],
@@ -121,7 +121,7 @@
         "name": "Local Government Directory (LGD), Ministry of Panchayati Raj",
         "url": "https://lgdirectory.gov.in/",
         "licence": "LicenseRef-GODL-India",
-        "credit": "Ministry of Panchayati Raj, Government of India. Local Government Directory (lgdirectory.gov.in), as published on the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl",
+        "credit": "Ministry of Panchayati Raj, Government of India, 2022, Local Government Directory (LGD): states, districts, sub-districts, local bodies, and villages and local bodies with PIN codes (reports of 31/10/2026), Open Government Data (OGD) Platform India, 22/07/2022, https://www.data.gov.in/catalog/local-government-directory-lgd. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/states",
           "ind/districts",
@@ -136,14 +136,14 @@
           "pincode_villages": "https://github.com/ramSeraph/opendata/releases/download/lgd-archive-extra1/pincode_villages.Oct2026.7z",
           "pincode_urban": "https://github.com/ramSeraph/opendata/releases/download/lgd-archive-extra1/pincode_urban.Oct2026.7z"
         },
-        "notes": "LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, the same reports data.gov.in carries under GODL (every data.gov.in page: 'licensed under the Government Open Data License - India'). data.gov.in blocks scripted downloads, so the build reads a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1; one CSV per day, the newest day is read); the mirror adds nothing to the reports. Codes are LGD's (lgd:state:<code>, lgd:district:<code>, lgd:ulb:<code>). LGD's PIN tables are noisy (a PIN code listed for every ULB of a state is an office address, not membership), so the India pack's states, districts and cities are postal approximations: unions of the PIN areas LGD's tables put in each unit (packbuild/README.md, India pack)."
+        "notes": "LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, the same reports the Ministry publishes on data.gov.in under GODL (every data.gov.in page: 'licensed under the Government Open Data License - India'). data.gov.in blocks scripted downloads, so the build reads a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1; one CSV per day, the newest day is read); the mirror adds nothing to the reports. Codes are LGD's (lgd:state:<code>, lgd:district:<code>, lgd:ulb:<code>). LGD's PIN tables are noisy (a PIN code listed for every ULB of a state is an office address, not membership), so the India pack's states, districts and cities are postal approximations: unions of the PIN areas LGD's tables put in each unit (packbuild/README.md, India pack). Licence not settled (placewise-data research/sources/lgd-directory.md, 2026-12-15): the bytes are lgdirectory.gov.in's own reports, whose terms (the Government of India website copyright policy: reproduction only, accurately, no adaptation) the gate refuses (research/licences/LicenseRef-GoI-Website-Copyright-Policy.md); GODL covers the copies the Ministry publishes on data.gov.in, which have not been shown to be these bytes. sources.lock.json therefore blocks the six inputs from any release until they are replaced with the data.gov.in resources (or shown identical to them) and the maintainer signs off."
       },
       {
         "id": "indiapost-pincode-boundary",
         "name": "All India Pincode Boundary (Department of Posts, Open Government Data Platform India)",
         "url": "https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json",
         "licence": "LicenseRef-GODL-India",
-        "credit": "Department of Posts, Ministry of Communications, Government of India. All India Pincode Boundary Geo JSON, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl",
+        "credit": "Department of Posts, Ministry of Communications, Government of India, 2025, All India Pincode Boundary Geo JSON, Open Government Data (OGD) Platform India, 09/05/2025, https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/states",
           "ind/districts",
@@ -156,7 +156,7 @@
         "name": "All India Pincode Directory (Department of Posts, Open Government Data Platform India)",
         "url": "https://www.data.gov.in/catalog/all-india-pincode-directory",
         "licence": "LicenseRef-GODL-India",
-        "credit": "Department of Posts, Ministry of Communications, Government of India. All India Pincode Directory, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl",
+        "credit": "Department of Posts, Ministry of Communications, Government of India, 2020, All India Pincode Directory (resource \"All India Pincode Directory till last month\", copy of May 2024), Open Government Data (OGD) Platform India, 04/12/2020, https://www.data.gov.in/catalog/all-india-pincode-directory. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/states",
           "ind/districts",
@@ -199,7 +199,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "world-views/disputed"
         ],
@@ -215,7 +215,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "chn/prefectures"
         ],
@@ -231,7 +231,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "kor/sigungu"
         ],
@@ -247,7 +247,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "bra/municipios"
         ],
@@ -263,7 +263,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "mex/municipios"
         ],
@@ -279,7 +279,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "idn/kabupaten"
         ],
@@ -295,7 +295,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "ukr/raions"
         ],
@@ -311,7 +311,7 @@
         "name": "OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)",
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
-        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
           "pak/districts"
         ],
@@ -344,7 +344,7 @@
         "name": "Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG",
         "url": "https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html",
         "licence": "DL-DE-BY-2.0",
-        "credit": "© BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026; Daten geändert",
+        "credit": "© BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Daten geändert",
         "used_in": [
           "deu/laender",
           "deu/kreise",
@@ -362,7 +362,7 @@
         "name": "ADMIN EXPRESS COG CARTO, IGN",
         "url": "https://geoservices.ign.fr/adminexpress",
         "licence": "etalab-2.0",
-        "credit": "IGN, ADMIN EXPRESS COG CARTO 4.0, édition 2026-01-01, Licence Ouverte / Open Licence 2.0 (Etalab)",
+        "credit": "IGN, ADMIN EXPRESS COG CARTO 4.0, édition 2026-01-01: original data downloaded from https://geoservices.ign.fr/adminexpress, updated on 2026-01-01; transformed by placewise. Licence Ouverte / Open Licence 2.0 (Etalab)",
         "used_in": [
           "fra/regions",
           "fra/departements",
@@ -396,7 +396,7 @@
         "name": "Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS",
         "url": "https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files",
         "licence": "CC-BY-4.0",
-        "credit": "Australian Bureau of Statistics, ASGS Edition 3 digital boundary files (Local Government Areas 2025, States and Territories 2021), CC BY 4.0",
+        "credit": "Australian Bureau of Statistics, ASGS Edition 3 digital boundary files (Local Government Areas 2025, States and Territories 2021), © Commonwealth of Australia, CC BY 4.0",
         "used_in": [
           "aus/states",
           "aus/lga"

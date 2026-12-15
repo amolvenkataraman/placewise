@@ -63,7 +63,7 @@
         "name": "Statistics Canada, 2021 Census of Population, population and dwelling counts",
         "url": "https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810000201",
         "licence": "LicenseRef-StatCan-Open-Licence",
-        "credit": "Adapted from Statistics Canada, Census of Population 2021, Population and dwelling counts (tables 98-10-0002-01, 98-10-0005-01 and 98-10-0019-01), reference date May 11, 2021. This does not constitute an endorsement by Statistics Canada of this product.",
+        "credit": "Adapted from Statistics Canada, Census of Population 2021, Population and dwelling counts (tables 98-10-0002-01, 98-10-0005-01 and 98-10-0019-01), reference date May 11, 2021. This does not constitute an endorsement by Statistics Canada of this product. This data includes information copied with permission from Canada Post Corporation. Postal code is an official mark of Canada Post Corporation.",
         "used_in": [
           "can/provinces",
           "can/cd",
@@ -94,7 +94,7 @@
         "name": "All India Pincode Boundary (Department of Posts, Open Government Data Platform India)",
         "url": "https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json",
         "licence": "LicenseRef-GODL-India",
-        "credit": "Department of Posts, Ministry of Communications, Government of India. All India Pincode Boundary Geo JSON, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl",
+        "credit": "Department of Posts, Ministry of Communications, Government of India, 2025, All India Pincode Boundary Geo JSON, Open Government Data (OGD) Platform India, 09/05/2025, https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/regions"
         ],
@@ -105,7 +105,7 @@
         "name": "All India Pincode Directory (Department of Posts, Open Government Data Platform India)",
         "url": "https://www.data.gov.in/catalog/all-india-pincode-directory",
         "licence": "LicenseRef-GODL-India",
-        "credit": "Department of Posts, Ministry of Communications, Government of India. All India Pincode Directory, sourced from the Open Government Data (OGD) Platform India (data.gov.in), under the Government Open Data Licence - India (GODL), https://www.data.gov.in/Godl",
+        "credit": "Department of Posts, Ministry of Communications, Government of India, 2020, All India Pincode Directory (resource \"All India Pincode Directory till last month\", copy of May 2024), Open Government Data (OGD) Platform India, 04/12/2020, https://www.data.gov.in/catalog/all-india-pincode-directory. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/regions"
         ],
