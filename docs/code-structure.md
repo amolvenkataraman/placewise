@@ -39,11 +39,11 @@ its compiled module is `placewise._core`.
 
 | Crate | Purpose | Never contains |
 |---|---|---|
-| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads) | filesystem access, network, threads |
+| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads); layers read a `Container` by logical name, one per schema (`DirContainer` over `PackFiles` for schemas 1 and 2); exact integer point-in-polygon | filesystem access, network, threads |
 | `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
 | `placewise-search` | Forward search, name to place (the port of `search/`) | filesystem access, network, threads |
 | `placewise-store` | Verifying, installing and locating packs; the application supplies the fetcher | network code |
-| `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows | logic the core crates lack |
+| `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; pack directories memory-mapped (`files.rs`) | logic the core crates lack |
 
 **Dependencies point one way:** `pack` ← `engine` ← `search`; `store` depends on no other placewise
 crate; `py` sits on top and may use them all. `tests/test_rust_rules.py` checks the manifests.

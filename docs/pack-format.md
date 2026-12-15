@@ -147,7 +147,13 @@ flattened, with offset arrays in the style of GeoArrow:
 
 Point-in-polygon uses the even-odd rule across all rings of a feature, so ring orientation doesn't
 matter to readers (builders still write outer rings counter-clockwise, holes clockwise, as GeoJSON
-does). Containment is planar in (lat, lon) degrees. Features crossing the antimeridian are split at
+does). Containment is planar in (lat, lon) degrees and **exact**: a reader rounds the query point
+to e7 (half to even) as the vertices were, then tests it in integer arithmetic. An edge
+(ya, xa)→(yb, xb) counts for point (y, x) when min(ya, yb) ≤ y < max(ya, yb) and its crossing lies
+strictly east of x, that is when (x − xa)(yb − ya) < (y − ya)(xb − xa) for yb > ya (the inequality
+reversed for yb < ya); every product fits a signed 64-bit integer. So a point on an edge shared by
+two features lies in exactly one of them (the one east of a north–south edge, north of an
+east–west one), and every platform gives the same answer. Features crossing the antimeridian are split at
 ±180 (RFC 7946 §3.1.9); an edge may span more than 180° of longitude only along a parallel from +180
 to −180. A feature's bbox west/east is the shortest longitude range covering all its parts.
 
