@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
         with:
           python-version: "3.13"
       - run: uv sync
@@ -41,7 +41,7 @@ jobs:
         python: ["3.10", "3.13"]
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
         with:
           python-version: ${{ matrix.python }}
       - run: uv sync
@@ -59,7 +59,7 @@ jobs:
         with:
           repository: amolvenkataraman/placewise-data
           path: .placewise-data
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
         with:
           python-version: "3.13"
       - run: uv sync
