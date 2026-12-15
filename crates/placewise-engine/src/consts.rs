@@ -85,3 +85,57 @@ pub const NOTABLE_POPULATION: f64 = 50_000.0;
 pub const NOTABLE_CANDIDATES: usize = 8;
 /// Far offshore, the label names the best city within this.
 pub const OFFSHORE_LABEL_KM: f64 = 100.0;
+
+// airports (placewise.constants.lookup), by OurAirports `type`
+pub const LARGE_AIRPORT: &str = "large_airport";
+pub const MEDIUM_AIRPORT: &str = "medium_airport";
+pub const SMALL_AIRPORT: &str = "small_airport";
+/// The size a missing or unknown `type` reads as.
+pub const AIRPORT_DEFAULT_TYPE: &str = MEDIUM_AIRPORT;
+/// Within this of an airport's point, a point is AT it.
+pub const AIRPORT_AT_KM: [(&str, f64); 3] =
+    [(LARGE_AIRPORT, 2.5), (MEDIUM_AIRPORT, 1.0), (SMALL_AIRPORT, 0.5)];
+/// NEAR: the smallest distance times its size's weight wins.
+pub const AIRPORT_WEIGHT: [(&str, f64); 3] =
+    [(LARGE_AIRPORT, 1.0), (MEDIUM_AIRPORT, 3.0), (SMALL_AIRPORT, 6.0)];
+pub const AIRPORT_CANDIDATES: usize = 8;
+
+// world postcodes (placewise.constants.postal)
+pub const POSTAL: &str = "postal";
+pub const POSTAL_NEIGHBOURS: usize = 8;
+
+// notable places (placewise.constants.notable)
+pub const NOTABLE: &str = "notable";
+pub const NOTABLE_MAX_NEAR: usize = 3;
+/// (lowest fame, km): the reach of each fame band, farthest first.
+pub const NOTABLE_NEAR_KM_BY_FAME: [(f64, f64); 3] = [(0.99, 2.0), (0.9, 1.0), (0.0, 0.3)];
+pub const NOTABLE_NEIGHBOURS: usize = 8;
+/// Kinds never listed near (Result.airport names the airport).
+pub const NOTABLE_NOT_NEAR: [&str; 1] = ["airport"];
+
+// parks (placewise.constants.parks)
+pub const PARKS_POLYGON_PREFIX: &str = "parks";
+pub const PARK_POINTS: &str = "park_points";
+pub const PARK_POINT_NEIGHBOURS: usize = 8;
+pub const PARKS_MAX_NEAR: usize = 3;
+
+// water (placewise.constants.water)
+pub const MARINE: &str = "marine";
+pub const LAKES: &str = "lakes";
+pub const RESERVOIRS: &str = "reservoirs";
+pub const RIVERS: &str = "rivers";
+/// On or near a lake: lakes first, so a lake answers before a reservoir.
+pub const LAKE_LAYERS: [&str; 2] = [LAKES, RESERVOIRS];
+pub const SEA_SHORE_MARGIN_KM: f64 = 1.0;
+/// On a lake: at least this far from its shore, by the row's `source`.
+pub const LAKE_SHORE_MARGIN_KM: [(&str, f64); 3] = [("hydrolakes", 0.1), ("gdw", 0.1), ("naturalearth", 0.5)];
+pub const LAKE_SHORE_MARGIN_DEFAULT_KM: f64 = 0.5;
+pub const MARINE_SNAP_KM: f64 = 25.0;
+pub const SEA_NEAR_KM: f64 = 5.0;
+pub const RIVER_NEAR_KM: f64 = 2.0;
+/// (smallest area km², km): how close a lake's shore must be to count as near.
+pub const LAKE_NEAR_KM: [(f64, f64); 4] = [(10_000.0, 5.0), (100.0, 2.0), (10.0, 1.0), (0.0, 0.3)];
+pub const SEA_SURFACE_M: f64 = 0.0;
+/// The lakes' and reservoirs' surface column, and the sources' null below it.
+pub const ELEVATION: &str = "elevation_m";
+pub const ELEVATION_NULL_BELOW_M: f64 = -1_000.0;
