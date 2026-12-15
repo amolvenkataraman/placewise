@@ -14,6 +14,9 @@ Share-alike sources (placewise.constants.licences.SHARE_ALIKE) may only be in a 
 one whose name ends in `-sa` (placewise.constants.packs.SHARE_ALIKE_SUFFIX); any other pack that
 lists one is refused.
 
+The release asset budget (packbuild.planner, docs/pack-planning.md): a release whose assets would
+number more than ASSET_BUDGET (800, under GitHub's 1,000) is refused before anything is written.
+
 Release blocks (packbuild.lockfile): every pack needs the record of the inputs it was built from
 (`.inputs/<name>-<version>.json` in its output folder, written by packbuild's write_pack), and a
 pack is refused if that record is missing, if an input's bytes are not the ones sources.lock.json
@@ -42,6 +45,7 @@ from placewise.packs import archive, open_pack, pack_info, write_index
 from placewise.store.coverage import derive
 
 from . import lockfile
+from .planner.units import Policy
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
 ALLOW_PUBLISH_ENV = "PLACEWISE_ALLOW_PUBLISH"
@@ -51,6 +55,8 @@ DISCLAIMER = Path(__file__).resolve().parents[1] / DISCLAIMER_FILE  # the repo's
 SUMS_FILE = "SHA256SUMS"
 NOTES_FILE = "release-notes.md"
 _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
+ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
+_OTHER_ASSETS = 4  # index.json, ATTRIBUTION.md, DISCLAIMER.md, SHA256SUMS
 
 
 @dataclass(frozen=True)
@@ -77,15 +83,21 @@ class ReleasePlan:
         return (self.index, self.attribution, self.disclaimer, self.sums, *self.archives)
 
 
-def prepare_release(pack_dirs, out_dir, lock=None) -> ReleasePlan:
+def prepare_release(pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET) -> ReleasePlan:
     """Check, archive and index the built packs in `pack_dirs` into `out_dir`. Everything is
     checked before anything is written; the pack directories are left as they are. `lock` is the
     sources.lock.json whose entries and publish blocks the packs' inputs are checked against
-    (default: placewise-data's, packbuild.lockfile.default_path)."""
+    (default: placewise-data's, packbuild.lockfile.default_path). A release of more than `budget`
+    assets is refused."""
     pack_dirs = [Path(p) for p in pack_dirs]
     out_dir = Path(out_dir)
     if not pack_dirs:
         raise ValueError("no packs to release")
+    if (assets := len(pack_dirs) + _OTHER_ASSETS) > budget:
+        raise ValueError(
+            f"{assets} release assets over the budget of {budget}: plan fewer, larger packs "
+            "(python -m packbuild.planner, docs/pack-planning.md)"
+        )
     lock = Path(lock) if lock is not None else lockfile.default_path()
     if not lock.is_file():
         raise ValueError(

@@ -134,6 +134,20 @@ parts of its global admin 2 are blocked (FAO GAUL provenance unclear), and so ar
 which keeps the `ind` pack out of releases until they are replaced. A block stays until the
 maintainer signs off by removing it.
 
+## Pack planner
+
+`packbuild/planner/` decides which data goes in which schema-3 pack (placewise#21,
+[docs/pack-planning.md](../docs/pack-planning.md)). From measured or estimated unit sizes it gives
+large units their own packs, pools small countries and thin languages along the UN M49 region tree,
+names the packs, derives `requires` and `fallback`, and **fails over the 800-asset release
+budget**. `packbuild.release` refuses a release over the same budget.
+
+```
+uv run python -m packbuild.planner estimate --index <release>/index.json \
+    --coverage ../placewise-data/coverage/computed/2026.11.1.json --out measurements.json
+uv run python -m packbuild.planner plan measurements.json --out out/   # plan-<version>.json and .md
+```
+
 ## Licence gate
 
 A source passes when its licence's only conditions are attribution, notices or non-endorsement
