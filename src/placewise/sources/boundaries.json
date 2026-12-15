@@ -201,7 +201,7 @@
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "used_in": [
-          "ind/views"
+          "world-views/disputed"
         ],
         "downloads": {
           "ind": "https://data.humdata.org/dataset/f056c011-ae18-446f-a4be-a119a2777081/resource/f9ebbe45-1e17-41a9-aea7-9c75657caa7e/download/ind_admin_boundaries.shp.zip"
