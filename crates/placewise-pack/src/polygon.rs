@@ -1,0 +1,288 @@
+//! Polygon layers: which feature contains a point, through the grid index, with the exact integer
+//! test of [`crate::geometry`] (docs/pack-format.md, "Polygon layers", "Grid index").
+
+use std::borrow::Cow;
+use std::sync::OnceLock;
+
+use crate::container::ContainerExt;
+use crate::error::Error;
+use crate::geometry::{Bands, Rings, SCAN_EDGES, e7_point};
+use crate::layer::Layer;
+use crate::manifest::{GridMeta, Kind};
+
+/// The cut grid of a polygon layer, with the world grid it is cut from.
+struct Grid<'a> {
+    meta: GridMeta,
+    world_rows: i64,
+    world_cols: i64,
+    /// cell size in e7 when it is a whole number of them (every grid packbuild writes)
+    cell_e7: Option<i64>,
+    cell: Cow<'a, [i64]>,
+    items: Cow<'a, [i32]>,
+    inside: Cow<'a, [i32]>,
+}
+
+/// Rows and columns of the world grid of `cell_deg` (rounded first, so 180 / 0.1 is 1800).
+fn world_shape(cell_deg: f64) -> (i64, i64) {
+    let round9 = |x: f64| (x * 1e9).round() / 1e9;
+    (
+        round9(180.0 / cell_deg).ceil() as i64,
+        round9(360.0 / cell_deg).ceil() as i64,
+    )
+}
+
+impl Grid<'_> {
+    /// The stored cell of a point, None off the grid.
+    fn cell(&self, (lat, lon): (i32, i32)) -> Option<usize> {
+        let (row, col) = match self.cell_e7 {
+            Some(c) => (
+                (i64::from(lat) + 900_000_000) / c,
+                (i64::from(lon) + 1_800_000_000) / c,
+            ),
+            None => {
+                let deg = self.meta.cell_deg;
+                let at = |v: i32, base: f64| ((f64::from(v) / 1e7 + base) / deg).floor() as i64;
+                (at(lat, 90.0), at(lon, 180.0))
+            }
+        };
+        let row = row.clamp(0, self.world_rows - 1) - self.meta.row0 as i64;
+        let col = (col.clamp(0, self.world_cols - 1) - self.meta.col0 as i64).rem_euclid(self.world_cols);
+        let (rows, cols) = (self.meta.rows as i64, self.meta.cols as i64);
+        (row >= 0 && row < rows && col < cols).then(|| (row * cols + col) as usize)
+    }
+
+    fn candidates(&self, cell: usize) -> &[i32] {
+        &self.items[self.cell[cell] as usize..self.cell[cell + 1] as usize]
+    }
+}
+
+/// A polygon layer of an open pack.
+pub struct PolygonLayer<'a> {
+    layer: Layer<'a>,
+    lat: Cow<'a, [i32]>,
+    lon: Cow<'a, [i32]>,
+    ring: Cow<'a, [i64]>,
+    part: Cow<'a, [i64]>,
+    feature: Cow<'a, [i64]>,
+    bbox: Cow<'a, [i32]>,
+    grid: Grid<'a>,
+}
+
+impl<'a> PolygonLayer<'a> {
+    pub(crate) fn new(layer: Layer<'a>) -> Result<Self, Error> {
+        if layer.meta.kind != Kind::Polygon {
+            return Err(Error::Format(format!(
+                "layer {:?} is not a polygon layer",
+                layer.name()
+            )));
+        }
+        let c = layer.c;
+        let n = layer.meta.count;
+        let geom = |f: &str| layer.path(&format!("geom/{f}"));
+        let (bshape, bbox) = c.typed::<i32>(&geom("bbox"))?;
+        if bshape.first().copied().unwrap_or(0) != n || bbox.len() as u64 != n * 4 {
+            return Err(Error::Format(format!(
+                "{}: shape {bshape:?}, expected ({n}, 4)",
+                geom("bbox")
+            )));
+        }
+        let meta = match layer.cache.grid.get() {
+            Some(m) => *m,
+            None => {
+                let path = layer.path("grid/meta.json");
+                let doc = c
+                    .json(&path)?
+                    .ok_or_else(|| Error::Format(format!("{path}: missing")))?;
+                let parsed = GridMeta::parse(&doc).map_err(|e| Error::Format(format!("{path}: {e}")))?;
+                *layer.cache.grid.get_or_init(|| parsed)
+            }
+        };
+        let (world_rows, world_cols) = world_shape(meta.cell_deg);
+        let cells = meta.rows * meta.cols;
+        let grid_path = |f: &str| layer.path(&format!("grid/{f}"));
+        let e7 = meta.cell_deg * 1e7;
+        let out = Self {
+            lat: c.vector(&geom("lat"), None)?,
+            lon: c.vector(&geom("lon"), None)?,
+            ring: c.vector(&geom("ring"), None)?,
+            part: c.vector(&geom("part"), None)?,
+            feature: c.vector(&geom("feature"), Some(n + 1))?,
+            bbox,
+            grid: Grid {
+                meta,
+                world_rows,
+                world_cols,
+                cell_e7: ((e7 - e7.round()).abs() < 1e-6 && e7 >= 1.0).then(|| e7.round() as i64),
+                cell: c.vector(&grid_path("cell"), Some(cells + 1))?,
+                items: c.vector(&grid_path("items"), None)?,
+                inside: c.vector(&grid_path("inside"), Some(cells))?,
+            },
+            layer,
+        };
+        let checked = out.layer.cache.checked.get_or_init(|| out.check());
+        checked.clone().map_err(Error::Format)?;
+        Ok(out)
+    }
+
+    /// Offsets ascending and within their arrays, grid entries naming real features: checked
+    /// once per layer, so no query can index out of bounds.
+    fn check(&self) -> Result<(), String> {
+        let name = self.layer.name();
+        self.rings()
+            .check(self.count())
+            .map_err(|e| format!("layer {name:?}: {e}"))?;
+        let (n, items) = (self.count() as i64, self.grid.items.len() as i64);
+        let cell = &self.grid.cell;
+        if cell.first().is_some_and(|&s| s != 0)
+            || cell.windows(2).any(|w| w[0] > w[1])
+            || cell.last().is_some_and(|&e| e != items)
+            || self.grid.items.iter().any(|&f| f < 0 || i64::from(f) >= n)
+            || self.grid.inside.iter().any(|&f| f < -1 || i64::from(f) >= n)
+        {
+            return Err(format!("layer {name:?}: inconsistent grid"));
+        }
+        Ok(())
+    }
+
+    /// The layer's properties.
+    pub fn layer(&self) -> Layer<'a> {
+        self.layer
+    }
+
+    /// Number of features.
+    pub fn count(&self) -> usize {
+        self.layer.count()
+    }
+
+    /// The grid's `meta.json`.
+    pub fn grid_meta(&self) -> GridMeta {
+        self.grid.meta
+    }
+
+    fn rings(&self) -> Rings<'_> {
+        Rings {
+            lat: &self.lat,
+            lon: &self.lon,
+            ring: &self.ring,
+            part: &self.part,
+            feature: &self.feature,
+        }
+    }
+
+    /// Feature f's bbox (south, west, north, east) in e7.
+    pub fn bbox(&self, f: usize) -> [i32; 4] {
+        let b = &self.bbox[f * 4..f * 4 + 4];
+        [b[0], b[1], b[2], b[3]]
+    }
+
+    fn in_bbox(&self, f: usize, (lat, lon): (i32, i32)) -> bool {
+        let [south, west, north, east] = self.bbox(f);
+        let in_lon = if west <= east {
+            west <= lon && lon <= east
+        } else {
+            lon >= west || lon <= east
+        };
+        south <= lat && lat <= north && in_lon
+    }
+
+    /// Whether e7 point p lies in feature f (even-odd over all its rings).
+    fn test(&self, f: usize, p: (i32, i32)) -> bool {
+        if !self.in_bbox(f, p) {
+            return false;
+        }
+        let rings = self.rings();
+        if rings.edge_count(f) <= SCAN_EDGES || self.lat.len() > u32::MAX as usize {
+            return rings.contains_scan(f, p);
+        }
+        let all = self
+            .layer
+            .cache
+            .bands
+            .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect());
+        let [south, _, north, _] = self.bbox(f);
+        all[f]
+            .get_or_init(|| Bands::build(&rings, f, south, north))
+            .contains(&rings, p)
+    }
+
+    fn first(&self, p: Option<(i32, i32)>, use_inside: bool) -> i64 {
+        let Some(p) = p else { return -1 };
+        let Some(cell) = self.grid.cell(p) else { return -1 };
+        if use_inside && self.grid.inside[cell] >= 0 {
+            return i64::from(self.grid.inside[cell]);
+        }
+        self.grid
+            .candidates(cell)
+            .iter()
+            .map(|&f| f as usize)
+            .find(|&f| self.test(f, p))
+            .map_or(-1, |f| f as i64)
+    }
+
+    /// Index of the first feature containing each point (degrees), or -1. `use_inside`: answer
+    /// from the grid's `inside` cells without geometry (the same answers; off for checks).
+    pub fn query(&self, lat: &[f64], lon: &[f64], use_inside: bool) -> Vec<i64> {
+        lat.iter()
+            .zip(lon)
+            .map(|(&y, &x)| self.first(e7_point(y, x), use_inside))
+            .collect()
+    }
+
+    /// Every feature containing one point, ascending.
+    pub fn query_all(&self, lat: f64, lon: f64) -> Vec<i64> {
+        let mut out = Vec::new();
+        self.each(e7_point(lat, lon), |f| out.push(f as i64));
+        out
+    }
+
+    fn each(&self, p: Option<(i32, i32)>, mut found: impl FnMut(usize)) {
+        let Some(p) = p else { return };
+        let Some(cell) = self.grid.cell(p) else { return };
+        for &f in self.grid.candidates(cell) {
+            if self.test(f as usize, p) {
+                found(f as usize);
+            }
+        }
+    }
+
+    /// Every feature containing each point: (point, feature) pairs sorted by point then feature.
+    pub fn query_every(&self, lat: &[f64], lon: &[f64]) -> (Vec<i64>, Vec<i64>) {
+        let (mut points, mut features) = (Vec::new(), Vec::new());
+        for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
+            self.each(e7_point(y, x), |f| {
+                points.push(i as i64);
+                features.push(f as i64);
+            });
+        }
+        (points, features)
+    }
+
+    /// Whether each point lies in the feature given for it (-1: in none).
+    pub fn contains(&self, lat: &[f64], lon: &[f64], features: &[i64]) -> Result<Vec<bool>, Error> {
+        if let Some(bad) = features.iter().find(|&&f| f < -1 || f >= self.count() as i64) {
+            return Err(Error::NotFound(format!(
+                "feature index {bad} out of range for a layer of {}",
+                self.count()
+            )));
+        }
+        Ok(lat
+            .iter()
+            .zip(lon)
+            .zip(features)
+            .map(|((&y, &x), &f)| f >= 0 && e7_point(y, x).is_some_and(|p| self.test(f as usize, p)))
+            .collect())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn world_grid_shapes() {
+        assert_eq!(world_shape(0.25), (720, 1440));
+        assert_eq!(world_shape(0.1), (1800, 3600));
+        assert_eq!(world_shape(1.0), (180, 360));
+        assert_eq!(world_shape(0.7), (258, 515));
+    }
+}

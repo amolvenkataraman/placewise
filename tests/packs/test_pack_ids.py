@@ -190,3 +190,24 @@ def test_occurrences_count_earlier_rows_with_the_same_values(high):
     assert occurrences([a, b], 2000).tolist() == want
     assert occurrences([], 3).tolist() == [1, 2, 3]
     assert occurrences([np.zeros(0, np.int64)], 0).tolist() == []
+
+
+def _with_exceptions():
+    ids = _ids()
+    ids[1], ids[6] = "test:AA:10002#special", "elsewhere:7"
+    return _layer(ids)
+
+
+@pytest.mark.parametrize(
+    "make",
+    [_layer, lambda: _layer(template=None), _with_exceptions],
+    ids=["derived", "stored", "exceptions"],
+)
+def test_the_compiled_reader_reads_the_same_ids(tmp_path, make):
+    from placewise import _core
+
+    pack = _write(tmp_path, make())
+    core = _core.Pack(str(pack.path))
+    want = pack["codes"].column("id").tolist()
+    assert core.ids("codes") == want
+    assert [core.id("codes", i) for i in range(len(want))] == want

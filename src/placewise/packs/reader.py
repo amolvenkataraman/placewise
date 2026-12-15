@@ -4,18 +4,18 @@ Opening reads only the JSON manifests; every array is memory-mapped on first use
 next to nothing until it is queried, and then only for the layers and columns touched. The layers
 are `Layer` and `PointLayer` (_layer.py) and `PolygonLayer` (_polygon_layer.py).
 
-Polygon geometry is planar in (lat, lon), with the even-odd rule over all rings of a feature, as in
-placewise.geo.shapes. A point exactly on an edge may be reported inside or outside, and the answer
-may differ between neighbouring points on the same edge; don't rely on either.
+Polygon geometry is planar in (lat, lon), with the even-odd rule over all rings of a feature. The
+compiled reader (placewise._core, crates/placewise-pack) answers containment on the stored e7
+integers, the query point rounded to e7 first, so the answer is exact and the same on every
+platform; `verify` is its checksum pass too.
 """
 
-import hashlib
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 
 from placewise.constants import names as names_consts
 from placewise.constants import packs as consts
 
-from ._layer import Layer, PackFormatError, PointLayer, read_json
+from ._layer import CorePack, Layer, PackFormatError, PointLayer, read_json
 from ._lazy import once
 from ._names.index import NameIndex
 from ._polygon_layer import PolygonLayer
@@ -41,19 +41,21 @@ def open_pack(path, verify=False):
         if key not in manifest:
             raise PackFormatError(f"{path / consts.PACK_JSON}: missing {key!r}")
     layers = {}
+    core = CorePack(path)
     for name in manifest["layers"]:
         meta = read_json(path / name / consts.LAYER_JSON, f"{name}/{consts.LAYER_JSON}")
         cls = {"point": PointLayer, "polygon": PolygonLayer}.get(meta.get("kind"), Layer)
-        layers[name] = cls(path / name, meta)
-    pack = Pack(path, manifest, layers)
+        layers[name] = cls(path / name, meta, core)
+    pack = Pack(path, manifest, layers, core)
     if verify:
         pack.verify()
     return pack
 
 
 class Pack:
-    def __init__(self, path, manifest, layers):
+    def __init__(self, path, manifest, layers, core=None):
         self.path = Path(path)
+        self._core = core if core is not None else CorePack(self.path)
         self.manifest = manifest
         self.name = manifest["name"]
         self.version = manifest["version"]
@@ -89,20 +91,9 @@ class Pack:
 
     def verify(self):
         """Re-hash every file pack.json lists; raise PackIntegrityError naming the first bad one."""
-        root = self.path.resolve()
-        for rel, meta in self.files.items():
-            pure = PurePosixPath(rel)
-            if pure.is_absolute() or ".." in pure.parts or not pure.parts:
-                raise PackIntegrityError(f"{rel}: path escapes the pack")
-            target = root.joinpath(*pure.parts)
-            if not target.is_file():
-                raise PackIntegrityError(f"{rel}: missing")
-            size = target.stat().st_size
-            if size != meta.get("size"):
-                raise PackIntegrityError(f"{rel}: size {size}, expected {meta.get('size')}")
-            digest = hashlib.sha256()
-            with target.open("rb") as fh:
-                while chunk := fh.read(consts.HASH_CHUNK):
-                    digest.update(chunk)
-            if digest.hexdigest() != meta.get("sha256"):
-                raise PackIntegrityError(f"{rel}: sha256 mismatch (corrupt or modified)")
+        from placewise import _core
+
+        try:
+            self._core.pack.verify()
+        except _core.PackIntegrityError as err:
+            raise PackIntegrityError(str(err)) from None
