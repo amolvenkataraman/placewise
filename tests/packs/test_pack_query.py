@@ -189,20 +189,15 @@ def test_inside_cells_never_change_an_answer(tmp_path, kind):
     np.testing.assert_array_equal(brute_force(features, lat, lon), inside[cells])
 
 
-@pytest.mark.parametrize("refine_after", [0, 10**9])
-def test_small_batches_and_both_containment_paths(tmp_path, monkeypatch, refine_after):
-    from placewise.constants import packs as consts
-    from placewise.packs._geometry import planar as _geometry
-    from placewise.packs._geometry import refine as _refine
-
+@pytest.mark.parametrize("batch", [1, 7, 5000])
+def test_batches_of_any_size_give_the_same_answers(tmp_path, batch):
     features = LAYERS["holes_and_islands"]
     layer = _open(tmp_path, features)
     lats, lons = _random_points(features, np.random.default_rng(6), 5000)
-    monkeypatch.setattr(_geometry, "_PAIR_BUDGET", 50)  # many small chunks
-    monkeypatch.setattr(_refine, "_PAIR_BUDGET", 50)
-    monkeypatch.setattr(consts, "REFINE_AFTER_POINTS", refine_after)  # always / never refine
-    np.testing.assert_array_equal(layer.query(lats, lons), brute_force(features, lats, lons))
-    assert bool(layer._refined) == (refine_after == 0)
+    got = np.concatenate(
+        [layer.query(lats[i : i + batch], lons[i : i + batch]) for i in range(0, len(lats), batch)]
+    )
+    np.testing.assert_array_equal(got, brute_force(features, lats, lons))
 
 
 def _brute_edge_km(feature, lat, lon):
@@ -260,33 +255,24 @@ def test_shapes_on_the_grid_lines(tmp_path):
     np.testing.assert_array_equal(layer.query(lats, lons), brute_force(features, lats, lons))
 
 
-@pytest.mark.parametrize("refine_after", [0, 10**9])
-def test_query_work_is_vectorised_across_features(tmp_path, monkeypatch, refine_after):
-    """Each round of candidates is tested in a few array calls for all its features together, not
-    in a Python loop per feature: the call count stays flat however many features are hit."""
-    from placewise.constants import packs as consts
+def test_queries_are_answered_by_the_compiled_reader(tmp_path, monkeypatch):
+    """Containment is the compiled reader's (exact, on the e7 integers): no float even-odd test in
+    Python runs for a query, however many features are hit."""
     from placewise.packs._geometry import planar as _geometry
 
     features = LAYERS["dense_overlapping"]
     layer = _open(tmp_path, features)
-    monkeypatch.setattr(consts, "REFINE_AFTER_POINTS", refine_after)
     calls = []
     for name in [n for n in dir(_geometry) if n.startswith("even_odd")]:
         real = getattr(_geometry, name)
         monkeypatch.setattr(
             _geometry, name, lambda *a, _real=real, _name=name: calls.append(_name) or _real(*a)
         )
-    if hasattr(_geometry, "Slabs"):
-        slabs = _geometry.Slabs.even_odd
-        monkeypatch.setattr(
-            _geometry.Slabs, "even_odd", lambda *a: calls.append("Slabs.even_odd") or slabs(*a)
-        )
     lats, lons = _random_points(features, np.random.default_rng(10), 20_000)
     got = layer.query(lats, lons)
+    assert not calls
     np.testing.assert_array_equal(got, brute_force(features, lats, lons))
-    hit = len(np.unique(got[got >= 0]))
-    assert hit > 100  # most features get points
-    assert len(calls) < 40, f"{len(calls)} even-odd calls for {hit} features"
+    assert len(np.unique(got[got >= 0])) > 100  # most features get points
 
 
 def _write_world_grid(path, layer_name):
