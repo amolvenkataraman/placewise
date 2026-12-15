@@ -6,26 +6,20 @@ query point is rounded to e7 as the stored vertices were, then tested with the e
 all rings of a feature in exact integer arithmetic, so every platform gives the same answer, a
 point exactly on an edge included (inside when the edge is on its west or south side: the ray to
 the east counts an edge when min(lat) <= lat < max(lat) and it crosses strictly east).
+
+Distances to features' boundaries are answered there too (crates/placewise-pack, edges.rs): each
+edge a great-circle arc, measured with libm's functions so every platform gives the same bits,
+the borders in a tree of spherical caps that decides only which edges are measured.
 """
 
 import numpy as np
 
 from placewise.constants import packs as consts
-from placewise.constants.earth import MEAN_RADIUS_KM
-from placewise.geo import haversine, lines
 from placewise.model import BBox, Feature, Outline
 
-from ._distances.boundary import Boundary
-from ._distances.edges import EdgeCaps
 from ._geometry import planar as gm
 from ._layer import Layer, PackFormatError, read_json
 from ._lazy import once
-
-# queries x edges handled at once by nearest_edge_km, to bound memory
-_EDGE_BLOCK = 1_000_000
-_EDGE_SLACK_KM = 1e-9  # so rounding in the bound never drops the nearest edge
-# nearest_edge_km measures every edge (cheaper to set up) for one feature up to these query x edges
-_MEASURE_ALL_PAIRS = 65_536
 
 
 class PolygonLayer(Layer):
@@ -75,18 +69,7 @@ class PolygonLayer(Layer):
         ring = np.asarray(self._array(f"{consts.GEOM_DIR}/ring.npy"))
         part = np.asarray(self._array(f"{consts.GEOM_DIR}/part.npy"))
         feature = np.asarray(self._array(f"{consts.GEOM_DIR}/feature.npy"))
-        nxt = gm.ring_next(ring, len(lat))
-        return {
-            "lat": lat,
-            "lon": lon,
-            "ring": ring,
-            "part": part,
-            "feature": feature,
-            # a feature's rings are contiguous, so its edges are one slice of these arrays
-            "vertex": ring[part[feature]],
-            "lat_b": lat[nxt],
-            "lon_b": lon[nxt],
-        }
+        return {"lat": lat, "lon": lon, "ring": ring, "part": part, "feature": feature}
 
     @once
     def _bbox(self):
@@ -136,11 +119,6 @@ class PolygonLayer(Layer):
             return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
         return self._compiled.query_every(_flat(lat), _flat(lon))
 
-    def _edges(self, i):
-        g = self._geom
-        vs, ve = g["vertex"][i], g["vertex"][i + 1]
-        return g["lat"][vs:ve], g["lon"][vs:ve], g["lat_b"][vs:ve], g["lon_b"][vs:ve]
-
     def bbox(self, i):
         """The feature's bounding box; west > east when it crosses the antimeridian."""
         return BBox(*self._bbox[self._row_index(i)].tolist())
@@ -176,93 +154,39 @@ class PolygonLayer(Layer):
             np.asarray(lat, dtype=np.float64), np.asarray(lon, dtype=np.float64), np.asarray(i)
         )
         shape = lat.shape
-        flat_lat, flat_lon, feature = lat.ravel(), lon.ravel(), feature.ravel().astype(np.int64)
+        feature = feature.ravel().astype(np.int64)
         if len(feature) and (feature.max() >= self.count or feature.min() < -self.count):
             bad = feature[(feature >= self.count) | (feature < -self.count)][0]
             raise IndexError(f"row {bad} out of range for layer {self.name!r} with {self.count} rows")
-        feature = feature % max(self.count, 1)
-        best = np.full(flat_lat.shape, np.inf)
-        finite = np.isfinite(flat_lat) & np.isfinite(flat_lon)
-        ok = np.flatnonzero(finite & (np.abs(flat_lat) <= 90))
-        single = len(ok) and (feature[ok] == feature[ok[0]]).all()
-        if single and len(ok) * self._edge_count(feature[ok[0]]) <= _MEASURE_ALL_PAIRS:
-            best[ok] = self._every_edge_km(flat_lat[ok], flat_lon[ok], int(feature[ok[0]]))
-        elif len(ok):
-            best[ok] = self._edge_caps.km(flat_lat[ok], flat_lon[ok], feature[ok])
-        odd = np.flatnonzero(finite & (np.abs(flat_lat) > 90))  # no such point; answered as before
-        for f in np.unique(feature[odd]).tolist():
-            at = odd[feature[odd] == f]
-            best[at] = self._every_edge_km(flat_lat[at], flat_lon[at], f)
-        best = best.reshape(shape)
+        if lat.size:
+            feature = feature % self.count
+            best = self._compiled.nearest_edge_km(_flat(lat), _flat(lon), feature).reshape(shape)
+        else:
+            best = np.zeros(shape)
         return float(best) if best.ndim == 0 else best
-
-    @once
-    def _edge_caps(self):
-        g = self._geom
-
-        def rings(f):
-            return g["ring"][g["part"][g["feature"][f]] : g["part"][g["feature"][f + 1]] + 1]
-
-        return EdgeCaps(g["lat"], g["lon"], g["lat_b"], g["lon_b"], rings, self.count)
-
-    def _edge_count(self, i):
-        g = self._geom
-        return int(g["vertex"][i + 1] - g["vertex"][i])
-
-    def _every_edge_km(self, flat_lat, flat_lon, i):
-        """nearest_edge_km measuring every edge of the feature (pruned by the nearest vertex)."""
-        ya, xa, yb, xb = self._edges(i)
-        real = ~((np.abs(xa) == 180) & (np.abs(xb) == 180))
-        ya, xa, yb, xb = ya[real], xa[real], yb[real], xb[real]
-        best = np.full(flat_lat.shape, np.inf)
-        if len(ya):
-            a, b = lines._unit(ya, xa), lines._unit(yb, xb)
-            length = haversine(ya, xa, yb, xb)
-            step = max(1, _EDGE_BLOCK // len(ya))
-            for q0 in range(0, len(flat_lat), step):
-                qlat, qlon = flat_lat[q0 : q0 + step, None], flat_lon[q0 : q0 + step, None]
-                to_start = haversine(qlat, qlon, ya[None, :], xa[None, :])
-                # the nearest vertex bounds the answer; by the triangle inequality an edge can only
-                # beat it if its start is within that distance plus the edge's own length
-                bound = to_start.min(axis=1, keepdims=True)
-                qi, ei = np.nonzero(to_start - length[None, :] <= bound + _EDGE_SLACK_KM)
-                p = lines._unit(qlat[qi, 0], qlon[qi, 0])
-                angle = lines._nearest_on_arcs(p, a[ei], b[ei])[1]
-                chunk = np.full(len(qlat), np.inf)
-                np.minimum.at(chunk, qi, angle * MEAN_RADIUS_KM)
-                best[q0 : q0 + step] = chunk
-        return best
-
-    @once
-    def _boundary(self):
-        g = self._geom
-        owner = np.repeat(np.arange(self.count), np.diff(g["vertex"]))
-        return Boundary(g["lat"], g["lon"], g["lat_b"], g["lon_b"], owner)
 
     def near_boundary(self, lats, lons, radius_km):
         """Every feature whose boundary (outer rings and holes) comes within radius_km of each
         point, inside or out: flat arrays (point, feature, km), one row per pair at its nearest
         distance, sorted by point then feature; `point` indexes the flattened query. Distances
-        as nearest_edge_km: exact, edges as great-circle arcs, cuts along ±180 not borders.
-        Vectorised; meant for small radii (tens of km), where few edges are near."""
-        lat, lon = np.broadcast_arrays(np.asarray(lats, dtype=np.float64), np.asarray(lons, dtype=np.float64))
-        flat_lat, flat_lon = gm.normalise(lat.ravel(), lon.ravel())
-        if not self.count:
+        as nearest_edge_km: exact, edges as great-circle arcs, cuts along ±180 not borders."""
+        lat, lon = _points(lats, lons)
+        if not (self.count and lat.size):
             return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64), np.zeros(0)
-        return self._boundary.near(flat_lat, flat_lon, float(radius_km))
+        return self._compiled.near_boundary(_flat(lat), _flat(lon), float(radius_km))
 
     def nearest_boundary(self, lats, lons, max_km=None):
         """(feature, km, lat, lon) per point: the feature whose boundary is nearest, how far, and
         the nearest point of that boundary; ties to the lower feature; -1, inf, NaN, NaN where no
         boundary is within max_km. Distances as nearest_edge_km. Keeps the input's shape; plain
         Python numbers for a scalar."""
-        lat, lon = np.broadcast_arrays(np.asarray(lats, dtype=np.float64), np.asarray(lons, dtype=np.float64))
+        lat, lon = _points(lats, lons)
         shape = lat.shape
-        flat_lat, flat_lon = gm.normalise(lat.ravel(), lon.ravel())
-        if self.count:
-            out = self._boundary.nearest(flat_lat, flat_lon, None if max_km is None else float(max_km))
+        if self.count and lat.size:
+            limit = None if max_km is None else float(max_km)
+            out = self._compiled.nearest_boundary(_flat(lat), _flat(lon), limit)
         else:
-            n = len(flat_lat)
+            n = lat.size
             out = (np.full(n, -1, dtype=np.int64), np.full(n, np.inf), np.full(n, np.nan), np.full(n, np.nan))
         out = [a.reshape(shape) for a in out]
         if not shape:

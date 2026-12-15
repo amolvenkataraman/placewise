@@ -156,8 +156,9 @@ def test_splits_skip_gaps_and_handle_missing_columns():
 
 
 def test_best_effort_finds_the_fast_kilometre():
-    # 2 km at 6 min/km, 1 km at 4 min/km, 2 km at 6 min/km, a fix every 10 m
-    d = np.arange(0, 5001, 10.0)
+    # 2 km at 6 min/km, 1 km at 4 min/km, 2 km (and 10 m, so the summed legs surely reach 5 km
+    # whatever their last bits) at 6 min/km, a fix every 10 m
+    d = np.arange(0, 5011, 10.0)
     pace_s_per_m = np.where((d > 2000) & (d <= 3000), 0.24, 0.36)
     t = np.r_[0, np.cumsum(pace_s_per_m[1:] * 10)]
     efforts = best_efforts(along_meridian(d, t))

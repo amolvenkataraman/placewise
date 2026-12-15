@@ -34,8 +34,9 @@ Data = "https://github.com/amolvenkataraman/placewise-data"
 placewise = "placewise.cli:main"
 
 [project.optional-dependencies]
-# Karney's ellipsoidal geodesics; pure Python, MIT. Optional so the core stays numpy-only.
-geodesic = ["geographiclib>=2.0"]
+# Karney's ellipsoidal geodesics are built in (geocoordinates, in the compiled module); the extra
+# stays, empty, so `pip install placewise[geodesic]` keeps working.
+geodesic = []
 
 [dependency-groups]
 dev = [
