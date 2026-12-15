@@ -12,10 +12,10 @@ import numpy as np
 
 from placewise.constants import packs as consts
 
-from ._distances.points import PointIndex
 from ._geometry import planar as gm
 from ._ids import DerivedIds
 from ._lazy import once
+from ._point_index import PointIndex
 
 
 class PackFormatError(ValueError):

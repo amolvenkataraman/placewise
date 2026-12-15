@@ -6,16 +6,15 @@ import numpy as np
 from placewise.constants.earth import MEAN_RADIUS_KM
 
 from ._arrays import as_floats, out, wrap_lon
-from .distances import haversine
+from .distances import _pairwise, haversine
 
 
 def initial_bearing(lat1, lon1, lat2, lon2):
-    """Heading at the start of the great circle from point 1 to point 2: 0 = north, 90 = east."""
-    lat1, lon1, lat2, lon2 = map(np.radians, as_floats(lat1, lon1, lat2, lon2))
-    dlon = lon2 - lon1
-    y = np.sin(dlon) * np.cos(lat2)
-    x = np.cos(lat1) * np.sin(lat2) - np.sin(lat1) * np.cos(lat2) * np.cos(dlon)
-    return out(np.degrees(np.arctan2(y, x)) % 360.0)
+    """Heading at the start of the great circle from point 1 to point 2: 0 = north, 90 = east.
+    Computed in Rust (libm): the same bits on every platform."""
+    from placewise import _core
+
+    return _pairwise(_core.initial_bearing, lat1, lon1, lat2, lon2)
 
 
 def final_bearing(lat1, lon1, lat2, lon2):
@@ -24,14 +23,15 @@ def final_bearing(lat1, lon1, lat2, lon2):
 
 
 def destination(lat, lon, bearing, distance_km, radius_km=MEAN_RADIUS_KM):
-    """(lat, lon) reached by travelling distance_km from (lat, lon) along the initial bearing."""
-    lat, lon, bearing, dist = as_floats(lat, lon, bearing, distance_km)
-    phi, lam, theta, delta = np.radians(lat), np.radians(lon), np.radians(bearing), dist / radius_km
-    phi2 = np.arcsin(np.sin(phi) * np.cos(delta) + np.cos(phi) * np.sin(delta) * np.cos(theta))
-    lam2 = lam + np.arctan2(
-        np.sin(theta) * np.sin(delta) * np.cos(phi), np.cos(delta) - np.sin(phi) * np.sin(phi2)
-    )
-    return out(np.degrees(phi2)), out(wrap_lon(np.degrees(lam2)))
+    """(lat, lon) reached by travelling distance_km from (lat, lon) along the initial bearing.
+    Computed in Rust (libm): the same bits on every platform."""
+    from placewise import _core
+
+    arrays = np.broadcast_arrays(*as_floats(lat, lon, bearing, distance_km))
+    shape = arrays[0].shape
+    flat = [np.ascontiguousarray(a.ravel()) for a in arrays]
+    lat2, lon2 = _core.destination(*flat, float(radius_km))
+    return out(lat2.reshape(shape)), out(lon2.reshape(shape))
 
 
 def along(lat1, lon1, lat2, lon2, fraction):

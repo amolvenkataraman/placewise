@@ -383,11 +383,6 @@ dependencies = [
     { name = "numpy", version = "2.5.5", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.12'" },
 ]
 
-[package.optional-dependencies]
-geodesic = [
-    { name = "geographiclib" },
-]
-
 [package.dev-dependencies]
 browser = [
     { name = "playwright" },
@@ -401,10 +396,7 @@ dev = [
 ]
 
 [package.metadata]
-requires-dist = [
-    { name = "geographiclib", marker = "extra == 'geodesic'", specifier = ">=2.0" },
-    { name = "numpy", specifier = ">=1.24" },
-]
+requires-dist = [{ name = "numpy", specifier = ">=1.24" }]
 provides-extras = ["geodesic"]
 
 [package.metadata.requires-dev]

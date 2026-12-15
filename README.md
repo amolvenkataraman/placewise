@@ -424,5 +424,4 @@ cargo test --workspace
 ```
 
 Requires Python 3.10+ and, to build from source, a Rust toolchain (stable): the package builds with
-maturin, and its compiled module `placewise._core` comes from `crates/` (wheels need neither). The runtime depends on numpy only; `pip install placewise[geodesic]` adds
-GeographicLib for ellipsoidal distances. `packbuild/` (not shipped) turns public datasets into packs.
+maturin, and its compiled module `placewise._core` comes from `crates/` (wheels need neither). The runtime depends on numpy only. `packbuild/` (not shipped) turns public datasets into packs.

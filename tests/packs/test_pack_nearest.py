@@ -133,7 +133,7 @@ def test_point_index_is_the_layers_search(world):
     """The public index over the same points answers exactly as the layer, which uses it."""
     layer, lat, lon = world
     index = PointIndex(lat, lon)
-    assert len(index) == len(lat) and index.cell_deg > 0
+    assert len(index) == len(lat)
     np.testing.assert_array_equal(index.lat, lat)
     rng = np.random.default_rng(16)
     qlat, qlon = _mixed_points(rng, 500)
@@ -227,15 +227,8 @@ def test_remote_queries_stay_fast_and_small(ocean, where, k, max_km):
         assert (dist[:, 0] > 500).all()  # they really are remote
 
 
-@pytest.mark.parametrize("budget", [None, 7])
-def test_far_queries_small_batches_and_large_k(monkeypatch, budget):
-    """Points in one corner of the world, queries everywhere (poles, antimeridian, antipodes):
-    disks of every size on every grid level, read in batches of any size."""
-    from placewise.packs._distances import disks
-
-    if budget:
-        monkeypatch.setattr(disks, "_ROW_BUDGET", budget)
-        monkeypatch.setattr(disks, "_PAIR_BUDGET", budget)
+def test_far_queries_and_large_k():
+    """Points in one corner of the world, queries everywhere (poles, antimeridian, antipodes)."""
     rng = np.random.default_rng(31)
     lat = np.concatenate([rng.normal(48, 4, 400), rng.normal(-75, 3, 30), [89.99, -89.99]])
     lon = np.concatenate([rng.normal(15, 8, 400), rng.uniform(-180, 180, 30), [123.0, -45.0]])
