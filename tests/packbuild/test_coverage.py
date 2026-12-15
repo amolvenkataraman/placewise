@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 from ghsl_kit import write_tiff
 
+from packbuild import languages
 from packbuild.coverage import __main__ as cli
 from packbuild.coverage import grid, layers, report
 from packbuild.coverage.compute import Coverage
@@ -86,6 +87,20 @@ def test_only_a_mollweide_grid_is_read(tmp_path):
         grid.open_grid(path)
 
 
+# the language policy of the synthetic world: XA's own language is "xx"; the US's English and Spanish
+POLICY_WORLD = {
+    "schema": 1,
+    "sources": {"test": {"title": "test", "url": "https://example.org"}},
+    "tags": {"xx": "Xx", "en": "English", "es": "Spanish"},
+    "countries": {
+        "XA": {"languages": ["xx"], "sources": ["test"]},
+        "US": {"languages": ["en", "es"], "sources": ["test"]},
+    },
+    "areas": {},
+}
+POLICY = languages.Policy(POLICY_WORLD)
+
+
 # --- the report ---
 
 
@@ -131,7 +146,7 @@ def write_packs(out, views=None, states=False):
 
 def test_the_report_on_a_synthetic_world(tmp_path):
     world, usa = write_packs(tmp_path / "packs")
-    cov = Coverage([world, usa]).run(grid.blocks(GeoTiff(tif_bytes()), 1))
+    cov = Coverage([world, usa], policy=POLICY).run(grid.blocks(GeoTiff(tif_bytes()), 1))
     doc = report.document(cov, "2026.11", {}, 1, "test")
     countries = doc["worldviews"]["de_facto"]["countries"]
     xa, us = countries["XA"], countries["US"]
@@ -148,7 +163,7 @@ def test_the_report_on_a_synthetic_world(tmp_path):
     assert us["population_share"]["admin2:*"] == pytest.approx(40 / 60, abs=1e-6)
     assert us["population_share"]["admin2:en"] == pytest.approx(40 / 60, abs=1e-6)
     assert us["area_share"]["land"]["admin2:*"] == pytest.approx(4 / 9, abs=1e-6)
-    # English is a local language of the US (its facts' languages), not of XA
+    # English is a local language of the US (the language policy), not of XA
     assert us["population_share"]["admin2:local"] == pytest.approx(40 / 60, abs=1e-6)
     assert xa["population_share"]["admin1:local"] == 0
     assert doc["worldviews"]["de_facto"]["world"]["population_share"]["admin0:*"] == 1
@@ -160,10 +175,35 @@ def test_the_report_on_a_synthetic_world(tmp_path):
     assert "| `admin2:*` | 36.4% |" in md  # 40 of the world's 110 people
 
 
+def test_local_follows_the_policy_of_the_features_admin1(tmp_path):
+    """A region whose list differs from its country's: XA-01 uses English, the rest of XA doesn't."""
+    world, usa = write_packs(tmp_path / "packs")
+    sub = {"XA": {"schema": 1, "country": "XA", "sources": {}, "subdivisions": {
+        "iso:XA-01": {"languages": ["en"], "sources": ["test"]}}}}  # fmt: skip
+    cov = Coverage([world, usa], policy=languages.Policy(POLICY_WORLD, sub))
+    cov.run(grid.blocks(GeoTiff(tif_bytes()), 1))
+    doc = report.document(cov, "2026.11", {}, 1, "test")
+    xa = doc["worldviews"]["de_facto"]["countries"]["XA"]
+    assert xa["population_share"]["admin1:local"] == 1  # the engine names XA-01 all over XA
+    assert doc["features"]["world/admin1"]["attributes"]["name:local"]["XA"] == [1, 1, 1.0]
+    # the country itself is named in English, which is not XA's language
+    assert xa["population_share"]["admin0:local"] == 0
+
+
+def test_matching_a_name_tag_to_a_local_tag():
+    assert languages.matches("en", "en")
+    assert languages.matches("zh", "zh-Hant-HK")  # a bare tag can't be told apart
+    assert not languages.matches("zh-Hans", "zh-Hant-HK")
+    assert not languages.matches("sr-Latn", "sr-Cyrl")
+    assert languages.matches("zh-Hant", "zh-Hant-TW")
+    assert not languages.matches("pt-BR", "pt-PT")
+    assert not languages.matches("fr", "en")
+
+
 def test_a_worldview_lists_only_the_countries_it_changes(tmp_path):
     # the "IN" view puts Alphaland's polygon in the US; "GB" changes nothing
     world, usa = write_packs(tmp_path / "packs", {"adm0_a3_in": ["USA", "USA"], "adm0_a3_gb": ["XAA", "USA"]})
-    cov = Coverage([world, usa]).run(grid.blocks(GeoTiff(tif_bytes()), 1))
+    cov = Coverage([world, usa], policy=POLICY).run(grid.blocks(GeoTiff(tif_bytes()), 1))
     doc = report.document(cov, "2026.11", {}, 1, "test")
     assert set(doc["worldviews"]) == {"de_facto", "GB", "IN"}
     assert doc["worldviews"]["GB"]["countries"] == {}
@@ -178,7 +218,7 @@ def test_a_worldview_lists_only_the_countries_it_changes(tmp_path):
 
 def test_reference_agreement_against_a_country_pack(tmp_path):
     world, usa = write_packs(tmp_path / "packs", states=True)
-    cov = Coverage([world, usa]).run(grid.blocks(GeoTiff(tif_bytes()), 1))
+    cov = Coverage([world, usa], policy=POLICY).run(grid.blocks(GeoTiff(tif_bytes()), 1))
     refs = {r["name"]: r for r in report.document(cov, "2026.11", {}, 1, "test")["references"]}
     # the states answer 4 cells (the territory is left out); the engine reports them all in the US
     border = refs["US border: Natural Earth countries vs Census states"]
@@ -197,7 +237,7 @@ def test_reference_keys_compare_like_with_like():
 
 def test_the_manual_matrix_covers_every_country_and_keeps_reviewed_rows(tmp_path):
     world, usa = write_packs(tmp_path / "packs")
-    cov = Coverage([world, usa]).run(grid.blocks(GeoTiff(tif_bytes()), 1))
+    cov = Coverage([world, usa], policy=POLICY).run(grid.blocks(GeoTiff(tif_bytes()), 1))
     doc = report.document(cov, "2026.11", {}, 1, "test")
     rows = report.manual_rows(doc)
     from placewise.constants.countries.countries import BY_ALPHA2
@@ -228,11 +268,15 @@ def test_the_command_writes_the_report_into_placewise_data(tmp_path):
     with zipfile.ZipFile(pop, "w") as z:
         z.writestr("GHS_POP.tif", tif_bytes())
     data = tmp_path / "placewise-data"
+    folder = data / "datasets" / "languages"
+    folder.mkdir(parents=True)
+    (folder / "world.json").write_text(json.dumps(POLICY_WORLD), encoding="utf-8")
     assert cli.main([str(world.path), str(usa.path), "--data", str(data), "--population", str(pop),
                      "--block", "1", "--seed-manual"]) == 0  # fmt: skip
     doc = json.loads((data / "coverage" / "computed" / "2026.11.json").read_text())
     assert doc["inputs"]["population"]["file"] == "pop.zip" and doc["grid"]["population"] == 110
     assert doc["inputs"]["population"]["licence"] == "CC-BY-4.0"
+    assert doc["inputs"]["languages"]["sha256"] == languages.digest(folder)
     md = (data / "coverage" / "computed" / "2026.11.md").read_text()
     assert "GHS-POP R2023A" in md and "Changes: summed into square blocks" in md  # CC BY 4.0's notice
     assert (data / "coverage" / "manual.csv").read_text().startswith(",".join(report.MANUAL_FIELDS))
