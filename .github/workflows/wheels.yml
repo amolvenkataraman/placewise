@@ -38,9 +38,10 @@ jobs:
           - { platform: macos-arm64, runner: macos-latest, target: aarch64, test: native }
           - { platform: macos-x86_64, runner: macos-15-intel, target: x86_64, test: native }
           # packbuild (the maintainers' pack builder, not in the wheel) doesn't run on Windows yet,
-          # nor do concurrent installs into one data directory: see the #3 closing comment
+          # nor do concurrent store operations on one data directory (os.replace onto a file another
+          # thread has open is refused there): see the #3 closing comment
           - { platform: windows-x64, runner: windows-latest, target: x64, test: native,
-              skip: "--ignore=tests/packbuild --deselect tests/store/test_store_lock.py::test_concurrent_installs_do_not_collide" }
+              skip: "--ignore=tests/packbuild --deselect tests/store/test_store_lock.py::test_concurrent_installs_do_not_collide --deselect tests/store/operations/test_store_ondemand.py::test_concurrent_batches_download_a_pack_once" }
     steps:
       - uses: actions/checkout@v7
       - uses: PyO3/maturin-action@v1
@@ -71,11 +72,12 @@ jobs:
         if: matrix.test == 'alpine'
         run: |
           uv export --only-group dev --no-hashes --no-emit-project --frozen -o dev.txt
-          docker run --rm -v "$PWD:/src" -w /src python:3.13-alpine sh -euc '
-            python -m venv /venv
-            /venv/bin/pip install -q dist/*.whl -r dev.txt
-            /venv/bin/python -c "import placewise, placewise._core; assert \"site-packages\" in placewise.__file__"
-            /venv/bin/python -m pytest -q -p no:cacheprovider'
+          # as the runner's own user, not root: tests check that read-only files are read-only
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src python:3.13-alpine sh -euc '
+            python -m venv /tmp/venv
+            /tmp/venv/bin/pip install -q dist/*.whl -r dev.txt
+            /tmp/venv/bin/python -c "import placewise, placewise._core; assert \"site-packages\" in placewise.__file__"
+            /tmp/venv/bin/python -m pytest -q -p no:cacheprovider'
       - uses: actions/upload-artifact@v7
         with:
           name: wheel-${{ matrix.platform }}
