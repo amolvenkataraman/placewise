@@ -6,8 +6,9 @@ official or local), `:local` (a name in a local language of the feature's countr
 `:local-nonen` (a local language other than English: the share that is not carried by English in
 countries where English is official). Local languages are placewise-data's language policy
 (datasets/languages, the feature's first-level region's list, else its country's; CLDR's official
-ones where the datasets folder lacks it: packbuild.localnames.pipeline.canon_and_languages). The population-weighted share of key k in country C is then metrics.P(C, k): the
-share of C's people (GHS-POP) living where the packs answer that layer with a name in that language.
+ones where the datasets folder lacks it: packbuild.localnames.pipeline.canon_and_languages).
+The population-weighted share of key k in country C is then metrics.P(C, k): the share of C's
+people (GHS-POP) living where the packs answer that layer with a name in that language.
 """
 
 import numpy as np
