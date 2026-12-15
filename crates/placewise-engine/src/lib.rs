@@ -5,7 +5,8 @@
 //! (`docs/code-structure.md`, "Rust crates"). It needs no threads, filesystem or network.
 //!
 //! The rules run in `placewise.engine.geocoder`'s order: country and admin1 with the worldview
-//! ([`admin`], [`worldview`]); the far-offshore reference country.
+//! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`]); the
+//! far-offshore reference country.
 
 #![forbid(unsafe_code)]
 
@@ -13,6 +14,7 @@ pub use placewise_pack as pack;
 
 pub mod admin;
 pub mod answer;
+pub mod borders;
 pub mod catalog;
 pub mod consts;
 pub mod worldview;
@@ -29,12 +31,32 @@ use crate::worldview::Curated;
 pub struct Engine<C> {
     pub catalog: Catalog<C>,
     pub admin: admin::Admin,
+    pub borders: borders::Borders,
 }
 
 impl<C: Container> Engine<C> {
     pub fn new(packs: Vec<Arc<Pack<C>>>, curated: &Curated) -> Result<Self, Error> {
         let catalog = Catalog::new(packs);
         let admin = admin::Admin::new(&catalog, curated)?;
-        Ok(Self { catalog, admin })
+        let borders = borders::Borders::new(&catalog, &admin)?;
+        Ok(Self {
+            catalog,
+            admin,
+            borders,
+        })
+    }
+
+    /// Country, disputed area, worldview and admin1 of each point.
+    pub fn admin_answer(
+        &self,
+        order: &worldview::Order,
+        lat: &[f64],
+        lon: &[f64],
+    ) -> Result<answer::Admin, Error> {
+        let mut a = self.admin.places(&self.catalog, lat, lon)?;
+        self.borders
+            .answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
+        self.admin.finish(&self.catalog, order, &mut a, lat, lon)?;
+        Ok(a)
     }
 }

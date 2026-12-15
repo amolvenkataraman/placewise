@@ -1,4 +1,4 @@
-"""Precise borders (placewise.engine._borders): a country pack's states or provinces decide the
+"""Precise borders (crates/placewise-engine, borders.rs): a country pack's states or provinces decide the
 country where Natural Earth's coarse polygons put a point in the wrong country, or in none.
 
 naming_kit's world: "US" lon -150 .. -149, "CA" -149 .. -148, "IN" -148 .. -147 (lat 10 .. 11).
@@ -9,7 +9,7 @@ nothing; and an island off New York's north shore is on no Natural Earth polygon
 import numpy as np
 import pytest
 
-from placewise.engine import Geocoder, _borders
+from placewise.engine import Geocoder
 from placewise.model import Feature, Relation
 from placewise.packs import LayerData, write_pack
 from tests.engine.naming.naming_kit import box, polygons, write_ca, write_in, write_us, write_world
@@ -95,7 +95,7 @@ def test_without_the_state_layers_nothing_changes(packs, tmp_path):
     plain = Geocoder(packs=[world, write_us(tmp_path), write_ca(tmp_path), ind])
     assert plain.lookup(10.75, -148.99).country.name == "Canada"
     world_only = Geocoder(packs=[world])
-    assert not _borders.Borders(world_only.layers, world_only.admin)
+    assert not world_only._engine.has_borders()
 
 
 def test_lookup_many_equals_lookup(geo):
@@ -110,16 +110,13 @@ def test_lookup_many_equals_lookup(geo):
 
 
 def test_never_inside_a_disputed_area(geo):
-    borders = _borders.Borders(geo.layers, geo.admin)
     rows = geo.admin.worldviews.row_of_iso2
     lat, lon = np.array([10.75, 10.75]), np.array([-148.99, -148.99])
-    a = {
-        "cidx": np.array([rows["CA"], rows["CA"]]), "cmode": np.array(["polygon", "polygon"], dtype=object),
-        "area": np.array([3, -1]),  # the first is in a disputed area
-    }  # fmt: skip
-    borders.answer(a, lat, lon)
-    assert a["cidx"].tolist() == [rows["CA"], rows["US"]]
-    assert a["csrc"].tolist() == [None, "us/states:polygon"]
+    cidx = np.array([rows["CA"], rows["CA"]])
+    area = np.array([3, -1])  # the first is in a disputed area
+    cidx, _, csrc = geo._engine.borders_answer(lat, lon, cidx, ["polygon", "polygon"], area)
+    assert cidx.tolist() == [rows["CA"], rows["US"]]
+    assert csrc == [None, "us/states"]
 
 
 def test_units_only_one_view_gives_a_country_are_left_out(tmp_path):
