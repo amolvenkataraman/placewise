@@ -107,13 +107,13 @@ def test_auto_fetches_once_and_logs_the_size(data_dir, full_release, caplog):
 def test_concurrent_batches_download_a_pack_once(data_dir, full_release, monkeypatch):
     store = _auto_store(data_dir, full_release)
     calls = []
-    real = net.fetch_file
+    real = net.open_stream
 
     def counting(url, *args, **kwargs):
         calls.append(url)
         return real(url, *args, **kwargs)
 
-    monkeypatch.setattr(net, "fetch_file", counting)
+    monkeypatch.setattr(net, "open_stream", counting)
     results = []
     threads = [
         threading.Thread(target=lambda: results.append(store.fetch_for(countries={"CA"}))) for _ in range(4)

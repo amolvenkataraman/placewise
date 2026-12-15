@@ -2,7 +2,6 @@
 the store expects (https, http, file)."""
 
 import functools
-import hashlib
 import urllib.parse
 
 import placewise
@@ -71,37 +70,18 @@ def fetch_bytes(url, limit):
     return data
 
 
-def fetch_file(url, dest, *, expected_size, limit, progress=None, heartbeat=None):
-    """Stream `url` into a new file `dest`, stopping past `limit` bytes. Returns the SHA-256 hex digest.
-
-    `progress(done_bytes, expected_size)` is called as data arrives; `heartbeat()` too, so a caller
-    holding a lock can keep it fresh during a long download.
-    """
-    digest = hashlib.sha256()
-    done = 0
-    with _open(url) as response, open(dest, "xb") as out:
-        _check_length(response, limit)
-        if progress:
-            progress(0, expected_size)
-        while True:
-            try:
-                chunk = response.read(const.CHUNK_BYTES)
-            except OSError as e:
-                raise DownloadError(str(e) or type(e).__name__) from None
-            if not chunk:
-                break
-            done += len(chunk)
-            if done > limit:
-                raise DownloadError(
-                    f"{url} is larger than the {expected_size} bytes expected; stopped at {done}"
-                )
-            digest.update(chunk)
-            out.write(chunk)
-            if progress:
-                progress(done, expected_size)
-            if heartbeat:
-                heartbeat()
-    return digest.hexdigest()
+def open_stream(url, expected_size, expected_sha256=None):
+    """The fetcher the store installs with (placewise-store's Fetcher, #8): `url` opened for reading,
+    its response refused up front if it announces more than `expected_size` plus a little slack. The
+    store reads it, stops past that limit, and checks the size and SHA-256; a failure here makes it
+    try the next mirror."""
+    response = _open(url)
+    try:
+        _check_length(response, expected_size + const.DOWNLOAD_SLACK_BYTES)
+    except BaseException:
+        response.close()
+        raise
+    return response
 
 
 def index_location(url):
@@ -111,6 +91,7 @@ def index_location(url):
     return url.rstrip("/") + "/" + const.INDEX_FILENAME
 
 
-def resolve(base, url):
-    """Relative pack URLs resolve against the index's own URL, so a mirror is a copy of the directory."""
-    return urllib.parse.urljoin(base, url)
+def mirror_base(url):
+    """The directory a mirror's index sits in (a mirror given as a directory or as its index.json):
+    the base its packs' relative URLs resolve against."""
+    return urllib.parse.urljoin(index_location(url), ".")

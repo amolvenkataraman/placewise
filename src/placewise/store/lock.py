@@ -1,76 +1,35 @@
-"""An inter-process lock on the data directory, built on O_CREAT | O_EXCL so it works on every OS and
-filesystem without fcntl or msvcrt."""
+"""An inter-process lock on the data directory: placewise-store's (crates/placewise-store, lock.rs),
+built on creating a file that mustn't exist yet, so it works on every OS and filesystem without
+fcntl or msvcrt. A lock file untouched for LOCK_STALE_S belongs to a process that died and is taken
+over; on Windows a lock file still being deleted counts as held (#30)."""
 
-import contextlib
-import os
-import time
-
+from placewise import _core
 from placewise.constants import store as const
 
-from .errors import LockError
+
+def lock_timings():
+    """(wait, stale, poll, heartbeat) in seconds, read when a lock is made (tests shorten them)."""
+    return (const.LOCK_WAIT_S, const.LOCK_STALE_S, const.LOCK_POLL_S, const.LOCK_HEARTBEAT_S)
 
 
 class DirLock:
-    """Context manager. While held, call `touch()` during long work so others don't think it's stale."""
+    """Context manager. While held, call `touch()` during long work so others don't think it's stale
+    (installs touch it themselves as data arrives)."""
 
     def __init__(self, path):
         self.path = path
-        self._token = None
-        self._last_touch = 0.0
+        self._lock = None
 
     def __enter__(self):
-        self.path.parent.mkdir(parents=True, exist_ok=True)
-        deadline = time.monotonic() + const.LOCK_WAIT_S
-        # the token lets release tell our lock from one another process took after breaking ours
-        token = f"{os.getpid()} {os.urandom(8).hex()}\n"
-        while True:
-            try:
-                fd = os.open(self.path, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o644)
-            except FileExistsError:
-                if self._break_if_stale():
-                    continue
-                if time.monotonic() >= deadline:
-                    raise LockError(
-                        f"another placewise process is using the data directory (lock file {self.path}); "
-                        "if none is running, delete that file"
-                    ) from None
-                time.sleep(const.LOCK_POLL_S)
-                continue
-            with os.fdopen(fd, "w") as f:
-                f.write(token)
-            self._token = token
-            self._last_touch = time.monotonic()
-            return self
+        self._lock = _core.StoreLock(self.path, *lock_timings())
+        self._lock.__enter__()
+        return self
 
     def touch(self):
-        now = time.monotonic()
-        if self._token and now - self._last_touch >= const.LOCK_HEARTBEAT_S:
-            self._last_touch = now
-            with contextlib.suppress(OSError):
-                os.utime(self.path)
+        if self._lock is not None:
+            self._lock.touch()
 
     def __exit__(self, *exc):
-        try:
-            with open(self.path) as f:
-                ours = f.read() == self._token
-        except OSError:
-            ours = False
-        if ours:
-            with contextlib.suppress(FileNotFoundError):
-                os.unlink(self.path)
-        self._token = None
-
-    def _break_if_stale(self):
-        """True if the lock is gone (or was stale and is now removed), so acquiring should be retried."""
-        try:
-            age = time.time() - os.stat(self.path).st_mtime
-        except FileNotFoundError:
-            return True
-        if age < const.LOCK_STALE_S:
-            return False
-        # Two waiters can both see the same stale lock; O_EXCL still lets only one of them create the
-        # next one. The remaining window (unlinking a lock created a moment ago) needs a holder that
-        # died more than LOCK_STALE_S ago racing two newcomers, and costs one redundant install at worst.
-        with contextlib.suppress(FileNotFoundError):
-            os.unlink(self.path)
-        return True
+        if self._lock is not None:
+            self._lock.__exit__(None, None, None)
+            self._lock = None
