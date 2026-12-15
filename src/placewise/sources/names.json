@@ -1,0 +1,140 @@
+{
+  "purpose": "names",
+  "description": "Names of places in local languages, English and other languages, gathered for the names tables of pack schema 3 (placewise#14). Research inputs of packbuild.localnames (a prototype): nothing from these downloads is in a pack yet, so no pack layer lists them.",
+  "regions": {
+    "world": [
+      {
+        "id": "geonames",
+        "name": "GeoNames",
+        "url": "https://www.geonames.org",
+        "licence": "CC-BY-4.0",
+        "credit": "GeoNames (geonames.org), CC BY 4.0. UK postal codes: Contains Royal Mail data Royal Mail copyright and database right 2022.",
+        "used_in": [],
+        "downloads": {
+          "alternate_names": "https://download.geonames.org/export/dump/alternateNamesV2.zip",
+          "cities": "https://download.geonames.org/export/dump/cities1000.zip",
+          "country_info": "https://download.geonames.org/export/dump/countryInfo.txt"
+        },
+        "notes": "Names: every alternate name of the GeoNames features the packs reference (cities, towns, admin1 and countries by geonameid), with its ISO 639 language code and the preferred, short, colloquial and historic flags; the 'wkdt' rows link a feature to its Wikidata item, used to join Wikidata's labels."
+      },
+      {
+        "id": "wikidata",
+        "name": "Wikidata",
+        "url": "https://www.wikidata.org",
+        "licence": "CC0-1.0",
+        "credit": "Wikidata (wikidata.org), CC0",
+        "used_in": [],
+        "downloads": {
+          "names_labels": "https://qlever.dev/api/wikidata"
+        },
+        "notes": "Names: labels, aliases, official names (P1448), native labels (P1705) and short names (P1813) in every language of the Wikidata items the packs reference (by QID where a layer stores one; through GeoNames' 'wkdt' links, Natural Earth's WIKIDATAID or the notable layer's IATA and ICAO codes otherwise). Asked from QLever's Wikidata endpoint by POST in batches of item ids (VALUES), one TSV answer per batch: an input of kind 'pages' whose folder holds page-NNNN.tsv and ids.txt, the item ids asked (packbuild.localnames.sources.wikidata)."
+      },
+      {
+        "id": "naturalearth",
+        "name": "Natural Earth 1:10m Cultural Vectors",
+        "url": "https://www.naturalearthdata.com",
+        "licence": "LicenseRef-public-domain",
+        "credit": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
+        "used_in": [],
+        "downloads": {
+          "countries": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip",
+          "admin1": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_1_states_provinces.zip",
+          "populated_places": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_populated_places.zip"
+        },
+        "notes": "Names: the NAME_<lang> columns (ar, bn, de, el, en, es, fa, fr, he, hi, hu, id, it, ja, ko, nl, pl, pt, ru, sv, tr, uk, ur, vi, zh, zht) of countries, admin-1 units and populated places, joined by ISO code, GeoNames id or WIKIDATAID."
+      },
+      {
+        "id": "naturalearth-physical",
+        "name": "Natural Earth 1:10m Physical Vectors",
+        "url": "https://www.naturalearthdata.com",
+        "licence": "LicenseRef-public-domain",
+        "credit": "Made with Natural Earth. Free vector and raster map data @ naturalearthdata.com.",
+        "used_in": [],
+        "downloads": {
+          "marine": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_geography_marine_polys.zip",
+          "lakes": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_lakes.zip",
+          "rivers": "https://naciscdn.org/naturalearth/10m/physical/ne_10m_rivers_lake_centerlines.zip"
+        },
+        "notes": "Names: the NAME_<lang> columns of seas, lakes and rivers, joined by WIKIDATAID."
+      },
+      {
+        "id": "cldr",
+        "name": "Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0",
+        "url": "https://cldr.unicode.org",
+        "licence": "Unicode-3.0",
+        "credit": "Unicode Common Locale Data Repository (CLDR), Copyright © 2015-2024 Unicode, Inc., Unicode License v3",
+        "used_in": [],
+        "downloads": {
+          "common": "https://unicode.org/Public/cldr/49/cldr-common-49.zip"
+        },
+        "notes": "Names: CLDR 49's territory names (common/main/<locale>.xml, with -alt-short and -alt-variant forms) and subdivision names (common/subdivisions/<locale>.xml) in every locale, and territoryInfo's official and de facto official languages (common/supplemental/supplementalData.xml). The release's XML (cldr-common-49.zip, the same release as the cldr-json 49.0.0 files the other purposes read) is one download instead of one per locale; its LICENSE is the Unicode License v3."
+      },
+      {
+        "id": "nga-gns",
+        "name": "GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency",
+        "url": "https://geonames.nga.mil/geonames/GNSHome/welcome.html",
+        "licence": "LicenseRef-public-domain",
+        "credit": "Toponymic information is based on the Geographic Names Database, containing official standard names approved by the United States Board on Geographic Names and maintained by the National Geospatial-Intelligence Agency. The National Geospatial-Intelligence Agency name, initials, and seal are protected by 10 United States Code § 425.",
+        "used_in": [],
+        "downloads": {
+          "whole_world": "https://geonames.nga.mil/geonames/GNSData/fc_files/Whole_World.7z"
+        },
+        "notes": "Names outside the United States approved by the US Board on Geographic Names: approved (N), conventional (C, English), variant (V) and non-Roman-script (NS, VS) names of populated places, administrative divisions, water and terrain, with the BGN romanization used. A work of the US Government (17 U.S.C. 105). The host geonames.nga.mil did not resolve or accept connections from the build machine on 2026-12-15 (DNS failure; TLS reset on its published addresses): the input is registered but not archived."
+      }
+    ],
+    "jpn": [
+      {
+        "id": "mlit-ksj-n03",
+        "name": "National Land Numerical Information: Administrative Areas (N03), MLIT Japan",
+        "url": "https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html",
+        "licence": "CC-BY-4.0",
+        "credit": "「国土数値情報（行政区域データ）」（国土交通省）を加工して作成 / Processed from National Land Numerical Information (Administrative Areas, N03, 2026-01-01), Ministry of Land, Infrastructure, Transport and Tourism, Japan, CC BY 4.0",
+        "used_in": [],
+        "downloads": {
+          "n03": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2026/N03-20260101_GML.zip"
+        },
+        "notes": "Names: the official Japanese names of Japan's 47 prefectures (N03_001) and municipalities and wards (N03_003, N03_004), keyed by the 5-digit municipal code (N03_007); the attribute table only, read from the zip. Japan's national names authority for these units, so its names rank first for them."
+      },
+      {
+        "id": "japanpost-ken-all-rome",
+        "name": "Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post",
+        "url": "https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html",
+        "licence": "LicenseRef-public-domain",
+        "credit": "郵便番号データ（ローマ字） / Postal code data in romaji, Japan Post (日本郵便株式会社)",
+        "used_in": [],
+        "downloads": {
+          "ken_all_rome": "https://www.post.japanpost.jp/service/search/zipcode/download/roman/KEN_ALL_ROME.zip"
+        },
+        "notes": "Japan Post's postal code file with each address's prefecture, municipality and town in kanji and in Hepburn romaji (upper case, cut at 35 characters), Shift_JIS CSV, updated about once a year. The download page: '郵便番号データに限っては日本郵便株式会社は著作権を主張しません。自由に配布していただいて結構です。' (Japan Post claims no copyright in the postal code data; it may be distributed freely). Names: romanised prefecture and municipality names (tag ja-Latn, kind transliteration), joined to N03 by their kanji names."
+      }
+    ],
+    "kor": [
+      {
+        "id": "molit-legal-dong",
+        "name": "전국 법정동 (legal-dong code list), Ministry of Land, Infrastructure and Transport, Korea",
+        "url": "https://www.data.go.kr/data/15063424/fileData.do",
+        "licence": "LicenseRef-public-domain",
+        "credit": "국토교통부_전국 법정동 / Ministry of Land, Infrastructure and Transport (Korea), nationwide legal-dong codes, data.go.kr 15063424",
+        "used_in": [],
+        "downloads": {
+          "legal_dong": "https://www.data.go.kr/cmm/cmm/fileDownload.do?atchFileId=FILE_000000003687312&fileDetailSn=1"
+        },
+        "notes": "Every legal-dong code (10 digits) with its province (시도명), city or county (시군구명), town (읍면동명) and village (리명) names in Korean, with creation dates; CSV, about 49,000 rows (edition 2026-07-29). data.go.kr lists the dataset's 이용허락범위 (scope of permitted use) as '제한 없음' (no restriction), the label it gives works that public bodies release for free use without conditions under the Copyright Act's article 24-2 (공공저작물의 자유이용). Names: official Korean names of provinces and of cities, counties and districts, joined to admin1 and cities by name within their province. The file's id (atchFileId) changes when the portal posts a new edition."
+      }
+    ],
+    "twn": [
+      {
+        "id": "moi-place-name-romanization",
+        "name": "地名譯寫資料 (place name romanization data), Department of Land Administration, Ministry of the Interior (Taiwan)",
+        "url": "https://data.gov.tw/dataset/7064",
+        "licence": "OGDL-Taiwan-1.0",
+        "credit": "內政部地政司 2025 地名譯寫資料 / Department of Land Administration, Ministry of the Interior, 2025, place name romanization data. 此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出 / made available under the Open Government Data License, version 1.0: https://data.gov.tw/license",
+        "used_in": [],
+        "downloads": {
+          "place_names": "https://opdadm.moi.gov.tw/api/v1/no-auth/resource/api/dataset/4FECC3B1-4E35-49A5-BB46-C49A19B5B1D3/resource/82C14CCA-2531-402D-B7AC-66DF8355E154/download"
+        },
+        "notes": "About 96,000 place names (villages and other administrative areas, settlements, streets, landmark facilities, mountains, lakes and other natural features) in Traditional Chinese with Tongyong and Hanyu Pinyin and the ministry's recommended English form, with county and township names and codes; UTF-8 CSV (edition 2025-05-28), licence code 1 on data.gov.tw (Open Government Data License, version 1.0). Names: official Traditional Chinese names (zh-Hant-TW) and the recommended romanisations (zh-Latn-pinyin, transliteration; en where the recommendation adds an English generic), joined to admin1 by county code and to cities and other features by name within their county."
+      }
+    ]
+  }
+}
