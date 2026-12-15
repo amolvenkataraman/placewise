@@ -1,4 +1,113 @@
 {
   "about": "Differences from the golden corpus that are accepted, each with its reason (python -m placewise.tools.golden diff --approved golden/approved-deviations.json). An entry matches a field glob (country.name, near[].distance_km, *), narrowed by op (lookup, lookup_many, find, suggest), set (e2e, edges, borders, disputed, search, uniform), text (a search's text) or points ([[lat, lon], ...]); \"reason\" is required, \"issue\" names where it was decided. Phase 1 (#19): deviations are allowed when defensible, and the #9 report lists every class with its decision.",
-  "deviations": []
+  "deviations": [
+    {
+      "field": "*",
+      "set": "borders",
+      "points": [
+        [
+          54.6279514,
+          -162.3621963
+        ],
+        [
+          51.482633,
+          -178.2836401
+        ],
+        [
+          24.6332128,
+          -82.9203613
+        ],
+        [
+          27.9249801,
+          -175.7380187
+        ],
+        [
+          43.8260816,
+          -68.8865694
+        ],
+        [
+          56.3538735,
+          -60.5589415
+        ],
+        [
+          43.413871,
+          -66.0083069
+        ],
+        [
+          50.8661343,
+          -129.0861216
+        ],
+        [
+          77.7109879,
+          -115.738418
+        ],
+        [
+          77.1271595,
+          -113.3673525
+        ],
+        [
+          77.1064646,
+          -113.780924
+        ],
+        [
+          55.5989724,
+          -79.8967987
+        ],
+        [
+          59.2904722,
+          -78.5102637
+        ],
+        [
+          52.412689,
+          -80.2463991
+        ],
+        [
+          68.3913162,
+          -100.7950561
+        ],
+        [
+          57.0624831,
+          -78.7278899
+        ],
+        [
+          62.9310962,
+          -63.7020686
+        ],
+        [
+          79.6159741,
+          -97.6151693
+        ],
+        [
+          58.064143,
+          -78.1382188
+        ],
+        [
+          79.4144499,
+          -97.6059033
+        ],
+        [
+          56.6989203,
+          -78.367324
+        ],
+        [
+          74.764011,
+          -98.2372479
+        ],
+        [
+          68.4179201,
+          -100.7310172
+        ],
+        [
+          74.3439876,
+          -98.5833516
+        ],
+        [
+          74.3114189,
+          -98.8401514
+        ]
+      ],
+      "issue": "#29",
+      "reason": "A bug fix: these 25 points (Aleutians, Dry Tortugas, Maine and Nova Scotia islands, Nunavut and the Northwest Territories' islands) lie beyond territorial waters of every Natural Earth admin1 outline, where only the usa or can pack's county or subdivision names the admin1; the lookup failed with KeyError: '' and now answers, its admin1 source being the country pack's rule (usa/counties:state, can/csd:state)."
+    }
+  ]
 }
