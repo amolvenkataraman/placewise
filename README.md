@@ -56,6 +56,9 @@ placewise is the third option: the answer a person would give, computed on your 
 
 ## By the numbers
 
+What placewise is optimized for (bulk offline, mobile, self-hosted HTTP, browser) and the budget
+each use case is held to: `docs/use-cases.md`.
+
 Measured with [`benchmarks/bench.py`](https://github.com/amolvenkataraman/placewise/blob/master/benchmarks/bench.py) on a 2019 laptop (Intel i7-9750H, one
 thread, Python 3.14), placewise 0.1.0a2, data 2026.11.1. Run it on your own packs to compare.
 
