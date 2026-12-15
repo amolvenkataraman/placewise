@@ -20,7 +20,7 @@ import zlib
 from dataclasses import dataclass
 from pathlib import Path
 
-from ..fetch import track
+from ...fetch import track
 
 SIGNATURE = b"7z\xbc\xaf\x27\x1c"
 _CHUNK = 1 << 20

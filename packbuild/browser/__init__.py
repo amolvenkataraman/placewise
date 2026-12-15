@@ -39,6 +39,7 @@ from ..fetch import USER_AGENT
 
 METHOD = "browser"
 RECIPES = {  # recipe name -> module (one per site)
+    "datagovin": "packbuild.browser.datagovin",
     "statcan": "packbuild.browser.statcan",
     "tgos": "packbuild.browser.tgos",
 }
@@ -96,6 +97,22 @@ def store(entry, root, timeout=TIMEOUT):
     }
     archive.annotate(target, located, meta)
     return target
+
+
+def follow(session, url, dest, page):
+    """Open `page` and download `url` by clicking the page's link to it, so the request carries
+    the page as its referrer, as a person's would; asked for from the page if no link names it."""
+    session.visit(page)
+    links = session.page.locator("a[href]")
+    for i in range(links.count()):
+        href = links.nth(i).get_attribute("href") or ""
+        if urllib.parse.unquote(urllib.parse.urljoin(session.page.url, href)) == urllib.parse.unquote(url):
+            return session.download(url, dest, link=f"a[href={_quote(href)}]")
+    return session.download(url, dest)
+
+
+def _quote(value):
+    return '"' + value.replace("\\", "\\\\").replace('"', '\\"') + '"'
 
 
 def recipe_module(name):

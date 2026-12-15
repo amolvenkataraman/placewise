@@ -89,7 +89,7 @@ reports `changed`, and the build keeps reading the locked copy. `lock` also list
 `{"method": "browser", "recipe": "tgos", "page": "https://data.gov.tw/dataset/7441"}`, and stores
 the file through the same archive path, sidecar and hash check as any other download. The registry
 and lockfile say what to fetch (URL, licence, file, hash); a recipe, one small module per site
-(`statcan`, `tgos`), says how to get it from the site's pages. The browser is polite: its own user
+(`datagovin`, `statcan`, `tgos`), says how to get it from the site's pages. The browser is polite: its own user
 agent with `placewise-build` appended, 5 s between requests to a host, and no attempt at a human
 check. A CAPTCHA or "verify you are human" box, or a refusal, makes the input `failed` with the
 reason, and a person downloads it and runs `add`.
@@ -103,9 +103,10 @@ uv run playwright install chromium
 uv run --group browser python -m packbuild.sources fetch nlsc-taiwan-boundaries
 ```
 
-On 2026-12-15 neither recipe's site let it through: www12.statcan.gc.ca shows Cloudflare
-Turnstile's "Verify you are human" box, and www.tgos.tw answers HTTP 403 to the build machine's
-network, its home page included.
+On 2026-12-15 no recipe's site let it through: www12.statcan.gc.ca shows Cloudflare
+Turnstile's "Verify you are human" box, www.tgos.tw answers HTTP 403 to the build machine's
+network, its home page included, and so does www.data.gov.in (Akamai's "Access Denied", every
+page; data.gov.in and api.data.gov.in refuse the connection).
 
 **Builds read only locked bytes.** Every input a build reads (`fetch.fetch`, the ArcGIS page
 fetchers, HydroLAKES, a file given by hand such as `--pincode-boundaries`) is checked by
@@ -500,11 +501,14 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
 - **LGD.** The Local Government Directory's daily reports (states, districts, sub-districts, ULBs,
   village -> PIN and ULB -> PIN tables) are GODL-India on data.gov.in, which blocks scripted
   downloads; the registry names a community mirror's monthly 7z archives, read with the standard
-  library (`packbuild/ind/sevenzip.py`; the newest day of the month is used). **Licence not
+  library (`packbuild/ind/lgd/sevenzip.py`; the newest day of the month is used). **Licence not
   settled:** those archives are lgdirectory.gov.in's own reports, whose terms (reproduction only,
   no adaptation) the gate refuses, and GODL covers the data.gov.in copies, which they have not been
   shown to be (placewise-data `research/sources/lgd-directory.md`). `sources.lock.json` blocks them
-  from releases until the data.gov.in resources replace them.
+  from releases until the data.gov.in resources replace them. To settle it with one download
+  per table, `python -m packbuild.ind.lgd.compare TABLE GODL.csv MIRROR.7z --day 01Dec2026`
+  checks a data.gov.in CSV against the mirror's report of that day, row for row over every column
+  the build reads (`lgd.COLUMNS`), and exits 0 only when they are identical.
 - **Crosswalk** (`packbuild/ind/crosswalk.py`). A PIN area's district and sub-district are those
   most of its LGD villages are in (17,143 areas), else the directory's district matched to LGD by
   name and the curated former names (2,039), else its ULB's or its neighbours'. It belongs to a
