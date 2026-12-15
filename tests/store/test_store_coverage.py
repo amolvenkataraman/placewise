@@ -67,3 +67,14 @@ def test_serves_countries_or_everywhere():
     assert derive("usa").serves({"US", "CA"}) and not derive("usa").serves({"CA"})
     assert derive("world-water").serves(set()) and derive("world-water").serves({"FR"})
     assert derive("world-water").worldwide and not derive("usa").worldwide
+
+
+def test_country_packs_are_named_by_every_alpha3_code():
+    """placewise-store's table (crates/placewise-store/src/countries.rs) is generated from
+    placewise.constants.countries; this keeps the two in step."""
+    from placewise.constants.countries import BY_ALPHA3
+
+    for alpha3, country in BY_ALPHA3.items():
+        assert derive(alpha3.lower()) == Coverage("country", (country.alpha2,), ()), alpha3
+        assert derive(country.alpha2.lower()).covers == (country.alpha2,), country.alpha2
+    assert derive("xyz").covers == ()

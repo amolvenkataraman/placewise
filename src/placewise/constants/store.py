@@ -16,7 +16,6 @@ PACKS_DIR = "packs"
 INDEX_CACHE = "index.json"
 OVERRIDES_FILE = "overrides.toml"
 LOCK_FILE = ".lock"
-TEMP_PREFIX = ".tmp-"  # dot-prefixed so pack listing never mistakes a half-built pack for a real one
 
 # Data modes (DataSettings.mode): how packs beyond the world pack arrive.
 MODE_AUTO = "auto"  # fetched when a lookup or search needs them (kinds in data.auto_packs)
@@ -39,30 +38,6 @@ PACK_KINDS = (
 # data.auto_packs choices
 AUTO_KINDS = (KIND_COUNTRY, KIND_PARKS, KIND_WATER, KIND_NOTABLE, KIND_POSTAL, KIND_TOWNS)
 COVERS_WORLD = "*"  # a pack's `covers` for world-wide data
-# A pack whose index entry and pack.json don't name its kind: the name after "<country>-" or
-# "world-" says it ("usa-parks", "usa-parks-local", "world-water", "usa-zip", "world-towns"), else
-# its layers do.
-SUFFIX_KINDS = {
-    "parks": KIND_PARKS,
-    "water": KIND_WATER,
-    "notable": KIND_NOTABLE,
-    "zip": KIND_POSTAL,
-    "postal": KIND_POSTAL,
-    "postcodes": KIND_POSTAL,
-    "towns": KIND_TOWNS,
-}
-LAYER_KINDS = {
-    "parks": KIND_PARKS,  # a prefix: parks_national, parks_state ...
-    "park_points": KIND_PARKS,
-    "marine": KIND_WATER,
-    "lakes": KIND_WATER,
-    "reservoirs": KIND_WATER,
-    "rivers": KIND_WATER,
-    "notable": KIND_NOTABLE,
-    "zcta": KIND_POSTAL,
-    "postal": KIND_POSTAL,
-    "towns": KIND_TOWNS,
-}
 # What a search's kinds= asks of the packs (PlaceKind value -> pack kind): a search for parks in
 # Canada fetches can-parks in auto mode even when parks aren't in data.auto_packs.
 SEARCH_KIND_PACKS = {
@@ -85,9 +60,9 @@ SEARCH_KIND_PACKS = {
 # network when a pack is actually missing.
 INDEX_PLAN_MAX_AGE_S = 7 * 24 * 3600
 
-INDEX_SCHEMA = 1  # index.json layout
+# The index and pack schemas the store reads, the archive limits (unpacked size, entries) and the
+# hashing are placewise-store's: crates/placewise-store/src/consts.rs.
 PACK_SCHEMA = 2  # pack.json / pack layout this code writes (docs/pack-format.md)
-PACK_SCHEMAS = frozenset({1, 2})  # pack schemas this code reads and installs
 PACK_MANIFEST = "pack.json"
 
 # Pack names become directory names, so they are restricted to what's safe on every platform.
@@ -102,16 +77,8 @@ HTTP_TIMEOUT_S = 30.0  # per socket operation, not the whole download
 INDEX_MAX_BYTES = 4 * 1024 * 1024  # an index is a few hundred bytes per pack
 # Downloads stop at the index's size plus this slack, so a broken or hostile server can't fill the
 # disk before the hash check gets to fail; the hash is the real check, so a little leeway is free.
+# The fetcher refuses a Content-Length past it; placewise-store stops reading there (same value).
 DOWNLOAD_SLACK_BYTES = 64 * 1024
-CHUNK_BYTES = 1024 * 1024
-# files hashed at once when checking a pack (hashlib releases the GIL, so threads use more cores)
-HASH_THREADS = 8
-
-# Decompression-bomb guards: the archive's hash is trusted only as far as the index is, so the
-# unpacked size is capped too. Packs are numeric arrays that xz shrinks a few times at most.
-MAX_UNPACK_RATIO = 50
-MIN_UNPACK_LIMIT_BYTES = 64 * 1024 * 1024  # tiny packs may compress well above the ratio
-MAX_ARCHIVE_MEMBERS = 100_000
 
 # Lock: a holder refreshes the lock file's mtime while it works, so a lock untouched for this long
 # belongs to a process that died, and the next one may take it over.

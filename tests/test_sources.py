@@ -209,10 +209,13 @@ def _generated_modules():
 def test_data_generated_into_the_package_names_its_licence_and_source():
     # a table packbuild writes into the package ships in the wheel: its first line names its licence,
     # the wheel's licence expression includes it, and a registry source lists it as "package: ..."
-    import tomllib
-
+    from placewise.config._toml import TomlUnavailableError, toml_module
     from placewise.constants.licences import LICENCES
 
+    try:
+        tomllib = toml_module()  # tomllib, or tomli on Python 3.10
+    except TomlUnavailableError:
+        pytest.skip("no TOML parser (Python 3.10 without tomli)")
     repo = Path(__file__).resolve().parents[1]
     expression = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["license"]
     listed = [

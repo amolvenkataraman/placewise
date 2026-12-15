@@ -1,4 +1,5 @@
-"""placewise.store.archive: checking a pack directory against its pack.json."""
+"""placewise.store.archive: checking a pack directory against its pack.json (placewise-store's check,
+which hashes several files at once)."""
 
 import hashlib
 import json
@@ -33,11 +34,11 @@ def damaged_pack(root):
     write_pack(root, files, listed)
 
 
-def test_problems_come_in_file_order_however_many_threads_hash(tmp_path, monkeypatch):
+def test_problems_come_in_file_order_whichever_file_is_hashed_first(tmp_path):
     damaged_pack(tmp_path / "world-2026.11")
     found = archive.check_pack_dir(tmp_path / "world-2026.11", "world", "2026.11", "its name")
-    monkeypatch.setattr(const, "HASH_THREADS", 1)
-    assert archive.check_pack_dir(tmp_path / "world-2026.11", "world", "2026.11", "its name") == found
+    for _ in range(3):
+        assert archive.check_pack_dir(tmp_path / "world-2026.11", "world", "2026.11", "its name") == found
     assert len(found) == 6 + 5 + 2 + 1 - 1  # c21 is both resized and rewritten: one problem
     assert found[-1] == f"layer0/extra.bin: not listed in {const.PACK_MANIFEST}"
     listed = [p.split(":")[0] for p in found[:-1]]
@@ -47,28 +48,38 @@ def test_problems_come_in_file_order_however_many_threads_hash(tmp_path, monkeyp
     assert "layer0/col/c00.npy: 1001 bytes, pack.json says 1000" in found
 
 
-def test_a_read_error_surfaces_as_without_threads(tmp_path, monkeypatch):
-    damaged_pack(tmp_path / "world-2026.11")
-    real = archive.sha256_file
+def test_large_and_empty_files_hash_right(tmp_path):
+    big = bytes(range(256)) * (3 * 1024 * 1024 // 256 + 7)  # more than one read buffer
+    files = {"big.bin": big, "empty.bin": b""}
+    listed = {rel: {"sha256": hashlib.sha256(d).hexdigest(), "size": len(d)} for rel, d in files.items()}
+    write_pack(tmp_path / "world-2026.11", files, listed)
+    assert archive.check_pack_dir(tmp_path / "world-2026.11", "world", "2026.11", "its name") == []
+    listed["big.bin"]["sha256"] = hashlib.sha256(big[:-1] + b"x").hexdigest()
+    write_pack(tmp_path / "again", files, listed)
+    assert archive.check_pack_dir(tmp_path / "again", "world", "2026.11", "its name") == [
+        "big.bin: sha256 doesn't match pack.json"
+    ]
 
-    def failing(path):
-        if path.name in ("c10.npy", "c30.npy"):
-            raise PermissionError(f"can't read {path.name}")
-        return real(path)
 
-    monkeypatch.setattr(archive, "sha256_file", failing)
-    with pytest.raises(PermissionError, match=r"c10\.npy"):  # the first in file order
-        archive.check_pack_dir(tmp_path / "world-2026.11", "world", "2026.11", "its name")
-
-
-@pytest.mark.parametrize("file_digest", [True, False])
-def test_sha256_file_with_and_without_file_digest(tmp_path, monkeypatch, file_digest):
-    if not file_digest:
-        monkeypatch.delattr(hashlib, "file_digest", raising=False)
-    elif not hasattr(hashlib, "file_digest"):
-        pytest.skip("hashlib.file_digest needs Python 3.11+")
-    data = bytes(range(256)) * (const.CHUNK_BYTES // 100)  # more than one chunk
-    (tmp_path / "f").write_bytes(data)
-    (tmp_path / "empty").write_bytes(b"")
-    assert archive.sha256_file(tmp_path / "f") == hashlib.sha256(data).hexdigest()
-    assert archive.sha256_file(tmp_path / "empty") == hashlib.sha256(b"").hexdigest()
+@pytest.mark.parametrize(
+    ("manifest", "problem"),
+    [
+        (None, "pack.json is missing"),
+        ("{not json", "pack.json is unreadable"),
+        ("[]", "pack.json is not a JSON object"),
+        ('{"schema": 3}', "pack.json has schema 3; this placewise reads schemas [1, 2]"),
+        ('{"schema": 2, "name": "can", "version": "2026.11", "files": {}}', "pack.json says can 2026.11"),
+        ('{"schema": 2, "name": "world", "version": "2026.11"}', "pack.json has no files table"),
+        (
+            '{"schema": 2, "name": "world", "version": "2026.11", "files": {"../x": {}}}',
+            "pack.json lists an unsafe path '../x'",
+        ),
+    ],
+)
+def test_manifest_problems(tmp_path, manifest, problem):
+    root = tmp_path / "world-2026.11"
+    root.mkdir()
+    if manifest is not None:
+        (root / const.PACK_MANIFEST).write_text(manifest)
+    found = archive.check_pack_dir(root, "world", "2026.11", "its name")
+    assert any(p.startswith(problem) for p in found), found
