@@ -4,9 +4,44 @@
 //! hands it the bytes (a memory map, a `&'static [u8]` compiled into an app, a buffer filled by
 //! ranged HTTP reads), so the same reader runs on desktops, phones and in the browser
 //! (`docs/code-structure.md`, "Rust crates").
+//!
+//! Layers read from a [`Container`] by logical name. Schemas 1 and 2 are directories of files,
+//! [`DirContainer`] over [`PackFiles`]; schema 3 (`docs/pack-format-v3.md`, one range-readable
+//! file) will be another `Container` over one [`ByteSource`], read by the same layer code.
+//!
+//! ```
+//! # use placewise_pack::{DirContainer, MemFiles, Pack};
+//! # fn open(files: MemFiles) -> Result<(), placewise_pack::Error> {
+//! let pack = Pack::open(DirContainer::open(files)?)?;
+//! let countries = pack.polygon_layer("countries")?;
+//! let rows = countries.query(&[48.85], &[2.35], true); // the first feature containing each point
+//! # Ok(()) }
+//! ```
 
 #![forbid(unsafe_code)]
 
+mod array;
+mod container;
+mod dir;
+mod error;
+pub mod geometry;
+mod ids;
+mod layer;
+mod manifest;
+mod names;
+mod npy;
+mod pack;
+mod polygon;
 mod source;
 
-pub use source::{ByteSource, OutOfRange};
+pub use array::{ArrayInfo, Dtype, Element};
+pub use container::{Container, ContainerExt, RawArray};
+pub use dir::{DIR_SCHEMAS, DirContainer, MemFiles, PackFiles, safe_path};
+pub use error::Error;
+pub use ids::Template;
+pub use layer::{Layer, StringTable};
+pub use manifest::{FieldMeta, FieldType, GridMeta, IdTemplateSpec, Kind, LayerMeta, PackManifest};
+pub use names::{Entry, KeyTable, NameIndex};
+pub use pack::{Coords, Pack};
+pub use polygon::PolygonLayer;
+pub use source::{ByteSource, OutOfRange, RangeFetch, RangeSource, ReadError};
