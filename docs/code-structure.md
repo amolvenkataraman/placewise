@@ -29,6 +29,49 @@ Outside the package: `packbuild/` turns public datasets into packs (`packbuild/s
 loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
 `docs/` holds specs and guides.
 
+## Rust crates
+
+The Rust core (epic #19) is a Cargo workspace in `crates/`. The Python package builds with maturin;
+its compiled module is `placewise._core`.
+
+| Crate | Purpose | Never contains |
+|---|---|---|
+| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads) | filesystem access, network, threads |
+| `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
+| `placewise-search` | Forward search, name to place (the port of `search/`) | filesystem access, network, threads |
+| `placewise-store` | Verifying, installing and locating packs; the application supplies the fetcher | network code |
+| `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows | logic the core crates lack |
+
+**Dependencies point one way:** `pack` ← `engine` ← `search`; `store` depends on no other placewise
+crate; `py` sits on top and may use them all. `tests/test_rust_rules.py` checks the manifests.
+
+**Platform rules.** The core crates (`pack`, `engine`, `search`) build for desktops, phones
+(`aarch64-linux-android`, `aarch64-apple-ios`) and the browser (`wasm32-unknown-unknown`), and must
+give the same answers on each. CI builds all three targets on every push. Each rule and its
+reason:
+
+- **Bytes come through `ByteSource`, never the filesystem.** A phone app may bundle a pack in its
+  binary, and a browser reads packs by HTTP range. Clippy refuses `std::fs` reads and writes in the
+  core crates.
+- **No required threads.** wasm has none. Parallelism may arrive as an optional Cargo feature,
+  which allows `std::thread` locally. Clippy refuses `std::thread::spawn` and `scope`.
+- **No C dependencies on the wasm path**, for example a pure-Rust zstd decoder (ruzstd). A C
+  toolchain for every target is a cost apps shouldn't carry, and wasm has no libc.
+- **Transcendentals only through the `libm` crate.** `f64::sin`, `ln`, `powf` and the rest call the
+  platform's maths library or an LLVM intrinsic, and the last bit differs between glibc, Apple,
+  Android and wasm. `libm` is the same Rust code everywhere. `sqrt` and the basic arithmetic
+  operators are correctly rounded by IEEE 754, so they stay. Clippy's `disallowed-methods`
+  (`clippy.toml`) refuses the `f64` and `f32` transcendentals, and CI proves that a deliberate
+  `f64::sin` fails.
+- **No `HashMap`/`HashSet` iteration order reaches an output.** Their order is random per process.
+  Sort by id or use a `BTreeMap`; ties are always broken by id. Clippy refuses their
+  `iter`/`keys`/`values`/`drain`. A plain `for x in &map` isn't caught, so reviews check for it.
+- **No network code and no app-specific logic** (epic rules; see "No app names" below).
+
+`clippy.toml` at the workspace root holds these rules. `placewise-store` and `placewise-py` open
+files, so each has its own `clippy.toml` with the same rules minus the filesystem and thread ones;
+`tests/test_rust_rules.py` keeps them in step.
+
 ## Rules
 
 - **Size:** a module stays around 300 lines, 400 at most; split by responsibility, not arbitrarily.
