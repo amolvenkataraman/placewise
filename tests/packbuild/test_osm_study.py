@@ -8,7 +8,7 @@ from test_coverage import box, tif_bytes, write_packs
 
 from packbuild.coverage import grid, layers
 from packbuild.coverage.compute import Coverage
-from packbuild.osm import extract, levels, report, study
+from packbuild.osm import extract, levels, measure, report, study
 from packbuild.polygons import _inside
 from packbuild.sources import SOURCES
 from packbuild.sources.ghsl.geotiff import GeoTiff
@@ -49,16 +49,16 @@ def test_features_keep_holes_whatever_the_winding(tmp_path):
 
 def test_keys_of_keeps_each_class_apart_and_feeds_its_unions():
     attr = layers.Spec("attr:admin", 2)
-    assert study.keys_of("usa/counties", attr, "*") == [
+    assert measure.keys_of("usa/counties", attr, "*") == [
         ("attr:admin", 2, "*"), ("attr+osm:admin", 2, "*"),
         ("attr+blocked:admin", 2, "*"), ("all:admin", 2, "*"),
     ]  # fmt: skip
     osm = layers.Spec("osm:admin", 2)
-    assert study.keys_of("chn-sa/level5", osm, "local") == [
+    assert measure.keys_of("chn-sa/level5", osm, "local") == [
         ("osm:admin", 2, "local"), ("attr+osm:admin", 2, "local"), ("all:admin", 2, "local"),
         (study.OSM_LEVEL, 5, "local"), (study.OSM_SUB, None, "local"),
     ]  # fmt: skip
-    assert study.keys_of("world/admin1", layers.Spec("admin", 1), "*") == [("admin", 1, "*")]
+    assert measure.keys_of("world/admin1", layers.Spec("admin", 1), "*") == [("admin", 1, "*")]
 
 
 def test_coverage_measures_each_class_and_their_union(tmp_path):
@@ -75,7 +75,7 @@ def test_coverage_measures_each_class_and_their_union(tmp_path):
         "usa-sa/level6": layers.Spec("osm:admin", 2, {"name": layers.LOCAL, "name_en": layers.EN}),
     }
     cells = list(grid.blocks(GeoTiff(tif_bytes()), 1))
-    doc, _ = study.measure([world, usa, sa], specs, cells, ["US"])
+    doc, _ = measure.measure([world, usa, sa], specs, cells, ["US"])
     s = doc["US"]["shares"]
     assert s["attr:admin2:*"][0] == pytest.approx(40 / 60, abs=1e-6)
     assert s["osm:admin2:*"][0] == pytest.approx(20 / 60, abs=1e-6)
@@ -115,7 +115,7 @@ def test_agreement_pairs_units_by_mutual_best_match():
         pair(2, -1): np.array([40.0, 4, 4]),  # no OSM unit there
     }
     e = {"code": "DE", "level": 2, "ref": "deu-attr/admin2", "layer": ref, "osm": osm, "pairs": pairs}
-    doc = study._agreement_doc(e)
+    doc = measure._agreement_doc(e)
     # Alpha and OSM 0 choose each other; OSM 1 holds more of Gamma (60) than of Beta (50), so Beta's
     # best (OSM 1) prefers Gamma and Beta stays unmatched
     assert doc["matched_units"] == 2

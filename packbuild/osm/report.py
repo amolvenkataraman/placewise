@@ -11,7 +11,7 @@ local-language names.
 
 A **rule** ships `<alpha3>-sa` with level L when gain(C, L) >= its threshold, the people added are at
 least its floor, and L passes the rule's quality check: where a national reference exists, the
-boundary agreement by population (packbuild.osm.study.agreement) is at least its `reference`;
+boundary agreement by population (packbuild.osm.measure.agreement) is at least its `reference`;
 elsewhere (no reference) OpenStreetMap's own coverage of L is at least its `complete`, and the pack
 is marked unverified.
 """
@@ -19,7 +19,7 @@ is marked unverified.
 import json
 import re
 
-from . import study
+from . import measure, study
 
 # reference: boundary agreement by population, where a national reference exists;
 # complete: OpenStreetMap's own population coverage of the level, where none does
@@ -69,7 +69,7 @@ def apply(doc, rule, baseline="attr"):
         alpha3 = study.BY_CODE[code].alpha3
         size = doc["sa_packs"].get(alpha3, {})
         layers = size.get("layers", {})
-        keep = [study.osm_layer(code, level).partition("/")[2] for level in levels]
+        keep = [measure.osm_layer(code, level).partition("/")[2] for level in levels]
         out.append({
             "country": code, "alpha3": alpha3, "pack": f"{alpha3}-sa", "levels": levels,
             "people_added": round(people), "verified": verified,

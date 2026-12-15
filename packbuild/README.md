@@ -907,14 +907,14 @@ uv run --group osm python -m packbuild.osm ~/.placewise/packs/{world,world-towns
   `boundary=administrative` relations (admin_level 4-9), with the ways and nodes they use, and its
   `place=*` nodes (pyosmium's BackReferenceWriter); libosmium assembles the relations into
   multipolygons. The cut lives in the cache, never in the archive.
-- **Study packs** (`study.py`), written under `--out` and never released: `<alpha3>-sa`, a polygon
+- **Study packs** (`study.py`; the `-attr` ones `attr.py`), written under `--out` and never released: `<alpha3>-sa`, a polygon
   layer per OpenStreetMap admin_level (`level4` ... `level9`) and the settlements (`places`, each
   reaching 10, 5, 2 or 1 km for a city, town, village or hamlet), every feature given to the
   country the engine answers at a point inside it; `<alpha3>-attr`, the attribution-only admin 2
   and 3 no shipped pack has yet (COD-AB's global admin 2, MLIT N03 with each designated city's
   wards joined, BKG VG250 Kreise and Gemeinden, IGN ADMIN EXPRESS départements and communes).
   `levels.py` says which admin_level is placewise's admin 2 and 3 in each country.
-- **Coverage**: one `packbuild.coverage` run (its `specs` and `keys_of` hooks) over the GHS-POP
+- **Coverage** (`measure.py`): one `packbuild.coverage` run (its `specs` and `keys_of` hooks) over the GHS-POP
   cells inside the study countries' bounding boxes, every source in keys of its class (`attr`:
   publishable today; `blocked`: attribution-only inputs `sources.lock.json` blocks; `osm`) and of
   their unions, so every share is `packbuild/coverage/metrics.py`'s own. Each OpenStreetMap level

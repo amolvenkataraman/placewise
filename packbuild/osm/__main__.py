@@ -19,7 +19,7 @@ from .. import archive, datasets
 from ..coverage import grid
 from ..fetch import DEFAULT_CACHE, fetch
 from ..sources import SOURCES, url
-from . import report, study
+from . import attr, measure, report, study
 
 log = logging.getLogger("packbuild.osm")
 
@@ -50,27 +50,27 @@ def main(argv=None):
         built = study.build_osm_packs(out, world, args.cache_dir, todo, created="2026-12-15T00:00:00Z")
         log.info("built %d -sa study packs (%.0f s)", len(built), time.monotonic() - started)
     osm_paths = {a: p for a, p in osm_paths.items() if p.exists()}
-    attr = {}
+    attr_paths = {}
     for c in countries:
         path = out / f"{c.alpha3}-attr-{study.VERSION}"
-        if c.code in study.ATTRIBUTION and not path.exists():
-            study.build_attr_packs(out, args.cache_dir, [c], created="2026-12-15T00:00:00Z")
+        if c.code in attr.ATTRIBUTION and not path.exists():
+            attr.build_attr_packs(out, args.cache_dir, [c], created="2026-12-15T00:00:00Z")
         if path.exists():
-            attr[c.alpha3] = (path, {lvl: cls for lvl, _, cls in study.ATTRIBUTION[c.code]})
+            attr_paths[c.alpha3] = (path, {lvl: cls for lvl, _, cls in attr.ATTRIBUTION[c.code]})
 
     packs = [p for p in shipped if p.name in study.SHIPPED]
-    packs += [open_pack(p) for p in osm_paths.values()] + [open_pack(p) for p, _ in attr.values()]
+    packs += [open_pack(p) for p in osm_paths.values()] + [open_pack(p) for p, _ in attr_paths.values()]
     population = fetch(url(grid.SOURCE, grid.DOWNLOAD), args.cache_dir / grid.SOURCE, timeout=900)
     codes = [c.code for c in countries]
-    boxes = study.boxes(world, set(codes))
-    cells = [b.subset(study.within(b, boxes)) for b in grid.blocks(grid.open_grid(population), args.block)]
+    boxes = measure.boxes(world, set(codes))
+    cells = [b.subset(measure.within(b, boxes)) for b in grid.blocks(grid.open_grid(population), args.block)]
     cells = [b for b in cells if len(b)]
     n = sum(map(len, cells))
     log.info("%d cells in the study countries' boxes (%.0f s)", n, time.monotonic() - started)
 
-    specs = study.specs_for(osm_paths, attr)
-    countries_doc, _ = study.measure(packs, specs, cells, codes)
-    agreement = study.agreement(packs, cells)
+    specs = measure.specs_for(osm_paths, attr_paths)
+    countries_doc, _ = measure.measure(packs, specs, cells, codes)
+    agreement = measure.agreement(packs, cells)
     for code, doc in countries_doc.items():
         c = study.BY_CODE[code]
         doc.update(alpha3=c.alpha3, group=c.group, downloads=list(c.downloads),
@@ -114,7 +114,7 @@ def main(argv=None):
         "classes": study.CLASSES,
         "countries": countries_doc,
         "agreement": agreement,
-        "sa_packs": study.sizes(osm_paths),
+        "sa_packs": measure.sizes(osm_paths),
     }
     doc["proposals"] = report.proposals(doc)
     data = args.data or datasets.root().parent
