@@ -771,6 +771,51 @@ kinds names a `kind_column` and maps its values to PlaceKinds (`kind_values`): w
 0.15 + 0.7 x (fame - 0.5) / 0.5 for fame 0.5+, its codes IATA, ICAO, station codes and the bare
 QID.
 
+## Coverage
+
+`python -m packbuild.coverage` (placewise#23) measures how much of the world, and of its people, a
+set of packs answers, and writes placewise-data's `coverage/computed/<data version>.json` with a
+generated Markdown summary beside it. Every number is defined once, with its formula, in
+`packbuild/coverage/metrics.py`; none is the headline yet.
+
+```
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --seed-manual
+```
+
+- **Cells.** GHS-POP R2023A, 2020 epoch, 1 km World Mollweide (source `ghsl-pop`, in the registry's
+  `coverage.json`: weights only, in no pack), summed into blocks of `--block` km (default 2: 34.6
+  million cells; about 9 minutes and 4.5 GB on one core for the 14 packs of 2026.11.1). A block holds its
+  cells' people and land km² and counts wholly where its centre falls. The grid's cells with data
+  are the land: Antarctica and the sea are left out.
+- **Keys** (`packbuild/coverage/layers.py`): (layer, admin level, name language). Each pack layer
+  maps to one: `admin` 0-3, `locality`, `postal`, `metro`, `region`, `park` ...; `*` is any
+  feature, `en` one named in English, `local` one named in a local language of its country (the
+  languages GeoNames lists for it in the world pack's `country_facts`, until placewise-data's
+  language policy replaces them). A key is present at a cell when a polygon of a layer mapped to it
+  contains the centre, or a point is within its reach: the GeoNames city radius (30 km), a
+  postcode's `reach_km`, a park point's `radius_km`. The country and the world admin1 are the
+  engine's own answers (country polygon, else the nearest within 12 nmi; borders refined by the
+  country packs); an admin1 of another country does not count.
+- **Metrics.** Population-weighted and area-weighted (land; the `eez` mask is declared and waits
+  for a maritime source) shares per country and key; feature-count shares per layer, country and
+  attribute (`name:<language>`, `population`, `admin1` and `admin2` links); reference agreement
+  of the engine's admin1 and country with the country packs' states and provinces (US without its
+  territories, which are countries of their own; Canada; India, comparing Natural Earth's four
+  superseded ISO 3166-2 codes under today's), by population, land and cells. A share with nothing
+  to divide by is null.
+- **Worldviews.** De facto in full; every view the world pack has (`--views` to choose) lists only
+  the countries whose figures differ, null where the view leaves a country no ground. Only the
+  cells whose country or presence changes are recomputed per view.
+- **`--seed-manual`** writes `coverage/manual.csv`, the by-hand matrix: every ISO 3166-1 country x
+  (admin 0-3, locality, postal) x (`en`, `local`), de facto, plus a row per view that changes the
+  country; status (none, partial, good from 90% of the people; never `verified`), sources and notes
+  seeded from the report, review "seeded, unreviewed". Re-seeding keeps every row a reviewer has
+  touched (any other review value).
+
+The reports credit GHS-POP and state the change, as CC BY 4.0 asks (placewise-data
+`research/licences/CC-BY-4.0.md`).
+
 ## Releasing data
 
 Packs are published as GitHub release assets of `amolvenkataraman/placewise-data` (no data in its
