@@ -212,7 +212,7 @@ The published hash identifies the pack in both forms. The inflated file records 
 file's SHA-256 in its manifest (`published_sha256`), so `placewise data status` can still name it.
 
 **One component decides the form.** The choice belongs to a single **storage policy** in the
-store (`placewise.store` today, the Rust store later). The installer asks it how to keep each pack
+store (the `placewise-store` crate; its install pipeline keeps a slot for it between checking the download and renaming it into place). The installer asks it how to keep each pack
 it installs, and `placewise data` asks it when re-forming a pack that is already installed. Nothing
 else decides. The resolver (#21) chooses *which* packs a caller needs, and the storage policy
 chooses *how* each is kept. The reader handles both forms whatever was chosen. The policy is
