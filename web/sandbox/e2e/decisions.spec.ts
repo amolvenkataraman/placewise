@@ -1,5 +1,6 @@
-// Smoke test of decision review: #decision=0014 opens the entry with its per-view table, and
-// prev/next and the worldview switch keep the URL in step.
+// Smoke test of decision review: #decision=0014 opens the entry with its computed status, its
+// dependencies (the changed ones marked) and its per-view table, identifiers carry their full names
+// on hover, and prev/next and the worldview switch keep the URL in step.
 import { type Page, expect, test } from "@playwright/test";
 
 const live = Boolean(process.env.SANDBOX_URL);
@@ -34,9 +35,32 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
   await expect(page.locator("#entry-body h2").first()).toBeVisible(); // the markdown is rendered
   await expect(page.locator("#entry-body script")).toHaveCount(0); // and raw HTML is not
 
+  // the computed status and the dependencies, the changed ones marked
+  const deps = page.locator("#entry-deps li");
+  await expect(deps).toHaveCount(5);
+  if (!live) {
+    // the test register's 0014 was approved, then an input it depends on changed
+    await expect(page.locator("#entry-meta .badge.status-expired")).toHaveText("expired");
+    await expect(page.locator("#entry-approval")).toContainText("Approved by maintainer");
+    await expect(page.locator("#entry-approval")).toContainText("expired");
+    const disputed = page.locator('#entry-deps li[data-key$="ne_10m_admin_0_disputed_areas.zip"]');
+    await expect(disputed.locator(".badge.changed")).toHaveText("changed since approval");
+    await expect(page.locator('#entry-deps li[data-key="input cldr/common/cldr-common-49.zip"] .badge.changed')).toHaveCount(0);
+    await expect(page.locator('#entry-deps li[data-key="decision 0001"] .badge.status-approved')).toBeVisible();
+    await expect(page.locator('#entry-deps li[data-key="decision 0043"] .badge.changed')).toHaveText("changed since approval");
+  } else {
+    await expect(page.locator("#entry-meta .badge").first()).toHaveText(/^(proposed|approved|expired)$/);
+  }
+
   const rows = page.locator("#views-table tbody tr");
   await expect(rows).toHaveCount(3);
   await expect(rows.locator("th")).toHaveText(["de_facto", "RU", "UA"]);
+  // view codes and place ids carry their full names, from the register's data
+  await expect(page.locator("#views-table button[data-wv=RU]")).toHaveAttribute("title", /^RU: Russia\./);
+  await expect(page.locator("#views-table button[data-wv=UA]")).toHaveAttribute("title", /^UA: Ukraine\./);
+  await expect(page.locator("#worldview option[value=GB]")).toHaveAttribute("title", "United Kingdom");
+  await expect(page.locator("#entry-body code", { hasText: /^iso:UA-40$/ }).first()).toHaveAttribute("title", "Sevastopol");
+  await expect(page.locator("#entry-body code", { hasText: /^RU$/ }).first()).toHaveAttribute("title", "Russia");
   // every view answered: four answer cells per row, none still pending, none an error
   await expect(page.locator("#views-table td.pending")).toHaveCount(0, { timeout: 30_000 });
   await expect(page.locator("#views-table td.error")).toHaveCount(0);
@@ -61,6 +85,10 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
   await expect(page.locator("#decisions")).toBeVisible();
   await expect(page.locator('#decision-list li[data-id="0014"].closer')).toBeVisible();
   await expect(page.locator('#decision-list li[data-id="0014"] .badge.closer')).toHaveText("Needs a closer look");
+  if (!live) {
+    await expect(page.locator('#decision-list li[data-id="0014"] .badge.status-expired')).toHaveText("expired");
+    await expect(page.locator('#decision-list li[data-id="0001"] .badge.status-approved')).toHaveText("approved");
+  }
   expect(errors).toEqual([]);
 });
 

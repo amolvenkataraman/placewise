@@ -41,6 +41,20 @@ def _no_archive(monkeypatch, tmp_path):
 
 
 @pytest.fixture(autouse=True)
+def _empty_register(monkeypatch, tmp_path_factory):
+    """No test reads the maintainer's decision register: releases check an empty one unless a test
+    writes its own (packbuild.decisions)."""
+    import json
+
+    from packbuild import decisions
+
+    path = tmp_path_factory.mktemp("register") / "decisions" / decisions.NAME  # not in tmp_path
+    path.parent.mkdir(parents=True)
+    path.write_text(json.dumps({"schema_version": decisions.SCHEMA, "decisions": []}), encoding="utf-8")
+    monkeypatch.setenv(decisions.ENV_DECISIONS, str(path))
+
+
+@pytest.fixture(autouse=True)
 def _unlocked(monkeypatch):
     """Builds read only bytes sources.lock.json accepts (packbuild.lockfile.verify); tests of other
     things build from fixtures no lockfile lists, so the check is off unless a test turns it on.
