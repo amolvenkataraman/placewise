@@ -22,6 +22,8 @@ html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
 .badge.status-approved { background: #d7ecd9; color: #1f5f2c; }
 .badge.status-rejected, .badge.status-superseded { background: #f3d9d7; color: #8a2b23; }
 .badge.status-proposed { background: #fdf0c8; color: #6b4e00; }
+.badge.status-expired { background: #c8423b; color: #fff; }
+.badge.changed { background: #f3d9d7; color: #8a2b23; }
 .badge.closer { background: #c8423b; color: #fff; }
 
 #decision-list { list-style: none; margin: 0; padding: 0; }
@@ -45,7 +47,15 @@ html, body { margin: 0; height: 100%; font: 14px/1.4 system-ui, sans-serif; }
 #views-table tr.current, #views-table button.view.current { background: #eef3fa; }
 #views-table button.view { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #c9c3b8; border-radius: 3px; background: #fff; }
 
-#entry-front { font-size: 11px; white-space: pre-wrap; background: #f8f7f3; padding: 6px; }
+#entry-deps-box { margin: 6px 0; font-size: 12px; }
+#entry-deps-box summary { cursor: pointer; font-weight: 600; }
+#entry-approval { margin: 4px 0; }
+#entry-deps { list-style: none; margin: 0; padding: 0; }
+#entry-deps li { padding: 2px 0; border-bottom: 1px solid #f0ede6; }
+#entry-deps li.is-changed { background: #fdf3f2; }
+#entry-deps a { color: inherit; }
+code.hash { font-size: 11px; color: #6b6357; }
+.named { text-decoration: underline dotted #9a9286; cursor: help; }
 .markdown { font-size: 13px; }
 .markdown h1 { font-size: 16px; }
 .markdown h2 { font-size: 14px; border-bottom: 1px solid #eee; padding-bottom: 2px; }
