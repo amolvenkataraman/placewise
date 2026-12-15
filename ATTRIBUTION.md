@@ -14,12 +14,21 @@ should still read each licence for its own obligations.
 |---|---|---|
 | [OurAirports](https://ourairports.com/data/) | LicenseRef-public-domain | world/airports |
 | [Natural Earth 1:10m Cultural Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world/countries, world/admin1, world/worldviews, ind/states, ind/districts, ind/cities, ind/pincodes, world/country_facts, world/timezones |
+| [OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)](https://data.humdata.org/dataset/cod-ab-global) | CC-BY-3.0-IGO | world-admin2/admin2, ind/views, chn/prefectures, kor/sigungu, bra/municipios, mex/municipios, idn/kabupaten, ukr/raions, pak/districts |
+| [geoBoundaries gbOpen (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-4.0 | world-admin2/admin2 |
+| [Large Scale International Boundaries (LSIB), U.S. Department of State](https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2) | LicenseRef-public-domain | world-views/usa |
 | [US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) | LicenseRef-public-domain | usa/states, usa/counties, usa/places, usa/cbsa, usa/csa, usa/postal_cities, usa-zip/zcta, usa/regions, usa/timezones |
 | [Statistics Canada, 2021 Census Boundary Files (cartographic)](https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21) | LicenseRef-StatCan-Open-Licence | can/provinces, can/cd, can/csd, can/cma, can/regions |
 | [Local Government Directory (LGD), Ministry of Panchayati Raj](https://lgdirectory.gov.in/) | LicenseRef-GODL-India | ind/states, ind/districts, ind/cities, ind/pincodes, ind/neighbourhoods |
 | [All India Pincode Boundary (Department of Posts, Open Government Data Platform India)](https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json) | LicenseRef-GODL-India | ind/states, ind/districts, ind/cities, ind/pincodes, ind/regions |
 | [All India Pincode Directory (Department of Posts, Open Government Data Platform India)](https://www.data.gov.in/catalog/all-india-pincode-directory) | LicenseRef-GODL-India | ind/states, ind/districts, ind/cities, ind/neighbourhoods, ind/pincodes, ind/post_offices, ind/regions |
 | [placewise curated datasets: names and airports (datasets/names, datasets/airports)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | ind/states, ind/districts, ind/cities, world/cities (alias columns), world/admin1 (alias columns), world/countries (alias columns), world/airports (served_city), package: constants/countries/city_aliases.py (generated) |
+| [National Land Numerical Information: Administrative Areas (N03), MLIT Japan](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html) | CC-BY-4.0 | jpn/prefectures, jpn/municipalities |
+| [Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG](https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html) | DL-DE-BY-2.0 | deu/laender, deu/kreise, deu/gemeinden |
+| [ADMIN EXPRESS COG CARTO, IGN](https://geoservices.ign.fr/adminexpress) | etalab-2.0 | fra/regions, fra/departements, fra/communes |
+| [Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography](https://geoportal.statistics.gov.uk/) | OGL-UK-3.0 | gbr/lad |
+| [Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files) | CC-BY-4.0 | aus/states, aus/lga |
+| [Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI](https://data.gov.tw/dataset/7441) | OGDL-Taiwan-1.0 | twn/counties, twn/townships, twn/villages |
 | [GeoNames](https://www.geonames.org) | CC-BY-4.0 | world/country_facts, world/cities, world-towns/towns (names), world/admin1 (alias columns), world/countries (alias columns), package: constants/countries/<country>/cities.py (generated), world-postal/postal, usa-zip/zcta |
 | [Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0](https://cldr.unicode.org) | Unicode-3.0 | world/country_facts, package: constants/countries/currency_codes.py (generated) |
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
@@ -38,15 +47,31 @@ should still read each licence for its own obligations.
 | [Natural Earth 1:10m Physical Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world-water/marine, world-water/lakes, world-water/rivers |
 | [HydroLAKES v1.0](https://www.hydrosheds.org/products/hydrolakes) | CC-BY-4.0 | world-water/lakes |
 | [Global Dam Watch (GDW) database v1.0](https://www.globaldamwatch.org) | CC-BY-4.0 | world-water/reservoirs |
+| [Maritime Boundaries Geodatabase (EEZ v12, territorial seas v4 and related zones), Flanders Marine Institute](https://www.marineregions.org/eez.php) | CC-BY-4.0 | world-water/maritime |
 
 ## Coverage
 
 | Purpose | Region | Sources |
 |---|---|---|
 | airports | world | OurAirports |
-| boundaries | world | Natural Earth 1:10m Cultural Vectors |
+| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), Large Scale International Boundaries (LSIB), U.S. Department of State |
+| boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
+| boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
-| boundaries | ind | Local Government Directory (LGD), Ministry of Panchayati Raj, All India Pincode Boundary (Department of Posts, Open Government Data Platform India), All India Pincode Directory (Department of Posts, Open Government Data Platform India), placewise curated datasets: names and airports (datasets/names, datasets/airports), Natural Earth 1:10m Cultural Vectors |
+| boundaries | chn | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | deu | Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG |
+| boundaries | fra | ADMIN EXPRESS COG CARTO, IGN |
+| boundaries | gbr | Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography |
+| boundaries | hkg | none: Hong Kong's district (18), DCCA and tertiary planning unit boundaries are published by the HKSAR Government on DATA.GOV.HK and the CSDI Portal under terms of use that make indemnifying the Government a condition of the grant and give no express right to adapt: licence analysis LicenseRef-HKSAR-Open-Data-Terms (placewise-data research/licences), family restricted, refused pending the maintainer's decision. No other source has Hong Kong's districts (COD-AB and geoBoundaries have none); OpenStreetMap has them under ODbL (a -sa pack). |
+| boundaries | idn | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | ind | Local Government Directory (LGD), Ministry of Panchayati Raj, All India Pincode Boundary (Department of Posts, Open Government Data Platform India), All India Pincode Directory (Department of Posts, Open Government Data Platform India), placewise curated datasets: names and airports (datasets/names, datasets/airports), Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan |
+| boundaries | kor | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap has the parishes under ODbL (a -sa pack). See placewise-data research/china-family.md. |
+| boundaries | mex | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | pak | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | twn | Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI |
+| boundaries | ukr | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
 | countries | world | GeoNames, Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0, Wikidata, Natural Earth 1:10m Cultural Vectors |
 | notable | world | Wikidata, QRank |
@@ -70,18 +95,28 @@ should still read each licence for its own obligations.
 | timezones | world | placewise curated datasets: time zones (datasets/timezones), Natural Earth 1:10m Cultural Vectors |
 | timezones | can | placewise curated datasets: time zones (datasets/timezones), Statistics Canada, 2021 Census Boundary Files (cartographic) |
 | timezones | usa | placewise curated datasets: time zones (datasets/timezones), US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
-| water | world | Natural Earth 1:10m Physical Vectors, HydroLAKES v1.0, Global Dam Watch (GDW) database v1.0, Wikidata |
+| water | world | Natural Earth 1:10m Physical Vectors, HydroLAKES v1.0, Global Dam Watch (GDW) database v1.0, Wikidata, Maritime Boundaries Geodatabase (EEZ v12, territorial seas v4 and related zones), Flanders Marine Institute |
 
 ## Licences
 
 - Public domain (no copyright conditions) (`LicenseRef-public-domain`): public-domain; analysis: [research/licences/LicenseRef-public-domain.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-public-domain.md)
   - Notice: No conditions. Each source's record in placewise-data (research/sources/) cites its basis: a statute (17 U.S.C. 105 for US federal works) or the publisher's dedication.
+- [Creative Commons Attribution 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode) (`CC-BY-3.0-IGO`): attribution; analysis: [research/licences/CC-BY-3.0-IGO.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC-BY-3.0-IGO.md)
+  - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
+- [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`): attribution; analysis: [research/licences/CC-BY-4.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC-BY-4.0.md)
+  - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
 - [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`): attribution; analysis: [research/licences/LicenseRef-StatCan-Open-Licence.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-StatCan-Open-Licence.md)
   - Notice: Each source's credit is the licence's notice for value-added products: "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product."
 - [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`): attribution; analysis: [research/licences/LicenseRef-GODL-India.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-GODL-India.md)
   - Notice: Published under Government Open Data License - India: https://www.data.gov.in/Godl
-- [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`): attribution; analysis: [research/licences/CC-BY-4.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC-BY-4.0.md)
-  - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
+- [Datenlizenz Deutschland - Namensnennung - Version 2.0](https://www.govdata.de/dl-de/by-2-0) (`DL-DE-BY-2.0`): attribution; analysis: [research/licences/DL-DE-BY-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/DL-DE-BY-2.0.md)
+  - Notice: Each source's credit is the provider's source note, the dataset and its URI; Daten geändert (data changed by placewise).
+- [Licence Ouverte / Open Licence 2.0 (Etalab)](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) (`etalab-2.0`): attribution; analysis: [research/licences/etalab-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/etalab-2.0.md)
+  - Notice: Each source's credit names the producer, the dataset and the date of its last update.
+- [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (`OGL-UK-3.0`): attribution; analysis: [research/licences/OGL-UK-3.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-UK-3.0.md)
+  - Notice: Contains public sector information licensed under the Open Government Licence v3.0 (or the attribution statement each provider specifies).
+- [Open Government Data License, version 1.0 (Taiwan)](https://data.gov.tw/license) (`OGDL-Taiwan-1.0`): attribution; analysis: [research/licences/OGDL-Taiwan-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGDL-Taiwan-1.0.md)
+  - Notice: The Open Data is made available to the public under the Open Government Data License, User can make use of it when complying to the condition and obligation of its terms. (此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出，使用者於遵守本條款各項規定之前提下，得利用之。)
 - [Unicode License v3](https://www.unicode.org/license.txt) (`Unicode-3.0`): attribution; analysis: [research/licences/Unicode-3.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/Unicode-3.0.md)
 
   ```
@@ -141,6 +176,30 @@ Public domain (naturalearthdata.com/about/terms-of-use). Borders are de facto; p
 The de facto country polygons the India pack cuts PIN areas along: PIN areas follow India's official boundary, and the parts on ground a neighbour administers (Gilgit-Baltistan, the part of Kashmir Pakistan administers, Aksai Chin, the Shaksgam valley, and border slivers) are flagged india_view_only. Siachen Glacier, which Natural Earth gives to nobody, is not cut (placewise answers it as India de facto).
 
 country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames has no capital.
+
+## OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)
+
+- Credit: OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange (data.humdata.org), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.
+- Licence: [Creative Commons Attribution 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode) (`CC-BY-3.0-IGO`)
+- Website: https://data.humdata.org/dataset/cod-ab-global
+
+Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language.
+
+## geoBoundaries gbOpen (William & Mary geoLab)
+
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata.
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://www.geoboundaries.org
+
+Each geoBoundaries boundary carries its own licence (boundaryLicense in the API metadata), set by geoBoundaries from the upstream; this entry lists only ADM2 boundaries whose stated licence is CC BY 4.0 and whose upstream is a national agency or an IGO (Ghana Statistical Service, Stats NZ, WRI Congo Basin atlas, Pacific Data Hub). Boundaries under ODbL or CC BY-SA (OpenStreetMap-derived, e.g. JPN, TWN, RUS ADM2) are share-alike and stay out; 'Public Domain' claims sourced from Wikipedia or Wikimedia Commons and the CHN ADM2 'PDDL' (a blog's relabelling of NASMG 1:4M data) are not credible grants and are not used. The metadata download is the gbOpen ALL/ALL API answer (every country and level with licence, source and download URLs); the per-country table and its reasoning are in placewise-data research/admin2-sources.md.
+
+## Large Scale International Boundaries (LSIB), U.S. Department of State
+
+- Credit: U.S. Department of State, Office of the Geographer and Global Issues, Large Scale International Boundaries (LSIB) version 11.4, 2025-02-24, public domain (17 U.S.C. 105)
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
+- Website: https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2
+
+A work of the US federal government (17 U.S.C. 105; metadata use limitation 'other-pd'). LSIB lines 'reflect U.S. Government policy and thus not necessarily de facto control' and are 'the only international boundary lines approved for U.S. Government use': the official-boundary view of the United States, at a larger scale than Natural Earth 1:10m. Coastlines are not part of the LSIB lines. The metadata warns that copyrighted material incorporated in US Government works keeps its copyright; none is identified for LSIB.
 
 ## US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations
 
@@ -205,6 +264,54 @@ The directory's district column decides which PIN areas make up a district.
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per LGD code, the name placewise shows, former names with the year of the rename and other names in use, each citing the notification or a page citing it; cities LGD's PIN table doesn't draw (Bengaluru as the former BBMP area, Delhi's reunified corporation); words that make a post-office name an institution.
 
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): the names people type for places (airport codes, short forms, nicknames, former names, with the GeoNames alternate names to drop), each code citing its OurAirports page and each former name a page on the rename; India's former state and city names (datasets/names/ind.json); and the city each major airport serves (datasets/airports/served.json).
+
+## National Land Numerical Information: Administrative Areas (N03), MLIT Japan
+
+- Credit: 「国土数値情報（行政区域データ）」（国土交通省）を加工して作成 / Processed from National Land Numerical Information (Administrative Areas, N03, 2026-01-01), Ministry of Land, Infrastructure, Transport and Tourism, Japan, CC BY 4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html
+
+Licence per the dataset page: 'このデータの使用許諾条件: オープンデータ（CC_BY_4.0）'. Prefectures and municipalities (市区町村, wards of designated cities separately), reference date 2026-01-01, JGD2011 geographic. Built from GSI's Digital Map (Fundamental Geospatial Data) administrative boundaries (測量法に基づく国土地理院長承認（複製）). Includes the Northern Territories municipalities and Takeshima under Okinoshima town as Japan administers on paper: Japan's official view, usable for the official-boundary view as well as for admin2.
+
+## Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG
+
+- Credit: © BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026; Daten geändert
+- Licence: [Datenlizenz Deutschland - Namensnennung - Version 2.0](https://www.govdata.de/dl-de/by-2-0) (`DL-DE-BY-2.0`)
+- Website: https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html
+
+Open data of the Federal Agency for Cartography and Geodesy under the Datenlizenz Deutschland - Namensnennung 2.0. Länder, Regierungsbezirke, Kreise (400 incl. kreisfreie Städte) and Gemeinden, reference date 1 January (01.01.2026 edition, updated 29.07.2026), UTM32s (EPSG:25832) GeoPackage. The 'aktuell' URL moves with each edition; the lockfile pins the bytes.
+
+## ADMIN EXPRESS COG CARTO, IGN
+
+- Credit: IGN, ADMIN EXPRESS COG CARTO 4.0, édition 2026-01-01, Licence Ouverte / Open Licence 2.0 (Etalab)
+- Licence: [Licence Ouverte / Open Licence 2.0 (Etalab)](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) (`etalab-2.0`)
+- Website: https://geoservices.ign.fr/adminexpress
+
+Régions, départements (101 incl. overseas), arrondissements, EPCI and communes matching the Code officiel géographique of 1 January 2026; CARTO is the generalised edition for maps, WGS84 for all of France incl. overseas. IGN data are open under the Licence Ouverte 2.0 since 2021.
+
+## Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography
+
+- Credit: Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains OS data © Crown copyright and database right 2025
+- Licence: [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (`OGL-UK-3.0`)
+- Website: https://geoportal.statistics.gov.uk/
+
+361 local authority districts of the UK (England, Wales, Scotland, Northern Ireland), December 2025, generalised (20 m) and clipped to the coastline (BGC), GeoJSON in WGS84. The ONS Open Geography Portal's standard attribution includes the Ordnance Survey notice. The download URL redirects to a cached export; the lockfile pins the bytes.
+
+## Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS
+
+- Credit: Australian Bureau of Statistics, ASGS Edition 3 digital boundary files (Local Government Areas 2025, States and Territories 2021), CC BY 4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files
+
+Access constraints on the download page: 'Copyright Commonwealth of Australia administered by the ABS. Unless otherwise noted, content is licensed under a Creative Commons Attribution 4.0 International licence.' LGAs are the ABS approximation of gazetted local government areas from mesh blocks, updated yearly; GDA2020 geographic.
+
+## Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI
+
+- Credit: 內政部國土測繪中心 2025 直轄市、縣市界線(TWD97經緯度)、鄉鎮市區界線(TWD97經緯度)；2026 村里界圖(TWD97經緯度) / National Land Surveying and Mapping Center, Ministry of the Interior, 2025 county and township boundaries, 2026 village boundaries. 此開放資料依政府資料開放授權條款 (Open Government Data License) 進行公眾釋出 / made available under the Open Government Data License, version 1.0: https://data.gov.tw/license
+- Licence: [Open Government Data License, version 1.0 (Taiwan)](https://data.gov.tw/license) (`OGDL-Taiwan-1.0`)
+- Website: https://data.gov.tw/dataset/7441
+
+data.gov.tw datasets 7442 (counties), 7441 (townships) and 7438 (villages), licence code 1 = Open Government Data License v1.0, cost free; the files sit on TGOS (www.tgos.tw), which answered every scripted request with HTTP 403 on 2026-12-15 (also its home page): download in a browser and archive with python -m packbuild.sources add. Counties and townships are the 2025-03-18 (民國114年) edition; villages are updated yearly (data.gov.tw modified 2026-11-30). TWD97 geographic (EPSG:3824, equal to WGS84 within a metre). Names in Traditional Chinese only (COUNTYNAME, TOWNNAME, VILLNAME); English names need another source (#14). Covers the areas the ROC administers, including Kinmen and Lienchiang (Matsu) counties.
 
 ## GeoNames
 
@@ -363,3 +470,11 @@ CC BY 4.0 (HydroLAKES Technical Documentation v1.0, section 4.1), which also ask
 - Website: https://www.globaldamwatch.org
 
 CC BY 4.0 (figshare record 10.6084/m9.figshare.25988293 and GDW Technical Documentation v1.0, section 4.1), which also asks users "to refrain from redistributing the data in whole in its original format on other websites without the explicit written permission from the authors": the pack carries a filtered, simplified derivative in placewise's own format, not the original files. Section 4.5 asks products using the data to show the copyright line that opens the credit. The download is the shapefile archive (GDW_v1_0_shp.zip, 70 MB: 41,145 barriers and 35,295 reservoir polygons); only the reservoir polygons are read. Kept: reservoirs of 10 km² or more (the lakes' threshold) with a name, built as reservoirs (natural lakes behind a lake-control dam, such as Lake Tahoe, stay lakes), outlines simplified to 30 m, and only those no named lake of the lakes layer already covers (Lake Mead, Hirakud and most large reservoirs are named HydroLAKES outlines; GDW adds the rest, such as the Tehri reservoir). Names are the reservoir's own (RES_NAME), else the dam's (DAM_NAME) less its 'Dam', with 'Reservoir' added where the name doesn't say it is water (Tehri -> Tehri Reservoir).
+
+## Maritime Boundaries Geodatabase (EEZ v12, territorial seas v4 and related zones), Flanders Marine Institute
+
+- Credit: Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Exclusive Economic Zones (200NM) v12, Maritime Boundaries v12, Territorial Seas (12NM) v4, Contiguous Zones (24NM) v4, Internal Waters v4, Archipelagic Waters v4; Extended Continental Shelves v02 and High Seas v2 (2024). MarineRegions.org, www.marineregions.org, CC BY 4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://www.marineregions.org/eez.php
+
+'Marine Regions' products have been licensed under CC-BY since Maritime Boundaries version 11 (2019)' (marineregions.org/disclaimer.php); the IHO sea areas remain CC BY-NC-SA and stay denied (marineregions-iho). Fetched from VLIZ's GeoServer WFS (no form): the download page's form asks for a name and e-mail, which placewise does not send. The EEZ layer includes overlapping claims and joint regimes (POL_TYPE) with every claimant (SOVEREIGN1-3), which is what worldview maritime disputes need. Not for legal or navigational use (VLIZ).

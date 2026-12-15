@@ -30,7 +30,8 @@ def test_each_file_is_one_purpose_listing_sources_per_region():
             region == "world" or region in MULTI_COUNTRY_REGIONS or region.upper() in BY_ALPHA3
             for region in doc["regions"]
         )
-    assert [s.id for s in registry["boundaries"]["world"]] == ["naturalearth"]
+    world_boundaries = [s.id for s in registry["boundaries"]["world"]]
+    assert world_boundaries == ["naturalearth", "ocha-cod-ab", "geoboundaries", "lsib"]
     assert [s.id for s in registry["airports"]["world"]] == ["ourairports"]
     # a source serves several purposes but only lists that purpose's downloads in each file
     assert set(registry["postal"]["usa"][0].downloads) == {
