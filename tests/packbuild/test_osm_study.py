@@ -172,6 +172,9 @@ def test_rules_ship_a_level_only_with_enough_gain_and_quality():
     assert only["levels"] == [3] and only["verified"]
     # a small country is below the strict floor of people
     assert report.apply(_doc(0.0, 0.95, 0.95, people=500_000), report.RULES["strict"]) == []
+    # sizes become release assets as the planner pools them: under 2 MiB, Russia joins a pool
+    (pooled,) = report.assets(strict)
+    assert pooled["countries"] == ["RU"] and pooled["deflate"] == 55
 
 
 def test_openstreetmap_is_registered_share_alike_and_in_no_pack():

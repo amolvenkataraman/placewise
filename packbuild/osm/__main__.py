@@ -7,6 +7,7 @@ coverage/computed/osm-sa-study.json and .md. Every input comes from the archive
 """
 
 import argparse
+import json
 import logging
 import sys
 import time
@@ -26,14 +27,22 @@ log = logging.getLogger("packbuild.osm")
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m packbuild.osm", description=__doc__.split("\n\n")[0])
-    parser.add_argument("packs", nargs="+", type=Path, help="the shipped packs (world among them)")
+    parser.add_argument("packs", nargs="*", type=Path, help="the shipped packs (world among them)")
     parser.add_argument("--out", type=Path, default=DEFAULT_CACHE / "osm-study", help="study packs folder")
     parser.add_argument("--data", type=Path, help="placewise-data checkout (default: beside datasets/)")
     parser.add_argument("--countries", help="comma-separated ISO alpha-2 codes (default: all the study's)")
     parser.add_argument("--block", type=int, default=2, help="cell size in grid cells (km); default 2")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE, help="download cache")
+    parser.add_argument("--rules-only", action="store_true",
+                        help="recompute only the rules and the summary from the study's JSON")  # fmt: skip
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    folder = (args.data or datasets.root().parent) / "coverage" / "computed"
+    if args.rules_only:
+        doc = json.loads((folder / "osm-sa-study.json").read_text(encoding="utf-8"))
+        return _write(folder, doc)
+    if not args.packs:
+        parser.error("the shipped packs are needed (world among them)")
     if archive.root() is None:
         parser.error(f"set ${archive.ENV_ARCHIVE}: the study reads only archived, locked inputs")
 
@@ -116,13 +125,16 @@ def main(argv=None):
         "agreement": agreement,
         "sa_packs": measure.sizes(osm_paths),
     }
+    log.info("measured (%.0f s)", time.monotonic() - started)
+    return _write(folder, doc)
+
+
+def _write(folder, doc):
     doc["proposals"] = report.proposals(doc)
-    data = args.data or datasets.root().parent
-    folder = data / "coverage" / "computed"
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "osm-sa-study.json").write_text(report.dumps(doc), encoding="utf-8")
     (folder / "osm-sa-study.md").write_text(report.markdown(doc), encoding="utf-8")
-    log.info("wrote %s and .md (%.0f s)", folder / "osm-sa-study.json", time.monotonic() - started)
+    log.info("wrote %s and .md", folder / "osm-sa-study.json")
     return 0
 
 

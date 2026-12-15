@@ -901,6 +901,7 @@ export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
 export PACKBUILD_CACHE=<a folder on the archive's file system>   # hard links, not copies
 uv run python -m packbuild.sources fetch openstreetmap   # 30 country extracts, 48.5 GB
 uv run --group osm python -m packbuild.osm ~/.placewise/packs/{world,world-towns,usa,can,ind}-2026.11.1
+uv run python -m packbuild.osm --rules-only     # the rules and summary again, from the JSON
 ```
 
 - **Extracts** (`extract.py`): each archived country extract is cut to its
@@ -927,7 +928,8 @@ uv run --group osm python -m packbuild.osm ~/.placewise/packs/{world,world-towns
   (land, cells) whose OSM unit is their unit's partner; also whether the paired names agree.
 - **Rules** (`report.py`): the gain of OpenStreetMap at a level over a baseline, and three candidate
   thresholds (strict, moderate, permissive) with a quality gate, giving each its `-sa` pack list and
-  sizes (zlib-compressed study packs as a stand-in for schema 3's zstd).
+  sizes (zlib-compressed study packs as a stand-in for schema 3's zstd), and the release assets
+  they would take as `packbuild.planner` pools them (2 MiB or more a pack of its own).
 
 ## Names prototype (placewise#14; in no pack)
 

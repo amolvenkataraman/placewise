@@ -19,6 +19,9 @@ is marked unverified.
 import json
 import re
 
+from ..planner.place import Item, place
+from ..planner.regions import default_tree, scope_name
+from ..planner.units import Policy
 from . import measure, study
 
 # reference: boundary agreement by population, where a national reference exists;
@@ -79,16 +82,29 @@ def apply(doc, rule, baseline="attr"):
     return out
 
 
+def assets(packs):
+    """The release assets the rule's `-sa` data would take under packbuild.planner's pooling
+    (location thresholds: a country of 2 MiB or more is a pack of its own, smaller ones pool along
+    the M49 tree), as [pack names, each with its countries]."""
+    items = [Item(p["country"], p["deflate"], p["country"], (p["country"],)) for p in packs]
+    tree = default_tree()
+    groups, _ = place(items, tree, Policy().location)
+    out = []
+    for group in groups:
+        node = tree.lca(i.node for i in group)
+        out.append({"pack": f"{scope_name(node)}-sa", "countries": [i.node for i in group],
+                    "deflate": sum(i.bytes for i in group)})  # fmt: skip
+    return out
+
+
 def proposals(doc):
-    """{rule name: {rule, quality, baseline, packs}} for every rule, over both baselines."""
+    """{rule name: {rule, baseline, packs, assets}} for every rule, over both baselines."""
     out = {}
     for baseline, suffix in (("attr", ""), ("attr+blocked", ", blocked signed off")):
         for name, rule in RULES.items():
-            out[name + suffix] = {
-                "rule": rule,
-                "baseline": baseline,
-                "packs": apply(doc, rule, baseline),
-            }
+            packs = apply(doc, rule, baseline)
+            out[name + suffix] = {"rule": rule, "baseline": baseline, "packs": packs,
+                                  "assets": assets(packs)}  # fmt: skip
     return out
 
 
@@ -171,6 +187,8 @@ def markdown(doc):
             f"- **{name}** (gain >= {_pct(p['rule']['gain'])}, people >= {p['rule']['people']:,}, "
             f"agreement >= {_pct(p['rule']['reference'])} or OSM's coverage >= "
             f"{_pct(p['rule']['complete'])}, over "
-            f"`{p['baseline']}`): {len(packs)} packs, {total / 1e6:.1f} MB deflated: {listed or 'none'}."
+            f"`{p['baseline']}`): {len(packs)} countries, {total / 1e6:.1f} MB deflated: {listed or 'none'}. "
+            f"Pooled as the planner would: {len(p['assets'])} assets "
+            f"({', '.join(a['pack'] for a in p['assets']) or 'none'})."
         )
     return "\n".join(lines) + "\n"
