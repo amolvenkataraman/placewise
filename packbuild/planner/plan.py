@@ -244,14 +244,16 @@ def _bbox(units):
 
 
 def _ordered(packs):
-    """Dependencies first (Kahn's algorithm), ties by class (location, worldview, names) then name;
+    """Dependencies first (Kahn's algorithm), ties by class (location, worldview, names), then
+    world-wide before regional, then name;
     a cycle in `requires` is an error."""
     by_name = {p.name: p for p in packs}
     waiting = {p.name: set(p.requires) for p in packs}
     out = []
     while waiting:
         ready = sorted(
-            (n for n, deps in waiting.items() if not deps), key=lambda n: (_CLASS_RANK[by_name[n].cls], n)
+            (n for n, deps in waiting.items() if not deps),
+            key=lambda n: (_CLASS_RANK[by_name[n].cls], by_name[n].scope != ROOT, n),
         )
         if not ready:
             raise PlanError(f"requires form a cycle among: {', '.join(sorted(waiting))}")
