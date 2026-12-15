@@ -48,10 +48,11 @@ LEVELS = {
 
 # country -> {placewise admin level: OpenStreetMap admin_level that stands in where the mapped one
 # has no unit}: China's four municipalities (Beijing, Tianjin, Shanghai, Chongqing) have no
-# prefecture level, so their county-level districts are their admin 2, as in COD-AB's CHN admin 2.
-# The study counts the stand-in's presence as the level's; a -sa pack would copy those units into
-# the level's layer.
-FILL = {"CN": {2: 6}}
+# prefecture level, so their county-level districts are their admin 2, as in COD-AB's CHN admin 2;
+# Russia's federal cities (Moscow, Saint Petersburg, Sevastopol) have no municipal districts, so
+# their administrative okrugs and districts (admin_level 5) are. The study counts the stand-in's
+# presence as the level's; a -sa pack would copy those units into the level's layer.
+FILL = {"CN": {2: 6}, "RU": {2: 5}}
 
 
 def placewise_level(country, osm_level):
