@@ -5,8 +5,9 @@ use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::answer::{Admin as AdminAnswer, Rule};
-use placewise_engine::timezones::Work;
+use placewise_engine::naming::{FIELDS, Named, Tables as NamingTables};
 use placewise_engine::worldview::{Curated, Order};
+use placewise_engine::{Core, Options};
 use placewise_pack::DirContainer;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
@@ -65,6 +66,96 @@ fn curated(obj: &Bound<'_, PyAny>) -> PyResult<Curated> {
     })
 }
 
+fn strings(obj: &Bound<'_, PyAny>) -> PyResult<Vec<String>> {
+    let mut out: Vec<String> = obj.try_iter()?.map(|v| v?.extract()).collect::<PyResult<_>>()?;
+    out.sort(); // sets come in any order
+    Ok(out)
+}
+
+/// The naming tables from placewise.engine.naming.tables() (Rust's defaults where None).
+fn naming_tables(obj: Option<&Bound<'_, PyAny>>) -> PyResult<NamingTables> {
+    let Some(d) = obj.filter(|o| !o.is_none()) else {
+        return Ok(NamingTables::default());
+    };
+    let f = |k: &str| -> PyResult<f64> { d.get_item(k)?.extract() };
+    let u = |k: &str| -> PyResult<usize> { d.get_item(k)?.extract() };
+    let v = |k: &str| -> PyResult<Vec<String>> { strings(&d.get_item(k)?) };
+    let mut ordered: Vec<String> = d.get_item("office_suffixes")?.extract()?;
+    ordered.dedup();
+    let aliases = items(&d.get_item("ind_aliases")?)?
+        .into_iter()
+        .map(|(k, v)| Ok((k.extract()?, v.extract()?)))
+        .collect::<PyResult<_>>()?;
+    Ok(NamingTables {
+        shore_km: f("shore_km")?,
+        sublocality_km: f("sublocality_km")?,
+        rural_place_km: f("rural_place_km")?,
+        postal_city_km: f("postal_city_km")?,
+        metro_city_km: f("metro_city_km")?,
+        cgndb_locality_km: f("cgndb_locality_km")?,
+        ind_neighbourhood_km: f("ind_neighbourhood_km")?,
+        cgndb_candidates: u("cgndb_candidates")?,
+        ind_neighbourhood_candidates: u("ind_neighbourhood_candidates")?,
+        cgndb_sublocality_km: d.get_item("cgndb_sublocality_km")?.extract()?,
+        city_keep_population: f("city_keep_population")?,
+        city_roll_up_ratio: f("city_roll_up_ratio")?,
+        cdp_keep_population: f("cdp_keep_population")?,
+        sublocality_excluded: v("sublocality_excluded")?,
+        city_excluded: v("city_excluded")?,
+        csd_unorganized: v("csd_unorganized")?,
+        csd_rural: v("csd_rural")?,
+        office_suffixes: ordered,
+        cgndb_locality_terms: v("cgndb_locality_terms")?,
+        cgndb_sublocality_terms: v("cgndb_sublocality_terms")?,
+        nyc_boroughs: pairs(&d.get_item("nyc_boroughs")?)?.into_iter().collect(),
+        ind_aliases: aliases,
+        towns_pack: d.get_item("towns_pack")?.extract()?,
+        towns_layer: d.get_item("towns_layer")?.extract()?,
+        towns_left_out: v("towns_left_out")?,
+    })
+}
+
+/// Rust's own naming tables, as `naming_tables` reads them (the drift test compares them with
+/// placewise.engine.naming.tables()).
+#[pyfunction]
+pub fn engine_naming_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
+    let t = NamingTables::default();
+    let d = PyDict::new(py);
+    for (k, v) in [
+        ("shore_km", t.shore_km),
+        ("sublocality_km", t.sublocality_km),
+        ("rural_place_km", t.rural_place_km),
+        ("postal_city_km", t.postal_city_km),
+        ("metro_city_km", t.metro_city_km),
+        ("cgndb_locality_km", t.cgndb_locality_km),
+        ("ind_neighbourhood_km", t.ind_neighbourhood_km),
+        ("city_keep_population", t.city_keep_population),
+        ("city_roll_up_ratio", t.city_roll_up_ratio),
+        ("cdp_keep_population", t.cdp_keep_population),
+    ] {
+        d.set_item(k, v)?;
+    }
+    d.set_item("cgndb_candidates", t.cgndb_candidates)?;
+    d.set_item("ind_neighbourhood_candidates", t.ind_neighbourhood_candidates)?;
+    d.set_item("cgndb_sublocality_km", t.cgndb_sublocality_km)?;
+    for (k, v) in [
+        ("sublocality_excluded", &t.sublocality_excluded),
+        ("city_excluded", &t.city_excluded),
+        ("csd_unorganized", &t.csd_unorganized),
+        ("csd_rural", &t.csd_rural),
+        ("office_suffixes", &t.office_suffixes),
+        ("cgndb_locality_terms", &t.cgndb_locality_terms),
+        ("cgndb_sublocality_terms", &t.cgndb_sublocality_terms),
+        ("towns_left_out", &t.towns_left_out),
+    ] {
+        d.set_item(k, v)?;
+    }
+    d.set_item("nyc_boroughs", t.nyc_boroughs)?;
+    d.set_item("towns_pack", t.towns_pack)?;
+    d.set_item("towns_layer", t.towns_layer)?;
+    Ok(d)
+}
+
 fn rules(list: &Bound<'_, PyAny>) -> PyResult<Vec<Rule>> {
     list.try_iter()?
         .map(|v| {
@@ -98,6 +189,30 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("lookup.NO_VIEW", c::NO_VIEW),
         ("lookup.DE_FACTO", c::DE_FACTO),
         ("lookup.DISPUTED", c::DISPUTED),
+        ("lookup.TIMEZONES", c::TIMEZONES),
+        ("lookup.TZ_FIELD", c::TZ_FIELD),
+        ("lookup.TZ_NONE", c::TZ_NONE),
+        ("lookup.TZ_SEPARATOR", c::TZ_SEPARATOR),
+        ("naming.REGIONS", c::REGIONS),
+        ("naming.USA_STATES", c::USA_STATES),
+        ("naming.CAN_PROVINCES", c::CAN_PROVINCES),
+        ("worldviews.IND_VIEW_ONLY", c::IND_VIEW_ONLY),
+        ("naming.USA_LAYERS[county]", c::USA_COUNTIES),
+        ("naming.USA_LAYERS[place]", c::USA_PLACES),
+        ("naming.USA_LAYERS[postal]", c::USA_ZCTA),
+        ("naming.USA_LAYERS[cbsa]", c::USA_CBSA),
+        ("naming.USA_LAYERS[csa]", c::USA_CSA),
+        ("naming.USA_LAYERS[postal_cities]", c::USA_POSTAL_CITIES),
+        ("naming.CAN_LAYERS[division]", c::CAN_DIVISIONS),
+        ("naming.CAN_LAYERS[subdivision]", c::CAN_SUBDIVISIONS),
+        ("naming.CAN_LAYERS[metro]", c::CAN_METROS),
+        ("naming.CAN_LAYERS[postal]", c::CAN_FSA),
+        ("naming.CAN_LAYERS[named]", c::CAN_NAMED),
+        ("naming.IND_LAYERS[postal]", c::IND_PINCODES),
+        ("naming.IND_LAYERS[state]", c::IND_STATES),
+        ("naming.IND_LAYERS[district]", c::IND_DISTRICTS),
+        ("naming.IND_LAYERS[city]", c::IND_CITIES),
+        ("naming.IND_LAYERS[neighbourhood]", c::IND_NEIGHBOURHOODS),
     ] {
         d.set_item(k, v)?;
     }
@@ -106,9 +221,23 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("lookup.TERRITORIAL_KM", c::TERRITORIAL_KM),
         ("lookup.WATER_SEARCH_KM", c::WATER_SEARCH_KM),
         ("lookup.BORDER_DEPTH_KM", c::BORDER_DEPTH_KM),
+        ("lookup.TZ_SEARCH_KM", c::TZ_SEARCH_KM),
+        ("lookup.CITY_RADIUS_KM", c::CITY_RADIUS_KM),
+        ("lookup.CITY_SCORE_ALPHA", c::CITY_SCORE_ALPHA),
+        ("lookup.CITY_SCORE_D0_KM", c::CITY_SCORE_D0_KM),
+        ("lookup.CITY_MIN_POPULATION", c::CITY_MIN_POPULATION),
+        ("lookup.CITY_OTHER_ADMIN1_FACTOR", c::CITY_OTHER_ADMIN1_FACTOR),
+        ("lookup.NOTABLE_POPULATION", c::NOTABLE_POPULATION),
+        ("lookup.OFFSHORE_LABEL_KM", c::OFFSHORE_LABEL_KM),
     ] {
         d.set_item(k, v)?;
     }
+    d.set_item("lookup.CITY_CANDIDATES", c::CITY_CANDIDATES)?;
+    d.set_item("lookup.NOTABLE_CANDIDATES", c::NOTABLE_CANDIDATES)?;
+    d.set_item(
+        "lookup.CITY_EXCLUDED_FEATURE_CODES",
+        c::CITY_EXCLUDED_FEATURE_CODES.to_vec(),
+    )?;
     Ok(d)
 }
 
@@ -143,10 +272,19 @@ pub fn engine_curated_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 #[pymethods]
 impl Engine {
     #[new]
-    fn new(py: Python<'_>, packs: Vec<PyRef<'_, Pack>>, curated_tables: &Bound<'_, PyAny>) -> PyResult<Self> {
+    #[pyo3(signature = (packs, curated_tables, naming_tables=None))]
+    fn new(
+        py: Python<'_>,
+        packs: Vec<PyRef<'_, Pack>>,
+        curated_tables: &Bound<'_, PyAny>,
+        naming_tables: Option<&Bound<'_, PyAny>>,
+    ) -> PyResult<Self> {
         let packs = packs.iter().map(|p| Arc::clone(&p.inner)).collect();
         let curated = curated(curated_tables)?;
-        let inner = py.detach(|| Inner::new(packs, &curated)).map_err(py_err)?;
+        let tables = self::naming_tables(naming_tables)?;
+        let inner = py
+            .detach(|| Inner::new(packs, &curated, tables))
+            .map_err(py_err)?;
         Ok(Self {
             inner: Arc::new(inner),
         })
@@ -185,22 +323,6 @@ impl Engine {
         Ok(d)
     }
 
-    /// The country codes as integers: (vocab, claimants per countries row, own code per row).
-    #[allow(clippy::type_complexity)]
-    fn country_codes<'py>(
-        &self,
-        py: Python<'py>,
-    ) -> PyResult<(Bound<'py, PyDict>, Vec<Vec<i64>>, Bound<'py, PyArray1<i64>>)> {
-        let codes = py
-            .detach(|| self.inner.admin.codes(&self.inner.catalog))
-            .map_err(py_err)?;
-        let vocab = PyDict::new(py);
-        for (k, v) in &codes.vocab {
-            vocab.set_item(k, v)?;
-        }
-        Ok((vocab, codes.claimants.clone(), arr(py, codes.country.clone())))
-    }
-
     /// Country, disputed area, worldview and admin1 of each point: (cidx, cmode, area, csrc,
     /// view, applied, aidx, amode, foreign); csrc names the country pack's unit layer that
     /// decided the country (else None).
@@ -216,20 +338,63 @@ impl Engine {
         let order = Order::new(&order);
         let e = &self.inner;
         let a = py.detach(|| e.admin_answer(&order, &lat, &lon)).map_err(py_err)?;
-        let csrc: Vec<Option<&str>> = a.csrc.iter().map(|s| s.map(|id| e.catalog.key(id))).collect();
-        let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
-        (
-            arr(py, a.cidx),
-            PyList::new(py, rule_names(&a.cmode))?,
-            arr(py, a.area),
-            PyList::new(py, csrc)?,
-            arr(py, a.view),
-            PyList::new(py, applied)?,
-            arr(py, a.aidx),
-            PyList::new(py, rule_names(&a.amode))?,
-            arr(py, a.foreign),
-        )
-            .into_pyobject(py)
+        admin_tuple(py, e, &order, a)
+    }
+
+    /// Every step of a lookup up to the names (crates/placewise-engine, Engine::lookup): a dict
+    /// of "admin" (as admin_answer), "tz_zone" and "tz_source" (with `everything` and zones),
+    /// the cities' arrays (as `cities`), the towns' ("town", "town_place", "town_city",
+    /// "town_locality") and "named" (see `named_dict`).
+    #[allow(clippy::too_many_arguments)]
+    fn lookup<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        order: Vec<String>,
+        near: bool,
+        near_km: f64,
+        k_notable: usize,
+        everything: bool,
+    ) -> PyResult<Bound<'py, PyDict>> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let order = Order::new(&order);
+        let e = &self.inner;
+        let opt = Options {
+            near,
+            near_km,
+            k_notable,
+            everything,
+        };
+        let core: Core = py.detach(|| e.lookup(&order, &lat, &lon, opt)).map_err(py_err)?;
+        let d = PyDict::new(py);
+        d.set_item("admin", admin_tuple(py, e, &order, core.admin)?)?;
+        if let Some(z) = core.zones {
+            let zone: Vec<Option<String>> = z.zone.into_iter().map(|z| z.map(|z| z.to_string())).collect();
+            let source: Vec<Option<String>> = z.source.into_iter().map(|s| s.map(|s| s.text())).collect();
+            d.set_item("tz_zone", zone)?;
+            d.set_item("tz_source", source)?;
+        }
+        if let Some(c) = core.cities {
+            d.set_item("city", arr(py, c.city))?;
+            d.set_item("city_km", arr(py, c.city_km))?;
+            d.set_item("tz", arr(py, c.tz))?;
+            d.set_item("local", arr(py, c.local))?;
+            d.set_item("local_km", arr(py, c.local_km))?;
+            d.set_item("notable", arr(py, c.notable))?;
+            d.set_item("notable_km", arr(py, c.notable_km))?;
+        }
+        if let Some(t) = core.towns {
+            d.set_item("town", arr(py, t.town))?;
+            d.set_item("town_place", arr(py, t.place))?;
+            d.set_item("town_city", arr(py, t.city))?;
+            d.set_item("town_locality", arr(py, t.locality))?;
+        }
+        if let Some(named) = core.named {
+            d.set_item("named", named_dict(py, e, named)?)?;
+        }
+        Ok(d)
     }
 
     /// Whether any country pack's units can correct the country (crates/placewise-engine,
@@ -268,130 +433,6 @@ impl Engine {
             PyList::new(py, rule_names(&a.cmode))?,
             PyList::new(py, csrc)?,
         ))
-    }
-
-    /// Whether any pack gives time zones (crates/placewise-engine, timezones.rs).
-    fn has_timezones(&self) -> bool {
-        self.inner.timezones.any()
-    }
-
-    /// The zone of each point the packs answer, and its source ("world/timezones:polygon"):
-    /// None where none. `work`: the country packs' (country, points, finest unit per point).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn timezones<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        cidx: I64s<'py>,
-        cmode: &Bound<'py, PyAny>,
-        view: I64s<'py>,
-        aidx: I64s<'py>,
-        foreign: I64s<'py>,
-        work: Vec<(String, I64s<'py>, I64s<'py>)>,
-    ) -> PyResult<(Vec<Option<String>>, Vec<Option<String>>)> {
-        let (lat, lon) = (values(&lat), values(&lon));
-        same_length(lat.len(), lon.len())?;
-        let mut a = AdminAnswer::new(lat.len());
-        a.cidx = values(&cidx).into_owned();
-        a.cmode = rules(cmode)?;
-        a.view = values(&view).into_owned();
-        a.aidx = values(&aidx).into_owned();
-        a.foreign = values(&foreign).into_owned();
-        for n in [
-            a.cidx.len(),
-            a.cmode.len(),
-            a.view.len(),
-            a.aidx.len(),
-            a.foreign.len(),
-        ] {
-            same_length(lat.len(), n)?;
-        }
-        if work.iter().any(|(_, pts, rows)| {
-            values(pts).iter().any(|&p| p < 0 || p as usize >= lat.len())
-                || values(pts).len() != values(rows).len()
-        }) {
-            return Err(PyValueError::new_err("work names points outside the batch"));
-        }
-        let work: Vec<Work> = work
-            .iter()
-            .filter_map(|(c, pts, rows)| {
-                let country = match c.as_str() {
-                    "US" => "US",
-                    "CA" => "CA",
-                    _ => return None,
-                };
-                Some(Work {
-                    country,
-                    pts: values(pts).iter().map(|&p| p as usize).collect(),
-                    rows: values(rows).into_owned(),
-                })
-            })
-            .collect();
-        let e = &self.inner;
-        let z = py
-            .detach(|| e.timezones.answer(&e.catalog, &e.admin, &a, &lat, &lon, &work))
-            .map_err(py_err)?;
-        Ok((
-            z.zone.into_iter().map(|z| z.map(|z| z.to_string())).collect(),
-            z.source.into_iter().map(|s| s.map(|s| s.text())).collect(),
-        ))
-    }
-
-    /// GeoNames cities per point: a dict of city, city_km, tz (rows), local and local_km
-    /// (CITY_CANDIDATES per point), notable and notable_km (k_notable per point), flat.
-    #[allow(clippy::too_many_arguments)]
-    fn cities<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        near: bool,
-        near_km: f64,
-        k_notable: usize,
-        cidx: I64s<'py>,
-        view: I64s<'py>,
-        aidx: I64s<'py>,
-        foreign: I64s<'py>,
-        tz_needed: PyReadonlyArray1<'py, bool>,
-    ) -> PyResult<Option<Bound<'py, PyDict>>> {
-        let (lat, lon) = (values(&lat), values(&lon));
-        same_length(lat.len(), lon.len())?;
-        let mut a = AdminAnswer::new(lat.len());
-        a.cidx = values(&cidx).into_owned();
-        a.view = values(&view).into_owned();
-        a.aidx = values(&aidx).into_owned();
-        a.foreign = values(&foreign).into_owned();
-        let tz_needed = values(&tz_needed).into_owned();
-        for n in [
-            a.cidx.len(),
-            a.view.len(),
-            a.aidx.len(),
-            a.foreign.len(),
-            tz_needed.len(),
-        ] {
-            same_length(lat.len(), n)?;
-        }
-        let e = &self.inner;
-        let found = py
-            .detach(|| -> Result<_, placewise_pack::Error> {
-                let Some(c) = e.cities()? else { return Ok(None) };
-                c.answer(
-                    &e.catalog, &e.admin, &a, &lat, &lon, near, near_km, k_notable, &tz_needed,
-                )
-                .map(Some)
-            })
-            .map_err(py_err)?;
-        let Some(c) = found else { return Ok(None) };
-        let d = PyDict::new(py);
-        d.set_item("city", arr(py, c.city))?;
-        d.set_item("city_km", arr(py, c.city_km))?;
-        d.set_item("tz", arr(py, c.tz))?;
-        d.set_item("local", arr(py, c.local))?;
-        d.set_item("local_km", arr(py, c.local_km))?;
-        d.set_item("notable", arr(py, c.notable))?;
-        d.set_item("notable_km", arr(py, c.notable_km))?;
-        Ok(Some(d))
     }
 
     /// Per country polygon, the row the order reports it as (-1: none).
@@ -454,4 +495,64 @@ impl Engine {
             d.views,
         ))
     }
+}
+
+/// The admin answer as admin_answer returns it.
+fn admin_tuple<'py>(
+    py: Python<'py>,
+    e: &Inner,
+    order: &Order,
+    a: AdminAnswer,
+) -> PyResult<Bound<'py, PyTuple>> {
+    let csrc: Vec<Option<&str>> = a.csrc.iter().map(|s| s.map(|id| e.catalog.key(id))).collect();
+    let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
+    (
+        arr(py, a.cidx),
+        PyList::new(py, rule_names(&a.cmode))?,
+        arr(py, a.area),
+        PyList::new(py, csrc)?,
+        arr(py, a.view),
+        PyList::new(py, applied)?,
+        arr(py, a.aidx),
+        PyList::new(py, rule_names(&a.amode))?,
+        arr(py, a.foreign),
+    )
+        .into_pyobject(py)
+}
+
+/// The naming rules' answer: per field (FIELDS), a list per point of None or (layer key, row,
+/// make, rule) — make "" (the layer's Place), "sublocality", "borough" or "office"; "answered"
+/// (bool per point), "admin1" (the corrected admin1's source or None), "regions" (a list of
+/// (key, row) per point, unsorted, or None) and "city_km" (NaN for none).
+fn named_dict<'py>(py: Python<'py>, e: &Inner, named: Named) -> PyResult<Bound<'py, PyDict>> {
+    let key = |id| e.catalog.key(id);
+    let d = PyDict::new(py);
+    for (f, picks) in FIELDS.iter().zip(named.fields) {
+        let list: Vec<Option<(&str, usize, &str, &str)>> = picks
+            .iter()
+            .map(|p| {
+                p.as_ref()
+                    .map(|p| (key(p.layer), p.row, p.make.as_str(), p.rule.as_str()))
+            })
+            .collect();
+        d.set_item(*f, list)?;
+    }
+    d.set_item("answered", arr(py, named.answered))?;
+    let admin1: Vec<Option<String>> = named
+        .admin1
+        .iter()
+        .map(|s| s.map(|(id, rule)| format!("{}:{}", key(id), rule.as_str())))
+        .collect();
+    d.set_item("admin1", admin1)?;
+    let regions: Vec<Option<Vec<(&str, usize)>>> = named
+        .regions
+        .iter()
+        .map(|r| (!r.is_empty()).then(|| r.iter().map(|&(id, row)| (key(id), row)).collect()))
+        .collect();
+    d.set_item("regions", regions)?;
+    d.set_item(
+        "city_km",
+        arr(py, named.city_km.iter().map(|k| k.unwrap_or(f64::NAN)).collect()),
+    )?;
+    Ok(d)
 }
