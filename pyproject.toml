@@ -38,6 +38,9 @@ placewise = "placewise.cli:main"
 geodesic = ["geographiclib>=2.0"]
 
 [dependency-groups]
+browser = [
+    "playwright>=1.66.0",
+]
 dev = [
     "pytest>=8",
     "ruff>=0.6",

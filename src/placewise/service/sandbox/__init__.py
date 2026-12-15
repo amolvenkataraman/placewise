@@ -2,14 +2,24 @@
 `placewise sandbox`. See server.py for what it serves, and docs/sandbox-rendering.md.
 
     from placewise.service.sandbox import make_sandbox_server, WEB_DIR
-    server = make_sandbox_server(geocoder, settings, web=WEB_DIR, packs=[...], port=0)
+    server = make_sandbox_server(geocoder, settings, web=WEB_DIR, packs=[...], decisions=None, port=0)
 """
 
 from pathlib import Path
 
+from .decisions import check_decisions, default_decisions
 from .server import SandboxError, SandboxServer, byte_range, check_loopback, make_sandbox_server
 
 # where the Vite build of web/sandbox lands (`pnpm build` in web/), and what the wheel ships
 WEB_DIR = Path(__file__).resolve().parent / "web"
 
-__all__ = ["WEB_DIR", "SandboxError", "SandboxServer", "byte_range", "check_loopback", "make_sandbox_server"]
+__all__ = [
+    "WEB_DIR",
+    "SandboxError",
+    "SandboxServer",
+    "byte_range",
+    "check_decisions",
+    "check_loopback",
+    "default_decisions",
+    "make_sandbox_server",
+]
