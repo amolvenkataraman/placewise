@@ -25,3 +25,39 @@ pub const VIEW_COLUMN_PREFIX: &str = "adm0_a3_";
 pub const NO_VIEW: &str = "-99";
 pub const DE_FACTO: &str = "de_facto";
 pub const DISPUTED: &str = "disputed";
+
+// the country packs' layers (placewise.constants.naming)
+pub const USA_COUNTIES: &str = "counties";
+pub const USA_PLACES: &str = "places";
+pub const USA_ZCTA: &str = "zcta";
+pub const USA_CBSA: &str = "cbsa";
+pub const USA_CSA: &str = "csa";
+pub const USA_POSTAL_CITIES: &str = "postal_cities";
+pub const USA_STATES: &str = "states";
+pub const CAN_PROVINCES: &str = "provinces";
+pub const CAN_DIVISIONS: &str = "cd";
+pub const CAN_SUBDIVISIONS: &str = "csd";
+pub const CAN_METROS: &str = "cma";
+pub const CAN_FSA: &str = "fsa";
+pub const CAN_NAMED: &str = "populated_places";
+pub const IND_PINCODES: &str = "pincodes";
+pub const IND_STATES: &str = "states";
+pub const IND_DISTRICTS: &str = "districts";
+pub const IND_CITIES: &str = "cities";
+pub const IND_NEIGHBOURHOODS: &str = "neighbourhoods";
+pub const REGIONS: &str = "regions";
+/// The India pack's column flagging ground only India's view puts in India.
+pub const IND_VIEW_ONLY: &str = "india_view_only";
+
+/// Which country packs a pack is: the layers that mark it.
+pub fn is_usa_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C>, p: usize) -> bool {
+    cat.has(p, USA_COUNTIES) && cat.has(p, USA_PLACES)
+}
+
+pub fn is_can_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C>, p: usize) -> bool {
+    cat.has(p, CAN_SUBDIVISIONS)
+}
+
+pub fn is_ind_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C>, p: usize) -> bool {
+    cat.has(p, IND_PINCODES)
+}
