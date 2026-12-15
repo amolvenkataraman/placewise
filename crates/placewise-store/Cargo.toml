@@ -1,0 +1,15 @@
+[package]
+name = "placewise-store"
+description = "placewise pack store: verifying and installing packs, with no network code"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

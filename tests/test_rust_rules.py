@@ -1,0 +1,63 @@
+"""The Rust crates' rules of docs/code-structure.md ("Rust crates"), checked on their manifests:
+dependencies point one way, every crate takes the workspace lints, and the crates with their own
+clippy.toml keep the workspace's maths and hash-order rules."""
+
+from pathlib import Path
+
+import pytest
+
+from placewise.config._toml import TomlUnavailableError, toml_module
+
+ROOT = Path(__file__).resolve().parents[1]
+CRATES = ROOT / "crates"
+# which placewise crates each crate may depend on
+ALLOWED = {
+    "placewise-pack": set(),
+    "placewise-engine": {"placewise-pack"},
+    "placewise-search": {"placewise-pack", "placewise-engine"},
+    "placewise-store": set(),
+    "placewise-py": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store"},
+}
+# crates that open files or run threads: their clippy.toml drops only those rules
+OWN_CLIPPY = ("placewise-store", "placewise-py")
+CORE_ONLY = ("std::fs::", "std::thread::")
+
+
+@pytest.fixture(scope="module")
+def toml():
+    try:
+        return toml_module()
+    except TomlUnavailableError:
+        pytest.skip("no TOML parser (Python 3.10 without tomli)")
+
+
+def _load(toml, path):
+    return toml.loads(path.read_text(encoding="utf-8"))
+
+
+def test_every_crate_is_known():
+    assert sorted(p.name for p in CRATES.iterdir() if (p / "Cargo.toml").is_file()) == sorted(ALLOWED)
+
+
+@pytest.mark.parametrize("crate", sorted(ALLOWED))
+def test_dependencies_point_one_way(toml, crate):
+    manifest = _load(toml, CRATES / crate / "Cargo.toml")
+    deps = {d for d in manifest.get("dependencies", {}) if d.startswith("placewise-")}
+    assert deps <= ALLOWED[crate], f"{crate} may not depend on {sorted(deps - ALLOWED[crate])}"
+    assert manifest.get("lints") == {"workspace": True}, f"{crate} must take the workspace lints"
+
+
+@pytest.mark.parametrize("crate", OWN_CLIPPY)
+def test_own_clippy_rules_differ_only_by_filesystem_and_threads(toml, crate):
+    def paths(path):
+        return {m["path"]: m["reason"] for m in _load(toml, path)["disallowed-methods"]}
+
+    workspace = paths(ROOT / "clippy.toml")
+    expected = {p: r for p, r in workspace.items() if not p.startswith(CORE_ONLY)}
+    assert paths(CRATES / crate / "clippy.toml") == expected
+
+
+def test_transcendentals_are_disallowed(toml):
+    rules = {m["path"] for m in _load(toml, ROOT / "clippy.toml")["disallowed-methods"]}
+    for name in ("sin", "cos", "atan2", "exp", "ln", "powf", "hypot"):
+        assert {f"f64::{name}", f"f32::{name}"} <= rules

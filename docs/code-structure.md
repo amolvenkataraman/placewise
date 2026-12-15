@@ -24,11 +24,56 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `attribution/` | The source registry (`attribution/sources/*.json`, one file per purpose listing sources per region) and attribution output | build code |
 | `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py`, `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
+| `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to | anything the library itself uses |
 
 Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, `@placewise/core`;
 `web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/sources/<region>/`
 loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
-`docs/` holds specs and guides.
+`docs/` holds specs and guides; `golden/approved-deviations.json` lists the accepted differences
+from the golden corpus, each with its reason.
+
+## Rust crates
+
+The Rust core (epic #19) is a Cargo workspace in `crates/`. The Python package builds with maturin;
+its compiled module is `placewise._core`.
+
+| Crate | Purpose | Never contains |
+|---|---|---|
+| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads) | filesystem access, network, threads |
+| `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
+| `placewise-search` | Forward search, name to place (the port of `search/`) | filesystem access, network, threads |
+| `placewise-store` | Verifying, installing and locating packs; the application supplies the fetcher | network code |
+| `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows | logic the core crates lack |
+
+**Dependencies point one way:** `pack` ← `engine` ← `search`; `store` depends on no other placewise
+crate; `py` sits on top and may use them all. `tests/test_rust_rules.py` checks the manifests.
+
+**Platform rules.** The core crates (`pack`, `engine`, `search`) build for desktops, phones
+(`aarch64-linux-android`, `aarch64-apple-ios`) and the browser (`wasm32-unknown-unknown`), and must
+give the same answers on each. CI builds all three targets on every push. Each rule and its
+reason:
+
+- **Bytes come through `ByteSource`, never the filesystem.** A phone app may bundle a pack in its
+  binary, and a browser reads packs by HTTP range. Clippy refuses `std::fs` reads and writes in the
+  core crates.
+- **No required threads.** wasm has none. Parallelism may arrive as an optional Cargo feature,
+  which allows `std::thread` locally. Clippy refuses `std::thread::spawn` and `scope`.
+- **No C dependencies on the wasm path**, for example a pure-Rust zstd decoder (ruzstd). A C
+  toolchain for every target is a cost apps shouldn't carry, and wasm has no libc.
+- **Transcendentals only through the `libm` crate.** `f64::sin`, `ln`, `powf` and the rest call the
+  platform's maths library or an LLVM intrinsic, and the last bit differs between glibc, Apple,
+  Android and wasm. `libm` is the same Rust code everywhere. `sqrt` and the basic arithmetic
+  operators are correctly rounded by IEEE 754, so they stay. Clippy's `disallowed-methods`
+  (`clippy.toml`) refuses the `f64` and `f32` transcendentals, and CI proves that a deliberate
+  `f64::sin` fails.
+- **No `HashMap`/`HashSet` iteration order reaches an output.** Their order is random per process.
+  Sort by id or use a `BTreeMap`; ties are always broken by id. Clippy refuses their
+  `iter`/`keys`/`values`/`drain`. A plain `for x in &map` isn't caught, so reviews check for it.
+- **No network code and no app-specific logic** (epic rules; see "No app names" below).
+
+`clippy.toml` at the workspace root holds these rules. `placewise-store` and `placewise-py` open
+files, so each has its own `clippy.toml` with the same rules minus the filesystem and thread ones;
+`tests/test_rust_rules.py` keeps them in step.
 
 ## Rules
 
@@ -42,7 +87,7 @@ loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mir
   `placewise.geo.distance`), which re-export; modules starting with `_` are private and may move.
 - **Dependencies point one way:** `constants` and `model` import nothing above them; `geo` uses
   only those; `engine` may use `packs`, `store`, `config`, `overrides`; `search` may use those, `text` and
-  the reverse-lookup engine (for each result's context); nothing imports `cli` or `service`.
+  the reverse-lookup engine (for each result's context); nothing imports `cli`, `service` or `tools`.
 - **Tests mirror src:** `src/placewise/store/operations/install.py` is tested in
   `tests/store/operations/test_store_install.py`. Test file names stay unique across the suite (pytest's
   default import mode needs it); shared fixtures live in a `*_kit.py` beside the tests that use them.
