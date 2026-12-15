@@ -24,11 +24,13 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `attribution/` | The source registry (`attribution/sources/*.json`, one file per purpose listing sources per region) and attribution output | build code |
 | `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py`, `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
+| `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to | anything the library itself uses |
 
 Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, `@placewise/core`;
 `web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/sources/<region>/`
 loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
-`docs/` holds specs and guides.
+`docs/` holds specs and guides; `golden/approved-deviations.json` lists the accepted differences
+from the golden corpus, each with its reason.
 
 ## Rust crates
 
@@ -85,7 +87,7 @@ files, so each has its own `clippy.toml` with the same rules minus the filesyste
   `placewise.geo.distance`), which re-export; modules starting with `_` are private and may move.
 - **Dependencies point one way:** `constants` and `model` import nothing above them; `geo` uses
   only those; `engine` may use `packs`, `store`, `config`, `overrides`; `search` may use those, `text` and
-  the reverse-lookup engine (for each result's context); nothing imports `cli` or `service`.
+  the reverse-lookup engine (for each result's context); nothing imports `cli`, `service` or `tools`.
 - **Tests mirror src:** `src/placewise/store/operations/install.py` is tested in
   `tests/store/operations/test_store_install.py`. Test file names stay unique across the suite (pytest's
   default import mode needs it); shared fixtures live in a `*_kit.py` beside the tests that use them.

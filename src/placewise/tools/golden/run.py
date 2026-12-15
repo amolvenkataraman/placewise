@@ -1,0 +1,162 @@
+"""Answering the corpus's queries over a set of packs, in worker processes.
+
+Every worker opens its own Geocoder over the same packs, with default settings and the shipped
+override rules only (no user configuration, no local overrides file), so the answers are what a
+fresh install gives. Work goes out in chunks and comes back in order, so the corpus's bytes don't
+depend on the number of workers.
+"""
+
+import multiprocessing
+import os
+import sys
+import time
+from pathlib import Path
+
+from placewise import __version__
+from placewise.tools.golden import corpus
+
+LOOKUP_CHUNK = 2000  # points per lookup_many call
+SINGLE_CHUNK = 250  # points per task of single lookups
+SEARCH_CHUNK = 50  # queries per task of find / suggest
+SEARCH_LIMIT = 10
+
+_GEOCODER = None
+
+
+def pack_dirs(root):
+    """The newest `<name>-<version>` pack directory of each name in `root`, the world pack first and
+    the rest by name (the order a Geocoder reads them in)."""
+    from placewise.store.paths import parse_pack_dir
+
+    newest = {}
+    for path in sorted(Path(root).iterdir()):
+        parsed = parse_pack_dir(path.name) if (path / "pack.json").is_file() else None
+        if parsed:
+            name = parsed[0]
+            if name not in newest or path.name > newest[name].name:
+                newest[name] = path
+    if "world" not in newest:
+        raise FileNotFoundError(f"no world pack in {root}")
+    return [newest["world"], *(newest[n] for n in sorted(newest) if n != "world")]
+
+
+def data_version(packs):
+    from placewise.packs import open_pack
+
+    return "+".join(f"{p.name}-{p.version}" for p in (open_pack(path) for path in packs))
+
+
+def tasks_of(plan):
+    """Split a plan's entries ((op, set, params, items)) into worker-sized tasks, in order."""
+    for op, name, params, items in plan:
+        size = {"lookup_many": LOOKUP_CHUNK, "lookup": SINGLE_CHUNK}.get(op, SEARCH_CHUNK)
+        for start in range(0, len(items), size):
+            yield op, name, params, items[start : start + size]
+
+
+def answer(packs, plan, out, header, workers=1, progress=True):
+    """Answer every query of `plan` over `packs` and write the corpus to `out`."""
+    tasks = list(tasks_of(plan))
+    total = sum(len(t[3]) for t in tasks)
+    started, done, shown = time.monotonic(), 0, 0.0
+    with corpus.Writer(out, header) as writer:
+        for lines in _map(packs, tasks, workers):
+            for line in lines:
+                writer.write_line(line)
+            done += len(lines)
+            now = time.monotonic()
+            if progress and (now - shown >= 10 or done == total):
+                shown = now
+                rate = done / max(now - started, 1e-9)
+                print(f"  {done:,}/{total:,} queries, {rate:,.0f}/s", file=sys.stderr, flush=True)
+    return done, time.monotonic() - started
+
+
+def _map(packs, tasks, workers):
+    if workers <= 1:
+        _init(packs)
+        yield from map(_run, tasks)
+        return
+    method = "fork" if "fork" in multiprocessing.get_all_start_methods() else "spawn"
+    with multiprocessing.get_context(method).Pool(workers, _init, (packs,)) as pool:
+        yield from pool.imap(_run, tasks, chunksize=1)
+
+
+def _init(packs):
+    global _GEOCODER
+    import warnings
+
+    from placewise.engine import Geocoder
+    from placewise.model import Settings
+    from placewise.overrides import load_overrides
+
+    warnings.simplefilter("ignore")  # views a pack lacks warn once per process; the answers record it
+    settings = Settings()
+    overrides = load_overrides(local_path=False, settings=settings)
+    _GEOCODER = Geocoder(packs=[str(p) for p in packs], settings=settings, overrides=overrides)
+
+
+def _run(task):
+    op, name, params, items = task
+    geo = _GEOCODER
+    if op in ("find", "suggest"):
+        return [_search(geo, op, name, text, options) for text, options in items]
+    queries = [{"op": op, "set": name, "lat": lat, "lon": lon, **params} for lat, lon in items]
+    kwargs = {"worldview": params.get("worldview"), "near": params.get("near", True)}
+    try:
+        if op == "lookup":
+            results = [_safe(geo.lookup, lat, lon, **kwargs) for lat, lon in items]
+        else:
+            lats, lons = [p[0] for p in items], [p[1] for p in items]
+            results = list(geo.lookup_many(lats, lons, **kwargs))
+    except Exception:  # a batch that fails is answered point by point, so the error is placed
+        results = [_safe(geo.lookup, lat, lon, **kwargs) for lat, lon in items]
+    return [corpus.record_line(q, _result(r, geo)) for q, r in zip(queries, results, strict=True)]
+
+
+def _safe(call, *args, **kwargs):
+    try:
+        return call(*args, **kwargs)
+    except Exception as e:
+        return e
+
+
+def _result(result, geo):
+    if isinstance(result, Exception):
+        return {"error": f"{type(result).__name__}: {result}"}
+    found = result.to_dict()
+    if found.get("data_version") == geo.data_version:
+        del found["data_version"]  # the header's
+    return found
+
+
+def _search(geo, op, name, text, options):
+    query = {"op": op, "set": name, "text": text, "options": options}
+    kwargs = dict(options)
+    if "near" in kwargs:
+        kwargs["near"] = tuple(kwargs["near"])
+    if op == "suggest":
+        kwargs["prefix"] = True  # suggest is find(prefix=True); a case's own prefix option aside
+    found = _safe(geo.find, text, limit=SEARCH_LIMIT, **kwargs)
+    if isinstance(found, Exception):
+        return corpus.record_line(query, {"error": f"{type(found).__name__}: {found}"})
+    return corpus.record_line(query, [entity.to_dict() for entity in found])
+
+
+def default_workers():
+    """One per CPU, at most 8: each worker holds its own Geocoder (2 to 3 GB with every pack)."""
+    return max(1, min(os.cpu_count() or 1, 8))
+
+
+def header(packs, plan, args):
+    sets = {}
+    for _op, name, _params, items in plan:
+        sets[name] = sets.get(name, 0) + len(items)
+    return {
+        "placewise": __version__,
+        "data_version": data_version(packs),
+        "packs": [Path(p).name for p in packs],
+        "sets": sets,
+        "queries": sum(sets.values()),
+        "args": args,
+    }
