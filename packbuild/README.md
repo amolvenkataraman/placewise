@@ -83,6 +83,41 @@ their locked hash says which answer was accepted; `fetch` of one reports `change
 keeps reading the locked copy. `lock` also lists every registry download no input covers, with
 `archived: false`, and rewrites the generated table of `research/sources/<id>.md` in placewise-data.
 
+## Licence gate
+
+A source passes when its licence's only conditions are attribution, notices or non-endorsement
+(`placewise.constants.licences`, placewise#28). Each licence id has a family and is admitted
+once, by a change that adds its written analysis to placewise-data
+(`research/licences/<id>.md`, front matter `id`, `family`, `verdict`) and lists it in
+`constants.licences.LICENCES` with its name, URL and the notice `ATTRIBUTION.md` must carry:
+
+| Family | Rule | Examples |
+|---|---|---|
+| `public-domain` | accepted | US federal works, Natural Earth, CC0, PDDL |
+| `attribution` | accepted | CC BY 4.0, CC BY 3.0 IGO, CC BY 2.5 IN, OGL-UK, OGL-Canada, StatCan Open Licence, GODL-India, Etalab 2.0, dl-de/by-2.0, NLOD, Taiwan OGDL, Unicode-3.0, ODC-By, CDLA-Permissive |
+| `share-alike` | accepted only in `<name>-sa` packs (`packbuild.release` refuses it elsewhere) | ODbL, CC BY-SA 4.0 |
+| `non-commercial`, `no-derivatives`, `restricted`, `none` | always refused, analysis or not | CC BY-NC-SA (IHO Sea Areas), no-redistribution terms, unlicensed portals |
+
+Building a `Source` is the gate: an id not in `LICENCES` is refused with a message naming the
+analysis it lacks, and an NC or ND id (or one listed with a refused family) is refused outright.
+`ATTRIBUTION.md` has a Licences section: each licence once, its URL, its family, a link to its
+analysis and its required notice (Unicode License v3's full notice, CC BY's statement of changes).
+`python -m packbuild.sources check` holds placewise-data to the same rules: every licence in use
+and every listed licence has an analysis whose front matter matches, every source has
+`research/sources/<id>.md`, and every `sources.lock.json` entry's SHA-256 is in its source's record.
+
+Earlier refusals, revisited under the family rule:
+
+- geoBoundaries India ADM1, CC BY 2.5 India: refused only because it wasn't on the fixed list;
+  attribution-only, now accepted (`LicenseRef-CC-BY-2.5-IN`; SPDX has no id for the India port).
+- National open licences (OGL-UK, Taiwan OGDL, Etalab 2.0, dl-de/by-2.0) and OCHA's CC BY 3.0 IGO
+  were listed without an analysis; each now has one (placewise-data `research/licences/`).
+- Still refused: Marine Regions IHO Sea Areas (CC BY-NC-SA 4.0: non-commercial), HydroRIVERS and
+  GADM (no redistribution: restricted), WDPA (restricted), the Survey of India portal and the
+  National Water Data Portal ("Other (Open)", copyright policy excluding third-party material),
+  LGD/Bharatmaps and Bhuvan layers (no licence). The source ids stay in
+  `constants.licences.DENIED_SOURCES`, which no analysis overrides.
+
 ## World pack
 
 | Layer | Kind | Source | Licence |
@@ -452,7 +487,8 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
   Portal republishes it without an account (`packbuild/sources/ind/nwdp.py` reads its attribute
   schema, LGD codes included), but under "Other (Open)" with a copyright policy that excludes
   third-party material, and its SHP and GeoJSON are projected (EPSG:7755, refused; its KMZ is
-  WGS84). geoBoundaries' India ADM1 is CC BY 2.5 India (not an accepted licence) and ADM2 is
+  WGS84). geoBoundaries' India ADM1 is CC BY 2.5 India (refused before the licence-family gate; now
+  accepted as `LicenseRef-CC-BY-2.5-IN`, but not built yet) and ADM2 is
   ODbL (share-alike pack only); LGD/Bharatmaps and Bhuvan layers carry no licence; GADM is denied.
   `--states`/`--districts` are refused until `boundaries.json` lists an `nwdp-soi-boundaries` entry for `ind`.
   Survey of India boundaries show India's official view, including areas India claims that other

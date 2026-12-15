@@ -8,6 +8,8 @@
                                    no copy are listed with archived false
     add SOURCE DOWNLOAD FILE       put a file downloaded by hand (a browser, for hosts that refuse
                                    scripts) into the archive with its sidecar
+    check                          placewise-data's research records against the registry, the
+                                   licence gate and the lockfile (packbuild.research); no archive
 
 The archive is $PACKBUILD_ARCHIVE or --archive (packbuild.archive); the lockfile is placewise-data's
 sources.lock.json, $PACKBUILD_LOCKFILE or --lockfile (packbuild.lockfile). Nothing is uploaded:
@@ -270,14 +272,21 @@ def main(argv=None):
     a.add_argument("download")
     a.add_argument("file", type=Path)
     a.add_argument("--url", help="the URL it was downloaded from (default: the registry's)")
+    sub.add_parser("check", help="check placewise-data's research records and licence analyses")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
+    path = args.lockfile or lockfile.default_path()
+    if args.command == "check":
+        from . import research
+
+        problems = research.check(path.parent, entries=lockfile.load(path))
+        print("\n".join(problems) or f"{path.parent}: research records agree with the registry and lockfile")
+        return 1 if problems else 0
     root = args.archive or archive.root()
     if root is None:
         parser.error(f"no archive: pass --archive or set ${archive.ENV_ARCHIVE}")
     root = Path(root).expanduser()
     os.environ[archive.ENV_ARCHIVE] = str(root)
-    path = args.lockfile or lockfile.default_path()
     if args.lockfile:
         os.environ[lockfile.ENV_LOCKFILE] = str(args.lockfile)
     if args.command == "fetch":

@@ -1,4 +1,5 @@
-"""Data sources and packs. Constructing a Source is the licence gate: denied or unusable sources fail here."""
+"""Data sources and packs. Constructing a Source is the licence gate (constants.licences): denied sources and
+refused or unanalysed licences fail here."""
 
 from dataclasses import dataclass, field
 
@@ -26,8 +27,7 @@ class Source(Model):
             raise ValueError("a source needs an id, name, url and credit line")
         if self.id in licences.DENIED_SOURCES:
             raise ValueError(f"{self.id!r} is on the deny list: its terms forbid redistribution")
-        if self.licence not in licences.KNOWN:
-            raise ValueError(f"unknown or unusable licence {self.licence!r} for {self.id!r}")
+        licences.check(self.licence, f"source {self.id!r}")  # the licence gate (placewise#28)
         if self.licence in licences.NEEDS_DERIVED_DATABASE and not self.derived_database:
             raise ValueError(f"{self.licence} source {self.id!r} needs a derived_database offer URL")
         set_field(self, "used_in", tuple(self.used_in))

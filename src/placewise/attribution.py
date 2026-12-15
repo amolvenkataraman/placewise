@@ -16,6 +16,7 @@ from dataclasses import replace
 from functools import cache
 from pathlib import Path
 
+from placewise.constants import licences
 from placewise.constants.countries.countries import BY_ALPHA3
 from placewise.constants.packs import MULTI_COUNTRY_REGIONS
 from placewise.model import Source
@@ -162,8 +163,9 @@ def render_markdown(sources=None, registry=None, gaps=None, only=None, subject=N
         for region in sorted({*regions, *gaps.get(purpose, {})}, key=lambda r: (r != "world", r)):
             names = ", ".join(s.name for s in regions.get(region, ())) or f"none: {gaps[purpose][region]}"
             lines.append(f"| {purpose} | {region} | {names} |")
+    lines += _licence_section(sources.values())
     for s in sources.values():
-        lines += ["", f"## {s.name}", "", f"- Credit: {s.credit}", f"- Licence: {s.licence}"]
+        lines += ["", f"## {s.name}", "", f"- Credit: {s.credit}", f"- Licence: {_licence_link(s.licence)}"]
         lines.append(f"- Website: {s.url}")
         if s.share_alike:
             lines.append("- Share-alike: shipped only in the separate share-alike pack.")
@@ -172,6 +174,31 @@ def render_markdown(sources=None, registry=None, gaps=None, only=None, subject=N
         if s.notes:
             lines += ["", s.notes]
     return "\n".join(lines) + "\n"
+
+
+def _licence_link(licence_id):
+    lic = licences.LICENCES[licence_id]
+    return f"[{lic.name}]({lic.url}) (`{lic.id}`)" if lic.url else f"{lic.name} (`{lic.id}`)"
+
+
+def _licence_section(sources):
+    """## Licences: each licence the sources use, once, with its text's URL, the analysis that
+    admitted it and the notice it requires beyond the credit lines."""
+    used = dict.fromkeys(s.licence for s in sources)
+    lines = ["", "## Licences", ""]
+    for licence_id in used:
+        lic = licences.LICENCES[licence_id]
+        lines.append(
+            f"- {_licence_link(licence_id)}: {lic.family}; analysis: "
+            f"[{lic.analysis}]({licences.ANALYSES_URL}/{lic.id}.md)"
+        )
+        if lic.notice:
+            if "\n" in lic.notice:
+                block = [f"  {line}".rstrip() for line in lic.notice.splitlines()]
+                lines += ["", "  ```", *block, "  ```", ""]
+            else:
+                lines.append(f"  - Notice: {lic.notice}")
+    return lines
 
 
 def render_credits(sources=None, only=None):
