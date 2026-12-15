@@ -67,6 +67,27 @@
           "water_reservoirs": "https://query.wikidata.org/sparql?format=json&query=SELECT%20%3Fitem%20%3Flabel%20%3Fcoord%20WHERE%20%7B%20VALUES%20%3Fclass%20%7B%20wd%3AQ131681%20wd%3AQ187223%20wd%3AQ188025%20wd%3AQ1898470%20wd%3AQ3215290%20wd%3AQ204324%20%7D%20%3Fitem%20wdt%3AP31%20%3Fclass%3B%20wdt%3AP625%20%3Fcoord%3B%20rdfs%3Alabel%20%3Flabel.%20FILTER%28LANG%28%3Flabel%29%20%3D%20%22en%22%29%20%3Farticle%20schema%3Aabout%20%3Fitem%3B%20schema%3AisPartOf%20%3Chttps%3A%2F%2Fen.wikipedia.org%2F%3E.%20%7D"
         },
         "notes": "English names of lakes (Q23397), reservoirs (Q131681), lagoons (Q187223), salt lakes (Q188025), marine lakes (Q1898470), artificial lakes (Q3215290) and crater lakes (Q204324) that have coordinates and an English Wikipedia article, two queries (about 14,000 and 4,000 items, November 2026). An item names a HydroLAKES outline its point falls in when neither Natural Earth nor another item already names it (Dal Lake, Wular Lake, Loktak Lake)."
+      },
+      {
+        "id": "marineregions-eez",
+        "name": "Maritime Boundaries Geodatabase (EEZ v12, territorial seas v4 and related zones), Flanders Marine Institute",
+        "url": "https://www.marineregions.org/eez.php",
+        "licence": "CC-BY-4.0",
+        "credit": "Flanders Marine Institute (2023). Maritime Boundaries Geodatabase: Exclusive Economic Zones (200NM) v12, Maritime Boundaries v12, Territorial Seas (12NM) v4, Contiguous Zones (24NM) v4, Internal Waters v4, Archipelagic Waters v4; Extended Continental Shelves v02 and High Seas v2 (2024). MarineRegions.org, www.marineregions.org, CC BY 4.0",
+        "used_in": [
+          "world-water/maritime"
+        ],
+        "downloads": {
+          "eez": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:eez",
+          "eez_boundaries": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:eez_boundaries",
+          "eez_12nm": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:eez_12nm",
+          "eez_24nm": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:eez_24nm",
+          "eez_internal_waters": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:eez_internal_waters",
+          "eez_archipelagic_waters": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:eez_archipelagic_waters",
+          "ecs": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:ecs",
+          "high_seas": "https://geo.vliz.be/geoserver/MarineRegions/wfs?service=WFS&version=1.0.0&request=GetFeature&outputFormat=SHAPE-ZIP&typeName=MarineRegions:high_seas"
+        },
+        "notes": "'Marine Regions' products have been licensed under CC-BY since Maritime Boundaries version 11 (2019)' (marineregions.org/disclaimer.php); the IHO sea areas remain CC BY-NC-SA and stay denied (marineregions-iho). Fetched from VLIZ's GeoServer WFS (no form): the download page's form asks for a name and e-mail, which placewise does not send. The EEZ layer includes overlapping claims and joint regimes (POL_TYPE) with every claimant (SOVEREIGN1-3), which is what worldview maritime disputes need. Not for legal or navigational use (VLIZ)."
       }
     ]
   },
