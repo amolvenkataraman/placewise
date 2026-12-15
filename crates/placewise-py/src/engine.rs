@@ -9,7 +9,7 @@ use placewise_engine::worldview::{Curated, Order};
 use placewise_pack::DirContainer;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
-use pyo3::types::{PyDict, PyList};
+use pyo3::types::{PyDict, PyList, PyTuple};
 
 use crate::files::DirFiles;
 use crate::pack::{Pack, py_err, same_length, values};
@@ -200,68 +200,72 @@ impl Engine {
         Ok((vocab, codes.claimants.clone(), arr(py, codes.country.clone())))
     }
 
-    /// Country and disputed area of each point, before the units and the worldview:
-    /// (cidx, cmode, area).
-    #[allow(clippy::type_complexity)]
-    fn admin_places<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-    ) -> PyResult<(
-        Bound<'py, PyArray1<i64>>,
-        Bound<'py, PyList>,
-        Bound<'py, PyArray1<i64>>,
-    )> {
-        let (lat, lon) = (values(&lat), values(&lon));
-        same_length(lat.len(), lon.len())?;
-        let e = &self.inner;
-        let a = py
-            .detach(|| e.admin.places(&e.catalog, &lat, &lon))
-            .map_err(py_err)?;
-        Ok((
-            arr(py, a.cidx),
-            PyList::new(py, rule_names(&a.cmode))?,
-            arr(py, a.area),
-        ))
-    }
-
-    /// The worldview and admin1 once the country is final: (view, applied, aidx, amode, foreign).
-    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
-    fn admin_finish<'py>(
+    /// Country, disputed area, worldview and admin1 of each point: (cidx, cmode, area, csrc,
+    /// view, applied, aidx, amode, foreign); csrc names the country pack's unit layer that
+    /// decided the country (else None).
+    fn admin_answer<'py>(
         &self,
         py: Python<'py>,
         lat: F64s<'py>,
         lon: F64s<'py>,
         order: Vec<String>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let order = Order::new(&order);
+        let e = &self.inner;
+        let a = py.detach(|| e.admin_answer(&order, &lat, &lon)).map_err(py_err)?;
+        let csrc: Vec<Option<&str>> = a.csrc.iter().map(|s| s.map(|id| e.catalog.key(id))).collect();
+        let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
+        (
+            arr(py, a.cidx),
+            PyList::new(py, rule_names(&a.cmode))?,
+            arr(py, a.area),
+            PyList::new(py, csrc)?,
+            arr(py, a.view),
+            PyList::new(py, applied)?,
+            arr(py, a.aidx),
+            PyList::new(py, rule_names(&a.amode))?,
+            arr(py, a.foreign),
+        )
+            .into_pyobject(py)
+    }
+
+    /// Whether any country pack's units can correct the country (crates/placewise-engine,
+    /// borders.rs).
+    fn has_borders(&self) -> bool {
+        !self.inner.borders.is_empty()
+    }
+
+    /// The country packs' units applied to a handmade answer (cidx, cmode, area per point):
+    /// (cidx, cmode, csrc). For tests of the rule's edges.
+    #[allow(clippy::type_complexity)]
+    fn borders_answer<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
         cidx: I64s<'py>,
         cmode: &Bound<'py, PyAny>,
         area: I64s<'py>,
-    ) -> PyResult<(
-        Bound<'py, PyArray1<i64>>,
-        Bound<'py, PyList>,
-        Bound<'py, PyArray1<i64>>,
-        Bound<'py, PyList>,
-        Bound<'py, PyArray1<i64>>,
-    )> {
+    ) -> PyResult<(Bound<'py, PyArray1<i64>>, Bound<'py, PyList>, Bound<'py, PyList>)> {
         let (lat, lon) = (values(&lat), values(&lon));
         same_length(lat.len(), lon.len())?;
         let mut a = AdminAnswer::new(lat.len());
         a.cidx = values(&cidx).into_owned();
         a.cmode = rules(cmode)?;
         a.area = values(&area).into_owned();
-        same_length(lat.len(), a.cidx.len())?;
-        let order = Order::new(&order);
+        for n in [a.cidx.len(), a.cmode.len(), a.area.len()] {
+            same_length(lat.len(), n)?;
+        }
         let e = &self.inner;
-        py.detach(|| e.admin.finish(&e.catalog, &order, &mut a, &lat, &lon))
+        py.detach(|| e.borders.answer(&e.catalog, &e.admin, &mut a, &lat, &lon))
             .map_err(py_err)?;
-        let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
+        let csrc: Vec<Option<&str>> = a.csrc.iter().map(|s| s.map(|id| e.catalog.key(id))).collect();
         Ok((
-            arr(py, a.view),
-            PyList::new(py, applied)?,
-            arr(py, a.aidx),
-            PyList::new(py, rule_names(&a.amode))?,
-            arr(py, a.foreign),
+            arr(py, a.cidx),
+            PyList::new(py, rule_names(&a.cmode))?,
+            PyList::new(py, csrc)?,
         ))
     }
 
