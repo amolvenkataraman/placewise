@@ -1,6 +1,6 @@
 """Builds read only the bytes sources.lock.json accepts (packbuild.lockfile.verify): an input the
 lockfile lacks, lists without bytes, or locks with another hash stops the build, and only a refresh
-plus a lockfile change lets new bytes in. What a build read is recorded beside its pack for the
+plus a lockfile change lets new bytes in. What a build read is recorded in its output folder for the
 release check. Same fake registry and web as test_packbuild_archive."""
 
 import json
@@ -121,8 +121,8 @@ def test_the_pack_records_what_it_was_built_from(tmp_path, web, lock):  # noqa: 
         "pack": "demo-2026.12",
         "inputs": [{"source": "alpha", "file": "table/table.csv", "sha256": _sha(TABLE), "parts": ["MAR"]}],
     }
-    assert lockfile.inputs_path(pack).parent == pack.parent  # beside the pack, not in it
-    assert not (pack / lockfile.inputs_path(pack).name).exists()
+    assert lockfile.inputs_path(pack) == pack.parent / ".inputs" / "demo-2026.12.json"  # not in the pack
+    assert list(pack.parent.glob("demo-*")) == [pack]  # nor where a glob for packs looks
 
 
 def test_reading_a_whole_input_after_part_of_it_records_the_whole(tmp_path, lock):

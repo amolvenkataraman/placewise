@@ -29,8 +29,8 @@ change is committed in placewise-data.
 which keeps packs built from it out of every release until the maintainer signs off (by removing
 it): local builds and coverage still read it. `parts` (ISO 3166-1 alpha-3 codes) narrows the block
 to those countries of a multi-country input; without it the whole input is blocked. `verify`
-records what this process read (`read`), each builder's pack gets that record beside it
-(`<name>-<version>.inputs.json`, packbuild.layer.write_pack), and packbuild.release refuses a pack
+records what this process read (`read`), each builder's pack gets that record in its output folder
+(`.inputs/<name>-<version>.json`, packbuild.layer.write_pack), and packbuild.release refuses a pack
 whose record is missing, names an input the lockfile no longer accepts, or meets a block
 (`release_problems`). A builder that takes only some countries of a multi-country input says so
 with `narrow`, so the record does not claim the whole file.
@@ -48,7 +48,9 @@ NAME = "sources.lock.json"
 SCHEMA = 1
 FIELDS = ("source", "download", "file", "kind", "url", "sha256", "size", "retrieved", "licence", "archived")
 BLOCKED = "blocked"  # the one publish status: absent means the input may be published
-INPUTS_SUFFIX = ".inputs.json"  # beside a built pack directory: the inputs it was built from
+# the inputs a built pack was built from: <out>/.inputs/<name>-<version>.json, hidden so that a glob
+# for packs (out/world-*, out/*) never picks it up
+INPUTS_DIR = ".inputs"
 ENFORCE = True  # verify refuses unlocked bytes; only tests of other things turn it off
 _ALPHA3 = re.compile(r"[A-Z]{3}")
 _READ = {}  # (source, file) -> {"source", "file", "sha256", "parts"}: what this process built from
@@ -241,14 +243,15 @@ def _blocked_scope(blocked, used):
 
 
 def inputs_path(pack_dir):
-    """Where a built pack's inputs record sits: beside its directory."""
+    """Where a built pack's inputs record sits: in its output folder's .inputs/."""
     pack_dir = Path(pack_dir)
-    return pack_dir.with_name(pack_dir.name + INPUTS_SUFFIX)
+    return pack_dir.parent / INPUTS_DIR / f"{pack_dir.name}.json"
 
 
 def write_inputs(pack_dir, inputs=None):
     """Write the inputs record of the pack at `pack_dir` (default: what this process read)."""
     target = inputs_path(pack_dir)
+    target.parent.mkdir(parents=True, exist_ok=True)
     doc = {"pack": Path(pack_dir).name, "inputs": read() if inputs is None else list(inputs)}
     target.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return target
@@ -260,7 +263,7 @@ def release_problems(pack_dir, entries):
     record = inputs_path(pack_dir)
     if not record.is_file():
         return [
-            f"{pack_dir}: no {record.name} beside it, so what it was built from is unknown; rebuild it "
+            f"{pack_dir}: no inputs record ({record}), so what it was built from is unknown; rebuild it "
             "with this packbuild"
         ]
     inputs = json.loads(record.read_text(encoding="utf-8")).get("inputs", [])

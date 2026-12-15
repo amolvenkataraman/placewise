@@ -15,7 +15,7 @@ one whose name ends in `-sa` (placewise.constants.packs.SHARE_ALIKE_SUFFIX); any
 lists one is refused.
 
 Release blocks (packbuild.lockfile): every pack needs the record of the inputs it was built from
-(`<name>-<version>.inputs.json` beside its directory, written by packbuild's write_pack), and a
+(`.inputs/<name>-<version>.json` in its output folder, written by packbuild's write_pack), and a
 pack is refused if that record is missing, if an input's bytes are not the ones sources.lock.json
 accepts, or if sources.lock.json blocks publishing an input it used (`"publish": {"status":
 "blocked", ...}`, until the maintainer signs off). Local builds may use blocked inputs; no release

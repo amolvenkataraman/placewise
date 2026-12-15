@@ -55,7 +55,7 @@ def test_a_block_on_some_countries_catches_only_packs_using_them(tmp_path, lock)
 def test_refuses_a_pack_with_no_inputs_record(tmp_path):
     pack = _pack(tmp_path / "built", "world")
     lockfile.inputs_path(pack).unlink()
-    with pytest.raises(ValueError, match=r"no world-2026\.11\.inputs\.json beside it"):
+    with pytest.raises(ValueError, match=r"no inputs record \(.*\.inputs/world-2026\.11\.json\)"):
         release.prepare_release([pack], tmp_path / "release")
 
 

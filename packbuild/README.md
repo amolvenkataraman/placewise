@@ -101,7 +101,7 @@ There is no switch to build from unlocked bytes, and no lockfile means no build.
 **Release blocks.** A lockfile entry may carry `"publish": {"status": "blocked", "reason": ...,
 "decision": ..., "parts": [ISO alpha-3, ...]}` (`parts` narrows it to some countries of a
 multi-country file). Builds and coverage still read it; releases never carry it. Each builder's
-`write_pack` (`packbuild.layer`) writes `<name>-<version>.inputs.json` beside the pack: every input
+`write_pack` (`packbuild.layer`) writes `.inputs/<name>-<version>.json` in the output folder: every input
 the process read, with its SHA-256 and, where a builder called `lockfile.narrow`, the countries it
 took. `packbuild.release` refuses a pack with no such record, one built from bytes the lockfile no
 longer accepts, and one that meets a block. Today COD-AB's CHN file and the CHN, CUB, MAR and TJK
