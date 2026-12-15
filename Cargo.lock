@@ -268,7 +268,9 @@ dependencies = [
  "memmap2",
  "numpy",
  "placewise-pack",
+ "placewise-store",
  "pyo3",
+ "serde_json",
 ]
 
 [[package]]
