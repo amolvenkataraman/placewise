@@ -291,7 +291,11 @@ arrays and any xz decoder reads) and one `index.json` for all packs:
 }
 ```
 
-Relative `url`s resolve against the index's own URL, so a mirror is a copy of the directory. Each
+Relative `url`s resolve against the index's own URL, so a mirror is a copy of the directory. An
+optional top-level `mirrors` list names base URLs of such copies (#18). For each pack the store tries,
+in order, its `url`, the same relative `url` on each index mirror, then on each mirror the caller adds
+(`data.mirrors`), and installs from the first that sends the bytes the index names; a copy that
+fails or sends other bytes is passed over. Integrity comes from the hashes, never the host. Each
 entry is `PackInfo.to_dict()` minus `name` (it's the key), plus `url`, plus what the pack covers,
 which tells the store which pack serves which point (auto mode, `placewise data status`):
 
@@ -310,7 +314,7 @@ which tells the store which pack serves which point (auto mode, `placewise data 
 
 `packbuild/release.py` writes them from each pack's `pack.json`: a pack.json may carry `kind`,
 `covers` and `requires` itself (same meaning); otherwise they come from the pack's name, so a
-reader of an older index or pack derives the same values. The name rules (`placewise.store.coverage`):
+reader of an older index or pack derives the same values. The name rules (`placewise-store`'s `Coverage`, `placewise.store.coverage` in Python):
 `world` is `base` world-wide; a lower-case alpha-3 country code alone (`usa`, also the older
 alpha-2 names `us`, `ca`, `in`) is `country` for that country; `<country>-<suffix>` and
 `world-<suffix>` cover that country or the world with the suffix's kind (`parks`, `parks-local`:
@@ -323,7 +327,12 @@ pack.json; failing that, the layers decide (`parks_*` and `park_points`: parks; 
 top-level directory `<name>-<version>/` with only regular files and directories. The store downloads to a temporary file, checks the archive's
 SHA-256, unpacks to a temporary directory (refusing absolute paths, `..` and links), checks every
 file in `pack.json`, then renames the directory into place, so a pack is either fully there or
-not there at all. Older versions stay until `placewise data prune`.
+not there at all. Older versions stay until `placewise data prune`. All of this is the
+`placewise-store` crate's, which has no network code: an application hands it a `Fetcher` (a URL in,
+a byte stream out), and Python's `placewise.store` hands it urllib. Changes to the data directory
+happen under its lock, a `.lock` file created exclusively (stale after 5 minutes untouched); on
+Windows, where a file another handle has open can't be replaced or renamed for a moment, renames
+are retried briefly and a lock file still being deleted counts as held.
 
 ## Compatibility
 
