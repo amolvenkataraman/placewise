@@ -56,7 +56,7 @@ def apply(doc, rule, baseline="attr"):
     """[{country, alpha3, levels, people, bytes, deflate, verified}] the rule ships."""
     out = []
     for code, c in doc["countries"].items():
-        levels, people, verified = [], 0.0, True
+        chosen, people, verified = [], 0.0, True
         for level in LEVELS:
             g, n = gain(c, level, baseline)
             if g < rule["gain"] or n < rule["people"]:
@@ -64,17 +64,19 @@ def apply(doc, rule, baseline="attr"):
             kind, q = quality(doc, code, level)
             if q is None or q < rule["reference" if kind == "reference" else "complete"]:
                 continue
-            levels.append(level)
+            chosen.append(level)
             people = max(people, n)
             verified &= kind == "reference"
-        if not levels:
+        if not chosen:
             continue
         alpha3 = study.BY_CODE[code].alpha3
         size = doc["sa_packs"].get(alpha3, {})
         layers = size.get("layers", {})
-        keep = [measure.osm_layer(code, level).partition("/")[2] for level in levels]
+        # the shipped levels' layers, and the layers that stand in for them (levels.FILL)
+        keep = {measure.osm_layer(code, level).partition("/")[2] for level in chosen}
+        keep |= {f"level{osm}" for level, osm in levels.FILL.get(code, {}).items() if level in chosen}
         out.append({
-            "country": code, "alpha3": alpha3, "pack": f"{alpha3}-sa", "levels": levels,
+            "country": code, "alpha3": alpha3, "pack": f"{alpha3}-sa", "levels": chosen,
             "people_added": round(people), "verified": verified,
             "bytes": sum(layers.get(k, {}).get("bytes", 0) for k in keep),
             "deflate": sum(layers.get(k, {}).get("deflate", 0) for k in keep),
