@@ -36,9 +36,10 @@
           "available_locales": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/availableLocales.json",
           "currencies_en": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-numbers-full/main/en/currencies.json",
           "currency_data": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/currencyData.json",
+          "territory_info": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/territoryInfo.json",
           "dates": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/"
         },
-        "notes": "The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.0.0. Currency per territory (the first current legal tender in currencyData, an ISO 4217 code; also the package's offline currency_codes table) with its English name and symbols; measurement system (CLDR 'UK' is read as imperial-mixed) and first day of the week per territory, falling back to CLDR's world default (001) as CLDR does; and the short date pattern of each territory's likely locale (likelySubtags 'und-XX'), read from '<dates><locale>/ca-gregorian.json'. cldr-json locale files are resolved, so a regional locale already carries what it inherits. CLDR has no driving side."
+        "notes": "The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.0.0. Currency per territory (the first current legal tender in currencyData, an ISO 4217 code; also the package's offline currency_codes table) with its English name and symbols; measurement system (CLDR 'UK' is read as imperial-mixed) and first day of the week per territory, falling back to CLDR's world default (001) as CLDR does; and the short date pattern of each territory's likely locale (likelySubtags 'und-XX'), read from '<dates><locale>/ca-gregorian.json'. cldr-json locale files are resolved, so a regional locale already carries what it inherits. CLDR has no driving side. territoryInfo (each territory's languages with their population share and official status) seeds the curated language policy dataset (packbuild.languages seed); the dataset, not CLDR, is what placewise reads."
       },
       {
         "id": "wikidata",
@@ -67,6 +68,17 @@
           "countries": "https://naciscdn.org/naturalearth/10m/cultural/ne_10m_admin_0_countries.zip"
         },
         "notes": "country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames has no capital."
+      },
+      {
+        "id": "placewise-country-groups",
+        "name": "placewise curated datasets: country groups (datasets/country_groups)",
+        "url": "https://github.com/amolvenkataraman/placewise-data/tree/main/datasets",
+        "licence": "CC-BY-4.0",
+        "credit": "placewise curated datasets, CC BY 4.0",
+        "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): continents, UN M49 regions, business regions, unions and treaties with dated memberships, each group citing its own source. The package's offline groups table is generated from it.",
+        "used_in": [
+          "package: constants/countries/groups.py (generated)"
+        ]
       }
     ]
   }

@@ -43,9 +43,8 @@ def test_check_mode_fails_on_a_stale_module(tmp_path):
 
 def test_the_generated_module_says_where_it_comes_from(datasets):
     text = cg.render(*datasets)
-    assert text.startswith(
-        '"""GENERATED from datasets/country_groups by packbuild.country_groups; do not edit'
-    )
+    assert text.startswith("# SPDX-License-Identifier: CC-BY-4.0\n")
+    assert '"""GENERATED from datasets/country_groups by packbuild.country_groups; do not edit' in text
 
 
 def test_iso_codes_come_from_the_package_table():

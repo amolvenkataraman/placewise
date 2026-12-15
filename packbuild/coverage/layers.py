@@ -6,8 +6,9 @@ A **coverage key** is (layer, level, language):
 - layer: what a person gets named: `admin` (with its level: 0 country, 1 state or province, 2
   county or district, 3 municipality), `locality`, `postal`, `metro`, `region`, `park` ...;
 - language: `*` (any feature, named or not), a BCP-47 tag (a feature with a name in that
-  language), or `local` (a feature with a name in a local language of its country: a field tagged
-  `local`, or one whose tag is among the country's languages, `local_languages`).
+  language), or `local` (a feature with a name in a local language of its place: a field tagged
+  `local`, or one whose tag is in the local-use list placewise-data's language policy gives the
+  feature's admin-1 or country, packbuild.coverage.compute).
 
 A key is present at a cell when any pack layer mapped to it answers there: a polygon containing
 the cell's centre, or a point within its reach (the distance the engine names it from). The table

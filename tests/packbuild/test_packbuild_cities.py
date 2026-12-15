@@ -68,9 +68,8 @@ def test_read_cities_keeps_big_places_and_seats(geonames):
 
 def test_render_cities(geonames):
     text = cities.render_cities("CA", cities.read_cities(*geonames)["CA"])
-    assert text.startswith(
-        '"""GENERATED from GeoNames cities1000 (CC BY 4.0) by packbuild.cities; do not edit.'
-    )
+    assert text.startswith("# SPDX-License-Identifier: CC-BY-4.0\n")
+    assert '"""GENERATED from GeoNames cities1000 (CC BY 4.0) by packbuild.cities; do not edit.' in text
     namespace = {}
     exec(compile(text, "cities.py", "exec"), namespace)
     assert namespace["CITIES"] == (("Toronto", "ON", 2_794_356), ("Iqaluit", "NU", 7_740))

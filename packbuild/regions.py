@@ -59,7 +59,9 @@ REQUIRED = {
 KINDS = ("metro", "official-planning", "vernacular")
 _ID = re.compile(r"^region:[a-z0-9]+(?:-[a-z0-9]+)*$")
 _MEMBER = re.compile(r"^(?:census|statcan|pin|geonames|iso|ne):[A-Za-z0-9-]+$")
-HEADER = '''"""GENERATED from datasets/regions by packbuild.regions; do not edit.
+HEADER = '''# SPDX-License-Identifier: CC-BY-4.0
+# Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md
+"""GENERATED from datasets/regions by packbuild.regions; do not edit.
 
 Metro and vernacular regions ("GTA", "SF Bay Area", "NYC", "Delhi NCR"): id, short name, name,
 country, admin1 codes, aliases, principal cities with their admin1, and other names of those

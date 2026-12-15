@@ -227,8 +227,9 @@ def markdown(doc):
         "## World, by key (de facto)",
         "",
         "Share of the world's people, and of its land, where the packs answer the key at the cell's "
-        "centre. `*`: any feature; `en`: one named in English; `local`: one named in a local language "
-        "of its country.",
+        "centre. `*`: any feature; `en`: one named in English; `local`: one named in a language of its "
+        "place's local-use list (placewise-data's language policy: its admin-1's list, else its "
+        "country's).",
         "",
         "| Key | Population | Land | From |",
         "|---|---|---|---|",

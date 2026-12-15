@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md
 """GENERATED from datasets/regions by packbuild.regions; do not edit.
 
 Metro and vernacular regions ("GTA", "SF Bay Area", "NYC", "Delhi NCR"): id, short name, name,

@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: CC-BY-4.0
+# Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md
 """GENERATED from datasets/country_groups by packbuild.country_groups; do not edit.
 
 Regenerate with `uv run python -m packbuild.country_groups`. Each group carries its source and

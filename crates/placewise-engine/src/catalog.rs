@@ -1,0 +1,385 @@
+//! The packs an engine reads and their layers, known by key ("<pack>/<layer>", as
+//! `Result.sources` names them), with the columns the rules read decoded once and shared.
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex, OnceLock};
+
+use placewise_pack::{Container, Dtype, Error, FieldType, Kind, Layer, Pack, PointIndex, PolygonLayer};
+
+/// A layer of one of the engine's packs: its position in [`Catalog::layers`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct LayerId(pub u32);
+
+impl LayerId {
+    pub fn index(self) -> usize {
+        self.0 as usize
+    }
+}
+
+/// A string column: each row's code into `table` (derived ids: one string per row).
+pub struct Strs {
+    codes: Vec<u32>,
+    table: Vec<String>,
+}
+
+impl Strs {
+    pub fn get(&self, row: usize) -> &str {
+        &self.table[self.codes[row] as usize]
+    }
+
+    /// The code of a row: rows with the same string have the same code.
+    pub fn code(&self, row: usize) -> u32 {
+        self.codes[row]
+    }
+
+    pub fn len(&self) -> usize {
+        self.codes.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.codes.is_empty()
+    }
+
+    /// Every row's string, in row order.
+    pub fn iter(&self) -> impl Iterator<Item = &str> + '_ {
+        self.codes.iter().map(|&c| self.table[c as usize].as_str())
+    }
+
+    /// The distinct strings, and per string whether it satisfies `f`.
+    pub fn table_flags(&self, f: impl Fn(&str) -> bool) -> Vec<bool> {
+        self.table.iter().map(|s| f(s)).collect()
+    }
+
+    /// Per row, `flags[code]`.
+    pub fn by_row(&self, flags: &[bool]) -> Vec<bool> {
+        self.codes.iter().map(|&c| flags[c as usize]).collect()
+    }
+}
+
+struct Entry {
+    pack: usize,
+    name: String,
+    key: String,
+    kind: Kind,
+    count: usize,
+}
+
+/// A point layer's coordinates in degrees, as the pack stores them (e7 / 1e7).
+pub struct Coords {
+    pub lat: Vec<f64>,
+    pub lon: Vec<f64>,
+}
+
+type ColumnCache<T> = Mutex<BTreeMap<(LayerId, String), Option<Arc<T>>>>;
+
+/// The packs, in the order given, and every layer of each.
+pub struct Catalog<C> {
+    packs: Vec<Arc<Pack<C>>>,
+    entries: Vec<Entry>,
+    strs: ColumnCache<Strs>,
+    f64s: ColumnCache<Vec<f64>>,
+    coords: Vec<OnceLock<Arc<Coords>>>,
+    indexes: Vec<OnceLock<Arc<PointIndex>>>,
+    bboxes: Vec<OnceLock<Arc<Vec<[f64; 4]>>>>,
+}
+
+impl<C: Container> Catalog<C> {
+    pub fn new(packs: Vec<Arc<Pack<C>>>) -> Self {
+        let mut entries = Vec::new();
+        for (p, pack) in packs.iter().enumerate() {
+            for meta in pack.layers() {
+                entries.push(Entry {
+                    pack: p,
+                    name: meta.name.clone(),
+                    key: format!("{}/{}", pack.manifest().name, meta.name),
+                    kind: meta.kind.clone(),
+                    count: meta.count as usize,
+                });
+            }
+        }
+        let n = entries.len();
+        Self {
+            packs,
+            entries,
+            strs: Mutex::default(),
+            f64s: Mutex::default(),
+            coords: (0..n).map(|_| OnceLock::new()).collect(),
+            indexes: (0..n).map(|_| OnceLock::new()).collect(),
+            bboxes: (0..n).map(|_| OnceLock::new()).collect(),
+        }
+    }
+
+    pub fn packs(&self) -> &[Arc<Pack<C>>] {
+        &self.packs
+    }
+
+    /// The name of pack `p`.
+    pub fn pack_name(&self, p: usize) -> &str {
+        &self.packs[p].manifest().name
+    }
+
+    /// Every layer, in pack order then layer order.
+    pub fn layers(&self) -> impl Iterator<Item = LayerId> + '_ {
+        (0..self.entries.len() as u32).map(LayerId)
+    }
+
+    /// Layer `name` of pack `p`.
+    pub fn in_pack(&self, p: usize, name: &str) -> Option<LayerId> {
+        self.entries
+            .iter()
+            .position(|e| e.pack == p && e.name == name)
+            .map(|i| LayerId(i as u32))
+    }
+
+    /// Layer `name` of the first pack that has it.
+    pub fn first(&self, name: &str) -> Option<LayerId> {
+        self.entries
+            .iter()
+            .position(|e| e.name == name)
+            .map(|i| LayerId(i as u32))
+    }
+
+    /// Whether pack `p` has a layer called `name`.
+    pub fn has(&self, p: usize, name: &str) -> bool {
+        self.in_pack(p, name).is_some()
+    }
+
+    /// A layer by its key ("usa/places").
+    pub fn by_key(&self, key: &str) -> Option<LayerId> {
+        self.entries
+            .iter()
+            .position(|e| e.key == key)
+            .map(|i| LayerId(i as u32))
+    }
+
+    pub fn key(&self, id: LayerId) -> &str {
+        &self.entries[id.index()].key
+    }
+
+    pub fn name(&self, id: LayerId) -> &str {
+        &self.entries[id.index()].name
+    }
+
+    pub fn pack_of(&self, id: LayerId) -> usize {
+        self.entries[id.index()].pack
+    }
+
+    pub fn kind(&self, id: LayerId) -> &Kind {
+        &self.entries[id.index()].kind
+    }
+
+    pub fn count(&self, id: LayerId) -> usize {
+        self.entries[id.index()].count
+    }
+
+    /// The layer's properties.
+    pub fn layer(&self, id: LayerId) -> Result<Layer<'_>, Error> {
+        let e = &self.entries[id.index()];
+        self.packs[e.pack].layer(&e.name)
+    }
+
+    /// Whether the layer has a field called `field`.
+    pub fn has_field(&self, id: LayerId, field: &str) -> bool {
+        self.layer(id).is_ok_and(|l| l.meta().field(field).is_some())
+    }
+
+    /// The layer's first source, as `Place.source` has it.
+    pub fn source(&self, id: LayerId) -> Option<&str> {
+        let e = &self.entries[id.index()];
+        self.packs[e.pack]
+            .layers()
+            .iter()
+            .find(|m| m.name == e.name)
+            .and_then(|m| m.sources.first())
+            .map(String::as_str)
+    }
+
+    pub fn polygons(&self, id: LayerId) -> Result<PolygonLayer<'_>, Error> {
+        let e = &self.entries[id.index()];
+        self.packs[e.pack].polygon_layer(&e.name)
+    }
+
+    /// A string field's values (None when the layer has no such field); ids as derived.
+    pub fn strs(&self, id: LayerId, field: &str) -> Result<Option<Arc<Strs>>, Error> {
+        let key = (id, field.to_string());
+        if let Some(found) = lock(&self.strs).get(&key) {
+            return Ok(found.clone());
+        }
+        let layer = self.layer(id)?;
+        let made = match layer.meta().field(field) {
+            None => None,
+            Some(f) if f.ty != FieldType::Str => {
+                return Err(Error::Format(format!(
+                    "field {field:?} of layer {:?} is not a string field",
+                    self.key(id)
+                )));
+            }
+            Some(f) if f.template.is_some() => {
+                let table = layer.ids()?;
+                Some(Arc::new(Strs {
+                    codes: (0..table.len() as u32).collect(),
+                    table,
+                }))
+            }
+            Some(_) => {
+                let strings = layer.strings()?;
+                let codes = layer.string_codes(field)?;
+                let mut table = Vec::with_capacity(strings.len());
+                for k in 0..strings.len() {
+                    table.push(strings.get(k)?.to_string());
+                }
+                let codes = codes
+                    .iter()
+                    .map(|&c| {
+                        u32::try_from(c)
+                            .ok()
+                            .filter(|&c| (c as usize) < table.len())
+                            .ok_or_else(|| Error::Format(format!("string code {c} out of range")))
+                    })
+                    .collect::<Result<Vec<_>, _>>()?;
+                Some(Arc::new(Strs { codes, table }))
+            }
+        };
+        lock(&self.strs).insert(key, made.clone());
+        Ok(made)
+    }
+
+    /// A string field's values, or "" for every row when the layer lacks the field.
+    pub fn strs_or_empty(&self, id: LayerId, field: &str) -> Result<Arc<Strs>, Error> {
+        Ok(self.strs(id, field)?.unwrap_or_else(|| {
+            Arc::new(Strs {
+                codes: vec![0; self.count(id)],
+                table: vec![String::new()],
+            })
+        }))
+    }
+
+    /// A numeric field as float64, nulls as stored (the sentinel, NaN), as NumPy's
+    /// `asarray(column, float64)` has it; None when the layer has no such field.
+    pub fn f64s(&self, id: LayerId, field: &str) -> Result<Option<Arc<Vec<f64>>>, Error> {
+        let key = (id, field.to_string());
+        if let Some(found) = lock(&self.f64s).get(&key) {
+            return Ok(found.clone());
+        }
+        let layer = self.layer(id)?;
+        let made = match layer.meta().field(field).map(|f| f.ty.clone()) {
+            None => None,
+            Some(FieldType::Str) => {
+                return Err(Error::Format(format!("field {field:?} is not numeric")));
+            }
+            Some(FieldType::Number(d)) => Some(Arc::new(numbers(&layer, field, d)?)),
+        };
+        lock(&self.f64s).insert(key, made.clone());
+        Ok(made)
+    }
+
+    /// A numeric field's value at one row, None for null (the sentinel, NaN) or no such field.
+    pub fn number(&self, id: LayerId, field: &str, row: usize) -> Result<Option<f64>, Error> {
+        let Some(values) = self.f64s(id, field)? else {
+            return Ok(None);
+        };
+        let v = values[row];
+        let null = self
+            .layer(id)?
+            .meta()
+            .field(field)
+            .and_then(|f| f.null)
+            .is_some_and(|s| v == s as f64);
+        Ok((!v.is_nan() && !null).then_some(v))
+    }
+
+    /// A point layer's coordinates.
+    pub fn coords(&self, id: LayerId) -> Result<Arc<Coords>, Error> {
+        if let Some(c) = self.coords[id.index()].get() {
+            return Ok(c.clone());
+        }
+        let e = &self.entries[id.index()];
+        let (lat, lon) = self.packs[e.pack].points(&e.name)?;
+        let made = Arc::new(Coords {
+            lat: lat.iter().map(|&v| f64::from(v) / 1e7).collect(),
+            lon: lon.iter().map(|&v| f64::from(v) / 1e7).collect(),
+        });
+        Ok(self.coords[id.index()].get_or_init(|| made).clone())
+    }
+
+    /// A point layer's points as a [`PointIndex`] (indexes are rows), built on first use.
+    pub fn point_index(&self, id: LayerId) -> Result<Arc<PointIndex>, Error> {
+        if let Some(i) = self.indexes[id.index()].get() {
+            return Ok(i.clone());
+        }
+        let c = self.coords(id)?;
+        let index = PointIndex::new(c.lat.clone(), c.lon.clone()).map_err(Error::Format)?;
+        Ok(self.indexes[id.index()].get_or_init(|| Arc::new(index)).clone())
+    }
+
+    /// A polygon layer's bounding boxes (south, west, north, east) in degrees; west > east when
+    /// a box crosses the antimeridian.
+    pub fn bboxes(&self, id: LayerId) -> Result<Arc<Vec<[f64; 4]>>, Error> {
+        if let Some(b) = self.bboxes[id.index()].get() {
+            return Ok(b.clone());
+        }
+        let layer = self.polygons(id)?;
+        let made: Vec<[f64; 4]> = (0..layer.count())
+            .map(|f| layer.bbox(f).map(|v| f64::from(v) / 1e7))
+            .collect();
+        Ok(self.bboxes[id.index()].get_or_init(|| Arc::new(made)).clone())
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}
+
+fn numbers(layer: &Layer<'_>, field: &str, d: Dtype) -> Result<Vec<f64>, Error> {
+    macro_rules! read {
+        ($t:ty) => {
+            layer
+                .column::<$t>(field)?
+                .iter()
+                .map(|&v| v as f64)
+                .collect()
+        };
+    }
+    Ok(match d {
+        Dtype::U1 => read!(u8),
+        Dtype::I1 => read!(i8),
+        Dtype::U2 => read!(u16),
+        Dtype::I2 => read!(i16),
+        Dtype::U4 => read!(u32),
+        Dtype::I4 => read!(i32),
+        Dtype::U8 => read!(u64),
+        Dtype::I8 => read!(i64),
+        Dtype::F4 => read!(f32),
+        Dtype::F8 => read!(f64),
+        Dtype::Bool => layer
+            .flags(field)?
+            .iter()
+            .map(|&v| f64::from(u8::from(v != 0)))
+            .collect(),
+    })
+}
+
+/// For pairs (q, value) sorted by q then feature, the position of the smallest value per q (ties
+/// to the earlier pair); -1 where q has none.
+pub fn best_per_query(q: &[i64], value: &[f64], n: usize) -> Vec<i64> {
+    let mut best = vec![-1i64; n];
+    for (j, (&qi, &v)) in q.iter().zip(value).enumerate() {
+        let b = &mut best[qi as usize];
+        if *b < 0 || v < value[*b as usize] {
+            *b = j as i64;
+        }
+    }
+    best
+}
+
+#[cfg(test)]
+mod tests {
+    use super::best_per_query;
+
+    #[test]
+    fn best_per_query_takes_the_smallest_and_the_first_on_ties() {
+        let q = [0, 0, 0, 2, 2];
+        let d = [3.0, 1.0, 1.0, 5.0, 4.0];
+        assert_eq!(best_per_query(&q, &d, 4), [1, -1, 4, -1]);
+    }
+}

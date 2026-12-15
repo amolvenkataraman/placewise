@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: Unicode-3.0
+# Data: Unicode CLDR, Unicode License v3; see ATTRIBUTION.md
 """GENERATED from Unicode CLDR 49.0.0 currencyData by packbuild.currency_codes; do not edit.
 
 ISO 4217 code of each country's main current legal tender (CLDR lists the most used first), for
