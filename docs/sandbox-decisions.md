@@ -1,13 +1,17 @@
 # Reviewing the decision register in the Sandbox
 
 placewise-data's [decision register](https://github.com/amolvenkataraman/placewise-data/tree/main/decisions)
-holds one entry per contested name or assignment. Each entry has a `focus` (a point and a zoom) and
-the `views` whose answer it fixes. The Sandbox (#26) walks through the entries on the map, so each
-one can be approved by looking at the region it is about.
+holds one Pkl record per contested name or assignment. Each record has a `focus` (a point and a
+zoom), the views whose answer it fixes, and the inputs it depends on, pinned by SHA-256. The
+Sandbox (#26) walks through the records on the map, so each one can be approved by looking at the
+region it is about.
 
-The Sandbox is read-only. Approving an entry is still a git edit in placewise-data: set `status`,
-`approved` and `approved_by` in the entry's front matter, then regenerate `decisions/index.json`
-with `scripts/decisions_index.py` (see `decisions/README.md` there).
+The Sandbox reads `decisions/index.json`, which placewise-data generates from the records with Pkl
+(`python3 scripts/decisions.py build` there): every record with its computed status, its
+dependencies, its places and its text as markdown, and the full name of every view code. It is
+read-only. Approving a record is a git edit in placewise-data (`python3 scripts/decisions.py
+approve <id> --by <login>` writes `status = "approved"` and the approval's snapshot of every
+dependency hash; see `decisions/README.md` there).
 
 ## Start it
 
@@ -32,14 +36,30 @@ Without a register, the map still works, and the Decisions panel says how to poi
 
 ## What the page shows
 
-- **Decisions panel.** Every entry, with its id, title, status and default label. Entries listed
-  under "Needs a closer look" in `INDEX.md` have a red mark.
-- **`#decision=<id>`.** The map flies to the entry's focus, with a pin on the focus point. The
-  panel shows the entry, with a table above it: one row per code in `views`. Each row gives the
-  register's expected label for that view (`label` or `view_labels`), then what the engine answers
-  for the focus point under that view: the label, country, admin-1 and disputed area. The answers
-  are looked up live, so they show what the served packs do today, not what the entry proposes.
-  A difference between the two columns is what the entry changes.
+- **Decisions panel.** Every record, with its id, title, computed status and default label, and
+  a count of approved, expired and proposed records. The status is the one placewise-data
+  computes: `approved` only while every input the record depends on is as approved; **expired**
+  (red) once an input changed since approval, or a decision it applies is no longer approved;
+  hovering the badge lists why. Records listed under "Needs a closer look" in `INDEX.md` have a red
+  mark.
+- **`#decision=<id>`.** The map flies to the record's focus, with a pin on the focus point. The
+  panel shows the record:
+  - **Depends on**: who approved it and when (or that it is not approved), then every dependency:
+    the sources.lock.json entries and dataset files with their pinned hash (hover for the pinned,
+    current and approved hashes), and the decisions it applies with their status (each opens in the
+    Sandbox). A dependency that is not what was approved is marked **changed since approval**; for
+    a proposed record, one whose current hash differs from its pin is marked **changed since
+    pinned**.
+  - The per-view table: one row per code in `views`. Each row gives the register's expected label
+    for that view (`label` or `view_labels`), then what the engine answers for the focus point
+    under that view: the label, country, admin-1 and disputed area. The answers are looked up live,
+    so they show what the served packs do today, not what the record proposes. A difference
+    between the two columns is what the record changes.
+  - The record's text.
+- **Full names on hover.** View codes (the worldview selector's options, the table's view buttons,
+  `RU` in the text) and place ids (`iso:UA-43`, `area:Crimea`) show their full name on hover, from
+  the register's data: the view-code registry (`view_codes` in index.json, placewise-data's
+  `decisions/schema/Views.pkl`) and each record's typed `places`.
 - **Prev / Next** (keys `p` and `n`) step through the register in index order. **All decisions**
   goes back to the list.
 - **Worldview.** The selector, or a view's button in the table, repaints the disputed areas for
@@ -70,10 +90,12 @@ Paracel reefs, show as coloured dots.
 
 ## The smoke test
 
-`web/sandbox/e2e/decisions.spec.ts` opens `#decision=0014` and checks the entry, the per-view table,
-prev/next and the worldview in the URL. CI runs it (the `web` job) against a synthetic pack and the
-test register in `tests/service/sandbox/decisions/`, and the test answers the lookups itself. To run
-it against real data, start `placewise sandbox` with real packs and the register, then:
+`web/sandbox/e2e/decisions.spec.ts` opens `#decision=0014` and checks the entry, its computed status
+and dependency markers, the full names on hover, the per-view table, prev/next and the worldview in
+the URL. CI runs it (the `web` job) against a synthetic pack and the test register in
+`tests/service/sandbox/decisions/` (two real records, 0001 approved and 0014 approved then expired),
+and the test answers the lookups itself. To run it against real data, start `placewise sandbox`
+with real packs and the register, then:
 
 ```sh
 cd web/sandbox
