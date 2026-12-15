@@ -8,7 +8,9 @@
 //! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`]); the
 //! far-offshore reference country; time zones from the units' zones ([`timezones`]); the GeoNames
 //! city score, the nearest-city time zone and the notable cities ([`cities`]); the country packs'
-//! names and the world-towns outlines ([`naming`]). [`Engine::lookup`] runs them in that order.
+//! names and the world-towns outlines ([`naming`]), which [`Engine::lookup`] runs in that order;
+//! then what is at or near each point: world postcodes ([`postal`]), the airport ([`airports`]),
+//! parks ([`parks`]), water ([`water`]) and notable places ([`notable`]).
 
 #![forbid(unsafe_code)]
 // the rules pass many per-point columns around; naming each tuple would not make them clearer
@@ -17,6 +19,7 @@
 pub use placewise_pack as pack;
 
 pub mod admin;
+pub mod airports;
 pub mod answer;
 pub mod borders;
 pub mod catalog;
@@ -24,10 +27,14 @@ pub mod cities;
 pub mod consts;
 pub mod index;
 pub mod naming;
+pub mod notable;
+pub mod parks;
+pub mod postal;
 pub mod timezones;
+pub mod water;
 pub mod worldview;
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use placewise_pack::{Container, Error, Pack};
 
@@ -43,8 +50,25 @@ pub struct Engine<C> {
     pub naming_packs: timezones::NamingPacks,
     pub timezones: timezones::Timezones,
     cities: cities::Lazy,
+    postal: OnceLock<Option<postal::Postal>>,
+    airports: OnceLock<Option<airports::Airports>>,
+    parks: OnceLock<Option<parks::Parks>>,
+    water: OnceLock<Option<water::Water>>,
+    notable: OnceLock<Option<notable::Notable>>,
     pub tables: naming::Tables,
-    naming: std::sync::OnceLock<naming::Naming>,
+    naming: OnceLock<naming::Naming>,
+}
+
+/// The value in `cell`, made by `make` on first use.
+fn lazy<T>(
+    cell: &OnceLock<Option<T>>,
+    make: impl FnOnce() -> Result<Option<T>, Error>,
+) -> Result<Option<&T>, Error> {
+    if let Some(v) = cell.get() {
+        return Ok(v.as_ref());
+    }
+    let made = make()?;
+    Ok(cell.get_or_init(|| made).as_ref())
 }
 
 /// What [`Engine::lookup`] computes.
@@ -84,8 +108,13 @@ impl<C: Container> Engine<C> {
             naming_packs,
             timezones,
             cities: cities::Lazy::new(),
+            postal: OnceLock::new(),
+            airports: OnceLock::new(),
+            parks: OnceLock::new(),
+            water: OnceLock::new(),
+            notable: OnceLock::new(),
             tables,
-            naming: std::sync::OnceLock::new(),
+            naming: OnceLock::new(),
         })
     }
 
@@ -208,6 +237,31 @@ impl<C: Container> Engine<C> {
             None => None,
         };
         Ok(self.cities.get_or_init(|| made).as_ref())
+    }
+
+    /// The world-postal pack's postcodes (None when no pack has them), read on first use.
+    pub fn postal(&self) -> Result<Option<&postal::Postal>, Error> {
+        lazy(&self.postal, || postal::Postal::new(&self.catalog))
+    }
+
+    /// The airports' sizes and service (None when no pack has airports), read on first use.
+    pub fn airports(&self) -> Result<Option<&airports::Airports>, Error> {
+        lazy(&self.airports, || airports::Airports::new(&self.catalog))
+    }
+
+    /// The park packs' layers (None when no pack has any), read on first use.
+    pub fn parks(&self) -> Result<Option<&parks::Parks>, Error> {
+        lazy(&self.parks, || parks::Parks::new(&self.catalog))
+    }
+
+    /// The water layers (None when no pack has any), read on first use.
+    pub fn water(&self) -> Result<Option<&water::Water>, Error> {
+        lazy(&self.water, || water::Water::new(&self.catalog))
+    }
+
+    /// The notable places (None when no pack has them), read on first use.
+    pub fn notable(&self) -> Result<Option<&notable::Notable>, Error> {
+        lazy(&self.notable, || notable::Notable::new(&self.catalog))
     }
 
     /// Country, disputed area, worldview and admin1 of each point.

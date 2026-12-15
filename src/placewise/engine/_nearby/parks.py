@@ -1,4 +1,6 @@
-"""Parks and protected areas: the ones a point is inside (Result.within) and the ones near it.
+"""Parks and protected areas: the ones a point is inside (Result.within) and the ones near it,
+answered by the compiled engine (crates/placewise-engine, parks.rs); what a name is and how names
+fold (case, accents: unicodedata) are decided here and handed to it.
 
 Park packs (usa-parks, can-parks, world-parks: docs/parks.md) carry two kinds of layer:
 
@@ -39,119 +41,106 @@ RADIUS = "radius"  # rule name in Result.sources: within a point park's circle p
 class Parks:
     """The park layers of a set of packs. Empty (falsy) when none has any."""
 
-    def __init__(self, packs, layers, near_settings):
-        near_km = {t: getattr(near_settings, f) for t, f in const.NEAR_SETTING.items()}
+    def __init__(self, packs, layers, near_settings, engine):
         self._near = np.zeros(max(const.TIERS) + 1)
-        for tier, km in near_km.items():
-            self._near[tier] = km
-        self.layers = layers
-        self.outlines, self.points = [], []
-        self._layer_of = {}  # layer key -> layer
-        for pack in packs:
-            for name, layer in pack.layers.items():
-                if layer.kind == "polygon" and name.startswith(const.POLYGON_PREFIX):
-                    self.outlines.append(self._register(pack, name, layer, _outline_place))
-                elif layer.kind == "point" and name == const.POINTS:
-                    self.points.append(self._register(pack, name, layer, _point_place))
+        for tier, field in const.NEAR_SETTING.items():
+            self._near[tier] = getattr(near_settings, field)
+        self.layers, self._engine = layers, engine
+        found = {f"{p.name}/{name}": (p, name, layer) for p in packs for name, layer in p.layers.items()}
+        self.keys, self._point, park_layers = [], [], []
+        for key, point in engine.park_layers():
+            pack, name, layer = found[key]
+            layers.add(pack, name, _point_place if point else _outline_place)
+            self.keys.append(key)
+            self._point.append(point)
+            park_layers.append(layer)
+        self._names = _names(park_layers, self._point)
 
     def __bool__(self):
-        return bool(self.outlines or self.points)
-
-    def _register(self, pack, name, layer, maker):
-        key = self.layers.add(pack, name, maker)
-        self._layer_of[key] = layer
-        tier = np.asarray(layer.column("tier"), dtype=np.int64)
-        info = {
-            "key": key,
-            "layer": layer,
-            "tier": tier,
-            "near_km": self._near[np.clip(tier, 0, len(self._near) - 1)],
-            "area": np.nan_to_num(np.asarray(layer.column("area_km2"), dtype=np.float64), nan=np.inf),
-            "park": layer.column("park").tolist() if "park" in layer.fields else layer.column("id").tolist(),
-            "named": _named(layer.column("name")),
-        }
-        if layer.kind == "point":
-            info["radius"] = np.asarray(layer.column("radius_km"), dtype=np.float64)
-        return info
+        return bool(self.keys)
 
     def answer(self, lat, lon, near):
         """Per point: (within Places, near Nearbys, {"within": source, "near": source})."""
-        n = len(lat)
-        inside = [{} for _ in range(n)]  # park id -> (tier, area, key, row)
-        close = [{} for _ in range(n)]  # park id -> (km, tier, key, row, bearing, word)
-        for o in self.outlines:
-            p, f = o["layer"].query_every(lat, lon)
-            keep = o["named"][f]
-            p, f = p[keep], f[keep]
-            tier, area, park = o["tier"], o["area"], o["park"]
-            for q, row in zip(p.tolist(), f.tolist(), strict=True):
-                inside[q].setdefault(park[row], (int(tier[row]), float(area[row]), o["key"], row))
-            radius = float(o["near_km"].max()) if len(o["near_km"]) else 0.0
-            if near and radius > 0:
-                p, f, km = o["layer"].near_boundary(lat, lon, radius)
-                keep = (km <= o["near_km"][f]) & o["named"][f]
-                for q, row, d in zip(p[keep].tolist(), f[keep].tolist(), km[keep].tolist(), strict=True):
-                    _closest(close[q], o["park"][row], (d, int(o["tier"][row]), o["key"], row, None, None))
-        if near:
-            drawn = {}  # query -> folded names of the outline parks found for it, when needed
-            for pt in self.points:
-                self._near_points(pt, lat, lon, close, lambda q: self._drawn(drawn, q, inside[q], close[q]))
-        return [self._result(inside[i], close[i]) for i in range(n)]
-
-    def _drawn(self, cache, q, inside, close):
-        """The folded names and aliases of the outline parks inside or near which query q lies."""
-        if q not in cache:
-            rows = [(v[2], v[3]) for v in inside.values()]
-            rows += [(v[2], v[3]) for v in close.values() if v[4] is None]  # outlines have no bearing
-            names = set()
-            for key, row in rows:
-                layer = self._layer_of[key]
-                aliases = layer.value("aliases", row) if "aliases" in layer.fields else ""
-                names.update(_folded(n) for n in (layer.value("name", row), *(aliases or "").split("|")) if n)
-            cache[q] = names
-        return cache[q]
-
-    def _near_points(self, pt, lat, lon, close, drawn):
-        layer = pt["layer"]
-        if not len(layer):
-            return
-        k = min(const.POINT_NEIGHBOURS, len(layer))
-        reach = float((pt["radius"] + pt["near_km"]).max())
-        idx, dist = layer.nearest(lat, lon, k=k, max_km=reach)
-        idx, dist = idx.reshape(len(lat), k), dist.reshape(len(lat), k)
-        q, j = np.nonzero(idx >= 0)
-        rows, d = idx[q, j], dist[q, j]
-        edge = np.maximum(d - pt["radius"][rows], 0.0)
-        keep = (edge <= pt["near_km"][rows]) & pt["named"][rows]
-        q, rows, edge = q[keep], rows[keep], edge[keep]
-        if not len(q):
-            return
-        bearing = np.atleast_1d(initial_bearing(lat[q], lon[q], layer.lat[rows], layer.lon[rows]))
-        words = np.atleast_1d(compass(bearing, COMPASS_POINTS))
-        found = zip(q.tolist(), rows.tolist(), edge.tolist(), bearing.tolist(), words.tolist(), strict=True)
-        for qi, row, km, b, w in found:
-            if _folded(layer.value("name", row)) in drawn(qi):
-                continue  # an outline pack draws this park
-            _closest(close[qi], pt["park"][row], (km, int(pt["tier"][row]), pt["key"], row, b, w))
-
-    def _result(self, inside, close):
-        if not inside and not close:
-            return (), (), {}
-        place, sources = self.layers.place, {}
-        ranked = sorted(inside.values(), key=lambda v: (v[0], v[1]))
-        within = tuple(place(key, row) for _, _, key, row in ranked)
-        if ranked:
-            sources["within"] = self.layers.source(ranked[0][2], POLYGON)
-        nearby = sorted((v for pid, v in close.items() if pid not in inside), key=lambda v: (v[0], v[1]))
-        nearby = nearby[: const.MAX_NEAR]
-        out = tuple(
-            Nearby(place(key, row), Relation.NEAR, km, b, w if b is not None else None)
-            for km, _, key, row, b, w in nearby
+        lat = np.ascontiguousarray(lat, dtype=np.float64)
+        lon = np.ascontiguousarray(lon, dtype=np.float64)
+        named, rows, ids = self._names
+        (wn, wl, wr), (nn, nl, nr, nk) = self._engine.parks(
+            lat, lon, bool(near), self._near.tolist(), named, rows, ids
         )
-        if out:
-            first = nearby[0]
-            sources["near"] = self.layers.source(first[2], POLYGON if first[4] is None else RADIUS)
-        return within, out, sources
+        # the point parks' bearings, all at once
+        point = np.array(self._point, dtype=bool)[nl] if len(nl) else np.zeros(0, dtype=bool)
+        deg, words = np.full(len(nl), np.nan), np.full(len(nl), "", dtype=object)
+        at = np.flatnonzero(point)
+        if len(at):
+            q = np.repeat(np.arange(len(lat)), nn)[at]
+            plat, plon = np.empty(len(at)), np.empty(len(at))
+            for k in np.unique(nl[at]).tolist():
+                sel = nl[at] == k
+                layer = self.layers.layer(self.keys[k])
+                plat[sel], plon[sel] = layer.lat[nr[at][sel]], layer.lon[nr[at][sel]]
+            deg[at] = np.atleast_1d(initial_bearing(lat[q], lon[q], plat, plon))
+            words[at] = np.atleast_1d(compass(deg[at], COMPASS_POINTS))
+        place, source, keys = self.layers.place, self.layers.source, self.keys
+        wl, wr, nl, nr, nk = wl.tolist(), wr.tolist(), nl.tolist(), nr.tolist(), nk.tolist()
+        point, deg, words = point.tolist(), deg.tolist(), words.tolist()
+        out, w0, n0 = [], 0, 0
+        for wc, nc in zip(wn.tolist(), nn.tolist(), strict=True):
+            if not wc and not nc:
+                out.append(((), (), {}))
+                continue
+            sources = {}
+            within = tuple(place(keys[wl[j]], wr[j]) for j in range(w0, w0 + wc))
+            if wc:
+                sources["within"] = source(keys[wl[w0]], POLYGON)
+            nearby = tuple(
+                Nearby(place(keys[nl[j]], nr[j]), Relation.NEAR, nk[j], deg[j], words[j])
+                if point[j]
+                else Nearby(place(keys[nl[j]], nr[j]), Relation.NEAR, nk[j], None, None)
+                for j in range(n0, n0 + nc)
+            )
+            if nc:
+                sources["near"] = source(keys[nl[n0]], RADIUS if point[n0] else POLYGON)
+            out.append((within, nearby, sources))
+            w0, n0 = w0 + wc, n0 + nc
+        return out
+
+
+def _names(layers, point):
+    """What parks.rs reads of the names, per layer: whether each row is named (generic_name), and
+    the (rows, ids) of the folded names it goes by (an outline's name and aliases, a point park's
+    name), with ids shared by equal folded names; only names a point park has can match."""
+    vocab = {}
+    named, rows, ids = [], [], []
+    distinct = [layer.distinct("name") for layer in layers]
+    for (values, _), is_point in zip(distinct, point, strict=True):
+        if is_point:
+            for v in values.tolist():
+                vocab.setdefault(_folded(v), len(vocab))
+    for layer, (values, inverse), is_point in zip(layers, distinct, point, strict=True):
+        values = values.tolist()
+        named.append(np.array([not generic_name(v or "") for v in values], dtype=bool)[inverse])
+        if is_point:
+            by_value = np.array([vocab[_folded(v)] for v in values] or [-1], dtype=np.int64)
+        else:
+            by_value = np.array(
+                [vocab.get(_folded(v), -1) if v else -1 for v in values] or [-1], dtype=np.int64
+            )
+        name_ids = by_value[inverse] if len(values) else np.zeros(0, dtype=np.int64)
+        r = [np.flatnonzero(name_ids >= 0)]
+        k = [name_ids[r[0]]]
+        if not is_point and "aliases" in layer.fields:
+            avalues, ainverse = layer.distinct("aliases")
+            for v, text in enumerate(avalues.tolist()):
+                found = sorted({vocab[f] for a in text.split("|") if a for f in (_folded(a),) if f in vocab})
+                if found:
+                    at = np.flatnonzero(ainverse == v)
+                    r.append(np.repeat(at, len(found)))
+                    k.append(np.tile(np.array(found, dtype=np.int64), len(at)))
+        r, k = np.concatenate(r).astype(np.int64), np.concatenate(k).astype(np.int64)
+        order = np.argsort(r, kind="stable")
+        rows.append(r[order])
+        ids.append(k[order])
+    return named, rows, ids
 
 
 def generic_name(name):
@@ -174,18 +163,6 @@ def label_park(within):
 
 def _folded(name):
     return " ".join(fold(name or "").split())
-
-
-def _named(names):
-    """Per row: whether its name is a name, not generic (generic_name)."""
-    names = names.tolist() if hasattr(names, "tolist") else list(names)
-    return np.fromiter((not generic_name(n or "") for n in names), dtype=bool, count=len(names))
-
-
-def _closest(found, pid, value):
-    old = found.get(pid)
-    if old is None or value[0] < old[0]:
-        found[pid] = value
 
 
 def _outline_place(get, layer, row):

@@ -1,4 +1,5 @@
-"""Notable places near a point (Result.near), from the world-notable pack's `notable` layer.
+"""Notable places near a point (Result.near), from the world-notable pack's `notable` layer,
+answered by the compiled engine (crates/placewise-engine, notable.rs).
 
 Each place reaches as far as its fame allows (constants.notable.NEAR_KM_BY_FAME: the best known
 2 km, well known 1 km, the rest 300 m); fame is a percentile within the place's kind
@@ -16,67 +17,43 @@ from placewise.constants import notable as const
 from placewise.constants.lookup import COMPASS_POINTS
 from placewise.geo import compass, initial_bearing
 from placewise.model import Nearby, Place, PlaceKind, Point, Relation
-from placewise.packs import PointIndex
 
 from .._layers import codes, source_of
 
 RADIUS = "radius"  # rule name in Result.sources: within the reach its fame gives
 _CODES = ("iata", "icao", "ipeds", "aishe", "station_code")
+_NONE = np.zeros(0)
 
 
 class Notable:
-    """The `notable` layers of a set of packs. Empty (falsy) when none has one."""
+    """The `notable` layers of a set of packs. Empty (falsy) when none lists a place."""
 
-    def __init__(self, packs, layers):
-        self.layers = layers
-        self.bands = []  # (key, layer, rows, PointIndex, reach km, fame)
+    def __init__(self, packs, layers, engine):
+        self.layers, self._engine = layers, engine
         for pack in packs:
             layer = pack.layers.get(const.LAYER)
-            if layer is None or layer.kind != "point" or not len(layer):
-                continue
-            key = layers.add(pack, const.LAYER, _place)
-            fame = np.asarray(layer.column("fame"), dtype=np.float64)
-            listed = ~np.isin(layer.column("kind"), list(const.NOT_NEAR))
-            upper = np.inf
-            for lowest, km in const.NEAR_KM_BY_FAME:
-                rows = np.flatnonzero(listed & (fame >= lowest) & (fame < upper))
-                upper = lowest
-                if len(rows):
-                    index = PointIndex(layer.lat[rows], layer.lon[rows])
-                    self.bands.append((key, rows, index, km, fame[rows]))
+            if layer is not None and layer.kind == "point" and len(layer):
+                layers.add(pack, const.LAYER, _place)
+        self._any = engine.notable(_NONE, _NONE) is not None
 
     def __bool__(self):
-        return bool(self.bands)
+        return self._any
 
     def answer(self, lat, lon):
         """Per point: (Nearby, ...) nearest first, and the layer key of the first ("" if none)."""
-        n = len(lat)
-        found = [[] for _ in range(n)]  # (score, km, key, row, query index)
-        for key, rows, index, km, fame in self.bands:
-            k = min(const.NEIGHBOURS, len(rows))
-            idx, dist = index.nearest(lat, lon, k=k, max_km=km)
-            idx, dist = idx.reshape(n, k), dist.reshape(n, k)
-            q, j = np.nonzero(idx >= 0)
-            hit, d = idx[q, j], dist[q, j]
-            score = fame[hit] * (1.0 - d / km)
-            for qi, s, dk, row in zip(
-                q.tolist(), score.tolist(), d.tolist(), rows[hit].tolist(), strict=True
-            ):
-                found[qi].append((s, dk, key, row))
-        out = []
-        place = self.layers.place
-        for i in range(n):
-            best = sorted(found[i], key=lambda v: (-v[0], v[1]))[: const.MAX_NEAR]
-            if not best:
-                out.append(((), ""))
-                continue
-            best.sort(key=lambda v: v[1])
+        lat = np.ascontiguousarray(lat, dtype=np.float64)
+        lon = np.ascontiguousarray(lon, dtype=np.float64)
+        count, keys, rows, kms = self._engine.notable(lat, lon)
+        place, out, at = self.layers.place, [], 0
+        rows, kms = rows.tolist(), kms.tolist()
+        for i, c in enumerate(count.tolist()):
             near = []
-            for _, km, key, row in best:
-                p = place(key, row)
+            for j in range(at, at + c):
+                p = place(keys[j], rows[j])
                 b = float(initial_bearing(lat[i], lon[i], p.point.lat, p.point.lon))
-                near.append(Nearby(p, Relation.NEAR, km, b, str(compass(b, COMPASS_POINTS))))
-            out.append((tuple(near), best[0][2]))
+                near.append(Nearby(p, Relation.NEAR, kms[j], b, str(compass(b, COMPASS_POINTS))))
+            out.append((tuple(near), keys[at] if c else ""))
+            at += c
         return out
 
 

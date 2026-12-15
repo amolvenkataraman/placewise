@@ -9,7 +9,9 @@ from natda_kit import write_natda
 from packbuild import parks
 from packbuild.sources.parks import cpcad, eea, wikidata
 from packbuild.sources.parks.usa import nps, padus, usfs
+from placewise import _core
 from placewise.engine._nearby.parks import Parks
+from placewise.engine._worldview import curated
 from placewise.packs import open_pack
 
 
@@ -100,9 +102,9 @@ def test_the_engine_reads_the_built_packs(inputs):
             return self.keys[-1]
 
     layers = Layers()
-    found = Parks(
-        packs, layers, type("Near", (), {"park_tier1": 25.0, "park_tier2": 10.0, "park_tier3": 1.0})
-    )
+    engine = _core.Engine([p._core.pack for p in packs], curated())
+    near = type("Near", (), {"park_tier1": 25.0, "park_tier2": 10.0, "park_tier3": 1.0})
+    found = Parks(packs, layers, near, engine)
     assert found and layers.keys[-1] == "world-parks/park_points"
     assert "usa-parks-local/parks_local" in layers.keys
 

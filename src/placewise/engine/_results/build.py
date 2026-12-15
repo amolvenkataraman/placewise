@@ -45,7 +45,7 @@ def build(geo, lat, lon, a, named, order, locked):
         cities_layer, a, lat, lon, city, geo.settings.near.max_near, geo._near_km(PlaceKind.LOCALITY),
         also=a["town_city"] if town is not None else None,
     )  # fmt: skip
-    water_rows = geo.water.rows(a, lat, lon) if "wet_layer" in a else [None] * n
+    water_rows = geo.water.rows(a, lat, lon) if a.get("wet") is not None else [None] * n
     # the Places of every point at once, each made once
     country_l = _places(layers, const.COUNTRIES, a["view"])
     admin1_l = _places(layers, const.ADMIN1, a["aidx"])

@@ -14,9 +14,10 @@ use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 
 use crate::files::DirFiles;
+use crate::nearby;
 use crate::pack::{Pack, py_err, same_length, values};
 
-type Inner = placewise_engine::Engine<DirContainer<DirFiles>>;
+pub(crate) type Inner = placewise_engine::Engine<DirContainer<DirFiles>>;
 type I64s<'py> = PyReadonlyArray1<'py, i64>;
 type F64s<'py> = PyReadonlyArray1<'py, f64>;
 
@@ -156,7 +157,7 @@ pub fn engine_naming_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     Ok(d)
 }
 
-fn rules(list: &Bound<'_, PyAny>) -> PyResult<Vec<Rule>> {
+pub(crate) fn rules(list: &Bound<'_, PyAny>) -> PyResult<Vec<Rule>> {
     list.try_iter()?
         .map(|v| {
             let s: String = v?.extract()?;
@@ -169,7 +170,7 @@ fn rule_names(rules: &[Rule]) -> Vec<&'static str> {
     rules.iter().map(|r| r.as_str()).collect()
 }
 
-fn arr<'py, T: numpy::Element>(py: Python<'py>, v: Vec<T>) -> Bound<'py, PyArray1<T>> {
+pub(crate) fn arr<'py, T: numpy::Element>(py: Python<'py>, v: Vec<T>) -> Bound<'py, PyArray1<T>> {
     PyArray1::from_vec(py, v)
 }
 
@@ -213,6 +214,19 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("naming.IND_LAYERS[district]", c::IND_DISTRICTS),
         ("naming.IND_LAYERS[city]", c::IND_CITIES),
         ("naming.IND_LAYERS[neighbourhood]", c::IND_NEIGHBOURHOODS),
+        ("lookup.LARGE_AIRPORT", c::LARGE_AIRPORT),
+        ("lookup.MEDIUM_AIRPORT", c::MEDIUM_AIRPORT),
+        ("lookup.SMALL_AIRPORT", c::SMALL_AIRPORT),
+        ("lookup.AIRPORT_DEFAULT_TYPE", c::AIRPORT_DEFAULT_TYPE),
+        ("postal.LAYER", c::POSTAL),
+        ("notable.LAYER", c::NOTABLE),
+        ("parks.POLYGON_PREFIX", c::PARKS_POLYGON_PREFIX),
+        ("parks.POINTS", c::PARK_POINTS),
+        ("water.MARINE", c::MARINE),
+        ("water.LAKES", c::LAKES),
+        ("water.RESERVOIRS", c::RESERVOIRS),
+        ("water.RIVERS", c::RIVERS),
+        ("water.ELEVATION", c::ELEVATION),
     ] {
         d.set_item(k, v)?;
     }
@@ -229,9 +243,43 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("lookup.CITY_OTHER_ADMIN1_FACTOR", c::CITY_OTHER_ADMIN1_FACTOR),
         ("lookup.NOTABLE_POPULATION", c::NOTABLE_POPULATION),
         ("lookup.OFFSHORE_LABEL_KM", c::OFFSHORE_LABEL_KM),
+        ("water.SEA_SHORE_MARGIN_KM", c::SEA_SHORE_MARGIN_KM),
+        (
+            "water.LAKE_SHORE_MARGIN_DEFAULT_KM",
+            c::LAKE_SHORE_MARGIN_DEFAULT_KM,
+        ),
+        ("water.MARINE_SNAP_KM", c::MARINE_SNAP_KM),
+        ("water.SEA_NEAR_KM", c::SEA_NEAR_KM),
+        ("water.RIVER_NEAR_KM", c::RIVER_NEAR_KM),
+        ("water.SEA_SURFACE_M", c::SEA_SURFACE_M),
+        ("water.ELEVATION_NULL_BELOW_M", c::ELEVATION_NULL_BELOW_M),
     ] {
         d.set_item(k, v)?;
     }
+    for (k, v) in [
+        ("lookup.AIRPORT_CANDIDATES", c::AIRPORT_CANDIDATES),
+        ("postal.NEIGHBOURS", c::POSTAL_NEIGHBOURS),
+        ("notable.MAX_NEAR", c::NOTABLE_MAX_NEAR),
+        ("notable.NEIGHBOURS", c::NOTABLE_NEIGHBOURS),
+        ("parks.POINT_NEIGHBOURS", c::PARK_POINT_NEIGHBOURS),
+        ("parks.MAX_NEAR", c::PARKS_MAX_NEAR),
+    ] {
+        d.set_item(k, v)?;
+    }
+    for (k, v) in [
+        ("lookup.AIRPORT_AT_KM", &c::AIRPORT_AT_KM),
+        ("lookup.AIRPORT_WEIGHT", &c::AIRPORT_WEIGHT),
+        ("water.LAKE_SHORE_MARGIN_KM", &c::LAKE_SHORE_MARGIN_KM),
+    ] {
+        d.set_item(k, v.iter().copied().collect::<std::collections::BTreeMap<_, _>>())?;
+    }
+    d.set_item(
+        "notable.NEAR_KM_BY_FAME",
+        c::NOTABLE_NEAR_KM_BY_FAME.map(|(a, b)| vec![a, b]),
+    )?;
+    d.set_item("water.LAKE_NEAR_KM", c::LAKE_NEAR_KM.map(|(a, b)| vec![a, b]))?;
+    d.set_item("notable.NOT_NEAR", c::NOTABLE_NOT_NEAR)?;
+    d.set_item("water.LAKE_LAYERS", c::LAKE_LAYERS)?;
     d.set_item("lookup.CITY_CANDIDATES", c::CITY_CANDIDATES)?;
     d.set_item("lookup.NOTABLE_CANDIDATES", c::NOTABLE_CANDIDATES)?;
     d.set_item(
@@ -454,6 +502,92 @@ impl Engine {
         let (rows, applied) = wv.answer(&order, &cidx, &area);
         let applied: Vec<&str> = applied.iter().map(|&k| order.label(k)).collect();
         Ok(Some((arr(py, rows), PyList::new(py, applied)?)))
+    }
+
+    /// The world-postal pack's `postal` layer key, or None.
+    fn postal_layer(&self) -> PyResult<Option<String>> {
+        nearby::postal_layer(&self.inner)
+    }
+
+    /// World postcodes: (row, km) per point, -1 and inf where none or not `todo`; None without
+    /// the layer. `iso2`: the country each point is reported in.
+    fn postal<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        iso2: Vec<String>,
+        todo: PyReadonlyArray1<'py, bool>,
+    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
+        nearby::postal(py, &self.inner, lat, lon, iso2, todo)
+    }
+
+    /// The airport of each point: (row, km, at), -1 and inf where none; None without airports.
+    fn airports<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        reach_km: f64,
+        large_km: f64,
+        scheduled_only: bool,
+    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
+        nearby::airports(py, &self.inner, lat, lon, reach_km, large_km, scheduled_only)
+    }
+
+    /// The park layers: [(key, is a point layer)], in the order parks() indexes them.
+    fn park_layers(&self) -> PyResult<Vec<(String, bool)>> {
+        nearby::park_layers(&self.inner)
+    }
+
+    /// Parks within and near each point (crates/placewise-engine, parks.rs): ((count, layer,
+    /// row), (count, layer, row, km)), flat; None without park layers. Per park layer: `named`,
+    /// one flag per row; (`key_rows`, `key_ids`), the folded names each row goes by.
+    #[allow(clippy::too_many_arguments)]
+    fn parks<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        near: bool,
+        tier_km: Vec<f64>,
+        named: Vec<PyReadonlyArray1<'py, bool>>,
+        key_rows: Vec<I64s<'py>>,
+        key_ids: Vec<I64s<'py>>,
+    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
+        nearby::parks(py, &self.inner, lat, lon, near, tier_km, named, key_rows, key_ids)
+    }
+
+    /// The water layers' keys by name ({} without any).
+    fn water_layers<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
+        nearby::water_layers(py, &self.inner)
+    }
+
+    /// The water each point is on and beside (crates/placewise-engine, water.rs), or None
+    /// without water layers. `water_km`, `at_lat`, `at_lon`: offshore()'s answer.
+    #[allow(clippy::too_many_arguments)]
+    fn water<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+        cmode: &Bound<'py, PyAny>,
+        water_km: F64s<'py>,
+        at_lat: F64s<'py>,
+        at_lon: F64s<'py>,
+    ) -> PyResult<Option<Bound<'py, PyDict>>> {
+        nearby::water(py, &self.inner, lat, lon, cmode, water_km, at_lat, at_lon)
+    }
+
+    /// Notable places near each point: (count, key, row, km), flat, nearest first; None
+    /// without a notable layer.
+    fn notable<'py>(
+        &self,
+        py: Python<'py>,
+        lat: F64s<'py>,
+        lon: F64s<'py>,
+    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
+        nearby::notable(py, &self.inner, lat, lon)
     }
 
     /// Per country polygon, the row the order reports it as (-1: none).
