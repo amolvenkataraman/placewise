@@ -1,5 +1,6 @@
 """The Sandbox's decision register (/decisions/, read-only, only index.json and markdown directly in
-the folder) and its interim map geometry (/interim/geojson/, GeoJSON made from the served packs)."""
+the folder; the records' text comes in index.json) and its interim map geometry (/interim/geojson/,
+GeoJSON made from the served packs)."""
 
 import json
 import shutil
@@ -84,13 +85,16 @@ def sandbox(fake, web, world, register):
 # -- the register ---------------------------------------------------------------------------------------
 
 
-def test_the_index_and_entries_are_served(sandbox, register):
+def test_the_index_and_markdown_are_served(sandbox, register):
     index = call(sandbox, "GET", "/decisions/index.json")
     assert index.status == 200 and index.headers["Content-Type"] == "application/json"
-    assert [d["id"] for d in index.json["decisions"]] == ["0001", "0014"]
-    entry = call(sandbox, "GET", "/decisions/0014-crimea.md")
-    assert entry.status == 200 and entry.body == (register / "0014-crimea.md").read_bytes()
-    assert call(sandbox, "GET", "/decisions/INDEX.md").status == 200
+    doc = index.json
+    assert doc["schema_version"] == 2 and [d["id"] for d in doc["decisions"]] == ["0001", "0014"]
+    assert doc["view_codes"]["GB"]["name"] == "United Kingdom"
+    assert doc["decisions"][1]["markdown"].startswith("# 0014: ")  # the entry's text is in the index
+    page = call(sandbox, "GET", "/decisions/INDEX.md")
+    assert page.status == 200 and page.body == (register / "INDEX.md").read_bytes()
+    assert call(sandbox, "GET", "/decisions/0014-crimea.pkl").status == 404  # records are not served
 
 
 @pytest.mark.parametrize(
@@ -113,7 +117,7 @@ def test_nothing_else_is_served(sandbox, path):
 
 def test_the_register_is_read_only(sandbox):
     for method in ("POST", "PUT", "DELETE"):
-        reply = call(sandbox, method, "/decisions/0014-crimea.md", body=b"status: approved")
+        reply = call(sandbox, method, "/decisions/INDEX.md", body=b"status: approved")
         assert reply.status == 405 and reply.headers["Allow"] == "GET, HEAD"
 
 

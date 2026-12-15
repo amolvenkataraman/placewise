@@ -134,6 +134,16 @@ parts of its global admin 2 are blocked (FAO GAUL provenance unclear), and so ar
 which keeps the `ind` pack out of releases until they are replaced. A block stays until the
 maintainer signs off by removing it.
 
+**Decision gate.** placewise-data's decision register (`decisions/`, Pkl records; its README)
+pins, for every contested call, the lockfile entries and dataset files it rests on, and an approval
+snapshots their hashes. `packbuild.release` reads the register's `index.json` (beside `datasets/`,
+or `$PACKBUILD_DECISIONS`; `packbuild/decisions.py`), recomputes every record's status from those
+snapshots against the same lockfile and datasets (an approval **expires** when an input it depends
+on changed, or a decision it applies is no longer approved), and refuses a pack whose inputs record
+names an entry a live record depends on unless that record is approved and unexpired. A missing or
+stale register refuses the release too. While the records are proposed, every pack built from
+Natural Earth's admin-0, disputed areas or admin-1 is held back; local builds are not checked.
+
 ## Pack planner
 
 `packbuild/planner/` decides which data goes in which schema-3 pack (placewise#21,
