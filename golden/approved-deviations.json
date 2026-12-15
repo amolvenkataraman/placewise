@@ -3,7 +3,6 @@
   "deviations": [
     {
       "field": "*",
-      "set": "borders",
       "points": [
         [
           54.6279514,
@@ -107,7 +106,7 @@
         ]
       ],
       "issue": "#29",
-      "reason": "A bug fix: these 25 points (Aleutians, Dry Tortugas, Maine and Nova Scotia islands, Nunavut and the Northwest Territories' islands) lie beyond territorial waters of every Natural Earth admin1 outline, where only the usa or can pack's county or subdivision names the admin1; the lookup failed with KeyError: '' and now answers, its admin1 source being the country pack's rule (usa/counties:state, can/csd:state)."
+      "reason": "A bug fix: these 25 points of the borders set (asked again in the e2e set, from tests/e2e/test_e2e_borders.py) (Aleutians, Dry Tortugas, Maine and Nova Scotia islands, Nunavut and the Northwest Territories' islands) lie beyond territorial waters of every Natural Earth admin1 outline, where only the usa or can pack's county or subdivision names the admin1; the lookup failed with KeyError: '' and now answers, its admin1 source being the country pack's rule (usa/counties:state, can/csd:state)."
     }
   ]
 }
