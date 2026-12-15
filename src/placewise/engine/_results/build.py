@@ -60,7 +60,7 @@ def build(geo, lat, lon, a, named, order, locked):
 
     cidx = a["cidx"].tolist()
     cmode, amode = a["cmode"].tolist(), a["amode"].tolist()
-    csrc = a["csrc"].tolist() if a.get("csrc") is not None else None  # countries from _borders
+    csrc = a["csrc"].tolist() if a.get("csrc") is not None else None  # countries from the units (borders.rs)
     far_city = far_city.tolist()
     city_km = a.get("city_km", np.full(n, np.inf)).tolist()
     tz_zone, tz_source = (a[k].tolist() if k in a else [None] * n for k in ("tz_zone", "tz_source"))

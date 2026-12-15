@@ -1,4 +1,4 @@
-"""Precise borders and islands on the real packs (placewise.engine._borders): the country packs'
+"""Precise borders and islands on the real packs (crates/placewise-engine, borders.rs): the country packs'
 states and provinces decide the country where Natural Earth's 1:10m outlines are off. Public
 places only; each pair is a point on either side of the border, a kilometre or more from it.
 
