@@ -167,3 +167,24 @@ def test_characterising_terms_are_found():
     assert analysis.CHARACTERISING.search("Israeli-occupied territories")
     assert analysis.CHARACTERISING.search("Red China")
     assert not analysis.CHARACTERISING.search("Taiwan")
+
+
+def test_a_regions_languages_take_precedence_over_its_countrys():
+    local = analysis.Local({"CN": ["zh-Hans"], "CN-XZ": ["bo", "zh-Hans"]}, CANON.likely)
+    assert local.matches("CN", "bo", "ལྷ་ས", "CN-XZ") == (True, True)
+    assert local.matches("CN", "bo", "ལྷ་ས", "CN-GD") == (False, False)
+    assert local.matches("CN", "zh-Hans", "拉萨", "CN-XZ") == (True, True)
+
+
+def test_language_policy_files(tmp_path):
+    import json
+
+    from packbuild.localnames import pipeline
+
+    (tmp_path / "world.json").write_text(json.dumps({"countries": {"CN": {"languages": ["zh-Hans"]}}}))
+    (tmp_path / "chn.json").write_text(
+        json.dumps({"subdivisions": {"iso:CN-XZ": {"languages": ["bo", "zh-Hans"]}}})
+    )
+    local, basis = pipeline.language_policy(tmp_path)
+    assert local == {"CN": ["zh-Hans"], "CN-XZ": ["bo", "zh-Hans"]}
+    assert set(basis.values()) == {"datasets/languages"}

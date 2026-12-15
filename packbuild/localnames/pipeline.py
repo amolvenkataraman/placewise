@@ -1,5 +1,6 @@
 """The prototype's steps: features → links → candidates → reports."""
 
+import json
 import logging
 
 from . import features, links, tags
@@ -65,15 +66,20 @@ def _wkdt_and_ne(feats):
 
 
 def canon_and_languages():
-    """(tags.Canon with CLDR's tables, {iso2: [local language tags]}, {iso2: how they were chosen})
-    from the archived CLDR release. Local languages are CLDR territoryInfo's official ones (official,
-    de facto official, official regional or minority), most spoken first; a territory with none
-    gets its most spoken language. (placewise-data's datasets/languages, data#1, replaces this once
-    it lands.)"""
+    """(tags.Canon with CLDR's tables, {iso2 or ISO 3166-2: [local language tags]}, {key: how they
+    were chosen}). Local languages are placewise-data's language policy (datasets/languages,
+    data#1: a country's list, and a first-level region's where its file gives one) when the
+    datasets folder has it; else CLDR territoryInfo's official ones (official, de facto official,
+    official regional or minority), most spoken first, and a territory with none gets its most
+    spoken language."""
+    from .. import datasets
     from .sources.readers import OFFICIAL as STATUSES
 
     cldr_zip = inputs.path("cldr", "common")
     canon = tags.Canon(readers.cldr_language_aliases(cldr_zip), readers.cldr_likely(cldr_zip))
+    policy = datasets.path("languages", "world.json")
+    if policy.exists():
+        return (canon, *language_policy(policy.parent))
     local, basis = {}, {}
     for territory, rows in readers.cldr_territory_languages(cldr_zip).items():
         official = [canon(t) for t, _, status in rows if status in STATUSES]
@@ -82,6 +88,18 @@ def canon_and_languages():
         elif rows:
             local[territory], basis[territory] = [canon(rows[0][0])], "cldr-most-spoken"
     return canon, local, basis
+
+
+def language_policy(folder):
+    """({iso2 or ISO 3166-2: [tags]}, {key: "datasets/languages"}) from the language policy's
+    world.json and per-country files (their `subdivisions`, keyed "iso:CN-XZ")."""
+    world = json.loads((folder / "world.json").read_text(encoding="utf-8"))
+    local = {c: list(e["languages"]) for c, e in world["countries"].items()}
+    for path in sorted(folder.glob("[a-z][a-z][a-z].json")):
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        for key, e in doc.get("subdivisions", {}).items():
+            local[key.removeprefix("iso:")] = list(e["languages"])
+    return local, dict.fromkeys(local, "datasets/languages")
 
 
 def build(pack_dirs, out):
@@ -168,7 +186,8 @@ def report(pack_dirs, out, data, block=4, population=True):
     log.info("reading the candidate table")
     cands = analysis.Data(out / "candidates.tsv.gz")
     loc = analysis.Local(local, canon.likely)
-    present = analysis.presence(cands, loc)
+    admin1 = dict(zip(feats.fid, feats.admin1, strict=True))
+    present = analysis.presence(cands, loc, admin1)
     world = next(p for p in packs if p.name == "world")
     countries = world.layers["countries"]
     continents = {
@@ -181,8 +200,13 @@ def report(pack_dirs, out, data, block=4, population=True):
         "generator": f"python -m packbuild.localnames report (placewise {__version__})",
         "status": "prototype: research numbers for placewise#14, nothing here is in a pack",
         "local_languages": {
-            "source": "CLDR 49 territoryInfo (official, de facto official, official regional "
-            "and minority statuses); datasets/languages (data#1) replaces it when merged",
+            "source": (
+                "placewise-data datasets/languages (the language policy, data#1): a feature's "
+                "first-level region's list where it has one, else its country's"
+                if "datasets/languages" in basis.values()
+                else "CLDR 49 territoryInfo (official, de facto official, official regional and "
+                "minority statuses)"
+            ),
             "basis": basis,
             "languages": local,
         },
@@ -209,7 +233,7 @@ def report(pack_dirs, out, data, block=4, population=True):
         },
     }
     log.info("sizes")
-    size_rows = analysis.sizes(cands, loc, continents)
+    size_rows = analysis.sizes(cands, loc, continents, admin1)
     doc["sizes"] = {
         "definition": analysis.sizes.__doc__.strip(),
         "rows": size_rows,

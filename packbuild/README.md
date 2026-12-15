@@ -909,8 +909,9 @@ uv run python -m packbuild.localnames report ~/.placewise/packbuild/out/*-2026.1
   how often each source agrees with a proposed ranking rule, characterising terms, the share of
   features with a name in a local language and in English per country and group, the same shares
   weighted by population on GHS-POP (`packbuild.coverage`, keys `en`, `local`, `local-nonen`), and
-  names-pack size estimates per continent and language. Local languages are CLDR territoryInfo's
-  official ones until placewise-data's `datasets/languages` exists.
+  names-pack size estimates per continent and language. Local languages are placewise-data's
+  language policy (`datasets/languages`: a first-level region's list where it has one, else the
+  country's), or CLDR territoryInfo's official ones where the datasets folder lacks it.
 
 ## Releasing data
 

@@ -4,9 +4,9 @@ languages taken from the candidate table instead of the packs' name fields.
 For every spatial layer the keys are `<layer>:*` (any feature), `:en` (a name in English, kind
 official or local), `:local` (a name in a local language of the feature's country) and
 `:local-nonen` (a local language other than English: the share that is not carried by English in
-countries where English is official). Local languages are CLDR territoryInfo's official ones
-(packbuild.localnames.pipeline.canon_and_languages) until placewise-data's datasets/languages
-(data#1) lands. The population-weighted share of key k in country C is then metrics.P(C, k): the
+countries where English is official). Local languages are placewise-data's language policy
+(datasets/languages, the feature's first-level region's list, else its country's; CLDR's official
+ones where the datasets folder lacks it: packbuild.localnames.pipeline.canon_and_languages). The population-weighted share of key k in country C is then metrics.P(C, k): the
 share of C's people (GHS-POP) living where the packs answer that layer with a name in that language.
 """
 

@@ -258,10 +258,11 @@ class Local:
     def _script(self, language, script):
         return script or tags.split(self.likely.get(language, ""))[1]
 
-    def matches(self, country, tag, name):
-        """(local, local and not English)."""
+    def matches(self, country, tag, name, admin1=""):
+        """(local, local and not English): against the first-level region's languages where the
+        list has them, else the country's."""
         language, script, _, _ = tags.split(tag)
-        candidates = self.local.get(country, ())
+        candidates = self.local.get(admin1) or self.local.get(country, ())
         if language == tags.MUL:  # Wikidata's one label for many languages: by its script
             got = tags.detect_script(name)
             hit = [lt for lt in candidates if self._script(lt[0], lt[1]) == got]
@@ -281,11 +282,14 @@ class Local:
         return False, False
 
 
-def presence(data, local):
-    """{fid: (local, local_non_en, en)} from names of kind official or local."""
+def presence(data, local, admin1=None):
+    """{fid: (local, local_non_en, en)} from names of kind official or local (`admin1`: {fid:
+    ISO 3166-2 of the region it lies in})."""
+    admin1 = admin1 or {}
     out = {}
     for fid, rows in data.by_feature.items():
         country = data.country[fid]
+        sub = admin1.get(fid, "")
         loc = loc_x = en = False
         for tag, name, kind, _, _ in rows:
             if kind not in (OFFICIAL, LOCAL):
@@ -293,7 +297,7 @@ def presence(data, local):
             if tags.language(tag) == "en":
                 en = True
             if not (loc and loc_x):
-                a, b = local.matches(country, tag, name)
+                a, b = local.matches(country, tag, name, sub)
                 loc, loc_x = loc or a, loc_x or b
         out[fid] = (loc, loc_x, en)
     return out
@@ -325,12 +329,13 @@ def feature_coverage(present, feats):
 ROW_BYTES = 8  # per name row: feature (u32), tag (u16), kind and source (u8 each)
 
 
-def sizes(data, local, continents):
+def sizes(data, local, continents, admin1=None):
     """Bytes of names per (continent, language key), split between what location packs keep (the
     country's local languages and English) and what names packs would carry (every other
     language), for display names only (the rule's winner per feature and language key) and for
     every candidate (aliases and transliterations too). Compressed sizes are zlib level 9 over
     the rows sorted by feature (a stand-in for zstd)."""
+    admin1 = admin1 or {}
     buckets = defaultdict(list)  # (where, scope, continent, lang) -> [row bytes]
     for fid, rows in data.by_feature.items():
         country = data.country[fid]
@@ -343,7 +348,7 @@ def sizes(data, local, continents):
             lang = language_key(tag)
             if lang in (tags.UND,):
                 continue
-            keep = lang == "en" or local.matches(country, tag, name)[0]
+            keep = lang == "en" or local.matches(country, tag, name, admin1.get(fid, ""))[0]
             where = "location" if keep else "names"
             row = f"{fid}\t{tag}\t{kind}\t{name}\n".encode()
             buckets[(where, "all", cont, lang)].append(row)
