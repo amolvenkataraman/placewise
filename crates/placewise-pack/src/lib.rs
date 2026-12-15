@@ -33,6 +33,8 @@ mod npy;
 mod pack;
 mod polygon;
 mod source;
+#[cfg(test)]
+mod tests;
 
 pub use array::{ArrayInfo, Dtype, Element};
 pub use container::{Container, ContainerExt, RawArray};
