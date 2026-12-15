@@ -467,29 +467,64 @@ Horseshoe are curated as unions of census divisions (and one CSD) in the `region
 ## India pack (`ind`)
 
 ```
-uv run python -m packbuild.india --version 2026.11     # writes ~/.placewise/packbuild/out/ind-2026.11/
-uv run python -m packbuild.india --version 2026.11 \
+uv run python -m packbuild.india --version 2026.12     # writes ~/.placewise/packbuild/out/ind-2026.12/
+uv run python -m packbuild.india --version 2026.12 \
     --pincode-boundaries All_India_pincode_Boundary-19312.geojson --pincode-directory pincode.csv
 ```
 
 | Layer | Kind | Source | Licence |
 |---|---|---|---|
-| `states` | polygon | LGD states as unions of PIN area pieces (`lgd:state:<code>`, `iso`, `kind`, `aliases`) | GODL-India + CC BY 4.0 |
-| `districts` | polygon | LGD districts the same way (`lgd:district:<code>`, `lgd_name`, `census2011`, `aliases`: former names first) | GODL-India + CC BY 4.0 |
-| `cities` | polygon | urban local bodies (ULBs) drawn as their PIN areas (`lgd:ulb:<code>`, `official_name`, `type`, `members`, `local_name`) | GODL-India + CC BY 4.0 |
-| `pincodes` | polygon | All India Pincode Boundary (Department of Posts, 2025), district and state joined from the directory, plus the crosswalk (`lgd_district`, `lgd_subdistrict`, `city`) | GODL-India |
+| `states` | polygon | states and union territories as unions of PIN area pieces, by the state the India Post directory files each PIN area under (`iso:IN-KA`, `iso`, `kind`, `aliases`; names from ISO 3166-2:IN and the curated dataset) | GODL-India + CC BY 4.0 |
+| `districts` | polygon | the directory's districts the same way (`indiapost:district:IN-KA:bengaluru-urban`, `state_code`, `indiapost_name`, `aliases`: former names first) | GODL-India + CC BY 4.0 |
+| `pincodes` | polygon | All India Pincode Boundary (Department of Posts, 2025), district and state joined from the directory | GODL-India |
 | `post_offices` | point | All India Pincode Directory (Department of Posts): offices whose coordinates lie in or within 2 km of their own PIN area | GODL-India |
-| `neighbourhoods` | point | post offices inside cities, named without their type words ("Koramangala S.O" -> Koramangala) | GODL-India |
-| `regions` | polygon | curated regions as unions of PIN areas grouped by district or LGD unit (see [Regions layer](#regions-layer-us-canada-and-india-packs)) | CC BY 4.0 + GODL-India |
+| `regions` | polygon | curated regions as unions of PIN areas, grouped by district or listed (see [Regions layer](#regions-layer-us-canada-and-india-packs)) | CC BY 4.0 + GODL-India |
 
 Every polygon layer but `regions` has `india_view_only`; the derived layers have `area_km2`. The
-build takes about 100 s and 1.7 GB.
+build takes about 3.5 minutes.
 
-Registry: `indiapost-pincode-boundary`, `indiapost-pincode-directory`, `lgd-directory`,
-`placewise-names` (placewise-data `datasets/names/ind.json`), `naturalearth`. Ids: `pin:560001`;
-`indiapost:<pincode>:<office name>` (`#2`, `#3`, ... when a name repeats under one PIN code).
-`state_code` is ISO 3166-2 after the 2023 change (`IN-TS`, `IN-OD`, `IN-CG`, `IN-UK`), so it
-matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case as published.
+Registry: `indiapost-pincode-boundary`, `indiapost-pincode-directory`, `placewise-names`
+(placewise-data `datasets/names/ind.json`), `naturalearth`. Ids: `pin:560001`;
+`indiapost:<pincode>:<office name>` (`#2`, `#3`, ... when a name repeats under one PIN code);
+states `iso:IN-KA`, the world pack's admin1 ids; districts
+`indiapost:district:<ISO 3166-2>:<slug>`, the slug being the district's name as shown (the curated
+name, else the directory's in title case) in lower-case ASCII with every other run of characters
+a hyphen (`indiapost:district:IN-MH:chhatrapati-sambhajinagar`). `state_code` is ISO 3166-2 after
+the 2023 change (`IN-TS`, `IN-OD`, `IN-CG`, `IN-UK`), so it matches `iso:IN-KA`-style admin1 ids;
+the `pincodes` and `post_offices` layers keep district and state names upper case as published.
+
+**No LGD since 2026.12.** Packs up to 2026.11.1 also drew LGD-keyed states, districts and
+`cities` (urban local bodies) and `neighbourhoods` from the Local Government Directory, with ids
+`lgd:state:<code>`, `lgd:district:<code>` and `lgd:ulb:<code>` and the `pincodes` columns
+`lgd_district`, `lgd_subdistrict` and `city`. The bytes the build read are lgdirectory.gov.in's
+own reports, whose terms (reproduction only, no adaptation) the licence gate refuses, and GODL
+covers only the data.gov.in copies, which could not be fetched or compared (placewise-data
+`research/sources/lgd-directory.md`). The maintainer chose to drop LGD: the six reports stay
+archived and locked (`publish: blocked`), `packbuild/ind/lgd/` stays for the archive and its
+compare tool, and the build reads none of them. What changed:
+
+- **States** come from the directory's state per PIN area (the same PIN areas, so the same
+  outlines but for 57 of 110,228 India golden points along state lines where LGD's villages and
+  the directory's offices disagree), named from ISO 3166-2:IN (`constants.countries.ind`);
+  `kind` is ISO's "state" or "union territory".
+- **Districts** are the directory's (May 2024): 733 against LGD's 786. India Post files the PIN
+  areas of 56 districts created since (most of Andhra Pradesh's 2022 districts, Ladakh's 2024
+  ones, Rajasthan's 2023 ones that remain, Sikkim's Pakyong and Soreng ...) under the district
+  they came from, and spells others its own way (UTTAR KASHI, COOCHBEHAR, 24 PARAGANAS NORTH). A
+  directory district whose name, folded, is a curated district's name, former name or alias in
+  the same state takes the curated name (`packbuild/ind/names.py`): 17 directory names are
+  outdated by an official rename, listed with their notifications in placewise-data
+  `research/ind-districts.md`, and 32 are spellings the dataset corrects (UDAM SINGH NAGAR,
+  MALDAH).
+- **Cities and neighbourhoods are gone** until an accepted source links urban local bodies to PIN
+  areas (LGD's data.gov.in copies would). India's locality and city then come from the world
+  rules (GeoNames' city score), and a sublocality from the PIN area's own post office, as in the
+  rest of India before.
+- **Regions**: district regions are unchanged; the Mumbai Metropolitan Region, drawn from LGD
+  talukas before, lists its PIN areas (those whose post office is in its talukas), 7,101 to
+  7,290 km² (+401204 Vajreshwari, Bhiwandi taluka; +402202 Revdanda, Alibag taluka).
+- **Ids** change (0.3.0 breaking change, `CHANGELOG.md`): `lgd:state:29` -> `iso:IN-KA`,
+  `lgd:district:525` -> `indiapost:district:IN-KA:bengaluru-urban`; `lgd:ulb:*` has no successor.
 
 - **Downloads.** data.gov.in refused or blocked scripted requests in November 2026 (Akamai
   "503"/connection refused) and the boundary resource was reported returning 404 in May 2026; the
@@ -522,39 +557,20 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
   its bbox; distances exact on the sphere): the PIN areas are written to a temporary pack first;
   the check takes about 7 s of the build's ~16 s. Ids keep
   the directory's numbering, so a left-out office leaves a gap rather than renumbering the rest.
-- **LGD.** The Local Government Directory's daily reports (states, districts, sub-districts, ULBs,
-  village -> PIN and ULB -> PIN tables) are GODL-India on data.gov.in, which blocks scripted
-  downloads; the registry names a community mirror's monthly 7z archives, read with the standard
-  library (`packbuild/ind/lgd/sevenzip.py`; the newest day of the month is used). **Licence not
-  settled:** those archives are lgdirectory.gov.in's own reports, whose terms (reproduction only,
-  no adaptation) the gate refuses, and GODL covers the data.gov.in copies, which they have not been
-  shown to be (placewise-data `research/sources/lgd-directory.md`). `sources.lock.json` blocks them
-  from releases until the data.gov.in resources replace them. To settle it with one download
-  per table, `python -m packbuild.ind.lgd.compare TABLE GODL.csv MIRROR.7z --day 01Dec2026`
-  checks a data.gov.in CSV against the mirror's report of that day, row for row over every column
-  the build reads (`lgd.COLUMNS`), and exits 0 only when they are identical.
-- **Crosswalk** (`packbuild/ind/crosswalk.py`). A PIN area's district and sub-district are those
-  most of its LGD villages are in (17,143 areas), else the directory's district matched to LGD by
-  name and the curated former names (2,039), else its ULB's or its neighbours'. It belongs to a
-  city when it is at most 40 km2 and LGD lists it for that ULB (rows listing one PIN code for
-  more than 3 ULBs are office addresses, ignored), the curated dataset seeds it (Bengaluru as the
-  former BBMP area: LGD's five 2025 corporations have no PIN rows yet; Noida and Navi Mumbai,
-  whose LGD rows are empty or wrong), or it is urban (no India Post branch office, or no LGD
-  village: LGD lists revenue villages in Mumbai and Ahmedabad too) and touches the city's listed
-  areas in the same PIN block (first 4 digits: Mumbai Suburban's 4000xx joins Mumbai, not
-  Thane), then the same district; rural areas a city surrounds (75% of their border) join it.
-  Delhi's three former corporations are one city (`lgd:ulb:276402`, the 2022 reunification).
-  Cities are postal approximations: big fringe PIN areas stay out (Mumbai is 280 km2 of BMC's
-  437, Ahmedabad 217 of 505; Bengaluru 767 of BBMP's 741).
+- **Districts** (`packbuild/ind/districts.py`). A PIN area's district and state are the ones most
+  of its offices are filed under (above); the 164 PIN areas with no office in the directory take
+  the district of the neighbour they share the longest border with. A district is the union of
+  its PIN areas, so its outline is a postal approximation.
 - **De facto pieces** (`packbuild/ind/defacto.py`). PIN areas follow India's official boundary
   (Gilgit and Skardu are in 194401, filed under Ladakh; Aksai Chin in 194101). Each PIN area
   reaching ground a neighbour administers in Natural Earth's de facto countries is cut along it
   (`packbuild/ind/clip.py`); the piece there is `pin:<code>#india-view` (`india_view_only`), and a
-  derived unit with such pieces has a `#india-view` row too (Ladakh's covers 102,000 km2, Jammu
-  and Kashmir's 11,900). The engine shows them only under the IN worldview. 320 of 19,312 PIN
+  derived unit with such pieces has a `#india-view` row too (`iso:IN-LA#india-view` covers
+  102,000 km2, Jammu and Kashmir's 11,900). The engine shows them only under the IN worldview. 320 of 19,312 PIN
   areas are cut, most by slivers where generalised borders overlap; Siachen Glacier (Natural
   Earth's nobody's unit) is not cut, as placewise answers it India de facto.
-- **Accuracy**, against references checked locally and never shipped (122,832 random land points):
+- **Accuracy** of 2026.11.1's LGD-keyed layers (not re-measured for the directory's), against
+  references checked locally and never shipped (122,832 random land points):
   the state agrees with geoBoundaries IND ADM1 (DataMeet, India's view) at 99.71% of points,
   0.14% fall in no state (coast); the district agrees with geoBoundaries ADM2 (2021) at 85.4% of
   the 108,784 points whose 2021 district name is still an LGD name (PIN areas cross district
@@ -576,8 +592,9 @@ matches `iso:IN-KA`-style admin1 ids; district and state names stay upper case a
   Survey of India boundaries show India's official view, including areas India claims that other
   countries administer; Natural Earth's world admin1 is de facto.
 - *Census 2011 towns.* The Town Directory has no coordinates and Wikidata has few census towns
-  with coordinates; GeoNames in the world pack covers towns (the city score names a point in no
-  `cities` polygon).
+  with coordinates; GeoNames in the world pack covers towns and cities (the city score).
+- *Cities and neighbourhoods* (urban local bodies as PIN areas, post offices inside them): until an
+  accepted source links local bodies to PIN areas (above, "No LGD since 2026.12").
 
 ## Regions layer (US, Canada and India packs)
 
@@ -604,12 +621,13 @@ of a point (CN Tower: GTA, GTHA, Golden Horseshoe). Regions overlap freely.
   metros, ABAG's nine counties for the Bay Area); Canada regions are census divisions, subdivisions
   or CMAs (`statcan:<UID>`). India has no openly licensed district polygons (see the India pack),
   so an India region lists the districts its definition names (`districts`, spelled as the India
-  Post directory spells them) and its members are the PIN areas filed under them, or LGD units
-  (`lgd_units`: `district:<code>`, `subdistrict:<code>`) and its members are the PIN areas the
-  crosswalk puts in them (the Mumbai Metropolitan Region at taluka level). A PIN area can cross a
-  district line, so those outlines are the postal approximation of the units.
+  Post directory spells them) and its members are the PIN areas filed under them, or, where the
+  definition names units below districts, lists its PIN areas outright (the Mumbai Metropolitan
+  Region: those whose post office is in its talukas; packs up to 2026.11.1 took them from LGD's
+  sub-districts). A PIN area can cross a district line, so those outlines are the postal
+  approximation of the units.
 - **Build-time checks.** A member missing from the pack's layers, a region with no members, or
-  (India) members that are not exactly the PIN areas of the listed districts or LGD units fail the build with
+  (India) members that are not exactly the PIN areas of the listed districts fail the build with
   every problem listed: fix the dataset, never the build.
 - **Union.** No geometry library: member rings are cut into directed edges, edges two members
   share (once each way) are dropped and the rest stitched into simple rings. Removing a pair of

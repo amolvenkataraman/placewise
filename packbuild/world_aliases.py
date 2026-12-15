@@ -78,8 +78,8 @@ def _gid(value):
 def _india_formers(india):
     """{current name key: [former names]} of India's states and cities (datasets/names/ind.json)."""
     out = {}
-    states = [u for u in india.get("units", ()) if str(u.get("lgd", "")).startswith("state:")]
-    for entry in [*states, *india.get("cities", ())]:  # cities' "lgd" lists the local bodies
+    states = [u for u in india.get("units", ()) if u.get("kind") == "state"]
+    for entry in [*states, *india.get("cities", ())]:
         for former in entry.get("former") or ():
             out.setdefault(city_key(entry["name"]), []).append(former["name"])
     return out

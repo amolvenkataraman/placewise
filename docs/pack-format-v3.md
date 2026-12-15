@@ -560,7 +560,7 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
   "covers": ["IN"],
   "requires": [],
   "fallback": ["world"],
-  "sources": ["indiapost-pincode-boundary", "lgd-directory", "naturalearth"],
+  "sources": ["indiapost-pincode-boundary", "indiapost-pincode-directory", "naturalearth"],
   "languages": {"hi": 812, "en": 21003, "ta": 230},
   "name_kinds": ["official", "local", "alias", "transliteration", "former", "abbreviation"],
   "worldviews": ["IN"],
@@ -569,14 +569,14 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
   "build": {"commit": "…", "lock": "…"},
   "layers": {
     "districts": {
-      "kind": "polygon", "count": 898, "sources": ["lgd-directory"], "coords": "e7",
+      "kind": "polygon", "count": 838, "sources": ["indiapost-pincode-directory"], "coords": "e7",
       "fields": {"id": {"type": "str"}, "name": {"type": "str"}},
       "grid": {"cell_deg": 1.0, "rows": 32, "cols": 30, "row0": 96, "col0": 248},
       "order": "hilbert16", "priority": false, "rows_per_frame": 1024
     },
     "post_offices": {"kind": "point", "count": 100138, "pcell_level": 10, "rows_per_frame": 1024, "…": "…"}
   },
-  "search": {"format": 1, "layers": ["states", "districts", "cities"], "…": "…"}
+  "search": {"format": 1, "layers": ["states", "districts"], "…": "…"}
 }
 ```
 

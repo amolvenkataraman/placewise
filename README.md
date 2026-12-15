@@ -44,7 +44,9 @@ placewise is the third option: the answer a person would give, computed on your 
 > (`print(result)`, `placewise lookup 43.65 -79.38`). Speed and accuracy figures are in
 > [By the numbers](#by-the-numbers).
 >
-> **Doesn't work yet:** India state/district/city outlines (India uses PIN-code areas for now),
+> **Doesn't work yet:** India city outlines and neighbourhoods (dropped in 2026.12 with the Local
+> Government Directory, whose licence placewise can't accept; India's states and districts are
+> PIN-code areas),
 > UK parks (the European data has had no UK since 2021), full detail for countries beyond the US,
 > Canada and India, terrain elevation, roads and trails, the `reverse`/`explain` CLI commands,
 > Docker.
@@ -90,7 +92,8 @@ to 0.7 / 3.2 ms and `suggest` from 3.4 / 7.2 ms to 1.4 / 4.6 ms (`docs/search.md
 - Reverse lookup: 137 hand-checked points, plus 33 border and island points (Niagara Falls on both
   sides, Detroit/Windsor, Point Roberts, Derby Line/Stanstead, Raxaul/Birgunj, Treasure Island,
   Alcatraz, Mackinac): all correct.
-- India: state lines agree with an independent reference for 99.7% of points, districts 85%.
+- India (2026.11.1's LGD-keyed layers): state lines agree with an independent reference for 99.7%
+  of points, districts 85%.
 - 4,496 unit tests and 833 end-to-end checks.
 
 **Data** (1.74 million features in 14 packs: 650 MB on disk, 228 MB to download; the base is
@@ -116,10 +119,10 @@ world-wide datasets, so answers are sensible but coarser. ●●● official bou
 | Layer | United States | Canada | India | Europe & UK | Asia-Pacific | Latin America & Caribbean | Africa & Middle East |
 |---|---|---|---|---|---|---|---|
 | Country | ●●● | ●●● | ●●● | ●● | ●● | ●● | ●● |
-| State / province (admin1) | ●●● Census | ●●● StatCan | ●●● states from PIN + LGD | ●● Natural Earth 1:10m | ●● | ●● | ●● |
-| County / district (admin2) | ●●● Census counties | ●●● census divisions | ●● districts (LGD, from PIN areas) | — | — | — | — |
-| City / locality | ●●● incorporated places + CDPs, ZIP postal city | ●●● municipalities + named places (CGNDB) | ●● city corporations / ULBs (from PIN areas) | ●● town outline (GHS-SMOD, optional pack `world-towns`) or nearest GeoNames city | ●● | ●● | ●● |
-| Neighbourhood | ●● GeoNames sections | ●● CGNDB neighbourhoods | ●● post-office areas | ● GeoNames sections | ● | ● | ● |
+| State / province (admin1) | ●●● Census | ●●● StatCan | ●●● states from PIN areas | ●● Natural Earth 1:10m | ●● | ●● | ●● |
+| County / district (admin2) | ●●● Census counties | ●●● census divisions | ●● India Post districts (from PIN areas) | — | — | — | — |
+| City / locality | ●●● incorporated places + CDPs, ZIP postal city | ●●● municipalities + named places (CGNDB) | ●● nearest GeoNames city | ●● town outline (GHS-SMOD, optional pack `world-towns`) or nearest GeoNames city | ●● | ●● | ●● |
+| Neighbourhood | ●● GeoNames sections | ●● CGNDB neighbourhoods | ● post-office areas | ● GeoNames sections | ● | ● | ● |
 | Metro / region | ●●● metro areas (CBSA/CSA) + curated (Bay Area …) | ●●● CMAs + curated (GTA, GTHA …) | ●● curated (Delhi NCR, MMR, BMR) | — | — | — | — |
 | Postal code | ●●● ZIP areas (ZCTA), optional pack `usa-zip` | ●● FSA (first 3 characters) | ●●● PIN-code areas | ● nearest GeoNames postcode point, optional pack `world-postal` (UK: outward codes) | ● | ● | ● (few countries) |
 | Time zone | ●●● by county | ●●● by division | ●●● | ●● by admin1 | ●● | ●● | ●● |
@@ -146,9 +149,11 @@ with its state, for every area India claims; `"CN"` puts Taiwan, Hong Kong and M
   keeping the local name for search, and each unit's region (Île-de-France) as data.
 - "At" an airport is a radius around its reference point that follows the airport's size (2.5 km
   large, 1 km medium), not its outline (`docs/naming.md`, "Airports").
-- India's districts and cities are unions of PIN-code areas: state lines agree with an independent
-  reference 99.7% of the time, districts 85%; large fringe PIN areas can fall outside a city, and
-  satellite cities (Salt Lake → Bidhannagar) aren't rolled up yet. India has no open park outlines.
+- India's states and districts are unions of PIN-code areas, as India Post files them: its
+  directory (May 2024) lacks 56 districts created since (Andhra Pradesh's 2022 districts, Ladakh's
+  2024 ones), which answer as the district they came from. India has no city outlines or
+  neighbourhoods since 2026.12 (the city is the nearest notable GeoNames place) and no open park
+  outlines.
 - Canada's postal data stops at the FSA (M5V); full six-character postcodes aren't open data.
 - Lakes under 10 km² and rivers below Natural Earth's detail are missing; HydroLAKES names are sparse
   outside North America.

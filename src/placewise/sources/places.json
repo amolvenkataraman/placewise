@@ -112,30 +112,9 @@
         },
         "notes": "Official geographical names approved by the Geographical Names Board of Canada and its provincial and territorial members, refreshed weekly (the national English-format CSV; names keep the language they were decided in, English or French, and are not translated). The Canada pack keeps generic category 'Populated Place' (hamlets, communities, towns, urban communities, neighbourhoods, Montreal's boroughs: about 26,000 points) without railway points, post offices, stations and former or vacated places, with the 'Relevance at Scale' field as a prominence. Coordinates are NAD83, used as WGS84. Points only, no boundaries or populations."
       }
-    ],
-    "ind": [
-      {
-        "id": "indiapost-pincode-directory",
-        "name": "All India Pincode Directory (Department of Posts, Open Government Data Platform India)",
-        "url": "https://www.data.gov.in/catalog/all-india-pincode-directory",
-        "licence": "LicenseRef-GODL-India",
-        "credit": "Department of Posts, Ministry of Communications, Government of India, 2020, All India Pincode Directory (resource \"All India Pincode Directory till last month\", copy of May 2024), Open Government Data (OGD) Platform India, 04/12/2020, https://www.data.gov.in/catalog/all-india-pincode-directory. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
-        "used_in": [
-          "ind/neighbourhoods"
-        ],
-        "notes": "Neighbourhood points: post offices inside cities, named without their type words ('Koramangala S.O' -> Koramangala); institutional offices (colleges, courts, hospitals) are left out by the curated not_neighbourhoods words."
-      },
-      {
-        "id": "lgd-directory",
-        "name": "Local Government Directory (LGD), Ministry of Panchayati Raj",
-        "url": "https://lgdirectory.gov.in/",
-        "licence": "LicenseRef-GODL-India",
-        "credit": "Ministry of Panchayati Raj, Government of India, 2022, Local Government Directory (LGD): states, districts, sub-districts, local bodies, and villages and local bodies with PIN codes (reports of 31/10/2026), Open Government Data (OGD) Platform India, 22/07/2022, https://www.data.gov.in/catalog/local-government-directory-lgd. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
-        "used_in": [
-          "ind/neighbourhoods"
-        ],
-        "notes": "Which city each neighbourhood point belongs to (its PIN area's city in the crosswalk)."
-      }
     ]
+  },
+  "gaps": {
+    "ind": "No accepted source links India's cities (urban local bodies) to PIN areas: packs up to 2026.11.1 drew cities and neighbourhoods from the Local Government Directory, whose lgdirectory.gov.in reports' terms the licence gate refuses (placewise-data research/sources/lgd-directory.md). India's cities and towns are GeoNames points in the world pack."
   }
 }

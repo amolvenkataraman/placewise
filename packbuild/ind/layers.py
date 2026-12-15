@@ -1,10 +1,11 @@
-"""The India pack's LGD-keyed polygon layers, each a union of PIN area pieces (packbuild.india):
-`states`, `districts` and `cities` (urban local bodies), plus the PIN pieces themselves.
+"""The India pack's derived polygon layers, each a union of PIN area pieces (packbuild.india):
+`states` and `districts` as the India Post directory files the PIN areas
+(packbuild.ind.districts), plus the PIN pieces themselves.
 
 A piece is a PIN area, or the part of one on either side of India's de facto boundary
 (packbuild.ind.defacto); every row carries `india_view_only`. A unit with pieces on both sides
-has two rows: `lgd:district:9` (in India's de facto area) and `lgd:district:9#india-view` (the
-rest), both named alike; the engine shows the second only under the IN worldview.
+has two rows: `iso:IN-LA` (in India's de facto area) and `iso:IN-LA#india-view` (the rest), both
+named alike; the engine shows the second only under the IN worldview.
 
 Unions dissolve the pieces' shared edges exactly (regions_layer.union), unsimplified, so a
 union answers exactly as its pieces do.
@@ -14,19 +15,15 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from placewise.constants import naming as naming_const
+from placewise.constants.countries.ind import subregions
 from placewise.packs import IdTemplate
 
 from ..layer import LayerData
 from ..regions_layer import region_area_km2, union
+from .names import other_names
 
 SUFFIX = naming_const.IND_VIEW_ONLY_SUFFIX
 PIN_ID_TEMPLATE = IdTemplate("pin:{pincode}")  # the india-view pieces keep their own ids
-# words LGD puts in ULB names that people leave out ("Srinagar Municipal Corporation" -> Srinagar)
-ULB_TYPE_WORDS = (
-    "Municipal Corporation", "City Municipal Corporation", "City Corporation", "Municipal Council",
-    "City Municipal Council", "Town Municipal Council", "Municipal Committee", "Municipal Board",
-    "Nagar Panchayat", "Nagar Palika Parishad", "Nagar Palika", "Town Panchayat", "Notified Area Council",
-)  # fmt: skip
 
 
 @dataclass(frozen=True)
@@ -34,17 +31,6 @@ class Piece:
     pin: int  # index of its PIN area
     rings: tuple  # (n, 2) (lon, lat) arrays, shells clockwise
     view_only: bool
-
-
-def display_name(lgd_name):
-    """A ULB's name without its type words, front or back ("Municipal Committee Uri" -> Uri)."""
-    name = " ".join(lgd_name.split())
-    for word in sorted(ULB_TYPE_WORDS, key=len, reverse=True):
-        if name.lower().endswith(" " + word.lower()):
-            return name[: -len(word) - 1].strip(" -,") or name
-        if name.lower().startswith(word.lower() + " "):
-            return name[len(word) + 1 :].strip(" -,") or name
-    return name
 
 
 def grouped(pieces, key_of):
@@ -82,84 +68,38 @@ def polygon_layer(name, rows, columns, sources):
     return LayerData(name, "polygon", data, sources, features=[r[3] for r in rows], types=types)
 
 
-def states_layer(pieces, state_of_pin, directory, names, sources):
-    rows = union_rows(grouped(pieces, state_of_pin), lambda c: f"lgd:state:{c}")
-    s = directory.states
+def states_layer(pieces, state_of_pin, names, sources):
+    """`state_of_pin[i]`: the PIN area's ISO 3166-2 code ("IN-KA"). Ids are the world pack's
+    admin1 ids (`iso:IN-KA`); names, kinds and other names come from ISO 3166-2:IN as
+    constants.countries.ind.subregions has it, with the curated names (datasets/names/ind.json)."""
+    rows = union_rows(grouped(pieces, state_of_pin), lambda c: f"iso:{c}")
+
+    def info(code):
+        suffix = code.partition("-")[2]
+        state, entry = subregions.BY_CODE[suffix], names.state(suffix)
+        name = entry["name"] if entry else state.name
+        return name, state.kind.replace("_", " "), [n for n in other_names(entry) if n != name]
+
     cols = {
-        "name": (lambda c: names.name("state", c, s[c].name), "str"),
-        "iso": (lambda c: s[c].iso, "str"),
-        "lgd": (lambda c: c, "str"),
-        "kind": (lambda c: s[c].kind, "str"),
-        "aliases": (lambda c: "|".join(names.other_names("state", c)), "str"),
+        "name": (lambda c: info(c)[0], "str"),
+        "iso": (lambda c: c, "str"),
+        "kind": (lambda c: info(c)[1], "str"),
+        "aliases": (lambda c: "|".join(info(c)[2]), "str"),
     }
     return polygon_layer("states", rows, cols, sources)
 
 
-def districts_layer(pieces, district_of_pin, directory, names, sources):
-    rows = union_rows(grouped(pieces, district_of_pin), lambda c: f"lgd:district:{c}")
-    d = directory.districts
+def districts_layer(pieces, district_of_pin, districts, sources):
+    """`district_of_pin[i]`: the PIN area's district id; `districts` {id: districts.District}."""
+    rows = union_rows(grouped(pieces, district_of_pin), lambda i: i)
+    d = districts
     cols = {
-        "name": (lambda c: names.name("district", c, d[c].name), "str"),
-        "lgd": (lambda c: c, "str"),
-        "lgd_name": (lambda c: d[c].name, "str"),
-        "state_code": (lambda c: d[c].iso, "str"),
-        "census2011": (lambda c: d[c].census2011 if d[c].census2011 not in ("", "0") else "", "str"),
-        "aliases": (lambda c: "|".join(names.other_names("district", c)), "str"),
+        "name": (lambda i: d[i].name, "str"),
+        "state_code": (lambda i: d[i].state_code, "str"),
+        "indiapost_name": (lambda i: "|".join(d[i].indiapost_names), "str"),
+        "aliases": (lambda i: "|".join(d[i].aliases), "str"),
     }
     return polygon_layer("districts", rows, cols, sources)
-
-
-def cities_layer(pieces, city_of_pin, city_info, sources):
-    """`city_info[code]`: dict name, official_name, type, state_code, district, census2011,
-    local_name, aliases (list), members (LGD codes it stands for)."""
-    rows = union_rows(grouped(pieces, city_of_pin), lambda c: f"lgd:ulb:{c}")
-    rows.sort(key=lambda r: (r[4], r[2]))  # smallest first: a city inside another's box wins ties
-    info = city_info
-    cols = {
-        "name": (lambda c: info[c]["name"], "str"),
-        "official_name": (lambda c: info[c]["official_name"], "str"),
-        "lgd": (lambda c: c, "str"),
-        "members": (lambda c: ",".join(info[c]["members"]), "str"),
-        "type": (lambda c: info[c]["type"], "str"),
-        "state_code": (lambda c: info[c]["state_code"], "str"),
-        "district": (lambda c: info[c]["district"], "str"),
-        "census2011": (lambda c: info[c]["census2011"], "str"),
-        "local_name": (lambda c: info[c]["local_name"], "str"),
-        "aliases": (lambda c: "|".join(info[c]["aliases"]), "str"),
-    }
-    return polygon_layer("cities", rows, cols, sources)
-
-
-def city_info(codes, directory, names, district_of_city):
-    """{city code: city_info dict} (cities_layer) for the cities in `codes`: LGD's ULB, with the
-    curated name and other names (names/ind.json units), or a curated city (names.cities) for
-    one LGD lists no longer (BBMP) or several it stands for (Delhi)."""
-    curated = {c["id"].rpartition(":")[2]: c for c in names.cities}
-    out = {}
-    for code in sorted(set(codes) - {""}):
-        unit, cur = directory.ulbs.get(code), curated.get(code)
-        district = district_of_city.get(code, "")
-        if cur is not None:
-            other = [f["name"] for f in cur.get("former", ())] + list(cur.get("aliases", ()))
-            first = directory.ulbs.get(cur["lgd"][0])
-            out[code] = {
-                "name": cur["name"], "official_name": cur.get("official_name", cur["name"]),
-                "type": first.kind if first else "Municipal Corporation", "state_code": f"IN-{cur['state']}",
-                "district": district, "census2011": first.census2011 if first else "",
-                "local_name": first.local_name if first and len(cur["lgd"]) == 1 else "",
-                "aliases": list(dict.fromkeys(other)), "members": list(cur["lgd"]),
-            }  # fmt: skip
-            continue
-        name = names.name("ulb", code, display_name(unit.name))
-        other = [n for n in names.other_names("ulb", code) if n != name]
-        if unit.name != name and unit.name not in other:
-            other.append(unit.name)
-        out[code] = {
-            "name": name, "official_name": unit.name, "type": unit.kind, "state_code": unit.iso,
-            "district": district, "census2011": unit.census2011, "local_name": unit.local_name,
-            "aliases": other, "members": [code],
-        }  # fmt: skip
-    return out
 
 
 def pincodes_layer(pincodes, pieces, extra, sources):

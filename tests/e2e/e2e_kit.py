@@ -56,7 +56,7 @@ def require_packs(*names):
 NAMING_DATA = {
     "usa": [("postal_cities|zcta", "postal_place"), ("cbsa", "principal_cities")],
     "can": [("populated_places", None)],
-    "ind": [("states", None), ("districts", None), ("cities", None), ("neighbourhoods", None)],
+    "ind": [("states", None), ("districts", None)],
 }
 
 
@@ -70,6 +70,15 @@ def require_naming_data(*names):
             layer = next((x for x in layers.split("|") if x in pack), None)  # "a|b": either will do
             if layer is None or (column and column not in pack[layer].fields):
                 pytest.skip(f"{path.name} has no {layers}{'.' + column if column else ''}: rebuild it")
+
+
+def ind_has_cities():
+    """Whether the built ind pack has LGD's `cities` and `neighbourhoods` (packs before 2026.12):
+    without them India's locality and city come from the world rules (GeoNames' city score) and
+    a sublocality from the PIN area's post office (packbuild/README.md, India pack)."""
+    from placewise.packs import open_pack
+
+    return "cities" in open_pack(require_packs("ind")[0])
 
 
 def with_zip(names):
