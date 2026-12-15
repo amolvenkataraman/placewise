@@ -23,6 +23,7 @@
 mod array;
 mod container;
 mod dir;
+mod edges;
 mod error;
 pub mod geometry;
 mod ids;
@@ -31,8 +32,10 @@ mod manifest;
 mod names;
 mod npy;
 mod pack;
+mod points;
 mod polygon;
 mod source;
+pub mod sphere;
 #[cfg(test)]
 mod tests;
 
@@ -45,5 +48,6 @@ pub use layer::{Layer, StringTable};
 pub use manifest::{FieldMeta, FieldType, GridMeta, IdTemplateSpec, Kind, LayerMeta, PackManifest};
 pub use names::{Entry, KeyTable, NameIndex};
 pub use pack::{Coords, Pack};
-pub use polygon::PolygonLayer;
+pub use points::{Found, PointIndex};
+pub use polygon::{NearestBoundaries, PolygonLayer};
 pub use source::{ByteSource, OutOfRange, RangeFetch, RangeSource, ReadError};

@@ -45,14 +45,12 @@ def test_equirectangular_across_the_antimeridian():
 
 
 def test_geodesic_wgs84_reference_lengths():
-    pytest.importorskip("geographiclib")
     assert d.geodesic(0, 0, 0, 1) == pytest.approx(6378.137 * math.pi / 180, abs=1e-9)  # along the equator
     assert d.geodesic(0, 0, 90, 0) == pytest.approx(10001.965729, abs=1e-6)  # equator to pole
     assert d.geodesic(0, 0, 0, 180) == pytest.approx(20003.931458, abs=1e-6)  # antipodal: over a pole
 
 
 def test_geodesic_broadcasts():
-    pytest.importorskip("geographiclib")
     out = d.geodesic(np.zeros(2), np.zeros(2), np.array([0, 90]), np.array([1, 0]))
     np.testing.assert_allclose(out, [6378.137 * math.pi / 180, 10001.965729], atol=1e-6)
 
@@ -63,3 +61,15 @@ def test_distance_picks_method_and_units():
     assert d.distance(0, 0, 0, 1, units="mi") == pytest.approx(ONE_DEGREE_KM / 1.609344)
     with pytest.raises(ValueError, match="vincenty"):
         d.distance(0, 0, 0, 1, method="vincenty")
+
+
+def test_geodesic_matches_geographiclib():
+    """geocoordinates' Karney port (compiled) against GeographicLib's own, to the nanometre."""
+    geographiclib = pytest.importorskip("geographiclib.geodesic")
+    rng = np.random.default_rng(5)
+    lat1, lat2 = np.degrees(np.arcsin(rng.uniform(-1, 1, (2, 500))))
+    lon1, lon2 = rng.uniform(-180, 180, (2, 500))
+    lat2[:50], lon2[:50] = -lat1[:50], lon1[:50] + 179.5  # nearly antipodal
+    ellipsoid = geographiclib.Geodesic.WGS84
+    want = [ellipsoid.Inverse(*p)["s12"] / 1000 for p in zip(lat1, lon1, lat2, lon2, strict=True)]
+    np.testing.assert_allclose(d.geodesic(lat1, lon1, lat2, lon2), want, rtol=0, atol=1e-9)

@@ -17,6 +17,8 @@ pub(crate) struct LayerCache {
     pub(crate) occurrences: OnceLock<Vec<u32>>,
     /// a polygon layer's geometry and grid, checked
     pub(crate) checked: OnceLock<Result<(), String>>,
+    /// a polygon layer's borders, for distances
+    pub(crate) edges: OnceLock<crate::edges::EdgeTree>,
 }
 
 /// A layer's string table (docs/pack-format.md, "Columns"): string k is

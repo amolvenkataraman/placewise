@@ -94,8 +94,26 @@ def test_approved_deviations_need_a_reason_and_can_be_narrowed(tmp_path):
     assert "unused approval: near[]* (never matches a lookup)" in golden_diff.summary(report, deviations)
 
 
+def test_an_approval_within_a_bound_lets_only_smaller_differences_through(tmp_path):
+    path = tmp_path / "approved.json"
+    path.write_text(json.dumps({"deviations": [{"field": "*_km", "within": 1e-6, "reason": "last bits"}]}))
+    deviations = golden_diff.load_deviations(path)
+    a = [(P1, answer(km=1.5)), (P2, answer(km=1.5))]
+    b = [(P1, answer(km=1.5 + 5e-7)), (P2, answer(km=1.5 + 2e-6))]
+    report, lines = run_diff(tmp_path, a, b, deviations)
+    assert report.counts == {"airport.distance_km": [2, 1]} and report.unapproved == 1
+    assert lines[0].endswith("[approved: last bits]") and "approved" not in lines[1]
+
+
 @pytest.mark.parametrize(
-    "entry", [{"field": "x"}, {"field": "x", "reason": " "}, {"field": "x", "reason": "r", "bad": 1}]
+    "entry",
+    [
+        {"field": "x"},
+        {"field": "x", "reason": " "},
+        {"field": "x", "reason": "r", "bad": 1},
+        {"field": "x", "reason": "r", "within": "1"},
+        {"field": "x", "reason": "r", "within": -1},
+    ],
 )
 def test_malformed_approvals_are_refused(tmp_path, entry):
     path = tmp_path / "approved.json"

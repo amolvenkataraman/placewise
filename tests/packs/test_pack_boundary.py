@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 from pack_kit import CREATED, blob_features, blob_ring, box_feature, fiji, polygon_layer
 
-from placewise.geo import haversine
+from placewise.geo import haversine, lines
 from placewise.model import Feature, Outline
 from placewise.packs import open_pack, write_pack
 
@@ -98,15 +98,30 @@ def test_nearest_boundary_equals_brute_force(tmp_path, kind):
 
 @pytest.mark.parametrize("kind", list(LAYERS))
 def test_nearest_edge_km_equals_measuring_every_edge(tmp_path, kind):
-    """Measuring only the runs of edges whose caps can hold the nearest gives the very same numbers
-    as measuring every edge, bit for bit, for points near the edges, anywhere, and at the poles."""
+    """Measuring only the edges whose caps can hold the nearest gives the numbers of measuring
+    every edge (here in NumPy, so to within rounding: the compiled reader's own test checks it
+    bit for bit), for points near the edges, anywhere, and at the poles."""
     layer = _open(tmp_path, LAYERS[kind])
     lat, lon = _points(layer, LAYERS[kind], np.random.default_rng(54), 300)
     lat, lon = np.append(lat, [90.0, -90.0, 0.0, -17.5]), np.append(lon, [0.0, 45.0, 180.0, -180.0])
     for f in range(layer.count):
         got = layer.nearest_edge_km(lat, lon, f)
-        np.testing.assert_array_equal(got, layer._every_edge_km(lat, lon, f))
+        np.testing.assert_allclose(got, _every_edge_km(layer, lat, lon, f), rtol=0, atol=1e-9)
         assert np.isfinite(got).all()
+
+
+def _every_edge_km(layer, lat, lon, f):
+    """km from each point to every border of feature f, edges along ±180 skipped."""
+    best = np.full(len(lat), np.inf)
+    for outline in layer.feature(f).outlines:
+        for ring in outline.rings:
+            a = np.array(ring)
+            b = np.roll(a, -1, axis=0)
+            real = ~((np.abs(a[:, 1]) == 180) & (np.abs(b[:, 1]) == 180))
+            for (ya, xa), (yb, xb) in zip(a[real], b[real], strict=True):
+                km = lines.nearest_point_on_segment(lat, lon, (ya, xa), (yb, xb))[2]
+                best = np.minimum(best, km)
+    return best
 
 
 def test_nearest_edge_km_odd_input(tmp_path):
@@ -133,20 +148,3 @@ def test_boundary_queries_shapes_and_odd_input(tmp_path):
     assert f == 1 and d == pytest.approx(1.5 * 111.195, rel=1e-2) and type(f) is int and type(d) is float
     f, d, a, _ = layer.nearest_boundary(np.nan, 0.0)
     assert f == -1 and d == np.inf and np.isnan(a)
-
-
-def test_near_boundary_skips_points_far_from_every_border(tmp_path, monkeypatch):
-    layer = _open(tmp_path, [box_feature(10, 10, 11, 11), fiji()])
-    boundary = layer._boundary
-    lat, lon = np.array([10.5, 40.0, -17.5, -17.5, 89.9]), np.array([10.5, -60.0, 175.0, -175.0, 0.0])
-    # near the box, far from all, Fiji either side of ±180, near the pole (not decided by cells)
-    assert boundary._covered(lat, lon, 25.0).tolist() == [True, False, True, True, True]
-    assert boundary._covered(lat, lon, 500.0).all()  # wider than the cells can tell
-    measured = []
-    real = type(boundary)._measure
-    monkeypatch.setattr(
-        type(boundary), "_measure", lambda self, a, b, r: measured.append(len(a)) or real(self, a, b, r)
-    )
-    point, feature, _ = layer.near_boundary(lat, lon, 25.0)
-    assert measured == [4] and point.tolist() == [] and feature.tolist() == []
-    assert layer.near_boundary(40.0, -60.0, 25.0)[0].tolist() == [] and measured == [4, 0]

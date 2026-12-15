@@ -1,9 +1,10 @@
 """Distances between points. Pick by need: `equirectangular` for short hops in hot loops,
-`haversine` (the default) for labels and thresholds, `geodesic` for reported numbers."""
+`haversine` (the default) for labels and thresholds, `geodesic` for reported numbers. The
+haversine and the geodesic are computed in Rust (crates/placewise-pack, sphere.rs): the same bits
+on every platform."""
 
 import numpy as np
 
-from placewise.constants import wgs84
 from placewise.constants.earth import MEAN_RADIUS_KM
 
 from ._arrays import as_floats, out, wrap_lon
@@ -12,10 +13,12 @@ from .units import convert
 
 def haversine(lat1, lon1, lat2, lon2, radius_km=MEAN_RADIUS_KM):
     """Great-circle distance in km on a sphere. Up to ~0.5 % off the ellipsoid, stable for
-    antipodal and coincident points (unlike the spherical law of cosines)."""
-    lat1, lon1, lat2, lon2 = map(np.radians, as_floats(lat1, lon1, lat2, lon2))
-    a = np.sin((lat2 - lat1) / 2) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin((lon2 - lon1) / 2) ** 2
-    return out(2 * radius_km * np.arcsin(np.sqrt(np.clip(a, 0.0, 1.0))))
+    antipodal and coincident points (unlike the spherical law of cosines). Computed in Rust
+    (geocoordinates' haversine, libm), so every platform gives the same bits; NaN for a
+    non-finite point or a latitude beyond ±90."""
+    from placewise import _core
+
+    return _pairwise(_core.haversine, lat1, lon1, lat2, lon2, float(radius_km))
 
 
 def equirectangular(lat1, lon1, lat2, lon2, radius_km=MEAN_RADIUS_KM):
@@ -28,23 +31,20 @@ def equirectangular(lat1, lon1, lat2, lon2, radius_km=MEAN_RADIUS_KM):
 
 
 def geodesic(lat1, lon1, lat2, lon2):
-    """Shortest distance in km on the WGS84 ellipsoid (Karney's algorithm, via GeographicLib):
-    nanometre-level accuracy, including antipodal points where Vincenty's method fails."""
-    try:
-        from geographiclib.geodesic import Geodesic
-    except ImportError:
-        raise ImportError("geodesic distances need GeographicLib: pip install placewise[geodesic]") from None
-    ellipsoid = Geodesic(wgs84.A_M, wgs84.F)
-    lat1, lon1, lat2, lon2 = np.broadcast_arrays(*as_floats(lat1, lon1, lat2, lon2))
-    metres = np.fromiter(
-        (
-            ellipsoid.Inverse(a, b, c, d, Geodesic.DISTANCE)["s12"]
-            for a, b, c, d in zip(lat1.ravel(), lon1.ravel(), lat2.ravel(), lon2.ravel(), strict=True)
-        ),
-        dtype=np.float64,
-        count=lat1.size,
-    )
-    return out(metres.reshape(lat1.shape) / 1000.0)
+    """Shortest distance in km on the WGS84 ellipsoid (Karney's algorithm, geocoordinates' port
+    in Rust): nanometre-level accuracy, including antipodal points where Vincenty's method fails;
+    NaN for a non-finite point or a latitude beyond ±90."""
+    from placewise import _core
+
+    return _pairwise(_core.geodesic, lat1, lon1, lat2, lon2)
+
+
+def _pairwise(fn, *values):
+    """fn over broadcast float64 arrays, flattened for the compiled module, in their shape."""
+    arrays = np.broadcast_arrays(*as_floats(*values[:4]))
+    shape = arrays[0].shape
+    flat = [np.ascontiguousarray(a.ravel()) for a in arrays]
+    return out(fn(*flat, *values[4:]).reshape(shape))
 
 
 _METHODS = {"haversine": haversine, "fast": equirectangular, "geodesic": geodesic}

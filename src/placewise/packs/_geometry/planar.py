@@ -11,7 +11,6 @@ import math
 import numpy as np
 
 from placewise.constants.packs import E7
-from placewise.geo import normalize_lon
 
 # pairs of (edge, point) examined at once by the even-odd test; bounds memory to ~0.5 GB worst case
 _PAIR_BUDGET = 4_000_000
@@ -26,17 +25,6 @@ def to_e7(degrees):
 
 def from_e7(values):
     return np.asarray(values, dtype=np.float64) / E7
-
-
-def normalise(lat, lon):
-    """Query points for the readers: longitudes outside ±180 wrapped (±180 itself kept: polygons
-    are planar, so the two differ); latitudes outside ±90 or anything non-finite become NaN, which
-    matches nothing."""
-    lon = np.where((lon < -180) | (lon > 180), normalize_lon(lon), lon)
-    bad = ~(np.isfinite(lat) & np.isfinite(lon) & (np.abs(lat) <= 90))
-    if bad.any():
-        lat, lon = np.where(bad, np.nan, lat), np.where(bad, np.nan, lon)
-    return lat, lon
 
 
 def grid_shape(cell_deg):
