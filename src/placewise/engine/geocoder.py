@@ -31,6 +31,7 @@ import threading
 
 import numpy as np
 
+from placewise import _core
 from placewise.config import effective_worldview
 from placewise.constants import lookup as const
 from placewise.model import CityRule, PlaceKind, Settings
@@ -49,6 +50,7 @@ from ._nearby.water import Water, in_flight
 from ._results.build import build as build_results
 from ._results.build import compose
 from ._timezones import Timezones
+from ._worldview import curated
 from .naming import Naming
 from .naming.towns import Towns
 
@@ -89,7 +91,9 @@ class Geocoder:
         attaching a pack fetched on demand needs)."""
         self.packs = packs
         self.layers = Layers(packs)
-        self.admin = Admin(self.layers)
+        # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once
+        self._engine = _core.Engine([p._core.pack for p in packs], curated())
+        self.admin = Admin(self.layers, self._engine)
         self.data_version = "+".join(f"{p.name}-{p.version}" for p in packs)
         for name, attr in vars(type(self)).items():
             if isinstance(attr, once):
@@ -269,7 +273,7 @@ class Geocoder:
             if self._kind_tuning(PlaceKind.AIRPORT) is not None:  # a Tune rule: every airport's reach
                 large = reach
             self.airports.answer(a, lat, lon, reach, large, ns.airport_scheduled)
-        references.water(a, self.layers.layer(const.COUNTRIES), lat, lon)
+        references.water(a, self._engine, lat, lon)
         if (everything or self._rules_read_parks) and self.parks is not None:
             a["parks"] = self.parks.answer(lat, lon, near)
         if everything and self.water:

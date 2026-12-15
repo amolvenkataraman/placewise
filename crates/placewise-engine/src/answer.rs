@@ -1,0 +1,128 @@
+//! The steps' answer for a batch of points: one column per value, one row per point.
+
+/// How a field's place was found: the rule `Result.sources` names after the layer
+/// ("world/countries:offshore").
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub enum Rule {
+    /// No rule (the field is empty, or another step gave it with its own source).
+    #[default]
+    None,
+    /// The point is inside the feature.
+    Polygon,
+    /// Outside every feature of the layer, within the territorial sea of this one.
+    Offshore,
+    /// The nearest feature (a sliver between layers, a shore gap, a nearest point).
+    Nearest,
+    /// The provisional city score.
+    Score,
+    /// A time-zone unit split along a line no pack draws: its nearest town's zone decided.
+    Split,
+    /// The worldview's table or country decided.
+    Worldview,
+    /// Admin1 from the state or province a country-pack feature belongs to.
+    State,
+    /// A name derived from the layer's own (a PIN area's post office, NYC's boroughs).
+    Name,
+    /// The metro area's principal or first city stands for the point.
+    Metro,
+    /// The ZIP Code's postal city stands for a CDP or unincorporated land.
+    Postal,
+    /// A named place inside the boundary names it.
+    Inside,
+    /// Within a reach around a point (a point park's circle, a notable place's fame).
+    Radius,
+}
+
+impl Rule {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::None => "",
+            Self::Polygon => "polygon",
+            Self::Offshore => "offshore",
+            Self::Nearest => "nearest",
+            Self::Score => "score",
+            Self::Split => "split",
+            Self::Worldview => "worldview",
+            Self::State => "state",
+            Self::Name => "name",
+            Self::Metro => "metro",
+            Self::Postal => "postal",
+            Self::Inside => "inside",
+            Self::Radius => "radius",
+        }
+    }
+
+    /// The rule named `s` ("" for none).
+    pub fn parse(s: &str) -> Option<Self> {
+        Some(match s {
+            "" => Self::None,
+            "polygon" => Self::Polygon,
+            "offshore" => Self::Offshore,
+            "nearest" => Self::Nearest,
+            "score" => Self::Score,
+            "split" => Self::Split,
+            "worldview" => Self::Worldview,
+            "state" => Self::State,
+            "name" => Self::Name,
+            "metro" => Self::Metro,
+            "postal" => Self::Postal,
+            "inside" => Self::Inside,
+            "radius" => Self::Radius,
+            _ => return None,
+        })
+    }
+}
+
+/// Country and admin1 for a batch of points (placewise.engine._admin's arrays).
+#[derive(Clone, Debug, Default)]
+pub struct Admin {
+    /// the countries row holding each point (-1: none)
+    pub cidx: Vec<i64>,
+    pub cmode: Vec<Rule>,
+    /// the disputed area (row of the worldviews layer), -1 for none
+    pub area: Vec<i64>,
+    /// the country pack's unit layer that decided the country (placewise.engine._borders)
+    pub csrc: Vec<Option<crate::catalog::LayerId>>,
+    /// the countries row the worldview reports (-1: none)
+    pub view: Vec<i64>,
+    /// the order entry that decided the country ([`crate::worldview::Order::label`])
+    pub applied: Vec<u16>,
+    pub aidx: Vec<i64>,
+    pub amode: Vec<Rule>,
+    /// per point, the country an admin1 of another sovereign's ISO code names (Crimea), or -1
+    pub foreign: Vec<i64>,
+}
+
+impl Admin {
+    pub fn new(n: usize) -> Self {
+        Self {
+            cidx: vec![-1; n],
+            cmode: vec![Rule::None; n],
+            area: vec![-1; n],
+            csrc: vec![None; n],
+            view: vec![-1; n],
+            applied: vec![0; n],
+            aidx: vec![-1; n],
+            amode: vec![Rule::None; n],
+            foreign: vec![-1; n],
+        }
+    }
+
+    pub fn len(&self) -> usize {
+        self.cidx.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.cidx.is_empty()
+    }
+}
+
+/// Far offshore, the nearest country's boundary (placewise.engine._nearby.references).
+#[derive(Clone, Debug, Default)]
+pub struct Offshore {
+    /// the countries row (-1: none within WATER_SEARCH_KM, or the point is in a country)
+    pub water: Vec<i64>,
+    pub water_km: Vec<f64>,
+    /// the nearest point of that boundary (NaN, NaN: none)
+    pub water_at: Vec<(f64, f64)>,
+}

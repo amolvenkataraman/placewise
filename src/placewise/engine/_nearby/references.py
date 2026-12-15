@@ -13,16 +13,13 @@ from placewise.constants import lookup as const
 from placewise.geo import compass, initial_bearing
 
 
-def water(a, countries, lat, lon):
-    """Fill a["water", "water_km", "water_at"] for points in no country."""
-    n = len(lat)
-    far = np.flatnonzero(a["cidx"] < 0)
-    a["water"], a["water_km"] = np.full(n, -1, dtype=np.int64), np.full(n, np.inf)
-    a["water_at"] = np.full((n, 2), np.nan)  # the nearest point of that country's boundary
-    if countries is not None and len(far):
-        f, d, at_lat, at_lon = countries.nearest_boundary(lat[far], lon[far], const.WATER_SEARCH_KM)
-        a["water"][far], a["water_km"][far] = f, d
-        a["water_at"][far] = np.column_stack([at_lat, at_lon])
+def water(a, engine, lat, lon):
+    """Fill a["water", "water_km", "water_at"] for points in no country (the compiled engine's
+    admin.rs, `offshore`)."""
+    lat = np.ascontiguousarray(lat, dtype=np.float64)
+    lon = np.ascontiguousarray(lon, dtype=np.float64)
+    a["water"], a["water_km"], at_lat, at_lon = engine.offshore(lat, lon, a["cidx"])
+    a["water_at"] = np.column_stack([at_lat, at_lon])  # the nearest point of that country's boundary
 
 
 def bearings(layer, lat, lon, rows, reverse=False):
