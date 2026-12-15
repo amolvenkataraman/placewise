@@ -1,6 +1,26 @@
-"""Shared by the packbuild tests."""
+"""Shared by the packbuild tests.
+
+POSIX only: packbuild is the maintainers' pack builder, run on Linux and macOS and not shipped in
+the wheel, so its tests are skipped on Windows (#30). There they fail on the missing tz database (no
+tzdata package), POSIX path handling and cleaning up files a builder still has open; porting the
+builder buys users nothing."""
+
+import sys
+from pathlib import Path
 
 import pytest
+
+POSIX_ONLY = "packbuild is a maintainer tool, built and tested on Linux and macOS only (#30)"
+
+
+def pytest_collection_modifyitems(config, items):
+    if sys.platform != "win32":
+        return
+    here = Path(__file__).parent
+    skip = pytest.mark.skip(reason=POSIX_ONLY)
+    for item in items:
+        if here in Path(item.path).parents:
+            item.add_marker(skip)
 
 
 @pytest.fixture(autouse=True)
