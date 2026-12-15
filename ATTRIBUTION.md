@@ -357,7 +357,7 @@ English names of lakes (Q23397), reservoirs (Q131681), lagoons (Q187223), salt l
 - Licence: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`)
 - Website: https://qrank.toolforge.org
 
-Page views of each Wikidata item over the 52 weeks before 15 November 2026, summed across Wikimedia projects (version 2026-11-15, 125,969,489 bytes, SHA-256 b7e8e69a73e267498cbead148a802d5aaf6c7fb3bb100a890b85da12a8755c33 as listed in its datapackage.json). QRank keeps only its three newest files, so the dated URL disappears within weeks: rebuilds read the cached copy; to move on, bump the date here. The dedication: 'The QRank data is dedicated to the Public Domain via Creative Commons Zero 1.0.'
+Page views of each Wikidata item over the 52 weeks before 13 December 2026, summed across Wikimedia projects (version 2026-12-13, 126,315,394 bytes, SHA-256 c87bacaf2681630846a87ae45bc3d6bdddb4903a29cbbaad23182160efc08881 as listed in its datapackage.json). Moved from 2026-11-15 on 2026-12-15, when that file had gone upstream. QRank keeps only its three newest files, so the dated URL disappears within weeks: rebuilds read the cached copy; to move on, bump the date here. The dedication: 'The QRank data is dedicated to the Public Domain via Creative Commons Zero 1.0.'
 
 ## National Park Service Administrative Boundaries of National Park System Units
 

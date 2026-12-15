@@ -6,8 +6,8 @@
                                    locked ones keep their copy unless --refresh (all, or the
                                    sources named) moves them to the newest; registry downloads with
                                    no copy are listed with archived false
-    add SOURCE DOWNLOAD FILE       put a file downloaded by hand (a browser, for hosts that refuse
-                                   scripts) into the archive with its sidecar
+    add SOURCE DOWNLOAD FILE       put a file downloaded by hand into the archive with its sidecar
+                                   (hosts whose human check stops packbuild.browser too)
     check                          placewise-data's research records against the registry, the
                                    licence gate and the lockfile (packbuild.research); no archive
 
@@ -43,7 +43,8 @@ log = logging.getLogger(__name__)
 def fetch_all(entries, root, only=None):
     """[(entry, status, detail)] for each lockfile entry (of the sources in `only`), fetching into
     the archive at `root` what it lacks. Statuses: ok (an archived copy has the locked hash),
-    fetched (downloaded now, the locked hash), new (downloaded now, nothing locked to compare),
+    fetched (downloaded now, the locked hash; with a headless browser when the entry's `fetch`
+    names a packbuild.browser recipe), new (downloaded now, nothing locked to compare),
     changed (downloaded now, another hash: kept beside the others for review), corrupt (the locked
     copy's bytes no longer match), failed (the download failed)."""
     out = []
@@ -76,6 +77,10 @@ def _fetch_one(e, root):
 
 def _download(e, root):
     os.environ[archive.ENV_ARCHIVE] = str(root)
+    if (e.get("fetch") or {}).get("method") == "browser":  # a host that refuses scripts
+        from . import browser
+
+        return browser.store(e, root)
     if e["kind"] == archive.FILE:
         located = archive.Located(e["source"], e["download"], e["file"], e["licence"])
         return archive.store(e["url"], refresh=True, timeout=900, located=located)
@@ -171,6 +176,8 @@ def _entry(source, day, meta, registry, prev):
     }
     if meta.get("fetch"):
         entry["fetch"] = meta["fetch"]
+    elif (prev or {}).get("fetch", {}).get("method") == "browser":  # still how to fetch it again
+        entry["fetch"] = prev["fetch"]
     if meta.get("manual"):
         entry["manual"] = True
     for k, v in (prev or {}).items():  # a reviewer's notes survive a refresh
