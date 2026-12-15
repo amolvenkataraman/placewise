@@ -9,6 +9,9 @@ dist/
 node_modules/
 # the Vite build of web/sandbox: made by `pnpm build` in web/, shipped in the wheel (pyproject [tool.maturin] include)
 /src/placewise/service/sandbox/web/
+# Playwright's output from the Sandbox smoke test (web/sandbox/e2e)
+/web/sandbox/test-results/
+/web/sandbox/playwright-report/
 target/
 src/placewise/*.so
 src/placewise/*.pyd

@@ -22,7 +22,10 @@ What this asks of other issues:
 - **#10 / #16, pack schema 3 and `world-admin`.** Polygon layers carry an overview geometry
   section: the geometry simplified for zoom ≤ 3, with sub-pixel features dropped. It is about
   1.2–2.6 MB compressed for countries + admin1 + disputed areas + marine + lakes. Without it,
-  world zoom would read the full-resolution geometry: 43 MB gzip.
+  world zoom would read the full-resolution geometry: 43 MB gzip. Schema 3 specifies it
+  ([pack-format-v3.md, Overview geometry](pack-format-v3.md#overview-geometry)). It has zoom
+  bands z0–1, z2–3 and optionally z4–5, and shared borders are simplified once so neighbours
+  still meet.
 - **#17, wasm.** The tile encoder (clip, quantise, MVT encode) is part of the browser API, and it
   runs in a worker. MapLibre calls `addProtocol` handlers on the main thread, so the handler
   only posts to the worker. The UC4 per-tile cost still has to be measured in wasm. The Python
@@ -159,6 +162,10 @@ uv run --with playwright python benchmarks/sandbox_render/measure.py --packs PAC
 `measure.py` needs Chrome Headless Shell (`uv run --with playwright playwright install
 chromium-headless-shell`).
 
+The spike ran before the Sandbox had its 480 px side panel (decision review,
+[sandbox-decisions.md](sandbox-decisions.md)); at 1280×800 the map is now 800 px wide, so a rerun
+draws less of the world than the numbers above.
+
 ## Building and serving the Sandbox
 
 `web/` is a pnpm workspace:
@@ -171,13 +178,13 @@ Node is pinned in `.node-version` at the repository root (fnm and mise read it).
 
 ```sh
 cd web && pnpm install && pnpm build     # writes src/placewise/service/sandbox/web/
-placewise sandbox [--port 8771] [--packs DIR ...] [--open]
+placewise sandbox [--port 8771] [--packs DIR ...] [--decisions DIR] [--open]
 ```
 
 The Vite build is not committed (`.gitignore`). The wheel ships it when it is present
 (`artifacts` in `pyproject.toml`), so build the web workspace before building a wheel. Without
 the build, `placewise sandbox` stops and says how to make it. `pnpm dev` runs Vite on 127.0.0.1
-and proxies `/v1`, `/packs` and `/spike` to a running `placewise sandbox`.
+and proxies `/v1`, `/packs`, `/decisions`, `/interim` and `/spike` to a running `placewise sandbox`.
 
 `placewise sandbox` listens only on a loopback address: 127.0.0.1 by default, or `::1`. It
 refuses any other address, host names included. It answers only requests addressed to localhost,
@@ -188,6 +195,8 @@ the same DNS-rebinding guard as the API. It serves:
 | `/` | the built Sandbox |
 | `/packs/index.json` | the served packs: name, version, URL, layers |
 | `/packs/<name>/<file>` | a pack's files, with `Accept-Ranges: bytes`, single-range `206`, `416`, `ETag` and `If-Range` |
+| `/decisions/<file>` | the decision register, read-only: `index.json` and the markdown directly in the folder ([sandbox-decisions.md](sandbox-decisions.md)) |
+| `/interim/geojson/<layer>.json` | countries, admin1 and disputed areas as GeoJSON made from the served packs: the map's interim geometry until #17 |
 | `/v1/...` | the HTTP JSON API (`docs/self-hosting.md`): the interim lookup adapter |
 
 **Interim adapter.** Until the wasm engine (#17) lands, `@placewise/core`'s `connect()` returns

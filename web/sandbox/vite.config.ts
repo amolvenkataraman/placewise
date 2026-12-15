@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 
 // The build lands in the Python package, which ships it in the wheel and serves it with
-// `placewise sandbox`. In `pnpm dev`, /v1, /packs and /spike go to a running `placewise sandbox`.
+// `placewise sandbox`. In `pnpm dev`, the server's own paths go to a running `placewise sandbox`.
 const sandbox = "http://127.0.0.1:8771";
 
 export default defineConfig({
@@ -13,6 +13,12 @@ export default defineConfig({
   },
   server: {
     host: "127.0.0.1",
-    proxy: { "/v1": sandbox, "/packs": sandbox, "/spike": sandbox },
+    proxy: {
+      "/v1": sandbox,
+      "/packs": sandbox,
+      "/decisions": sandbox,
+      "/interim": sandbox,
+      "/spike": sandbox,
+    },
   },
 });

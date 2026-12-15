@@ -1,0 +1,27 @@
+{
+  "schema_version": 1,
+  "decisions": [
+    {
+      "id": "0001",
+      "title": "Default English labels",
+      "status": "approved",
+      "file": "decisions/0001-default-english-labels.md",
+      "sandbox": "http://127.0.0.1:8771/#decision=0001",
+      "focus": {"lat": 20.0, "lon": 0.0, "zoom": 2},
+      "views": ["de_facto"],
+      "label": "CLDR en",
+      "view_labels": {}
+    },
+    {
+      "id": "0014",
+      "title": "Crimea",
+      "status": "proposed",
+      "file": "decisions/0014-crimea.md",
+      "sandbox": "http://127.0.0.1:8771/#decision=0014",
+      "focus": {"lat": 45.2, "lon": 34.2, "zoom": 6},
+      "views": ["de_facto", "RU", "UA"],
+      "label": "Russia / Crimea",
+      "view_labels": {"RU": "Russia", "UA": "Ukraine"}
+    }
+  ]
+}

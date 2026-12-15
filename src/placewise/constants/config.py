@@ -8,7 +8,7 @@ APP_DIR_NAME = store.APP_DIR_NAME
 ENV_PREFIX = "PLACEWISE_"  # PLACEWISE_<SECTION>_<KEY>, e.g. PLACEWISE_NEAR_AIRPORT=5
 ENV_CONFIG = "PLACEWISE_CONFIG"  # path to the config file
 # placewise variables that aren't settings, so the PLACEWISE_<SECTION>_<KEY> check skips them
-ENV_RESERVED = frozenset({ENV_CONFIG, server.ENV_KEYS_FILE})
+ENV_RESERVED = frozenset({ENV_CONFIG, server.ENV_KEYS_FILE, server.ENV_DECISIONS})
 # older or shorter spellings, read as the setting they name (the full spelling wins if both are set)
 ENV_ALIASES = {
     store.ENV_DATA_DIR: ("data", "data_dir"),
