@@ -15,7 +15,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `constants/` | Fixed values: standards and physical constants, file-format codes, thresholds and defaults, and all country and region reference tables (`constants/countries/`) | functions with logic |
 | `world/` | Queries over countries, subdivisions and country groups: lookups by code or name, lists by group or continent, memberships over time, country profiles | the reference data itself (that's `constants/countries/` and `datasets/`) |
 | `packs/` | The pack file format: write (`writer`) and read (`reader`, the layers), over private `_geometry/` (planar geometry and the grid index, for writing), `_point_index` (nearest points) and `_names/` (the name index); containment and distances are the compiled reader's (`placewise-pack`) | downloading |
-| `store/` | Downloading, verifying and installing packs: `Store` and what it shares, its operations in `operations/` (index, install, maintenance, on demand) | reading pack contents |
+| `store/` | Downloading, verifying and installing packs: `Store` and what it shares, its operations in `operations/` (index, install, maintenance, on demand); the pack resolver in `resolve/` (preferences to the ordered pack set, docs/pack-planning.md) | reading pack contents |
 | `engine/` | Reverse geocoding, point to place: the `Geocoder` and its rules (`naming/` for the country packs, private `_timezones/`, `_nearby/` for what is near a point, `_results/`) | file formats, HTTP |
 | `text/` | Parsing location strings (`text/parse/`) and matching what they name | file formats, HTTP |
 | `search/` | Forward search, name to place: query reading, candidates from the packs' name indexes, ranking under the caller's context, merging one place found in several packs, Entities; the `Gazetteer` location search uses | file formats, HTTP, the reverse-lookup rules (it asks the Geocoder) |
@@ -27,7 +27,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to | anything the library itself uses |
 
 Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, `@placewise/core`;
-`web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/sources/<region>/`
+`web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/planner/` decides which data goes in which pack, docs/pack-planning.md; `packbuild/sources/<region>/`
 loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
 `docs/` holds specs and guides; `golden/approved-deviations.json` lists the accepted differences
 from the golden corpus, each with its reason.
