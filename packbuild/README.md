@@ -121,7 +121,7 @@ once, by a change that adds its written analysis to placewise-data
 | Family | Rule | Examples |
 |---|---|---|
 | `public-domain` | accepted | US federal works, Natural Earth, CC0, PDDL |
-| `attribution` | accepted | CC BY 4.0, CC BY 3.0 IGO, CC BY 2.5 IN, OGL-UK, OGL-Canada, StatCan Open Licence, GODL-India, Etalab 2.0, dl-de/by-2.0, NLOD, Taiwan OGDL, Unicode-3.0, ODC-By, CDLA-Permissive |
+| `attribution` | accepted | CC BY 4.0, CC BY 3.0 IGO, CC BY 2.5 IN, OGL-UK, OGL-Canada, StatCan Open Licence, GODL-India, Etalab 2.0, dl-de/by-2.0, NLOD, Taiwan OGDL, Unicode-3.0, ODC-By, CDLA-Permissive, KOGL Type 1, INEGI |
 | `share-alike` | accepted only in `<name>-sa` packs (`packbuild.release` refuses it elsewhere) | ODbL, CC BY-SA 4.0 |
 | `non-commercial`, `no-derivatives`, `restricted`, `none` | always refused, analysis or not | CC BY-NC-SA (IHO Sea Areas), no-redistribution terms, unlicensed portals |
 

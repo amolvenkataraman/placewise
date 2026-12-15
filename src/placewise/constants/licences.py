@@ -234,6 +234,25 @@ LICENCES = {
             ),
         ),
         Licence(
+            "LicenseRef-KOGL-Type-1", ATTRIBUTION,
+            "Korea Open Government License, Type 1: Source Indication (KOGL Type 1)",
+            "https://www.kogl.or.kr/info/licenseType1.do",
+            "Each source's credit names the institution and the work, as KOGL's example: \"This work uses "
+            "'<title>' (<year>), created by <institution> and released under KOGL Type 1\".",
+            credit=(("the licence, KOGL Type 1", r"KOGL Type 1"), ("the source page", _URL)),
+        ),
+        Licence(
+            "LicenseRef-INEGI-Terminos-de-Libre-Uso", ATTRIBUTION,
+            "Términos de Libre Uso de la Información del INEGI (Mexico)",
+            "https://www.inegi.org.mx/inegi/terminos.html",
+            "Each source's credit is INEGI's \"Fuente: INEGI, <product>, <date>\" and says the data was "
+            "transformed by placewise, not by INEGI.",
+            credit=(
+                ("INEGI's source line", r"Fuente: INEGI, .+, .+"),
+                ("the note that placewise, not INEGI, transformed it", r"not (made )?by INEGI"),
+            ),
+        ),
+        Licence(
             "CDLA-Permissive-2.0", ATTRIBUTION, "Community Data License Agreement - Permissive - Version 2.0",
             "https://cdla.dev/permissive-2-0/", "The full text of the agreement travels with the data.",
         ),

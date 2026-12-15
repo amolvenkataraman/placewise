@@ -30,6 +30,20 @@ def test_every_listed_licence_has_a_family_and_an_analysis_path():
     assert first | {"LicenseRef-CC-BY-2.5-IN"} <= licences.KNOWN
 
 
+def test_the_korean_and_mexican_licences_pass_and_salb_ibge_and_ign_argentina_do_not():
+    # placewise-data research/licences/, 2026-12-15: KOGL Type 1 and INEGI's terms are attribution
+    # only; SALB is non-commercial, IGN Argentina's terms restrict commercial use, IBGE states none
+    assert {"LicenseRef-KOGL-Type-1", "LicenseRef-INEGI-Terminos-de-Libre-Uso"} <= licences.KNOWN
+    for refused in (
+        "LicenseRef-UN-SALB-Terms-of-Use",
+        "LicenseRef-IBGE-Terms",
+        "LicenseRef-IGN-Argentina-Terminos",
+    ):
+        assert refused not in licences.LICENCES
+        with pytest.raises(ValueError, match="no accepted analysis"):
+            _source(refused)
+
+
 def test_attribution_only_licences_pass_once_analysed():
     assert _source("LicenseRef-CC-BY-2.5-IN").licence == "LicenseRef-CC-BY-2.5-IN"  # refused before #28
     assert not _source("CC-BY-4.0").share_alike
