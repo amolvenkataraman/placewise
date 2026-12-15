@@ -12,6 +12,7 @@ publish.workspace = true
 [dependencies]
 placewise-pack.workspace = true
 libm = "0.2.16"
+unicode-normalization = { version = "0.1.24", default-features = false }
 
 [lints]
 workspace = true

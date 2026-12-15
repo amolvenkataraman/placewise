@@ -48,7 +48,7 @@ The card (`print(r)`) adds "· 21 km away, not inside" to such lines.
 The country comes from Natural Earth's 1:10m polygons, which are drawn to about a kilometre: its
 Canada takes in downtown Niagara Falls, New York, its Bangladesh the Petrapole checkpoint, and it
 has no Treasure Island in San Francisco Bay. Where a country pack is open, its first-level units
-decide instead (`placewise.engine._borders`):
+decide instead (the compiled engine's `borders.rs`, crates/placewise-engine):
 
 - a point inside a US state (Census cartographic boundary, 1:500k), a Canadian province (StatCan
   cartographic boundary) or an Indian state (the India pack's) that belongs to another country than

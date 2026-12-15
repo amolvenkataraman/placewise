@@ -280,7 +280,7 @@ a shape of that pack containing the point, else the `tz` of the county or subdiv
 rules found the point inside (not one it was only snapped to); else the world unit the admin answer
 found (a shape of its country, else its admin-1 unit's entry, else its country's); else the nearest
 city of the same country (as before). At sea beyond the territorial sea: none. Packs built before
-the column (whose `timezones` layer copies every unit) are still read (`engine/_timezones/legacy.py`).
+the column (whose `timezones` layer copies every unit) are still read (the compiled engine's `timezones.rs`, crates/placewise-engine).
 India is one zone (Asia/Kolkata); with the de facto polygons it covers India-administered ground.
 On the 2026.11 packs the column answers exactly as the copied polygons did (see the proof under
 [Pack sizes](#pack-sizes)).
