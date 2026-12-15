@@ -52,9 +52,3 @@ POINT_CELL_DEGS = (0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 30
 POINT_CELL_TARGET = 16
 
 HASH_CHUNK = 1 << 20  # bytes read at a time when checksumming
-
-# polygon queries refine each feature's boundary cells in memory to cells of about this size, so
-# only points within a fine cell of an edge pay for the exact test
-REFINE_CELL_DEG = 0.125
-# ...once a feature has been tested this many points in all; single lookups never pay to build it
-REFINE_AFTER_POINTS = 256

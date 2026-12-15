@@ -5,7 +5,7 @@ threaded HTTP server does, so a cache built on first use must never be seen half
   it together (since Python 3.12 cached_property has no lock: two threads would each build a
   boundary index, gigabytes at a time). After the first build the value sits in the object's
   __dict__ and is read with no lock at all.
-- `Guarded` gives an object that grows in place (slabs, fine grids, edge caps) a reentrant lock to
+- `Guarded` gives an object that grows in place (point indexes, edge caps) a reentrant lock to
   hold across each change and each read of what it changes; the lock is not pickled. Code holding
   such a lock never builds a `once` value (a build may wait on that lock: no deadlock either way).
 """

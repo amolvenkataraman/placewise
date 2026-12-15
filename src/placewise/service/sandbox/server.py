@@ -3,6 +3,8 @@
     GET /                        the Sandbox (web/sandbox's Vite build)
     GET /packs/index.json        the served packs: [{"name", "version", "url", "layers"}]
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
+    GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
+    GET /interim/geojson/...     countries, admin1 and disputed areas as GeoJSON (interim.py)
     /v1/...                      the HTTP JSON API (routes.py), the interim lookup adapter
 
 The /v1 API is the interim engine: until the wasm build of the core (#17) answers in the page,
@@ -29,6 +31,9 @@ from placewise.packs import open_pack
 from placewise.service.server.routes import Handler
 from placewise.service.server.servers import PlacewiseHTTPServer
 from placewise.service.server.validation import ApiError
+
+from .decisions import DECISIONS_PREFIX, served_name
+from .interim import INTERIM_PREFIX, InterimLayers
 
 PACKS_PREFIX = "/packs/"
 PACKS_INDEX = "/packs/index.json"
@@ -118,10 +123,32 @@ class SandboxHandler(Handler):
             raise ApiError(405, "method_not_allowed", "use GET or HEAD", {"Allow": "GET, HEAD"})
         if path == PACKS_INDEX:
             return self._write_json(200, {"packs": self.server.pack_index()})
+        if path.startswith(INTERIM_PREFIX):
+            return self._interim(path[len(INTERIM_PREFIX) :])
         found = self.server.resolve(unquote(path))
         if found is None:
             raise ApiError(404, "not_found", "no such file")
         self._send_file(found, cache="no-cache")
+
+    def _interim(self, rest):
+        layers = self.server.interim
+        if rest == "index.json":
+            return self._write_json(200, {"layers": layers.available()})
+        body = layers.body(rest.removesuffix(".json")) if rest.endswith(".json") else None
+        if body is None:
+            raise ApiError(404, "not_found", "no such layer")
+        self._settle_body()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/geo+json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        self._headers_sent = True
+        if self.command != "HEAD":
+            self.wfile.write(body)
 
     def _send_file(self, path, cache):
         with path.open("rb") as f:
@@ -166,15 +193,18 @@ class SandboxHandler(Handler):
 
 
 class SandboxServer(PlacewiseHTTPServer):
-    """The API server with file mounts: `web` at /, each pack at /packs/<name>/, and `extra`
-    URL prefixes ("/spike/") mapped to folders."""
+    """The API server with file mounts: `web` at /, each pack at /packs/<name>/, the decision
+    register (a folder, or None) at /decisions/, interim GeoJSON of the packs' polygon layers at
+    /interim/geojson/, and `extra` URL prefixes ("/spike/") mapped to folders."""
 
     handler_class = SandboxHandler
 
-    def __init__(self, address, *, web, packs, extra=None, **app):
+    def __init__(self, address, *, web, packs, decisions=None, extra=None, **app):
         check_loopback(address[0])
         self.web = Path(web)
         self.packs = dict(packs)
+        self.decisions = None if decisions is None else Path(decisions)
+        self.interim = InterimLayers(path for path, _, _ in self.packs.values())
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         super().__init__(address, **app)
 
@@ -197,6 +227,9 @@ class SandboxServer(PlacewiseHTTPServer):
             name, _, rest = url_path[len(PACKS_PREFIX) :].partition("/")
             mount = self.packs.get(name)
             return _inside(mount[0], rest) if mount else None
+        if url_path.startswith(DECISIONS_PREFIX):
+            name = served_name(url_path[len(DECISIONS_PREFIX) :])
+            return _inside(self.decisions, name) if self.decisions and name else None
         for prefix, folder in self.extra.items():
             if url_path.startswith(prefix):
                 return _inside(folder, url_path[len(prefix) :])
@@ -219,10 +252,20 @@ def _inside(root, rel):
 
 
 def make_sandbox_server(
-    geocoder, settings, *, web, packs, host="127.0.0.1", port=const.SANDBOX_PORT, extra=None, clock=None
+    geocoder,
+    settings,
+    *,
+    web,
+    packs,
+    decisions=None,
+    host="127.0.0.1",
+    port=const.SANDBOX_PORT,
+    extra=None,
+    clock=None,
 ):
     """A bound Sandbox server on a loopback address. web: the built Sandbox (a folder holding
-    index.html). packs: pack directories to serve. extra: {"/prefix/": folder} more mounts."""
+    index.html). packs: pack directories to serve. decisions: placewise-data's decisions/ folder
+    (served read-only), or None. extra: {"/prefix/": folder} more mounts."""
     host = check_loopback(host)
     web = Path(web)
     if not (web / "index.html").is_file():
@@ -234,6 +277,7 @@ def make_sandbox_server(
         (host, port),
         web=web,
         packs=pack_mounts(packs),
+        decisions=decisions,
         extra=extra,
         geocoder=geocoder,
         settings=settings,

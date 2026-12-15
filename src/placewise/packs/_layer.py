@@ -22,14 +22,32 @@ class PackFormatError(ValueError):
     """Not a pack this code can read: missing or malformed manifest, unknown schema."""
 
 
+class CorePack:
+    """One pack directory in the compiled reader (placewise._core.Pack, crates/placewise-pack),
+    opened on first use and shared by the pack's layers: each file is memory-mapped once."""
+
+    def __init__(self, path):
+        self.path = Path(path)
+
+    @once
+    def pack(self):
+        from placewise import _core
+
+        try:
+            return _core.Pack(str(self.path))
+        except _core.PackFormatError as err:
+            raise PackFormatError(f"{self.path}: {err}") from None
+
+
 class Layer:
     """A layer's properties. Columns load lazily: numeric ones memory-mapped, string ones decoded
     once and cached. Ids a layer derives from a template (docs/pack-format.md, "Derived ids") read
     exactly as stored ones."""
 
-    def __init__(self, path, meta):
+    def __init__(self, path, meta, core=None):
         self.path = Path(path)
         self.meta = meta
+        self._core = core if core is not None else CorePack(self.path.parent)
         self.name = meta["name"]
         self.kind = meta["kind"]
         self.count = int(meta["count"])

@@ -1,9 +1,11 @@
 """Polygon layers: which feature contains each point, and how far each point is from features'
 boundaries (docs/pack-format.md).
 
-Polygon geometry is planar in (lat, lon), with the even-odd rule over all rings of a feature, as in
-placewise.geo.shapes. A point exactly on an edge may be reported inside or outside, and the answer
-may differ between neighbouring points on the same edge; don't rely on either.
+Containment is answered by the compiled reader (placewise._core, crates/placewise-pack): the
+query point is rounded to e7 as the stored vertices were, then tested with the even-odd rule over
+all rings of a feature in exact integer arithmetic, so every platform gives the same answer, a
+point exactly on an edge included (inside when the edge is on its west or south side: the ray to
+the east counts an edge when min(lat) <= lat < max(lat) and it crosses strictly east).
 """
 
 import numpy as np
@@ -15,10 +17,8 @@ from placewise.model import BBox, Feature, Outline
 
 from ._distances.boundary import Boundary
 from ._distances.edges import EdgeCaps
-from ._geometry import grid_index
 from ._geometry import planar as gm
-from ._geometry.refine import Refinement
-from ._layer import Layer, read_json
+from ._layer import Layer, PackFormatError, read_json
 from ._lazy import once
 
 # queries x edges handled at once by nearest_edge_km, to bound memory
@@ -26,8 +26,6 @@ _EDGE_BLOCK = 1_000_000
 _EDGE_SLACK_KM = 1e-9  # so rounding in the bound never drops the nearest edge
 # nearest_edge_km measures every edge (cheaper to set up) for one feature up to these query x edges
 _MEASURE_ALL_PAIRS = 65_536
-# latitude bands (degrees) by which each feature's edges are listed for the exact even-odd test
-_SLAB_DEG = consts.REFINE_CELL_DEG
 
 
 class PolygonLayer(Layer):
@@ -56,6 +54,19 @@ class PolygonLayer(Layer):
     def grid_inside(self, value):
         # for tests and experiments: all -1 turns the shortcut off
         self._arrays[f"{consts.GRID_DIR}/inside.npy"] = value
+        self._use_inside = bool(np.any(np.asarray(value) >= 0))
+
+    _use_inside = True
+
+    @once
+    def _compiled(self):
+        """The layer in the compiled reader (placewise._core.PolygonLayer)."""
+        from placewise import _core
+
+        try:
+            return self._core.pack.polygon_layer(self.name)
+        except _core.PackFormatError as err:
+            raise PackFormatError(f"{self.path}: {err}") from None
 
     @once
     def _geom(self):
@@ -85,161 +96,50 @@ class PolygonLayer(Layer):
         """Index of the first feature containing each point, or -1. Vectorised; keeps the input's
         shape, plain int for a scalar. Cells the grid marks as wholly inside a feature answer
         without geometry; elsewhere only the cell's candidates get the exact test."""
-        lat, lon = np.broadcast_arrays(np.asarray(lats, dtype=np.float64), np.asarray(lons, dtype=np.float64))
+        lat, lon = _points(lats, lons)
         shape = lat.shape
-        flat_lat, flat_lon = gm.normalise(lat.ravel(), lon.ravel())
-        result = np.full(flat_lat.shape, -1, dtype=np.int64)
-        ok = np.flatnonzero(np.isfinite(flat_lat))
-        if len(ok) and self.count:
-            result[ok] = self._query(flat_lat[ok], flat_lon[ok])
-        result = result.reshape(shape)
+        if self.count and lat.size:
+            result = self._compiled.query(_flat(lat), _flat(lon), self._use_inside).reshape(shape)
+        else:
+            result = np.full(shape, -1, dtype=np.int64)
         return int(result) if result.ndim == 0 else result
-
-    def _cell(self, lat, lon):
-        """Each point's cell of the grid, -1 outside it (no candidates there)."""
-        return grid_index.cells(lat, lon, self._grid_meta)
-
-    def _query(self, lat, lon):
-        result = np.full(len(lat), -1, dtype=np.int64)
-        cell = self._cell(lat, lon)
-        on_grid = np.flatnonzero(cell >= 0)
-        lat, lon, cell = lat[on_grid], lon[on_grid], cell[on_grid]
-        result[on_grid] = self._query_cells(lat, lon, cell)
-        return result
-
-    def _query_cells(self, lat, lon, cell):
-        result = np.asarray(self.grid_inside)[cell].astype(np.int64)
-        offsets = self._array(f"{consts.GRID_DIR}/cell.npy")
-        items = self._array(f"{consts.GRID_DIR}/items.npy")
-        todo = np.flatnonzero(result < 0)
-        ptr, stop = np.asarray(offsets[cell[todo]]), np.asarray(offsets[cell[todo] + 1])
-        has = ptr < stop
-        todo, ptr, stop = todo[has], ptr[has], stop[has]
-        # round j tests each unresolved point against its cell's j-th candidate, so the first
-        # feature containing a point is found without testing the ones after it
-        while len(todo):
-            feature = np.asarray(items[ptr]).astype(np.int64)
-            hit = np.zeros(len(todo), dtype=bool)
-            pts_lat, pts_lon = lat[todo], lon[todo]
-            in_box = np.flatnonzero(self._in_bbox(feature, pts_lat, pts_lon))
-            if len(in_box):
-                hit[in_box] = self._contains(feature[in_box], pts_lat[in_box], pts_lon[in_box])
-            result[todo[hit]] = feature[hit]
-            ptr += 1
-            more = ~hit & (ptr < stop)
-            todo, ptr, stop = todo[more], ptr[more], stop[more]
-        return result
-
-    def _in_bbox(self, feature, lat, lon):
-        south, west, north, east = self._bbox[feature].T
-        in_lon = np.where(west <= east, (lon >= west) & (lon <= east), (lon >= west) | (lon <= east))
-        return (lat >= south) & (lat <= north) & in_lon
-
-    def _edges(self, i):
-        g = self._geom
-        vs, ve = g["vertex"][i], g["vertex"][i + 1]
-        return g["lat"][vs:ve], g["lon"][vs:ve], g["lat_b"][vs:ve], g["lon_b"][vs:ve]
-
-    def _contains(self, feature, lat, lon):
-        """Even-odd containment of each point in its own feature, for all features at once:
-        directly while a feature has been asked about few points, then through fine grids, built
-        for it once it has been asked about enough to repay them."""
-        self._tested += np.bincount(feature, minlength=self.count)
-        refined = self._refined
-        refined.add(feature[self._tested[feature] >= consts.REFINE_AFTER_POINTS])
-        fine = refined.refined[feature]
-        inside = np.empty(len(feature), dtype=bool)
-        if fine.any():
-            inside[fine] = refined.contains(lat[fine], lon[fine], feature[fine])
-        if not fine.all():
-            inside[~fine] = self._slabs.even_odd(lat[~fine], lon[~fine], feature[~fine])
-        return inside
-
-    @once
-    def _slabs(self):
-        g = self._geom
-        return gm.Slabs(g["vertex"], (g["lat"], g["lon"], g["lat_b"], g["lon_b"]), _SLAB_DEG)
-
-    @once
-    def _refined(self):
-        g = self._geom
-        return Refinement(
-            g["vertex"], (g["lat"], g["lon"], g["lat_b"], g["lon_b"]), self.cell_deg, self._slabs.even_odd
-        )
-
-    @once
-    def _tested(self):
-        return np.zeros(self.count, dtype=np.int64)
 
     def contains(self, lats, lons, features):
         """Whether each point lies inside the feature given for it (an index per point; -1 is in
-        none), whichever feature `query` would name first. Vectorised, the same even-odd test as
+        none), whichever feature `query` would name first. Vectorised, the same exact test as
         `query`; keeps the input's shape, plain bool for a scalar."""
         lat, lon, feature = np.broadcast_arrays(
             np.asarray(lats, dtype=np.float64), np.asarray(lons, dtype=np.float64), np.asarray(features)
         )
         shape = lat.shape
-        flat_lat, flat_lon = gm.normalise(lat.ravel(), lon.ravel())
         feature = feature.ravel().astype(np.int64)
         if len(feature) and (feature.max() >= self.count or feature.min() < -1):
             raise IndexError(f"feature index out of range for a layer of {self.count}")
-        inside = np.zeros(flat_lat.shape, dtype=bool)
-        ok = np.flatnonzero((feature >= 0) & np.isfinite(flat_lat))
-        ok = ok[self._in_bbox(feature[ok], flat_lat[ok], flat_lon[ok])]
-        if len(ok):
-            inside[ok] = self._contains(feature[ok], flat_lat[ok], flat_lon[ok])
-        inside = inside.reshape(shape)
+        if self.count and lat.size:
+            inside = self._compiled.contains(_flat(lat), _flat(lon), feature).reshape(shape)
+        else:
+            inside = np.zeros(shape, dtype=bool)
         return bool(inside) if inside.ndim == 0 else inside
 
     def query_all(self, lat, lon):
         """Indexes of every feature containing one point, ascending."""
-        lat, lon = gm.normalise(np.array([float(lat)]), np.array([float(lon)]))
-        if not (np.isfinite(lat[0]) and self.count):
+        if not self.count:
             return []
-        cell = int(self._cell(lat, lon)[0])
-        if cell < 0:
-            return []
-        offsets = self._array(f"{consts.GRID_DIR}/cell.npy")
-        candidates = np.asarray(
-            self._array(f"{consts.GRID_DIR}/items.npy")[offsets[cell] : offsets[cell + 1]]
-        )
-        found = []
-        for f in candidates.astype(np.int64):
-            if self._in_bbox(np.array([f]), lat, lon)[0] and gm.even_odd(lat, lon, *self._edges(int(f)))[0]:
-                found.append(int(f))
-        return found
+        return self._compiled.query_all(float(lat), float(lon))
 
     def query_every(self, lats, lons):
         """Every feature containing each point, for layers whose features overlap (regions): flat
         arrays (point, feature), sorted by point then feature; `point` indexes the flattened query.
         Vectorised query_all: each point is tested against all of its grid cell's candidates."""
-        lat, lon = np.broadcast_arrays(np.asarray(lats, dtype=np.float64), np.asarray(lons, dtype=np.float64))
-        flat_lat, flat_lon = gm.normalise(lat.ravel(), lon.ravel())
-        ok = np.flatnonzero(np.isfinite(flat_lat))
-        cell = self._cell(flat_lat[ok], flat_lon[ok]) if len(ok) and self.count else np.zeros(0, np.int64)
-        ok, cell = ok[cell >= 0], cell[cell >= 0]
-        if not len(ok):
+        lat, lon = _points(lats, lons)
+        if not (self.count and lat.size):
             return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
-        offsets = self._array(f"{consts.GRID_DIR}/cell.npy")
-        start, stop = (
-            np.asarray(offsets[cell]).astype(np.int64),
-            np.asarray(offsets[cell + 1]).astype(np.int64),
-        )
-        if not (stop > start).any():  # no candidates: a layer far from every point
-            return np.zeros(0, dtype=np.int64), np.zeros(0, dtype=np.int64)
-        point = np.repeat(ok, stop - start)
-        items = self._array(f"{consts.GRID_DIR}/items.npy")
-        feature = np.asarray(items[_ranges(start, stop)]).astype(np.int64)
-        in_box = self._in_bbox(feature, flat_lat[point], flat_lon[point])
-        point, feature = point[in_box], feature[in_box]
-        hit = (
-            self._contains(feature, flat_lat[point], flat_lon[point])
-            if len(point)
-            else np.zeros(0, dtype=bool)
-        )
-        point, feature = point[hit], feature[hit]
-        order = np.lexsort((feature, point))
-        return point[order], feature[order]
+        return self._compiled.query_every(_flat(lat), _flat(lon))
+
+    def _edges(self, i):
+        g = self._geom
+        vs, ve = g["vertex"][i], g["vertex"][i + 1]
+        return g["lat"][vs:ve], g["lon"][vs:ve], g["lat_b"][vs:ve], g["lon_b"][vs:ve]
 
     def bbox(self, i):
         """The feature's bounding box; west > east when it crosses the antimeridian."""
@@ -370,11 +270,10 @@ class PolygonLayer(Layer):
         return tuple(out)
 
 
-def _ranges(start, stop):
-    """The ranges start[i]:stop[i], concatenated into one index array."""
-    sizes = stop - start
-    total = int(sizes.sum())
-    if not total:
-        return np.zeros(0, dtype=np.int64)
-    shift = start - np.concatenate([[0], np.cumsum(sizes)[:-1]])
-    return np.arange(total, dtype=np.int64) + np.repeat(shift, sizes)
+def _points(lats, lons):
+    return np.broadcast_arrays(np.asarray(lats, dtype=np.float64), np.asarray(lons, dtype=np.float64))
+
+
+def _flat(values):
+    """A contiguous 1-D float64 copy-free view where possible, for the compiled reader."""
+    return np.ascontiguousarray(values.ravel(), dtype=np.float64)

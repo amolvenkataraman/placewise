@@ -107,6 +107,105 @@
       ],
       "issue": "#29",
       "reason": "A bug fix: these 25 points of the borders set (asked again in the e2e set, from tests/e2e/test_e2e_borders.py) (Aleutians, Dry Tortugas, Maine and Nova Scotia islands, Nunavut and the Northwest Territories' islands) lie beyond territorial waters of every Natural Earth admin1 outline, where only the usa or can pack's county or subdivision names the admin1; the lookup failed with KeyError: '' and now answers, its admin1 source being the country pack's rule (usa/counties:state, can/csd:state)."
+    },
+    {
+      "field": "*",
+      "points": [
+        [
+          -37.2319712,
+          -73.4353492
+        ],
+        [
+          -30.97221,
+          -70.3245727
+        ],
+        [
+          -22.3455479,
+          40.3557985
+        ],
+        [
+          -0.4164429,
+          42.4839535
+        ],
+        [
+          8.6234333,
+          78.1266278
+        ],
+        [
+          12.62893,
+          78.4592905
+        ],
+        [
+          13.5761058,
+          78.4062242
+        ],
+        [
+          16.3795334,
+          79.2083984
+        ],
+        [
+          16.5213082,
+          74.2760724
+        ],
+        [
+          24.1392976,
+          82.7043064
+        ],
+        [
+          24.5400029,
+          85.4663399
+        ],
+        [
+          25.120256,
+          92.527216
+        ],
+        [
+          27.2202434,
+          88.0297732
+        ],
+        [
+          28.3317228,
+          90.1824539
+        ],
+        [
+          31.3688024,
+          131.3301689
+        ],
+        [
+          39.368211,
+          -81.511561
+        ],
+        [
+          46.6750356,
+          -64.7433017
+        ],
+        [
+          48.4274655,
+          -97.1420711
+        ],
+        [
+          53.081892,
+          0.3043467
+        ],
+        [
+          57.614458,
+          -133.662992
+        ],
+        [
+          59.6847355,
+          -151.3347851
+        ],
+        [
+          68.3713385,
+          53.6510378
+        ],
+        [
+          71.3106226,
+          -52.353025
+        ]
+      ],
+      "issue": "#4",
+      "reason": "Points exactly on an edge (exact integer point-in-polygon, #4). Each of these border and disputed-area samples lies on a shared or coastal edge of the deciding layers (0 e7 units from it: world countries, admin1 and worldviews; ind states, districts, cities and pincodes; usa states, counties, places, cbsa, postal cities and zcta; can provinces, cd, csd and fsa). The NumPy reader decided them in floating point, where the crossing's rounding picked either side, both or neither. The Rust reader rounds the query to e7 as the vertices are and applies the even-odd rule exactly (an edge counts when min(lat) <= lat < max(lat) and its crossing lies strictly east), so a point on a shared edge belongs to exactly one neighbour (the one east of a north-south edge, north of an east-west one) and on a coastline it is outside when the land lies west or south. The answer is now the same on every platform. 21 points of the full corpus (87 records with their worldviews) and 2 of CI's sample."
     }
   ]
 }

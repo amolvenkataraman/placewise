@@ -1,0 +1,208 @@
+//! A layer's properties: typed columns, the string table, and ids, stored or derived.
+
+use std::borrow::Cow;
+use std::sync::OnceLock;
+
+use crate::array::Element;
+use crate::container::{Container, ContainerExt};
+use crate::error::Error;
+use crate::ids::{Template, occurrences};
+use crate::manifest::{FieldType, GridMeta, LayerMeta};
+
+/// What a pack keeps per layer across queries (built on first use, shared by every view).
+#[derive(Default)]
+pub(crate) struct LayerCache {
+    pub(crate) grid: OnceLock<GridMeta>,
+    pub(crate) bands: OnceLock<Box<[OnceLock<crate::geometry::Bands>]>>,
+    pub(crate) occurrences: OnceLock<Vec<u32>>,
+    /// a polygon layer's geometry and grid, checked
+    pub(crate) checked: OnceLock<Result<(), String>>,
+}
+
+/// A layer's string table (docs/pack-format.md, "Columns"): string k is
+/// `blob[idx[k]..idx[k + 1]]`, string 0 the empty string.
+pub struct StringTable<'a> {
+    blob: Cow<'a, [u8]>,
+    idx: Cow<'a, [i64]>,
+}
+
+impl StringTable<'_> {
+    /// Number of distinct strings.
+    pub fn len(&self) -> usize {
+        self.idx.len().saturating_sub(1)
+    }
+
+    /// Whether it holds no string (not even the empty one).
+    pub fn is_empty(&self) -> bool {
+        self.len() == 0
+    }
+
+    /// String `k`.
+    pub fn get(&self, k: usize) -> Result<&str, Error> {
+        let bad = || Error::Format(format!("string {k} is outside the string table"));
+        let (a, b) = (
+            *self.idx.get(k).ok_or_else(bad)?,
+            *self.idx.get(k + 1).ok_or_else(bad)?,
+        );
+        let bytes = usize::try_from(a)
+            .ok()
+            .zip(usize::try_from(b).ok())
+            .and_then(|(a, b)| self.blob.get(a..b))
+            .ok_or_else(bad)?;
+        core::str::from_utf8(bytes).map_err(|_| Error::Format(format!("string {k} is not UTF-8")))
+    }
+}
+
+/// A view of one layer of an open pack.
+#[derive(Clone, Copy)]
+pub struct Layer<'a> {
+    pub(crate) c: &'a dyn Container,
+    pub(crate) meta: &'a LayerMeta,
+    pub(crate) cache: &'a LayerCache,
+}
+
+impl<'a> Layer<'a> {
+    /// The layer's `layer.json`.
+    pub fn meta(&self) -> &'a LayerMeta {
+        self.meta
+    }
+
+    /// Its name.
+    pub fn name(&self) -> &'a str {
+        &self.meta.name
+    }
+
+    /// Number of features.
+    pub fn count(&self) -> usize {
+        self.meta.count as usize
+    }
+
+    pub(crate) fn path(&self, rel: &str) -> String {
+        format!("{}/{rel}", self.meta.name)
+    }
+
+    fn field_type(&self, field: &str) -> Result<&'a FieldType, Error> {
+        self.meta
+            .field(field)
+            .map(|f| &f.ty)
+            .ok_or_else(|| Error::NotFound(format!("layer {:?} has no field {field:?}", self.meta.name)))
+    }
+
+    /// A numeric field's values for every row (nulls as stored: the sentinel, NaN).
+    pub fn column<T: Element>(&self, field: &str) -> Result<Cow<'a, [T]>, Error> {
+        match self.field_type(field)? {
+            FieldType::Number(d) if *d == T::DTYPE => {}
+            other => {
+                return Err(Error::Format(format!(
+                    "field {field:?} of layer {:?} is {other:?}, not {:?}",
+                    self.meta.name,
+                    T::DTYPE
+                )));
+            }
+        }
+        self.c
+            .vector::<T>(&self.path(&format!("col/{field}")), Some(self.meta.count))
+    }
+
+    /// A stored string field's codes: indexes into the [`StringTable`].
+    pub fn string_codes(&self, field: &str) -> Result<Cow<'a, [i32]>, Error> {
+        if *self.field_type(field)? != FieldType::Str {
+            return Err(Error::Format(format!("field {field:?} is not a string field")));
+        }
+        self.c
+            .vector::<i32>(&self.path(&format!("col/{field}")), Some(self.meta.count))
+    }
+
+    /// The layer's string table.
+    pub fn strings(&self) -> Result<StringTable<'a>, Error> {
+        let blob = self
+            .c
+            .blob(&self.path("strings"))?
+            .ok_or_else(|| Error::Format(format!("{}: missing", self.path("strings.bin"))))?;
+        let idx = self.c.vector::<i64>(&self.path("strings.idx"), None)?;
+        Ok(StringTable { blob, idx })
+    }
+
+    /// Row `row`'s value of string field `field` ("" for null), ids derived or stored.
+    pub fn string(&self, field: &str, row: usize) -> Result<String, Error> {
+        self.check_row(row)?;
+        if field == "id" {
+            if let Some(template) = self.template()? {
+                return self.derived_id(&template, row);
+            }
+        }
+        let code = self.string_codes(field)?[row];
+        let k = usize::try_from(code).map_err(|_| Error::Format(format!("string code {code}")))?;
+        Ok(self.strings()?.get(k)?.to_string())
+    }
+
+    /// Row `row`'s id.
+    pub fn id(&self, row: usize) -> Result<String, Error> {
+        self.string("id", row)
+    }
+
+    /// Every row's id, in row order.
+    pub fn ids(&self) -> Result<Vec<String>, Error> {
+        let strings = self.strings()?;
+        let Some(template) = self.template()? else {
+            let codes = self.string_codes("id")?;
+            return codes
+                .iter()
+                .map(|&k| strings.get(k as usize).map(String::from))
+                .collect();
+        };
+        (0..self.count())
+            .map(|row| self.derived_id(&template, row))
+            .collect()
+    }
+
+    fn check_row(&self, row: usize) -> Result<(), Error> {
+        if row >= self.count() {
+            return Err(Error::NotFound(format!(
+                "row {row} out of range for layer {:?} with {} rows",
+                self.meta.name,
+                self.count()
+            )));
+        }
+        Ok(())
+    }
+
+    fn template(&self) -> Result<Option<Template>, Error> {
+        let Some(spec) = self.meta.field("id").and_then(|f| f.template.as_ref()) else {
+            return Ok(None);
+        };
+        Template::parse(&spec.template, &spec.repeat).map(Some)
+    }
+
+    fn derived_id(&self, template: &Template, row: usize) -> Result<String, Error> {
+        let strings = self.strings()?;
+        let spec = self.meta.field("id").and_then(|f| f.template.as_ref());
+        if spec.is_some_and(|s| s.exceptions > 0) {
+            let rows = self.c.vector::<i32>(&self.path("col/id.except_rows"), None)?;
+            if let Ok(at) = rows.binary_search(&(row as i32)) {
+                let ids = self.c.vector::<i32>(&self.path("col/id.except_ids"), None)?;
+                let code = *ids
+                    .get(at)
+                    .ok_or_else(|| Error::Format("id exceptions differ in length".into()))?;
+                return Ok(strings.get(code as usize)?.to_string());
+            }
+        }
+        let codes: Vec<Cow<'a, [i32]>> = template
+            .fields()
+            .map(|f| self.string_codes(f))
+            .collect::<Result<_, _>>()?;
+        let values: Vec<&str> = codes
+            .iter()
+            .map(|c| strings.get(c[row] as usize))
+            .collect::<Result<_, _>>()?;
+        let n = if template.repeats() {
+            self.cache.occurrences.get_or_init(|| {
+                let cols: Vec<&[i32]> = codes.iter().map(|c| &**c).collect();
+                occurrences(&cols, self.count())
+            })[row]
+        } else {
+            1
+        };
+        Ok(template.render(&values, n))
+    }
+}

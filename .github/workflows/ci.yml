@@ -90,6 +90,39 @@ jobs:
       # tests/e2e skips itself here (no packs); the e2e job runs it
       - run: uv run pytest -q
 
+  # The Sandbox: the web workspace typechecks and builds, then the decision-review smoke test runs in
+  # Chromium against `placewise sandbox` over a synthetic pack and the test register (no real packs;
+  # the test answers the lookups itself). Locally, SANDBOX_URL runs it against real data instead.
+  web:
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - name: pnpm (the version web/package.json pins, through corepack)
+        run: corepack enable
+      - working-directory: web
+        run: pnpm install --frozen-lockfile
+      - working-directory: web
+        run: pnpm build
+      - working-directory: web/sandbox
+        run: pnpm exec playwright install --with-deps chromium-headless-shell
+      - working-directory: web
+        run: pnpm smoke
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sandbox-smoke
+          path: web/sandbox/test-results/
+          if-no-files-found: ignore
+
   # The e2e suite, then the golden corpus (#2) on this commit and on its base, diffed against the
   # approved deviations: a CI-sized corpus (the full one, with 1M uniform points, runs locally).
   e2e:

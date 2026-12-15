@@ -8,9 +8,44 @@
   <body>
     <div id="map"></div>
     <aside id="panel">
-      <h1>placewise Sandbox</h1>
-      <label>Worldview <select id="worldview"></select></label>
+      <header>
+        <h1>placewise Sandbox</h1>
+        <label>Worldview <select id="worldview"></select></label>
+      </header>
       <p id="status">Loading…</p>
+      <section id="entry" hidden>
+        <nav class="entry-nav">
+          <button type="button" id="prev" title="Previous entry (p)">← Prev</button>
+          <button type="button" id="to-list">All decisions</button>
+          <span id="position"></span>
+          <button type="button" id="next" title="Next entry (n)">Next →</button>
+        </nav>
+        <h2 id="entry-title"></h2>
+        <p id="entry-meta"></p>
+        <table id="views-table">
+          <caption>The focus point looked up under each view (live, through the engine)</caption>
+          <thead>
+            <tr>
+              <th>View</th>
+              <th>Register's label</th>
+              <th>Label</th>
+              <th>Country</th>
+              <th>Admin-1</th>
+              <th>Disputed</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+        <details id="entry-front-box">
+          <summary>Front matter</summary>
+          <pre id="entry-front"></pre>
+        </details>
+        <article id="entry-body" class="markdown"></article>
+      </section>
+      <section id="decisions">
+        <h2>Decisions <small id="decisions-count"></small></h2>
+        <ol id="decision-list"></ol>
+      </section>
       <pre id="inspector" hidden></pre>
     </aside>
     <script type="module" src="./src/main.ts"></script>

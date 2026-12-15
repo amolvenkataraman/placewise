@@ -49,7 +49,7 @@ PAN = """async (ms) => {
 SWITCH = """async () => {
   const before = performance.getEntriesByType("resource").length;
   const select = document.querySelector("#worldview");
-  select.value = "in";
+  select.value = "IN";
   select.dispatchEvent(new Event("change"));
   await new Promise((r) => setTimeout(r, 1500));
   return {
