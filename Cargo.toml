@@ -16,6 +16,7 @@ publish = false
 placewise-pack = { path = "crates/placewise-pack" }
 placewise-engine = { path = "crates/placewise-engine" }
 placewise-search = { path = "crates/placewise-search" }
+placewise-store = { path = "crates/placewise-store" }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 numpy = "0.30"
 

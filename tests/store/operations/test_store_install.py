@@ -258,3 +258,52 @@ def test_download_larger_than_the_index_says_is_cut_off(data_dir, release):
     blob = os.urandom(store_constants.DOWNLOAD_SLACK_BYTES * 2)  # random, so xz can't shrink it
     release.add("world", "2026.11", files={"blob.bin": blob}, size=1000)
     assert_refused(data_dir, release, "larger|size", exc=DownloadError)
+
+
+def test_a_corrupted_copy_is_rejected_and_the_next_mirror_used(data_dir, release, tmp_path):
+    """The index's own URL serves a damaged archive; data.mirrors has a good copy (#8, #18)."""
+    import shutil
+
+    from placewise.model import DataSettings
+    from placewise.store import Store
+
+    release.add("world", "2026.11")
+    mirror = tmp_path / "mirror"
+    shutil.copytree(release.root, mirror)
+    archive = release.root / "world-2026.11.tar.xz"
+    data = bytearray(archive.read_bytes())
+    data[len(data) // 2] ^= 0xFF
+    archive.write_bytes(bytes(data))
+    store = Store(data_dir, DataSettings(mirrors=(mirror.as_uri() + "/",)), index_url=release.index_url)
+    assert store.install("world").name == "world-2026.11"
+    assert store.verify() == []
+    assert leftovers(data_dir) == []
+    # with no good copy anywhere, the error names every place tried
+    shutil.copy(archive, mirror / archive.name)
+    with pytest.raises(IntegrityError) as caught:
+        Store(
+            tmp_path / "other", DataSettings(mirrors=(mirror.as_uri(),)), index_url=release.index_url
+        ).install("world")
+    assert str(release.root.as_uri()) in str(caught.value) and str(mirror.as_uri()) in str(caught.value)
+
+
+def test_an_error_in_a_callback_stops_the_install_and_is_raised(data_dir, release, monkeypatch):
+    from placewise.store import net
+
+    release.add("world", "2026.11")
+
+    def boom(done, total):
+        raise RuntimeError("progress bar broke")
+
+    with pytest.raises(RuntimeError, match="progress bar broke"):
+        make_store(data_dir, release).install("world", progress=boom)
+    assert make_store(data_dir, release).installed() == {}
+    assert leftovers(data_dir) == []
+
+    def interrupted(url, expected_size, expected_sha256):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(net, "open_stream", interrupted)
+    with pytest.raises(KeyboardInterrupt):
+        make_store(data_dir, release).install("world")
+    assert leftovers(data_dir) == []
