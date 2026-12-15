@@ -210,11 +210,12 @@ class PlacewiseHTTPServer(_App, ThreadingHTTPServer):
     """The API over TCP."""
 
     allow_reuse_port = False  # never let another process bind the same port alongside us
+    handler_class = Handler  # a subclass may answer more than the API (the Sandbox serves files too)
 
     def __init__(self, address, **app):
         self.address_family = socket.AF_INET6 if ":" in address[0] else socket.AF_INET
         self._setup(**app)
-        ThreadingHTTPServer.__init__(self, address, Handler)
+        ThreadingHTTPServer.__init__(self, address, self.handler_class)
 
     def server_bind(self):
         # HTTPServer.server_bind does a reverse DNS lookup of the host, which can stall start-up

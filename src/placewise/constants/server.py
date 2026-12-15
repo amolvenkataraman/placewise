@@ -48,3 +48,7 @@ MAX_PARSE_TEXT_CHARS = 2000  # one location string in /v1/parse
 MAX_PARSE_CONTEXT = 50  # context countries in /v1/parse
 MAX_FIND_LIMIT = 50  # results per /v1/find request
 DEFAULT_FIND_LIMIT = 10
+
+# `placewise sandbox`: the local map, served on loopback only
+SANDBOX_PORT = 8771
+SANDBOX_FILE_CHUNK = 1 << 20  # bytes per write when streaming a served file

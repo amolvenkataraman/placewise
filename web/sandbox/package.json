@@ -1,0 +1,22 @@
+{
+  "name": "@placewise/sandbox",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The placewise Sandbox: a local MapLibre map of all installed pack data, served by `placewise sandbox`.",
+  "license": "Apache-2.0 OR MIT",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -p tsconfig.json --noEmit && vite build",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@placewise/core": "workspace:*",
+    "maplibre-gl": "^6.22.0",
+    "pmtiles": "^4.5.0"
+  },
+  "devDependencies": {
+    "typescript": "^7.0.2",
+    "vite": "^8.4.2"
+  }
+}
