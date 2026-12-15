@@ -376,7 +376,8 @@ airports ...) giving the sources used in each region, and `ATTRIBUTION.md` is ge
 so an app that ships placewise data can link to that one file.
 
 Packs are published as release assets of `amolvenkataraman/placewise-data` (`index.json` plus one
-`.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `data.mirrors`).
+`.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `data.mirrors`):
+a pack is installed from the first copy that sends the bytes the index names.
 
 ## Settings
 
