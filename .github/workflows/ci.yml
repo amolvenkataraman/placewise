@@ -52,6 +52,26 @@ jobs:
           grep -F 'disallowed method `f64::sin`' clippy.log
           git checkout -- crates/placewise-engine/src/lib.rs
 
+  # The maths gives the same bits on every platform (#5): answers to fixed inputs, digested, must
+  # equal one constant on x86_64 and aarch64, in debug and release builds (tests/geo's
+  # test_same_bits checks the compiled module the same way on Linux x86_64 and macOS arm64).
+  bits:
+    name: bits (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: bits-${{ matrix.os }}
+      - run: uname -m
+      - run: cargo test -p placewise-pack same_bits_on_every_platform
+      - run: cargo test --release -p placewise-pack same_bits_on_every_platform
+
   # The core crates build for phones and the browser (build only; running the corpus there is #13
   # and #17). Libraries only, so no NDK or Xcode linker is needed.
   cross:
