@@ -1,0 +1,389 @@
+# Pack planning and resolution
+
+Status: **design for #21**. The planner is built (`packbuild/planner/`). The resolver exists as
+a Python reference (`placewise.store.resolve`). The Rust `placewise-store` port follows after #8,
+and is held to the reference's tests. The pack format, `requires`/`fallback`, lockstep versions,
+`index-v3.json` and the storage policy are specified in [pack-format-v3.md](pack-format-v3.md).
+This page decides **which data goes in which pack** (build side) and **which packs a caller needs**
+(store side).
+
+Three components, each with one job:
+
+| Component | Decides | Never decides |
+|---|---|---|
+| **Planner** (`packbuild.planner`) | pack boundaries, names, `requires`/`fallback`, the asset count | what a user installs |
+| **Resolver** (`placewise.store.resolve`, then `placewise-store`) | the ordered pack set for a caller's preferences | how a pack is kept on disk |
+| **Storage policy** (the store, pack-format-v3 "Installed form") | compressed or inflated, per pack | which packs |
+
+There are no built-in profiles. The four use cases in [use-cases.md](use-cases.md) are examples of
+preferences. The resolver has no list of them, and the planner has no special case for any of them.
+
+## Planner
+
+### Units
+
+The planner's input is a list of **units**. A unit is the smallest piece of data a pack is made of:
+one family's data for one region. The planner never splits a unit. It only decides which units
+share a pack. Examples:
+
+- `usa`: the US country pack's layers, region `US`;
+- `world-postal/DE`: world-postal's rows for Germany, region `DE`;
+- `names/world/zh-Hans/HK`: the `zh-Hans` names of `world`'s features in Hong Kong.
+
+Units come in three **classes**, from their `kind`:
+
+| Class | Kinds | Grouped by (a **family**) |
+|---|---|---|
+| location | `base`, `admin`, `country`, `postal`, `parks`, `water`, `notable`, `towns` | (kind, name suffix, share-alike) |
+| names | `names` | (target pack, language, share-alike) |
+| worldview | `worldview` (official-boundary views) | (target pack, view, share-alike) |
+
+Sparse worldview tables (`worldview/assign`, `worldview/names`) live inside location packs and are
+not units of their own. Only official-boundary views, whose layers replace the base's, are
+worldview units.
+
+### Input: the measurements
+
+The input is `measurements.json`, schema 1. Builders, or the schema-3 writer's dry run, produce it.
+Until schema 3 is written, `python -m packbuild.planner estimate` derives it (see
+[The 2026.11.1 plan](#the-2026111-plan)).
+
+```json
+{
+  "schema": 1,
+  "version": "2027.01",
+  "policy": {"budget": 800, "names": {"own": 262144, "pool": 4194304}},
+  "units": [
+    {"id": "usa", "kind": "country", "region": "US", "bytes": 41229613, "installed_bytes": 71557578,
+     "features": 61234, "fallback": ["world"], "sources": ["uscensus"], "provenance": "derived"},
+    {"id": "usa-zip", "kind": "postal", "family": "zip", "region": "US", "bytes": 36377385,
+     "installed_bytes": 54394038, "requires": ["usa"], "provenance": "derived"},
+    {"id": "names/world/zh-Hans/HK", "kind": "names", "region": "HK", "language": "zh-Hans",
+     "target": "world", "layers": ["cities", "admin1"], "features": 3900, "bytes": 54600,
+     "installed_bytes": 109200, "provenance": "measured"}
+  ]
+}
+```
+
+| Field | Meaning |
+|---|---|
+| `id` | unique; `requires`, `fallback` and `target` refer to units by id |
+| `kind`, `family` | the class and the family. `family` is a location unit's pack-name suffix (`parks`, `zip`). It is empty only for `country` and `base` |
+| `region` | `*`, ISO 3166-1 alpha-2 or ISO 3166-2. Where the unit sits in the region tree |
+| `bytes`, `installed_bytes` | compressed (published) and inflated size. Sizes drive every decision |
+| `features` | features, or names entries for a names unit |
+| `language`, `target`, `layers` | names units: the BCP-47 tag, the location unit whose features they name, and which layers |
+| `worldview`, `target` | worldview units: the view and the location unit it replaces layers of |
+| `languages`, `worldviews` | what a location unit carries (republished in the index) |
+| `requires`, `fallback` | unit ids. The planner maps them to packs |
+| `share_alike` | the unit's data is share-alike: it only goes in `-sa` packs |
+| `bbox` | south, west, north, east. The union becomes the pack's `bbox` |
+| `provenance` | `measured`, `derived` (computed from another measurement) or `placeholder` (a guess). Reports total bytes per provenance |
+
+### Policy
+
+Two thresholds per class, plus the budget:
+
+| Class | `own` | `pool` |
+|---|---|---|
+| location | 2 MiB | 32 MiB |
+| names | 256 KiB | 4 MiB |
+| worldview | 256 KiB | 4 MiB |
+
+- **`own`**: a unit at least this big gets a pack of its own. Smaller units are pooled. It sits well
+  above a pack's fixed costs: one release asset, and a `head_bytes` read of about 80–160 KB for a
+  range reader (spike). Pooling smaller units keeps that overhead below about 10%.
+- **`pool`**: the most a pooled pack holds. It bounds the waste, meaning how much a caller who
+  wants one small unit downloads for its pool-mates. For location data that is a fifth of UC2's
+  150 MB regional install. For names it is small, because names packs come in addition to a
+  location pack.
+- **`budget`**: 800 release assets. Everything published counts: each schema-3 pack, both
+  indexes, `SHA256SUMS`, the build manifest and its attestation bundle, `ATTRIBUTION.md`,
+  `DISCLAIMER.md`, the plan file (`extra_assets`), and the schema-2 archives still published in
+  the deprecation window (`legacy_assets`).
+- **`max_asset_bytes`**: GitHub's 2 GiB per asset. A unit past it fails the plan.
+
+The thresholds are build settings. A data release may override them in `policy`. They are tuned
+against measurements, never per use case.
+
+### Regional groupings
+
+Small units are pooled along a **region tree**:
+
+```
+world (*) → UN M49 region → smallest M49 subregion → country → ISO 3166-2 subdivision
+```
+
+It is built from `placewise.constants.countries.groups` (M49 membership): for example
+`world → europe → western-europe → LU`, and `world → americas → caribbean → JM`. Codes that no M49
+group lists (`AQ`, `XK`) hang directly off the world. A subdivision hangs off its country. Grouping
+by M49 subregion keeps a pool's members near each other on the ground. That way a pool is what a
+traveller or a regional app is likely to want anyway.
+
+### Boundaries
+
+**Location families** are planned one at a time. Each family is (kind, family suffix,
+share-alike), so parks pool only with parks, and share-alike data pools only with share-alike data.
+
+1. Visit the tree depth-first, children in code order.
+2. At each node, a unit of at least `own` bytes becomes **a pack of its own**. Smaller units join
+   the node's **pool**, together with what the node's children passed up.
+3. When a node's pool reaches `own`, it is emitted there. Otherwise it is passed to the parent. At
+   the root, whatever is left is emitted.
+4. An emitted pool is packed **first-fit decreasing** into bins of at most `pool` bytes. Ties break
+   by unit id, and each bin is one pack.
+
+So large countries get their own packs (`usa`, `can`, `ind`). Small ones pool in the lowest group
+where they add up (`western-europe`, `caribbean`). The few that never add up end in one world pool
+(`world-country`). No pack is more than `pool` bytes unless it is a single unit.
+
+**Names and worldview families** are planned after the location packs exist, because they are
+keyed by the **pack** that holds their target unit: (target pack, language, share-alike). That gives
+every names pack exactly one location pack to `require`. A names pack never pulls a second location
+pack into an install, and the resolver can add it only where its location pack is already chosen.
+Per family:
+
+1. **Thin** (total < `own`): set aside, see step 4.
+2. **One pool or less** (total ≤ `pool`): one pack, whole. A caller who wants `de` names for one
+   country gets every country's `de` names in the same location pack. The language over the whole
+   target is at most 4 MiB, which beats several packs of a few hundred KB.
+3. **Bigger**: split along the tree as for location families, so a large language gets regional
+   packs (`world-names-en-western-europe`).
+4. **Thin families** of one target are pooled together as whole families. Each family is an item at
+   its units' lowest common node, and the same algorithm is run over those items. Thin languages
+   spoken in one subregion share a pack there (`world-names-misc-polynesia`), and scattered ones
+   share a world pool (`world-names-misc`). A thin family alone in its pool keeps its language
+   name.
+
+### Names
+
+| Pack | Name |
+|---|---|
+| location, one unit or a pool | `<scope>[-<family>][-sa]`: `usa`, `usa-zip`, `western-europe`, `europe-parks`, `world-water` |
+| location pool at the world with no family | `world-<kind>`: `world-country` |
+| names | `<target>-names-<language>[-<scope>][-sa]`: `world-names-de`, `ind-names-ta`, `world-names-en-western-europe` |
+| names, several languages | `<target>-names-misc[-<scope>]` |
+| worldview | `<target>-view-<view>[-<scope>]`, several views `<target>-views[-<scope>]` |
+
+- `<scope>` is the lowest tree node that holds all of a pack's units: `*` is `world`, a country its
+  lower-case alpha-3 code, `US-CA` is `usa-ca`, and a group its M49 name.
+- A names or worldview pack shows its scope only when it is narrower than its target's. So the
+  names of `world` in Hong Kong only are `world-names-zh-hans-hkg`.
+- Bins that would share a name are numbered `-1`, `-2` in the order of their first unit id.
+- Names are deterministic but not promised stable across releases: a country that grows past `own`
+  leaves its pool. Callers ask for preferences and the resolver finds the packs. Nobody needs to pin
+  pack names. They stay `NAME_PATTERN`-portable, and a clash is an error.
+
+### Dependencies
+
+- `requires`: the union of the units' `requires`, mapped to packs, plus the target pack for names
+  and worldview packs, minus the pack itself. A cycle fails the plan.
+- `fallback`: the units' `fallback`, mapped to packs, in first-seen order, minus the pack itself and
+  its `requires`. A country pack falls back to `world`. `world-admin` names nothing.
+- `targets`: layer → pack for names packs, as in the manifest.
+- Order: dependencies first (Kahn's algorithm). Ties break by class (location, worldview, names),
+  then world-wide before regional, then name.
+
+### Budget
+
+The asset count is packs + `extra_assets` + `legacy_assets`. Over `budget`, the plan **fails**
+(`BudgetError`, and `python -m packbuild.planner plan` exits 1). It never trims data to fit. The
+message names the families with the most packs and the smallest threshold scaling (2×, 4×, … 64×)
+that would fit. Raising the thresholds is a reviewed policy change in the measurements, never
+automatic. `packbuild.release` applies the same 800 to what it publishes, and refuses a release
+over it before writing anything.
+
+### Output: the plan file
+
+`plan-<version>.json` is published with the release, alongside `plan-<version>.md`, a summary for
+review. Per pack it gives:
+
+- what the writer needs: `units`;
+- what `index-v3.json` republishes: `kind`, `covers`, `bbox`, `languages`, `worldviews`,
+  `requires`, `fallback`, `targets`, `size_bytes`, `installed_bytes`;
+- `provenance`, the bytes per provenance;
+- the totals under `assets`: `count`, `budget`, `packs`, the other assets and the schema-2
+  archives.
+
+The writer builds one `.pw` per planned pack from its units. Its measured sizes replace the
+planned ones in the index.
+
+```
+uv run python -m packbuild.planner estimate --index …/2026.11.1/index.json \
+    --coverage ../placewise-data/coverage/computed/2026.11.1.json --out measurements.json
+uv run python -m packbuild.planner plan measurements.json --out out/ --legacy-assets 14
+```
+
+### The 2026.11.1 plan
+
+The 2026.11.1 measurements combine three inputs:
+
+- **The 14 schema-2 packs, derived.** Each `.tar.xz` size is multiplied by 1.41, the spike's
+  `.pw`/`.tar.xz` ratio. A pack that covers a list of countries (`eur-parks`, `world-postal`) is
+  split into one unit per country, in proportion to the coverage report's feature counts.
+  Worldwide packs stay whole.
+- **The planned location packs, as placeholders.** `world-admin` (4.5 MB, inside UC2's 5 MB), the
+  China family (`chn` 14 MB, `twn` 4 MB, `hkg` 0.8 MB, `mac` 0.15 MB), and admin2 for every country
+  that has no country pack (#25). Admin2 is estimated at 10 units per admin1 and 6 KB a unit.
+- **Names, as placeholders.** placewise-data has no names estimates under `coverage/` yet. The
+  stand-in assumes 10 major languages name 50% of `world`'s countries, admin1, cities and
+  airports, 20 more name 15%, and 54 name 2%. Every country pack's features are named in the
+  major languages at 20%, plus its own extra languages (Indian languages 30%, `zh-Hans` for HK, MO
+  and TW 90%). An entry is estimated at 14 bytes. The local language isn't subtracted, so this
+  overestimates. A names-estimates file (`--names`) replaces all of it.
+
+Result, with the 14 schema-2 archives still published:
+
+| | |
+|---|---|
+| **Release assets** | **195 of 800**: 173 packs, 8 other files, 14 schema-2 archives (181 once they go) |
+| Download, all packs | 666 MB (inflated 1,420 MB); 336 MB derived from measured packs, 331 MB placeholder |
+
+| Class | Kind | Packs | Total MB | Smallest | Median | Largest |
+|---|---|---:|---:|---:|---:|---:|
+| location | admin | 1 | 4.5 | 4.50 | 4.50 | 4.50 |
+| location | base | 1 | 20.2 | 20.19 | 20.19 | 20.19 |
+| location | country | 49 | 383.2 | 2.22 | 5.52 | 41.23 |
+| location | notable | 1 | 18.3 | 18.27 | 18.27 | 18.27 |
+| location | parks | 12 | 103.8 | 0.49 | 3.57 | 40.57 |
+| location | postal | 6 | 50.2 | 2.27 | 2.89 | 36.38 |
+| location | towns | 1 | 3.5 | 3.52 | 3.52 | 3.52 |
+| location | water | 1 | 40.6 | 40.56 | 40.56 | 40.56 |
+| names | names | 101 | 42.0 | 0.03 | 0.36 | 2.76 |
+
+What the planner did with it:
+
+- The big packs stand alone: `usa`, `can`, `ind`, `usa-parks`, `usa-zip`, `world-water`.
+- `eur-parks` splits into its larger countries (`deu-parks`, `swe-parks`, …) and subregional pools.
+- `world-postal` becomes `jpn-postal`, `europe-postal`, `eastern-europe-postal`, `americas-postal`
+  and a world pool.
+- The admin2 placeholders pool into 21 subregional country packs and a `world-country` pool.
+- Names produce one pack per major language over `world` (1.3 MB each), one per mid-sized
+  language, and a `world-names-misc` pool of the thin ones. Each country pack gets its own names
+  packs.
+
+The budget has room for roughly 4× as many packs. The real names data will use some of it.
+
+Resolving against this plan, as examples:
+
+| Preferences | Packs | MB |
+|---|---|---:|
+| `local` + `zh-Hans`, HK | world, eastern-asia, eastern-asia-names-misc, world-names-zh-hans | 25.6 |
+| `local` + `ta`, IN-TN, IN view | world, ind, ind-names-ta, world-names-misc | 48.7 |
+| kinds `admin` only | world-admin | 4.5 |
+| `de`, LU | world, western-europe, western-europe-names-misc, world-names-de | 27.1 |
+
+## Resolver
+
+### Contract
+
+```
+resolve(index, preferences, installed = {}, allow_replace = true) -> Resolution | ResolveError
+```
+
+The resolver is **pure**: no I/O, no clock, no randomness, and no hash-map order in its output. The
+same inputs give the same `Resolution`, byte for byte, on every platform. The Python reference is
+`placewise.store.resolve.resolve`, and `tests/store/resolve/` is the port's acceptance suite. Rust
+uses `BTreeMap`/`BTreeSet`, sorts every list, and breaks ties by name.
+
+**Inputs**
+
+| Input | Type | Meaning |
+|---|---|---|
+| `index` | the `index-v3.json` document | one release: its `version` and per pack `kind`, `covers`, `bbox`, `languages`, `worldviews`, `requires`, `fallback`, sizes |
+| `languages` | BCP-47 tags and `local`, in preference order | default `["local"]` |
+| `regions` | `*`, ISO 3166-1 alpha-2, ISO 3166-2, or a bbox (south, west, north, east; west > east crosses 180°) | default none: world-wide packs only |
+| `worldviews` | view codes | default `["de_facto"]` |
+| `kinds` | location kinds (`base`, `admin`, `country`, `postal`, `parks`, `water`, `notable`, `towns`) | default `["base", "country"]`. `names` and `worldview` are refused: they follow from languages and worldviews |
+| `region_languages` | the operator's per-region overrides (`IN-TN → ta, en`, #14) | their names are needed too |
+| `installed` | pack name → version on disk | |
+| `allow_replace` | false for a store that may not download (locked mode) | |
+
+`Preferences.make` validates the inputs and puts them in canonical order: codes upper-cased,
+duplicates dropped, regions, views and kinds sorted. Languages keep the caller's order, because it
+is their naming preference, but the pack set does not depend on it.
+
+**Output**
+
+| Field | Meaning |
+|---|---|
+| `version` | the release |
+| `packs` | the needed set, dependencies first. Per pack: `name`, `kind`, `size_bytes`, `installed_bytes`, `head_bytes`, `action` (`download`, `keep`, `replace`) and `reasons` |
+| `optional` | fallbacks not in the set, with what they back up, plus their own `requires` |
+| `gaps` | what was asked for and no pack provides: (`what`, `value`, `region`, `note` saying what answers instead) |
+| `stale` | installed packs of another version that are outside the set |
+| `download_bytes`, `installed_bytes` | totals of `packs`: download excludes `keep` |
+
+Every pack carries both sizes and `head_bytes`. A full install, an inflated install and a range
+reader each find their cost there. The storage policy picks the form.
+
+### Algorithm
+
+1. **Parse the index.** Every entry must be at the index's version, or the resolver refuses with
+   `MixedVersionError`. Every `requires` and `fallback` must name a listed pack.
+2. **Location packs.** For each wanted kind:
+   - a world-wide pack of that kind (`covers: ["*"]`) is always chosen;
+   - a regional pack is chosen when it **touches** a wanted region. Two codes touch when they are
+     equal or one is a subdivision of the other (`IN` and `IN-TN`). A bbox touches a pack whose
+     bbox intersects it, antimeridian included. A regional pack without a bbox can't be matched to
+     one, and that is an error, not a silent miss. Region `*` touches everything.
+
+   A (kind, region) that nothing of that kind touches is a **gap**. Its note names the world-wide
+   packs that answer instead (`country` for `FR` → `world`).
+3. **`requires`, transitively.** Each pack added this way gets the reason `required by <pack>`.
+4. **Worldview packs.** A pack of kind `worldview` is chosen for a non-`de_facto` view it carries
+   that touches a region, but only when all its `requires` are already chosen.
+5. **Names packs.** The wishes are each requested tag (not `local`) over each region, or over `*`
+   without regions, plus each operator override whose scope touches a region. A names pack answers
+   a wish when one of its tags matches and it touches the region. Tags match when they are equal or
+   one is a more specific form of the other, case-insensitive: `zh` takes `zh-Hans`, `pt-BR` takes
+   `pt`.
+
+   It is chosen only when its `requires` (its target location pack) are already chosen. Names packs
+   add to an install and never pull location packs in. A names pack skipped for that reason is a
+   gap that names the missing pack.
+
+   `local` needs no names pack: location packs carry the local names and English.
+6. **`requires` again**, for what steps 4 and 5 added.
+7. **Fallbacks.** A chosen pack's `fallback` that isn't chosen is listed in `optional` with
+   `fallback of <pack>`, and its `requires` with it. The caller decides whether to install them.
+8. **View and language gaps.** A requested view no chosen pack carries is a gap: answers follow de
+   facto there. So is a requested language that no chosen pack has: names fall back to local and
+   English.
+9. **Order.** Dependencies first, ties by class, then world-wide before regional, then name, as in
+   the planner.
+10. **Versions.** A chosen pack installed at the index's version is `keep`. Installed at another
+    version it is `replace`. Installed packs of another version outside the set are `stale`. With
+    `allow_replace = false`, any `replace` or `stale` raises `MixedVersionError`. A locked store
+    can't mix releases, and a reader refuses to open packs of two versions as one set.
+
+### Missing packs, mixed versions, worldviews
+
+- **Missing packs**: an index whose `requires` or `fallback` names an unlisted pack is refused, so
+  the index is inconsistent. A region or language with no pack is not an error. It becomes a gap,
+  and the answer comes from the fallbacks, which the gap's note names. Location and names data
+  degrade the same way the engine already does: the world pack answers where no country pack does,
+  and local or English names answer where no names pack does.
+- **Mixed versions**: refused in the index (step 1) and, when the store may not replace packs, in
+  the installed set (step 10). With `allow_replace`, the store replaces the `replace` packs and
+  removes or updates the `stale` ones before opening the set.
+- **Worldviews**: sparse view tables travel inside location packs and need nothing extra. Only an
+  official-boundary view pack is resolved, and only on top of the base it requires. A view nobody
+  carries is a gap, answered de facto.
+
+### Surfaces
+
+`placewise data plan --languages … --regions … --worldviews … --kinds …` prints the `Resolution`:
+packs, sizes, reasons, optional fallbacks and gaps. `placewise data install` with the same options
+installs `packs` in order. `@placewise/core` (#17) exposes the same call. All three use the Rust
+port once it exists. The Python reference stays as the test oracle.
+
+### Acceptance (#21)
+
+| Case | Preferences | Expected (test) |
+|---|---|---|
+| HK with `zh-Hans` | languages `local, zh-Hans`, regions `HK` | `world`, `hkg`, `hkg-names-zh-hans`, `world-names-zh-hans-eastern-asia` (`test_hong_kong_with_simplified_chinese_names`) |
+| IN view, `ta` for Tamil Nadu | `local, ta`, `IN-TN`, view `IN` | `world`, `ind`, `world-view-in`, `world-names-ta`, `ind-names-ta` |
+| world-admin only | kinds `admin` | `world-admin` |
+| mixed versions | `installed` of another release, `allow_replace = false` | `MixedVersionError` |
+| budget | over 800 assets | `BudgetError`; `packbuild.release` refuses too |
