@@ -881,7 +881,7 @@ sources, country by country, and writes placewise-data's `coverage/computed/osm-
 uv sync --group osm                       # pyosmium, pyogrio (GDAL), pyproj: the study only
 export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
 export PACKBUILD_CACHE=<a folder on the archive's file system>   # hard links, not copies
-uv run python -m packbuild.sources fetch openstreetmap   # 30 country extracts, 44.7 GB
+uv run python -m packbuild.sources fetch openstreetmap   # 30 country extracts, 48.5 GB
 uv run --group osm python -m packbuild.osm ~/.placewise/packs/{world,world-towns,usa,can,ind}-2026.11.1
 ```
 
