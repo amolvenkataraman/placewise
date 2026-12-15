@@ -27,7 +27,7 @@ from pathlib import Path
 
 import numpy as np
 
-from ... import archive
+from ... import archive, lockfile
 from ...fetch import USER_AGENT, track
 
 _RETRY_STATUS = {500, 502, 503, 504}
@@ -46,12 +46,12 @@ def fetch_query(
     if archive.root() is not None:
         found, cache_dir, located = archive.page_folder(layer_url, name, source, refresh)
         if found is not None:
-            return track(found)
+            return track(lockfile.verify(found, layer_url, source, name=name))
         refresh = True
     cache_dir = Path(cache_dir)
     dest, meta_path = cache_dir / name, cache_dir / f"{name}.json"
     if dest.is_dir() and meta_path.exists() and not refresh:
-        return track(dest)
+        return track(lockfile.verify(dest, layer_url, source, name=name))
     ids = _ids(post, layer_url, where)
     params = {"outFields": fields, "returnGeometry": "true", "outSR": str(out_sr), "f": "json"}
     if offset:
@@ -113,7 +113,7 @@ def fetch_query(
     meta_path.write_text(json.dumps(meta, indent=2) + "\n")
     if located is not None:
         archive.annotate(dest, located, meta)
-    return track(dest)
+    return track(lockfile.verify(dest, layer_url, source, name=name))
 
 
 def ungeneralised(folder):

@@ -29,7 +29,7 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-from . import archive
+from . import archive, lockfile
 from .fetch import USER_AGENT, track
 
 BATCH_KM = 8_000  # ~4 s of server time at full resolution
@@ -63,13 +63,13 @@ def fetch_layer(
     if archive.root() is not None:
         found, cache_dir, located = archive.page_folder(service_url, layer_name, source, refresh)
         if found is not None:
-            return track(found)
+            return track(lockfile.verify(found, service_url, source, name=layer_name))
         refresh = True
     cache_dir = Path(cache_dir)
     dest = cache_dir / layer_name
     meta_path = cache_dir / f"{layer_name}.json"
     if dest.is_dir() and meta_path.exists() and not refresh:
-        return track(dest)
+        return track(lockfile.verify(dest, service_url, source, name=layer_name))
     info = _json(f"{service_url}?f=json")
     matches = [layer for layer in info.get("layers", []) if str(layer.get("name", "")).endswith(layer_name)]
     if len(matches) != 1:
@@ -142,7 +142,7 @@ def fetch_layer(
     meta_path.write_text(json.dumps(meta, indent=2) + "\n")
     if located is not None:
         archive.annotate(dest, located, meta)
-    return track(dest)
+    return track(lockfile.verify(dest, service_url, source, name=layer_name))
 
 
 def plan(lengths, batch_km, solo_km, full_km, page_size):

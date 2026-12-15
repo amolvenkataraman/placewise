@@ -4,7 +4,8 @@ The polygons come as one 820 MB zip, ordered by `Hylak_id`, which runs from the 
 the smallest: the lakes of at least `min_area_km2` are the file's first records (16,689 of
 1,427,688 at 10 km²). `fetch_largest` reads the archive's directory, its .dbf (52 MB compressed)
 and .shx, finds where the last kept record ends, and inflates the .shp member only that far
-(packbuild.sources.water.ranged_zip), so the download is a fraction of the archive.
+(packbuild.sources.water.ranged_zip), so the download is a fraction of the archive; a build,
+which reads only bytes sources.lock.json accepts, reads the whole locked zip instead.
 
 Names are sparse (1,837 of the 16,689 lakes of 10 km² or more) and bare ("Ontario", "Tahoe"):
 `english_name` adds the generic ("Lake Ontario"); packbuild.sources.water.names joins better ones
@@ -24,7 +25,8 @@ from pathlib import Path
 from placewise.constants import water as const
 
 from ... import archive as raw_archive
-from ...fetch import track
+from ... import lockfile
+from ...fetch import fetch, track
 from ...layer import LayerData
 from . import shapes
 from . import shp as _shp
@@ -43,11 +45,14 @@ def fetch_largest(url, cache_dir, min_area_km2, refresh=False, opener=open_range
     min_area_km2, and the archive's full .dbf; cached in <cache_dir>/HydroLAKES_polys_v10_shp/,
     each prefix with a .json sidecar (url, records, bytes, sha256, retrieval date). Read by range
     requests; a server ignoring them gets the whole archive downloaded there instead (`whole`),
-    which is deleted as soon as the members are out."""
+    which is deleted as soon as the members are out. Range reads can't be checked against
+    sources.lock.json, so builds (packbuild.lockfile.ENFORCE) read the whole, locked zip instead."""
     folder = track(Path(cache_dir) / FOLDER, sidecar=False)  # the whole zip, if fetched, is in it
     folder.mkdir(parents=True, exist_ok=True)
-    if raw_archive.root() is not None:  # archive mode keeps the whole zip and reads it from there
-        whole_zip = LocalZip(raw_archive.store(url, source=SOURCE, refresh=refresh, timeout=600))
+    if raw_archive.root() is not None or lockfile.ENFORCE:
+        # the bytes must be checked against sources.lock.json, which takes the whole zip: archive
+        # mode reads the archived copy, otherwise it is downloaded (and deleted with the cache)
+        whole_zip = LocalZip(fetch(url, folder, refresh=refresh, timeout=600, source=SOURCE))
         return _fetch(whole_zip, url, folder, min_area_km2, refresh)
     try:
         return _fetch(RemoteZip(url, opener=opener), url, folder, min_area_km2, refresh)

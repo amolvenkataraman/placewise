@@ -49,7 +49,8 @@ registry doesn't list is refused. The sidecar is `fetch`'s (URL, SHA-256, size, 
 plus source, download, file, kind and licence. A service read as pages (StatCan's map service,
 the park services) is one input, a folder `<download>/<layer>/page-*.json`, whose sidecar's
 SHA-256 covers the pages in order and whose `fetch` records how to ask for them again. HydroLAKES
-is archived whole (820 MB) and read from there instead of by range requests.
+is archived whole (820 MB) and read from there instead of by range requests (outside archive mode
+a build downloads it whole too, since range reads can't be checked against the lockfile).
 
 The build reads a hard link (a copy across file systems) placed in its cache, so
 `delete_downloads` removes only that; it also never deletes anything inside the archive. An input
@@ -82,6 +83,24 @@ then `add` it. Results of live queries (Wikidata, QLever) change every time they
 their locked hash says which answer was accepted; `fetch` of one reports `changed`, and the build
 keeps reading the locked copy. `lock` also lists every registry download no input covers, with
 `archived: false`, and rewrites the generated table of `research/sources/<id>.md` in placewise-data.
+
+**Builds read only locked bytes.** Every input a build reads (`fetch.fetch`, the ArcGIS page
+fetchers, HydroLAKES, a file given by hand such as `--pincode-boundaries`) is checked by
+`lockfile.verify` against its `sources.lock.json` entry, and the build stops with a
+`lockfile.LockError` on an input the lockfile lacks, one it lists with `archived: false`, or bytes
+with another SHA-256 (a changed upstream, a stale cache). The message says how to accept them; the
+only way is an explicit refresh plus a reviewed lockfile change:
+
+```
+uv run python -m packbuild.sources fetch geonames           # or a builder's --refresh: the new bytes go in the archive
+uv run python -m packbuild.sources lock --refresh geonames  # the entry moves to them; review and commit in placewise-data
+```
+
+There is no switch to build from unlocked bytes, and no lockfile means no build.
+
+Each builder's `write_pack` (`packbuild.layer`) writes `<name>-<version>.inputs.json` beside the
+pack: every input the process read, with its SHA-256 and, where a builder called
+`lockfile.narrow`, the countries it took.
 
 ## Licence gate
 
