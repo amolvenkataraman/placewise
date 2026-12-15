@@ -415,11 +415,14 @@ are not an official determination of any territory's status. See [DISCLAIMER.md]
 ## Development
 
 ```
-uv sync                 # creates .venv with the dev tools
+uv sync                 # creates .venv with the dev tools, building placewise._core (Rust)
 uv run pytest           # tests
 uv run ruff check .     # lint
 uv run ruff format .    # format
+cargo clippy --workspace --all-targets -- -D warnings   # Rust lint (docs/code-structure.md, "Rust crates")
+cargo test --workspace
 ```
 
-Requires Python 3.10+. The runtime depends on numpy only; `pip install placewise[geodesic]` adds
+Requires Python 3.10+ and, to build from source, a Rust toolchain (stable): the package builds with
+maturin, and its compiled module `placewise._core` comes from `crates/` (wheels need neither). The runtime depends on numpy only; `pip install placewise[geodesic]` adds
 GeographicLib for ellipsoidal distances. `packbuild/` (not shipped) turns public datasets into packs.

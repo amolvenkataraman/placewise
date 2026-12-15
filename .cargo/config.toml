@@ -1,0 +1,4 @@
+[env]
+# placewise-py is only ever a Python extension module: link it without libpython, as maturin does
+# (replaces PyO3's deprecated `extension-module` feature)
+PYO3_BUILD_EXTENSION_MODULE = "1"

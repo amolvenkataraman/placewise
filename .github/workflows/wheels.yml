@@ -1,0 +1,121 @@
+name: Wheels
+
+# abi3 wheels (one per platform, every CPython 3.10+) and the sdist, each installed in a clean venv
+# and run against the whole test suite. Publishing to PyPI happens only for a release tag (v*),
+# by trusted publishing (no API token); nothing else in this workflow publishes.
+on:
+  push:
+    tags: ["v*"]
+    branches: ["**"]
+    paths:
+      - "crates/**"
+      - "Cargo.toml"
+      - "Cargo.lock"
+      - "pyproject.toml"
+      - "uv.lock"
+      - ".github/workflows/wheels.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wheels-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  wheel:
+    name: ${{ matrix.platform }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { platform: manylinux-x86_64, runner: ubuntu-latest, target: x86_64, manylinux: auto, test: native }
+          - { platform: manylinux-aarch64, runner: ubuntu-24.04-arm, target: aarch64, manylinux: auto, test: native }
+          - { platform: musllinux-x86_64, runner: ubuntu-latest, target: x86_64, manylinux: musllinux_1_2, test: alpine }
+          - { platform: musllinux-aarch64, runner: ubuntu-24.04-arm, target: aarch64, manylinux: musllinux_1_2, test: alpine }
+          - { platform: macos-arm64, runner: macos-latest, target: aarch64, test: native }
+          - { platform: macos-x86_64, runner: macos-15-intel, target: x86_64, test: native }
+          # packbuild (the maintainers' pack builder, not in the wheel) doesn't run on Windows yet,
+          # nor do concurrent installs into one data directory: see the #3 closing comment
+          - { platform: windows-x64, runner: windows-latest, target: x64, test: native,
+              skip: "--ignore=tests/packbuild --deselect tests/store/test_store_lock.py::test_concurrent_installs_do_not_collide" }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: PyO3/maturin-action@v1
+        with:
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.manylinux }}
+          args: --release --out dist
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        if: matrix.test == 'native'
+      - name: Test the wheel in a clean venv (Python 3.10 and 3.13, one abi3 wheel)
+        if: matrix.test == 'native'
+        shell: bash
+        run: |
+          uv export --only-group dev --no-hashes --no-emit-project --frozen -o "$RUNNER_TEMP/dev.txt"
+          for py in 3.10 3.13; do
+            rm -rf "$RUNNER_TEMP/venv"
+            uv venv --python "$py" "$RUNNER_TEMP/venv"
+            uv pip install --python "$RUNNER_TEMP/venv" dist/*.whl -r "$RUNNER_TEMP/dev.txt"
+            PY="$RUNNER_TEMP/venv/bin/python"
+            [ -x "$PY" ] || PY="$RUNNER_TEMP/venv/Scripts/python.exe" # Windows
+            # the installed wheel, not the checkout's sources, is under test
+            "$PY" -c "import placewise, placewise._core as c; assert 'site-packages' in placewise.__file__, placewise.__file__; print(placewise.__file__, c.__file__)"
+            "$PY" -m pytest -q -p no:cacheprovider ${{ matrix.skip }}
+          done
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: matrix.test == 'alpine'
+      - name: Test the wheel in Alpine (musl)
+        if: matrix.test == 'alpine'
+        run: |
+          uv export --only-group dev --no-hashes --no-emit-project --frozen -o dev.txt
+          docker run --rm -v "$PWD:/src" -w /src python:3.13-alpine sh -euc '
+            python -m venv /venv
+            /venv/bin/pip install -q dist/*.whl -r dev.txt
+            /venv/bin/python -c "import placewise, placewise._core; assert \"site-packages\" in placewise.__file__"
+            /venv/bin/python -m pytest -q -p no:cacheprovider'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheel-${{ matrix.platform }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  sdist:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: PyO3/maturin-action@v1
+        with:
+          command: sdist
+          args: --out dist
+      - uses: astral-sh/setup-uv@v10.4.2
+      - name: Build and test from the sdist alone
+        run: |
+          uv export --only-group dev --no-hashes --no-emit-project --frozen -o "$RUNNER_TEMP/dev.txt"
+          uv venv --python 3.13 "$RUNNER_TEMP/venv"
+          uv pip install --python "$RUNNER_TEMP/venv" dist/*.tar.gz -r "$RUNNER_TEMP/dev.txt"
+          "$RUNNER_TEMP/venv/bin/python" -c "import placewise; assert 'site-packages' in placewise.__file__"
+          "$RUNNER_TEMP/venv/bin/python" -m pytest -q -p no:cacheprovider
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sdist
+          path: dist/*.tar.gz
+          if-no-files-found: error
+
+  # Runs only for a v* tag pushed to this repository. Needs the `pypi` environment and a trusted
+  # publisher configured on PyPI for this workflow.
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [wheel, sdist]
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: pypa/gh-action-pypi-publish@release/v1

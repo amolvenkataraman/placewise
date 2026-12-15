@@ -31,6 +31,48 @@ jobs:
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
+  rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy, rustfmt
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo fmt --all --check
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+      - run: cargo test --workspace
+      # the platform rules must keep biting: a deliberate f64::sin in a core crate fails clippy
+      - name: Clippy refuses f64::sin
+        run: |
+          printf '\npub fn probe(x: f64) -> f64 {\n    x.sin()\n}\n' >> crates/placewise-engine/src/lib.rs
+          if cargo clippy -p placewise-engine -- -D warnings 2>clippy.log; then
+            echo "::error::clippy accepted f64::sin"; exit 1
+          fi
+          grep -F 'disallowed method `f64::sin`' clippy.log
+          git checkout -- crates/placewise-engine/src/lib.rs
+
+  # The core crates build for phones and the browser (build only; running the corpus there is #13
+  # and #17). Libraries only, so no NDK or Xcode linker is needed.
+  cross:
+    name: cross (${{ matrix.target }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [aarch64-linux-android, aarch64-apple-ios, wasm32-unknown-unknown]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
+      - run: >-
+          cargo build --release --target ${{ matrix.target }}
+          -p placewise-pack -p placewise-engine -p placewise-search -p placewise-store
+
   test:
     name: test (${{ matrix.os }}, py${{ matrix.python }})
     runs-on: ${{ matrix.os }}
