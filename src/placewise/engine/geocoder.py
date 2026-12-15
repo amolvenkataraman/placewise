@@ -104,7 +104,7 @@ class Geocoder:
 
     @once
     def cities(self):
-        return Cities(self.layers, self.admin) if self.layers.has(const.CITIES) else None
+        return Cities(self.layers, self.admin, self._engine) if self.layers.has(const.CITIES) else None
 
     @once
     def timezones(self):
