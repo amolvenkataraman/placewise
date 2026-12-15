@@ -1,0 +1,2 @@
+# the same line length as the Python code (pyproject.toml, [tool.ruff])
+max_width = 110

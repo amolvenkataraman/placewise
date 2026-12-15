@@ -15,7 +15,11 @@ pub struct OutOfRange {
 
 impl fmt::Display for OutOfRange {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "read of {} bytes at {} is past the end ({} bytes)", self.len, self.offset, self.size)
+        write!(
+            f,
+            "read of {} bytes at {} is past the end ({} bytes)",
+            self.len, self.offset, self.size
+        )
     }
 }
 
@@ -39,7 +43,11 @@ impl ByteSource for [u8] {
     }
 
     fn bytes(&self, offset: u64, len: usize) -> Result<&[u8], OutOfRange> {
-        let out = OutOfRange { offset, len, size: self.size() };
+        let out = OutOfRange {
+            offset,
+            len,
+            size: self.size(),
+        };
         let start = usize::try_from(offset).map_err(|_| out)?;
         let end = start.checked_add(len).ok_or(out)?;
         self.get(start..end).ok_or(out)
@@ -82,7 +90,14 @@ mod tests {
     fn refuses_reads_past_the_end() {
         let data = b"placewise".to_vec();
         let err = data.bytes(6, 4).unwrap_err();
-        assert_eq!(err, OutOfRange { offset: 6, len: 4, size: 9 });
+        assert_eq!(
+            err,
+            OutOfRange {
+                offset: 6,
+                len: 4,
+                size: 9
+            }
+        );
         assert!(data.bytes(u64::MAX, 1).is_err());
         assert!(data.bytes(1, usize::MAX).is_err());
     }
