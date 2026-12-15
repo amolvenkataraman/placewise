@@ -64,9 +64,10 @@ def _get(server, path, headers=None):
 
 def test_defaults():
     args = _build_parser().parse_args(["sandbox"])
-    assert (args.host, args.port, args.web_dir, args.open, args.packs) == (
+    assert (args.host, args.port, args.web_dir, args.decisions, args.open, args.packs) == (
         "127.0.0.1",
         server_const.SANDBOX_PORT,
+        None,
         None,
         False,
         None,
@@ -104,3 +105,35 @@ def test_ipv6_loopback(started, web, packs):
         pytest.skip("no IPv6 loopback here")
     assert code == 0 and started[0].server_address[0] == "::1"
     assert _get(started[0], "/")[0] == 200
+
+
+@pytest.fixture
+def register(tmp_path):
+    folder = tmp_path / "decisions"
+    folder.mkdir()
+    (folder / "index.json").write_text('{"schema_version": 1, "decisions": []}')
+    (folder / "0001-x.md").write_text("# 0001")
+    return folder
+
+
+def test_it_serves_the_decision_register(capsys, started, web, packs, register, monkeypatch):
+    monkeypatch.delenv("PLACEWISE_DECISIONS", raising=False)
+    argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs)]
+    argv += ["--decisions", str(register)]
+    assert main(argv) == 0
+    assert f"decisions: {register}" in capsys.readouterr().out
+    assert _get(started[0], "/decisions/0001-x.md")[2] == b"# 0001"
+
+
+def test_the_register_from_the_environment(started, web, packs, register, monkeypatch):
+    monkeypatch.setenv("PLACEWISE_DECISIONS", str(register))
+    assert main(["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs)]) == 0
+    assert _get(started[0], "/decisions/index.json")[0] == 200
+
+
+def test_a_folder_that_is_no_register_is_refused(capsys, started, web, packs, tmp_path):
+    argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs)]
+    argv += ["--decisions", str(tmp_path)]
+    assert main(argv) == 1
+    assert "no decision register" in capsys.readouterr().err
+    assert not started

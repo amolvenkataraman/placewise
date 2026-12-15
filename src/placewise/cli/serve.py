@@ -90,17 +90,34 @@ def add_sandbox(commands):
         help=f"TCP port (default {server_const.SANDBOX_PORT}; 0 picks a free one)",
     )
     sub.add_argument("--web-dir", metavar="DIR", help="a Vite build of web/sandbox (default: the bundled)")
+    sub.add_argument(
+        "--decisions",
+        metavar="DIR",
+        help="placewise-data's decisions/ folder, served read-only for review (default: "
+        "$PLACEWISE_DECISIONS, else ../placewise-data/decisions beside a source checkout)",
+    )
     sub.add_argument("--open", action="store_true", help="open the Sandbox in the default browser")
     add_packs_option(sub)
     sub.set_defaults(handler=_cmd_sandbox)
 
 
 def _cmd_sandbox(args):
-    from placewise.service.sandbox import WEB_DIR, check_loopback, make_sandbox_server
+    import threading
+
+    from placewise.service.sandbox import (
+        WEB_DIR,
+        check_decisions,
+        check_loopback,
+        default_decisions,
+        make_sandbox_server,
+    )
     from placewise.service.server import run
     from placewise.store.paths import pack_dirs
 
     check_loopback(args.host)  # before loading anything
+    decisions = args.decisions or default_decisions()
+    if decisions is not None:
+        decisions = check_decisions(decisions)
     if args.packs:
         served = pack_dirs(args.packs)
     else:
@@ -108,9 +125,18 @@ def _cmd_sandbox(args):
         served = pack_dirs([packs]) if packs.is_dir() else []
     geocoder = open_geocoder(args)  # the interim engine behind /v1 until the wasm core (#17)
     server = make_sandbox_server(
-        geocoder, geocoder.settings, web=args.web_dir or WEB_DIR, packs=served, host=args.host, port=args.port
+        geocoder,
+        geocoder.settings,
+        web=args.web_dir or WEB_DIR,
+        packs=served,
+        decisions=decisions,
+        host=args.host,
+        port=args.port,
     )
-    print(f"placewise sandbox: {server.url}/ ({len(served)} packs; Ctrl-C stops)", flush=True)
+    # the map's interim GeoJSON takes seconds to make: start before the first page asks
+    threading.Thread(target=server.interim.warm, daemon=True).start()
+    register = f"decisions: {decisions}" if decisions else "no decision register (--decisions DIR)"
+    print(f"placewise sandbox: {server.url}/ ({len(served)} packs; {register}; Ctrl-C stops)", flush=True)
     if args.open:
         import webbrowser
 
