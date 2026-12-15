@@ -18,7 +18,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `store/` | Downloading, verifying and installing packs: `Store` and what it shares, its operations in `operations/` (index, install, maintenance, on demand) | reading pack contents |
 | `engine/` | Reverse geocoding, point to place: the `Geocoder` and its rules (`naming/` for the country packs, private `_timezones/`, `_nearby/` for what is near a point, `_results/`) | file formats, HTTP |
 | `text/` | Parsing location strings (`text/parse/`) and matching what they name | file formats, HTTP |
-| `search/` | Forward search, name to place: query reading, candidates from the packs' name indexes, ranking under the caller's context, merging one place found in several packs, Entities; the `Gazetteer` location search uses | file formats, HTTP, the reverse-lookup rules (it asks the Geocoder) |
+| `search/` | Forward search, name to place, over the compiled search (`placewise-search`): the caller's context arguments, the host it reads `text/`'s tables, reverse lookup and the override rules through, Entities; the `Gazetteer` location search uses | file formats, HTTP, the reverse-lookup rules (it asks the Geocoder), matching or ranking (the crate's) |
 | `overrides/` | Repo, app and local override rules and their engine, one handler per kind of rule in `rules/` | settings loading |
 | `config/` | Loading settings: `placewise.toml`, environment, TOML/JSON parsing | override rules |
 | `attribution/` | The source registry (`attribution/sources/*.json`, one file per purpose listing sources per region) and attribution output | build code |
@@ -41,7 +41,7 @@ its compiled module is `placewise._core`.
 |---|---|---|
 | `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads); layers read a `Container` by logical name, one per schema (`DirContainer` over `PackFiles` for schemas 1 and 2); exact integer point-in-polygon; the maths on the sphere (`sphere`: `geocoordinates`' haversine and geodesic, bearings, arcs), distances to borders and the point index, the same bits on every platform | filesystem access, network, threads |
 | `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
-| `placewise-search` | Forward search, name to place (the port of `search/`) | filesystem access, network, threads |
+| `placewise-search` | Forward search, name to place (the port of `search/`): query reading, keys (one form per pack), the name indexes' exact, prefix and trigram fuzzy lookups, ranking under context, merging across packs; what a text names and where a point is come through its `Host` trait | filesystem access, network, threads, reference tables (the host's) |
 | `placewise-store` | Verifying, installing and locating packs; the application supplies the fetcher | network code |
 | `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; pack directories memory-mapped (`files.rs`) | logic the core crates lack |
 

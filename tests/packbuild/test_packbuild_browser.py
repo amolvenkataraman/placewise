@@ -173,3 +173,18 @@ def test_a_real_browser_downloads_from_the_page_politely(tmp_path, site):
     agents = {ua for _, ua, _ in _Handler.seen}
     assert all(ua.endswith(" placewise-build") and "Chrome" in ua for ua in agents)
     assert ("/files/data.zip", next(iter(agents)), site + "/") in _Handler.seen  # sent from its page
+
+
+@needs_chromium
+@pytest.mark.parametrize("recipe", ["datagovin", "tgos"])
+def test_page_recipes_follow_the_page_s_own_link(tmp_path, site, recipe):
+    module = browser.recipe_module(recipe)
+    with browser.Session(timeout=20, delay=0.2) as session:
+        got = module.download(session, site + "/files/data.zip", tmp_path / "data.zip", page=site + "/")
+        assert got.read_bytes() == b"PK zip bytes"
+        with pytest.raises(browser.RefusedError, match="403"):  # data.gov.in's answer from Canada
+            module.download(session, site + "/files/gone.zip", tmp_path / "gone.zip", page=site + "/")
+        with pytest.raises(browser.RefusedError, match="403"):
+            module.download(session, site + "/files/data.zip", tmp_path / "x.zip", page=site + "/denied")
+    # the page's relative link was clicked: the file was asked for with the page as referrer
+    assert any(p == "/files/data.zip" and ref == site + "/" for p, _, ref in _Handler.seen)

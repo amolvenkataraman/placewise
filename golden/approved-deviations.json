@@ -272,6 +272,30 @@
       ],
       "issue": "#5",
       "reason": "Two park features whose borders coincide (Aniakchak National Preserve: the NPS outline and the PAD-US unit) are 4.52571345 km away, 3e-11 km apart. Their order among the nearby parks is decided by the distances' last bits, which changed when the maths moved to Rust (#5). 1 point."
+    },
+    {
+      "field": "*",
+      "op": "suggest",
+      "set": "search",
+      "text": "Peel Regio",
+      "reason": "Typo matching's tie at the edit pool (#7). Fuzzy lookup measures the edit distance of the 64 keys sharing the most trigrams with the query (FUZZY_EDIT_POOL); for 'peel regio' the world pack has 36 keys tied at the 64th place's overlap (Jaccard 2/9). NumPy's argpartition picked an arbitrary subset of them; the Rust index takes the lowest key numbers (code point order), the same on every platform. So which typo candidates are measured changes: the second suggestion, Plzeňský (alias Plzeň Region, two letters off), is no longer measured, so 'Peel Regio' suggests one place. Ranking is otherwise unchanged; no find query moves.",
+      "issue": "#7"
+    },
+    {
+      "field": "*",
+      "op": "suggest",
+      "set": "search",
+      "text": "York Regio",
+      "reason": "Typo matching's tie at the edit pool (#7). Fuzzy lookup measures the edit distance of the 64 keys sharing the most trigrams with the query (FUZZY_EDIT_POOL); for 'york regio' the world pack has 36 keys tied at the 64th place's overlap (Jaccard 2/9). NumPy's argpartition picked an arbitrary subset of them; the Rust index takes the lowest key numbers (code point order), the same on every platform. So which typo candidates are measured changes: Nord, Cameroon (alias North Region) is no longer measured; Obock (Obock Region) moves from third to second. Ranking is otherwise unchanged; no find query moves.",
+      "issue": "#7"
+    },
+    {
+      "field": "*",
+      "op": "suggest",
+      "set": "search",
+      "text": "LAX airpor",
+      "reason": "Typo matching's tie at the edit pool (#7). Fuzzy lookup measures the edit distance of the 64 keys sharing the most trigrams with the query (FUZZY_EDIT_POOL); for 'lax airport' the world pack and world-notable have 120 and 66 keys tied at the 64th place's overlap (Jaccard 5/17 and 5/16). NumPy's argpartition picked an arbitrary subset of them; the Rust index takes the lowest key numbers (code point order), the same on every platform. So which typo candidates are measured changes: among the typo airports after LAX, Ilam Airport is no longer measured and Lahr and Bam Airports move up a place. Ranking is otherwise unchanged; no find query moves.",
+      "issue": "#7"
     }
   ]
 }

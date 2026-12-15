@@ -1,6 +1,7 @@
 """Context from outside the query text: country=, admin1= (state=), near= (+ radius_km=), bbox=,
-within=, kinds=, combined with the context written in the text ("Paris, TX"). Arguments win when
-the two disagree. Filters drop what fails them; with strict=False they only push it down.
+within=, kinds=, checked and normalised here; the compiled search combines them with the context
+written in the text ("Paris, TX"), arguments winning when the two disagree, and filters by them
+(with strict=False they only push a place down).
 
 `Where` answers, for many points at once, the country (alpha-2) and admin1 code and name each is
 in, by reverse lookup's country and admin1 rules on the de facto view, and how each was found
@@ -15,7 +16,6 @@ from placewise.constants import lookup as lookup_const
 from placewise.constants import search as const
 from placewise.constants.names import PLACE_KINDS
 from placewise.engine._results.matches import matches as field_matches
-from placewise.geo.distances import haversine
 from placewise.text.parse import readings
 
 
@@ -29,7 +29,7 @@ class Context:
     near: tuple[float, float] | None = None
     radius_km: float | None = None
     bbox: tuple[float, float, float, float] | None = None
-    within: object = None  # callable (lat, lon arrays) -> bool array
+    within: object = None  # the compiled place; callable (lat, lon arrays) -> bool array
     kinds: frozenset[int] | None = None
     strict: bool = True
 
@@ -88,53 +88,6 @@ def kinds_of(kinds):
             raise ValueError(f"kinds: unknown kind {item!r}; known: {', '.join(PLACE_KINDS)}")
         out.add(PLACE_KINDS.index(value))
     return frozenset(out)
-
-
-def text_context(readings_, countries, admin1):
-    """The text's context readings that agree with the arguments (arguments win: readings
-    in another country, or naming another admin1, are dropped; none left means none)."""
-    out = []
-    for cc, a1 in readings_:
-        if countries and cc not in countries:
-            continue
-        if admin1 and a1 is not None and (cc, a1) not in admin1 and (None, a1) not in admin1:
-            continue
-        out.append((cc, a1))
-    return tuple(out)
-
-
-def factors(ctx, lat, lon, radius_km, kind, where):
-    """Per candidate: 1 when it passes every filter of `ctx`, else 0 (strict) or
-    CONTEXT_MISS_FACTOR per failed filter (strict=False)."""
-    n = len(lat)
-    ok = []
-    if ctx.kinds is not None:
-        ok.append(np.isin(kind, list(ctx.kinds)))
-    if ctx.countries:
-        ok.append(np.array([c in ctx.countries for c in where.country], dtype=bool))
-    if ctx.admin1:
-        ok.append(
-            np.array(
-                [
-                    any((cc is None or c == cc) and a == code for cc, code in ctx.admin1)
-                    for c, a in where.pairs()
-                ],
-                dtype=bool,
-            )
-        )
-    if ctx.bbox is not None:
-        s, w, nn, e = ctx.bbox
-        in_lon = (lon >= w) & (lon <= e) if w <= e else (lon >= w) | (lon <= e)
-        ok.append((lat >= s) & (lat <= nn) & in_lon)
-    if ctx.near is not None and ctx.radius_km is not None:
-        km = np.asarray(haversine(ctx.near[0], ctx.near[1], lat, lon)) - np.asarray(radius_km)
-        ok.append(km <= ctx.radius_km)
-    if ctx.within is not None:
-        ok.append(np.asarray(ctx.within(lat, lon), dtype=bool))
-    out = np.ones(n)
-    for mask in ok:
-        out = out * np.where(mask, 1.0, 0.0 if ctx.strict else const.CONTEXT_MISS_FACTOR)
-    return out
 
 
 class Where:
