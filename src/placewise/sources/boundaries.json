@@ -122,12 +122,7 @@
         "url": "https://lgdirectory.gov.in/",
         "licence": "LicenseRef-GODL-India",
         "credit": "Ministry of Panchayati Raj, Government of India, 2022, Local Government Directory (LGD): states, districts, sub-districts, local bodies, and villages and local bodies with PIN codes (reports of 31/10/2026), Open Government Data (OGD) Platform India, 22/07/2022, https://www.data.gov.in/catalog/local-government-directory-lgd. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
-        "used_in": [
-          "ind/states",
-          "ind/districts",
-          "ind/cities",
-          "ind/pincodes"
-        ],
+        "used_in": [],
         "downloads": {
           "states": "https://github.com/ramSeraph/opendata/releases/download/lgd-archive-extra1/states.Oct2026.7z",
           "districts": "https://github.com/ramSeraph/opendata/releases/download/lgd-archive-extra1/districts.Oct2026.7z",
@@ -136,7 +131,7 @@
           "pincode_villages": "https://github.com/ramSeraph/opendata/releases/download/lgd-archive-extra1/pincode_villages.Oct2026.7z",
           "pincode_urban": "https://github.com/ramSeraph/opendata/releases/download/lgd-archive-extra1/pincode_urban.Oct2026.7z"
         },
-        "notes": "LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, the same reports the Ministry publishes on data.gov.in under GODL (every data.gov.in page: 'licensed under the Government Open Data License - India'). data.gov.in blocks scripted downloads, so the build reads a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1; one CSV per day, the newest day is read); the mirror adds nothing to the reports. Codes are LGD's (lgd:state:<code>, lgd:district:<code>, lgd:ulb:<code>). LGD's PIN tables are noisy (a PIN code listed for every ULB of a state is an office address, not membership), so the India pack's states, districts and cities are postal approximations: unions of the PIN areas LGD's tables put in each unit (packbuild/README.md, India pack). Licence not settled (placewise-data research/sources/lgd-directory.md, 2026-12-15): the bytes are lgdirectory.gov.in's own reports, whose terms (the Government of India website copyright policy: reproduction only, accurately, no adaptation) the gate refuses (research/licences/LicenseRef-GoI-Website-Copyright-Policy.md); GODL covers the copies the Ministry publishes on data.gov.in, which have not been shown to be these bytes. sources.lock.json therefore blocks the six inputs from any release until they are replaced with the data.gov.in resources (or shown identical to them) and the maintainer signs off."
+        "notes": "Read by no pack since 2026.12. LGD's daily reports of states, districts, sub-districts, urban local bodies (ULBs) and the village and ULB to PIN code tables, from a community mirror's monthly 7z archives of the daily CSVs (github.com/ramSeraph/opendata, release lgd-archive-extra1). Packs up to 2026.11.1 drew the India pack's LGD-keyed states, districts (lgd:state:<code>, lgd:district:<code>), cities (lgd:ulb:<code>) and neighbourhoods from them. The bytes are lgdirectory.gov.in's own reports, whose terms (the Government of India website copyright policy: reproduction only, accurately, no adaptation) the gate refuses (placewise-data research/sources/lgd-directory.md, research/licences/LicenseRef-GoI-Website-Copyright-Policy.md); GODL covers only the copies the Ministry publishes on data.gov.in, which could not be fetched or compared. The maintainer dropped LGD from the build; the six inputs stay archived and locked, blocked from any release, for packbuild.ind.lgd's compare tool and a future data.gov.in source."
       },
       {
         "id": "indiapost-pincode-boundary",
@@ -146,10 +141,9 @@
         "credit": "Department of Posts, Ministry of Communications, Government of India, 2025, All India Pincode Boundary Geo JSON, Open Government Data (OGD) Platform India, 09/05/2025, https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/states",
-          "ind/districts",
-          "ind/cities"
+          "ind/districts"
         ],
-        "notes": "The derived states, districts and cities are unions of PIN code areas (each area's LGD unit from the crosswalk), drawn unsimplified so they answer exactly as the PIN areas do."
+        "notes": "The derived states and districts are unions of PIN code areas (each area's district and state from the India Post directory), drawn unsimplified so they answer exactly as the PIN areas do."
       },
       {
         "id": "indiapost-pincode-directory",
@@ -159,10 +153,9 @@
         "credit": "Department of Posts, Ministry of Communications, Government of India, 2020, All India Pincode Directory (resource \"All India Pincode Directory till last month\", copy of May 2024), Open Government Data (OGD) Platform India, 04/12/2020, https://www.data.gov.in/catalog/all-india-pincode-directory. Published under Government Open Data License - India: https://www.data.gov.in/Godl",
         "used_in": [
           "ind/states",
-          "ind/districts",
-          "ind/cities"
+          "ind/districts"
         ],
-        "notes": "Where LGD lists no village for a PIN code, the directory's district (matched to LGD by name and the curated former names) gives the PIN area's district."
+        "notes": "Each PIN area's district and state: the ones most of its offices are filed under (a PIN area without offices takes its neighbour's by longest shared border). District ids are indiapost:district:<ISO 3166-2>:<slug of the shown name>; the names are the directory's, in title case, unless the curated names dataset knows the district by a newer name or another spelling."
       },
       {
         "id": "placewise-names",
@@ -172,10 +165,9 @@
         "credit": "placewise curated datasets, CC BY 4.0",
         "used_in": [
           "ind/states",
-          "ind/districts",
-          "ind/cities"
+          "ind/districts"
         ],
-        "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per LGD code, the name placewise shows, former names with the year of the rename and other names in use, each citing the notification or a page citing it; cities LGD's PIN table doesn't draw (Bengaluru as the former BBMP area, Delhi's reunified corporation); words that make a post-office name an institution."
+        "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per state and district (by state and name), the name placewise shows, former names with the year of the rename and other spellings in use, each citing the notification or a page citing it; LGD codes are kept only as references."
       },
       {
         "id": "naturalearth",

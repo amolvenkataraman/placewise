@@ -3,7 +3,7 @@ legislatures, airports, campuses, park visitor centres): country, admin1, locali
 the real packs. None means "no locality" (unincorporated or unorganised land)."""
 
 import pytest
-from e2e_kit import naming_geocoder
+from e2e_kit import ind_has_cities, naming_geocoder
 
 # name, (lat, lon), country, admin1 id, locality, city
 GOLDEN = [
@@ -87,7 +87,8 @@ GOLDEN = [
     ("Kingston City Hall", (44.2312, -76.4800), "CA", "iso:CA-ON", "Kingston", "Kingston"),
     ("Clifton Hill", (43.0910, -79.0760), "CA", "iso:CA-ON", "Niagara Falls", "Niagara Falls"),
     # India
-    # India Gate is in the New Delhi Municipal Council's area, a city of its own (LGD)
+    # India Gate is in the New Delhi Municipal Council's area, a city of its own (LGD; see
+    # WITHOUT_CITIES for packs since 2026.12)
     ("India Gate", (28.6129, 77.2295), "IN", "iso:IN-DL", "New Delhi", "New Delhi"),
     ("Gateway of India", (18.9220, 72.8347), "IN", "iso:IN-MH", "Mumbai", "Mumbai"),
     ("IIT Bombay", (19.1334, 72.9133), "IN", "iso:IN-MH", "Mumbai", "Mumbai"),
@@ -109,7 +110,7 @@ GOLDEN = [
     ("Sabarmati Ashram", (23.0607, 72.5806), "IN", "iso:IN-GJ", "Ahmedabad", "Ahmedabad"),
     ("Lingaraj Temple", (20.2382, 85.8338), "IN", "iso:IN-OR", "Bhubaneswar", "Bhubaneswar"),
     ("Kamakhya Temple", (26.1664, 91.7055), "IN", "iso:IN-AS", "Guwahati", "Guwahati"),
-    # India: the LGD-keyed cities (urban local bodies drawn as their PIN areas)
+    # India: the LGD-keyed cities (urban local bodies drawn as their PIN areas; WITHOUT_CITIES)
     ("Howrah Bridge", (22.5851, 88.3468), "IN", "iso:IN-WB", "Howrah", "Howrah"),
     ("Howrah Station", (22.5839, 88.3424), "IN", "iso:IN-WB", "Howrah", "Howrah"),
     ("Chhatrapati Shivaji Maharaj Terminus", (18.9398, 72.8355), "IN", "iso:IN-MH", "Mumbai", "Mumbai"),
@@ -157,6 +158,26 @@ GOLDEN = [
 ]  # fmt: skip
 
 
+# ind packs since 2026.12 have no LGD cities (its licence is refused: packbuild/README.md, India
+# pack), so India's locality and city come from the world rules, GeoNames' city score: (locality,
+# city) where that answer differs. Some are worse: a suburb or village GeoNames places nearer
+# (Deoli, Kanayannur, Rasapudipalem), or the core city for a city of its own (Howrah, Navi Mumbai,
+# New Delhi); that is the known cost of the dropped layer.
+WITHOUT_CITIES = {
+    "India Gate": ("Delhi", "Delhi"),
+    "Howrah Bridge": ("Kolkata", "Kolkata"),
+    "Howrah Station": ("Kolkata", "Kolkata"),
+    "Vashi Station": ("Mumbai", "Mumbai"),
+    "Thane Station": ("Thāne", "Thāne"),
+    "Connaught Place": ("Delhi", "Delhi"),
+    "Qutub Minar": ("Deoli", "Deoli"),
+    "Lotus Temple": ("Deoli", "Deoli"),
+    "Salt Lake Sector V": ("Kolkata", "Kolkata"),
+    "Marine Drive, Kochi": ("Kanayannur", "Kanayannur"),
+    "RK Beach": ("Rasapūdipalem", "Rasapūdipalem"),
+}
+
+
 @pytest.fixture(scope="module")
 def geo():
     return naming_geocoder()
@@ -166,6 +187,8 @@ def geo():
     ("name", "point", "cc", "admin1", "locality", "city"), GOLDEN, ids=[g[0] for g in GOLDEN]
 )
 def test_golden(geo, name, point, cc, admin1, locality, city):
+    if cc == "IN" and name in WITHOUT_CITIES and not ind_has_cities():
+        locality, city = WITHOUT_CITIES[name]
     r = geo.lookup(*point)
     got = (r.cc, r.admin1 and r.admin1.id, r.locality and r.locality.name, r.city and r.city.name)
     assert got == (cc, admin1, locality, city)

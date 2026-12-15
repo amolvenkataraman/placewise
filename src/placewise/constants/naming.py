@@ -19,8 +19,8 @@ IND_LAYERS = {
     "postal": "pincodes", "state": "states", "district": "districts", "city": "cities",
     "neighbourhood": "neighbourhoods",
 }  # fmt: skip
-# the India pack's id suffix for the part of a unit only India's view puts in India (a district
-# reaching into Gilgit-Baltistan has "lgd:district:9" and "lgd:district:9#india-view")
+# the India pack's id suffix for the part of a unit only India's view puts in India (Ladakh's
+# state reaching into Gilgit-Baltistan has "iso:IN-LA" and "iso:IN-LA#india-view")
 IND_VIEW_ONLY_SUFFIX = "#india-view"
 # India: a point in a city takes as sublocality the nearest neighbourhood (a post office's name) of
 # that city within this distance, looking at this many nearest points; city post offices are

@@ -1,19 +1,23 @@
 """India naming over the India pack (packbuild/README.md, India pack).
 
-The pack's `states`, `districts` and `cities` are unions of PIN code areas keyed to the Local
-Government Directory (LGD); a pack built before them has only `pincodes`, and the rules fall back
-to it.
+The pack's `states` and `districts` are unions of PIN code areas as the India Post directory files
+them (ids `iso:IN-KA`, `indiapost:district:IN-KA:bengaluru-urban`); packs before 2026.12 keyed
+them, and their `cities` and `neighbourhoods`, to the Local Government Directory (LGD), whose
+licence is refused since. A pack built before the states has only `pincodes`, and the rules fall
+back to it.
 
 - admin1: the `states` feature's state (its ISO 3166-2:IN code, mapped to the world pack's older
   codes through constants.countries.ind), "ind/states:polygon"; without `states`, the PIN area's
   state, "ind/pincodes:state". Gurugram is in Haryana even where Natural Earth's coarse line says
   Delhi; the city score then prefers Haryana's cities.
-- admin2: the `districts` feature (LGD district, with the name in use: Gurugram, Mysuru).
-- locality and city: the `cities` feature (an urban local body drawn as its PIN areas: Bengaluru
-  as the former BBMP area, Delhi's reunified corporation as one city); elsewhere the GeoNames score.
-- sublocality: the nearest `neighbourhoods` point (a post office's name, "Koramangala S.O" ->
-  Koramangala) of the point's own city within IND_NEIGHBOURHOOD_KM; else the PIN area's own post
-  office without its type suffix ("Whitefield S.O" -> Whitefield), when it isn't the city's name.
+- admin2: the `districts` feature (the district with the name in use: Gurugram, Mysuru).
+- locality and city: the `cities` feature where the pack has one (LGD packs: an urban local body
+  drawn as its PIN areas); elsewhere, and everywhere in packs without it, the world rules'
+  GeoNames score.
+- sublocality: the nearest `neighbourhoods` point (LGD packs: a post office's name, "Koramangala
+  S.O" -> Koramangala) of the point's own city within IND_NEIGHBOURHOOD_KM; else the PIN area's own
+  post office without its type suffix ("Whitefield S.O" -> Whitefield), when it isn't the city's
+  name.
 - postal: the PIN code area; regions: the pack's curated `regions` layer when it has one.
 
 Features flagged `india_view_only` (ground only India's view puts in India: Gilgit-Baltistan, the

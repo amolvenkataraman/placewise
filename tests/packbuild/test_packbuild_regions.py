@@ -104,15 +104,16 @@ def test_pin_ids_are_pack_ids(tmp_path):
     assert r["members"] == ["pin:110001"]
 
 
-def test_india_regions_may_name_lgd_districts_and_sub_districts(tmp_path):
-    (r,) = regions.load(
-        _write(
-            tmp_path,
-            _region(country="IN", admin1=["MH"], principal_cities={}, city_aliases={}, members=["pin:400001"],
-                    lgd_units=["district:482", "subdistrict:4165"]),
-        )
-    )  # fmt: skip
-    assert r["lgd_units"] == ["district:482", "subdistrict:4165"]
+def test_regions_no_longer_take_lgd_units(tmp_path):
+    # the India pack reads no LGD units since 2026.12: a region lists districts or PIN areas
+    with pytest.raises(ValueError, match=r"unknown fields \['lgd_units'\]"):
+        regions.load(
+            _write(
+                tmp_path,
+                _region(country="IN", admin1=["MH"], principal_cities={}, city_aliases={},
+                        members=["pin:400001"], lgd_units=["district:482"]),
+            )
+        )  # fmt: skip
 
 
 def test_names_must_be_unique(tmp_path):
