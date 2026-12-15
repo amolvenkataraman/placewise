@@ -209,7 +209,7 @@ def _generated_modules():
 def test_data_generated_into_the_package_names_its_licence_and_source():
     # a table packbuild writes into the package ships in the wheel: its first line names its licence,
     # the wheel's licence expression includes it, and a registry source lists it as "package: ..."
-    import tomllib
+    tomllib = pytest.importorskip("tomllib")  # Python 3.11+; CI also runs 3.10
 
     from placewise.constants.licences import LICENCES
 
