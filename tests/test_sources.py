@@ -209,12 +209,12 @@ def _generated_modules():
 def test_data_generated_into_the_package_names_its_licence_and_source():
     # a table packbuild writes into the package ships in the wheel: its first line names its licence,
     # the wheel's licence expression includes it, and a registry source lists it as "package: ..."
-    tomllib = pytest.importorskip("tomllib")  # Python 3.11+; CI also runs 3.10
-
+    from placewise.config._toml import toml_module
     from placewise.constants.licences import LICENCES
 
     repo = Path(__file__).resolve().parents[1]
-    expression = tomllib.loads((repo / "pyproject.toml").read_text(encoding="utf-8"))["project"]["license"]
+    pyproject = toml_module().loads((repo / "pyproject.toml").read_text(encoding="utf-8"))
+    expression = pyproject["project"]["license"]
     listed = [
         re.escape(e.removeprefix("package: ").removesuffix(" (generated)")).replace("<country>", "[a-z]{3}")
         for s in attribution.load_sources().values()
