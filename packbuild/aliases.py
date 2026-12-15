@@ -150,7 +150,9 @@ def render(entries):
             f'{json.dumps(e["country"])}, kind="{e["kind"]}"{extra}),'
         )
     cities_body, countries_body = "\n".join(city_items), "\n".join(country_items)
-    return f'''"""GENERATED from datasets/names/aliases.json by packbuild.cities; do not edit.
+    return f'''# SPDX-License-Identifier: CC-BY-4.0
+# Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md
+"""GENERATED from datasets/names/aliases.json by packbuild.cities; do not edit.
 
 Other names of cities (airport codes, short forms, nicknames, former names) -> the city's English
 name, admin1 and country, with the kind of alias; and former names of countries -> alpha-2.

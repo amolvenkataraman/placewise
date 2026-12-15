@@ -13,7 +13,8 @@ def test_codes_take_the_first_current_tender():
 
 def test_render_round_trips():
     text = cc.render({"CA": "CAD", "US": "USD"}, "49.0.0")
-    assert text.startswith('"""GENERATED from Unicode CLDR 49.0.0 currencyData')
+    assert text.startswith("# SPDX-License-Identifier: Unicode-3.0\n")
+    assert '"""GENERATED from Unicode CLDR 49.0.0 currencyData' in text
     namespace = {}
     exec(compile(text, "currency_codes.py", "exec"), namespace)
     assert namespace["CURRENCY_CODES"] == {"CA": "CAD", "US": "USD"}
