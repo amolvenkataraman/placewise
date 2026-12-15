@@ -1,5 +1,9 @@
 """The parsed-location types: LocationPart, ParsedLocation, and the Gazetteer protocol."""
 
+# lazy annotations: Python 3.10's get_type_hints leaves a quoted name inside tuple[...] unresolved,
+# so from_dict rebuilt `alternatives` as plain dicts
+from __future__ import annotations
+
 from dataclasses import dataclass
 from typing import Protocol, runtime_checkable
 
@@ -36,7 +40,7 @@ class LocationPart(Model):
     city_verified: bool = False
     remote: bool = False
     place: Place | None = None
-    alternatives: tuple["LocationPart", ...] = ()
+    alternatives: tuple[LocationPart, ...] = ()
 
     def __post_init__(self):
         set_field(self, "span", tuple(self.span))

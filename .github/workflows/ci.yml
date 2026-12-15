@@ -1,0 +1,91 @@
+name: CI
+
+# Every push to any branch, and every pull request: lint, the unit suite on the oldest and newest
+# supported Pythons (Linux and macOS), and the end-to-end suite on the latest data release's packs.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_LOCKED: "1" # fail if uv.lock is out of date with pyproject.toml
+  PYTHONUNBUFFERED: "1"
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+
+  test:
+    name: test (${{ matrix.os }}, py${{ matrix.python }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        python: ["3.10", "3.13"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: ${{ matrix.python }}
+      - run: uv sync
+      # tests/e2e skips itself here (no packs); the e2e job runs it
+      - run: uv run pytest -q
+
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      # the curated datasets some e2e tests read (packbuild/datasets.py)
+      - uses: actions/checkout@v7
+        with:
+          repository: amolvenkataraman/placewise-data
+          path: .placewise-data
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - name: Latest data release
+        id: data
+        run: |
+          echo "tag=$(gh release view --repo amolvenkataraman/placewise-data --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+          echo "PACKS_DIR=$HOME/packs" >> "$GITHUB_ENV"
+      - name: Restore packs
+        id: packs
+        uses: actions/cache@v6
+        with:
+          path: ~/packs
+          key: packs-${{ steps.data.outputs.tag }}
+      - name: Download packs
+        if: steps.packs.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$PACKS_DIR" "$RUNNER_TEMP/dl"
+          cd "$RUNNER_TEMP/dl"
+          gh release download "${{ steps.data.outputs.tag }}" --repo amolvenkataraman/placewise-data \
+            --pattern '*.tar.xz' --pattern SHA256SUMS
+          grep '\.tar\.xz$' SHA256SUMS | sha256sum -c -
+          for f in *.tar.xz; do tar -xJf "$f" -C "$PACKS_DIR"; done
+          ls "$PACKS_DIR"
+      - name: End-to-end tests
+        env:
+          E2E_PACKS_DIR: ${{ env.PACKS_DIR }}
+          PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
+        run: uv run pytest -q -rs tests/e2e
