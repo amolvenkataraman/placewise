@@ -77,11 +77,34 @@ uv run python -m packbuild.sources add qrank qrank ~/Downloads/qrank-20261213.cs
 now, same hash), `new` (nothing locked yet), `changed` (upstream now serves other bytes: the new
 copy is kept beside the old for review), `corrupt` (the locked copy's bytes changed) or `failed`
 (with the URL to download by hand and the `add` command), and exits non-zero on the last three.
-Hosts that refuse scripts (www12.statcan.gc.ca, data.gov.in) need a browser: download the file,
-then `add` it. Results of live queries (Wikidata, QLever) change every time they are asked, so
-their locked hash says which answer was accepted; `fetch` of one reports `changed`, and the build
-keeps reading the locked copy. `lock` also lists every registry download no input covers, with
+Hosts that refuse scripts are fetched with a headless browser (below); what that can't pass needs
+a person: download the file, then `add` it. Results of live queries (Wikidata, QLever) change
+every time they are asked, so their locked hash says which answer was accepted; `fetch` of one
+reports `changed`, and the build keeps reading the locked copy. `lock` also lists every registry download no input covers, with
 `archived: false`, and rewrites the generated table of `research/sources/<id>.md` in placewise-data.
+
+**Browser downloads** (`packbuild/browser/`). Some hosts serve their files only to a browser.
+`fetch` drives a headless Chromium (Playwright) for a lockfile entry whose `fetch` names a recipe,
+`{"method": "browser", "recipe": "tgos", "page": "https://data.gov.tw/dataset/7441"}`, and stores
+the file through the same archive path, sidecar and hash check as any other download. The registry
+and lockfile say what to fetch (URL, licence, file, hash); a recipe, one small module per site
+(`statcan`, `tgos`), says how to get it from the site's pages. The browser is polite: its own user
+agent with `placewise-build` appended, 5 s between requests to a host, and no attempt at a human
+check. A CAPTCHA or "verify you are human" box, or a refusal, makes the input `failed` with the
+reason, and a person downloads it and runs `add`.
+
+Playwright is an optional dependency group, never a dependency of placewise. Install it and the
+browser (into `~/.cache/ms-playwright`; no root needed):
+
+```
+uv sync --group browser
+uv run playwright install chromium
+uv run --group browser python -m packbuild.sources fetch nlsc-taiwan-boundaries
+```
+
+On 2026-12-15 neither recipe's site let it through: www12.statcan.gc.ca shows Cloudflare
+Turnstile's "Verify you are human" box, and www.tgos.tw answers HTTP 403 to the build machine's
+network, its home page included.
 
 ## Licence gate
 
