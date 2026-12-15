@@ -91,6 +91,21 @@ def test_county_corrects_admin1(geo):
     assert geo.lookup(10.45, -149.2).sources["admin1"] == "us/counties:state"
 
 
+def test_county_gives_admin1_where_the_world_pack_has_none(packs, tmp_path):
+    """#29: on an island far from every world admin1 outline (the Aleutians, the Dry Tortugas),
+    only the county names the state; its source is the county's, and the answer doesn't fail."""
+    from naming_kit import ADMIN1, write_world
+
+    # Nevada's outline shrunk to its north: the point is 39 km from it, beyond territorial waters
+    nevada = ((10.4, -150, 10.5, -149.5), *ADMIN1[0][1:])
+    world = write_world(tmp_path, admin1=[nevada, *ADMIN1[1:]])
+    geo = Geocoder(packs=[world, packs[1]])
+    point = (10.05, -149.95)  # Clark County
+    assert Geocoder(packs=[world]).lookup(*point).admin1 is None
+    for r in (geo.lookup(*point), geo.lookup_many([point[0], 10.75], [point[1], -149.75])[0]):
+        assert r.admin1.id == "iso:US-NV" and r.sources["admin1"] == "us/counties:state"
+
+
 def test_new_york_borough_and_sublocality(geo):
     r = geo.lookup(10.705, -149.8)
     assert r.locality.name == "New York" and r.city.name == "New York"

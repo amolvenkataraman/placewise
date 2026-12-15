@@ -100,3 +100,41 @@ def test_open_water_stays_water(geo, name, point, label):
     assert r.water is not None and r.water.relation is Relation.ON, name
     if label is not None:
         assert r.label == label
+
+
+# #29: islands and coasts far from Natural Earth's admin1 outlines, where only the country pack's
+# county or subdivision names the state or province (the golden corpus's borders set)
+FAR_FROM_ADMIN1 = [
+    (54.6279514, -162.3621963),
+    (51.482633, -178.2836401),
+    (24.6332128, -82.9203613),
+    (27.9249801, -175.7380187),
+    (43.8260816, -68.8865694),
+    (56.3538735, -60.5589415),
+    (43.413871, -66.0083069),
+    (50.8661343, -129.0861216),
+    (77.7109879, -115.738418),
+    (77.1271595, -113.3673525),
+    (77.1064646, -113.780924),
+    (55.5989724, -79.8967987),
+    (59.2904722, -78.5102637),
+    (52.412689, -80.2463991),
+    (68.3913162, -100.7950561),
+    (57.0624831, -78.7278899),
+    (62.9310962, -63.7020686),
+    (79.6159741, -97.6151693),
+    (58.064143, -78.1382188),
+    (79.4144499, -97.6059033),
+    (56.6989203, -78.367324),
+    (74.764011, -98.2372479),
+    (68.4179201, -100.7310172),
+    (74.3439876, -98.5833516),
+    (74.3114189, -98.8401514),
+]
+
+
+def test_country_packs_name_admin1_far_from_the_world_outlines(geo):
+    lats, lons = zip(*FAR_FROM_ADMIN1, strict=True)
+    for point, r in zip(FAR_FROM_ADMIN1, geo.lookup_many(lats, lons), strict=True):
+        assert r.admin1 is not None, point
+        assert r.sources["admin1"] in ("usa/counties:state", "can/csd:state"), point
