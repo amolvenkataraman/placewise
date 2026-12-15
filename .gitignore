@@ -6,3 +6,6 @@ __pycache__/
 dist/
 /.cache/
 *.egg-info/
+node_modules/
+# the Vite build of web/sandbox: made by `pnpm build` in web/, shipped in the wheel (pyproject artifacts)
+/src/placewise/service/sandbox/web/

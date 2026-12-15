@@ -22,10 +22,11 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `overrides/` | Repo, app and local override rules and their engine, one handler per kind of rule in `rules/` | settings loading |
 | `config/` | Loading settings: `placewise.toml`, environment, TOML/JSON parsing | override rules |
 | `attribution/` | The source registry (`attribution/sources/*.json`, one file per purpose listing sources per region) and attribution output | build code |
-| `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py` | lookup logic |
+| `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py`, `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
 
-Outside the package: `packbuild/` turns public datasets into packs (`packbuild/sources/<region>/`
+Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, `@placewise/core`;
+`web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/sources/<region>/`
 loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
 `docs/` holds specs and guides.
 

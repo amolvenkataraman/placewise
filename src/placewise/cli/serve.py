@@ -1,8 +1,9 @@
-"""`placewise serve`: run the local service / web server (HTTP JSON API)."""
+"""The commands that serve on this machine: `placewise serve` runs the local service / web server
+(HTTP JSON API); `placewise sandbox` serves the Sandbox map of the installed packs on loopback."""
 
 import argparse
 
-from ._common import count, subparser
+from ._common import add_packs_option, count, open_geocoder, open_store, subparser
 
 
 def _port(text):
@@ -73,3 +74,45 @@ def _cmd_serve(args):
         require_keys=args.require_keys,
         **extra,
     )
+
+
+def add_sandbox(commands):
+    from placewise.constants import server as server_const
+
+    sub = subparser(commands, "sandbox", "serve the Sandbox, a local map of the installed packs (loopback)")
+    sub.add_argument(
+        "--host", default="127.0.0.1", help="loopback address to listen on: 127.0.0.1 (default) or ::1"
+    )
+    sub.add_argument(
+        "--port",
+        type=_port,
+        default=server_const.SANDBOX_PORT,
+        help=f"TCP port (default {server_const.SANDBOX_PORT}; 0 picks a free one)",
+    )
+    sub.add_argument("--web-dir", metavar="DIR", help="a Vite build of web/sandbox (default: the bundled)")
+    sub.add_argument("--open", action="store_true", help="open the Sandbox in the default browser")
+    add_packs_option(sub)
+    sub.set_defaults(handler=_cmd_sandbox)
+
+
+def _cmd_sandbox(args):
+    from placewise.service.sandbox import WEB_DIR, check_loopback, make_sandbox_server
+    from placewise.service.server import run
+    from placewise.store.paths import pack_dirs
+
+    check_loopback(args.host)  # before loading anything
+    if args.packs:
+        served = pack_dirs(args.packs)
+    else:
+        packs = open_store(args).layout.packs
+        served = pack_dirs([packs]) if packs.is_dir() else []
+    geocoder = open_geocoder(args)  # the interim engine behind /v1 until the wasm core (#17)
+    server = make_sandbox_server(
+        geocoder, geocoder.settings, web=args.web_dir or WEB_DIR, packs=served, host=args.host, port=args.port
+    )
+    print(f"placewise sandbox: {server.url}/ ({len(served)} packs; Ctrl-C stops)", flush=True)
+    if args.open:
+        import webbrowser
+
+        webbrowser.open(f"{server.url}/")
+    run(server)
