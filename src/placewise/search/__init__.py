@@ -9,10 +9,12 @@
     placewise.outline("iso:US-CA", simplify_m=500) # its outline as GeoJSON
     placewise.suggest("Mississ")                   # type-ahead
 
-Queries are read by `query`, candidates come from every open pack's name index (`gather`), are
-ranked (`rank`) under the caller's context (`context`), merged across packs (`dedupe`) and built
-into Entities with their city, region and country (`entities`); `engine.Search` runs it all.
-`SearchGazetteer` plugs search into location search (placewise.text.parse_location).
+The compiled search (placewise._core.Search, crates/placewise-search) reads the query, gathers
+candidates from every open pack's name index, ranks them under the caller's context and merges
+one place found in several packs; `engine.Search` checks the context arguments (`context`), lends
+it placewise.text's tables, reverse lookup and the override rules (`host`), and builds the
+Entities with their city, region and country (`entities`). `query.parse_query` reads a query the
+same way. `SearchGazetteer` plugs search into location search (placewise.text.parse_location).
 """
 
 from .engine import Search
