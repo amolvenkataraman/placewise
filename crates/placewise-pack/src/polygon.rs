@@ -5,10 +5,12 @@ use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use crate::container::ContainerExt;
+use crate::edges::EdgeTree;
 use crate::error::Error;
 use crate::geometry::{Bands, Rings, SCAN_EDGES, e7_point};
 use crate::layer::Layer;
 use crate::manifest::{GridMeta, Kind};
+use crate::sphere::{angle_to_km, km_to_angle, lat_lon, unit};
 
 /// The cut grid of a polygon layer, with the world grid it is cut from.
 struct Grid<'a> {
@@ -272,6 +274,108 @@ impl<'a> PolygonLayer<'a> {
             .map(|((&y, &x), &f)| f >= 0 && e7_point(y, x).is_some_and(|p| self.test(f as usize, p)))
             .collect())
     }
+}
+
+/// Distances to features' borders: great-circle arcs between the vertices, edges along ±180 (the
+/// cuts of features crossing the antimeridian) not borders (crate::edges).
+impl<'a> PolygonLayer<'a> {
+    fn edge_tree(&self) -> &'a EdgeTree {
+        self.layer
+            .cache
+            .edges
+            .get_or_init(|| EdgeTree::build(&self.rings(), self.count()))
+    }
+
+    /// Distance (km) from each point to the borders of the feature given for it, outer rings and
+    /// holes, inside or out; infinite for a non-finite point or a feature with no borders.
+    pub fn nearest_edge_km(&self, lat: &[f64], lon: &[f64], features: &[i64]) -> Result<Vec<f64>, Error> {
+        if let Some(bad) = features.iter().find(|&&f| f < 0 || f >= self.count() as i64) {
+            return Err(Error::NotFound(format!(
+                "row {bad} out of range for layer {:?} with {} rows",
+                self.layer.name(),
+                self.count()
+            )));
+        }
+        let tree = self.edge_tree();
+        Ok(lat
+            .iter()
+            .zip(lon)
+            .zip(features)
+            .map(|((&y, &x), &f)| {
+                if y.is_finite() && x.is_finite() {
+                    angle_to_km(tree.feature_angle(unit(y, x), f as usize))
+                } else {
+                    f64::INFINITY
+                }
+            })
+            .collect())
+    }
+
+    /// Every feature whose borders come within `radius_km` of each point, at the nearest
+    /// distance: (point, feature, km), sorted by point then feature.
+    pub fn near_boundary(&self, lat: &[f64], lon: &[f64], radius_km: f64) -> (Vec<i64>, Vec<i64>, Vec<f64>) {
+        let (mut points, mut features, mut km) = (Vec::new(), Vec::new(), Vec::new());
+        if radius_km.is_nan() || radius_km < 0.0 || self.count() == 0 {
+            return (points, features, km);
+        }
+        let tree = self.edge_tree();
+        let reach = km_to_angle(radius_km) * (1.0 + 1e-9) + 1e-12;
+        for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
+            if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
+                continue;
+            }
+            for (f, a) in tree.near(unit(y, x), reach, |a| angle_to_km(a) <= radius_km) {
+                points.push(i as i64);
+                features.push(f as i64);
+                km.push(angle_to_km(a));
+            }
+        }
+        (points, features, km)
+    }
+
+    /// The feature whose borders are nearest each point, how far (km), and the nearest point of
+    /// them (degrees); ties to the lower feature; (-1, inf, NaN, NaN) where none is within
+    /// `max_km` (None: any distance).
+    pub fn nearest_boundary(&self, lat: &[f64], lon: &[f64], max_km: Option<f64>) -> NearestBoundaries {
+        let n = lat.len();
+        let mut out = NearestBoundaries {
+            feature: vec![-1; n],
+            km: vec![f64::INFINITY; n],
+            lat: vec![f64::NAN; n],
+            lon: vec![f64::NAN; n],
+        };
+        let cap = max_km.unwrap_or(f64::INFINITY);
+        if cap.is_nan() || cap < 0.0 || self.count() == 0 {
+            return out;
+        }
+        let tree = self.edge_tree();
+        let limit = km_to_angle(cap) * (1.0 + 1e-9) + 1e-12;
+        for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
+            if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
+                continue;
+            }
+            let Some(near) = tree.nearest(unit(y, x), limit) else {
+                continue;
+            };
+            let km = angle_to_km(near.angle);
+            if km <= cap {
+                let (at_lat, at_lon) = lat_lon(near.at);
+                out.feature[i] = near.feature as i64;
+                out.km[i] = km;
+                out.lat[i] = at_lat;
+                out.lon[i] = at_lon;
+            }
+        }
+        out
+    }
+}
+
+/// [`PolygonLayer::nearest_boundary`]'s answers, one per point.
+pub struct NearestBoundaries {
+    pub feature: Vec<i64>,
+    pub km: Vec<f64>,
+    pub lat: Vec<f64>,
+    pub lon: Vec<f64>,
 }
 
 #[cfg(test)]
