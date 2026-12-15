@@ -117,7 +117,7 @@ impl Admin {
     }
 }
 
-/// Far offshore, the nearest country's boundary (placewise.engine._nearby.references).
+/// Far offshore, the nearest country's boundary (the label's reference, [`crate::results`]).
 #[derive(Clone, Debug, Default)]
 pub struct Offshore {
     /// the countries row (-1: none within WATER_SEARCH_KM, or the point is in a country)
@@ -148,14 +148,14 @@ impl Source {
     }
 }
 
-/// The time zone of each point the packs' zones answer (placewise.engine._timezones).
+/// The time zone of each point the packs' zones answer ([`crate::timezones`]).
 #[derive(Clone, Debug, Default)]
 pub struct Zones {
     pub zone: Vec<Option<std::sync::Arc<str>>>,
     pub source: Vec<Option<Source>>,
 }
 
-/// GeoNames cities per point (placewise.engine._cities): the provisional city, the nearest-city
+/// GeoNames cities per point ([`crate::cities`]): the provisional city, the nearest-city
 /// time zone, the notable cities and each land point's nearest cities.
 #[derive(Clone, Debug, Default)]
 pub struct Cities {

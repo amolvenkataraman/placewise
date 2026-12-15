@@ -1,5 +1,4 @@
-//! GeoNames cities: the provisional city score, the time zone and the notable cities nearby
-//! (placewise.engine._cities).
+//! GeoNames cities: the provisional city score, the time zone and the notable cities nearby.
 //!
 //! - city: among GeoNames cities within CITY_RADIUS_KM, the best population^ALPHA / (km + D0),
 //!   halved for a city in another admin1 and never a city of another country (a disputed area's

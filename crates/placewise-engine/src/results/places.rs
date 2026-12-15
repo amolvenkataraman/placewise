@@ -1,0 +1,191 @@
+//! What the Results read of their Places: the name, point and box a layer row's Place has, as the
+//! Python layers' makers build it (placewise.engine._layers and the naming makers), and a park's
+//! tier and designation. Python makes the Places themselves from the same (layer, row, make).
+
+use std::collections::BTreeMap;
+use std::sync::{Arc, Mutex};
+
+use placewise_pack::{Container, Error, Kind};
+
+use crate::catalog::{Catalog, LayerId, Strs};
+use crate::consts::{IND_PINCODE_NAME, IND_PINCODES, is_ind_pack};
+use crate::naming::{Make, Tables, rules};
+
+/// A Place to make: a layer row, made as `make` says.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct PlaceRef {
+    pub layer: LayerId,
+    pub row: usize,
+    pub make: Make,
+}
+
+impl PlaceRef {
+    /// The layer's own Place of a row.
+    pub fn own(layer: LayerId, row: usize) -> Self {
+        Self {
+            layer,
+            row,
+            make: Make::Own,
+        }
+    }
+
+    /// The row's Place, or None for -1.
+    pub fn of(layer: Option<LayerId>, row: i64) -> Option<Self> {
+        Some(Self::own(layer?, usize::try_from(row).ok()?))
+    }
+}
+
+/// Regions' areas, computed once per row (placewise.engine.naming._common.region_area).
+pub type Areas = Mutex<BTreeMap<(LayerId, usize), f64>>;
+
+/// The facts of a batch's Places, each column read once.
+pub struct Facts<'e, C> {
+    cat: &'e Catalog<C>,
+    tables: &'e Tables,
+    countries: Option<LayerId>,
+    country_names: &'e [String],
+    areas: &'e Areas,
+    strs: BTreeMap<(LayerId, &'static str), Option<Arc<Strs>>>,
+    names: BTreeMap<PlaceRef, Arc<str>>,
+}
+
+impl<'e, C: Container> Facts<'e, C> {
+    /// `country_names`: the countries layer's Place names per row (Python's ISO short names);
+    /// empty: the layer's own.
+    pub fn new(
+        cat: &'e Catalog<C>,
+        tables: &'e Tables,
+        countries: Option<LayerId>,
+        country_names: &'e [String],
+        areas: &'e Areas,
+    ) -> Self {
+        Self {
+            cat,
+            tables,
+            countries,
+            country_names,
+            areas,
+            strs: BTreeMap::new(),
+            names: BTreeMap::new(),
+        }
+    }
+
+    pub fn cat(&self) -> &'e Catalog<C> {
+        self.cat
+    }
+
+    /// A string column ("" for every row when the layer lacks it).
+    fn column(&mut self, layer: LayerId, field: &'static str) -> Result<Arc<Strs>, Error> {
+        if let Some(Some(s)) = self.strs.get(&(layer, field)) {
+            return Ok(s.clone());
+        }
+        let s = self.cat.strs_or_empty(layer, field)?;
+        self.strs.insert((layer, field), Some(s.clone()));
+        Ok(s)
+    }
+
+    /// The Place's name.
+    pub fn name(&mut self, p: PlaceRef) -> Result<Arc<str>, Error> {
+        if let Some(n) = self.names.get(&p) {
+            return Ok(n.clone());
+        }
+        let name: Arc<str> = match p.make {
+            Make::Borough => {
+                let id = self.column(p.layer, "id")?;
+                let id = id.get(p.row);
+                let tail = id.rsplit_once(':').map_or(id, |(_, t)| t);
+                self.tables
+                    .nyc_boroughs
+                    .get(tail)
+                    .map_or("", String::as_str)
+                    .into()
+            }
+            Make::OfficeArea => {
+                let office = self.column(p.layer, "name")?;
+                rules::office_area_name(self.tables, office.get(p.row)).into()
+            }
+            Make::Own | Make::Sublocality => {
+                if Some(p.layer) == self.countries && p.row < self.country_names.len() {
+                    self.country_names[p.row].as_str().into()
+                } else {
+                    let field = if self.cat.name(p.layer) == IND_PINCODES
+                        && is_ind_pack(self.cat, self.cat.pack_of(p.layer))
+                    {
+                        IND_PINCODE_NAME
+                    } else {
+                        "name"
+                    };
+                    let named = self.column(p.layer, field)?;
+                    match named.get(p.row) {
+                        "" => self.column(p.layer, "id")?.get(p.row).into(),
+                        n => n.into(),
+                    }
+                }
+            }
+        };
+        self.names.insert(p, name.clone());
+        Ok(name)
+    }
+
+    /// The Place's point: a point layer's, an area's internal point (`intpt_lat`, `intpt_lon`)
+    /// where it has one; None for the places a name rule derives (boroughs, post office areas).
+    pub fn point(&self, p: PlaceRef) -> Result<Option<(f64, f64)>, Error> {
+        if matches!(p.make, Make::Borough | Make::OfficeArea) {
+            return Ok(None);
+        }
+        match self.cat.kind(p.layer) {
+            Kind::Point => {
+                let c = self.cat.coords(p.layer)?;
+                Ok(Some((c.lat[p.row], c.lon[p.row])))
+            }
+            Kind::Polygon => {
+                let lat = self.cat.number(p.layer, "intpt_lat", p.row)?;
+                let lon = self.cat.number(p.layer, "intpt_lon", p.row)?;
+                Ok(lat.zip(lon))
+            }
+            _ => Ok(None),
+        }
+    }
+
+    /// The Place's box (south, west, north, east): a polygon layer's row's.
+    pub fn bbox(&self, p: PlaceRef) -> Result<Option<[f64; 4]>, Error> {
+        match self.cat.kind(p.layer) {
+            Kind::Polygon => Ok(Some(self.cat.bboxes(p.layer)?[p.row])),
+            _ => Ok(None),
+        }
+    }
+
+    /// A park's tier and designation ("National Forest"; None: none).
+    pub fn park(&mut self, p: PlaceRef) -> Result<(Option<i64>, Option<Arc<str>>), Error> {
+        let tier = self.cat.f64s(p.layer, "tier")?.map(|t| t[p.row] as i64);
+        let d = self.column(p.layer, "designation")?;
+        let d = d.get(p.row);
+        Ok((tier, (!d.is_empty()).then(|| d.into())))
+    }
+
+    /// A water body's `type` ("ocean", "lake"; "" unknown).
+    pub fn water_type(&mut self, p: PlaceRef) -> Result<Arc<str>, Error> {
+        Ok(self.column(p.layer, "type")?.get(p.row).into())
+    }
+
+    /// A region's area (km²): the layer's `area_km2` where it has one, else its outlines'.
+    pub fn area(&self, layer: LayerId, row: usize) -> Result<f64, Error> {
+        let key = (layer, row);
+        if let Some(&a) = lock(self.areas).get(&key) {
+            return Ok(a);
+        }
+        let area = match self.cat.number(layer, "area_km2", row)? {
+            Some(a) => a,
+            None => self
+                .cat
+                .polygons(layer)?
+                .area_km2(row, placewise_pack::sphere::MEAN_RADIUS_KM),
+        };
+        lock(self.areas).insert(key, area);
+        Ok(area)
+    }
+}
+
+fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
+    m.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+}

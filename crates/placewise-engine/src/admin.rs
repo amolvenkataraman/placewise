@@ -438,8 +438,7 @@ impl Admin {
         Some(d)
     }
 
-    /// Far offshore (in no country), the nearest country's boundary within WATER_SEARCH_KM
-    /// (placewise.engine._nearby.references.water).
+    /// Far offshore (in no country), the nearest country's boundary within WATER_SEARCH_KM.
     pub fn offshore<C: Container>(
         &self,
         cat: &Catalog<C>,

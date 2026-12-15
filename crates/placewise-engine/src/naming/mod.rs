@@ -167,7 +167,7 @@ pub const POSTAL: usize = 5;
 pub const FIELDS: [&str; 6] = ["sublocality", "locality", "city", "borough", "admin2", "postal"];
 
 /// How the Place of a pick is made from its layer row.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub enum Make {
     /// the layer's own Place
     Own,

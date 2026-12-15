@@ -139,3 +139,62 @@ pub const SEA_SURFACE_M: f64 = 0.0;
 /// The lakes' and reservoirs' surface column, and the sources' null below it.
 pub const ELEVATION: &str = "elevation_m";
 pub const ELEVATION_NULL_BELOW_M: f64 = -1_000.0;
+
+// the Results (placewise.constants.lookup, .parks, .water, .worldviews)
+/// The label far offshore, before its reference ("Offshore, 15 km S of Toronto").
+pub const OFFSHORE_LABEL: &str = "Offshore";
+/// The compass rose of bearings' words: "NE", not "ENE".
+pub const COMPASS_POINTS: usize = 8;
+/// `Result.sources["tz"]` beyond every territorial sea: the nautical zone of the longitude.
+pub const TZ_NAUTICAL: &str = "nautical:longitude";
+/// The rules that put a point inside its field's place (`Result.matches`: within).
+pub const MATCH_WITHIN_RULES: [&str; 4] = ["name", "polygon", "state", "worldview"];
+/// The label names a park the point is in of this tier or a more significant one.
+pub const PARK_LABEL_MAX_TIER: i64 = 2;
+/// Park designations the label never names (lived-in landscapes).
+pub const PARK_LABEL_SKIP_DESIGNATIONS: [&str; 7] = [
+    "Biosphere Reserve",
+    "Landscape Park",
+    "National Forest",
+    "National Grassland",
+    "Nature Park",
+    "Protected Landscape Area",
+    "Regional Park",
+];
+/// On water: "<On|Over> [the] <name>".
+pub const WATER_ON_WORD: &str = "On";
+pub const WATER_OVER_WORD: &str = "Over";
+pub const WATER_THE: &str = "the";
+/// OVER from this far above the water's surface; over water of unknown surface, from AIRBORNE_M.
+pub const WATER_OVER_HEIGHT_M: f64 = 100.0;
+pub const WATER_AIRBORNE_M: f64 = 9_000.0;
+/// Water types English puts "the" before, and the name forms that take it.
+pub const WATER_THE_TYPES: [&str; 8] = [
+    "canal", "channel", "fjord", "ocean", "reef", "river", "sea", "strait",
+];
+pub const WATER_THE_SUFFIXES: [&str; 13] = [
+    " Ocean",
+    " Sea",
+    " Gulf",
+    " Channel",
+    " Strait",
+    " Straits",
+    " Passage",
+    " Bight",
+    " Reef",
+    " Reservoir",
+    " River",
+    " Canal",
+    " Lagoon",
+];
+pub const WATER_THE_PREFIXES: [&str; 7] = [
+    "Gulf of ",
+    "Gulf ",
+    "Bay of ",
+    "Sea of ",
+    "Strait of ",
+    "Straits of ",
+    "Bight of ",
+];
+/// The India pack's PIN areas are named by their code, not their head post office.
+pub const IND_PINCODE_NAME: &str = "pincode";
