@@ -1,10 +1,10 @@
 //! File operations the store needs to be atomic on every platform.
 //!
-//! On Windows a rename onto, or out of, a path another handle has open is refused with
-//! `PermissionDenied` (ERROR_ACCESS_DENIED or ERROR_SHARING_VIOLATION) for as long as that handle
-//! lives: a reader of the cached index, a virus scanner, the search indexer. Those hold a file
-//! for milliseconds, so renames are retried for a short while there (#30). Everywhere else a
-//! rename is atomic and `PermissionDenied` means what it says, so it is never retried.
+//! On Windows a rename onto, or out of, a path another handle has open is refused (ERROR_ACCESS_DENIED
+//! or ERROR_SHARING_VIOLATION) for as long as that handle lives: a reader of the cached index, a
+//! virus scanner, the search indexer. Those hold a file for milliseconds, so renames are retried
+//! for a short while there (#30). Everywhere else a rename is atomic and `PermissionDenied` means
+//! what it says, so it is never retried.
 
 use std::fs;
 use std::io;
@@ -17,6 +17,14 @@ use crate::consts::TEMP_PREFIX;
 #[cfg(windows)]
 const RETRY_FOR: Duration = Duration::from_secs(5);
 
+/// Whether `e` is Windows refusing a path another handle holds: ERROR_ACCESS_DENIED (5, also a
+/// file being deleted), ERROR_SHARING_VIOLATION (32) or ERROR_LOCK_VIOLATION (33). Never true
+/// elsewhere.
+pub(crate) fn held_open(e: &io::Error) -> bool {
+    cfg!(windows)
+        && (e.kind() == io::ErrorKind::PermissionDenied || matches!(e.raw_os_error(), Some(5 | 32 | 33)))
+}
+
 fn retrying<T>(mut op: impl FnMut() -> io::Result<T>) -> io::Result<T> {
     #[cfg(windows)]
     {
@@ -24,10 +32,7 @@ fn retrying<T>(mut op: impl FnMut() -> io::Result<T>) -> io::Result<T> {
         let mut pause = Duration::from_millis(1);
         loop {
             match op() {
-                Err(e)
-                    if e.kind() == io::ErrorKind::PermissionDenied
-                        && std::time::Instant::now() < deadline =>
-                {
+                Err(e) if held_open(&e) && std::time::Instant::now() < deadline => {
                     sleep(pause);
                     pause = (pause * 2).min(Duration::from_millis(100));
                 }

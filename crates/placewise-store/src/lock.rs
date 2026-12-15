@@ -19,7 +19,7 @@ use std::time::{Duration, Instant, SystemTime};
 
 use crate::Error;
 use crate::consts::{LOCK_HEARTBEAT, LOCK_POLL, LOCK_STALE, LOCK_WAIT};
-use crate::fsx::{random_hex, sleep};
+use crate::fsx::{held_open, random_hex, sleep};
 
 #[derive(Clone, Copy, Debug)]
 pub struct LockOptions {
@@ -54,7 +54,7 @@ pub struct DirLock {
 
 /// Whether creating the lock file failed because someone else's is there.
 fn held_elsewhere(e: &io::Error) -> bool {
-    e.kind() == io::ErrorKind::AlreadyExists || (cfg!(windows) && e.kind() == io::ErrorKind::PermissionDenied)
+    e.kind() == io::ErrorKind::AlreadyExists || held_open(e)
 }
 
 impl DirLock {
