@@ -98,9 +98,15 @@ uv run python -m packbuild.sources lock --refresh geonames  # the entry moves to
 
 There is no switch to build from unlocked bytes, and no lockfile means no build.
 
-Each builder's `write_pack` (`packbuild.layer`) writes `<name>-<version>.inputs.json` beside the
-pack: every input the process read, with its SHA-256 and, where a builder called
-`lockfile.narrow`, the countries it took.
+**Release blocks.** A lockfile entry may carry `"publish": {"status": "blocked", "reason": ...,
+"decision": ..., "parts": [ISO alpha-3, ...]}` (`parts` narrows it to some countries of a
+multi-country file). Builds and coverage still read it; releases never carry it. Each builder's
+`write_pack` (`packbuild.layer`) writes `<name>-<version>.inputs.json` beside the pack: every input
+the process read, with its SHA-256 and, where a builder called `lockfile.narrow`, the countries it
+took. `packbuild.release` refuses a pack with no such record, one built from bytes the lockfile no
+longer accepts, and one that meets a block. Today COD-AB's CHN file and the CHN, CUB, MAR and TJK
+parts of its global admin 2 are blocked (FAO GAUL provenance unclear) until the maintainer signs
+off by removing the block.
 
 ## Licence gate
 
@@ -821,10 +827,11 @@ PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release \
 
 `packbuild.release.prepare_release(pack_dirs, out_dir)` re-hashes every pack (`open_pack(verify=True)`)
 and refuses a pack name given twice, a pack schema other than the index's, a directory not named
-`<name>-<version>`, a source id missing from the registry, and a share-alike source
+`<name>-<version>`, a source id missing from the registry, a share-alike source
 (`placewise.constants.licences.SHARE_ALIKE`) in any pack whose name doesn't end in `-sa`
-(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs. It
-writes into `--out`:
+(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs, and
+a pack whose inputs record is missing, names bytes `sources.lock.json` does not accept, or meets a
+publish block (above). It writes into `--out`:
 
 | File | |
 |---|---|

@@ -13,6 +13,13 @@ directory is a complete mirror. It then prints the `gh release create` command i
 Share-alike sources (placewise.constants.licences.SHARE_ALIKE) may only be in a share-alike pack,
 one whose name ends in `-sa` (placewise.constants.packs.SHARE_ALIKE_SUFFIX); any other pack that
 lists one is refused.
+
+Release blocks (packbuild.lockfile): every pack needs the record of the inputs it was built from
+(`<name>-<version>.inputs.json` beside its directory, written by packbuild's write_pack), and a
+pack is refused if that record is missing, if an input's bytes are not the ones sources.lock.json
+accepts, or if sources.lock.json blocks publishing an input it used (`"publish": {"status":
+"blocked", ...}`, until the maintainer signs off). Local builds may use blocked inputs; no release
+may.
 """
 
 import argparse
@@ -33,6 +40,8 @@ from placewise.constants.store import PACK_VERSION_PATTERN
 from placewise.model import PackInfo
 from placewise.packs import archive, open_pack, pack_info, write_index
 from placewise.store.coverage import derive
+
+from . import lockfile
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
 ALLOW_PUBLISH_ENV = "PLACEWISE_ALLOW_PUBLISH"
@@ -68,13 +77,22 @@ class ReleasePlan:
         return (self.index, self.attribution, self.disclaimer, self.sums, *self.archives)
 
 
-def prepare_release(pack_dirs, out_dir) -> ReleasePlan:
+def prepare_release(pack_dirs, out_dir, lock=None) -> ReleasePlan:
     """Check, archive and index the built packs in `pack_dirs` into `out_dir`. Everything is
-    checked before anything is written; the pack directories are left as they are."""
+    checked before anything is written; the pack directories are left as they are. `lock` is the
+    sources.lock.json whose entries and publish blocks the packs' inputs are checked against
+    (default: placewise-data's, packbuild.lockfile.default_path)."""
     pack_dirs = [Path(p) for p in pack_dirs]
     out_dir = Path(out_dir)
     if not pack_dirs:
         raise ValueError("no packs to release")
+    lock = Path(lock) if lock is not None else lockfile.default_path()
+    if not lock.is_file():
+        raise ValueError(
+            f"no {lockfile.NAME} at {lock}: a release checks every pack's inputs against it (and its "
+            f"publish blocks); check out placewise-data beside placewise or set ${lockfile.ENV_LOCKFILE}"
+        )
+    entries = lockfile.load(lock)
     manifests = [_manifest(p) for p in pack_dirs]
     names = [m["name"] for m in manifests]
     if dupes := sorted({n for n in names if names.count(n) > 1}):
@@ -98,6 +116,8 @@ def prepare_release(pack_dirs, out_dir) -> ReleasePlan:
                 f"they may only go in a share-alike pack, named <name>{consts.SHARE_ALIKE_SUFFIX}"
             )
         open_pack(path, verify=True)
+    if blocked := [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]:
+        raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
 
     out_dir.mkdir(parents=True, exist_ok=True)
     archives = tuple(_archive_into(p, out_dir) for p in pack_dirs)

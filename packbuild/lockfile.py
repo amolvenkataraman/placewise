@@ -22,14 +22,23 @@ The only way to accept new bytes is an explicit refresh plus a reviewed lockfile
 `python -m packbuild.sources lock --refresh SOURCE` moves the entry to them, and the lockfile
 change is committed in placewise-data.
 
-What a build read is recorded (`read`), and each builder's pack gets that record beside it
-(`<name>-<version>.inputs.json`, packbuild.layer.write_pack). A builder that takes only some
-countries of a multi-country input says so with `narrow`, so the record does not claim the whole
-file.
+**Release blocks.** An entry may carry
+
+    "publish": {"status": "blocked", "reason": "...", "decision": "...", "parts": ["CHN", ...]}
+
+which keeps packs built from it out of every release until the maintainer signs off (by removing
+it): local builds and coverage still read it. `parts` (ISO 3166-1 alpha-3 codes) narrows the block
+to those countries of a multi-country input; without it the whole input is blocked. `verify`
+records what this process read (`read`), each builder's pack gets that record beside it
+(`<name>-<version>.inputs.json`, packbuild.layer.write_pack), and packbuild.release refuses a pack
+whose record is missing, names an input the lockfile no longer accepts, or meets a block
+(`release_problems`). A builder that takes only some countries of a multi-country input says so
+with `narrow`, so the record does not claim the whole file.
 """
 
 import json
 import os
+import re
 from pathlib import Path
 
 from . import datasets
@@ -38,8 +47,10 @@ ENV_LOCKFILE = "PACKBUILD_LOCKFILE"
 NAME = "sources.lock.json"
 SCHEMA = 1
 FIELDS = ("source", "download", "file", "kind", "url", "sha256", "size", "retrieved", "licence", "archived")
+BLOCKED = "blocked"  # the one publish status: absent means the input may be published
 INPUTS_SUFFIX = ".inputs.json"  # beside a built pack directory: the inputs it was built from
 ENFORCE = True  # verify refuses unlocked bytes; only tests of other things turn it off
+_ALPHA3 = re.compile(r"[A-Z]{3}")
 _READ = {}  # (source, file) -> {"source", "file", "sha256", "parts"}: what this process built from
 _DIGESTS = {}  # (path, size, mtime_ns) -> sha256, so an input read twice is hashed once
 
@@ -66,7 +77,26 @@ def load(path=None):
     for i, e in enumerate(entries):
         if missing := [f for f in FIELDS if f not in e]:
             raise ValueError(f"{path}: input {i} lacks {', '.join(missing)}")
+        if "publish" in e:
+            _check_publish(e["publish"], f"{path}: {e['source']} {e['file']}")
     return entries
+
+
+def _check_publish(publish, where):
+    if not isinstance(publish, dict) or publish.get("status") != BLOCKED:
+        raise ValueError(f'{where}: publish must be {{"status": "{BLOCKED}", ...}}, not {publish!r}')
+    for key in ("reason", "decision"):
+        if not isinstance(publish.get(key), str) or not publish[key].strip():
+            raise ValueError(f"{where}: a publish block needs a {key}")
+    parts = publish.get("parts")
+    if parts is not None and (
+        not isinstance(parts, list)
+        or not parts
+        or not all(isinstance(p, str) and _ALPHA3.fullmatch(p) for p in parts)
+    ):
+        raise ValueError(f"{where}: publish parts must be a non-empty list of ISO 3166-1 alpha-3 codes")
+    if unknown := sorted(set(publish) - {"status", "reason", "decision", "parts"}):
+        raise ValueError(f"{where}: unknown publish keys {unknown}")
 
 
 def dump(entries, path):
@@ -199,7 +229,15 @@ def _digest(path):
     return _DIGESTS[key]
 
 
-# --- the inputs record ---
+# --- release blocks ---
+
+
+def _blocked_scope(blocked, used):
+    """What of an input a block catches, given the parts a pack took (None: all of it), or None."""
+    if blocked is None:
+        return "the whole input"
+    hit = sorted(set(blocked) if used is None else set(blocked) & set(used))
+    return ", ".join(hit) or None
 
 
 def inputs_path(pack_dir):
@@ -214,3 +252,35 @@ def write_inputs(pack_dir, inputs=None):
     doc = {"pack": Path(pack_dir).name, "inputs": read() if inputs is None else list(inputs)}
     target.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     return target
+
+
+def release_problems(pack_dir, entries):
+    """Why the pack at `pack_dir` may not be published, given the lockfile `entries` ([] if it may):
+    no inputs record, an input the lockfile does not accept (any more), or a publish block."""
+    record = inputs_path(pack_dir)
+    if not record.is_file():
+        return [
+            f"{pack_dir}: no {record.name} beside it, so what it was built from is unknown; rebuild it "
+            "with this packbuild"
+        ]
+    inputs = json.loads(record.read_text(encoding="utf-8")).get("inputs", [])
+    locked = {(e["source"], e["file"]): e for e in entries}
+    problems = []
+    for item in inputs:
+        where = f"{pack_dir.name}: input {item['source']} {item['file']}"
+        e = locked.get((item["source"], item["file"]))
+        if e is None or not e.get("archived") or e.get("sha256") != item["sha256"]:
+            problems.append(f"{where}: built from bytes ({item['sha256']}) sources.lock.json does not accept")
+            continue
+        block = e.get("publish")
+        if block is None:
+            continue
+        scope = _blocked_scope(block.get("parts"), item.get("parts"))
+        if scope is None:
+            continue
+        problems.append(
+            f"{where}: publishing is blocked ({scope}): {block['reason']} Decision: {block['decision']}. "
+            "Local builds and coverage may use it; only the maintainer's sign-off, removing the block "
+            "from sources.lock.json, lets it into a release"
+        )
+    return problems
