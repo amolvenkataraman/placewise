@@ -27,7 +27,8 @@
         "credit": "Unicode Common Locale Data Repository (CLDR), Copyright © 2015-2024 Unicode, Inc., Unicode License v3",
         "used_in": [
           "world/country_facts",
-          "package: constants/countries/currency_codes.py (generated)"
+          "package: constants/countries/currency_codes.py (generated)",
+          "placewise-data datasets/languages (seeded by packbuild.languages)"
         ],
         "downloads": {
           "measurement_data": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/measurementData.json",
@@ -36,9 +37,10 @@
           "available_locales": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/availableLocales.json",
           "currencies_en": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-numbers-full/main/en/currencies.json",
           "currency_data": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/currencyData.json",
+          "territory_info": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-core/supplemental/territoryInfo.json",
           "dates": "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-dates-full/main/"
         },
-        "notes": "The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.0.0. Currency per territory (the first current legal tender in currencyData, an ISO 4217 code; also the package's offline currency_codes table) with its English name and symbols; measurement system (CLDR 'UK' is read as imperial-mixed) and first day of the week per territory, falling back to CLDR's world default (001) as CLDR does; and the short date pattern of each territory's likely locale (likelySubtags 'und-XX'), read from '<dates><locale>/ca-gregorian.json'. cldr-json locale files are resolved, so a regional locale already carries what it inherits. CLDR has no driving side."
+        "notes": "The cldr-json packages (github.com/unicode-org/cldr-json), pinned to release 49.0.0. Currency per territory (the first current legal tender in currencyData, an ISO 4217 code; also the package's offline currency_codes table) with its English name and symbols; measurement system (CLDR 'UK' is read as imperial-mixed) and first day of the week per territory, falling back to CLDR's world default (001) as CLDR does; and the short date pattern of each territory's likely locale (likelySubtags 'und-XX'), read from '<dates><locale>/ca-gregorian.json'. cldr-json locale files are resolved, so a regional locale already carries what it inherits. CLDR has no driving side. territoryInfo (each territory's languages with their population share and official status) seeds the curated language policy dataset (packbuild.languages seed); the dataset, not CLDR, is what placewise reads."
       },
       {
         "id": "wikidata",
