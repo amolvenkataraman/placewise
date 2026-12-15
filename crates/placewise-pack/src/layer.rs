@@ -106,6 +106,22 @@ impl<'a> Layer<'a> {
             .vector::<T>(&self.path(&format!("col/{field}")), Some(self.meta.count))
     }
 
+    /// A bool field's values, one byte per row (0 or 1).
+    pub fn flags(&self, field: &str) -> Result<Cow<'a, [u8]>, Error> {
+        if *self.field_type(field)? != FieldType::Number(crate::Dtype::Bool) {
+            return Err(Error::Format(format!("field {field:?} is not a bool field")));
+        }
+        let name = self.path(&format!("col/{field}"));
+        let (info, bytes) = self
+            .c
+            .array(&name)?
+            .ok_or_else(|| Error::Format(format!("{name}: missing")))?;
+        if info.dtype != crate::Dtype::Bool || info.shape != [self.meta.count] {
+            return Err(Error::Format(format!("{name}: not ({},) bool", self.meta.count)));
+        }
+        Ok(bytes)
+    }
+
     /// A stored string field's codes: indexes into the [`StringTable`].
     pub fn string_codes(&self, field: &str) -> Result<Cow<'a, [i32]>, Error> {
         if *self.field_type(field)? != FieldType::Str {

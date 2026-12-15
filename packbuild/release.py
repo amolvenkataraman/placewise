@@ -23,6 +23,13 @@ pack is refused if that record is missing, if an input's bytes are not the ones 
 accepts, or if sources.lock.json blocks publishing an input it used (`"publish": {"status":
 "blocked", ...}`, until the maintainer signs off). Local builds may use blocked inputs; no release
 may.
+
+Decision gate (packbuild.decisions): a pack built from an input that a record of placewise-data's
+decision register depends on carries strings that record decides, and is refused unless the record
+is approved and its approval has not expired (an input it depends on changed, or a decision it
+applies is no longer approved). The gate recomputes every record's status from the register's
+index.json against this lockfile and placewise-data's datasets, and refuses a missing or stale
+register.
 """
 
 import argparse
@@ -44,7 +51,7 @@ from placewise.model import PackInfo
 from placewise.packs import archive, open_pack, pack_info, write_index
 from placewise.store.coverage import derive
 
-from . import lockfile
+from . import decisions, lockfile
 from .planner.units import Policy
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
@@ -128,7 +135,9 @@ def prepare_release(pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET) -> Relea
                 f"they may only go in a share-alike pack, named <name>{consts.SHARE_ALIKE_SUFFIX}"
             )
         open_pack(path, verify=True)
-    if blocked := [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]:
+    blocked = [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
+    blocked += decisions.check_release(pack_dirs, entries)
+    if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
 
     out_dir.mkdir(parents=True, exist_ok=True)

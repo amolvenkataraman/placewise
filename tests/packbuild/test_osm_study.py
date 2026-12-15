@@ -4,7 +4,7 @@ neither pyosmium nor GDAL: those only read the archived files."""
 
 import numpy as np
 import pytest
-from test_coverage import box, tif_bytes, write_packs
+from test_coverage import POLICY, box, tif_bytes, write_packs
 
 from packbuild.coverage import grid, layers
 from packbuild.coverage.compute import Coverage
@@ -84,7 +84,7 @@ def test_coverage_measures_each_class_and_their_union(tmp_path):
         "usa-sa/level6": layers.Spec("osm:admin", 2, {"name": layers.LOCAL, "name_en": layers.EN}),
     }
     cells = list(grid.blocks(GeoTiff(tif_bytes()), 1))
-    doc, _ = measure.measure([world, usa, sa], specs, cells, ["US"])
+    doc, _ = measure.measure([world, usa, sa], specs, cells, ["US"], policy=POLICY)
     s = doc["US"]["shares"]
     assert s["attr:admin2:*"][0] == pytest.approx(40 / 60, abs=1e-6)
     assert s["osm:admin2:*"][0] == pytest.approx(20 / 60, abs=1e-6)
@@ -97,7 +97,7 @@ def test_coverage_measures_each_class_and_their_union(tmp_path):
 
 def test_a_plain_coverage_run_is_unchanged_by_the_hooks(tmp_path):
     world, usa = write_packs(tmp_path / "packs")
-    cov = Coverage([world, usa], views=[]).run(grid.blocks(GeoTiff(tif_bytes()), 1))
+    cov = Coverage([world, usa], views=[], policy=POLICY).run(grid.blocks(GeoTiff(tif_bytes()), 1))
     assert ("admin", 2, "*") in cov.keys and not any(":" in k[0] for k in cov.keys)
 
 

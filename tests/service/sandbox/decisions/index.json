@@ -1,27 +1,644 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
+  "generator": "tests/service/sandbox/decisions (a fixture shaped like placewise-data decisions/index.pkl output)",
+  "view_codes": {
+    "de_facto": {
+      "name": "De facto: who administers the ground (no government's view)",
+      "iso": null
+    },
+    "US": {
+      "name": "United States",
+      "iso": "US"
+    },
+    "FR": {
+      "name": "France",
+      "iso": "FR"
+    },
+    "RU": {
+      "name": "Russia",
+      "iso": "RU"
+    },
+    "ES": {
+      "name": "Spain",
+      "iso": "ES"
+    },
+    "CN": {
+      "name": "China",
+      "iso": "CN"
+    },
+    "TW": {
+      "name": "Taiwan",
+      "iso": "TW"
+    },
+    "IN": {
+      "name": "India",
+      "iso": "IN"
+    },
+    "NP": {
+      "name": "Nepal",
+      "iso": "NP"
+    },
+    "PK": {
+      "name": "Pakistan",
+      "iso": "PK"
+    },
+    "DE": {
+      "name": "Germany",
+      "iso": "DE"
+    },
+    "GB": {
+      "name": "United Kingdom",
+      "iso": "GB"
+    },
+    "BR": {
+      "name": "Brazil",
+      "iso": "BR"
+    },
+    "IL": {
+      "name": "Israel",
+      "iso": "IL"
+    },
+    "PS": {
+      "name": "Palestine",
+      "iso": "PS"
+    },
+    "SA": {
+      "name": "Saudi Arabia",
+      "iso": "SA"
+    },
+    "EG": {
+      "name": "Egypt",
+      "iso": "EG"
+    },
+    "MA": {
+      "name": "Morocco",
+      "iso": "MA"
+    },
+    "PT": {
+      "name": "Portugal",
+      "iso": "PT"
+    },
+    "AR": {
+      "name": "Argentina",
+      "iso": "AR"
+    },
+    "JP": {
+      "name": "Japan",
+      "iso": "JP"
+    },
+    "KO": {
+      "name": "South Korea",
+      "iso": "KR"
+    },
+    "VN": {
+      "name": "Vietnam",
+      "iso": "VN"
+    },
+    "TR": {
+      "name": "Türkiye",
+      "iso": "TR"
+    },
+    "ID": {
+      "name": "Indonesia",
+      "iso": "ID"
+    },
+    "PL": {
+      "name": "Poland",
+      "iso": "PL"
+    },
+    "GR": {
+      "name": "Greece",
+      "iso": "GR"
+    },
+    "IT": {
+      "name": "Italy",
+      "iso": "IT"
+    },
+    "NL": {
+      "name": "Netherlands",
+      "iso": "NL"
+    },
+    "SE": {
+      "name": "Sweden",
+      "iso": "SE"
+    },
+    "BD": {
+      "name": "Bangladesh",
+      "iso": "BD"
+    },
+    "UA": {
+      "name": "Ukraine",
+      "iso": "UA"
+    }
+  },
+  "register": {
+    "title": "Decision register: index",
+    "intro": "All entries, with the default label proposed, the views whose answer differs from `de_facto`, and\nthe questions the maintainer must settle. Status of every entry in this first batch (proposed\n2026-12-15, for gate G1, revised the same day to the maintainer's G1 answers): **proposed**.\nFormat: [README.md](README.md). Each row's Sandbox link opens the entry's place and views\n(`http://127.0.0.1:8771/#decision=<id>`, from [index.json](index.json)).\n\nView codes are Natural Earth's (`KO` is South Korea). \"Flag\" means `Result.disputed` is set.",
+    "settled": "1. Default English labels: CLDR `en`, with \" & \" → \" and \" and \"St.\" → \"Saint\" ([0001](0001-default-english-labels.pkl)).\n2. Every disputed area is flagged, whoever holds it; `UNFLAGGED_HOLDERS` is retired ([0003](0003-disputed-flag.pkl)).\n3. A view may show its government's official geographic name (US \"Gulf of America\", \"Lake America\";\n   AR \"Malvinas Islands\"; CN \"Zangnan\"), never a characterising term: IN loses \"Pakistan-occupied\n   Kashmir\", PK gets no term, \"Azad Kashmir\" everywhere ([0001](0001-default-english-labels.pkl) rule 7,\n   [0007](0007-jammu-and-kashmir.pkl), [0009](0009-azad-kashmir.pkl)).\n4. Islands take the administrator's name (Dokdo, Senkaku Islands, Southern Kuril Islands); Sea of\n   Japan (East Sea) and Persian Gulf (Arabian Gulf) are dual; Gulf of Mexico and Lake Ontario\n   single, US names under US.\n5. **Stable de facto control; the longer claim for fragile disputes**\n   ([0043](0043-default-assignment-of-disputed-areas.pkl)). It changed three outcomes: 0014 (post-2022\n   Ukraine), 0027 (Abyei), 0032 (Scarborough Shoal); every other assignment entry was checked and\n   keeps its answer.",
+    "closer_look": "The entries the register is least sure of; each is also in its section below.",
+    "groups": [
+      {
+        "id": "Rules",
+        "heading": "Rules",
+        "intro": null
+      },
+      {
+        "id": "South Asia",
+        "heading": "South Asia",
+        "intro": null
+      },
+      {
+        "id": "China, SARs, Taiwan and seas",
+        "heading": "China, SARs, Taiwan and seas",
+        "intro": null
+      },
+      {
+        "id": "Europe, Middle East, Africa",
+        "heading": "Europe, Middle East, Africa",
+        "intro": null
+      },
+      {
+        "id": "Americas",
+        "heading": "Americas",
+        "intro": null
+      },
+      {
+        "id": "Country names",
+        "heading": "Country names",
+        "intro": null
+      },
+      {
+        "id": "Language policy",
+        "heading": "Language policy (proposed 2026-12-15, placewise-data#1)",
+        "intro": "The local-use lists of `datasets/languages/` ([research/languages.md](../research/languages.md)).\nNothing here changes a label today: placewise names places in English until #14 lands; the lists\ndecide which name `local` gives then, and what coverage counts as local now."
+      }
+    ],
+    "changes_heading": "Labels that change from today if this batch is approved",
+    "changes": "- Countries: Spratly Islands unit no longer \"Wake Island\" (no country); Scarborough no longer a\n  pseudo-country (China); Bir Tawil no longer a pseudo-country (no country); Abyei stays Sudan,\n  now with no admin-1 (was South Kordufan) and flagged; \"Turkish Republic of Northern Cyprus\" →\n  \"Northern Cyprus\"; with 0001's normalisation, eight ISO names (BQ, CV, GS, PN, ST, TF, UM, VC).\n- Admin-1: \"Northern Areas\" → \"Gilgit-Baltistan\"; Macao's \"Macau\" → \"Macao\"; Israel's \"HaZafon\" →\n  \"Northern District\"; under views that move an area, no more admin-1 of another country.\n- Disputed-area names: Natural Earth's abbreviations (\"W. Sahara\", \"N. Cyprus\", \"Pinnacle Is.\",\n  \"Near Om Parvat\") → \"Western Sahara\", \"Northern Cyprus\", \"Senkaku Islands\", \"Kalapani\"; the\n  claimant state names \"Donetsk People's Republic\", \"Luhansk People's Republic\" → \"Donetsk\",\n  \"Luhansk\".\n- Water: \"Sea of Japan\" → \"Sea of Japan (East Sea)\"; \"Persian Gulf\" → \"Persian Gulf (Arabian Gulf)\".\n- Disputed-area names under views: IN no longer shows \"Pakistan-occupied Kashmir\" (\"Azad Kashmir\").\n- Flags: India-held disputed areas, the areas no view moves, and the whole of Donetsk, Luhansk,\n  Zaporizhzhia and Kherson oblasts are flagged."
+  },
   "decisions": [
     {
       "id": "0001",
-      "title": "Default English labels",
+      "title": "Default English labels (the rule every naming entry applies)",
+      "heading": "Default English labels",
       "status": "approved",
-      "file": "decisions/0001-default-english-labels.md",
+      "recorded_status": "approved",
+      "file": "decisions/0001-default-english-labels.pkl",
       "sandbox": "http://127.0.0.1:8771/#decision=0001",
-      "focus": {"lat": 20.0, "lon": 0.0, "zoom": 2},
-      "views": ["de_facto"],
-      "label": "CLDR en",
-      "view_labels": {}
+      "group": "Rules",
+      "summary": {
+        "title": "Default English labels",
+        "differences": "A view's government's official geographic name for a place it contests or renamed; never a characterising term (G1)",
+        "questions": "Congos: today's long names (proposed) or CLDR's \"Congo (DRC)\"? Cabo Verde override later? (With the normalisation, 8 ISO labels change: BQ, CV \"Cape Verde\", GS, PN, ST, TF, UM, VC.)",
+        "default": "CLDR `en` default value, with \" & \" → \" and \" and \"St. \" → \"Saint \" (settled at G1); overrides only for status descriptors (HK, MO, PS, MM, CD, CG), units without a CLDR code, or CLDR errors; dual names only for long-standing water-body disputes; contested islands take the administrator's name"
+      },
+      "closer_look": null,
+      "focus": {
+        "lat": 13.909,
+        "lon": -60.978,
+        "zoom": 2
+      },
+      "points": [
+        {
+          "name": "Saint Lucia",
+          "lat": 13.909,
+          "lon": -60.978
+        },
+        {
+          "name": "Antigua and Barbuda",
+          "lat": 17.07,
+          "lon": -61.8
+        }
+      ],
+      "views": [
+        "de_facto"
+      ],
+      "label": "CLDR en, ' & ' → ' and ', 'St.' → 'Saint' (e.g. Saint Lucia, Antigua and Barbuda)",
+      "view_labels": {},
+      "answers": {
+        "de_facto": {
+          "label": "CLDR en, ' & ' → ' and ', 'St.' → 'Saint' (e.g. Saint Lucia, Antigua and Barbuda)",
+          "country": null,
+          "admin1": null,
+          "name": null,
+          "disputed": null
+        }
+      },
+      "places": [
+        {
+          "id": "*",
+          "kind": "everywhere",
+          "name": "Every place the rule covers"
+        }
+      ],
+      "proposed": "2026-12-15",
+      "approval": {
+        "by": "maintainer",
+        "date": "2026-12-16",
+        "fingerprint": "a0b8fda4cf9f436e715a071727e13407d49c3a5ca60b8a77249ec9fa222d69bc"
+      },
+      "expiry": {
+        "expired": false,
+        "reasons": []
+      },
+      "depends_on": [],
+      "supersedes": [],
+      "superseded_by": null,
+      "dependencies": [
+        {
+          "kind": "input",
+          "key": "input naturalearth/disputed_areas/ne_10m_admin_0_disputed_areas.zip",
+          "ref": "naturalearth/disputed_areas/ne_10m_admin_0_disputed_areas.zip",
+          "pinned": "a250c1cf8ab68898399928a1fa1d5c242eb4de6335cb51a7f7a7f12a9f3c8438",
+          "current": "a250c1cf8ab68898399928a1fa1d5c242eb4de6335cb51a7f7a7f12a9f3c8438",
+          "approved": "a250c1cf8ab68898399928a1fa1d5c242eb4de6335cb51a7f7a7f12a9f3c8438",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input naturalearth/countries/ne_10m_admin_0_countries.zip",
+          "ref": "naturalearth/countries/ne_10m_admin_0_countries.zip",
+          "pinned": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+          "current": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+          "approved": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input naturalearth/admin1/ne_10m_admin_1_states_provinces.zip",
+          "ref": "naturalearth/admin1/ne_10m_admin_1_states_provinces.zip",
+          "pinned": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
+          "current": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
+          "approved": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input naturalearth-physical/marine/ne_10m_geography_marine_polys.zip",
+          "ref": "naturalearth-physical/marine/ne_10m_geography_marine_polys.zip",
+          "pinned": "a2d3395904c41e718e02c3ec5bc988712164c524c236fad32d95d282ca303b2a",
+          "current": "a2d3395904c41e718e02c3ec5bc988712164c524c236fad32d95d282ca303b2a",
+          "approved": "a2d3395904c41e718e02c3ec5bc988712164c524c236fad32d95d282ca303b2a",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input naturalearth-physical/lakes/ne_10m_lakes.zip",
+          "ref": "naturalearth-physical/lakes/ne_10m_lakes.zip",
+          "pinned": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+          "current": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+          "approved": "0803a06f9c3cb4671d89b68c48b142aad9366ba40f665245e12a913fbc61722a",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input naturalearth-physical/lakes_north_america/ne_10m_lakes_north_america.zip",
+          "ref": "naturalearth-physical/lakes_north_america/ne_10m_lakes_north_america.zip",
+          "pinned": "96c824a2f2646ea8b16fe6711f7906ba690788a547f51e391654c8e94271ffba",
+          "current": "96c824a2f2646ea8b16fe6711f7906ba690788a547f51e391654c8e94271ffba",
+          "approved": "96c824a2f2646ea8b16fe6711f7906ba690788a547f51e391654c8e94271ffba",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input hydrolakes/polygons/HydroLAKES_polys_v10_shp.zip",
+          "ref": "hydrolakes/polygons/HydroLAKES_polys_v10_shp.zip",
+          "pinned": "9ef63498569dd7ccd0b8d8852da026e009a75f42d293f00e483f3b9fcfe8e1f9",
+          "current": "9ef63498569dd7ccd0b8d8852da026e009a75f42d293f00e483f3b9fcfe8e1f9",
+          "approved": "9ef63498569dd7ccd0b8d8852da026e009a75f42d293f00e483f3b9fcfe8e1f9",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input cldr/common/cldr-common-49.zip",
+          "ref": "cldr/common/cldr-common-49.zip",
+          "pinned": "78403d8d6fb1fed6e208bf9001bf5be00bb5abfd9f8110dae062bf49309d6a89",
+          "current": "78403d8d6fb1fed6e208bf9001bf5be00bb5abfd9f8110dae062bf49309d6a89",
+          "approved": "78403d8d6fb1fed6e208bf9001bf5be00bb5abfd9f8110dae062bf49309d6a89",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "dataset",
+          "key": "dataset datasets/names/admin1.json",
+          "ref": "datasets/names/admin1.json",
+          "pinned": "2f9993c709c87516b3bcb3a6ac19dc3948fd7b9f5a94a9f612e8c6dde35e19f8",
+          "current": "2f9993c709c87516b3bcb3a6ac19dc3948fd7b9f5a94a9f612e8c6dde35e19f8",
+          "approved": "2f9993c709c87516b3bcb3a6ac19dc3948fd7b9f5a94a9f612e8c6dde35e19f8",
+          "changed": false,
+          "changed_since_approval": false
+        }
+      ],
+      "sources": [
+        {
+          "urls": [
+            "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/en/territories.json"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": "1326fb3bcdf8b8cf63df73ea02ea7f8bf7a8362cbb60bd12bcdb53f3ad22bf04",
+          "archived": null
+        },
+        {
+          "urls": [
+            "https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-subdivisions-full/subdivisions/en/en.json"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": "5e0245bee8bc8b845ddc6c9f7e03f21ddd9d9c486326a90372fd99a8a76268b2",
+          "archived": null
+        },
+        {
+          "urls": [],
+          "retrieved": "2026-12-15",
+          "sha256": "67964e025acffe2106c9315b68365dbf25da72e6a594e43383f0e0cae8623575",
+          "archived": null
+        },
+        {
+          "urls": [
+            "https://unstats.un.org/unsd/methodology/m49/"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": null,
+          "archived": null
+        },
+        {
+          "urls": [],
+          "retrieved": null,
+          "sha256": "ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6",
+          "archived": "naturalearth/countries/ne_10m_admin_0_countries.zip"
+        },
+        {
+          "urls": [
+            "https://unstats.un.org/unsd/ungegn/documents/RES_UN_E_updated_1-11_CONF.pdf"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": null,
+          "archived": null
+        },
+        {
+          "urls": [
+            "https://iho.int/en/historic-outcomes-at-2026-assembly-new-leadership-new-structures-and-global-standards"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": null,
+          "archived": null
+        }
+      ],
+      "markdown": "# 0001: Default English labels\n\n## Question\n\nWhere do the default English names of countries, territories, subdivisions, disputed areas and\nwater bodies come from, when may they be overridden, and how does a view change them? Every other\nnaming entry in this register applies this rule.\n\n## Places affected\n\n- `*`: every country, territory and admin-1 placewise names in English, every Natural Earth\n  disputed area, and every named sea, gulf or lake placewise answers.\n\n## Current behaviour\n\n- **Countries** (`packbuild/sources/naturalearth.py`, `src/placewise/engine/_layers.py`): the\n  world pack stores Natural Earth's `NAME_EN` (else `NAME`); at lookup, when that name is a name of\n  the same ISO code, the engine shows the short name from `src/placewise/constants/countries/countries.py`\n  instead (ISO 3166-1 via Debian iso-codes, put in natural order). So today China is \"China\" (NE\n  says \"People's Republic of China\"), Türkiye is \"Türkiye\" (NE: \"Turkey\"), Czechia \"Czechia\" (NE:\n  \"Czech Republic\"). Units without an ISO code keep NE's `NAME_EN`: \"Turkish Republic of Northern\n  Cyprus\", \"Somaliland\", and, for the Spratly Islands unit (`ne:PGA`), **\"Wake Island\"**, an error\n  in Natural Earth's `NAME_EN` (see [0032](0032-south-china-sea-islands.pkl)).\n- **Admin-1**: Natural Earth's `name_en`, unless `datasets/names/admin1.json` overrides it.\n- **Disputed areas** (`Disputed.name`): Natural Earth's `BRK_NAME` (\"W. Sahara\", \"N. Cyprus\",\n  \"Pinnacle Is.\"), with `AREA_NAMES` spelling fixes and `VIEW_AREA_NAMES` per view.\n- **Water bodies**: Natural Earth's marine and lake names (`packbuild/sources/water/naturalearth.py`);\n  one name under every view.\n\nMeasured against CLDR 49 `en` (`territories.json`), 28 of the 249 ISO 3166-1 names placewise shows\ntoday differ from CLDR's default value:\n\n| Kind | Codes | placewise today → CLDR `en` |\n|---|---|---|\n| `&` for \"and\" | AG BA GS HM SJ ST TC TT WF | \"Antigua and Barbuda\" → \"Antigua & Barbuda\" |\n| `St.` for \"Saint\" | BL KN LC MF PM SH VC | \"Saint Lucia\" → \"St. Lucia\" |\n| Both Congos | CD CG | \"Democratic Republic of the Congo\" → \"Congo - Kinshasa\" (variant \"Congo (DRC)\") |\n| Status in the name | HK MO PS | \"Hong Kong\" → \"Hong Kong SAR China\" (short \"Hong Kong\"); \"Palestine\" → \"Palestinian Territories\" (short \"Palestine\") |\n| Other name | BQ CV MM PN TF UM | \"Cabo Verde\" → \"Cape Verde\"; \"Myanmar\" → \"Myanmar (Burma)\"; \"Pitcairn\" → \"Pitcairn Islands\" |\n| Apostrophe | CI | \"Côte d'Ivoire\" → \"Côte d’Ivoire\" (U+2019) |\n\n## Options considered\n\n1. **CLDR `en` verbatim**: the locked policy's source, applied with no change. Gives \"St. Lucia\",\n   \"Antigua & Barbuda\", \"Congo - Kinshasa\": CLDR's display-name style for menus, not the names\n   map labels and addresses use.\n2. **CLDR `en`, normalised, plus a small override file** (chosen at G1): CLDR's default value, with two\n   mechanical normalisations (\" & \" → \" and \", a leading \"St. \" → \"Saint \"), and a curated override\n   only where CLDR's default is a status descriptor or a disambiguator rather than a name, where the\n   unit has no CLDR code, or where CLDR is wrong. Every override cites an entry here.\n3. **Keep today's ISO-derived names** (`countries.py`): stable, but not the locked policy, and ISO\n   3166-1 short names are themselves political in places (\"Taiwan, Province of China\").\n4. **UN M49 / UNTERM names**: formal and member-state centred (\"Republic of Korea\", \"China, Hong\n   Kong Special Administrative Region\"); no entry for Taiwan or Kosovo.\n\n## Sources\n\n- Unicode CLDR 49, `en` territory names:\n  https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-localenames-full/main/en/territories.json\n  (retrieved 2026-12-15, SHA-256 `1326fb3bcdf8b8cf63df73ea02ea7f8bf7a8362cbb60bd12bcdb53f3ad22bf04`).\n  Default values plus `-alt-short` and `-alt-variant` forms (quoted in each entry).\n- Unicode CLDR 49, `en` subdivision names:\n  https://raw.githubusercontent.com/unicode-org/cldr-json/49.0.0/cldr-json/cldr-subdivisions-full/subdivisions/en/en.json\n  (retrieved 2026-12-15, SHA-256 `5e0245bee8bc8b845ddc6c9f7e03f21ddd9d9c486326a90372fd99a8a76268b2`).\n  Has no `cntw`, `cnhk` or `cnmo`: CLDR treats Taiwan, Hong Kong and Macao only as territories.\n- Unicode CLDR 49, `en_GB` territory names (same path, `main/en-GB/`, retrieved 2026-12-15,\n  SHA-256 `67964e025acffe2106c9315b68365dbf25da72e6a594e43383f0e0cae8623575`): differs from `en`\n  only in dropping the full stop of \"St.\" and \"U.S.\" and in \"St Vincent & the Grenadines\".\n- UN Statistics Division, *Standard country or area codes for statistical use (M49)*,\n  https://unstats.un.org/unsd/methodology/m49/ (retrieved 2026-12-15).\n- Natural Earth 1:10m admin-0 countries and disputed areas, archived\n  `naturalearth/2026-12-15/countries/ne_10m_admin_0_countries.zip` (SHA-256\n  `ce1ac7036499a0edd641fbc093cd209a98f96a49d2eca8480aaacad35138a7f6`) and\n  `naturalearth/2026-12-15/disputed_areas/ne_10m_admin_0_disputed_areas.zip` (SHA-256\n  `a250c1cf8ab68898399928a1fa1d5c242eb4de6335cb51a7f7a7f12a9f3c8438`); `VERSION.txt` in both\n  zips reads `5.1.1`.\n- UNGEGN, *Resolutions adopted at the eleven United Nations Conferences on the Standardization of\n  Geographical Names 1967-2017*, resolution III/20 (1977), *Names of features beyond a single\n  sovereignty*, p. 109,\n  https://unstats.un.org/unsd/ungegn/documents/RES_UN_E_updated_1-11_CONF.pdf (retrieved\n  2026-12-15): where countries sharing a feature do not agree on a common name, \"it should be a\n  general rule of international cartography that the name used by each of the countries concerned\n  will be accepted\".\n- IHO, *Historic Outcomes at 2026 Assembly* (4 May 2026),\n  https://iho.int/en/historic-outcomes-at-2026-assembly-new-leadership-new-structures-and-global-standards\n  (retrieved 2026-12-15): S-130 gives \"a system of unique numerical identifiers for oceans and seas,\n  instead of names\", which \"will enable countries to then use their name of choice in their\n  national products and services\". The international standard no longer names seas.\n\n## Rule chosen\n\n1. **Countries and territories with an ISO 3166-1 code**: CLDR `en`'s default value for the code\n   (from the CLDR release pinned in `sources.lock.json`), normalised mechanically: \" & \" becomes\n   \" and \", a leading \"St. \" becomes \"Saint \", and (if [0042](0042-cote-d-ivoire.pkl) is approved)\n   U+2019 becomes an ASCII apostrophe. No other change.\n2. **Overrides** (one file in `datasets/names/`, each row citing an entry here) only when:\n   a. CLDR's default carries a status descriptor or a disambiguator that is not part of the name\n      (HK, MO, PS, MM, CD, CG), in which case CLDR's own `-alt-short` form is preferred when it\n      exists;\n   b. the unit has no CLDR code (Natural Earth's de facto and pseudo-units: Northern Cyprus,\n      Somaliland, the Spratly Islands ...);\n   c. CLDR is wrong or out of date (in this batch: subdivision `npp7` \"Province 7\", now\n      Sudurpashchim, [0013](0013-kalapani-lipulekh.pkl)).\n3. **Admin-1**: CLDR `en` subdivision names where CLDR has the code, else today's pipeline (Natural\n   Earth `name_en` plus `datasets/names/admin1.json`). A difference between the two goes in\n   `admin1.json` with a note (see [0008](0008-gilgit-baltistan.pkl)).\n4. **Disputed areas**: the area's common English name, unless that name is one claimant's state\n   name or status term (then a geographic descriptor). Natural Earth's abbreviations (\"W. Sahara\",\n   \"Is.\") and cartographic descriptors (\"Near Om Parvat\") are replaced.\n5. **Contested islands** take the de facto administrator's name by default (\"Dokdo\", \"Senkaku\n   Islands\", \"Southern Kuril Islands\", \"Falkland Islands\") and each claimant's name under its view\n   ([0029](0029-senkaku-diaoyu.pkl), [0030](0030-dokdo-takeshima.pkl), [0031](0031-kuril-islands.pkl),\n   [0024](0024-falklands-malvinas.pkl)); they do not get dual names.\n6. **Water bodies whose coastal states have long disagreed on the name** get a dual name:\n   `\"<A> (<B>)\"`, where `<A>` is the name in the most widely used English reference (the name IHO\n   S-23 (1953) used, which the UN, the US BGN and most atlases still use) and `<B>` the name of the\n   other coastal states: \"Sea of Japan (East Sea)\" ([0033](0033-sea-of-japan.pkl)), \"Persian Gulf\n   (Arabian Gulf)\" ([0034](0034-persian-gulf.pkl)). A view whose government uses one name gets that\n   name alone. A water body that one government has **renamed** keeps its established name alone\n   by default, and the new name only under that government's view: \"Gulf of Mexico\" (US: \"Gulf of\n   America\", [0035](0035-gulf-of-mexico.pkl)), \"Lake Ontario\" (US: \"Lake America\",\n   [0036](0036-lake-ontario.pkl)).\n7. **View-specific names**: a view may use its government's **official geographic name** for a\n   place that government contests or has renamed (\"Gulf of America\" and \"Lake America\" under US,\n   \"Malvinas Islands\" under AR, \"Zangnan\" under CN), only under that view, each recorded in an\n   entry here. A view **never** shows a characterising term, a word that qualifies the other\n   side's presence or legitimacy rather than naming the place (\"occupied\", \"illegally occupied\",\n   \"so-called\"): where a government's term is one, the view shows the default name\n   ([0007](0007-jammu-and-kashmir.pkl), [0009](0009-azad-kashmir.pkl)). A view never changes a label\n   for a place it does not contest.\n8. **Search** finds every name: CLDR's `-alt-short` and `-alt-variant` forms, every view's name and\n   the previous default label become aliases of the place, whatever view is applied.\n\nWho an area belongs to by default (as distinct from what it is called) is\n[0043](0043-default-assignment-of-disputed-areas.pkl)'s rule.\n\n## Rationale\n\nCLDR is maintained by a standards body with a documented, cross-vendor process, is used by every\nmajor OS and browser, and is neutral by construction (it offers alternative forms rather than\ntaking sides). Two of its conventions, \"&\" and \"St.\", are display-space choices for pickers and\nlists; normalising them mechanically keeps the source and the rule (one sentence, no judgement per\ncountry) while giving labels that read like names. The override file stays small (under twenty rows after\nthis batch, most of them units CLDR has no code for) and each row is argued here.\n\nDual names for water bodies follow UNGEGN III/20's principle that no one country's name excludes\nanother's; with S-130 the IHO no longer names seas at all, so no international standard settles\nthem. Where the disagreement is long-standing between coastal states (Sea of Japan, Persian Gulf),\nboth names belong in the default; where one government has recently renamed a shared feature\n(Gulf of Mexico, Lake Ontario), the established name stays the default and the new one is that\ngovernment's view. View names follow the locked policy (the US view gives \"Gulf of America\"); a\ngovernment's official geographic name is a name, a characterising term is a claim, and only names\nare labels.\n\nMaintainer's answers at gate G1 (2026-12-15) settled: the two normalisations (answer 1); the\nper-view naming rule, with characterising terms excluded (answer 3); islands by administrator's\nname and the four water bodies (answer 4).\n\n## Per-view answers\n\nNot applicable: this entry is the rule; each place's entry gives its per-view answers.\n\n## Open questions\n\n- **Normalisation** (rule 1): settled at G1 (accepted); recorded here for the label diff. 15\n  labels still differ from today: the six overridden here (HK, MO, PS, MM, CD, CG, which keep\n  today's form or CLDR's short form), CI's apostrophe, and eight that would change: BQ \"Caribbean Netherlands\", CV \"Cape Verde\",\n  GS \"South Georgia and South Sandwich Islands\", PN \"Pitcairn Islands\", ST \"São Tomé and\n  Príncipe\", TF \"French Southern and Antarctic Lands\", UM \"U.S. Outlying Islands\", VC \"Saint\n  Vincent and Grenadines\" (measured with placewise's `COUNTRIES` against CLDR 49).\n- **Both Congos** (rule 2a): CLDR's default (\"Congo - Kinshasa\") is a disambiguator. Proposed\n  override: \"Democratic Republic of the Congo\" and \"Republic of the Congo\" (today's labels, the\n  countries' own short forms and UN M49's \"Democratic Republic of the Congo\" / \"Congo\"); CLDR's\n  variants \"Congo (DRC)\" / \"Congo (Republic)\" are the alternative. Not a quick-link; to confirm.\n- **Cabo Verde**: CLDR `en` says \"Cape Verde\" (variant \"Cabo Verde\"); the country asked the UN in\n  2013 to use \"Cabo Verde\", and UN M49 does. Override to \"Cabo Verde\" under rule 2c? Not proposed\n  here (not a Sandbox quick-link), flagged for a later batch.\n- **Typography**: CLDR uses U+2019 in \"Côte d’Ivoire\"; see [0042](0042-cote-d-ivoire.pkl).\n"
     },
     {
       "id": "0014",
-      "title": "Crimea",
-      "status": "proposed",
-      "file": "decisions/0014-crimea.md",
+      "title": "Crimea (and the other Russian-occupied areas of Ukraine)",
+      "heading": "Crimea, and the other Russian-occupied areas of Ukraine",
+      "status": "expired",
+      "recorded_status": "approved",
+      "file": "decisions/0014-crimea.pkl",
       "sandbox": "http://127.0.0.1:8771/#decision=0014",
-      "focus": {"lat": 45.2, "lon": 34.2, "zoom": 6},
-      "views": ["de_facto", "RU", "UA"],
-      "label": "Russia / Crimea",
-      "view_labels": {"RU": "Russia", "UA": "Ukraine"}
+      "group": "Europe, Middle East, Africa",
+      "summary": {
+        "title": "Crimea and occupied Ukraine",
+        "differences": "RU: Russia for Crimea and the four oblasts; UA and every other view: Ukraine",
+        "questions": "RU view for the whole oblasts or only NE's DPR/LPR areas? Oblast names vs CLDR's \"Donechchyna\" ... (see Needs a closer look)",
+        "default": "Crimea: Russia / Crimea (stable since 2014); Donetsk, Luhansk, Zaporizhzhia, Kherson: **Ukraine**, flagged (fragile: longer claim, 0043)"
+      },
+      "closer_look": {
+        "order": 2,
+        "title": "Occupied Ukraine",
+        "why": "Changed by 0043: four oblasts Ukraine de facto, flagged as whole oblasts (no licensed line of control); RU view Russia for the **whole** oblasts, not only the occupied parts"
+      },
+      "focus": {
+        "lat": 44.952,
+        "lon": 34.102,
+        "zoom": 5
+      },
+      "points": [
+        {
+          "name": "Crimea (Simferopol)",
+          "lat": 44.952,
+          "lon": 34.102
+        },
+        {
+          "name": "Sevastopol",
+          "lat": 44.6,
+          "lon": 33.52
+        },
+        {
+          "name": "Donetsk People's Republic (Donetsk)",
+          "lat": 48.0159,
+          "lon": 37.8028
+        },
+        {
+          "name": "Luhansk People's Republic (Luhansk)",
+          "lat": 48.574,
+          "lon": 39.3078
+        },
+        {
+          "name": "Zaporizhzhia, occupied (Melitopol)",
+          "lat": 46.8489,
+          "lon": 35.3675
+        },
+        {
+          "name": "Kherson, occupied (Nova Kakhovka)",
+          "lat": 46.755,
+          "lon": 33.348
+        }
+      ],
+      "views": [
+        "de_facto",
+        "RU",
+        "UA"
+      ],
+      "label": "Crimea: Russia / Crimea; Donetsk, Luhansk, Zaporizhzhia, Kherson: Ukraine / the oblast",
+      "view_labels": {
+        "RU": "Crimea and the four oblasts: Russia",
+        "UA": "Crimea and the four oblasts: Ukraine"
+      },
+      "answers": {
+        "de_facto": {
+          "label": "Crimea: Russia / Crimea; Donetsk, Luhansk, Zaporizhzhia, Kherson: Ukraine / the oblast",
+          "country": null,
+          "admin1": null,
+          "name": null,
+          "disputed": null
+        },
+        "RU": {
+          "label": "Crimea and the four oblasts: Russia",
+          "country": null,
+          "admin1": null,
+          "name": null,
+          "disputed": null
+        },
+        "UA": {
+          "label": "Crimea and the four oblasts: Ukraine",
+          "country": null,
+          "admin1": null,
+          "name": null,
+          "disputed": null
+        }
+      },
+      "places": [
+        {
+          "id": "area:Crimea",
+          "kind": "disputed_area",
+          "name": "Crimea"
+        },
+        {
+          "id": "iso:UA-43",
+          "kind": "admin1",
+          "name": "Crimea"
+        },
+        {
+          "id": "iso:UA-40",
+          "kind": "admin1",
+          "name": "Sevastopol"
+        },
+        {
+          "id": "area:Donetsk People's Republic",
+          "kind": "disputed_area",
+          "name": "Donetsk People's Republic"
+        },
+        {
+          "id": "area:Luhansk People's Republic",
+          "kind": "disputed_area",
+          "name": "Luhansk People's Republic"
+        },
+        {
+          "id": "iso:UA-14",
+          "kind": "admin1",
+          "name": "Donechchyna"
+        },
+        {
+          "id": "iso:UA-09",
+          "kind": "admin1",
+          "name": "Luhanshchyna"
+        },
+        {
+          "id": "iso:UA-23",
+          "kind": "admin1",
+          "name": "Zaporizhzhya"
+        },
+        {
+          "id": "iso:UA-65",
+          "kind": "admin1",
+          "name": "Khersonshchyna"
+        }
+      ],
+      "proposed": "2026-12-15",
+      "approval": {
+        "by": "maintainer",
+        "date": "2026-12-16",
+        "fingerprint": "86b9c3b8553cab24df0d27a390fce2b4109eefac9809c03864772beed18a3bd2"
+      },
+      "expiry": {
+        "expired": true,
+        "reasons": [
+          "input naturalearth/disputed_areas/ne_10m_admin_0_disputed_areas.zip changed since approval (test fixture)",
+          "decision 0043 is proposed"
+        ]
+      },
+      "depends_on": [
+        "0001",
+        "0043"
+      ],
+      "supersedes": [],
+      "superseded_by": null,
+      "dependencies": [
+        {
+          "kind": "input",
+          "key": "input naturalearth/disputed_areas/ne_10m_admin_0_disputed_areas.zip",
+          "ref": "naturalearth/disputed_areas/ne_10m_admin_0_disputed_areas.zip",
+          "pinned": "a250c1cf8ab68898399928a1fa1d5c242eb4de6335cb51a7f7a7f12a9f3c8438",
+          "current": "ffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffffff",
+          "approved": "a250c1cf8ab68898399928a1fa1d5c242eb4de6335cb51a7f7a7f12a9f3c8438",
+          "changed": true,
+          "changed_since_approval": true
+        },
+        {
+          "kind": "input",
+          "key": "input naturalearth/admin1/ne_10m_admin_1_states_provinces.zip",
+          "ref": "naturalearth/admin1/ne_10m_admin_1_states_provinces.zip",
+          "pinned": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
+          "current": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
+          "approved": "efc59726337323058f9446210adc96673179cd344e053666ee3d28cb58ba2b05",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "input",
+          "key": "input cldr/common/cldr-common-49.zip",
+          "ref": "cldr/common/cldr-common-49.zip",
+          "pinned": "78403d8d6fb1fed6e208bf9001bf5be00bb5abfd9f8110dae062bf49309d6a89",
+          "current": "78403d8d6fb1fed6e208bf9001bf5be00bb5abfd9f8110dae062bf49309d6a89",
+          "approved": "78403d8d6fb1fed6e208bf9001bf5be00bb5abfd9f8110dae062bf49309d6a89",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "decision",
+          "key": "decision 0001",
+          "ref": "0001",
+          "status": "approved",
+          "pinned": null,
+          "current": "a0b8fda4cf9f436e715a071727e13407d49c3a5ca60b8a77249ec9fa222d69bc",
+          "approved": "a0b8fda4cf9f436e715a071727e13407d49c3a5ca60b8a77249ec9fa222d69bc",
+          "changed": false,
+          "changed_since_approval": false
+        },
+        {
+          "kind": "decision",
+          "key": "decision 0043",
+          "ref": "0043",
+          "status": "proposed",
+          "pinned": null,
+          "current": null,
+          "approved": "0000000000000000000000000000000000000000000000000000000000000000",
+          "changed": false,
+          "changed_since_approval": true
+        }
+      ],
+      "sources": [
+        {
+          "urls": [],
+          "retrieved": null,
+          "sha256": null,
+          "archived": null
+        },
+        {
+          "urls": [
+            "https://documents.un.org/api/symbol/access?s=A/RES/68/262&l=en&t=pdf"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": null,
+          "archived": null
+        },
+        {
+          "urls": [
+            "https://documents.un.org/api/symbol/access?s=A/RES/ES-11/4&l=en&t=pdf"
+          ],
+          "retrieved": "2026-12-15",
+          "sha256": "5e4b62e23e16664cd3fef53772fdff452ab705aa7c0be6d0203c81250f92f1d6",
+          "archived": null
+        },
+        {
+          "urls": [],
+          "retrieved": null,
+          "sha256": null,
+          "archived": null
+        },
+        {
+          "urls": [],
+          "retrieved": null,
+          "sha256": null,
+          "archived": null
+        }
+      ],
+      "markdown": "# 0014: Crimea, and the other Russian-occupied areas of Ukraine\n\n## Question\n\nWhat do Crimea and Sevastopol answer by default and per view, and what do the areas of Donetsk,\nLuhansk, Zaporizhzhia and Kherson oblasts occupied by Russia since 2022 answer, while placewise's\nboundaries predate 2022? The two are the worked examples of\n[0043](0043-default-assignment-of-disputed-areas.pkl).\n\n## Places affected\n\n- `area:Crimea` (Natural Earth \"Crimea\", `NAME_EN` \"Crimean Peninsula\"), admin-1 `iso:UA-43`\n  (Autonomous Republic of Crimea) and `iso:UA-40` (Sevastopol); Natural Earth's 2014-era areas\n  \"Donetsk People's Republic\" and \"Luhansk People's Republic\"; admin-1 `iso:UA-14` (Donetsk),\n  `iso:UA-09` (Luhansk), `iso:UA-23` (Zaporizhzhia), `iso:UA-65` (Kherson). Quick-link: Crimea and\n  occupied Ukraine.\n\n## Current behaviour\n\n- Crimea, de facto (2026.11 packs, Simferopol 44.95, 34.1): **Russia** / Crimea (`iso:UA-43`),\n  `disputed` \"Crimea\"; `RU` the same. Every other view: Ukraine / Crimea. The `disputed` flag is\n  also set because the admin-1 is coded for Ukraine while the point lies in Russia (the \"Crimea's\n  existing suppression of `iso:UA-43`\" named in amolvenkataraman/placewise#20).\n- Donetsk city (48.0, 37.8): **Ukraine** / Donets'k under every view, `disputed` not set: Natural\n  Earth's \"Donetsk People's Republic\" area has `ADM0_A3` UKR (only `RU` gives its own unit, `C02`),\n  and Natural Earth 5.1.1 (2022) draws no line for the occupation that followed February 2022.\n\n## Options considered\n\n1. **Crimea: de facto Russia, every view but RU Ukraine** (current, kept at G1), admin-1\n   \"Crimea\" / \"Sevastopol\" under both.\n2. **Crimea: de facto Ukraine**: contradicts the de facto rule (Russia has administered it since\n   2014) and every other de facto answer placewise gives.\n3. **Occupied areas beyond Crimea, de facto Russia**: needs a line of control under a licence\n   placewise accepts and that is updated as the front moves; none is in the lockfile. Rejected at\n   G1 on principle too: the dispute is fragile, so de facto leans to the longer claim (0043).\n4. **Occupied areas beyond Crimea, de facto Ukraine, flagged; RU view Russia** (chosen at G1):\n   keep the country, set `disputed` with claimant Russia and administrator \"Russia (in part)\"\n   over the four oblasts Russia claims (whole admin-1 polygons, so no new geometry is needed);\n   the RU view answers Russia there.\n\n## Sources\n\n- Natural Earth 1:10m disputed areas, archived (SHA-256 in\n  [0001](0001-default-english-labels.pkl#sources)): Crimea `ADM0_A3` RUS, `NOTE_BRK` \"Admin. by\n  Russia; Claimed by Ukraine\", `UKR` in all 30 views but RU; \"Donetsk People's Republic\" and\n  \"Luhansk People's Republic\" `ADM0_A3` UKR, `NOTE_BRK` \"Self admin.; Claimed by Ukraine\", `C02` /\n  `C03` under RU.\n- UN General Assembly resolution 68/262, *Territorial integrity of Ukraine* (Distr. 1 April 2014),\n  https://documents.un.org/api/symbol/access?s=A/RES/68/262&l=en&t=pdf (retrieved 2026-12-15): the\n  referendum \"on 16 March 2014, having no validity, cannot form the basis for any alteration of the\n  status of the Autonomous Republic of Crimea\".\n- UN General Assembly resolution ES-11/4 (12 October 2022),\n  https://documents.un.org/api/symbol/access?s=A/RES/ES-11/4&l=en&t=pdf (retrieved 2026-12-15,\n  SHA-256 `5e4b62e23e16664cd3fef53772fdff452ab705aa7c0be6d0203c81250f92f1d6`): the four regions\n  \"in part, are or have been under the temporary military control of the Russian Federation\".\n- Unicode CLDR 49 `en` subdivisions (see 0001): `ua43` \"Crimea\", `ua40` \"Sevastopol\"; `ua14`\n  \"Donechchyna\", `ua09` \"Luhanshchyna\", `ua23` \"Zaporizhzhya\", `ua65` \"Khersonshchyna\".\n- Maintainer's answers to gate G1 (2026-12-15), answer 5.\n\n## Rule chosen\n\n[0043](0043-default-assignment-of-disputed-areas.pkl): stable de facto control (Crimea, Russia\nsince 2014); the longer claim for fragile disputes (the post-2022 areas, Ukraine). Views follow\nNatural Earth, and the RU view answers Russia's claim to the four oblasts, which Natural Earth does\nnot draw. [0001](0001-default-english-labels.pkl) rule 3 for the admin-1 names (\"Crimea\",\n\"Sevastopol\" under every view: Russia's \"Republic of Crimea\" is an alias) and rule 4 for the area\nnames: Natural Earth's \"Donetsk People's Republic\" and \"Luhansk People's Republic\" are a\nclaimant's state names, so the areas are shown as \"Donetsk\" and \"Luhansk\".\n\n## Rationale\n\nCrimea's answers are the existing ones: Russia has administered it without interruption since\n2014 and the front has not reached it, so the dispute is stable and de facto answers the\nadministrator; 30 of Natural Earth's 31 views and the UN General Assembly hold it to be Ukraine,\nand those views say so. The admin-1 keeps the ISO 3166-2:UA ids in every view because ISO\n3166-2:RU has no code for it and ids are keys, not claims.\n\nThe areas occupied since 2022 are the opposite case: the front still moves, so the dispute is\nfragile and de facto leans to the longer claim, Ukraine's (the oblasts were Ukraine's before\n2022). The maintainer set this at G1 (answer 5). It also matches what placewise can draw: no\nlicensed, maintained line of control exists, but the four oblasts are whole admin-1 polygons, so\nflagging them and answering Russia under RU needs no new geometry. Flagging the whole oblasts\n(including the parts Ukraine holds) is right under [0003](0003-disputed-flag.pkl): Russia claims\nall four in full, and the RU view moves all four.\n\n## Per-view answers\n\n| View | Country | Admin-1 | Name shown | `disputed` |\n|---|---|---|---|---|\n| `de_facto` | Russia | Crimea / Sevastopol | Crimea | set |\n| `RU` | Russia | Crimea / Sevastopol | Crimea | set |\n| `UA` and every other view | Ukraine | Crimea / Sevastopol | Crimea | set |\n\nDonetsk, Luhansk, Zaporizhzhia and Kherson oblasts (including Natural Earth's DPR/LPR areas):\n\n| View | Country | Admin-1 | Name shown | `disputed` |\n|---|---|---|---|---|\n| `de_facto` | Ukraine | the oblast | Donetsk / Luhansk / Zaporizhzhia / Kherson | set (claimant Russia; administered in part by Russia) |\n| `RU` | Russia | none ([0002](0002-views-and-admin1-under-a-view.pkl)) | as `de_facto` | set |\n| `UA` and every other view | Ukraine | the oblast | as `de_facto` | set |\n\n## Open questions\n\n- Settled at G1: post-2022 areas Ukraine de facto, flagged; RU view Russia; Crimea Russia de facto.\n- Changed by [0043](0043-default-assignment-of-disputed-areas.pkl)'s rule, so listed under \"Needs a\n  closer look\": the RU view answers Russia for the **whole** of the four oblasts (Russia's claim,\n  and the only form placewise can draw without a line of control), not only the occupied parts.\n  Confirm, or answer Russia under RU only inside Natural Earth's DPR/LPR areas?\n- The flagged areas' names: \"Donetsk\" / \"Luhansk\" / \"Zaporizhzhia\" / \"Kherson\" (proposed), while\n  CLDR's admin-1 forms are \"Donechchyna\", \"Luhanshchyna\", \"Zaporizhzhya\", \"Khersonshchyna\" (a CLDR\n  question for all Ukrainian oblasts under 0001 rule 3, not decided here).\n"
     }
   ]
 }

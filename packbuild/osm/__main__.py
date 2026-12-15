@@ -16,7 +16,7 @@ from pathlib import Path
 from placewise import __version__
 from placewise.packs import open_pack
 
-from .. import archive, datasets
+from .. import archive, datasets, languages
 from ..coverage import grid
 from ..fetch import DEFAULT_CACHE, fetch
 from ..sources import SOURCES, url
@@ -77,8 +77,11 @@ def main(argv=None):
     n = sum(map(len, cells))
     log.info("%d cells in the study countries' boxes (%.0f s)", n, time.monotonic() - started)
 
+    policy_dir = (args.data or datasets.root().parent) / "datasets" / languages.FOLDER
+    if not (policy_dir / f"{languages.WORLD}.json").is_file():
+        parser.error(f"no language policy at {policy_dir} (placewise-data's datasets/languages)")
     specs = measure.specs_for(osm_paths, attr_paths)
-    countries_doc, _ = measure.measure(packs, specs, cells, codes)
+    countries_doc, _ = measure.measure(packs, specs, cells, codes, languages.Policy.load(policy_dir))
     agreement = measure.agreement(packs, cells)
     for code, doc in countries_doc.items():
         c = study.BY_CODE[code]
@@ -103,14 +106,19 @@ def main(argv=None):
                 "changes": grid.CHANGES,
             },
             "openstreetmap": _inputs(study.OSM, {d for c in countries for d in c.downloads}),
+            "languages": {
+                "dataset": f"placewise-data datasets/{languages.FOLDER}",
+                "sha256": languages.digest(policy_dir),
+                "licence": "CC-BY-4.0",
+            },
         },
         "grid": {"block": args.block, "cells": int(n)},
         "definitions": {
             "shares": "packbuild/coverage/metrics.py: population_share and area_share, "
             "[population, land] per key",
             "keys": "<class>:<layer><level>:<language>; classes below; `*` any feature, `local` named in "
-            "a local language (OpenStreetMap's name=* counts as local, its name:en as English), `en` in "
-            "English",
+            "the place's local-use list (placewise-data's language policy: its admin-1's list, else its "
+            "country's; OpenStreetMap's name=* counts as local, its name:en as English), `en` in English",
             "gain": report.__doc__.split("\n\n")[1],
             "agreement": "each reference unit paired with the OpenStreetMap unit holding most of its people, "
             "when that unit's people are likewise mostly in it (mutual best match); G (metrics.Agreement) is "

@@ -107,9 +107,10 @@ KEYS = (("admin", 2), ("admin", 3), ("locality", None))
 LANGS = (cov_layers.ANY, cov_layers.LOCAL, cov_layers.EN)
 
 
-def measure(packs, specs, batches, codes):
-    """Run the coverage over `batches` of cells; returns ({code: country doc}, Coverage)."""
-    cov = Coverage(packs, views=[], specs=specs, keys_of=keys_of)
+def measure(packs, specs, batches, codes, policy=None):
+    """Run the coverage over `batches` of cells; returns ({code: country doc}, Coverage). `policy`:
+    the language policy (default: placewise-data's datasets/languages)."""
+    cov = Coverage(packs, views=[], policy=policy, specs=specs, keys_of=keys_of)
     cov.run(batches)
     pop, area = cov.pop[DE_FACTO], cov.area[DE_FACTO]
     ps, as_ = pop.shares(), area.shares()

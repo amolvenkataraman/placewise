@@ -20,17 +20,27 @@ from placewise.model import Disputed
 from placewise.packs import once
 
 from ._borders import Borders
-from ._index import best_per_query
 from ._worldview import Worldviews
 
 
 class Admin:
-    def __init__(self, layers):
+    """Country, admin1 and the worldview of points, answered by the compiled engine
+    (crates/placewise-engine, admin.rs), with the arrays the other steps read."""
+
+    def __init__(self, layers, engine=None):
+        """`engine`: the Geocoder's placewise._core.Engine over the same packs (default: one made
+        here)."""
         self.layers = layers
+        if engine is None:
+            from placewise import _core
+
+            from ._worldview import curated
+
+            engine = _core.Engine([p._core.pack for p in layers.packs], curated())
+        self._engine = engine
         self.countries = layers.layer(const.COUNTRIES)
         self.admin1 = layers.layer(const.ADMIN1)
         self._disputes = {}
-        self._view_admin1 = {}
         self._flags = {}
 
     @once
@@ -46,173 +56,71 @@ class Admin:
 
     @once
     def worldviews(self):
-        return Worldviews(self.countries, self.areas) if self.countries is not None else None
+        tables = self._engine.worldviews()
+        return Worldviews(self._engine, tables) if tables is not None else None
 
     # -- per-feature tables -----------------------------------------------------------------------
 
     @once
+    def _admin1_tables(self):
+        return self._engine.admin1_tables()
+
+    @once
     def admin1_country(self):
         """Per admin1 feature, the countries row of its unit (adm0_a3), or -1."""
-        wv = self.worldviews
-        if wv is None or "adm0_a3" not in self.admin1.fields:
-            return np.full(self.admin1.count, -1, dtype=np.int64)
-        return np.array([wv.row_of_adm0.get(c, -1) for c in self.admin1.column("adm0_a3")], dtype=np.int64)
+        return self._admin1_tables["country"]
 
     @once
     def admin1_foreign(self):
-        if self.worldviews is None:
-            return np.full(self.admin1.count, -1, dtype=np.int64)
-        return self.worldviews.foreign_rows(self.admin1)
+        return self._admin1_tables["foreign"]
 
     @once
     def admin1_unanswered(self):
         """Per admin1 feature: in a unit that is nobody's country (constants.worldviews.DE_FACTO_UNITS),
         so never reported as it stands."""
-        units = {self.worldviews.row_of_adm0.get(u, -2) for u in wv_const.DE_FACTO_UNITS}
-        return np.isin(self.admin1_country, list(units))
+        return self._admin1_tables["unanswered"]
 
     @once
     def admin1_row_of_id(self):
         """{admin1 id: row}, for country packs whose states carry the same ids ("iso:US-CA")."""
-        if self.admin1 is None:
-            return {}
-        return {pid: i for i, pid in enumerate(self.admin1.column("id"))}
+        return self._admin1_tables["row_of_id"]
 
     @once
+    def _codes(self):
+        vocab, claimants, own = self._engine.country_codes()
+        width = len(claimants[0]) if claimants else 1
+        return vocab, np.array(claimants, dtype=np.int64).reshape(len(claimants), width), own
+
+    @property
     def codes(self):
         """Country codes as small integers, shared by the cities' country column and claimants."""
-        vocab = {}
-        cities = self.layers.layer(const.CITIES)
-        if cities is not None and "country" in cities.fields:
-            for code in cities.distinct("country")[0]:
-                vocab.setdefault(code, len(vocab))
-        if self.worldviews is not None:
-            for code in self.worldviews.code:
-                vocab.setdefault(code, len(vocab))
-        vocab.pop("", None)  # an unknown country matches nothing
-        return vocab
+        return self._codes[0]
 
-    @once
+    @property
     def claimant_codes(self):
         """(countries, width) claimant code ints per polygon, padded with -1."""
-        wv = self.worldviews
-        rows = [
-            [self.codes[wv.code[r]] for r in claim if wv.code[r] in self.codes] for claim in wv.claimant_rows
-        ]
-        width = max(map(len, rows), default=1)
-        out = np.full((wv.n, width), -1, dtype=np.int64)
-        for j, codes in enumerate(rows):
-            out[j, : len(codes)] = codes
-        return out
+        return self._codes[1]
 
-    @once
+    @property
     def country_code(self):
         """Code int of each countries row, -1 when unknown."""
-        return np.array([self.codes.get(c, -1) for c in self.worldviews.code], dtype=np.int64)
+        return self._codes[2]
 
     # -- the vectorised answer --------------------------------------------------------------------
 
     def answer(self, a, lat, lon, order):
         """Fill a["cidx", "cmode", "area", "aidx", "amode", "view", "applied", "foreign"]: "area" is
         the disputed area or -1, "applied" the order entry that decided each point's country."""
-        n = len(lat)
-        a["cidx"], a["cmode"] = np.full(n, -1, dtype=np.int64), np.full(n, "", dtype=object)
-        if self.countries is not None:
-            self._countries(a, lat, lon)
-        a["area"] = self._areas(a, lat, lon)
+        lat = np.ascontiguousarray(lat, dtype=np.float64)
+        lon = np.ascontiguousarray(lon, dtype=np.float64)
+        cidx, cmode, area = self._engine.admin_places(lat, lon)
+        a["cidx"], a["cmode"], a["area"] = cidx, np.array(cmode, dtype=object), area
         self.borders.answer(a, lat, lon)
-        if self.worldviews is not None:
-            a["view"], a["applied"] = self.worldviews.answer(order, a["cidx"], a["area"])
-        else:
-            a["view"] = np.full(n, -1, dtype=np.int64)
-            a["applied"] = np.full(n, const.DE_FACTO, dtype=object)
-        self._admin1(a, lat, lon)
-        self._admin1_of_view(a)
-        a["foreign"] = (
-            np.where(a["aidx"] >= 0, self.admin1_foreign[np.maximum(a["aidx"], 0)], -1)
-            if self.admin1 is not None
-            else np.full(n, -1, dtype=np.int64)
+        view, applied, aidx, amode, foreign = self._engine.admin_finish(
+            lat, lon, list(order), a["cidx"], a["cmode"].tolist(), a["area"]
         )
-
-    def _countries(self, a, lat, lon):
-        cidx = np.atleast_1d(self.countries.query(lat, lon)).astype(np.int64)
-        a["cmode"][cidx >= 0] = const.POLYGON
-        miss = np.flatnonzero(cidx < 0)
-        if len(miss):
-            q, f, d = self.countries.near_boundary(lat[miss], lon[miss], const.TERRITORIAL_KM)
-            best = best_per_query(q, d, len(miss))
-            hit = best >= 0
-            cidx[miss[hit]] = f[best[hit]]
-            a["cmode"][miss[hit]] = const.OFFSHORE
-        a["cidx"] = cidx
-
-    def _areas(self, a, lat, lon):
-        out = np.full(len(lat), -1, dtype=np.int64)
-        wv = self.worldviews
-        if wv is None or wv.areas is None:
-            return out
-        land = np.flatnonzero(a["cmode"] == const.POLYGON)
-        if len(land):
-            out[land] = np.atleast_1d(self.areas.query(lat[land], lon[land]))
-        off = np.flatnonzero(a["cmode"] == const.OFFSHORE)
-        if len(off):
-            q, f, d = self.areas.near_boundary(lat[off], lon[off], const.TERRITORIAL_KM)
-            keep = wv.areas.holder[f] == wv.de_facto_row[a["cidx"][off[q]]]
-            best = best_per_query(q[keep], d[keep], len(off))
-            hit = best >= 0
-            out[off[hit]] = f[keep][best[hit]]
-        return out
-
-    def _admin1_of_view(self, a):
-        """In a disputed area, the admin1 the deciding view's table gives it; admin1 features of
-        units that are nobody's country are never reported as they stand."""
-        if self.admin1 is None or self.worldviews is None:
-            return
-        aidx, area, applied = a["aidx"], a["area"], a["applied"]
-        inside = np.flatnonzero(area >= 0)
-        for entry in set(applied[inside].tolist()):
-            if entry not in self._view_admin1:
-                self._view_admin1[entry] = self.worldviews.admin1_rows(entry, self.admin1_row_of_id)
-            rows = self._view_admin1[entry]
-            if rows is None:
-                continue
-            pts = inside[applied[inside] == entry]
-            found = rows[area[pts]]
-            pts, found = pts[found >= 0], found[found >= 0]
-            aidx[pts], a["amode"][pts] = found, wv_const.WORLDVIEW_RULE
-        drop = (aidx >= 0) & self.admin1_unanswered[np.maximum(aidx, 0)]
-        aidx[drop], a["amode"][drop] = -1, wv_const.WORLDVIEW_RULE  # a country pack may still fill it
-
-    def _admin1(self, a, lat, lon):
-        n = len(lat)
-        admin1 = self.admin1
-        a["aidx"], a["amode"] = np.full(n, -1, dtype=np.int64), np.full(n, "", dtype=object)
-        cidx = a["cidx"]
-        if admin1 is None or not admin1.count:
-            return
-        owner = self.admin1_country
-        has_own = np.zeros(max(len(a["cmode"]), 1), dtype=bool)
-        if self.worldviews is not None:
-            has_own = np.bincount(owner[owner >= 0], minlength=self.worldviews.n) > 0
-        aidx = np.atleast_1d(admin1.query(lat, lon)).astype(np.int64)
-        land = cidx >= 0
-        unrestricted = (
-            ~has_own[np.maximum(cidx, 0)] if self.worldviews is not None else np.ones(n, dtype=bool)
-        )
-        ok = (aidx >= 0) & land & ((owner[np.maximum(aidx, 0)] == cidx) | unrestricted)
-        a["aidx"][ok] = aidx[ok]
-        a["amode"][ok] = const.POLYGON
-        need = np.flatnonzero(land & ~ok)
-        if not len(need):
-            return
-        q, f, d = admin1.near_boundary(lat[need], lon[need], const.TERRITORIAL_KM)
-        keep = (owner[f] == cidx[need[q]]) | unrestricted[need[q]]
-        q, f, d = q[keep], f[keep], d[keep]
-        best = best_per_query(q, d, len(need))
-        hit = best >= 0
-        pts = need[hit]
-        a["aidx"][pts] = f[best[hit]]
-        a["amode"][pts] = np.where(a["cmode"][pts] == const.POLYGON, const.NEAREST, const.OFFSHORE)
+        a["view"], a["applied"] = view, np.array(applied, dtype=object)
+        a["aidx"], a["amode"], a["foreign"] = aidx, np.array(amode, dtype=object), foreign
 
     def allowed(self, a, pts):
         """(len(pts), width) country code ints a city may have for each point, -1 padded; a row of
@@ -262,21 +170,14 @@ class Admin:
         key = (ci, area, ai if foreign >= 0 else -1, applied, locked)
         if key in self._disputes:
             return self._disputes[key]
-        wv = self.worldviews
+        name = self.layers.place(const.ADMIN1, ai).name if foreign >= 0 else ""
+        found = self._engine.disputed(ci, area, foreign, applied, name)
         out = None
-        found = wv.dispute(ci, area, applied) if wv is not None else None
-        if found is None and wv is not None and foreign >= 0:
-            legacy = wv.areas is None
-            claimants = {wv.code[r] for r in wv.claimant_rows[ci]} if legacy else {wv.code[ci]}
-            views = wv.views(ci) if legacy else {const.DE_FACTO: wv.code[ci]}
-            found = (self.layers.place(const.ADMIN1, ai).name, claimants, wv.code[ci], views)
         if found is not None:
             name, claimants, by, views = found
-            if foreign >= 0:
-                claimants.add(wv.code[foreign])
             out = Disputed(
-                name=name, claimants=tuple(sorted(claimants)), administered_by=by, applied_view=applied,
-                views=views, locked=locked,
+                name=name, claimants=tuple(claimants), administered_by=by, applied_view=applied,
+                views=dict(views), locked=locked,
             )  # fmt: skip
         self._disputes[key] = out
         return out
