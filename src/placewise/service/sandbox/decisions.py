@@ -1,11 +1,15 @@
 """The decision register under /decisions/: placewise-data's `decisions/` folder, read-only.
 
-    GET /decisions/index.json     the register's index (id, title, status, file, focus, views, labels)
-    GET /decisions/<name>.md      an entry, INDEX.md or README.md
+    GET /decisions/index.json     the register's index: every record (computed status, expiry,
+                                  dependencies, places, focus, views, labels, its text as markdown)
+                                  and the view codes' full names
+    GET /decisions/<name>.md      INDEX.md or README.md
 
 Only those names, directly inside the folder, are served: no subfolders, no hidden files, nothing a
-symlink leads out to. The Sandbox reads them to walk the maintainer through each entry on the map
-(docs/sandbox-decisions.md); approving stays a git edit of the entry's `status`.
+symlink leads out to. The records themselves (`NNNN-<slug>.pkl`) are not served: placewise-data
+renders them into index.json (`pkl eval`, its scripts/decisions.py). The Sandbox reads it to walk
+the maintainer through each record on the map (docs/sandbox-decisions.md); approving stays a git
+edit in placewise-data (`scripts/decisions.py approve`).
 """
 
 import os

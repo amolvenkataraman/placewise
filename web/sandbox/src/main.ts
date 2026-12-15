@@ -23,7 +23,7 @@ import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 
-import { type Register, loadRegister, renderEntry, renderList } from "./decisions";
+import { type Register, fullName, loadRegister, renderEntry, renderList } from "./decisions";
 import { LAYERS, VIEWS, hatchImages, layerStyles, paintWorldview } from "./layers";
 import { DE_FACTO, type Route, formatHash, parseHash } from "./route";
 
@@ -113,6 +113,14 @@ async function main() {
     status.textContent = String(error);
     return null;
   });
+  // each view code's full name on hover, from the register's view-code registry
+  const titleView = () => {
+    viewSelect.title = (register && fullName(register, viewSelect.value)) ?? "";
+  };
+  if (register) {
+    for (const option of viewSelect.options) option.title = fullName(register, option.value) ?? "";
+  }
+  titleView();
   let opened = 0; // which openDecision call is the latest; older ones stop writing
 
   /** Writes `next` to the URL without reacting to it (the page is already showing it). */
@@ -167,6 +175,7 @@ async function main() {
     route = parseHash(location.hash);
     if (route.wv !== viewSelect.value) {
       viewSelect.value = route.wv;
+      titleView();
       paintWorldview(map, route.wv);
     }
     if (route.decision) {
@@ -191,6 +200,7 @@ async function main() {
     paintWorldview(map, wv); // a paint change on data already in the page: no refetch
     map.once("idle", () => metrics.switchMs.push(performance.now() - started));
     viewSelect.value = wv;
+    titleView();
     setRoute({ ...route, wv });
     markView(wv);
     if (register && !listSection.hidden) renderList(list, register, undefined, wv);
@@ -239,7 +249,10 @@ async function main() {
   if (route.decision) openDecision(route.decision);
   else showList();
   if (register) {
-    $("#decisions-count").textContent = `${register.decisions.length} entries, ${register.closer.size} to look at closely`;
+    const count = (s: string) => register.decisions.filter((d) => d.status === s).length;
+    $("#decisions-count").textContent =
+      `${register.decisions.length} entries: ${count("approved")} approved, ${count("expired")} expired, ` +
+      `${count("proposed")} proposed; ${register.closer.size} to look at closely`;
   } else {
     $("#decisions-count").textContent = "none served: start `placewise sandbox --decisions DIR`";
   }
