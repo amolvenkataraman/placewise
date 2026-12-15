@@ -28,6 +28,8 @@ polygons: a polygon is disputed when the views disagree about it.
 import warnings
 from functools import lru_cache
 
+import numpy as np
+
 from placewise.constants import lookup as const
 from placewise.constants import worldviews as wv_const
 
@@ -92,6 +94,12 @@ class Worldviews:
                     stacklevel=4,
                 )
         return tuple(out)
+
+    def answer(self, order, cidx, area):
+        """Per point (country polygon cidx, disputed area or -1): (row reported, -1 for none;
+        the order entry that decided, an object array)."""
+        rows, applied = self._engine.worldview_answer(list(order), cidx, area)
+        return rows, np.array(applied, dtype=object)
 
     @lru_cache(maxsize=32)  # noqa: B019 - one Worldviews per Geocoder, a handful of orders
     def resolve(self, order):

@@ -265,6 +265,27 @@ impl Engine {
         ))
     }
 
+    #[allow(clippy::type_complexity)]
+    /// Per point (country polygon, disputed area or -1): the row the order reports it as (-1:
+    /// none) and the order entry that decided.
+    fn worldview_answer<'py>(
+        &self,
+        py: Python<'py>,
+        order: Vec<String>,
+        cidx: I64s<'py>,
+        area: I64s<'py>,
+    ) -> PyResult<Option<(Bound<'py, PyArray1<i64>>, Bound<'py, PyList>)>> {
+        let Some(wv) = self.inner.admin.worldviews.as_ref() else {
+            return Ok(None);
+        };
+        let (cidx, area) = (values(&cidx), values(&area));
+        same_length(cidx.len(), area.len())?;
+        let order = Order::new(&order);
+        let (rows, applied) = wv.answer(&order, &cidx, &area);
+        let applied: Vec<&str> = applied.iter().map(|&k| order.label(k)).collect();
+        Ok(Some((arr(py, rows), PyList::new(py, applied)?)))
+    }
+
     /// Per country polygon, the row the order reports it as (-1: none).
     fn resolve<'py>(&self, py: Python<'py>, order: Vec<String>) -> Option<Bound<'py, PyArray1<i64>>> {
         let wv = self.inner.admin.worldviews.as_ref()?;
