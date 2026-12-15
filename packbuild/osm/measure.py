@@ -36,11 +36,10 @@ def specs_for(osm_packs, attr_packs):
     out = {}
     for name, (cls, spec) in SHIPPED_SPECS.items():
         out[name] = _classed(cls, spec)
-    by_alpha3 = {c.alpha3: c.code for c in COUNTRIES}
     for alpha3 in osm_packs:
         names = {"name": cov_layers.LOCAL, "name_en": cov_layers.EN}
         for osm_level in extract.LEVELS:
-            level = levels.placewise_level(by_alpha3[alpha3], osm_level)
+            level = levels.placewise_level(BY_ALPHA3[alpha3], osm_level)
             out[f"{alpha3}-sa/level{osm_level}"] = (
                 cov_layers.Spec(f"{OSM_CLASS}:{cov_layers.ADMIN}", level, names) if level in (2, 3)
                 else cov_layers.Spec(f"{OSM_CLASS}:{OSM_LEVEL}", osm_level, names)
@@ -60,16 +59,22 @@ def _classed(cls, spec):
     return cov_layers.Spec(f"{cls}:{spec.layer}", spec.level, spec.names, spec.reach_km, spec.spatial)
 
 
+BY_ALPHA3 = {c.alpha3: c.code for c in COUNTRIES}
+
+
 def keys_of(name, spec, language):
     """The keys a layer's presence feeds: its class's, and every union holding that class; an
-    OpenStreetMap level layer also its own admin_level's (OSM_LEVEL)."""
+    OpenStreetMap level layer also its own admin_level's (OSM_LEVEL), any unit below admin 1's
+    (OSM_SUB), and the admin level it stands in for (levels.FILL)."""
     cls, sep, base = spec.layer.partition(":")
     if not sep or cls not in UNIONS:
         return [(spec.layer, spec.level, language)]
     out = [(f"{u}:{base}", spec.level, language) for u in UNIONS[cls]]
-    _, _, layer = name.partition("-sa/")
+    alpha3, _, layer = name.partition("-sa/")
     if layer.startswith("level"):
         osm_level = int(layer.removeprefix("level"))
+        for level in levels.filled_levels(BY_ALPHA3.get(alpha3), osm_level):
+            out += [(f"{u}:{cov_layers.ADMIN}", level, language) for u in UNIONS[cls]]
         out.append((OSM_LEVEL, osm_level, language))
         if osm_level >= 5:
             out.append((OSM_SUB, None, language))

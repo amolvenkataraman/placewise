@@ -59,6 +59,15 @@ def test_keys_of_keeps_each_class_apart_and_feeds_its_unions():
         (study.OSM_LEVEL, 5, "local"), (study.OSM_SUB, None, "local"),
     ]  # fmt: skip
     assert measure.keys_of("world/admin1", layers.Spec("admin", 1), "*") == [("admin", 1, "*")]
+    # China's county level stands in for admin 2 where the prefecture level has no unit
+    county = layers.Spec("osm:admin", 3)
+    assert measure.keys_of("chn-sa/level6", county, "*") == [
+        ("osm:admin", 3, "*"), ("attr+osm:admin", 3, "*"), ("all:admin", 3, "*"),
+        ("osm:admin", 2, "*"), ("attr+osm:admin", 2, "*"), ("all:admin", 2, "*"),
+        (measure.OSM_LEVEL, 6, "*"), (measure.OSM_SUB, None, "*"),
+    ]  # fmt: skip
+    assert (measure.OSM_LEVEL, 6, "*") in measure.keys_of("jpn-sa/level6", county, "*")
+    assert ("osm:admin", 2, "*") not in measure.keys_of("jpn-sa/level6", county, "*")
 
 
 def test_coverage_measures_each_class_and_their_union(tmp_path):

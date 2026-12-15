@@ -26,9 +26,9 @@ LEVELS = {
     "JO": {2: 5, 3: 6},  # liwa (districts), qda (sub-districts)
     "GE": {2: 6, 3: 8},  # municipalities, communities
     "AL": {2: 7, 3: 8},  # municipalities (bashki), administrative units (njësi)
-    "XK": {2: 7},  # municipalities (komuna)
+    "XK": {2: 6, 3: 8},  # municipalities (komuna; 5 holds the seven districts), villages
     "NI": {2: 6},  # municipalities
-    "TM": {2: 6},  # districts (etrap)
+    "TM": {2: 5},  # districts (etrap; 6 holds cities)
     # COD-AB provenance flagged (publish-blocked)
     "MA": {2: 5, 3: 8},  # provinces and prefectures, communes
     "CU": {2: 6},  # municipalities
@@ -46,9 +46,22 @@ LEVELS = {
 }
 
 
+# country -> {placewise admin level: OpenStreetMap admin_level that stands in where the mapped one
+# has no unit}: China's four municipalities (Beijing, Tianjin, Shanghai, Chongqing) have no
+# prefecture level, so their county-level districts are their admin 2, as in COD-AB's CHN admin 2.
+# The study counts the stand-in's presence as the level's; a -sa pack would copy those units into
+# the level's layer.
+FILL = {"CN": {2: 6}}
+
+
 def placewise_level(country, osm_level):
     """The placewise admin level an OpenStreetMap admin_level is in `country`, or None."""
     for level, osm in LEVELS.get(country, {}).items():
         if osm == osm_level:
             return level
     return None
+
+
+def filled_levels(country, osm_level):
+    """The placewise admin levels an OpenStreetMap admin_level stands in for (FILL) in `country`."""
+    return [level for level, osm in FILL.get(country, {}).items() if osm == osm_level]
