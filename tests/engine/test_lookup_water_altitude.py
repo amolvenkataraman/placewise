@@ -9,9 +9,9 @@ import pytest
 from lookup_kit import write_world
 from lookup_water_kit import write_water
 
+from placewise import _core
 from placewise.constants import water as const
 from placewise.engine import Geocoder
-from placewise.engine._nearby import water as _water
 from placewise.model import Add, PlaceKind, Point, Relation
 
 LAKE = (0.35, -139.85)  # on Lake Alpha, whose surface is at 1,897 m
@@ -59,7 +59,7 @@ def _relation(r):
     ],
 )
 def test_relation(altitude, surface, relation):
-    assert _water.relation(altitude, surface) == relation
+    assert _core.water_relation(altitude, surface) == relation.value
 
 
 def test_the_constants():

@@ -4,7 +4,7 @@ import dataclasses
 
 import numpy as np
 import pytest
-from lookup_kit import write_world
+from lookup_kit import EngineSpy, write_world
 from parks_kit import write_parks
 
 from placewise.engine import Geocoder
@@ -190,15 +190,13 @@ def _places(results):
     return [({f: getattr(r, f) for f in PLACE_FIELDS}, r.cc) for r in results]
 
 
-def test_lookup_places_skips_parks_when_no_rule_can_read_them(packs, monkeypatch):
+def test_lookup_places_skips_parks_when_no_rule_can_read_them(packs):
     geo = Geocoder(packs=list(packs))
     full = geo.lookup_many(*POINTS, near=False)
 
-    def no_parks(*args, **kwargs):
-        raise AssertionError("the parks step ran")
-
-    monkeypatch.setattr(geo.parks, "answer", no_parks)
+    geo._engine = spy = EngineSpy(geo._engine)
     assert _places(geo._lookup_places(*POINTS)) == _places(full)
+    assert spy.calls and not any(c["parks"] for c in spy.calls)  # the parks step didn't run
 
 
 def test_lookup_places_reads_parks_for_a_city_rule_naming_a_park(packs):

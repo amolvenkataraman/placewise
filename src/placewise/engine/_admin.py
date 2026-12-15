@@ -101,11 +101,6 @@ class Admin:
         a["view"], a["applied"] = view, np.array(applied, dtype=object)
         a["aidx"], a["amode"], a["foreign"] = aidx, np.array(amode, dtype=object), foreign
 
-    def undisputed(self, a):
-        """Per point: on land where a country pack may name the country reported (after the
-        worldview): no admin1 coded for another country under it (Crimea's iso:UA-43 in Russia)."""
-        return (a["cidx"] >= 0) & (a["foreign"] < 0)
-
     def iso2_of_view(self, a):
         """Per point, the ISO alpha-2 code of the country reported (after the worldview), or ""."""
         if self.worldviews is None:
@@ -113,11 +108,11 @@ class Admin:
         iso2 = np.array([*self.worldviews.iso2, ""], dtype=object)
         return iso2[np.where(a["view"] >= 0, a["view"], len(iso2) - 1)]
 
-    def disputed(self, a, i, locked):
-        """Disputed for point i of the answer `a` (on land or in territorial waters), or None
-        when it is in no disputed area and its admin1 is coded for its own country."""
-        ci, area, ai, foreign = (int(a[k][i]) for k in ("cidx", "area", "aidx", "foreign"))
-        applied = a["applied"][i]
+    def disputed(self, ci, area, ai, foreign, applied, locked):
+        """The Disputed of a point on land or in territorial waters (countries row `ci`, disputed
+        area, admin1 row `ai`, the foreign country its code names, the worldview entry
+        `applied`), or None when it is in no disputed area and its admin1 is coded for its own
+        country. Made once per distinct answer."""
         key = (ci, area, ai if foreign >= 0 else -1, applied, locked)
         if key in self._disputes:
             return self._disputes[key]

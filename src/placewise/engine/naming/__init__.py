@@ -8,12 +8,10 @@ answer), so the world-only behaviour is unchanged everywhere else.
 
 The rules run in the compiled engine (crates/placewise-engine, naming/), in two steps around the
 GeoNames city score: the boundaries (polygon lookups, and the admin1 correction the score must
-see), then the names. They answer layer rows; this package registers the country packs' layers
-with their Place makers and turns the rows into Places. `tables()` hands the engine the rules'
-constants.
+see), then the names; its Results step sorts the regions and writes the sources. They answer
+layer rows; this package registers the country packs' layers with their Place makers and makes
+the Places of the rows (`Naming.place`). `tables()` hands the engine the rules' constants.
 """
-
-import numpy as np
 
 from placewise.constants import lookup as lookup_const
 from placewise.constants import naming as const
@@ -27,7 +25,6 @@ from .ind import Ind
 from .usa import Usa
 
 RULES = (Usa, Can, Ind)
-FIELDS = ("sublocality", "locality", "city", "borough", "admin2", "postal")
 
 
 def tables():
@@ -83,7 +80,10 @@ class Naming:
     def __bool__(self):
         return bool(self.rules)
 
-    def _place(self, key, row, make):
+    def place(self, key, row, make):
+        """The Place of a layer row as a naming rule makes it (crates/placewise-engine,
+        naming::Make): "" the layer's own, "sublocality" re-kinded, "borough" a New York City
+        county as its borough, "office" a PIN area's post office as the neighbourhood it names."""
         if make == "":
             return self.layers.place(key, row)
         if make == "sublocality":
@@ -93,35 +93,3 @@ class Naming:
         if make == "borough":
             return self.rules[Usa].borough(key, row)
         return self.rules[Ind].office(key, row)
-
-    def names(self, raw, n):
-        """The engine's picks as {field: object array (n,)} of Places, plus "regions" (tuples,
-        smallest first), "sources" (one dict per point the rules answered, else None) and "km"
-        ({"city": km} where a rule measured how far a fallback city is, else None)."""
-        out = {f: np.full(n, None, dtype=object) for f in (*FIELDS, "regions", "sources", "km")}
-        answered = raw["answered"]
-        sources = [{} if a else None for a in answered.tolist()]
-        made = {}
-        for field in FIELDS:
-            column = out[field]
-            for i, pick in enumerate(raw[field]):
-                if pick is None:
-                    continue
-                key, row, make, rule = pick
-                place = made.get(pick[:3])
-                if place is None:
-                    place = made[pick[:3]] = self._place(key, row, make)
-                column[i] = place
-                sources[i][field] = f"{key}:{rule}"
-        for i, src in enumerate(raw["admin1"]):
-            if src is not None:
-                sources[i]["admin1"] = src
-        for i, items in enumerate(raw["regions"]):
-            if items:
-                items = common.sort_regions(self.layers, items)
-                out["regions"][i] = tuple(self.layers.place(k, r) for k, r in items)
-                sources[i]["regions"] = self.layers.source(items[0][0], lookup_const.POLYGON)
-        out["sources"][:] = sources
-        for i in np.flatnonzero(~np.isnan(raw["city_km"])).tolist():
-            out["km"][i] = {"city": float(raw["city_km"][i])}
-        return out

@@ -1,29 +1,10 @@
-"""What the per-country naming rules share in Python: their Place makers, and turning the compiled
-engine's layer rows into Places (crates/placewise-engine, naming/common.rs has the rules)."""
-
-import numpy as np
+"""What the per-country naming rules share in Python: their Place makers (crates/placewise-engine,
+naming/common.rs has the rules)."""
 
 from placewise.constants import naming as const
 from placewise.model import Place, PlaceKind, Point
 
 from .._layers import codes, source_of
-
-
-def places_for(layers, key, rows, kind=None):
-    """Object array of the Places for layer rows (None where -1), each made once; `kind`
-    re-kinds them (a census place as a sublocality)."""
-    rows = np.asarray(rows, dtype=np.int64)
-    out = np.full(len(rows), None, dtype=object)
-    if not len(rows):
-        return out
-    unique, inverse = np.unique(rows, return_inverse=True)
-    made = np.full(len(unique), None, dtype=object)
-    for j, r in enumerate(unique.tolist()):
-        if r >= 0:
-            p = layers.place(key, r)
-            made[j] = p if kind is None or p.kind == kind else rekind(layers, key, r, kind)
-    out[:] = made[inverse.ravel()]
-    return out
 
 
 def rekind(layers, key, row, kind):
@@ -32,22 +13,6 @@ def rekind(layers, key, row, kind):
     if row not in cache:
         p = layers.place(key, row)
         cache[row] = Place(p.id, p.name, kind, point=p.point, bbox=p.bbox, codes=p.codes, source=p.source)
-    return cache[row]
-
-
-def sort_regions(layers, items):
-    """Regions (key, row) smallest first (a stable sort: on a tie, the order found)."""
-    return sorted(items, key=lambda kr: region_area(layers, *kr))
-
-
-def region_area(layers, key, row):
-    """A region's area (km2): the layer's area_km2 column if it has one, else its outlines',
-    computed once."""
-    cache = layers.cache(f"{key}#area")
-    if row not in cache:
-        layer = layers.layer(key)
-        value = layer.value("area_km2", row) if "area_km2" in layer.fields else None
-        cache[row] = value if value is not None else sum(o.area_km2 for o in layer.feature(row).outlines)
     return cache[row]
 
 

@@ -20,7 +20,7 @@ layer, which the engine tests first. A unit whose entry is null (tzdb records no
 Tawil, Antarctica away from its stations) has TZ_NONE, and the engine falls back to the
 nearest-city rule there. A zone may be a list: the unit is split along a line the pack doesn't draw;
 the column joins them with TZ_SEPARATOR, and the engine lets the nearest town inside the unit whose
-zone is listed decide (placewise.engine._timezones).
+zone is listed decide (crates/placewise-engine, timezones.rs).
 
 The build fails, listing every problem, on a zone the tz database doesn't have
 (`zoneinfo.available_timezones()`), a unit of the layer without an entry, an entry naming a unit the

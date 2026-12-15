@@ -340,16 +340,6 @@ def test_invalid_coordinates_raise(geo):
         geo.lookup_many([0.0, 1.0], [0.0])
 
 
-def test_label_template(world):
-    from placewise.model import LabelSettings
-
-    settings = Settings(label=LabelSettings(template="{city} ({country})"))
-    comma = Geocoder(packs=[world], settings=Settings(label=LabelSettings(template="{city}, {country}")))
-    geo = Geocoder(packs=[world], settings=settings)
-    assert geo.lookup(0.75, -139.45).label == "Alpha City (Alphaland)"
-    assert comma.lookup(0.05, -138.55).label == "Betaland"  # empty parts and their separators drop
-
-
 def test_default_geocoder_uses_the_store(world, monkeypatch):
     calls = []
 

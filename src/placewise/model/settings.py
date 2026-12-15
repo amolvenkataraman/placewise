@@ -50,11 +50,20 @@ class NameSettings(Model):
 @dataclass(frozen=True, slots=True)
 class LabelSettings(Model):
     style: str = defaults.LABEL_STYLE
-    template: str | None = None  # e.g. "{within}, {city}"; overrides style
+    # e.g. "{within}, {city}"; overrides style. Only {field} placeholders and {{, }}: Python's
+    # format conversions, specs, attributes and indexes ({city!r}, {city:>9}) are refused
+    template: str | None = None
     parks: bool = defaults.LABEL_PARKS  # in a national or state park: "<locality>, <park>"
 
     def __post_init__(self):
         _check_choice("label.style", self.style, {"locality", "city"})
+        if self.template:
+            from placewise import _core  # the compiled engine composes labels
+
+            try:
+                _core.compose_label(self.style, self.template, False, [None] * 8, None, [], None, None)
+            except ValueError as e:
+                raise ValueError(f"label.template: {e}") from None
 
 
 @dataclass(frozen=True, slots=True)

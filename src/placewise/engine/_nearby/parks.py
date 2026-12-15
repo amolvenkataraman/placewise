@@ -1,6 +1,7 @@
 """Parks and protected areas: the ones a point is inside (Result.within) and the ones near it,
-answered by the compiled engine (crates/placewise-engine, parks.rs); what a name is and how names
-fold (case, accents: unicodedata) are decided here and handed to it.
+answered by the compiled engine (crates/placewise-engine, parks.rs; the label's park rule is
+results/label.rs); what a name is and how names fold (case, accents: unicodedata) are decided
+here and handed to it, and the Places are made here.
 
 Park packs (usa-parks, can-parks, world-parks: docs/parks.md) carry two kinds of layer:
 
@@ -28,81 +29,35 @@ Rules (constants: placewise.constants.parks; distances: NearSettings.park_tier1.
 import numpy as np
 
 from placewise.constants import parks as const
-from placewise.constants.lookup import COMPASS_POINTS, POLYGON
-from placewise.geo import compass, initial_bearing
-from placewise.model import Nearby, Place, PlaceKind, Point, Relation
+from placewise.model import Place, PlaceKind, Point
+from placewise.packs import once
 
 from .._layers import codes, source_of
 from ..naming.rules import fold
 
-RADIUS = "radius"  # rule name in Result.sources: within a point park's circle plus its near distance
-
 
 class Parks:
-    """The park layers of a set of packs. Empty (falsy) when none has any."""
+    """The park layers of a set of packs, registered for their Places, and their names as the
+    engine reads them (`names`). Empty (falsy) when none has any."""
 
-    def __init__(self, packs, layers, near_settings, engine):
-        self._near = np.zeros(max(const.TIERS) + 1)
-        for tier, field in const.NEAR_SETTING.items():
-            self._near[tier] = getattr(near_settings, field)
-        self.layers, self._engine = layers, engine
+    def __init__(self, packs, layers, engine):
         found = {f"{p.name}/{name}": (p, name, layer) for p in packs for name, layer in p.layers.items()}
-        self.keys, self._point, park_layers = [], [], []
+        self.keys, self._point, self._layers = [], [], []
         for key, point in engine.park_layers():
             pack, name, layer = found[key]
             layers.add(pack, name, _point_place if point else _outline_place)
             self.keys.append(key)
             self._point.append(point)
-            park_layers.append(layer)
-        self._names = _names(park_layers, self._point)
+            self._layers.append(layer)
 
     def __bool__(self):
         return bool(self.keys)
 
-    def answer(self, lat, lon, near):
-        """Per point: (within Places, near Nearbys, {"within": source, "near": source})."""
-        lat = np.ascontiguousarray(lat, dtype=np.float64)
-        lon = np.ascontiguousarray(lon, dtype=np.float64)
-        named, rows, ids = self._names
-        (wn, wl, wr), (nn, nl, nr, nk) = self._engine.parks(
-            lat, lon, bool(near), self._near.tolist(), named, rows, ids
-        )
-        # the point parks' bearings, all at once
-        point = np.array(self._point, dtype=bool)[nl] if len(nl) else np.zeros(0, dtype=bool)
-        deg, words = np.full(len(nl), np.nan), np.full(len(nl), "", dtype=object)
-        at = np.flatnonzero(point)
-        if len(at):
-            q = np.repeat(np.arange(len(lat)), nn)[at]
-            plat, plon = np.empty(len(at)), np.empty(len(at))
-            for k in np.unique(nl[at]).tolist():
-                sel = nl[at] == k
-                layer = self.layers.layer(self.keys[k])
-                plat[sel], plon[sel] = layer.lat[nr[at][sel]], layer.lon[nr[at][sel]]
-            deg[at] = np.atleast_1d(initial_bearing(lat[q], lon[q], plat, plon))
-            words[at] = np.atleast_1d(compass(deg[at], COMPASS_POINTS))
-        place, source, keys = self.layers.place, self.layers.source, self.keys
-        wl, wr, nl, nr, nk = wl.tolist(), wr.tolist(), nl.tolist(), nr.tolist(), nk.tolist()
-        point, deg, words = point.tolist(), deg.tolist(), words.tolist()
-        out, w0, n0 = [], 0, 0
-        for wc, nc in zip(wn.tolist(), nn.tolist(), strict=True):
-            if not wc and not nc:
-                out.append(((), (), {}))
-                continue
-            sources = {}
-            within = tuple(place(keys[wl[j]], wr[j]) for j in range(w0, w0 + wc))
-            if wc:
-                sources["within"] = source(keys[wl[w0]], POLYGON)
-            nearby = tuple(
-                Nearby(place(keys[nl[j]], nr[j]), Relation.NEAR, nk[j], deg[j], words[j])
-                if point[j]
-                else Nearby(place(keys[nl[j]], nr[j]), Relation.NEAR, nk[j], None, None)
-                for j in range(n0, n0 + nc)
-            )
-            if nc:
-                sources["near"] = source(keys[nl[n0]], RADIUS if point[n0] else POLYGON)
-            out.append((within, nearby, sources))
-            w0, n0 = w0 + wc, n0 + nc
-        return out
+    @once
+    def names(self):
+        """(named, key_rows, key_ids) per park layer, in the engine's park_layers() order: what
+        parks.rs reads of the names (_names)."""
+        return _names(self._layers, self._point)
 
 
 def _names(layers, point):
@@ -148,17 +103,6 @@ def generic_name(name):
     placewise.constants.parks.GENERIC_NAMES."""
     text = name if name.isascii() else fold(name)  # accents only matter outside ASCII
     return " ".join(text.split()).casefold() in const.GENERIC_NAMES
-
-
-def label_park(within):
-    """The park a label names (docs/naming.md): the most significant park the point is in, if it
-    is national or state level and not a national forest or grassland; else None."""
-    for park in within:
-        if park.tier is None or park.tier > const.LABEL_MAX_TIER:
-            return None  # within is most significant first: nothing later qualifies
-        if park.codes.get("designation") not in const.LABEL_SKIP_DESIGNATIONS:
-            return park
-    return None
 
 
 def _folded(name):

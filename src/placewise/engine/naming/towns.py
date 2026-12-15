@@ -5,7 +5,7 @@ GeoNames place of the world pack's `cities` (its `geonames` column). A point ins
 outline's own country (as the worldview reports it) and outside the countries whose packs name
 places (constants.towns.LEFT_OUT, and any point a country pack's rules answered), is named from it:
 
-- locality: the city score's place (placewise.engine._cities) when that place lies in the same
+- locality: the city score's place (crates/placewise-engine, cities.rs) when that place lies in the same
   outline (a suburb's own name: Puteaux in Paris' outline), else the outline's place;
 - city: the outline's place, unless the locality is a place in its own right that doesn't roll up
   into it (naming.rules.rolls_up: 100,000+ people, or not ten times smaller: Yokohama stays
@@ -24,11 +24,11 @@ class Towns:
     answers which outline each point is in (crates/placewise-engine, naming/towns.rs). Falsy
     when no pack has it."""
 
-    def __init__(self, packs, layers, admin, cities):
+    def __init__(self, packs, layers, admin, has_cities):
         self.layers = layers
         self.key = None
         pack = next((p for p in packs if towns_const.LAYER in p.layers and p.name == towns_const.PACK), None)
-        if pack is None or cities is None or admin.worldviews is None:
+        if pack is None or not has_cities or admin.worldviews is None:
             return
         layer = pack.layers[towns_const.LAYER]
         if layer.kind != "polygon" or not len(layer):
