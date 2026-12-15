@@ -32,6 +32,57 @@ iterating on a builder). A new builder does the same: `add_keep_downloads(parser
 `delete_downloads(args)` as the last line of `main`, and any downloader of its own returns
 `track(path)`.
 
+## Raw archive and lockfile
+
+**Archive mode** keeps every raw input for good, so a pack can be rebuilt from known bytes after
+an upstream changes or disappears (`packbuild/archive.py`). Set `$PACKBUILD_ARCHIVE` to a folder
+(the maintainer's is `/var/mnt/scratch/dev/placewise-raw`; any local folder works) and every
+download goes there first:
+
+```
+<archive>/<source-id>/<retrieved YYYY-MM-DD>/<download>/<file>        the bytes, read-only
+<archive>/<source-id>/<retrieved YYYY-MM-DD>/<download>/<file>.json   the sidecar
+```
+
+`<source-id>` and `<download>` are the registry's (`src/placewise/sources/*.json`); a URL the
+registry doesn't list is refused. The sidecar is `fetch`'s (URL, SHA-256, size, retrieval date)
+plus source, download, file, kind and licence. A service read as pages (StatCan's map service,
+the park services) is one input, a folder `<download>/<layer>/page-*.json`, whose sidecar's
+SHA-256 covers the pages in order and whose `fetch` records how to ask for them again. HydroLAKES
+is archived whole (820 MB) and read from there instead of by range requests.
+
+The build reads a hard link (a copy across file systems) placed in its cache, so
+`delete_downloads` removes only that; it also never deletes anything inside the archive. An input
+is downloaded again only with `--refresh`, into that day's folder beside the older copies. Which
+copy a build reads: the one `sources.lock.json` pins, else the newest.
+
+**Raw inputs are never uploaded anywhere**: no release assets, no commits, no mirrors. The
+archive stays on the maintainer's machine; the repositories hold only hashes and citations.
+
+**The lockfile** is placewise-data's `sources.lock.json` (beside `datasets/`, or
+`$PACKBUILD_LOCKFILE`; `packbuild/lockfile.py`): one entry per input with its source, download,
+file, kind, URL, SHA-256, size, retrieval date, licence and whether it is archived. It changes only
+by a reviewed commit whose message says why a hash changed.
+
+```
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+uv run python -m packbuild.sources fetch --all            # fill the archive from the lockfile, checking every hash
+uv run python -m packbuild.sources fetch geonames         # just one source's inputs
+uv run python -m packbuild.sources lock                   # add archived inputs the lockfile lacks
+uv run python -m packbuild.sources lock --refresh geonames   # move a source's entries to its newest copies
+uv run python -m packbuild.sources add qrank qrank ~/Downloads/qrank-20261115.csv.gz   # a file fetched by hand
+```
+
+`fetch` reports each input as `ok` (an archived copy has the locked hash), `fetched` (downloaded
+now, same hash), `new` (nothing locked yet), `changed` (upstream now serves other bytes: the new
+copy is kept beside the old for review), `corrupt` (the locked copy's bytes changed) or `failed`
+(with the URL to download by hand and the `add` command), and exits non-zero on the last three.
+Hosts that refuse scripts (www12.statcan.gc.ca, data.gov.in) need a browser: download the file,
+then `add` it. Results of live queries (Wikidata, QLever) change every time they are asked, so
+their locked hash says which answer was accepted; `fetch` of one reports `changed`, and the build
+keeps reading the locked copy. `lock` also lists every registry download no input covers, with
+`archived: false`, and rewrites the generated table of `research/sources/<id>.md` in placewise-data.
+
 ## World pack
 
 | Layer | Kind | Source | Licence |
