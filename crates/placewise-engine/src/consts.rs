@@ -61,3 +61,13 @@ pub fn is_can_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C
 pub fn is_ind_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C>, p: usize) -> bool {
     cat.has(p, IND_PINCODES)
 }
+
+// time zones (placewise.constants.lookup)
+pub const TIMEZONES: &str = "timezones";
+/// The zone column of the admin layers: "" no entry, TZ_NONE no zone, else zones joined by
+/// TZ_SEPARATOR (the first is the default).
+pub const TZ_FIELD: &str = "tz";
+pub const TZ_NONE: &str = "-";
+pub const TZ_SEPARATOR: &str = "|";
+/// How far the nearest-city time-zone searches reach.
+pub const TZ_SEARCH_KM: f64 = 3_000.0;

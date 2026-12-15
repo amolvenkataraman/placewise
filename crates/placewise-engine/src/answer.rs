@@ -126,3 +126,31 @@ pub struct Offshore {
     /// the nearest point of that boundary (NaN, NaN: none)
     pub water_at: Vec<(f64, f64)>,
 }
+
+/// Where a field's answer came from: a label (a layer key, or "world/timezones") and the rule.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Source {
+    pub label: std::sync::Arc<str>,
+    pub rule: Rule,
+}
+
+impl Source {
+    pub fn new(label: &std::sync::Arc<str>, rule: Rule) -> Self {
+        Self {
+            label: label.clone(),
+            rule,
+        }
+    }
+
+    /// As `Result.sources` writes it: "world/timezones:polygon".
+    pub fn text(&self) -> String {
+        format!("{}:{}", self.label, self.rule.as_str())
+    }
+}
+
+/// The time zone of each point the packs' zones answer (placewise.engine._timezones).
+#[derive(Clone, Debug, Default)]
+pub struct Zones {
+    pub zone: Vec<Option<std::sync::Arc<str>>>,
+    pub source: Vec<Option<Source>>,
+}

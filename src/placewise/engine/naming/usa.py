@@ -140,10 +140,6 @@ class Usa:
 
     # -- the rules ----------------------------------------------------------------------------------
 
-    def tz_layers(self):
-        """The counties' and states' keys when they carry their time zone (placewise.engine._timezones)."""
-        return common.tz_layers(self.layers, self._pack, self.county, (const.USA_STATES,))
-
     def tz_rows(self, state):
         """Per point of `boundaries`, the county it lies inside (-1: none, or only near one)."""
         return common.inside_rows(state["county"], state["rule"])
