@@ -22,7 +22,10 @@ What this asks of other issues:
 - **#10 / #16, pack schema 3 and `world-admin`.** Polygon layers carry an overview geometry
   section: the geometry simplified for zoom ≤ 3, with sub-pixel features dropped. It is about
   1.2–2.6 MB compressed for countries + admin1 + disputed areas + marine + lakes. Without it,
-  world zoom would read the full-resolution geometry: 43 MB gzip.
+  world zoom would read the full-resolution geometry: 43 MB gzip. Schema 3 specifies it
+  ([pack-format-v3.md, Overview geometry](pack-format-v3.md#overview-geometry)). It has zoom
+  bands z0–1, z2–3 and optionally z4–5, and shared borders are simplified once so neighbours
+  still meet.
 - **#17, wasm.** The tile encoder (clip, quantise, MVT encode) is part of the browser API, and it
   runs in a worker. MapLibre calls `addProtocol` handlers on the main thread, so the handler
   only posts to the worker. The UC4 per-tile cost still has to be measured in wasm. The Python
