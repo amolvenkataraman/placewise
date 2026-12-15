@@ -870,6 +870,48 @@ uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --see
 The reports credit GHS-POP and state the change, as CC BY 4.0 asks (placewise-data
 `research/licences/CC-BY-4.0.md`).
 
+## Names prototype (placewise#14; in no pack)
+
+`python -m packbuild.localnames` gathers, for every feature of a set of packs, the names other
+sources give it in every language, and measures how they agree. It writes nothing a pack reads.
+The registry's `names.json` lists its inputs (all `used_in: []`).
+
+```
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+uv run python -m packbuild.localnames wikidata ~/.placewise/packbuild/out/*-2026.11.1   # asks QLever once
+uv run python -m packbuild.sources lock                                                  # locks its answers
+uv run python -m packbuild.localnames build ~/.placewise/packbuild/out/*-2026.11.1
+uv run python -m packbuild.localnames report ~/.placewise/packbuild/out/*-2026.11.1 --data ../placewise-data
+```
+
+- **Features** (`features.py`): every feature of every layer that has a name, as
+  `<pack>/<layer>/<id>`, with its group (country, admin1-3, city, town, locality, metro, airport,
+  poi, park, water), its point, country, admin-1 and population, and the keys it carries: GeoNames
+  id, Wikidata item, ISO 3166 code, IATA and ICAO codes, US county FIPS, India's LGD codes.
+- **Links** (`links.py`): a Wikidata item and a GeoNames id per feature, each with the method
+  that found it: the feature's own, GeoNames' `wkdt` alternate names, Natural Earth's
+  `WIKIDATAID`, Wikidata's P1566 (GeoNames id), P882 and P12746/P12747/P6425 (FIPS and LGD), or a
+  country's GeoNames id from countryInfo.
+- **Wikidata** (`sources/wikidata.py`): POSTs to QLever naming the items one by one (2,000 a
+  request, one request at a time with a pause) and archives the verbatim TSV answers as a page
+  folder; `fetch` re-asks the same keys (`fetch.method` `wikidata-values`).
+- **Candidates** (`candidates.py`, `sources/national.py`): `candidates.tsv.gz`, one row per (feature
+  id, BCP-47 tag, name, kind, source, match method), kind `official`, `local`, `alias` or
+  `transliteration`. Sources: the packs' own names, GeoNames alternate names, Wikidata labels,
+  aliases and official, native and short names, Natural Earth's `name_*` columns, CLDR territory
+  and subdivision names (draft levels kept as `cldr~provisional`), and the national gazetteers
+  (MLIT N03 and Japan Post romaji, MOLIT legal-dong codes, Taiwan MOI's romanization list), the
+  last by name within the admin-1, as a last resort. Tags are canonicalised with CLDR's
+  `languageAlias` and likely subtags (`tags.py`).
+- **Report** (`analysis.py`, `coverage.py`): placewise-data's `coverage/names/<data version>.json`:
+  match rates, conflicts (pairs of sources disagreeing on a feature's primary name in a language,
+  classified as case and punctuation, diacritics, qualifier, Han variant, script or different),
+  how often each source agrees with a proposed ranking rule, characterising terms, the share of
+  features with a name in a local language and in English per country and group, the same shares
+  weighted by population on GHS-POP (`packbuild.coverage`, keys `en`, `local`, `local-nonen`), and
+  names-pack size estimates per continent and language. Local languages are CLDR territoryInfo's
+  official ones until placewise-data's `datasets/languages` exists.
+
 ## Releasing data
 
 Packs are published as GitHub release assets of `amolvenkataraman/placewise-data` (no data in its
