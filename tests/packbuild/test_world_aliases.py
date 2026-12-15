@@ -104,10 +104,15 @@ CURATED = aliases.for_packs(
 )
 INDIA = {
     "units": [
-        {"lgd": "state:21", "name": "Odisha", "former": [{"name": "Orissa", "until": "2011"}]},
-        {"lgd": "district:1", "name": "Kochi", "former": [{"name": "Old Kochi District", "until": "1"}]},
+        {"kind": "state", "state": "OD", "name": "Odisha", "former": [{"name": "Orissa", "until": "2011"}]},
+        {
+            "kind": "district",
+            "state": "KL",
+            "name": "Kochi",
+            "former": [{"name": "Old Kochi District", "until": "1"}],
+        },
     ],
-    "cities": [{"lgd": ["276600"], "name": "Kochi", "former": [{"name": "Cochin", "until": "1996"}]}],
+    "cities": [{"state": "KL", "name": "Kochi", "former": [{"name": "Cochin", "until": "1996"}]}],
 }
 
 

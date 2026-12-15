@@ -163,7 +163,7 @@ REFERENCES = (
         lambda row: f"CA-{row['code']}", "CA",
     ),
     Reference(
-        "India states: Natural Earth admin1 vs LGD/PIN states", "admin1", "ind/states",
+        "India states: Natural Earth admin1 vs PIN-area states", "admin1", "ind/states",
         lambda row: row["iso"], "IN",
     ),
     Reference("US border: Natural Earth countries vs Census states", "country", "usa/states", _us, "US"),
@@ -172,7 +172,7 @@ REFERENCES = (
         lambda row: "CA", "CA",
     ),
     Reference(
-        "India border: Natural Earth countries vs LGD/PIN states", "country", "ind/states",
+        "India border: Natural Earth countries vs PIN-area states", "country", "ind/states",
         lambda row: "IN", "IN",
     ),
 )  # fmt: skip
