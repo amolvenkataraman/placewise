@@ -1,31 +1,36 @@
 """The Geocoder: a point in, the places a person would name out (placewise.model.Result).
 
-The rules, in the order they run (constants in placewise.constants.lookup):
+The rules, in the order they run (constants in placewise.constants.lookup), all in the compiled
+engine (crates/placewise-engine, Engine::results), one call per chunk of points:
 
 1. country and admin1 (_admin), with the worldview order applied;
 2. country packs' boundaries: admin1 corrected by their states, provinces or PIN areas (naming);
-3. time zones from the zones the packs give their admin units (_timezones); GeoNames cities: the provisional
-   city score, the nearest-city time zone where no polygon answered, notable cities (_cities);
+3. time zones from the zones the packs give their admin units; GeoNames cities: the provisional
+   city score, the nearest-city time zone where no polygon answered, notable cities; at sea the
+   nautical zone of the longitude;
 4. country packs' names: sublocality, locality, city, borough, admin2, postal, regions (naming);
    elsewhere, the town or city outline a point is in, when the world-towns pack is open
    (naming.towns);
    elsewhere the nearest postcode of the world-postal pack (_nearby.postal);
-5. the airport the point is at or near, by size and service (_nearby.airports), and the nearest
-   country far offshore (_nearby.references);
+5. the airport the point is at or near, by size and service, and the nearest country far
+   offshore;
 6. parks the point is within or near, from the park packs (_nearby.parks);
 7. the sea or lake a point is on, and the water beside it, when a water pack is open (_nearby.water);
 8. notable places near it, when the world-notable pack is open (_nearby.notable);
-9. the Results and their labels (_results).
+9. the Results' fields, sources, labels and matches (_results makes the Places and Results).
 
-`lookup_many` runs every spatial query for all points at once and then builds the Results, in
-chunks of constants.lookup.CHUNK_POINTS distinct points (CHUNK_POINTS_NEAR with `near`) so a batch
-of any size stays within a bounded amount of memory; `lookup` is `lookup_many` with one point, so
-the two always agree. A point given more than once
+The settings go to the engine as one placewise._core.LookupSettings; the override hooks run here,
+on the Results, as before.
+
+`lookup_many` looks up its points in chunks of constants.lookup.CHUNK_POINTS distinct points
+(CHUNK_POINTS_NEAR with `near`) so a batch of any size stays within a bounded amount of memory;
+`lookup` is `lookup_many` with one point, so the two always agree. A point given more than once
 in a batch (at the same altitude, if any) is looked up once, and its Result (frozen) is shared by
 every position that has it. The optional altitude (metres above mean sea level) only decides
-whether a point on water is ON it or OVER it (placewise.engine._nearby.water.relation).
+whether a point on water is ON it or OVER it (docs/water.md).
 """
 
+import dataclasses
 import inspect
 import threading
 
@@ -34,19 +39,19 @@ import numpy as np
 from placewise import _core
 from placewise.config import effective_worldview
 from placewise.constants import lookup as const
-from placewise.model import CityRule, PlaceKind, Settings
+from placewise.constants import parks as parks_const
+from placewise.constants import water as water_const
+from placewise.constants.overrides import SOURCE_PREFIX
+from placewise.model import CityRule, PlaceKind, Relation, Settings
 from placewise.packs import Pack, once, open_pack
 
 from . import _ondemand
 from ._admin import Admin
-from ._cities import Cities
 from ._layers import Layers
-from ._nearby import references
-from ._nearby.airports import Airports
 from ._nearby.notable import Notable
 from ._nearby.parks import Parks
 from ._nearby.postal import WorldPostal
-from ._nearby.water import Water, in_flight
+from ._nearby.water import Water
 from ._results.build import build as build_results
 from ._results.build import compose
 from ._worldview import curated
@@ -91,8 +96,11 @@ class Geocoder:
         attaching a pack fetched on demand needs)."""
         self.packs = packs
         self.layers = Layers(packs)
-        # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once
-        self._engine = _core.Engine([p._core.pack for p in packs], curated(), naming_tables())
+        # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once;
+        # the labels read the countries' names as their Places have them
+        self._engine = _core.Engine(
+            [p._core.pack for p in packs], curated(), naming_tables(), self.layers.country_names()
+        )
         self.admin = Admin(self.layers, self._engine)
         self.data_version = "+".join(f"{p.name}-{p.version}" for p in packs)
         for name, attr in vars(type(self)).items():
@@ -103,18 +111,9 @@ class Geocoder:
         return f"<Geocoder {self.data_version}>"
 
     @once
-    def cities(self):
-        return Cities(self.layers) if self.layers.has(const.CITIES) else None
-
-    @once
-    def airports(self):
-        """The airports layer's sizes and service (placewise.engine._nearby.airports), or None."""
-        return Airports(self._engine) if self.layers.has(const.AIRPORTS) else None
-
-    @once
     def parks(self):
         """The park packs' layers (placewise.engine._nearby.parks), or None when no pack has any."""
-        return Parks(self.packs, self.layers, self.settings.near, self._engine) or None
+        return Parks(self.packs, self.layers, self._engine) or None
 
     @once
     def water(self):
@@ -136,12 +135,12 @@ class Geocoder:
     @once
     def naming(self):
         """The country packs' rules; they need the GeoNames cities beside them."""
-        return Naming(self.packs, self.layers) if self.cities is not None else None
+        return Naming(self.packs, self.layers) if self.layers.has(const.CITIES) else None
 
     @once
     def towns(self):
         """The world-towns outlines (placewise.engine.naming.towns), or None when no pack has them."""
-        return Towns(self.packs, self.layers, self.admin, self.cities) or None
+        return Towns(self.packs, self.layers, self.admin, self.layers.has(const.CITIES)) or None
 
     @once
     def search(self):
@@ -223,10 +222,14 @@ class Geocoder:
 
     def _run(self, lat, lon, alt, order, locked, near, everything):
         """The Results of distinct, valid points, in one pass of the steps."""
-        a, named = self._answer(lat, lon, order, near, everything)
-        if alt is not None:
-            a["altitude"] = alt
-        results = build_results(self, lat, lon, a, named, order, locked)
+        parks = (everything or self._rules_read_parks) and self.parks is not None
+        found = self._engine.results(
+            np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
+            None if alt is None else np.ascontiguousarray(alt, dtype=np.float64), list(order), bool(near),
+            bool(everything), bool(parks), self._lookup_settings, self.parks.names if parks else None,
+        )  # fmt: skip
+        self._registered()
+        results = build_results(self, lat, lon, found, locked)
         if self.overrides is not None:
             apply = self.overrides.apply
             extra = {"relabel": self._relabel} if self._overrides_relabel else {}
@@ -234,55 +237,32 @@ class Geocoder:
                 apply(r, x, y, **extra) for r, x, y in zip(results, lat.tolist(), lon.tolist(), strict=True)
             ]
             if alt is not None:
-                results = in_flight(results, alt)
+                results = _in_flight(results, alt)
         return results
 
-    # -- the steps ----------------------------------------------------------------------------------
+    def _registered(self):
+        """Every layer the engine may answer registered with its Place maker (Layers.add)."""
+        for name in ("naming", "towns", "postal", "parks", "water", "notable"):
+            getattr(self, name)
 
-    def _answer(self, lat, lon, order, near, everything=True):
-        """(a, named): the steps' arrays; without `everything`, only the places a point is in."""
-        n = len(lat)
-        k_notable = max(const.NOTABLE_CANDIDATES, self.settings.near.max_near + 1)
-        found = self._engine.lookup(
-            np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
-            list(order), bool(near), float(self._near_km(PlaceKind.LOCALITY)), k_notable, bool(everything),
+    @once
+    def _lookup_settings(self):
+        """The settings the engine reads (placewise._core.LookupSettings): the label, how far
+        `near` looks for cities, the airports' reach (an override Tune rule for the whole kind
+        sets every airport's), the parks' near distance per tier."""
+        ns, label = self.settings.near, self.settings.label
+        reach, large = self._near_km(PlaceKind.AIRPORT), ns.airport_large
+        if self._kind_tuning(PlaceKind.AIRPORT) is not None:  # a Tune rule: every airport's reach
+            large = reach
+        tier_km = [0.0] * (max(parks_const.TIERS) + 1)
+        for tier, field in parks_const.NEAR_SETTING.items():
+            tier_km[tier] = float(getattr(ns, field))
+        return _core.LookupSettings(
+            label_style=label.style, label_template=label.template, label_parks=bool(label.parks),
+            near_km=float(self._near_km(PlaceKind.LOCALITY)),
+            k_notable=max(const.NOTABLE_CANDIDATES, ns.max_near + 1), max_near=int(ns.max_near),
+            airport=(float(reach), float(large), bool(ns.airport_scheduled)), park_tier_km=tier_km,
         )  # fmt: skip
-        a = {}
-        self.admin.fill(a, found.pop("admin"))
-        for name in ("tz_zone", "tz_source"):
-            if name in found:
-                a[name] = np.array(found.pop(name), dtype=object)
-        if "city" in found:
-            k = const.CITY_CANDIDATES
-            a["city"], a["city_km"], a["tz"] = found["city"], found["city_km"], found["tz"]
-            a["local"], a["local_km"] = found["local"].reshape(n, k), found["local_km"].reshape(n, k)
-            a["notable"] = found["notable"].reshape(n, k_notable)
-            a["notable_km"] = found["notable_km"].reshape(n, k_notable)
-        if "town" in found and self.towns is not None:
-            for name in ("town", "town_place", "town_city", "town_locality"):
-                a[name] = found[name]
-        named = {}
-        if "named" in found and self.naming:
-            named = self.naming.names(found["named"], n)
-        if self.postal is not None:
-            todo = self.admin.undisputed(a)
-            if "postal" in named:
-                todo &= np.array([p is None for p in named["postal"].tolist()], dtype=bool)
-            a["postal_row"], _ = self.postal.answer(lat, lon, self.admin.iso2_of_view(a), todo)
-        if everything and self.airports is not None:
-            ns = self.settings.near
-            reach, large = self._near_km(PlaceKind.AIRPORT), ns.airport_large
-            if self._kind_tuning(PlaceKind.AIRPORT) is not None:  # a Tune rule: every airport's reach
-                large = reach
-            self.airports.answer(a, lat, lon, reach, large, ns.airport_scheduled)
-        references.water(a, self._engine, lat, lon)
-        if (everything or self._rules_read_parks) and self.parks is not None:
-            a["parks"] = self.parks.answer(lat, lon, near)
-        if everything and self.water:
-            self.water.answer(a, lat, lon)
-        if near and self.notable is not None:
-            a["notable_places"] = self.notable.answer(lat, lon)
-        return a, named
 
     # -- worldview, settings, overrides -------------------------------------------------------------
 
@@ -324,6 +304,19 @@ class Geocoder:
         if result.country is None and result.admin1 is None:
             return result.label  # offshore labels name a reference place, not the result's fields
         return compose(self.settings.label, result)
+
+
+def _in_flight(results, altitude):
+    """`results` with the water bodies the overrides added (whose surface isn't known) OVER where
+    the altitude is constants.water.AIRBORNE_M or more; the labels don't name them, so they stay."""
+    out = list(results)
+    for i in np.flatnonzero(altitude >= water_const.AIRBORNE_M).tolist():
+        r = out[i]
+        w = r.water
+        added = r.sources.get("water", "").startswith(SOURCE_PREFIX)
+        if added and w is not None and w.relation == Relation.ON:
+            out[i] = dataclasses.replace(r, water=dataclasses.replace(w, relation=Relation.OVER))
+    return out
 
 
 def _altitudes(altitude, n):

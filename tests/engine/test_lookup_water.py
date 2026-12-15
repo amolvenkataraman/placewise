@@ -3,12 +3,12 @@ world-water pack (lookup_water_kit): on a sea or lake, and near one or a river."
 
 import numpy as np
 import pytest
-from lookup_kit import write_world
+from lookup_kit import EngineSpy, write_world
 from lookup_water_kit import write_water
 
+from placewise import _core
 from placewise.constants import water as const
 from placewise.engine import Geocoder
-from placewise.engine._nearby import water as _water
 from placewise.model import PlaceKind, Relation
 
 KM_PER_DEG = 111.195  # on the mean sphere
@@ -191,18 +191,16 @@ def test_lookup_many_equals_lookup(geo):
 PLACE_FIELDS = ("country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal")
 
 
-def test_lookup_places_matches_lookup_many_without_reading_water(packs, monkeypatch):
+def test_lookup_places_matches_lookup_many_without_reading_water(packs):
     geo = Geocoder(packs=list(packs))
     lats = np.array([0.35, 0.3005, 0.29, 1.4, 1.7, 1.1, 1.005, -10.0, 5.1, -30.0, 0.61, 0.75])
     lons = np.array([-139.85, -139.85, -139.85, -139.3, -139.7, -139.5, -139.5, -160.0, -140.0,
                      -100.0, -139.8, -139.45])  # fmt: skip
     full = geo.lookup_many(lats, lons, near=False)
 
-    def no_water(*args, **kwargs):
-        raise AssertionError("the water step ran")
-
-    monkeypatch.setattr(geo.water, "answer", no_water)
+    geo._engine = spy = EngineSpy(geo._engine)
     light = geo._lookup_places(lats, lons)
+    assert spy.calls and not any(c["everything"] for c in spy.calls)  # the water step didn't run
     for a, b in zip(light, full, strict=True):
         assert {f: getattr(a, f) for f in PLACE_FIELDS} == {f: getattr(b, f) for f in PLACE_FIELDS}
         assert (a.cc, a.regions) == (b.cc, b.regions)
@@ -253,4 +251,4 @@ def test_the_default_geocoder_opens_an_installed_water_pack(packs):
     ],
 )
 def test_phrases(relation, name, kind, phrase):
-    assert _water.phrase(relation, name, kind) == phrase
+    assert _core.water_phrase(relation.value, name, kind) == phrase

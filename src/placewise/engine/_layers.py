@@ -78,6 +78,12 @@ class Layers:
 
     # -- places -------------------------------------------------------------------------------------
 
+    def country_names(self):
+        """The name of each countries row's Place (the ISO short names), [] without the layer:
+        what the compiled engine's labels call the countries."""
+        layer = self.layer(const.COUNTRIES)
+        return [self.place(const.COUNTRIES, r).name for r in range(layer.count)] if layer is not None else []
+
     def place(self, key_or_role, row):
         key = self._world.get(key_or_role, key_or_role)
         cache = self._places.get(key)

@@ -10,8 +10,8 @@ use pyo3::prelude::*;
 mod engine;
 mod files;
 mod geo;
-mod nearby;
 mod pack;
+mod results;
 mod search;
 mod store;
 
@@ -35,6 +35,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_curated_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_naming_defaults, m)?)?;
+    results::register(m)?;
     store::register(m)?;
     m.add_class::<pack::Pack>()?;
     m.add_class::<pack::PolygonLayer>()?;

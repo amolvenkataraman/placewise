@@ -9,6 +9,9 @@ across a shore gap (rule "nearest") and a place known only by its outline are me
 bounding box, which within the shore margin is the distance to the polygon; None where the box
 holds the point but the outline doesn't, so the distance isn't known. Fields an override set
 ("override:...") have none.
+
+Lookups take Result.matches from the compiled engine (crates/placewise-engine, results/matches.rs,
+the same rule); forward search's context (placewise.search.context) measures its matches here.
 """
 
 from placewise import _core

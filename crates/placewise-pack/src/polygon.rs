@@ -10,7 +10,7 @@ use crate::error::Error;
 use crate::geometry::{Bands, Rings, SCAN_EDGES, e7_point};
 use crate::layer::Layer;
 use crate::manifest::{GridMeta, Kind};
-use crate::sphere::{angle_to_km, km_to_angle, lat_lon, unit};
+use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
 
 /// The cut grid of a polygon layer, with the world grid it is cut from.
 struct Grid<'a> {
@@ -274,6 +274,55 @@ impl<'a> PolygonLayer<'a> {
             .map(|((&y, &x), &f)| f >= 0 && e7_point(y, x).is_some_and(|p| self.test(f as usize, p)))
             .collect())
     }
+}
+
+/// Areas on the sphere.
+impl PolygonLayer<'_> {
+    /// Feature f's area in km² on a sphere of `radius_km`: per part, its outer ring less its
+    /// holes, each ring's exact spherical excess (Van Oosterom and Strackee, a fan of triangles
+    /// from its first vertex; placewise.geo.shapes.area), summed over the parts.
+    pub fn area_km2(&self, f: usize, radius_km: f64) -> f64 {
+        let r = self.rings();
+        let (p0, p1) = (r.feature[f] as usize, r.feature[f + 1] as usize);
+        let mut total = 0.0;
+        for p in p0..p1 {
+            let (r0, r1) = (r.part[p] as usize, r.part[p + 1] as usize);
+            let mut excess = 0.0;
+            for ring in r0..r1 {
+                let e = ring_excess(&r, ring).abs();
+                excess += if ring == r0 { e } else { -e };
+            }
+            total += excess * radius_km * radius_km;
+        }
+        total
+    }
+}
+
+/// The signed solid angle (steradians) of ring `ring`, a closing vertex equal to the first left
+/// out.
+fn ring_excess(r: &Rings<'_>, ring: usize) -> f64 {
+    let (vs, mut ve) = (r.ring[ring] as usize, r.ring[ring + 1] as usize);
+    if ve - vs > 1 && r.vertex(vs) == r.vertex(ve - 1) {
+        ve -= 1;
+    }
+    if ve - vs < 3 {
+        return 0.0;
+    }
+    let at = |i: usize| {
+        let (lat, lon) = r.vertex(i);
+        unit(f64::from(lat) / 1e7, f64::from(lon) / 1e7)
+    };
+    let a = at(vs);
+    let mut sum = 0.0;
+    let mut b = at(vs + 1);
+    for i in vs + 2..ve {
+        let c = at(i);
+        let triple = dot(a, cross(b, c));
+        let denominator = 1.0 + dot(b, a) + dot(b, c) + dot(c, a);
+        sum += 2.0 * libm::atan2(triple, denominator);
+        b = c;
+    }
+    sum
 }
 
 /// Distances to features' borders: great-circle arcs between the vertices, edges along ±180 (the

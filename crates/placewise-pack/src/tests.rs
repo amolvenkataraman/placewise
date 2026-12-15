@@ -159,6 +159,25 @@ fn polygon_queries() {
 }
 
 #[test]
+fn areas_on_the_sphere_take_out_holes() {
+    let pack = open(files());
+    let areas = pack.polygon_layer("areas").unwrap();
+    let km = crate::sphere::MEAN_RADIUS_KM;
+    let deg = km * std::f64::consts::PI / 180.0; // km per degree of a great circle
+    let near = |got: f64, want: f64| (got / want - 1.0).abs() < 0.01;
+    // 4 x 4 degrees around 10 N, and 10 x 10 around 5 N less its 2 x 2 hole
+    let (box4, holed) = (areas.area_km2(1, km), areas.area_km2(0, km));
+    assert!(
+        near(box4, 16.0 * deg * deg * libm::cos(10f64.to_radians())),
+        "{box4}"
+    );
+    assert!(
+        near(holed, 96.0 * deg * deg * libm::cos(5f64.to_radians())),
+        "{holed}"
+    );
+}
+
+#[test]
 fn points_on_edges_belong_to_one_side() {
     let pack = open(files());
     let areas = pack.polygon_layer("areas").unwrap();

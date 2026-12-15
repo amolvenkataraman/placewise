@@ -5,7 +5,7 @@ from lookup_kit import write_world
 from notable_kit import CENTRE, KM, NEAR_CITY, write_notable
 
 from placewise.engine import Geocoder
-from placewise.model import PlaceKind, Relation
+from placewise.model import NearSettings, PlaceKind, Relation, Settings
 
 NOTABLE_KINDS = {PlaceKind.LANDMARK, PlaceKind.BUILDING, PlaceKind.AIRPORT}
 
@@ -93,9 +93,11 @@ def test_a_place_already_named_is_not_repeated(tmp_path):
 
     # a famous place named like the city near the point, 1.5 km away (within its 2 km reach)
     twin = [("Q30", "Southam", "landmark", 0.999, NEAR_CITY[0] - 1.5 * KM, NEAR_CITY[1], "", "")]
-    geo = Geocoder(packs=[world(tmp_path), write_notable(tmp_path, PLACES + twin)])
-    found = geo.notable.answer(*([v] for v in NEAR_CITY))[0][0]
-    assert "Southam" in [n.place.name for n in found]
+    packs = [world(tmp_path), write_notable(tmp_path, PLACES + twin)]
+    geo = Geocoder(packs=packs)
+    no_cities = Geocoder(packs=packs, settings=Settings(near=NearSettings(max_near=0)))
+    found = no_cities.lookup(*NEAR_CITY).near  # the notable places alone
+    assert "Southam" in [n.place.name for n in found if n.place.kind != PlaceKind.LOCALITY]
     names = [n.place.name for n in geo.lookup(*NEAR_CITY).near]
     assert names == ["Southam", "Midway Gate"]
 

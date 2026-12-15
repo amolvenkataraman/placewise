@@ -10,7 +10,8 @@
 //! city score, the nearest-city time zone and the notable cities ([`cities`]); the country packs'
 //! names and the world-towns outlines ([`naming`]), which [`Engine::lookup`] runs in that order;
 //! then what is at or near each point: world postcodes ([`postal`]), the airport ([`airports`]),
-//! parks ([`parks`]), water ([`water`]) and notable places ([`notable`]).
+//! parks ([`parks`]), water ([`water`]) and notable places ([`notable`]); [`Engine::results`] runs
+//! them all and makes each point's fields, label, sources and matches ([`results`]).
 
 #![forbid(unsafe_code)]
 // the rules pass many per-point columns around; naming each tuple would not make them clearer
@@ -30,6 +31,7 @@ pub mod naming;
 pub mod notable;
 pub mod parks;
 pub mod postal;
+pub mod results;
 pub mod timezones;
 pub mod water;
 pub mod worldview;
@@ -57,6 +59,10 @@ pub struct Engine<C> {
     notable: OnceLock<Option<notable::Notable>>,
     pub tables: naming::Tables,
     naming: OnceLock<naming::Naming>,
+    /// the countries layer's Place names per row, as Python's maker gives them (ISO short
+    /// names); empty: the layer's own ([`results`])
+    pub country_names: Vec<String>,
+    areas: results::places::Areas,
 }
 
 /// The value in `cell`, made by `make` on first use.
@@ -115,6 +121,8 @@ impl<C: Container> Engine<C> {
             notable: OnceLock::new(),
             tables,
             naming: OnceLock::new(),
+            country_names: Vec::new(),
+            areas: results::places::Areas::default(),
         })
     }
 

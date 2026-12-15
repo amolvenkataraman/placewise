@@ -1,5 +1,4 @@
-//! Which airport a point is at or near (Result.airport; docs/naming.md, "Airports";
-//! placewise.engine._nearby.airports).
+//! Which airport a point is at or near (Result.airport; docs/naming.md, "Airports").
 //!
 //! 1. AT: the nearest airport whose AT radius holds the point (AIRPORT_AT_KM by the airport's
 //!    OurAirports `type`), with or without scheduled service.

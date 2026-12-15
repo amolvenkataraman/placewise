@@ -48,7 +48,9 @@ class Ind:
     def __init__(self, pack, layers):
         self.layers = layers
         # a PIN area is named by its code; its `name` is its head post office
-        maker = common.area_maker(PlaceKind.POSTAL_CODE, "district", "state_code", name="pincode")
+        maker = common.area_maker(
+            PlaceKind.POSTAL_CODE, "district", "state_code", name=const.IND_PINCODE_NAME
+        )
         self.pin = layers.add(pack, NAMES["postal"], maker)
 
         def optional(role, make):

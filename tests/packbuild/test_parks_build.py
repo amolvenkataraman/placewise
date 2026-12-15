@@ -103,8 +103,7 @@ def test_the_engine_reads_the_built_packs(inputs):
 
     layers = Layers()
     engine = _core.Engine([p._core.pack for p in packs], curated())
-    near = type("Near", (), {"park_tier1": 25.0, "park_tier2": 10.0, "park_tier3": 1.0})
-    found = Parks(packs, layers, near, engine)
+    found = Parks(packs, layers, engine)
     assert found and layers.keys[-1] == "world-parks/park_points"
     assert "usa-parks-local/parks_local" in layers.keys
 

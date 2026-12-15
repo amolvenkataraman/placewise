@@ -1,24 +1,28 @@
-"""Nautical time zones by longitude (placewise.engine._timezones.nautical), and Result.tz beyond
-every territorial sea (the synthetic world of lookup_kit)."""
+"""Nautical time zones by longitude (crates/placewise-engine, results/label.rs), and Result.tz
+beyond every territorial sea (the synthetic world of lookup_kit)."""
 
 from datetime import datetime
 
-import numpy as np
 import pytest
 from lookup_kit import write_world
 
+from placewise import _core
 from placewise.constants import lookup as const
 from placewise.engine import Geocoder
-from placewise.engine._timezones import nautical
+
+
+def _hours(zone):
+    """UTC offset in hours of an Etc/ zone name (their signs are inverted)."""
+    return 0 if zone == "Etc/GMT" else -int(zone[len("Etc/GMT") :])
 
 
 def test_bands_are_centred_on_multiples_of_15_degrees():
-    lon = np.array([0.0, 7.4, 7.5, 22.4, -7.4, -7.6, 150.0, -150.0, 172.4, 172.5, 180.0, -172.5, -180.0])
-    assert nautical.offsets(lon).tolist() == [0, 0, 1, 1, 0, -1, 10, -10, 11, 12, 12, -11, -12]
+    lon = [0.0, 7.4, 7.5, 22.4, -7.4, -7.6, 150.0, -150.0, 172.4, 172.5, 180.0, -172.5, -180.0]
+    assert [_hours(_core.nautical_zone(x)) for x in lon] == [0, 0, 1, 1, 0, -1, 10, -10, 11, 12, 12, -11, -12]
 
 
 def test_tzdb_names_invert_the_sign():
-    assert nautical.zone_names([0.0, 150.0, -150.0, 179.9, -179.9]) == [
+    assert [_core.nautical_zone(x) for x in [0.0, 150.0, -150.0, 179.9, -179.9]] == [
         "Etc/GMT", "Etc/GMT-10", "Etc/GMT+10", "Etc/GMT-12", "Etc/GMT+12",
     ]  # fmt: skip
 
@@ -27,7 +31,7 @@ def test_every_name_is_a_real_zone():
     zoneinfo = pytest.importorskip("zoneinfo")
     for hours in range(-12, 13):
         try:
-            zone = zoneinfo.ZoneInfo(nautical.name(hours))
+            zone = zoneinfo.ZoneInfo(_core.nautical_zone(hours * 15.0))
         except zoneinfo.ZoneInfoNotFoundError:  # no tz database on this system
             pytest.skip("no tz database")
         assert zone.utcoffset(datetime(2026, 1, 1)).total_seconds() == hours * 3600

@@ -5,17 +5,16 @@ use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::answer::{Admin as AdminAnswer, Rule};
-use placewise_engine::naming::{FIELDS, Named, Tables as NamingTables};
+use placewise_engine::naming::Tables as NamingTables;
 use placewise_engine::worldview::{Curated, Order};
-use placewise_engine::{Core, Options};
 use placewise_pack::DirContainer;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 
 use crate::files::DirFiles;
-use crate::nearby;
 use crate::pack::{Pack, py_err, same_length, values};
+use crate::results;
 
 pub(crate) type Inner = placewise_engine::Engine<DirContainer<DirFiles>>;
 type I64s<'py> = PyReadonlyArray1<'py, i64>;
@@ -227,6 +226,12 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("water.RESERVOIRS", c::RESERVOIRS),
         ("water.RIVERS", c::RIVERS),
         ("water.ELEVATION", c::ELEVATION),
+        ("lookup.OFFSHORE_LABEL", c::OFFSHORE_LABEL),
+        ("lookup.TZ_NAUTICAL", c::TZ_NAUTICAL),
+        ("water.ON_WORD", c::WATER_ON_WORD),
+        ("water.OVER_WORD", c::WATER_OVER_WORD),
+        ("water.THE", c::WATER_THE),
+        ("naming.IND_PINCODE_NAME", c::IND_PINCODE_NAME),
     ] {
         d.set_item(k, v)?;
     }
@@ -253,6 +258,8 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("water.RIVER_NEAR_KM", c::RIVER_NEAR_KM),
         ("water.SEA_SURFACE_M", c::SEA_SURFACE_M),
         ("water.ELEVATION_NULL_BELOW_M", c::ELEVATION_NULL_BELOW_M),
+        ("water.OVER_HEIGHT_M", c::WATER_OVER_HEIGHT_M),
+        ("water.AIRBORNE_M", c::WATER_AIRBORNE_M),
     ] {
         d.set_item(k, v)?;
     }
@@ -281,6 +288,13 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("notable.NOT_NEAR", c::NOTABLE_NOT_NEAR)?;
     d.set_item("water.LAKE_LAYERS", c::LAKE_LAYERS)?;
     d.set_item("lookup.CITY_CANDIDATES", c::CITY_CANDIDATES)?;
+    d.set_item("lookup.COMPASS_POINTS", c::COMPASS_POINTS)?;
+    d.set_item("lookup.MATCH_WITHIN_RULES", c::MATCH_WITHIN_RULES)?;
+    d.set_item("parks.LABEL_MAX_TIER", c::PARK_LABEL_MAX_TIER)?;
+    d.set_item("parks.LABEL_SKIP_DESIGNATIONS", c::PARK_LABEL_SKIP_DESIGNATIONS)?;
+    d.set_item("water.THE_TYPES", c::WATER_THE_TYPES)?;
+    d.set_item("water.THE_SUFFIXES", c::WATER_THE_SUFFIXES)?;
+    d.set_item("water.THE_PREFIXES", c::WATER_THE_PREFIXES)?;
     d.set_item("lookup.NOTABLE_CANDIDATES", c::NOTABLE_CANDIDATES)?;
     d.set_item(
         "lookup.CITY_EXCLUDED_FEATURE_CODES",
@@ -319,20 +333,24 @@ pub fn engine_curated_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 
 #[pymethods]
 impl Engine {
+    /// `country_names`: the countries layer's Place names per row (the Results' labels read
+    /// them); None: the layer's own.
     #[new]
-    #[pyo3(signature = (packs, curated_tables, naming_tables=None))]
+    #[pyo3(signature = (packs, curated_tables, naming_tables=None, country_names=None))]
     fn new(
         py: Python<'_>,
         packs: Vec<PyRef<'_, Pack>>,
         curated_tables: &Bound<'_, PyAny>,
         naming_tables: Option<&Bound<'_, PyAny>>,
+        country_names: Option<Vec<String>>,
     ) -> PyResult<Self> {
         let packs = packs.iter().map(|p| Arc::clone(&p.inner)).collect();
         let curated = curated(curated_tables)?;
         let tables = self::naming_tables(naming_tables)?;
-        let inner = py
+        let mut inner = py
             .detach(|| Inner::new(packs, &curated, tables))
             .map_err(py_err)?;
+        inner.country_names = country_names.unwrap_or_default();
         Ok(Self {
             inner: Arc::new(inner),
         })
@@ -389,60 +407,45 @@ impl Engine {
         admin_tuple(py, e, &order, a)
     }
 
-    /// Every step of a lookup up to the names (crates/placewise-engine, Engine::lookup): a dict
-    /// of "admin" (as admin_answer), "tz_zone" and "tz_source" (with `everything` and zones),
-    /// the cities' arrays (as `cities`), the towns' ("town", "town_place", "town_city",
-    /// "town_locality") and "named" (see `named_dict`).
-    #[allow(clippy::too_many_arguments)]
-    fn lookup<'py>(
+    /// The Results of a batch of distinct points (crates/placewise-engine, Engine::results):
+    /// (places, fields, regions, within, near, airport, water, tz, disputed, sources, labels,
+    /// matches). `places`: the Places to make, [(layer key, row, make)], make "" (the layer's
+    /// Place), "sublocality", "borough" or "office"; then per point: `fields` the place index of
+    /// each of country, admin1, admin2, city, locality, sublocality, borough, postal (-1: none);
+    /// `regions` and `within` tuples of place indexes; `near` a tuple of (place, relation, km,
+    /// bearing or None, compass or None), `airport` and `water` one or None; `tz` a zone or None;
+    /// `disputed` (cidx, area, aidx, foreign, applied) on land, else None; `sources` a dict;
+    /// `labels` a str; `matches` a tuple of (field, relation, km or None). `altitude`: metres
+    /// above mean sea level per point (NaN: unknown); `park_names` (named, key_rows, key_ids) as
+    /// `parks` takes them, needed for parks.
+    #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, park_names=None))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn results<'py>(
         &self,
         py: Python<'py>,
         lat: F64s<'py>,
         lon: F64s<'py>,
+        altitude: Option<F64s<'py>>,
         order: Vec<String>,
         near: bool,
-        near_km: f64,
-        k_notable: usize,
         everything: bool,
-    ) -> PyResult<Bound<'py, PyDict>> {
-        let (lat, lon) = (values(&lat), values(&lon));
-        same_length(lat.len(), lon.len())?;
-        let order = Order::new(&order);
-        let e = &self.inner;
-        let opt = Options {
+        parks: bool,
+        settings: PyRef<'py, results::LookupSettings>,
+        park_names: Option<(Vec<PyReadonlyArray1<'py, bool>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        results::results(
+            py,
+            &self.inner,
+            lat,
+            lon,
+            altitude,
+            order,
             near,
-            near_km,
-            k_notable,
             everything,
-        };
-        let core: Core = py.detach(|| e.lookup(&order, &lat, &lon, opt)).map_err(py_err)?;
-        let d = PyDict::new(py);
-        d.set_item("admin", admin_tuple(py, e, &order, core.admin)?)?;
-        if let Some(z) = core.zones {
-            let zone: Vec<Option<String>> = z.zone.into_iter().map(|z| z.map(|z| z.to_string())).collect();
-            let source: Vec<Option<String>> = z.source.into_iter().map(|s| s.map(|s| s.text())).collect();
-            d.set_item("tz_zone", zone)?;
-            d.set_item("tz_source", source)?;
-        }
-        if let Some(c) = core.cities {
-            d.set_item("city", arr(py, c.city))?;
-            d.set_item("city_km", arr(py, c.city_km))?;
-            d.set_item("tz", arr(py, c.tz))?;
-            d.set_item("local", arr(py, c.local))?;
-            d.set_item("local_km", arr(py, c.local_km))?;
-            d.set_item("notable", arr(py, c.notable))?;
-            d.set_item("notable_km", arr(py, c.notable_km))?;
-        }
-        if let Some(t) = core.towns {
-            d.set_item("town", arr(py, t.town))?;
-            d.set_item("town_place", arr(py, t.place))?;
-            d.set_item("town_city", arr(py, t.city))?;
-            d.set_item("town_locality", arr(py, t.locality))?;
-        }
-        if let Some(named) = core.named {
-            d.set_item("named", named_dict(py, e, named)?)?;
-        }
-        Ok(d)
+            parks,
+            &settings,
+            park_names,
+        )
     }
 
     /// Whether any country pack's units can correct the country (crates/placewise-engine,
@@ -506,126 +509,49 @@ impl Engine {
 
     /// The world-postal pack's `postal` layer key, or None.
     fn postal_layer(&self) -> PyResult<Option<String>> {
-        nearby::postal_layer(&self.inner)
+        let e = &self.inner;
+        Ok(e.postal()
+            .map_err(py_err)?
+            .map(|p| e.catalog.key(p.layer).to_string()))
     }
 
-    /// World postcodes: (row, km) per point, -1 and inf where none or not `todo`; None without
-    /// the layer. `iso2`: the country each point is reported in.
-    fn postal<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        iso2: Vec<String>,
-        todo: PyReadonlyArray1<'py, bool>,
-    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
-        nearby::postal(py, &self.inner, lat, lon, iso2, todo)
-    }
-
-    /// The airport of each point: (row, km, at), -1 and inf where none; None without airports.
-    fn airports<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        reach_km: f64,
-        large_km: f64,
-        scheduled_only: bool,
-    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
-        nearby::airports(py, &self.inner, lat, lon, reach_km, large_km, scheduled_only)
-    }
-
-    /// The park layers: [(key, is a point layer)], in the order parks() indexes them.
+    /// The park layers: [(key, is a point layer)], in the order `results`' park_names take them.
     fn park_layers(&self) -> PyResult<Vec<(String, bool)>> {
-        nearby::park_layers(&self.inner)
-    }
-
-    /// Parks within and near each point (crates/placewise-engine, parks.rs): ((count, layer,
-    /// row), (count, layer, row, km)), flat; None without park layers. Per park layer: `named`,
-    /// one flag per row; (`key_rows`, `key_ids`), the folded names each row goes by.
-    #[allow(clippy::too_many_arguments)]
-    fn parks<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        near: bool,
-        tier_km: Vec<f64>,
-        named: Vec<PyReadonlyArray1<'py, bool>>,
-        key_rows: Vec<I64s<'py>>,
-        key_ids: Vec<I64s<'py>>,
-    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
-        nearby::parks(py, &self.inner, lat, lon, near, tier_km, named, key_rows, key_ids)
+        let e = &self.inner;
+        Ok(match e.parks().map_err(py_err)? {
+            Some(p) => p
+                .layers
+                .iter()
+                .map(|l| (e.catalog.key(l.layer).to_string(), l.point))
+                .collect(),
+            None => Vec::new(),
+        })
     }
 
     /// The water layers' keys by name ({} without any).
     fn water_layers<'py>(&self, py: Python<'py>) -> PyResult<Bound<'py, PyDict>> {
-        nearby::water_layers(py, &self.inner)
+        use placewise_engine::consts::{LAKES, MARINE, RESERVOIRS, RIVERS};
+        let e = &self.inner;
+        let d = PyDict::new(py);
+        if e.water().map_err(py_err)?.is_some() {
+            for name in [MARINE, LAKES, RESERVOIRS, RIVERS] {
+                if let Some(id) = e.catalog.first(name) {
+                    d.set_item(name, e.catalog.key(id))?;
+                }
+            }
+        }
+        Ok(d)
     }
 
-    /// The water each point is on and beside (crates/placewise-engine, water.rs), or None
-    /// without water layers. `water_km`, `at_lat`, `at_lon`: offshore()'s answer.
-    #[allow(clippy::too_many_arguments)]
-    fn water<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        cmode: &Bound<'py, PyAny>,
-        water_km: F64s<'py>,
-        at_lat: F64s<'py>,
-        at_lon: F64s<'py>,
-    ) -> PyResult<Option<Bound<'py, PyDict>>> {
-        nearby::water(py, &self.inner, lat, lon, cmode, water_km, at_lat, at_lon)
-    }
-
-    /// Notable places near each point: (count, key, row, km), flat, nearest first; None
-    /// without a notable layer.
-    fn notable<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-    ) -> PyResult<Option<Bound<'py, PyTuple>>> {
-        nearby::notable(py, &self.inner, lat, lon)
+    /// Whether some pack has notable places (the world-notable pack's layer).
+    fn has_notable(&self) -> PyResult<bool> {
+        Ok(self.inner.notable().map_err(py_err)?.is_some())
     }
 
     /// Per country polygon, the row the order reports it as (-1: none).
     fn resolve<'py>(&self, py: Python<'py>, order: Vec<String>) -> Option<Bound<'py, PyArray1<i64>>> {
         let wv = self.inner.admin.worldviews.as_ref()?;
         Some(arr(py, wv.resolve(&Order::new(&order))))
-    }
-
-    /// Far offshore, the nearest country's boundary: (row, km, lat, lon) per point.
-    #[allow(clippy::type_complexity)]
-    fn offshore<'py>(
-        &self,
-        py: Python<'py>,
-        lat: F64s<'py>,
-        lon: F64s<'py>,
-        cidx: I64s<'py>,
-    ) -> PyResult<(
-        Bound<'py, PyArray1<i64>>,
-        Bound<'py, PyArray1<f64>>,
-        Bound<'py, PyArray1<f64>>,
-        Bound<'py, PyArray1<f64>>,
-    )> {
-        let (lat, lon) = (values(&lat), values(&lon));
-        same_length(lat.len(), lon.len())?;
-        let mut a = AdminAnswer::new(lat.len());
-        a.cidx = values(&cidx).into_owned();
-        same_length(lat.len(), a.cidx.len())?;
-        let e = &self.inner;
-        let o = py
-            .detach(|| e.admin.offshore(&e.catalog, &a, &lat, &lon))
-            .map_err(py_err)?;
-        let (at_lat, at_lon) = o.water_at.into_iter().unzip();
-        Ok((
-            arr(py, o.water),
-            arr(py, o.water_km),
-            arr(py, at_lat),
-            arr(py, at_lon),
-        ))
     }
 
     /// What a point's Disputed says: (name, claimants sorted, administered_by, [(view, code)]),
@@ -673,41 +599,4 @@ fn admin_tuple<'py>(
         arr(py, a.foreign),
     )
         .into_pyobject(py)
-}
-
-/// The naming rules' answer: per field (FIELDS), a list per point of None or (layer key, row,
-/// make, rule) — make "" (the layer's Place), "sublocality", "borough" or "office"; "answered"
-/// (bool per point), "admin1" (the corrected admin1's source or None), "regions" (a list of
-/// (key, row) per point, unsorted, or None) and "city_km" (NaN for none).
-fn named_dict<'py>(py: Python<'py>, e: &Inner, named: Named) -> PyResult<Bound<'py, PyDict>> {
-    let key = |id| e.catalog.key(id);
-    let d = PyDict::new(py);
-    for (f, picks) in FIELDS.iter().zip(named.fields) {
-        let list: Vec<Option<(&str, usize, &str, &str)>> = picks
-            .iter()
-            .map(|p| {
-                p.as_ref()
-                    .map(|p| (key(p.layer), p.row, p.make.as_str(), p.rule.as_str()))
-            })
-            .collect();
-        d.set_item(*f, list)?;
-    }
-    d.set_item("answered", arr(py, named.answered))?;
-    let admin1: Vec<Option<String>> = named
-        .admin1
-        .iter()
-        .map(|s| s.map(|(id, rule)| format!("{}:{}", key(id), rule.as_str())))
-        .collect();
-    d.set_item("admin1", admin1)?;
-    let regions: Vec<Option<Vec<(&str, usize)>>> = named
-        .regions
-        .iter()
-        .map(|r| (!r.is_empty()).then(|| r.iter().map(|&(id, row)| (key(id), row)).collect()))
-        .collect();
-    d.set_item("regions", regions)?;
-    d.set_item(
-        "city_km",
-        arr(py, named.city_km.iter().map(|k| k.unwrap_or(f64::NAN)).collect()),
-    )?;
-    Ok(d)
 }

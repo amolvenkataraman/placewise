@@ -30,9 +30,10 @@ SCORE = "score"  # the provisional city score below
 SPLIT = "split"  # a time-zone unit split along a line no pack draws: its nearest town's zone decided
 WORLDVIEW = "worldview"  # the zone of the country the worldview reports, not the administering one's
 # Result.sources["tz"] of a point in no country (beyond the territorial sea): the nautical zone of
-# its longitude, Etc/GMT-n for UTC+n (placewise.engine._timezones.nautical)
+# its longitude, Etc/GMT-n for UTC+n (crates/placewise-engine, results/label.rs)
 TZ_NAUTICAL = "nautical:longitude"
-# Result.matches (placewise.engine._results.matches): the rules that put the point inside the field's place;
+# Result.matches (crates/placewise-engine, results/matches.rs): the rules that put the point inside the
+# field's place;
 # OFFSHORE is "offshore", every other rule a fallback ("near")
 MATCH_WITHIN_RULES = frozenset({POLYGON, WORLDVIEW, STATE, NAME})
 
@@ -69,7 +70,7 @@ CITY_EXCLUDED_FEATURE_CODES = frozenset({"PPLX", "PPLH", "PPLQ", "PPLW", "PPLCH"
 NOTABLE_POPULATION = 50_000
 NOTABLE_CANDIDATES = 8  # per point; MAX_NEAR (5) plus the chosen city plus slack
 
-# Airports (placewise.engine._nearby.airports, docs/naming.md "Airports"), by OurAirports `type`.
+# Airports (crates/placewise-engine, airports.rs; docs/naming.md "Airports"), by OurAirports `type`.
 # An airport's point is near its centre: within AIRPORT_AT_KM of it the point is AT the airport.
 # Without airport footprints the radius follows the airport's size (a large airport is several km
 # across; a city airport like Billy Bishop is a few hundred metres, so 1 km keeps the downtown

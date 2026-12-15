@@ -170,3 +170,18 @@ def write_ragged_world(out_dir):
     )
     layers = [countries, admin1, cities_layer(), airports_layer()]
     return write_pack(out_dir, "world", "2026.11", layers, created=CREATED)
+
+
+class EngineSpy:
+    """A Geocoder's compiled engine with each `results` call's flags recorded (near, everything,
+    parks): `geo._engine = EngineSpy(geo._engine)`."""
+
+    def __init__(self, engine):
+        self._engine, self.calls = engine, []
+
+    def __getattr__(self, name):
+        return getattr(self._engine, name)
+
+    def results(self, lat, lon, altitude, order, near, everything, parks, *rest, **kwargs):
+        self.calls.append({"near": near, "everything": everything, "parks": parks})
+        return self._engine.results(lat, lon, altitude, order, near, everything, parks, *rest, **kwargs)

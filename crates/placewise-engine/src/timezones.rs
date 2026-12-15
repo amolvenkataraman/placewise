@@ -1,5 +1,4 @@
-//! Time zones from the zones the packs give their admin units (placewise.engine._timezones,
-//! docs/naming.md "Time zones").
+//! Time zones from the zones the packs give their admin units (docs/naming.md "Time zones").
 //!
 //! For every point with a country (on land or within the territorial sea), in this order:
 //!

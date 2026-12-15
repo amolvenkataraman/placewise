@@ -84,7 +84,7 @@ public places in `tests/e2e/test_e2e_golden.py` and `tests/e2e/test_e2e_naming.p
 A country pack names a point only when the world pack places the point in that country (after
 the worldview order, `docs/worldviews.md`) and its admin1 isn't coded for another country; everywhere else, and with no
 country pack installed, the answer is the world one: `locality` and `city` are both the GeoNames
-city score (`placewise.engine._cities`), with no sublocality. So a US county that spills across
+city score (`crates/placewise-engine`, `cities.rs`), with no sublocality. So a US county that spills across
 the Niagara River never names a point on the Canadian side.
 
 **Town and city outlines** (the optional `world-towns` pack, `placewise.engine.naming.towns`).
@@ -224,7 +224,7 @@ they are a future data item.
 ## Time zones
 
 `Result.tz` is the IANA zone of the point: on land and within the territorial sea (12 nmi), from
-the zones the packs give their admin units (`placewise.engine._timezones`), else the nearest
+the zones the packs give their admin units (`crates/placewise-engine`, `timezones.rs`), else the nearest
 city's. Farther out at sea it is the nautical zone of the longitude, 15-degree bands centred on
 multiples of 15 degrees (UTC-10 from 157.5 W to 142.5 W), named as tzdb's fixed zones with their
 inverted sign (`Etc/GMT+10` for UTC-10, `Etc/GMT` for UTC), and `sources["tz"]` is
@@ -249,7 +249,10 @@ which no batch size changes; `near=False` skips most of them.
 the city ("San Francisco, California, United States" at SFO); `"city"` leads with the city.
 Consecutive repeats drop ("New York, United States"). `label.template` can use `{sublocality}`,
 `{locality}`, `{city}`, `{borough}`, `{admin2}`, `{postal}`, `{region}`, `{admin1}`, `{country}`,
-`{within}`, `{airport}` and `{water}`.
+`{within}`, `{airport}` and `{water}`; `{{` and `}}` write braces, and a name no field has
+writes nothing. Only these placeholders: Python's format conversions, specs, attributes and
+indexes (`{city!r}`, `{city:>20}`, `{city.upper}`, `{region[0]}`) are refused when the settings
+are made (the compiled engine composes the label).
 
 Rules on top of that, in order:
 

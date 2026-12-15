@@ -1,0 +1,645 @@
+//! The Results of a batch (placewise.engine._results): every step's answer for each point turned
+//! into the places, nearby entries, time zone, sources, label and matches its `Result` holds.
+//!
+//! - fields: country and admin1 (the worldview's), the GeoNames city score's city and locality,
+//!   replaced by a world-towns outline's and then by the country packs' names; sublocality,
+//!   borough, admin2, postal (a country pack's area, else the world-postal pack's nearest code),
+//!   regions smallest first, the parks the point is within.
+//! - tz: the packs' zones, else the nearest city's; beyond every territorial sea the nautical zone
+//!   of the longitude ([`label::nautical_zone`], source TZ_NAUTICAL).
+//! - near: notable cities, then parks, then notable places not already named (a park the point is
+//!   in, a city or park near it); on or beside water, the water's entries too, all nearest first.
+//! - airport; water: far offshore the nearest country (OFFSHORE), on a sea or lake that water (ON,
+//!   or OVER from the altitude, [`label::on_water`]) with the country moved to `near`.
+//! - label ([`label`]): on land the composed label; far offshore "Offshore, 15 km S of Toronto" (the
+//!   best city within OFFSHORE_LABEL_KM), else "Offshore, 20 km N of <country>" (its nearest
+//!   border); on water "On Lake Ontario", the offshore reference kept after it.
+//! - matches ([`matches`]).
+//!
+//! The answer is plain data: layer rows (and how a naming rule makes their Place), which Python
+//! turns into Places with the layers' makers.
+
+pub mod label;
+pub mod matches;
+pub mod places;
+
+use std::sync::Arc;
+
+use placewise_pack::sphere::initial_bearing;
+use placewise_pack::{Container, Error};
+
+use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, Park, compass};
+use self::places::{Facts, PlaceRef};
+use crate::answer::{Admin as AdminAnswer, Rule};
+use crate::catalog::LayerId;
+use crate::consts::{OFFSHORE_LABEL, TZ_NAUTICAL};
+use crate::naming::{self, Pick};
+use crate::worldview::Order;
+use crate::{Engine, Options};
+
+/// How a point relates to a place (placewise.model.Relation).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Relation {
+    At,
+    Within,
+    Near,
+    Over,
+    Offshore,
+    On,
+}
+
+impl Relation {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::At => "at",
+            Self::Within => "within",
+            Self::Near => "near",
+            Self::Over => "over",
+            Self::Offshore => "offshore",
+            Self::On => "on",
+        }
+    }
+}
+
+/// A place at or near the point (placewise.model.Nearby).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Nearby {
+    pub place: PlaceRef,
+    pub relation: Relation,
+    pub km: f64,
+    /// from the point to the place, degrees (None: outlines and water measured to their edge)
+    pub bearing: Option<f64>,
+    pub compass: Option<&'static str>,
+}
+
+impl Nearby {
+    /// An entry with the bearing from (lat, lon) to `to`.
+    fn toward(place: PlaceRef, relation: Relation, km: f64, (lat, lon): (f64, f64), to: (f64, f64)) -> Self {
+        let b = initial_bearing(lat, lon, to.0, to.1);
+        Self {
+            place,
+            relation,
+            km,
+            bearing: Some(b),
+            compass: Some(compass(b)),
+        }
+    }
+
+    fn plain(place: PlaceRef, relation: Relation, km: f64) -> Self {
+        Self {
+            place,
+            relation,
+            km,
+            bearing: None,
+            compass: None,
+        }
+    }
+}
+
+/// `Result.sources`: field -> "layer:rule", in the order the steps set them.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Sources(pub Vec<(&'static str, String)>);
+
+impl Sources {
+    pub fn get(&self, field: &str) -> Option<&str> {
+        self.0.iter().find(|(k, _)| *k == field).map(|(_, v)| v.as_str())
+    }
+
+    /// Set a field's source, in its place if it has one.
+    fn set(&mut self, field: &'static str, source: String) {
+        match self.0.iter_mut().find(|(k, _)| *k == field) {
+            Some(e) => e.1 = source,
+            None => self.0.push((field, source)),
+        }
+    }
+
+    /// Set a field's source unless it has one.
+    fn or_set(&mut self, field: &'static str, source: impl FnOnce() -> String) {
+        if self.get(field).is_none() {
+            self.0.push((field, source()));
+        }
+    }
+
+    fn remove(&mut self, field: &str) {
+        self.0.retain(|(k, _)| *k != field);
+    }
+}
+
+/// The facts of a point's `Disputed` (placewise.engine._admin.Admin.disputed reads them): the
+/// countries row, the disputed area, the admin1 row and the foreign country its code names (-1:
+/// none), and the worldview entry that decided the country.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct Dispute {
+    pub cidx: i64,
+    pub area: i64,
+    pub aidx: i64,
+    pub foreign: i64,
+    pub applied: String,
+}
+
+/// Everything a point's `Result` holds but its coordinates and data version.
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct Point {
+    /// [`label::PLACE_FIELDS`]
+    pub fields: [Option<PlaceRef>; 8],
+    pub regions: Vec<PlaceRef>,
+    pub within: Vec<PlaceRef>,
+    pub near: Vec<Nearby>,
+    pub airport: Option<Nearby>,
+    pub water: Option<Nearby>,
+    pub tz: Option<Arc<str>>,
+    /// on land or in territorial waters: what Disputed reads
+    pub disputed: Option<Dispute>,
+    pub sources: Sources,
+    pub label: String,
+    pub matches: Vec<matches::Match>,
+}
+
+/// The airport rule's reach (NearSettings, or an override's Tune rule).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct AirportReach {
+    pub reach_km: f64,
+    pub large_km: f64,
+    pub scheduled_only: bool,
+}
+
+/// What a batch computes (the Geocoder's settings).
+#[derive(Clone, Debug, PartialEq)]
+pub struct Settings {
+    /// notable cities, parks near and notable places (`near`)
+    pub near: bool,
+    /// false: only the places a point is in (no zones, airport or water)
+    pub everything: bool,
+    /// how far `near` looks for cities
+    pub near_km: f64,
+    /// notable cities kept per point before the chosen city is left out
+    pub k_notable: usize,
+    /// notable cities listed per point
+    pub max_near: usize,
+    /// None: no airport
+    pub airports: Option<AirportReach>,
+    /// whether to answer parks (with `everything`, or for an override rule that reads them)
+    pub parks: bool,
+    /// per park tier, how near counts (placewise.engine._nearby.parks)
+    pub park_tier_km: Vec<f64>,
+    pub label: label::Label,
+}
+
+/// A pick's Place.
+fn picked(p: &Option<Pick>) -> Option<PlaceRef> {
+    p.as_ref().map(|p| PlaceRef {
+        layer: p.layer,
+        row: p.row,
+        make: p.make,
+    })
+}
+
+fn source(key: &str, rule: Rule) -> String {
+    format!("{key}:{}", rule.as_str())
+}
+
+impl<C: Container> Engine<C> {
+    /// The Results of a batch of distinct points: every step (as [`Engine::lookup`], then world
+    /// postcodes, the airport, the offshore reference, parks, water and notable places), then
+    /// each point's fields, label and matches. `altitude`: metres above mean sea level per point
+    /// (NaN: unknown), which only turns ON water into OVER. `park_names`: the park layers' names
+    /// (placewise.engine._nearby.parks), without which no park is answered.
+    pub fn results(
+        &self,
+        order: &Order,
+        lat: &[f64],
+        lon: &[f64],
+        altitude: Option<&[f64]>,
+        s: &Settings,
+        park_names: Option<&crate::parks::Names<'_>>,
+    ) -> Result<Vec<Point>, Error> {
+        let cat = &self.catalog;
+        let n = lat.len();
+        let opt = Options {
+            near: s.near,
+            near_km: s.near_km,
+            k_notable: s.k_notable,
+            everything: s.everything,
+        };
+        let core = self.lookup(order, lat, lon, opt)?;
+        let a = &core.admin;
+        let named = core.named.as_ref();
+        let postal = match self.postal()? {
+            Some(p) => {
+                let todo: Vec<bool> = (0..n)
+                    .map(|i| {
+                        self.admin.undisputed(a, i)
+                            && named.is_none_or(|m| m.fields[naming::POSTAL][i].is_none())
+                    })
+                    .collect();
+                let iso2: Vec<&str> = (0..n).map(|i| self.admin.iso2_of_view(a, i)).collect();
+                Some((p.layer, p.answer(cat, lat, lon, &iso2, &todo)?.0))
+            }
+            None => None,
+        };
+        let airports = match (s.airports, self.airports()?) {
+            (Some(r), Some(ap)) => Some((
+                ap.layer,
+                ap.answer(cat, lat, lon, r.reach_km, r.large_km, r.scheduled_only)?,
+            )),
+            _ => None,
+        };
+        let offshore = self.admin.offshore(cat, a, lat, lon)?;
+        let parks = match (s.parks, self.parks()?, park_names) {
+            (true, Some(p), Some(names)) => {
+                Some((p, p.answer(cat, lat, lon, s.near, &s.park_tier_km, names)?))
+            }
+            _ => None,
+        };
+        let water = match (s.everything, self.water()?) {
+            (true, Some(w)) => {
+                Some(w.answer(cat, lat, lon, &a.cmode, &offshore.water_km, &offshore.water_at)?)
+            }
+            _ => None,
+        };
+        let notable = match (s.near, self.notable()?) {
+            (true, Some(nb)) => Some(nb.answer(lat, lon)),
+            _ => None,
+        };
+        let view_rows = self.admin.worldviews.as_ref().map(|wv| wv.resolve(order));
+        let cities = self.cities()?;
+        let city_layer = cities.map(|c| c.layer);
+        let city_coords = city_layer.map(|l| cat.coords(l)).transpose()?;
+        let countries = self.admin.countries;
+        let key = |id: LayerId| cat.key(id);
+        let world = |id: Option<LayerId>, rule: Rule| id.map_or_else(String::new, |l| source(key(l), rule));
+        let towns_key = self
+            .naming()?
+            .and_then(|nm| nm.towns.as_ref())
+            .map(|t| source(key(t.key), Rule::Polygon));
+        let mut facts = Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas);
+        let mut out = Vec::with_capacity(n);
+        for i in 0..n {
+            let at = (lat[i], lon[i]);
+            let land = a.cidx[i] >= 0;
+            let mut p = Point::default();
+            let src = &mut p.sources;
+            p.fields[COUNTRY] = PlaceRef::of(countries, a.view[i]);
+            p.fields[ADMIN1] = PlaceRef::of(self.admin.admin1, a.aidx[i]);
+            if p.fields[COUNTRY].is_some() {
+                let s = match a.csrc[i] {
+                    Some(unit) => source(key(unit), Rule::Polygon),
+                    None => world(countries, a.cmode[i]),
+                };
+                src.set("country", s);
+            }
+            if p.fields[ADMIN1].is_some() && a.amode[i] != Rule::None {
+                // else a country pack's rule gave it, with its source
+                src.set("admin1", world(self.admin.admin1, a.amode[i]));
+            }
+            let c = core.cities.as_ref();
+            let (mut city, mut locality) = (None, None);
+            if land {
+                city = c.and_then(|c| PlaceRef::of(city_layer, c.city[i]));
+                locality = city;
+                p.disputed = Some(dispute(a, order, i));
+                if city.is_some() {
+                    src.set("city", world(city_layer, Rule::Score));
+                    src.set("locality", world(city_layer, Rule::Score));
+                }
+                if let (Some(t), Some(tk)) = (&core.towns, &towns_key) {
+                    if t.town[i] >= 0 {
+                        // inside a town or city outline
+                        city = PlaceRef::of(city_layer, t.city[i]);
+                        locality = PlaceRef::of(city_layer, t.locality[i]);
+                        let by = |row: i64| {
+                            if row == t.place[i] {
+                                tk.clone()
+                            } else {
+                                world(city_layer, Rule::Score)
+                            }
+                        };
+                        src.set("city", by(t.city[i]));
+                        src.set("locality", by(t.locality[i]));
+                    }
+                }
+                if let Some(zone) = core.zones.as_ref().and_then(|z| z.zone[i].clone()) {
+                    p.tz = Some(zone);
+                    let zs = core.zones.as_ref().and_then(|z| z.source[i].as_ref());
+                    src.set("tz", zs.map_or_else(String::new, |s| s.text()));
+                } else if let Some(name) = city_tz(cities, c, i) {
+                    p.tz = Some(name.into());
+                    src.set("tz", world(city_layer, Rule::Nearest));
+                }
+            } else {
+                // beyond every territorial sea: the nautical zone of the longitude
+                p.tz = Some(label::nautical_zone(lon[i]).into());
+                src.set("tz", TZ_NAUTICAL.to_string());
+            }
+            let mut water_near = None;
+            if !land && offshore.water[i] >= 0 {
+                let w = offshore.water[i];
+                let row = view_rows
+                    .as_ref()
+                    .map_or(w, |v| if v[w as usize] >= 0 { v[w as usize] } else { w });
+                if let Some(place) = PlaceRef::of(countries, row) {
+                    water_near = Some(Nearby::toward(
+                        place,
+                        Relation::Offshore,
+                        offshore.water_km[i],
+                        at,
+                        offshore.water_at[i],
+                    ));
+                    src.set("water", world(countries, Rule::Nearest));
+                }
+            }
+            let mut city_km = None;
+            if let Some(m) = named.filter(|m| m.answered[i]) {
+                // the naming rules' fields replace the provisional ones
+                city = picked(&m.fields[naming::CITY][i]);
+                locality = picked(&m.fields[naming::LOCALITY][i]);
+                src.remove("city");
+                src.remove("locality");
+                for (f, field) in naming::FIELDS.iter().enumerate() {
+                    if let Some(pick) = &m.fields[f][i] {
+                        src.set(field, source(key(pick.layer), pick.rule));
+                    }
+                }
+                if let Some((id, rule)) = m.admin1[i] {
+                    src.set("admin1", source(key(id), rule));
+                }
+                let mut regions = m.regions[i].clone();
+                if !regions.is_empty() {
+                    let mut by_area = Vec::with_capacity(regions.len());
+                    for &(l, r) in &regions {
+                        by_area.push((facts.area(l, r)?, l, r));
+                    }
+                    by_area.sort_by(|x, y| x.0.total_cmp(&y.0)); // stable: ties keep the order found
+                    regions = by_area.into_iter().map(|(_, l, r)| (l, r)).collect();
+                    src.set("regions", source(key(regions[0].0), Rule::Polygon));
+                    p.regions = regions.into_iter().map(|(l, r)| PlaceRef::own(l, r)).collect();
+                }
+            }
+            if let Some(m) = named {
+                city_km = m.city_km[i];
+                p.fields[2] = picked(&m.fields[naming::ADMIN2][i]);
+                p.fields[5] = picked(&m.fields[naming::SUBLOCALITY][i]);
+                p.fields[6] = picked(&m.fields[naming::BOROUGH][i]);
+                p.fields[7] = picked(&m.fields[naming::POSTAL][i]);
+            }
+            p.fields[CITY] = city;
+            p.fields[LOCALITY] = locality;
+            if let Some((layer, rows)) = &postal {
+                // world postcodes, where no country pack named a postal area
+                if p.fields[7].is_none() {
+                    p.fields[7] = PlaceRef::of(Some(*layer), rows[i]);
+                }
+                if p.fields[7].is_some() {
+                    src.or_set("postal", || source(key(*layer), Rule::Nearest));
+                }
+            }
+            if let Some((layer, ap)) = &airports {
+                if ap.row[i] >= 0 {
+                    let row = ap.row[i] as usize;
+                    let co = cat.coords(*layer)?;
+                    let rel = if ap.at[i] { Relation::At } else { Relation::Near };
+                    let place = PlaceRef::own(*layer, row);
+                    p.airport = Some(Nearby::toward(
+                        place,
+                        rel,
+                        ap.km[i],
+                        at,
+                        (co.lat[row], co.lon[row]),
+                    ));
+                    src.set("airport", source(key(*layer), Rule::Nearest));
+                }
+            }
+            if let (Some(c), Some(cl), Some(co)) = (c, city_layer, &city_coords) {
+                if s.max_near > 0 {
+                    let k = c.k_notable;
+                    let also = core.towns.as_ref().map(|t| t.city[i]);
+                    for j in 0..k {
+                        let (row, km) = (c.notable[i * k + j], c.notable_km[i * k + j]);
+                        if row < 0 || row == c.city[i] || km > s.near_km || Some(row) == also {
+                            continue;
+                        }
+                        if p.near.len() == s.max_near {
+                            break;
+                        }
+                        let r = row as usize;
+                        let place = PlaceRef::own(cl, r);
+                        p.near.push(Nearby::toward(
+                            place,
+                            Relation::Near,
+                            km,
+                            at,
+                            (co.lat[r], co.lon[r]),
+                        ));
+                    }
+                    if !p.near.is_empty() {
+                        src.set("near", source(key(cl), Rule::Nearest));
+                    }
+                }
+            }
+            if let Some((pk, found)) = &parks {
+                for f in &found.within[i] {
+                    p.within.push(PlaceRef::own(pk.layers[f.layer].layer, f.row));
+                }
+                for f in &found.near[i] {
+                    let pl = &pk.layers[f.layer];
+                    let place = PlaceRef::own(pl.layer, f.row);
+                    p.near.push(if pl.point {
+                        let co = cat.coords(pl.layer)?;
+                        Nearby::toward(place, Relation::Near, f.km, at, (co.lat[f.row], co.lon[f.row]))
+                    } else {
+                        Nearby::plain(place, Relation::Near, f.km)
+                    });
+                }
+                if let Some(f) = found.within[i].first() {
+                    src.or_set("within", || source(key(pk.layers[f.layer].layer), Rule::Polygon));
+                }
+                if let Some(f) = found.near[i].first() {
+                    let pl = &pk.layers[f.layer];
+                    let rule = if pl.point { Rule::Radius } else { Rule::Polygon };
+                    src.or_set("near", || source(key(pl.layer), rule));
+                }
+            }
+            if let Some(found) = notable.as_ref().map(|nb| &nb[i]).filter(|f| !f.is_empty()) {
+                // the notable places not already named (a park the point is in, a city or park near)
+                let mut named_already = Vec::new();
+                for &place in p.within.iter().chain(p.near.iter().map(|e| &e.place)) {
+                    named_already.push(facts.name(place)?);
+                }
+                for f in found {
+                    let place = PlaceRef::own(f.layer, f.row);
+                    if !named_already.contains(&facts.name(place)?) {
+                        let co = cat.coords(f.layer)?;
+                        p.near.push(Nearby::toward(
+                            place,
+                            Relation::Near,
+                            f.km,
+                            at,
+                            (co.lat[f.row], co.lon[f.row]),
+                        ));
+                    }
+                }
+                src.or_set("near", || source(key(found[0].layer), Rule::Radius));
+            }
+            p.water = water_near.clone();
+            p.label = if land {
+                self.compose(&mut facts, &s.label, &p)?
+            } else if let (Some(c), Some(cl), Some(co)) = (c, city_layer, &city_coords) {
+                if c.city[i] >= 0 {
+                    // far offshore: the best city within OFFSHORE_LABEL_KM, from its side
+                    let r = c.city[i] as usize;
+                    let back = initial_bearing(co.lat[r], co.lon[r], lat[i], lon[i]);
+                    let name = facts.name(PlaceRef::own(cl, r))?;
+                    format!(
+                        "{OFFSHORE_LABEL}, {} {} of {name}",
+                        label::km_text(c.city_km[i]),
+                        compass(back)
+                    )
+                } else {
+                    offshore_label(&mut facts, &water_near)?
+                }
+            } else {
+                offshore_label(&mut facts, &water_near)?
+            };
+            if let Some(w) = &water {
+                // on a sea or lake, or beside water (placewise.engine._nearby.water)
+                let mut extra: Vec<Nearby> = Vec::new();
+                for (layer, rows, kms) in &w.near {
+                    if rows[i] >= 0 {
+                        extra.push(Nearby::plain(
+                            PlaceRef::own(*layer, rows[i] as usize),
+                            Relation::Near,
+                            kms[i],
+                        ));
+                    }
+                }
+                let on = w.layer[i].map(|layer| PlaceRef::own(layer, w.row[i] as usize));
+                if on.is_some() || !extra.is_empty() {
+                    if let (Some(place), Some(layer)) = (on, w.layer[i]) {
+                        let how = label::on_water(altitude.map_or(f64::NAN, |alt| alt[i]), w.surface[i]);
+                        let relation = match how {
+                            label::OnWater::On => Relation::On,
+                            label::OnWater::Over => Relation::Over,
+                        };
+                        let (to_lat, to_lon) = w.at[i];
+                        let mut entry = Nearby::plain(place, relation, w.km[i]);
+                        if to_lat.is_finite() {
+                            entry = Nearby::toward(place, relation, w.km[i], at, (to_lat, to_lon));
+                        }
+                        if let Some(country) = p.water.take() {
+                            extra.push(country); // the nearest country, far offshore
+                        }
+                        p.water = Some(entry);
+                        let rule = if w.snapped[i] {
+                            Rule::Nearest
+                        } else {
+                            Rule::Polygon
+                        };
+                        p.sources.set("water", source(key(layer), rule));
+                        let name = facts.name(place)?;
+                        let mut text = label::phrase(how, &name, &facts.water_type(place)?);
+                        if !land {
+                            if let Some(rest) = p.label.strip_prefix(OFFSHORE_LABEL) {
+                                text.push_str(rest);
+                            }
+                        }
+                        p.label = text;
+                    }
+                    p.near.extend(extra);
+                    // nearest first; a stable sort keeps equal distances in their order
+                    p.near.sort_by(|x, y| (x.km + 0.0).total_cmp(&(y.km + 0.0)));
+                }
+            }
+            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km)?;
+            out.push(p);
+        }
+        Ok(out)
+    }
+
+    /// The label of a point on land from its fields.
+    fn compose(&self, facts: &mut Facts<'_, C>, settings: &label::Label, p: &Point) -> Result<String, Error> {
+        let mut names = Vec::with_capacity(8);
+        for f in &p.fields {
+            names.push(f.map(|r| facts.name(r)).transpose()?);
+        }
+        let mut points = [None, None];
+        for (k, f) in [CITY, LOCALITY].into_iter().enumerate() {
+            if let Some(r) = p.fields[f] {
+                points[k] = facts.point(r)?;
+            }
+        }
+        let template = settings.template.is_some();
+        let mut parks = Vec::new();
+        if template || settings.parks {
+            for &w in &p.within {
+                let (tier, designation) = facts.park(w)?;
+                parks.push((facts.name(w)?, tier, designation, facts.bbox(w)?));
+            }
+        }
+        let (mut region, mut airport, mut water) = (None, None, None);
+        if template {
+            region = p.regions.first().map(|&r| facts.name(r)).transpose()?;
+            airport = p.airport.as_ref().map(|e| facts.name(e.place)).transpose()?;
+            water = p.water.as_ref().map(|e| facts.name(e.place)).transpose()?;
+        }
+        let mut fields = Fields {
+            region: region.as_deref(),
+            airport: airport.as_deref(),
+            water: water.as_deref(),
+            ..Fields::default()
+        };
+        for (k, name) in names.iter().enumerate() {
+            fields.places[k] = name.as_deref().map(|name| Named {
+                name,
+                point: match k {
+                    CITY => points[0],
+                    LOCALITY => points[1],
+                    _ => None,
+                },
+            });
+        }
+        fields.within = parks
+            .iter()
+            .map(|(name, tier, designation, bbox)| Park {
+                name,
+                tier: *tier,
+                designation: designation.as_deref(),
+                bbox: *bbox,
+            })
+            .collect();
+        Ok(label::compose(settings, &fields))
+    }
+}
+
+/// "Offshore, 20 km N of <country>" from the nearest country's border, else "Offshore".
+fn offshore_label<C: Container>(facts: &mut Facts<'_, C>, water: &Option<Nearby>) -> Result<String, Error> {
+    let Some(w) = water else {
+        return Ok(OFFSHORE_LABEL.to_string());
+    };
+    let word = label::opposite(w.compass.unwrap_or(""));
+    let name = facts.name(w.place)?;
+    Ok(format!(
+        "{OFFSHORE_LABEL}, {} {word} of {name}",
+        label::km_text(w.km)
+    ))
+}
+
+/// The time zone of point i's nearest city ("" and unknown: None).
+fn city_tz<'c>(
+    cities: Option<&'c crate::cities::Cities>,
+    c: Option<&crate::answer::Cities>,
+    i: usize,
+) -> Option<&'c str> {
+    let tz = cities?.tz.as_ref()?;
+    let row = usize::try_from(c?.tz[i]).ok()?;
+    Some(tz.get(row)).filter(|z| !z.is_empty())
+}
+
+fn dispute(a: &AdminAnswer, order: &Order, i: usize) -> Dispute {
+    Dispute {
+        cidx: a.cidx[i],
+        area: a.area[i],
+        aidx: a.aidx[i],
+        foreign: a.foreign[i],
+        applied: order.label(a.applied[i]).to_string(),
+    }
+}
