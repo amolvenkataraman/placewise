@@ -46,9 +46,4 @@ MULTI_COUNTRY_REGIONS = {"eur": "Europe: EEA member and cooperating countries"}
 # share-alike data (constants.licences.SHARE_ALIKE) ships only in packs named <name>-sa
 SHARE_ALIKE_SUFFIX = "-sa"
 
-# in-memory point grid for nearest(): cell sizes that divide 180 so columns wrap cleanly at the
-# antimeridian, and the mean number of points per occupied cell to aim for when picking one
-POINT_CELL_DEGS = (0.05, 0.1, 0.2, 0.25, 0.5, 1.0, 2.0, 3.0, 5.0, 10.0, 15.0, 30.0, 45.0, 90.0)
-POINT_CELL_TARGET = 16
-
 HASH_CHUNK = 1 << 20  # bytes read at a time when checksumming

@@ -7,8 +7,10 @@ differences are counted per field. Measures computed by the engine (`*_km`, `*_m
 coordinates read from the packs) must match exactly.
 
 Approved deviations (JSON): {"deviations": [{"field": glob, "reason": text, ...}]}; an entry may
-narrow itself with "op", "set", "text" (a search's text) or "points" ([[lat, lon], ...]). Every
-entry needs a reason; a difference it covers is listed as approved and doesn't fail the diff.
+narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon], ...]) or "within"
+(numbers differing by at most this much: a class of tiny differences approved without letting
+larger ones through). Every entry needs a reason; a difference it covers is listed as approved and
+doesn't fail the diff.
 """
 
 import json
@@ -25,7 +27,7 @@ ABS_TOL = 1e-12  # for measures that are zero on one side (a point on a line: 0 
 TOLERANT = re.compile(r"(_km|_m|_deg|^score)$")
 MISSING = "<missing>"
 RECORD = "<record>"  # a query only one corpus has
-ENTRY_KEYS = frozenset(("field", "reason", "op", "set", "text", "points", "issue"))
+ENTRY_KEYS = frozenset(("field", "reason", "op", "set", "text", "points", "within", "issue"))
 
 
 @dataclass
@@ -36,11 +38,14 @@ class Deviation:
     set: str | None = None
     text: str | None = None
     points: frozenset | None = None
+    within: float | None = None
     issue: str | None = None
     used: int = 0
 
-    def covers(self, query, name):
+    def covers(self, query, name, a=None, b=None):
         if not fnmatchcase(name, self.field):
+            return False
+        if self.within is not None and not (_number(a) and _number(b) and abs(a - b) <= self.within):
             return False
         if any(
             v is not None and query.get(k) != v
@@ -59,10 +64,13 @@ def load_deviations(path):
         if not str(entry.get("field", "")).strip() or not str(entry.get("reason", "")).strip():
             raise ValueError(f"{path}: deviation {i} needs a field and a reason")
         pts = entry.get("points")
+        within = entry.get("within")
+        if within is not None and not (_number(within) and within >= 0):
+            raise ValueError(f"{path}: deviation {i}: within must be a number, at least 0")
         found.append(
             Deviation(
                 field=entry["field"], reason=entry["reason"], op=entry.get("op"), set=entry.get("set"),
-                text=entry.get("text"), issue=entry.get("issue"),
+                text=entry.get("text"), issue=entry.get("issue"), within=within,
                 points=None if pts is None else frozenset((float(a), float(b)) for a, b in pts),
             )
         )  # fmt: skip
@@ -87,10 +95,14 @@ def field_of(path):
     return re.sub(r"\[\d+\]", "[]", path)
 
 
+def _number(x):
+    return isinstance(x, int | float) and not isinstance(x, bool)
+
+
 def same(name, a, b, rel_tol):
     if a == b:
         return True
-    numbers = all(isinstance(x, int | float) and not isinstance(x, bool) for x in (a, b))
+    numbers = _number(a) and _number(b)
     if numbers and TOLERANT.search(name.rsplit(".", 1)[-1]):
         return math.isclose(a, b, rel_tol=rel_tol, abs_tol=ABS_TOL) or (math.isnan(a) and math.isnan(b))
     return False
@@ -133,7 +145,7 @@ def diff(path_a, path_b, deviations=(), rel_tol=REL_TOL, out=print):
             if same(name, va, vb, rel_tol):
                 continue
             differ = True
-            _count(report, query, name, deviations, out, f"{path}: {va!r} -> {vb!r}")
+            _count(report, query, name, deviations, out, f"{path}: {va!r} -> {vb!r}", (va, vb))
         report.records_differ += differ
 
     # the corpora are in the same order unless their queries differ; records out of step wait
@@ -161,8 +173,8 @@ def diff(path_a, path_b, deviations=(), rel_tol=REL_TOL, out=print):
     return report
 
 
-def _count(report, query, name, deviations, out, detail):
-    approved = next((d for d in deviations if d.covers(query, name)), None)
+def _count(report, query, name, deviations, out, detail, values=(None, None)):
+    approved = next((d for d in deviations if d.covers(query, name, *values)), None)
     counts = report.counts.setdefault(name, [0, 0])
     counts[0] += 1
     if approved:

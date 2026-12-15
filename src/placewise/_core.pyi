@@ -26,7 +26,8 @@ class Pack:
     def ids(self, layer: str) -> list[str]: ...
 
 class PolygonLayer:
-    """Containment in one polygon layer: exact integer even-odd on the e7 coordinates."""
+    """One polygon layer: containment by exact integer even-odd on the e7 coordinates, distances
+    to features' borders as great-circle arcs (libm)."""
 
     def query(
         self, lat: NDArray[np.float64], lon: NDArray[np.float64], use_inside: bool = True
@@ -38,3 +39,47 @@ class PolygonLayer:
     def contains(
         self, lat: NDArray[np.float64], lon: NDArray[np.float64], features: NDArray[np.int64]
     ) -> NDArray[np.bool_]: ...
+    def nearest_edge_km(
+        self, lat: NDArray[np.float64], lon: NDArray[np.float64], features: NDArray[np.int64]
+    ) -> NDArray[np.float64]: ...
+    def near_boundary(
+        self, lat: NDArray[np.float64], lon: NDArray[np.float64], radius_km: float
+    ) -> tuple[NDArray[np.int64], NDArray[np.int64], NDArray[np.float64]]: ...
+    def nearest_boundary(
+        self, lat: NDArray[np.float64], lon: NDArray[np.float64], max_km: float | None = None
+    ) -> tuple[NDArray[np.int64], NDArray[np.float64], NDArray[np.float64], NDArray[np.float64]]: ...
+
+# Distances and bearings over equal-length 1-D arrays: the same bits on every platform.
+def haversine(
+    lat1: NDArray[np.float64],
+    lon1: NDArray[np.float64],
+    lat2: NDArray[np.float64],
+    lon2: NDArray[np.float64],
+    radius_km: float,
+) -> NDArray[np.float64]: ...
+def haversine_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float: ...
+def geodesic(
+    lat1: NDArray[np.float64], lon1: NDArray[np.float64], lat2: NDArray[np.float64], lon2: NDArray[np.float64]
+) -> NDArray[np.float64]: ...
+def initial_bearing(
+    lat1: NDArray[np.float64], lon1: NDArray[np.float64], lat2: NDArray[np.float64], lon2: NDArray[np.float64]
+) -> NDArray[np.float64]: ...
+def destination(
+    lat: NDArray[np.float64],
+    lon: NDArray[np.float64],
+    bearing: NDArray[np.float64],
+    km: NDArray[np.float64],
+    radius_km: float,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]: ...
+
+class PointIndex:
+    """Exact k-nearest and radius search over fixed points, haversine km."""
+
+    def __init__(self, lat: NDArray[np.float64], lon: NDArray[np.float64]) -> None: ...
+    def __len__(self) -> int: ...
+    def nearest(
+        self, lat: NDArray[np.float64], lon: NDArray[np.float64], k: int = 1, max_km: float | None = None
+    ) -> tuple[NDArray[np.int64], NDArray[np.float64]]: ...
+    def within(
+        self, lat: float, lon: float, radius_km: float
+    ) -> tuple[NDArray[np.int64], NDArray[np.float64]]: ...

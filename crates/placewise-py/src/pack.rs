@@ -39,14 +39,14 @@ fn py_err(e: Error) -> PyErr {
 }
 
 /// Values of a 1-D array, borrowed when contiguous.
-fn values<'a, T: numpy::Element + Copy>(a: &'a PyReadonlyArray1<'_, T>) -> Cow<'a, [T]> {
+pub(crate) fn values<'a, T: numpy::Element + Copy>(a: &'a PyReadonlyArray1<'_, T>) -> Cow<'a, [T]> {
     match a.as_slice() {
         Ok(s) => Cow::Borrowed(s),
         Err(_) => Cow::Owned(a.as_array().iter().copied().collect()),
     }
 }
 
-fn same_length(a: usize, b: usize) -> PyResult<()> {
+pub(crate) fn same_length(a: usize, b: usize) -> PyResult<()> {
     if a != b {
         return Err(PyValueError::new_err(format!(
             "arrays differ in length: {a} and {b}"
@@ -184,5 +184,73 @@ impl PolygonLayer {
             .with(py, |l| l.contains(&lat, &lon, &features))?
             .map_err(py_err)?;
         Ok(PyArray1::from_vec(py, out))
+    }
+
+    /// Distance (km) from each point to the borders of the feature given for it (0..count).
+    fn nearest_edge_km<'py>(
+        &self,
+        py: Python<'py>,
+        lat: PyReadonlyArray1<'py, f64>,
+        lon: PyReadonlyArray1<'py, f64>,
+        features: PyReadonlyArray1<'py, i64>,
+    ) -> PyResult<Bound<'py, PyArray1<f64>>> {
+        let (lat, lon, features) = (values(&lat), values(&lon), values(&features));
+        same_length(lat.len(), lon.len())?;
+        same_length(lat.len(), features.len())?;
+        let out = self
+            .with(py, |l| l.nearest_edge_km(&lat, &lon, &features))?
+            .map_err(py_err)?;
+        Ok(PyArray1::from_vec(py, out))
+    }
+
+    /// Every feature whose borders come within radius_km of each point: (point, feature, km),
+    /// sorted by point then feature.
+    #[allow(clippy::type_complexity)]
+    fn near_boundary<'py>(
+        &self,
+        py: Python<'py>,
+        lat: PyReadonlyArray1<'py, f64>,
+        lon: PyReadonlyArray1<'py, f64>,
+        radius_km: f64,
+    ) -> PyResult<(
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyArray1<f64>>,
+    )> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let (p, f, km) = self.with(py, |l| l.near_boundary(&lat, &lon, radius_km))?;
+        Ok((
+            PyArray1::from_vec(py, p),
+            PyArray1::from_vec(py, f),
+            PyArray1::from_vec(py, km),
+        ))
+    }
+
+    /// (feature, km, lat, lon) of the nearest border to each point, ties to the lower feature;
+    /// (-1, inf, nan, nan) where none is within max_km.
+    #[allow(clippy::type_complexity)]
+    #[pyo3(signature = (lat, lon, max_km = None))]
+    fn nearest_boundary<'py>(
+        &self,
+        py: Python<'py>,
+        lat: PyReadonlyArray1<'py, f64>,
+        lon: PyReadonlyArray1<'py, f64>,
+        max_km: Option<f64>,
+    ) -> PyResult<(
+        Bound<'py, PyArray1<i64>>,
+        Bound<'py, PyArray1<f64>>,
+        Bound<'py, PyArray1<f64>>,
+        Bound<'py, PyArray1<f64>>,
+    )> {
+        let (lat, lon) = (values(&lat), values(&lon));
+        same_length(lat.len(), lon.len())?;
+        let out = self.with(py, |l| l.nearest_boundary(&lat, &lon, max_km))?;
+        Ok((
+            PyArray1::from_vec(py, out.feature),
+            PyArray1::from_vec(py, out.km),
+            PyArray1::from_vec(py, out.lat),
+            PyArray1::from_vec(py, out.lon),
+        ))
     }
 }

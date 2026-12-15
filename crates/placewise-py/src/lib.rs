@@ -8,6 +8,7 @@ use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
 
 mod files;
+mod geo;
 mod pack;
 
 /// Sum of a float64 array, read in place: a smoke test of the zero-copy NumPy boundary.
@@ -24,6 +25,7 @@ fn _sum_f64(values: PyReadonlyArray1<'_, f64>) -> PyResult<f64> {
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
     m.add_function(wrap_pyfunction!(_sum_f64, m)?)?;
+    geo::register(m)?;
     m.add_class::<pack::Pack>()?;
     m.add_class::<pack::PolygonLayer>()?;
     m.add("PackFormatError", m.py().get_type::<pack::PackFormatError>())?;

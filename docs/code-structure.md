@@ -14,7 +14,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `model/` | Shared dataclasses: results, places, geometry, settings, rules; how results show to people (`model/display/`: the text card of `str(result)`, the notebook table) | behaviour beyond validation, dict round trips and display |
 | `constants/` | Fixed values: standards and physical constants, file-format codes, thresholds and defaults, and all country and region reference tables (`constants/countries/`) | functions with logic |
 | `world/` | Queries over countries, subdivisions and country groups: lookups by code or name, lists by group or continent, memberships over time, country profiles | the reference data itself (that's `constants/countries/` and `datasets/`) |
-| `packs/` | The pack file format: write (`writer`) and read (`reader`, the layers), over private `_geometry/` (planar geometry, the grid index), `_distances/` (nearest points, boundary distances) and `_names/` (the name index) | downloading |
+| `packs/` | The pack file format: write (`writer`) and read (`reader`, the layers), over private `_geometry/` (planar geometry and the grid index, for writing), `_point_index` (nearest points) and `_names/` (the name index); containment and distances are the compiled reader's (`placewise-pack`) | downloading |
 | `store/` | Downloading, verifying and installing packs: `Store` and what it shares, its operations in `operations/` (index, install, maintenance, on demand) | reading pack contents |
 | `engine/` | Reverse geocoding, point to place: the `Geocoder` and its rules (`naming/` for the country packs, private `_timezones/`, `_nearby/` for what is near a point, `_results/`) | file formats, HTTP |
 | `text/` | Parsing location strings (`text/parse/`) and matching what they name | file formats, HTTP |
@@ -39,7 +39,7 @@ its compiled module is `placewise._core`.
 
 | Crate | Purpose | Never contains |
 |---|---|---|
-| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads); layers read a `Container` by logical name, one per schema (`DirContainer` over `PackFiles` for schemas 1 and 2); exact integer point-in-polygon | filesystem access, network, threads |
+| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads); layers read a `Container` by logical name, one per schema (`DirContainer` over `PackFiles` for schemas 1 and 2); exact integer point-in-polygon; the maths on the sphere (`sphere`: `geocoordinates`' haversine and geodesic, bearings, arcs), distances to borders and the point index, the same bits on every platform | filesystem access, network, threads |
 | `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
 | `placewise-search` | Forward search, name to place (the port of `search/`) | filesystem access, network, threads |
 | `placewise-store` | Verifying, installing and locating packs; the application supplies the fetcher | network code |
@@ -65,7 +65,9 @@ reason:
   Android and wasm. `libm` is the same Rust code everywhere. `sqrt` and the basic arithmetic
   operators are correctly rounded by IEEE 754, so they stay. Clippy's `disallowed-methods`
   (`clippy.toml`) refuses the `f64` and `f32` transcendentals, and CI proves that a deliberate
-  `f64::sin` fails.
+  `f64::sin` fails. CI's `bits` job checks a digest of the maths' answers to fixed inputs on
+  x86_64 and aarch64, and `tests/geo/test_same_bits.py` checks the compiled module's on Linux
+  and macOS: one digest everywhere.
 - **No `HashMap`/`HashSet` iteration order reaches an output.** Their order is random per process.
   Sort by id or use a `BTreeMap`; ties are always broken by id. Clippy refuses their
   `iter`/`keys`/`values`/`drain`. A plain `for x in &map` isn't caught, so reviews check for it.

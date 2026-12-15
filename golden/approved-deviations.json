@@ -1,5 +1,5 @@
 {
-  "about": "Differences from the golden corpus that are accepted, each with its reason (python -m placewise.tools.golden diff --approved golden/approved-deviations.json). An entry matches a field glob (country.name, near[].distance_km, *), narrowed by op (lookup, lookup_many, find, suggest), set (e2e, edges, borders, disputed, search, uniform), text (a search's text) or points ([[lat, lon], ...]); \"reason\" is required, \"issue\" names where it was decided. Phase 1 (#19): deviations are allowed when defensible, and the #9 report lists every class with its decision.",
+  "about": "Differences from the golden corpus that are accepted, each with its reason (python -m placewise.tools.golden diff --approved golden/approved-deviations.json). An entry matches a field glob (country.name, near[].distance_km, *), narrowed by op (lookup, lookup_many, find, suggest), set (e2e, edges, borders, disputed, search, uniform), text (a search's text), points ([[lat, lon], ...]) or within (numbers differing by at most this much); \"reason\" is required, \"issue\" names where it was decided. Phase 1 (#19): deviations are allowed when defensible, and the #9 report lists every class with its decision.",
   "deviations": [
     {
       "field": "*",
@@ -206,6 +206,72 @@
       ],
       "issue": "#4",
       "reason": "Points exactly on an edge (exact integer point-in-polygon, #4). Each of these border and disputed-area samples lies on a shared or coastal edge of the deciding layers (0 e7 units from it: world countries, admin1 and worldviews; ind states, districts, cities and pincodes; usa states, counties, places, cbsa, postal cities and zcta; can provinces, cd, csd and fsa). The NumPy reader decided them in floating point, where the crossing's rounding picked either side, both or neither. The Rust reader rounds the query to e7 as the vertices are and applies the even-odd rule exactly (an edge counts when min(lat) <= lat < max(lat) and its crossing lies strictly east), so a point on a shared edge belongs to exactly one neighbour (the one east of a north-south edge, north of an east-west one) and on a coastline it is outside when the land lies west or south. The answer is now the same on every platform. 21 points of the full corpus (87 records with their worldviews) and 2 of CI's sample."
+    },
+    {
+      "field": "*_km",
+      "within": 1e-06,
+      "issue": "#5",
+      "reason": "Distances computed in Rust (#5): the same algorithms as the NumPy code (great-circle arcs between unit vectors, geocoordinates' haversine), now through libm, which rounds differently from NumPy (np.linalg.norm, np.cross, arcsin against atan2). The last bits differ, by at most 0.58 mm in the full corpus (18,096 near and 858 water distances). Relative differences exceed 1e-9 only on sub-metre distances, where a unit vector's rounding (about 1e-16, or 0.6 µm on the Earth) is a larger share. The Rust value is the same on every platform."
+    },
+    {
+      "field": "*bearing_deg",
+      "within": 0.0002,
+      "issue": "#5",
+      "reason": "Bearings to the nearest point of a border or place, after the maths moved to Rust (#5). Near-zero bearings differ in their last bits (relative tolerance means little at 0.001°). In 2 records the nearest point of a coast moves by about 0.5 m: a vertex and the foot of the next edge are within 0.2 µm of each other in distance, and the last bits pick one. At 200 km that turns the bearing by 1.7e-4°. 33 records in the full corpus."
+    },
+    {
+      "field": "*",
+      "points": [
+        [
+          -63.3412518,
+          166.0817184
+        ],
+        [
+          -9.6466094,
+          94.5959277
+        ],
+        [
+          -10.0511201,
+          94.178389
+        ],
+        [
+          -63.1231185,
+          164.9686139
+        ],
+        [
+          -8.8935052,
+          97.6050162
+        ],
+        [
+          -8.8530815,
+          97.4467311
+        ],
+        [
+          -11.4109264,
+          93.507302
+        ],
+        [
+          -8.9055606,
+          95.9966728
+        ],
+        [
+          -63.1077748,
+          164.8000685
+        ]
+      ],
+      "issue": "#5",
+      "reason": "Far offshore, the nearest country within WATER_SEARCH_KM (200 nmi, 370.4 km) is now found when its border is 367.5 to 369.5 km away (Antarctica, the Australian Indian Ocean Territories). The NumPy reader's nearest_boundary returned nothing for these points when given max_km=370.4, yet found the same borders at the same distances with no limit: its pruning dropped borders just inside the limit. The Rust tree measures exactly, so these points gain the offshore reference ('On the Indian Ocean, 368 km NW of ...'). 9 points of the full corpus."
+    },
+    {
+      "field": "*",
+      "points": [
+        [
+          56.7346712,
+          -158.3378789
+        ]
+      ],
+      "issue": "#5",
+      "reason": "Two park features whose borders coincide (Aniakchak National Preserve: the NPS outline and the PAD-US unit) are 4.52571345 km away, 3e-11 km apart. Their order among the nearby parks is decided by the distances' last bits, which changed when the maths moved to Rust (#5). 1 point."
     }
   ]
 }
