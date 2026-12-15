@@ -7,7 +7,7 @@ builds packs (`build/`), the code that stores them (`placewise.store`) and the c
 (`placewise.packs`). A reader in another language should be implementable from this page alone.
 
 **Schema 3** (single-file, range-readable packs with names and worldview tables, for 0.3.0) is
-specified, as a draft under review, in [pack-format-v3.md](pack-format-v3.md) (#10). Until it
+specified in [pack-format-v3.md](pack-format-v3.md) (#10; its design was accepted at Gate G1). Until it
 ships, this page is the format every client reads.
 
 Design goals, in order: **fast to open** (memory-mapped, no parsing at start-up), **small**, **simple**
