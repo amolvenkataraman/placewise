@@ -109,7 +109,7 @@ class Geocoder:
     @once
     def timezones(self):
         """The packs' time zones (placewise.engine._timezones), or None when no pack has any."""
-        found = Timezones(self.layers, self.admin, self.naming)
+        found = Timezones(self._engine)
         return found if found else None
 
     @once

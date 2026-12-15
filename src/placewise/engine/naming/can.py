@@ -107,12 +107,6 @@ class Can:
 
     # -- the rules ----------------------------------------------------------------------------------
 
-    def tz_layers(self):
-        """The subdivisions', divisions' and provinces' keys when they carry their time zone
-        (placewise.engine._timezones)."""
-        names = const.CAN_LAYERS
-        return common.tz_layers(self.layers, self._pack, self.csd, (names["division"], const.CAN_PROVINCES))
-
     def tz_rows(self, state):
         """Per point of `boundaries`, the subdivision it lies inside (-1: none, or only near one)."""
         return common.inside_rows(state["csd"], state["rule"])
