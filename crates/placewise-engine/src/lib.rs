@@ -260,9 +260,14 @@ impl<C: Container> Engine<C> {
                 };
                 named = Some(n.names(&mut x, &work)?);
             }
-            if let Some(a2) = naming.and_then(|n| n.admin2.as_ref()) {
+            // admin 2 and admin 3 from any pack's `admin2` and `admin3` layers
+            for rule in naming
+                .into_iter()
+                .flat_map(|n| [n.admin2.as_ref(), n.admin3.as_ref()])
+                .flatten()
+            {
                 let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
-                a2.answer(cat, &self.admin, order, &a, lat, lon, self.tables.shore_km, m)?;
+                rule.answer(cat, &self.admin, order, &a, lat, lon, self.tables.shore_km, m)?;
             }
             c = Some(found);
         }

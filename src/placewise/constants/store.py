@@ -47,6 +47,7 @@ COVERS_WORLD = "*"  # a pack's `covers` for world-wide data
 # Canada fetches can-parks in auto mode even when parks aren't in data.auto_packs.
 SEARCH_KIND_PACKS = {
     "admin2": KIND_COUNTRY,
+    "admin3": KIND_COUNTRY,
     "locality": KIND_COUNTRY,
     "sublocality": KIND_COUNTRY,
     "borough": KIND_COUNTRY,

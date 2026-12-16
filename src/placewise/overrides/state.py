@@ -7,7 +7,7 @@ from pathlib import Path
 from placewise.constants import overrides as const
 from placewise.model import Layer
 
-PLACE_FIELDS = ("country", "admin1", "admin2", "city", "locality", "sublocality", "borough")
+PLACE_FIELDS = ("country", "admin1", "admin2", "admin3", "city", "locality", "sublocality", "borough")
 LIST_FIELDS = ("regions", "within")
 NEARBY_FIELDS = ("airport", "water")
 

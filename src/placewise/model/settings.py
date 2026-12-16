@@ -88,7 +88,9 @@ class LabelSettings(Model):
             from placewise import _core  # the compiled engine composes labels
 
             try:
-                _core.compose_label(self.style, self.template, False, [None] * 8, None, [], None, None)
+                _core.compose_label(
+                    self.style, self.template, False, [None] * 9, None, [], None, None
+                )  # PLACE_FIELDS
             except ValueError as e:
                 raise ValueError(f"label.template: {e}") from None
 

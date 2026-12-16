@@ -113,6 +113,8 @@ type ColumnCache<T> = Mutex<BTreeMap<(LayerId, String), Option<Arc<T>>>>;
 /// The packs, in the order given, and every layer of each.
 pub struct Catalog<C> {
     packs: Vec<Arc<Pack<C>>>,
+    /// per pack, its licence when it is share-alike ([`Catalog::share_alike`])
+    licences: Vec<Option<String>>,
     entries: Vec<Entry>,
     strs: ColumnCache<Strs>,
     tables: Vec<OnceLock<Arc<Table>>>,
@@ -137,8 +139,13 @@ impl<C: Container> Catalog<C> {
             }
         }
         let n = entries.len();
+        let licences = packs
+            .iter()
+            .map(|p| share_alike_licence(&p.manifest().raw, &p.manifest().name))
+            .collect();
         Self {
             packs,
+            licences,
             entries,
             strs: Mutex::default(),
             tables: (0..n).map(|_| OnceLock::new()).collect(),
@@ -156,6 +163,17 @@ impl<C: Container> Catalog<C> {
     /// The name of pack `p`.
     pub fn pack_name(&self, p: usize) -> &str {
         &self.packs[p].manifest().name
+    }
+
+    /// The licence of pack `p` when it is share-alike (its manifest says `share_alike: true`, or
+    /// its name ends in `-sa`): the manifest's `licence`, else "share-alike". None for the rest.
+    pub fn share_alike(&self, p: usize) -> Option<&str> {
+        self.licences[p].as_deref()
+    }
+
+    /// Whether layer `id` is in a share-alike pack.
+    pub fn is_share_alike(&self, id: LayerId) -> bool {
+        self.licences[self.entries[id.index()].pack].is_some()
     }
 
     /// Every layer, in pack order then layer order.
@@ -425,6 +443,18 @@ pub fn best_per_query(q: &[i64], value: &[f64], n: usize) -> Vec<i64> {
     best
 }
 
+/// A pack's licence when it is share-alike (see [`Catalog::share_alike`]).
+fn share_alike_licence(raw: &serde_json::Value, name: &str) -> Option<String> {
+    let flagged = raw.get("share_alike").and_then(serde_json::Value::as_bool);
+    let sa = flagged.unwrap_or_else(|| name.ends_with(crate::consts::SHARE_ALIKE_SUFFIX));
+    sa.then(|| {
+        raw.get("licence")
+            .and_then(serde_json::Value::as_str)
+            .unwrap_or("share-alike")
+            .to_string()
+    })
+}
+
 #[cfg(test)]
 mod tests {
     use super::best_per_query;
@@ -434,5 +464,18 @@ mod tests {
         let q = [0, 0, 0, 2, 2];
         let d = [3.0, 1.0, 1.0, 5.0, 4.0];
         assert_eq!(best_per_query(&q, &d, 4), [1, -1, 4, -1]);
+    }
+
+    #[test]
+    fn a_share_alike_pack_names_its_licence() {
+        use serde_json::json;
+        let lic = |raw: serde_json::Value, name: &str| super::share_alike_licence(&raw, name);
+        assert_eq!(
+            lic(json!({"share_alike": true, "licence": "ODbL-1.0"}), "world-sa").as_deref(),
+            Some("ODbL-1.0")
+        );
+        assert_eq!(lic(json!({}), "rus-sa").as_deref(), Some("share-alike"));
+        assert_eq!(lic(json!({"share_alike": false}), "rus-sa"), None);
+        assert_eq!(lic(json!({"licence": "CC-BY-4.0"}), "asia"), None);
     }
 }
