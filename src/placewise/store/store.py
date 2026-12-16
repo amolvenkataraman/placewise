@@ -31,9 +31,11 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
 
     data_dir: overrides DataSettings.data_dir, $PLACEWISE_DATA_DIR and the platform default.
     index_url: overrides DataSettings.index_url, $PLACEWISE_INDEX_URL and the published default.
+    mirrors: copies of the release (base URLs, file:// URLs or local directories) to try before
+    DataSettings.mirrors ($PLACEWISE_DATA_MIRRORS); see `mirrors` for the order.
     """
 
-    def __init__(self, data_dir=None, settings: DataSettings | None = None, index_url=None):
+    def __init__(self, data_dir=None, settings: DataSettings | None = None, index_url=None, mirrors=()):
         self.settings = settings or DataSettings()
         self.layout = Layout(resolve_data_dir(data_dir, self.settings))
         self.index_url = (
@@ -42,6 +44,7 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
             or os.environ.get(const.ENV_INDEX_URL)
             or const.DEFAULT_INDEX_URL
         )
+        self._caller_mirrors = tuple(mirrors or ())
         self._index = None
         self._plan_index_cache = None  # the index auto mode plans from (False: none to be had)
         self._fetch_lock = threading.Lock()  # one on-demand fetch at a time in this process
@@ -50,6 +53,19 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
     @property
     def data_dir(self) -> Path:
         return self.layout.root
+
+    @property
+    def mirrors(self) -> tuple[str, ...]:
+        """The copies of the release a person or caller chose, in the order tried: those passed to
+        Store, then DataSettings.mirrors (placewise.toml data.mirrors or $PLACEWISE_DATA_MIRRORS).
+
+        For a pack, these come first, then the index's own URL, then the index's `mirrors`
+        (#18): a mirror someone configured is usually closer or unthrottled, and trying a slow or
+        blocked primary first would cost every pack a failed request. The index itself is read
+        from index_url first and these only when it fails, since the index says which release is
+        current and anchors every hash. Integrity never depends on the host: every download is
+        checked against the index's size and SHA-256, and a copy that fails is passed over."""
+        return tuple(dict.fromkeys((*self._caller_mirrors, *self.settings.mirrors)))
 
     def __repr__(self):
         return f"Store({str(self.data_dir)!r}, index_url={self.index_url!r})"
