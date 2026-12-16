@@ -15,6 +15,8 @@ RE_NE = re.compile(r"^([A-Z0-9]{3}|-99)$")
 RE_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RE_NAME_ID = re.compile(r"^(iso:[A-Z]{2}(-[A-Z0-9]{1,3})?|ne:.+|wikidata:Q\d+|hydrolakes:\d+)$")
 RE_RULE = re.compile(r"^\d[a-z]?$")
+# a BCP-47 tag in canonical case (language, Script, REGION, variants): `zh-Hant`, `nan-Latn-tailo`
+RE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?(-[a-z0-9]{5,8})*$")
 
 HEAD = {"_comment", "schema", "sources"}
 SOURCE_KEYS = {"title", "url", "retrieved", "archived", "sha256", "licence", "notes"}
@@ -36,7 +38,7 @@ AREA_KEYS = {
 UNIT_KEYS = {"ne_name", "holder", "ne_holder", "admin1", "disputed", "views", "decision", "sources", "notes"}
 SUB_KEYS = {"ne_country", "holder", "disputed", "area", "claimants", "views", "decision", "sources", "notes"}
 VIEW_ONLY_KEYS = {"name", "country", "decision", "sources", "notes"}
-NAME_KEYS = {"kind", "default", "views", "aliases", "decision", "sources", "notes"}
+NAME_KEYS = {"kind", "default", "views", "languages", "aliases", "decision", "sources", "notes"}
 NAME_KINDS = {"country", "admin1", "area", "water"}
 DISPUTE_KEYS = {"name", "areas", "holder", "claimants", "views", "eez", "decision", "sources", "notes"}
 EEZ_KEYS = {"mrgid", "name", "pol_type", "sovereigns", "decision"}

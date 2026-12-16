@@ -611,7 +611,7 @@ impl Worldviews {
                 .map_or(base.as_str(), |n| n.text.as_str())
                 .to_string();
             let mut names: Vec<(String, String)> = Vec::new();
-            for n in self.tables.names_of(key) {
+            for n in self.tables.names_of(key).iter().filter(|n| n.tag == crate::viewtables::EN) {
                 set(
                     &mut names,
                     self.tables.views[n.view as usize].clone(),

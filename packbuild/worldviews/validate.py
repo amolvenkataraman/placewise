@@ -16,6 +16,7 @@ from .rules import (
     RE_AREA,
     RE_NAME_ID,
     RE_RULE,
+    RE_TAG,
     RE_SLUG,
     RE_UNIT,
     SUB_KEYS,
@@ -199,6 +200,7 @@ def _check_names(ctx, doc, areas, overrides):
                     ctx.add(f"{w} views {code}", "a name is needed")
                 elif name == e.get("default"):
                     ctx.add(f"{w} views {code}", "the same as the default (leave the view out)")
+        _check_languages(ctx, w, e)
         label = labels.get((nid, "en"))
         if label is not None and label != e.get("default"):
             ctx.add(w, f"default {e.get('default')!r} but overrides.json gives {label!r}")
@@ -208,6 +210,30 @@ def _check_names(ctx, doc, areas, overrides):
         ctx.sources(w, e.get("sources"), doc["sources"])
         if _known_id(ctx, nid, areas) is False:
             ctx.add(w, "not an id of the packs")
+
+
+def _check_languages(ctx, w, e):
+    """`languages`: per view (one with an English name in `views`), names by canonical BCP-47 tag."""
+    langs = e.get("languages", {})
+    if not isinstance(langs, dict):
+        ctx.add(w, "languages must be an object")
+        return
+    views = e.get("views") if isinstance(e.get("views"), dict) else {}
+    for code, names in langs.items():
+        where = f"{w} languages {code}"
+        ctx.view(where, code)
+        if code not in views:
+            ctx.add(where, "a view with names in other languages needs its English name in views")
+        if not isinstance(names, dict) or not names:
+            ctx.add(where, "must be an object of tag: name")
+            continue
+        for tag, name in names.items():
+            if not RE_TAG.match(tag):
+                ctx.add(f"{where} {tag}", "not a BCP-47 tag in canonical case (zh-Hant, sr-Cyrl, pt)")
+            elif tag == "en" or tag.startswith("en-"):
+                ctx.add(f"{where} {tag}", "English goes in views")
+            if not isinstance(name, str) or not name.strip():
+                ctx.add(f"{where} {tag}", "a name is needed")
 
 
 def _check_maritime(ctx, doc, areas):
