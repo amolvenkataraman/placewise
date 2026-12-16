@@ -116,39 +116,73 @@ Technical challenges:
 
 ## Where the budgets stand
 
-Measured 2026-12-15 with `benchmarks/budgets.py` on data 2026.11.1 (a shared x86-64 desktop
-under heavy load, so the timings are noisy; UC2's are also what the `uc2-arm64` job enforces).
-Schema 3 was measured in both storage modes (docs/pack-format.md, "The storage policy").
+Measured 2026-12-16 with `benchmarks/budgets.py` on data 2026.11.1: all 14 location packs with
+their prebuilt indexes (docs/pack-format.md, "Prebuilt indexes", #32), against the same packs
+without them, in both storage modes (docs/pack-format.md, "The storage policy"). The reference
+machine is a shared x86-64 desktop (16 cores) that other jobs kept at a load of 35 to 50, so the
+timings are the best of interleaved runs, and the ratio between the two sets is what carries to
+another machine. "Before" is 2026-12-15, without prebuilt indexes, on the same machine under a
+lighter load.
 
-| Use case | Budget | Compressed | Inflated | Schema 2 | |
-|---|---|---|---|---|---|
-| UC1, all 14 packs | scaling across 4 processes ≥ 0.8× | 0.98 | 1.02 | | pass |
-| | ≥ 50,000 pts/s per core, every field | 5,700 | 9,000 | | **fail** |
-| | ≥ 500,000 pts/s per core, `near=False` | 7,300 | 12,800 | | **fail** |
-| | ≤ 2 GB resident (4 processes, PSS) | 5.7 GB | 4.9 GB | | **fail** |
-| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.76 MB | | | pass |
-| | resident ≤ 100 MB | 89 MB x86; 94 MB arm64 in the 100 MB cgroup (CI) | | | pass |
-| | first lookup ≤ 150 ms | 66–71 ms x86; 91 ms arm64, two CPUs (CI) | | | pass |
-| | regional install ≤ 150 MB | 48 MB | | | pass |
-| UC3, all 14 packs | cold start ≤ 1 s | 2.9 s | 1.8 s | 1.6 s | **fail** |
-| | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.47 / 1.3 ms | 0.49 / 1.0 ms | 0.49 / 1.0 ms | pass |
-| | resident ≤ 1 GB | 619 MB | 667 MB | 589 MB | pass |
-| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | | | pass |
-| | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | | | pass |
-| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | | | see below |
+| Use case | Budget | Before: compressed / inflated | Now: compressed / inflated | |
+|---|---|---|---|---|
+| UC1, all 14 packs | scaling across 4 processes ≥ 0.8× | 0.98 / 1.02 | 0.87 / 0.62, at a load of 40 | not measurable here |
+| | ≥ 50,000 pts/s per core, every field | 5,700 / 9,000 | 15,000 / 14,800 per CPU second, warm | **fail**, 3.3× short |
+| | ≥ 500,000 pts/s per core, `near=False` | 7,300 / 12,800 | 16,500 / 17,600 per CPU second, warm | **fail**, 30× short |
+| | ≤ 2 GB resident (4 processes, PSS) | 5.7 / 4.9 GB | 6.03 / 5.02 GB (6.11 / 5.16 without, same run) | **fail** |
+| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.76 MB | 4.75 MB (no prebuilt indexes) | pass |
+| | resident ≤ 100 MB | 89 MB x86; 94 MB arm64 (CI) | 91 MB x86 | pass |
+| | first lookup ≤ 150 ms | 66–71 ms x86; 91 ms arm64 (CI) | 133 ms x86 at a load of 40 | pass |
+| | regional install ≤ 150 MB | 48 MB | 49 MB | pass |
+| UC3, all 14 packs | cold start ≤ 1 s | 2.9 / 1.8 s | 2.52 / 1.12 s at a load of 35–50, where the packs without took 5.05 / 2.68 s: 0.50× / 0.42×, so about 1.45 / 0.75 s at the load of "before" | **fail** compressed, pass inflated |
+| | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.47 / 1.3 ms; 0.49 / 1.0 ms | 0.98 / 7.8 ms; 0.92 / 6.7 ms, under load | pass |
+| | resident ≤ 1 GB | 619 / 667 MB | 621 / 557 MB (700 / 711 without) | pass |
+| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | 59–295 ms under load (the code before: 73–321 ms, interleaved) | pass |
+| | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | 0.57 MB of pack | pass |
+| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | 90–121 MB engine; 366 MB with the interim map | see below |
 
-- UC1 and UC3's cold start fail for the same reason: the engine builds its indexes at runtime
-  (distance trees over every polygon layer, k-d trees over point layers), and the batch path
-  computes `near` for every point. Meeting them needs the prebuilt indexes UC2's list already
-  names. The per-process memory is those indexes too: the packs' own pages are shared between
-  processes (PSS), but each process builds its own trees.
-- UC4's tab: the engine and its pack stay at 114–118 MB. The Sandbox's interim map takes the rest
+UC1's "before" throughput was measured right after a 1,000-point warm-up, so it still paid for
+building trees; "now" is CPU time over 20,000 points once warm, the measure the load leaves
+usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 points/s).
+
+- **What the prebuilt indexes did.** Every k-d tree over a point layer, and every polygon layer's
+  tree of its features' borders, is now in the pack, read in place from the map: no process builds
+  one, and N processes share one copy. The answers are the same byte for byte (golden diff over
+  1,326,079 queries: 0 differences). The cold start takes half the time compressed and 0.42 of it
+  inflated. They add 43.7 MB (12.9%) to the 14 packs.
+- **UC3's cold start, compressed: about 0.45 s over budget.** What remains: decoding whole column
+  and string sections from zstd (40% of it), the parks' names folded in Python at the first lookup
+  (20%), and the postcode and notable-place layers set up. Inflated packs meet the budget now
+  (`storage = "inflated"`, the storage policy's choice for a service). For compressed, the next
+  steps are: the park name keys written by packbuild instead of folded per process, and columns
+  decoded a frame at a time where the engine now decodes whole sections.
+- **UC1's throughput: 3.3× short with every field, 30× with `near=False`.** Once warm, the trees
+  were already built, so prebuilding them changes nothing here. The time is per point: distances
+  to the borders of every water body, park and postcode area near the point (great-circle arcs),
+  which the engine computes even with `near=False` (water's near entries, offshore distances to
+  the nearest country), then building the Results. `near=False` reaching 500,000 points/s needs
+  the engine to skip that work when it isn't asked for, which changes what `near=False` returns
+  (a decision for #11, not made here). The all-fields budget needs the distance work itself made
+  cheaper (one pass over a batch's points sorted along the curve, instead of a search per point).
+  We propose revisiting both budgets once those land, rather than now.
+- **UC1's memory: the trees were not most of it.** A process holds about 1.0 GB of its own memory
+  inflated, 1.45 GB compressed, after 20,000 points: the columns and string tables the engine and
+  the Python layers decode and translate, and the border trees of the features the batch touched
+  (built per process, from the features' own vertices). Next steps: string columns stored as the
+  engine reads them, mapped and shared; and the per-feature border trees prebuilt like the layer
+  trees.
+- **What CI enforces** (the `budgets` job, on a GitHub runner, over world, can and the packs with
+  the largest trees: world-water, usa-parks-local, world-postal): UC3's p50, p99 and resident
+  memory; the cold start's CPU time with prebuilt indexes at most 0.75 of the time without; UC1's
+  four-process PSS no larger with them. Absolute cold start and throughput are reported, not
+  enforced: a shared runner's timings vary too much, and these are the reference numbers. UC2 is
+  enforced on arm64 (`uc2-arm64`).
+- UC4's tab: the engine and its pack stay at 90–121 MB. The Sandbox's interim map takes the rest
   (countries and admin1 as GeoJSON, tiled in the page), until the map draws world-admin's
   overview bands instead (docs/sandbox-rendering.md). `pnpm uc4` with `UC4_NO_INTERIM=1`
   measures the engine alone.
-- Compressed is slower than inflated, because frames are decoded on demand. Since frames are
-  read a feature at a time, its peak memory is that of inflated packs, and about 30 MB above
-  schema 2.
+- Compressed is slower than inflated, because sections are decoded on demand, and it holds what
+  it decodes on the heap: 621 MB peak for UC3 against 557 MB inflated.
 
 ## What every use case shares
 
