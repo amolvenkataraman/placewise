@@ -20,7 +20,7 @@ import { connect, fileRangeReader, openPacks, rangeReader } from "placewise";
 // the packs a `placewise sandbox` serves, read with HTTP Range requests
 const engine = await connect({ baseUrl: "http://127.0.0.1:8771" });
 const result = await engine.lookup(48.8566, 2.3522, { worldview: ["IN", "de_facto"] });
-const places = await engine.find("Toronto", { limit: 5 });
+const places = await engine.find("Toronto", { limit: 5 }); // Entity.to_dict() each
 const typed = await engine.suggest("San Fr");
 const place = await engine.get("iso:FR");
 
@@ -103,7 +103,11 @@ These differ from the Python package:
 - **Search** has no host tables. The Python package's country and region readings ("CA" as
   California), city aliases (Bombay) and curated regions (GTA) are Python, so wasm search
   ranks without them. Coordinates typed as text ("48.85, 2.35") are read. Entities are
-  `{id, name, kind, layer, row, point, radius_km, score}`.
+  `Entity.to_dict()`, built by the core as the Python package builds them
+  (`placewise_search::entities`): the place, point, box, radius, city, region, country,
+  `context_matches`, `context_certain`, score and alternates; `find`'s and `get`'s options take
+  `worldview`, `languages`, `regions` and `geometry` (the outline) for them. Without the host
+  tables a query can rank differently, and so score or merge (alternates) differently.
 
 The `wasm-golden` CI job checks these differences stay the only ones. It asks the Python golden
 corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) through the wasm build under Node,
@@ -115,6 +119,10 @@ reading the packs through the range callback.
   (each field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it,
   sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
   2026.11.1.
+- **Searches against Python.** The corpus's searches (the e2e search cases, `find` and `suggest`)
+  are asked again; every Entity of the same place as Python's must be equal but for its score and
+  alternates, which the ranking decides. On 2026.11.1: 2,930 searches, 21,409 Entities compared,
+  21,204 whole; 183 differ in score and 69 in alternates, none in anything else.
 
 ## Budgets (UC4, docs/use-cases.md)
 

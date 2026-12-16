@@ -59,6 +59,18 @@
   the wasm build's labels now say "United States" as Python's do.
 - **npm**: a lookup's places are `Place.to_dict()` (`kind`, `codes`, `aliases`, `source`, `tier`,
   `type`, `name_en`, `names`), with `layer`, `row` and `make` beside them.
+- **Search's Entities are built by the core** (`placewise_search::entities`): the place from its
+  layer row (codes, aliases, tier, source, names, an override rule's rename), its point, box,
+  radius and outline (`geometry`), alternates, score, and its city, region and country with
+  `context_matches` and `context_certain` (reverse lookup's de facto country and admin1 rules,
+  border nearness, an LRU cache of points), coordinates typed as text and override rules' added
+  places. `placewise.search.entities` only hands the core the Geocoder's full reverse lookups
+  (whose Results carry its override rules); its `Contexts`, `place`, `light_place`, `entity`,
+  `build`, `point_entity` and `context.near_border` / `Where.matches` are gone (internal). The
+  golden corpus: 0 of 1,329,643 records differ.
+- **npm**: `find`, `suggest` and `get` answer `Entity.to_dict()` (before: `{id, name, kind, layer,
+  row, point, radius_km, score}`), and take `worldview`, `languages`, `regions` and `geometry`.
+  The canonical corpus hash changes with them (docs/determinism.md).
 
 ### Static mirrors (#18)
 
