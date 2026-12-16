@@ -8,12 +8,12 @@ depend on the number of workers.
 
 import multiprocessing
 import os
+import re
 import sys
 import time
 from pathlib import Path
 
 from placewise import __version__
-from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.tools.golden import corpus
 
 LOOKUP_CHUNK = 2000  # points per lookup_many call
@@ -24,25 +24,41 @@ SEARCH_LIMIT = 10
 _GEOCODER = None
 
 
+# CI runs this tool against the base commit's package too, so it uses no placewise module newer
+# than the tool itself: the pack naming rules are restated here
+PACK_FILE_SUFFIX = ".pw"  # a schema-3 pack (docs/pack-format.md)
+_PACK = re.compile(r"([a-z0-9][a-z0-9-]*?)-(\d{4}\.\d{2}(?:\.\d+)?)")
+
+
+def parse_pack(path):
+    """(name, version) of a pack directory (with a pack.json) or `.pw` file; None for anything else."""
+    path = Path(path)
+    if path.name.endswith(PACK_FILE_SUFFIX):
+        stem = path.name[: -len(PACK_FILE_SUFFIX)] if path.is_file() else ""
+    else:
+        stem = path.name if (path / "pack.json").is_file() else ""
+    match = _PACK.fullmatch(stem)
+    return (match.group(1), match.group(2)) if match else None
+
+
+def _version_key(version):
+    return tuple(int(part) for part in version.split("."))
+
+
 def pack_dirs(root):
     """The newest pack of each name in `root` (`<name>-<version>` directories or `.pw` files; a
     `.pw` over a directory of the same version), the world pack first and the rest by name (the
     order a Geocoder reads them in)."""
-    from placewise.store.paths import pack_dirs as newest
-
-    try:
-        found = newest([root])
-    except ValueError:
-        found = []
-    if not found or "world" not in {_name(p) for p in found}:
+    newest = {}
+    children = sorted(Path(root).iterdir(), key=lambda p: (p.name.endswith(PACK_FILE_SUFFIX), p.name))
+    for path in children:
+        if parsed := parse_pack(path):
+            name, version = parsed
+            if name not in newest or _version_key(version) >= _version_key(newest[name][0]):
+                newest[name] = (version, path)
+    if "world" not in newest:
         raise FileNotFoundError(f"no world pack in {root}")
-    return found
-
-
-def _name(path):
-    from placewise.store.paths import parse_pack_path
-
-    return (parse_pack_path(path) or ("",))[0]
+    return [newest["world"][1], *(newest[n][1] for n in sorted(newest) if n != "world")]
 
 
 def data_version(packs):
