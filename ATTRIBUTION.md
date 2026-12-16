@@ -16,6 +16,9 @@ should still read each licence for its own obligations.
 | [Natural Earth 1:10m Cultural Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world/countries, world/admin1, world/worldviews, ind/states, ind/districts, ind/cities, ind/pincodes, world/country_facts, world/timezones |
 | [OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)](https://data.humdata.org/dataset/cod-ab-global) | CC-BY-3.0-IGO | world-admin2/admin2, world-views/disputed, chn/prefectures, kor/sigungu, bra/municipios, mex/municipios, idn/kabupaten, ukr/raions, pak/districts |
 | [geoBoundaries gbOpen (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-4.0 | world-admin2/admin2 |
+| [geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-3.0-IGO | - |
+| [geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)](https://www.geoboundaries.org) | LicenseRef-public-domain | - |
+| [geoBoundaries gbOpen China ADM2 (county level, stated PDDL)](https://www.geoboundaries.org) | PDDL-1.0 | - |
 | [Large Scale International Boundaries (LSIB), U.S. Department of State](https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2) | LicenseRef-public-domain | world-views/usa |
 | [US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) | LicenseRef-public-domain | usa/states, usa/counties, usa/places, usa/cbsa, usa/csa, usa/postal_cities, usa-zip/zcta, usa/regions, usa/timezones |
 | [Statistics Canada, 2021 Census Boundary Files (cartographic)](https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21) | LicenseRef-StatCan-Open-Licence | can/provinces, can/cd, can/csd, can/cma, can/regions |
@@ -61,7 +64,7 @@ should still read each licence for its own obligations.
 | Purpose | Region | Sources |
 |---|---|---|
 | airports | world | OurAirports |
-| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), Large Scale International Boundaries (LSIB), U.S. Department of State |
+| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
@@ -117,6 +120,7 @@ should still read each licence for its own obligations.
   - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
 - [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`): attribution; analysis: [research/licences/CC-BY-4.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC-BY-4.0.md)
   - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
+- [Open Data Commons Public Domain Dedication and License 1.0](https://opendatacommons.org/licenses/pddl/1-0/) (`PDDL-1.0`): public-domain; analysis: [research/licences/PDDL-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/PDDL-1.0.md)
 - [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`): attribution; analysis: [research/licences/LicenseRef-StatCan-Open-Licence.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-StatCan-Open-Licence.md)
   - Notice: Each source's credit is the licence's notice for value-added products: "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product."
 - [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`): attribution; analysis: [research/licences/LicenseRef-GODL-India.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-GODL-India.md)
@@ -208,6 +212,30 @@ Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-b
 - Website: https://www.geoboundaries.org
 
 Each geoBoundaries boundary carries its own licence (boundaryLicense in the API metadata), set by geoBoundaries from the upstream; this entry lists only ADM2 boundaries whose stated licence is CC BY 4.0 and whose upstream is a national agency or an IGO (Ghana Statistical Service, Stats NZ, WRI Congo Basin atlas, Pacific Data Hub). Boundaries under ODbL or CC BY-SA (OpenStreetMap-derived, e.g. JPN, TWN, RUS ADM2) are share-alike and stay out; 'Public Domain' claims sourced from Wikipedia or Wikimedia Commons and the CHN ADM2 'PDDL' (a blog's relabelling of NASMG 1:4M data) are not credible grants and are not used. The metadata download is the gbOpen ALL/ALL API answer (every country and level with licence, source and download URLs); the per-country table and its reasoning are in placewise-data research/admin2-sources.md.
+
+## geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab)
+
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org, from OCHA's Common Operational Datasets on the Humanitarian Data Exchange (Egypt: OCHA ROMENA and CAPMAS; Uzbekistan: OCHA ROCCA; Cabo Verde: OCHA ROWCA), CC BY 3.0 IGO; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
+- Licence: [Creative Commons Attribution 3.0 IGO](https://creativecommons.org/licenses/by/3.0/igo/legalcode) (`CC-BY-3.0-IGO`)
+- Website: https://www.geoboundaries.org
+
+geoBoundaries ADM2 files whose boundaryLicense is CC BY 3.0 IGO and whose upstream is an older OCHA COD on HDX, for countries where OCHA's current COD-AB has no usable admin 2: Egypt (current COD-AB upstream 'CAPMAS; SALB', refused with SALB's terms; geoBoundaries keeps the 2020 HDX dataset egypt-administrative-boundaries-levels-0-3, CAPMAS via OCHA ROMENA), Uzbekistan (current COD-AB is an FAO contribution citing only 'HDX COD-AB (OCHA)') and Cabo Verde (current COD-AB is SALB). A registry source has one licence, so these are apart from `geoboundaries` (CC BY 4.0). Measured for admin 2 coverage (placewise-data coverage/computed/admin2-sources.md); read by no pack yet.
+
+## geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)
+
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
+- Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
+- Website: https://www.geoboundaries.org
+
+geoBoundaries ADM2 files whose boundaryLicense is 'Public Domain' with a credible upstream: the US Census Bureau (17 U.S.C. 105) for Puerto Rico, Guam and the Northern Mariana Islands, and Stanford EarthWorks' Benin communes (2007). Public-domain claims whose upstream is Wikipedia, Wikimedia Commons, Pixabay or geoBoundaries itself (e.g. El Salvador, Algeria, Jordan, Georgia, Suriname) are not credible grants and are not registered. Measured for admin 2 coverage; read by no pack yet.
+
+## geoBoundaries gbOpen China ADM2 (county level, stated PDDL)
+
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen China ADM2, https://www.geoboundaries.org, stated as Open Data Commons PDDL 1.0 (licence source: revolutionarygis.wordpress.com); Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
+- Licence: [Open Data Commons Public Domain Dedication and License 1.0](https://opendatacommons.org/licenses/pddl/1-0/) (`PDDL-1.0`)
+- Website: https://www.geoboundaries.org
+
+Archived to measure it as a mainland China county-level candidate (placewise#24), never to ship: its 'PDDL' comes from a 2014 blog post relabelling the National Administration of Surveying, Mapping and Geoinformation's 1:4M data (the geometry is a GitHub copy of 中国县界.shp), which a third party cannot dedicate and whose publisher forbids redistribution (placewise-data research/china-family.md). Its lockfile entry is publish-blocked.
 
 ## Large Scale International Boundaries (LSIB), U.S. Department of State
 

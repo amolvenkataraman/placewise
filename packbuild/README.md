@@ -960,6 +960,33 @@ uv run python -m packbuild.osm --rules-only     # the rules and summary again, f
   sizes (zlib-compressed study packs as a stand-in for schema 3's zstd), and the release assets
   they would take as `packbuild.planner` pools them (2 MiB or more a pack of its own).
 
+## admin 2 sources study (`packbuild.admin2`)
+
+`python -m packbuild.admin2` (placewise-data#9, placewise#25) measures, for every country, which
+licensable source answers its admin 2 and for what share of its people and land, and writes
+placewise-data's `coverage/computed/admin2-sources.json` and `.md`; the per-country analysis is
+placewise-data's `research/admin2-sources.md`.
+
+```
+uv sync --group osm                       # pyogrio (GDAL), pyproj
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw PACKBUILD_CACHE=<a folder on its file system>
+uv run python -m packbuild.admin2 <packs>/{world,usa,can}-2026.11.1 <packs>/ind-2026.12
+uv run python -m packbuild.admin2 --report-only     # the .md again, from the JSON
+```
+
+- **Candidates** (`candidates.py`), by class: `national` (the shipped usa, can and ind layers, and
+  JPN N03, DEU VG250 Kreise, FRA départements, GBR ONS LADs, AUS ABS LGAs and TWN NLSC townships read
+  from the archive), `codab` (COD-AB's global admin 2 where its upstream is national, an IGO or an
+  NGO), `geoboundaries` (the registered `geoboundaries`, `geoboundaries-igo` and `geoboundaries-pd`
+  files), `blocked` (COD-AB's FAO contributions citing only "HDX COD-AB (OCHA)") and `refused`
+  (COD-AB from GADM, SALB, OpenStreetMap or geoBoundaries; geoBoundaries China's ADM2). A country's
+  source is the first class it has in that order (`choose`).
+- **Study packs** (`study.py`), under `--out` and never released: `a2-national`, `a2-codab` (a
+  layer per class) and `a2-geoboundaries`, simplified at 50 m, each unit with its country.
+- **Coverage**: one `packbuild.coverage` run over every GHS-POP cell (2 km blocks, as
+  `packbuild.coverage`), each class in keys of its own and of the unions `attr` (publishable today)
+  and `attr+blocked`; other layers are counted by features only, so they cost nothing.
+
 ## Names prototype (placewise#14; in no pack)
 
 `python -m packbuild.localnames` gathers, for every feature of a set of packs, the names other
