@@ -108,8 +108,6 @@ def add_sandbox(commands):
 
 
 def _cmd_sandbox(args):
-    import threading
-
     from placewise.service.sandbox import (
         WEB_DIR,
         check_coverage,
@@ -145,8 +143,6 @@ def _cmd_sandbox(args):
         host=args.host,
         port=args.port,
     )
-    # the map's interim GeoJSON takes seconds to make: start before the first page asks
-    threading.Thread(target=server.interim.warm, daemon=True).start()
     register = f"decisions: {decisions}" if decisions else "no decision register (--decisions DIR)"
     report = f"coverage: {coverage}" if coverage else "no coverage report (--coverage FILE)"
     print(

@@ -7,7 +7,6 @@
                                  names), which the wasm engine's labels use
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
-    GET /interim/geojson/...     countries, admin1 and disputed areas as GeoJSON (interim.py)
     GET /coverage/report.json    placewise-data's coverage report, when one is given (coverage.py)
     /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
 
@@ -38,7 +37,6 @@ from placewise.service.server.validation import ApiError
 
 from .coverage import COVERAGE_REPORT, CoverageReport
 from .decisions import DECISIONS_PREFIX, served_name
-from .interim import INTERIM_PREFIX, InterimLayers
 
 PACKS_PREFIX = "/packs/"
 PACKS_INDEX = "/packs/index.json"
@@ -175,39 +173,12 @@ class SandboxHandler(Handler):
                     "sources": self.server.source_info(),
                 },
             )
-        if path.startswith(INTERIM_PREFIX):
-            return self._interim(path[len(INTERIM_PREFIX) :])
         if path == COVERAGE_REPORT:
             return self._coverage()
         found = self.server.resolve(unquote(path))
         if found is None:
             raise ApiError(404, "not_found", "no such file")
         self._send_file(found, cache="no-cache")
-
-    def _interim(self, rest):
-        layers = self.server.interim
-        if rest == "index.json":
-            return self._write_json(200, {"layers": layers.available()})
-        gzip = "gzip" in self.headers.get("Accept-Encoding", "")
-        name = rest.removesuffix(".json")
-        body = (layers.gzipped(name) if gzip else layers.body(name)) if rest.endswith(".json") else None
-        if body is None:
-            raise ApiError(404, "not_found", "no such layer")
-        self._settle_body()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/geo+json")
-        if gzip:  # the countries and admin1 layers are 11 MB as text, about a quarter of it zipped
-            self.send_header("Content-Encoding", "gzip")
-        self.send_header("Vary", "Accept-Encoding")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        if self.close_connection:
-            self.send_header("Connection", "close")
-        self.end_headers()
-        self._headers_sent = True
-        if self.command != "HEAD":
-            self.wfile.write(body)
 
     def _coverage(self):
         gzip = "gzip" in self.headers.get("Accept-Encoding", "")
@@ -278,8 +249,7 @@ class SandboxServer(PlacewiseHTTPServer):
     """The API server with file mounts: `web` at /, each pack at /packs/<name>/ (a `.pw` pack as
     /packs/<name>/<name>-<version>.pw), the decision
     register (a folder, or None) at /decisions/, a coverage report (a file, or None) at
-    /coverage/report.json, interim GeoJSON of the packs' polygon layers at
-    /interim/geojson/, and `extra` URL prefixes ("/spike/") mapped to folders."""
+    /coverage/report.json, and `extra` URL prefixes ("/spike/") mapped to folders."""
 
     handler_class = SandboxHandler
 
@@ -289,7 +259,6 @@ class SandboxServer(PlacewiseHTTPServer):
         self.packs = dict(packs)
         self.decisions = None if decisions is None else Path(decisions)
         self.coverage = CoverageReport(coverage)
-        self.interim = InterimLayers(path for path, _, _ in self.packs.values())
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         self._country_names = None
         self._pack_index = None

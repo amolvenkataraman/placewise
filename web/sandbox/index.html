@@ -6,48 +6,88 @@
     <title>placewise Sandbox</title>
   </head>
   <body>
-    <div id="map"></div>
-    <aside id="panel">
+    <a class="skip" href="#panel">Skip to the panel</a>
+    <div id="map" role="region" aria-label="Map. Click, or press Enter, to inspect the point at the centre; arrow keys pan, plus and minus zoom"></div>
+    <aside id="panel" aria-label="Sandbox panel" tabindex="-1">
       <header>
         <h1>placewise Sandbox</h1>
-        <label>Worldview <select id="worldview"></select></label>
-      </header>
-      <p id="status">Loading…</p>
-      <section id="entry" hidden>
-        <nav class="entry-nav">
-          <button type="button" id="prev" title="Previous entry (p)">← Prev</button>
-          <button type="button" id="to-list">All decisions</button>
-          <span id="position"></span>
-          <button type="button" id="next" title="Next entry (n)">Next →</button>
+        <div class="search">
+          <label for="search" class="sr-only">Search places</label>
+          <input id="search" type="search" placeholder="Search places…" autocomplete="off" role="combobox"
+            aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions" />
+          <ul id="suggestions" role="listbox" aria-label="Suggestions" hidden></ul>
+        </div>
+        <div class="switchers">
+          <label>Worldview <select id="worldview" title="Who answers where borders are disputed"></select></label>
+          <label>Language <select id="language" title="The language labels and answers are named in"></select></label>
+        </div>
+        <nav class="tabs" role="tablist" aria-label="Panels">
+          <button type="button" role="tab" id="tab-inspect" aria-controls="panel-inspect" aria-selected="true">Inspect</button>
+          <button type="button" role="tab" id="tab-layers" aria-controls="panel-layers" aria-selected="false" tabindex="-1">Layers</button>
+          <button type="button" role="tab" id="tab-quicklinks" aria-controls="panel-quicklinks" aria-selected="false" tabindex="-1">Quick links</button>
+          <button type="button" role="tab" id="tab-decisions" aria-controls="panel-decisions" aria-selected="false" tabindex="-1">Decisions</button>
+          <button type="button" role="tab" id="tab-coverage" aria-controls="panel-coverage" aria-selected="false" tabindex="-1">Coverage</button>
         </nav>
-        <h2 id="entry-title"></h2>
-        <p id="entry-meta"></p>
-        <table id="views-table">
-          <caption>The focus point looked up under each view (live, through the engine)</caption>
-          <thead>
-            <tr>
-              <th>View</th>
-              <th>Register's label</th>
-              <th>Label</th>
-              <th>Country</th>
-              <th>Admin-1</th>
-              <th>Disputed</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
-        <details id="entry-deps-box" open>
-          <summary>Depends on</summary>
-          <p id="entry-approval" class="muted"></p>
-          <ul id="entry-deps"></ul>
-        </details>
-        <article id="entry-body" class="markdown"></article>
+      </header>
+      <p id="status" role="status" aria-live="polite">Loading…</p>
+
+      <section id="panel-inspect" role="tabpanel" aria-labelledby="tab-inspect">
+        <div id="inspector" aria-live="polite">
+          <p class="muted">Click the map (or press Enter on it) to see what placewise answers there: every field
+            with its source and licence, the answer under every worldview, and every name in every language.</p>
+        </div>
       </section>
-      <section id="decisions">
-        <h2>Decisions <small id="decisions-count"></small></h2>
-        <ol id="decision-list"></ol>
+
+      <section id="panel-layers" role="tabpanel" aria-labelledby="tab-layers" hidden>
+        <p class="muted">Every layer of every served pack, drawn from the engine's own vector tiles.</p>
+        <div id="layer-list"></div>
       </section>
-      <pre id="inspector" hidden></pre>
+
+      <section id="panel-quicklinks" role="tabpanel" aria-labelledby="tab-quicklinks" hidden>
+        <p class="muted">Contested borders, names and oddities. Each opens its region and compares every view's answer.</p>
+        <div id="quicklinks"></div>
+      </section>
+
+      <section id="panel-decisions" role="tabpanel" aria-labelledby="tab-decisions" hidden>
+        <section id="entry" hidden>
+          <nav class="entry-nav" aria-label="Decision navigation">
+            <button type="button" id="prev" title="Previous entry (p)">← Prev</button>
+            <button type="button" id="to-list">All decisions</button>
+            <span id="position"></span>
+            <button type="button" id="next" title="Next entry (n)">Next →</button>
+          </nav>
+          <h2 id="entry-title"></h2>
+          <p id="entry-meta"></p>
+          <table id="views-table">
+            <caption>The focus point looked up under each view (live, through the engine)</caption>
+            <thead>
+              <tr>
+                <th scope="col">View</th>
+                <th scope="col">Register's label</th>
+                <th scope="col">Label</th>
+                <th scope="col">Country</th>
+                <th scope="col">Admin-1</th>
+                <th scope="col">Disputed</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+          <details id="entry-deps-box" open>
+            <summary>Depends on</summary>
+            <p id="entry-approval" class="muted"></p>
+            <ul id="entry-deps"></ul>
+          </details>
+          <article id="entry-body" class="markdown"></article>
+        </section>
+        <section id="decisions">
+          <h2>Decisions <small id="decisions-count"></small></h2>
+          <ol id="decision-list"></ol>
+        </section>
+      </section>
+
+      <section id="panel-coverage" role="tabpanel" aria-labelledby="tab-coverage" hidden>
+        <div id="coverage"></div>
+      </section>
     </aside>
     <script type="module" src="./src/main.ts"></script>
   </body>
