@@ -225,12 +225,10 @@ The 2026.11.1 measurements combine three inputs:
 - **The planned location packs, as placeholders.** `world-admin` (4.5 MB, inside UC2's 5 MB), the
   China family (`chn` 14 MB, `twn` 4 MB, `hkg` 0.8 MB, `mac` 0.15 MB), and admin2 for every country
   that has no country pack (#25). Admin2 is estimated at 10 units per admin1 and 6 KB a unit.
-- **Names, as placeholders.** placewise-data has no names estimates under `coverage/` yet. The
-  stand-in assumes 10 major languages name 50% of `world`'s countries, admin1, cities and
-  airports, 20 more name 15%, and 54 name 2%. Every country pack's features are named in the
-  major languages at 20%, plus its own extra languages (Indian languages 30%, `zh-Hans` for HK, MO
-  and TW 90%). An entry is estimated at 14 bytes. The local language isn't subtracted, so this
-  overestimates. A names-estimates file (`--names`) replaces all of it.
+- **Names, as placeholders** in this run. Without `--names` the stand-in assumes 10 major
+  languages name 50% of `world`'s countries, admin1, cities and airports, 20 more name 15%, and 54
+  name 2%; country packs are named in the major languages at 20%, plus their own languages. An
+  entry is estimated at 14 bytes. The measured names below replace all of it.
 
 Result, with the 14 schema-2 archives still published:
 
@@ -263,6 +261,22 @@ What the planner did with it:
   packs.
 
 The budget has room for roughly 4× as many packs. The real names data will use some of it.
+
+### Names, measured (2026.11.1)
+
+`python -m packbuild.localnames units` measures one names unit per target location unit, language
+and country by writing its names-pack sections (zstd 19), from the names tables of
+`python -m packbuild.localnames tables`: 175,956 units, 123.8 MB stored (262 MB inflated).
+Planned with `estimate --names units.json` over the 2026.11.1 schema-3 packs, they give **142
+names packs, 123.8 MB** (smallest 0.26 MB, median 0.52, largest 4.19, against 101 packs and 42 MB
+of placeholder). 126 are one language's own pack (`world-names-de` 1.39 MB, `world-names-ja` 1.0,
+`world-names-zh-hans` 1.13); 16 are pools (`world-names-misc-1`…`5`, `usa-names-misc` 2.78,
+`ind-names-misc` 0.63, …). Written, the 142 packs come to 95.2 MB (largest 3.58 MB). The plan has
+222 release assets of 800.
+
+Names in the location packs' own tables (the local and English names) add 12.3 MB to the 14
+converted packs (307.7 MB): `world` +4.1 MB, `world-notable` +4.9, `world-towns` +1.1, the rest
+under 1 MB each.
 
 Resolving against this plan, as examples:
 

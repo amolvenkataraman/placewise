@@ -17,7 +17,9 @@ A pack carries strings a record decides when its inputs record (packbuild.lockfi
 names a lockfile entry the record depends on: Natural Earth's disputed areas, for one, carry every
 contested assignment. `release_problems` refuses such a pack unless every live record (proposed,
 approved, expired; not rejected or superseded) depending on its inputs is approved and unexpired.
-Local builds are not checked.
+A schema-3 pack's names tables cite their curated rows' decisions (the manifest's
+`names.decisions`, docs/pack-format.md "Names tables"): `names_problems` refuses a pack citing one
+that is not approved now. Local builds are not checked.
 """
 
 import hashlib
@@ -163,3 +165,31 @@ def check_release(pack_dirs, lock_entries, path=None):
         rebuild = "run python3 scripts/decisions.py build in placewise-data"
         return [f"{path} is stale ({rebuild}): {s}" for s in stale]
     return [p for pack in pack_dirs for p in release_problems(pack, doc, computed)]
+
+
+def names_problems(name, manifest, computed):
+    """Why the `.pw` pack `name` (its `manifest`) may not be published: each decision its names
+    tables cite that is not approved under the register (`computed` from `statuses`)."""
+    problems = []
+    for id_ in (manifest.get("names") or {}).get("decisions", {}):
+        status, reasons = computed.get(id_, ("missing", []))
+        if status == "approved":
+            continue
+        why = f" ({'; '.join(reasons)})" if reasons else ""
+        problems.append(
+            f"{name}: its names tables carry curated names citing decision {id_}, which is {status}{why}. "
+            "A release needs it approved in placewise-data (decisions/README.md)"
+        )
+    return problems
+
+
+def check_names(pw_manifests, lock_entries, path=None):
+    """Every names-tables problem of the `.pw` packs ({path: manifest}) under the register."""
+    cited = {p: m for p, m in pw_manifests.items() if (m.get("names") or {}).get("decisions")}
+    if not cited:
+        return []
+    path = Path(path) if path is not None else default_path()
+    if not path.is_file():
+        return [f"no decision register at {path}: names tables cite decisions (set ${ENV_DECISIONS})"]
+    computed, _ = statuses(load(path), lock_entries, path.parent.parent)
+    return [p for pw, m in cited.items() for p in names_problems(Path(pw).name, m, computed)]

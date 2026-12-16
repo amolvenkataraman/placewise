@@ -17,7 +17,10 @@ the check):
 - new sections: `<layer>/fid` (stable 64-bit ids), `<layer>/fid.order`, and `<layer>/pcell/start`
   for point layers;
 - the manifest merges pack.json, every layer.json and grid meta.json and names.json, and adds
-  `requires`, `fallback`, `kind`, `covers`.
+  `requires`, `fallback`, `kind`, `covers`;
+- with a names table file (packbuild.localnames.ship.tables), each named layer's location entries as
+  `<layer>/names/*` in the new row order, the manifest's `names` and `languages`, and the names'
+  sources in `sources` (packbuild.pack3.names).
 
 The bytes are laid out by placewise._core.write_pw (crates/placewise-packwrite), which owns frame
 sizes, codecs and order.
@@ -122,8 +125,12 @@ def _strings(blob, idx):
 
 
 class Converter:
-    def __init__(self, src):
+    def __init__(self, src, names=None):
+        """`names`: (this pack's location entries {layer: {id: (region, entries)}}, the language
+        policy, {decision: status}), or None for no names tables."""
         self.src = src
+        self.names = names
+        self.ids = {}
         self.f = dict(src.files)
         self.perm = {}
         self.manifest_layers = {}
@@ -134,7 +141,31 @@ class Converter:
             self._layer(name, dict(meta))
         if f"{SEARCH}/names.json" in self.f:
             self._search()
-        return self._manifest(), self.sections
+        manifest = self._manifest()
+        if self.names is not None:
+            self._names(manifest)
+        return manifest, self.sections
+
+    def _names(self, manifest):
+        from . import names as nm
+
+        tables, policy, decisions = self.names
+        if unknown := sorted(set(tables) - set(self.manifest_layers)):
+            raise ValueError(f"names for layer(s) the pack lacks: {', '.join(unknown)}")
+        enc = nm.Encoder()
+        for layer in self.manifest_layers:
+            if layer in tables:
+                enc.add(layer, tables[layer])
+        for layer in self.manifest_layers:
+            if layer in tables:
+                for rel, data in enc.location(self.ids[layer], tables[layer]).items():
+                    self.sections[f"{layer}/{rel}"] = data
+        languages, names = enc.manifest(policy, decisions)
+        if names["layers"]:
+            manifest["sources"] = list(dict.fromkeys([*manifest.get("sources", []),
+                                                      *nm.attributed(names["sources"])]))  # fmt: skip
+            manifest["languages"] = languages
+            manifest["names"] = names
 
     # --- one layer ---------------------------------------------------------------------------
 
@@ -156,6 +187,7 @@ class Converter:
         inv[perm] = np.arange(n)
         self.perm[name] = (perm, inv)
         ids = list(np.asarray(self.src.ids(name), dtype=object)[perm]) if n else []
+        self.ids[name] = ids
         out = {}
         # geometry
         if kind == "point":
@@ -344,12 +376,12 @@ def section_list(sections):
     return out
 
 
-def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True):
+def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, names=None):
     """Convert the schema-2 pack at `src_dir` into `out_path` (a new file); returns the writer's
-    report (a dict)."""
+    report (a dict). `names`: as Converter's."""
     from placewise import _core
 
-    manifest, sections = Converter(Source(src_dir)).convert()
+    manifest, sections = Converter(Source(src_dir), names).convert()
     report = _core.write_pw(
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
         section_list(sections),
