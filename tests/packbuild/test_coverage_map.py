@@ -10,7 +10,7 @@ import pytest
 
 from packbuild.coverage import __main__ as cli
 from packbuild.coverage import readme, worldmap
-from packbuild.coverage.grade import EXTRAS, MOSTLY, THRESHOLD, WORLDWIDE, Grade, grade, grades
+from packbuild.coverage.grade import EXTRAS, MOSTLY, THRESHOLD, WORLDWIDE, Grade, grade, grades, library
 
 ALL_LAYERS = {
     "usa/states": "admin",
@@ -154,6 +154,18 @@ def test_grade_lists_extras_and_why():
     assert grade(doc, "VA") == Grade(0, why="not measured: no population cell falls in it")
 
 
+@pytest.mark.parametrize(
+    ("level", "extras", "expected"),
+    [(0, (), 0), (1, ("postcode areas",), 1), (2, ("postcode areas",), 2), (3, (), 2), (6, EXTRAS, 2)],
+)
+def test_library_is_capped_at_approximate_with_no_extras(level, extras, expected):
+    g = library(Grade(level, extras, why="placewise's reason"))
+    assert (g.level, g.extras, g.hatch) == (expected, (), None)
+    assert ("nearest GeoNames point" in g.why) == (level >= 2)
+    if level < 2:
+        assert "placewise's reason" in g.why
+
+
 def test_other_countries_layers_do_not_count():
     doc = report_doc({"US": shares(city=1.0), "MX": shares(city=1.0)}, {"US": OFFICIAL})
     assert grade(doc, "US").level == 4 and grade(doc, "MX").level == 2
@@ -231,6 +243,19 @@ def test_render_is_deterministic_and_reads_back():
     assert "Worldwide, not counted: lakes and rivers, landmarks, airports, postcode points, time zones" in svg
 
 
+def test_render_library_map():
+    svg = worldmap.render(COUNTRIES, DOC, RELEASE, library=True)
+    ElementTree.fromstring(svg)
+    assert worldmap.parse_outline(svg) == COUNTRIES
+    assert "What a nearest-point library answers, by country" in svg
+    assert "modelled from the same report, not measured" in svg and "reverse_geocoder" in svg
+    assert 'id="c-US" data-name="United States &lt;of America&gt;" class="v2"' in svg
+    assert 'id="c-FR" data-name="France" class="v2"' in svg  # no stripes: no extras
+    assert "Stripes:" not in svg and "<pattern" not in svg
+    assert "No extras: the library answers" in svg
+    assert ">2 countries</text>" in svg and ">100.0% of people</text>" in svg
+
+
 def test_render_fixes_natural_earth_names():
     pga = worldmap.Country("PGA", "Wake Island", COUNTRIES[2].d)
     svg = worldmap.render([*COUNTRIES, pga], DOC, RELEASE)
@@ -271,7 +296,8 @@ def data(tmp_path):
 
 def test_map_command_writes_then_checks(data, capsys):
     assert cli.main(["map", "--data", str(data), "--check"]) == 1  # README blocks, map status, no map.md
-    assert "stale: coverage/map.svg, README.md, coverage/map.md" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "stale: coverage/map.svg, coverage/map-library.svg, README.md, coverage/map.md" in err
     assert cli.main(["map", "--data", str(data)]) == 0
     assert cli.main(["map", "--data", str(data), "--check"]) == 0
     text = (data / "README.md").read_text()
@@ -281,10 +307,15 @@ def test_map_command_writes_then_checks(data, capsys):
     assert "| Most extras | accurate, with 4 or more of the 6 extras | 1 | 83.0% |" in text
     assert "| Mostly accurate | the city, town or village from municipal boundaries" in text
     assert "light-green stripes" in text
+    assert "](coverage/map-library.svg)" in text
+    assert "| Level | placewise | Nearest-point library (modelled) |" in text
+    assert "| Most extras | 1 · 83.0% | none |" in text
+    assert "| Approximate | 1 · 17.0% | 2 · 100.0% |" in text
     assert "[`coverage/map.md`](coverage/map.md)" in text
     assert text.rstrip().endswith("Rest.") and "\nold\n" not in text
     svg = (data / "coverage" / "map.svg").read_text()
     assert worldmap.parse_outline(svg) == COUNTRIES
+    assert "nearest-point library" in (data / "coverage" / "map-library.svg").read_text()
 
     (data / "release.json").write_text(json.dumps({**RELEASE, "status": "published"}))
     assert cli.main(["map", "--data", str(data), "--check"]) == 1

@@ -10,6 +10,8 @@ which release it is being updated for. One source of truth, `release.json` at it
 
 - `coverage/map.svg` (packbuild.coverage.worldmap), each country coloured by its level
   (packbuild.coverage.grade);
+- `coverage/map-library.svg`, the same map for a nearest-point library (reverse_geocoder),
+  modelled from the same report, shown under it with a table of both;
 - `coverage/map.md`, what the map leaves out: the levels' rules, admin depth, local-language names
   and a row per country;
 - the README's `release` block (the banner) and `map` block (the map, its alt text, and the
@@ -38,6 +40,7 @@ CALVER = re.compile(r"^(\d{4})\.(\d{2})(?:\.(\d+))?$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:[-.]?(?:a|b|rc|dev)\d*)?$")
 MAP = "coverage/map.svg"
 DETAILS = "coverage/map.md"
+LIBRARY_MAP = "coverage/map-library.svg"
 COLOURS = ("red", "orange", "yellow", "light blue", "dark blue", "light green", "dark green")  # FILLS
 COMMAND = "python -m packbuild.coverage map"
 
@@ -123,7 +126,30 @@ def map_block(doc, report_name, countries):
         "| Level | What a lookup gives | Countries and areas | People |",
         "|---|---|---|---|",
         *rows,
+        "",
+        "### Compared with a nearest-point library",
+        "",
+        f"[![The same map for {grading.LIBRARY}, modelled: every country at most yellow, no extras]"
+        f"({LIBRARY_MAP})]({LIBRARY_MAP})",
+        "",
+        f"What `{grading.LIBRARY}` and libraries like it (the nearest GeoNames point in a k-d tree) answer, "
+        "modelled from the same report rather than measured: placewise's level capped at approximate, "
+        "since the nearest point names the city, state and country, and no extras.",
+        "",
+        "| Level | placewise | Nearest-point library (modelled) |",
+        "|---|---|---|",
+        *_comparison(doc, countries, grades),
     ])  # fmt: skip
+
+
+def _comparison(doc, countries, grades):
+    theirs = {c: grading.library(g) for c, g in grades.items()}
+    sides = [(worldmap.counts(countries, g), worldmap.people(doc, countries, g)) for g in (grades, theirs)]
+    cell = lambda n, share, lv: f"{n[lv]} · {100 * share[lv]:.1f}%" if n[lv] else "none"  # noqa: E731
+    return [
+        f"| {grading.LABELS[lv]} | " + " | ".join(cell(n, share, lv) for n, share in sides) + " |"
+        for lv in reversed(grading.LEVELS)
+    ]
 
 
 def _run(doc):
@@ -297,7 +323,9 @@ def generate(data, countries=None, report=None):
     readme = (data / "README.md").read_text(encoding="utf-8")
     readme = replace_block(readme, "release", banner(release))
     readme = replace_block(readme, "map", map_block(doc, report.name, countries))
-    return {MAP: svg, "README.md": readme, DETAILS: details(doc, report.name, countries)}
+    library = worldmap.render(countries, doc, release, library=True)
+    files = {MAP: svg, LIBRARY_MAP: library, "README.md": readme}
+    return {**files, DETAILS: details(doc, report.name, countries)}
 
 
 def naturalearth_outline(cache_dir):
