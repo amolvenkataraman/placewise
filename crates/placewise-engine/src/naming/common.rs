@@ -57,7 +57,7 @@ fn in_lon(x: f64, west: f64, east: f64, w: f64) -> bool {
 
 /// (point, feature, km) for features whose boundary is within km of each point: bounding boxes
 /// first, then the few candidates measured exactly.
-fn near_features<C: Container>(
+pub(crate) fn near_features<C: Container>(
     cat: &Catalog<C>,
     key: LayerId,
     lat: &[f64],

@@ -4,13 +4,15 @@
 //! and `city` (what you'd tell someone far away), plus admin2, borough, postal and regions, by each
 //! country's rules ([`usa`], [`can`], [`ind`]) wherever its pack is loaded. A pack's rules apply
 //! only to points the world pack places in that country, on ground whose data agrees (disputed
-//! areas keep the world answer). Elsewhere, the world-towns outline a point is in ([`towns`]).
+//! areas keep the world answer). Elsewhere, the world-towns outline a point is in ([`towns`]),
+//! and admin 2 from any pack's `admin2` layer ([`admin2`]).
 //!
 //! The rules run in two steps around the GeoNames city score: [`Naming::boundaries`] (polygon
 //! lookups, and the admin1 correction the score must see), then [`Naming::names`].
 //!
 //! The answer is layer rows: the binding turns them into Places as the Python makers build them.
 
+pub mod admin2;
 pub mod can;
 pub mod common;
 pub mod ind;
@@ -381,6 +383,8 @@ pub struct Naming {
     pub can: Option<can::Can>,
     pub ind: Option<ind::Ind>,
     pub towns: Option<towns::Towns>,
+    /// the `admin2` layers of any pack (#25, #24)
+    pub admin2: Option<admin2::Admin2>,
 }
 
 impl Naming {
@@ -399,6 +403,7 @@ impl Naming {
                 Some(c) => towns::Towns::new(cat, admin, c, t)?,
                 None => None,
             },
+            admin2: admin2::Admin2::new(cat)?,
         })
     }
 

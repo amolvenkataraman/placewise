@@ -2,6 +2,36 @@
 
 ## Unreleased (0.3.0)
 
+### Admin 2 worldwide (#25) and the China family's packs (#24)
+
+- **`Result.admin2` for 165 more countries.**
+  - Any pack's `admin2` layer answers (crates/placewise-engine `naming/admin2.rs`).
+  - A point gets the unit of the country the world pack places it in, on de facto ground. If no
+    unit contains it, it gets the nearest unit within the shore snap.
+  - Neighbours' units are never used.
+  - Disputed areas get a unit only when the view reports the whole holder elsewhere. So the CN
+    view keeps Taiwan's townships.
+  - `Result.sources["admin2"]` names the pack, and `Place.source` the row's own source.
+  - Country packs' own rules (usa, can, ind) come first.
+- **`packbuild.admin2.packs`** builds the admin 2 packs as schema-3 `.pw` files, from three kinds
+  of source: national portals (JPN, DEU, FRA, GBR, AUS), OCHA COD-AB where its upstream is
+  credible, and geoBoundaries (gbOpen, `-igo`, `-pd`).
+  - The planner groups them into 21 packs (76.5 MB), with 147 of 800 release assets in all.
+  - The packs answer admin 2 for 75.8% of the world's people.
+  - `--with-blocked` and `--with-osm` measure COD-AB's publish-blocked FAO contributions and
+    OpenStreetMap locally. Neither is released.
+- **`packbuild.china`** builds three packs:
+  - `twn`: NLSC's counties, townships and villages, with official English and Chinese names and
+    Sanhe village's exclave joined; 2.9 MB.
+  - `hkg`: the 18 districts, with Cap. 547 names.
+  - `chn`: the provinces.
+
+  `mac` has no source but OpenStreetMap (`mac-sa` with `--with-osm`). Mainland prefectures (COD-AB
+  CHN, blocked) and counties (OSM) wait for the maintainer's decisions.
+- `packbuild.planner estimate --measured/--drop` replaces placeholders with built units, and
+  `packbuild.coverage` counts `admin2`, `admin3` and `villages` layers in any pack by their tagged
+  names.
+
 ### placewise in the browser: the `placewise` npm package (#17), one hash on every platform (#13)
 
 - **`placewise` on npm** (`web/core`; docs/wasm.md): the Rust core built for wasm32 (new crate
