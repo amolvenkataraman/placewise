@@ -48,6 +48,7 @@ from placewise.packs import Pack, once, open_pack
 from . import _ondemand
 from ._admin import Admin
 from ._layers import Layers
+from ._names import Names
 from ._nearby.notable import Notable
 from ._nearby.parks import Parks
 from ._nearby.postal import WorldPostal
@@ -102,6 +103,8 @@ class Geocoder:
             [p._core.pack for p in packs], curated(), naming_tables(), self.layers.country_names()
         )
         self.admin = Admin(self.layers, self._engine)
+        # names in local languages (#14): resolved by the engine, put on the Places here
+        self.names = Names(self._engine, self.settings.names)
         self.data_version = "+".join(f"{p.name}-{p.version}" for p in packs)
         for name, attr in vars(type(self)).items():
             if isinstance(attr, once):
@@ -152,12 +155,13 @@ class Geocoder:
     # -- public API -------------------------------------------------------------------------------
 
     def find(self, text, **options):
-        """Places named `text`, best first (placewise.search.find has the options)."""
+        """Places named `text`, best first (placewise.search.find has the options; `languages`
+        names them as lookup does)."""
         _ondemand.before_search(self, text, options)
         return self.search.find(text, **options)
 
     def get(self, ident, **options):
-        """The Entity with placewise id `ident` (placewise.search.get)."""
+        """The Entity with placewise id `ident` (placewise.search.get; `languages` as lookup)."""
         return self.search.get(ident, **options)
 
     def outline(self, ident, simplify_m=None):
@@ -167,27 +171,33 @@ class Geocoder:
         entity = self.get(ident, geometry=True)
         return entity.outline.to_geojson(simplify_m) if entity.outline is not None else None
 
-    def lookup(self, lat, lon, *, worldview=None, near=True, altitude_m=None):
+    def lookup(self, lat, lon, *, worldview=None, near=True, altitude_m=None, languages=None):
         """The Result for one point (WGS84 degrees). `altitude_m`, metres above mean sea level
         (None: unknown), turns "On Lake Ontario" into "Over Lake Ontario" from 100 m above the
-        water (placewise.constants.water.OVER_HEIGHT_M); nothing else depends on it."""
-        return self.lookup_many([lat], [lon], worldview=worldview, near=near, altitude_m=altitude_m)[0]
+        water (placewise.constants.water.OVER_HEIGHT_M); nothing else depends on it. `languages`:
+        how places are named, `local` or BCP-47 tags in order (None: settings.names.languages,
+        default ["local"]; docs/naming.md, "Names in local languages")."""
+        return self.lookup_many(
+            [lat], [lon], worldview=worldview, near=near, altitude_m=altitude_m, languages=languages
+        )[0]
 
-    def lookup_many(self, lats, lons, *, worldview=None, near=True, altitude_m=None):
+    def lookup_many(self, lats, lons, *, worldview=None, near=True, altitude_m=None, languages=None):
         """Results for many points, one per point, in order. Vectorised: much faster per point.
         Exactly repeated points (at the same altitude) are looked up once and share one Result.
-        `altitude_m`: None, one altitude for every point, or one per point (NaN: unknown)."""
+        `altitude_m`: None, one altitude for every point, or one per point (NaN: unknown);
+        `languages` as lookup."""
+        prefs = self.names.prefs(languages)
         _ondemand.before_lookup(self, lats, lons, worldview)
-        return self._lookup(lats, lons, worldview, near, everything=True, altitude=altitude_m)
+        return self._lookup(lats, lons, worldview, near, everything=True, altitude=altitude_m, prefs=prefs)
 
-    def _lookup_places(self, lats, lons, *, worldview=None):
+    def _lookup_places(self, lats, lons, *, worldview=None, languages=None):
         """Results whose country, admin1 ... postal and regions are as lookup_many(near=False) has
         them, without airport or water, the time zone only as the nearest city has it, and parks
         (`within`) only when an override rule could read them to set the city. Forward search's
         context: it skips the water step, whose shore index takes seconds to build on first use."""
-        return self._lookup(lats, lons, worldview, False, everything=False)
+        return self._lookup(lats, lons, worldview, False, everything=False, prefs=self.names.prefs(languages))
 
-    def _lookup(self, lats, lons, worldview, near, everything, altitude=None):
+    def _lookup(self, lats, lons, worldview, near, everything, altitude=None, prefs=None):
         lat = np.asarray(lats, dtype=np.float64).ravel()
         lon = np.asarray(lons, dtype=np.float64).ravel()
         if lat.shape != lon.shape:
@@ -203,8 +213,9 @@ class Geocoder:
         first, inverse = _repeats(lat, lon, alt)
         if first is not None:  # each distinct point once, in order of first appearance
             unique = self._lookup(
-                lat[first], lon[first], worldview, near, everything, None if alt is None else alt[first]
-            )
+                lat[first], lon[first], worldview, near, everything, None if alt is None else alt[first],
+                prefs,
+            )  # fmt: skip
             return [unique[i] for i in inverse.tolist()]
         chunk = self._chunk_points(near, everything)
         if len(lat) > chunk:  # bounded memory: the steps' arrays grow with the points looked up at once
@@ -212,24 +223,26 @@ class Geocoder:
             for start in range(0, len(lat), chunk):
                 part = slice(start, start + chunk)
                 results += self._run(lat[part], lon[part], None if alt is None else alt[part], order, locked,
-                                     near, everything)  # fmt: skip
+                                     near, everything, prefs)  # fmt: skip
             return results
-        return self._run(lat, lon, alt, order, locked, near, everything)
+        return self._run(lat, lon, alt, order, locked, near, everything, prefs)
 
     def _chunk_points(self, near, everything):
         """How many distinct points one pass of the steps takes (constants.lookup.CHUNK_POINTS)."""
         return const.CHUNK_POINTS_NEAR if near and everything else const.CHUNK_POINTS
 
-    def _run(self, lat, lon, alt, order, locked, near, everything):
+    def _run(self, lat, lon, alt, order, locked, near, everything, prefs=None):
         """The Results of distinct, valid points, in one pass of the steps."""
+        prefs = prefs if prefs is not None else self.names.prefs()
         parks = (everything or self._rules_read_parks) and self.parks is not None
         found = self._engine.results(
             np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
             None if alt is None else np.ascontiguousarray(alt, dtype=np.float64), list(order), bool(near),
             bool(everything), bool(parks), self._lookup_settings, self.parks.names if parks else None,
+            prefs,
         )  # fmt: skip
         self._registered()
-        results = build_results(self, lat, lon, found, locked)
+        results = build_results(self, lat, lon, found, locked, prefs)
         if self.overrides is not None:
             apply = self.overrides.apply
             extra = {"relabel": self._relabel} if self._overrides_relabel else {}

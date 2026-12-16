@@ -254,6 +254,7 @@ pub fn run<F: PackFiles>(
                 let opt = LookupOptions {
                     worldview: worldview.clone(),
                     near: *near,
+                    ..LookupOptions::default()
                 };
                 match session.lookup(&lat, &lon, &opt) {
                     Ok(found) => {

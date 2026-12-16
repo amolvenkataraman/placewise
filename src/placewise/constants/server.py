@@ -9,7 +9,8 @@ MAX_BODY_BYTES = 1_048_576
 # JSON bodies nest at most this deep (the API's own nest 3): Python's JSON decoder recurses per level,
 # and 100,000 "[" overflowed a request thread's stack on musl (128 KB) and crashed the server
 MAX_JSON_DEPTH = 32
-MAX_QUERY_VALUE_CHARS = 64  # one lat, lon or worldview value
+MAX_QUERY_VALUE_CHARS = 64  # one lat, lon, worldview or languages value
+MAX_LANGUAGES = 16  # tags in one request's languages list (#14)
 REQUEST_TIMEOUT_S = 30  # per socket read, so a slow or idle client can't hold a thread forever
 MAX_CONNECTIONS = 256  # concurrent connections; more get an immediate 503
 SHUTDOWN_GRACE_S = 10  # how long SIGTERM waits for requests already being answered

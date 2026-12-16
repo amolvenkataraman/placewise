@@ -27,6 +27,7 @@ pub mod catalog;
 pub mod cities;
 pub mod consts;
 pub mod index;
+pub mod names;
 pub mod naming;
 pub mod notable;
 pub mod parks;
@@ -63,6 +64,8 @@ pub struct Engine<C> {
     /// names); empty: the layer's own ([`results`])
     pub country_names: Vec<String>,
     areas: results::places::Areas,
+    /// the packs' names tables (#14)
+    pub names: names::Names,
 }
 
 /// The value in `cell`, made by `make` on first use.
@@ -107,6 +110,7 @@ impl<C: Container> Engine<C> {
         let borders = borders::Borders::new(&catalog, &admin)?;
         let naming_packs = timezones::NamingPacks::new(&catalog);
         let timezones = timezones::Timezones::new(&catalog, &naming_packs)?;
+        let names = names::Names::new(&catalog)?;
         Ok(Self {
             catalog,
             admin,
@@ -123,7 +127,19 @@ impl<C: Container> Engine<C> {
             naming: OnceLock::new(),
             country_names: Vec::new(),
             areas: results::places::Areas::default(),
+            names,
         })
+    }
+
+    /// A layer row's names resolved with `prefs` (docs/naming.md, "Names in local languages");
+    /// None when its layer has no names table.
+    pub fn place_names(
+        &self,
+        layer: catalog::LayerId,
+        row: usize,
+        prefs: &names::Prefs,
+    ) -> Result<Option<names::PlaceNames>, Error> {
+        self.names.place(&self.catalog, layer, row, prefs)
     }
 
     /// The country packs' naming rules and the world-towns outlines (only with the cities).

@@ -24,6 +24,7 @@ def add_lookup(commands):
     sub.add_argument("lon", nargs="?", help="longitude, WGS84 degrees")
     sub.add_argument("--json", action="store_true", help="the Result as JSON")
     sub.add_argument("--worldview", help="worldview for points in disputed areas (e.g. IN)")
+    _common.add_languages_option(sub)
     sub.add_argument("--no-near", action="store_true", help="leave out the places near the point")
     sub.add_argument(
         "--altitude", type=float, metavar="METRES",
@@ -48,8 +49,9 @@ def _cmd_lookup(args):
         return _usage(args, "expected LAT LON (or LAT,LON) or --csv FILE")
     geocoder = _common.open_geocoder(args)
     result = geocoder.lookup(
-        *point, worldview=args.worldview, near=not args.no_near, altitude_m=args.altitude
-    )
+        *point, worldview=args.worldview, near=not args.no_near, altitude_m=args.altitude,
+        languages=args.languages,
+    )  # fmt: skip
     if args.json:
         print(json.dumps(result.to_dict(), indent=2, ensure_ascii=False))
     else:
@@ -78,6 +80,7 @@ def _batch(args):
                 worldview=args.worldview,
                 near=False,
                 altitude_m=args.altitude,
+                languages=args.languages,
             )
             answers.update(zip(chunk, results, strict=True))
     fields = header + [c for c in const.LOOKUP_CSV_COLUMNS if c not in header]

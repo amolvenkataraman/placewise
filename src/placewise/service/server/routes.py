@@ -2,15 +2,19 @@
 
 Endpoints (all JSON unless noted):
 
-    GET  /v1/lookup?lat=&lon=&worldview=     one Result
-    POST /v1/lookup  {"points": [[lat, lon], ...], "worldview": [...]}   {"results": [Result, ...]}
+    GET  /v1/lookup?lat=&lon=&worldview=&languages=     one Result
+    POST /v1/lookup  {"points": [[lat, lon], ...], "worldview": [...], "languages": [...]}
+         {"results": [Result, ...]}
+
+`languages` (`local` and BCP-47 tags, comma-separated in a query string) names the places in those
+languages, in order (#14; default: the server's names.languages setting, ["local"]).
 
 When the operator locked the worldview, the body also says `"worldview_locked": true`, once (beside
 the Result's fields, or beside "results"); /v1/version describes the lock.
     GET  /v1/find?q=&limit=&country=&admin1=&near=lat,lon&radius_km=&bbox=s,w,n,e&within=&kinds=
-         &prefix=1&strict=0&worldview=&geometry=1      {"results": [Entity, ...]}
+         &prefix=1&strict=0&worldview=&geometry=1&languages=      {"results": [Entity, ...]}
     POST /v1/find  {"q": ..., the same names as JSON values}   (keeps `near` out of URLs)
-    GET  /v1/get?id=&worldview=&geometry=1  one Entity (404 not_found for an unknown id)
+    GET  /v1/get?id=&worldview=&geometry=1&languages=  one Entity (404 not_found for an unknown id)
     POST /v1/parse  {"texts": ["Toronto, ON; Remote - US", ...], "context": ["US", "CA"] | null}
          {"results": [{"remote", "work_modes", "remote_scope", "places": [Place, ...], "unparsed"}, ...]}
          free-text locations read by placewise.text.parse_location, cities confirmed by forward
@@ -113,7 +117,7 @@ class Handler(SecurityChecks, HandlerBase):
     # -- endpoints ---------------------------------------------------------------------------------
 
     def _lookup_one(self, query):
-        params = query_params(query, ("lat", "lon", "worldview"))
+        params = query_params(query, ("lat", "lon", "worldview", "languages"))
         for name in ("lat", "lon"):
             if name not in params:
                 raise bad(f"{name} is required, e.g. /v1/lookup?lat=43.6426&lon=-79.3871")
@@ -122,7 +126,8 @@ class Handler(SecurityChecks, HandlerBase):
         worldview, locked = self._worldview(params.get("worldview"))
         if self.server.settings.server.log_coordinates:
             self._coords = f" lat={lat!r} lon={lon!r}"
-        result = self.server.geocoder.lookup(lat, lon, worldview=worldview)
+        langs = _languages(params.get("languages"))
+        result = self.server.geocoder.lookup(lat, lon, worldview=worldview, **langs)
         self._write_json(200, _locked(result.to_dict(), locked))
 
     def _lookup_many(self, bucket, per_minute):
@@ -130,8 +135,8 @@ class Handler(SecurityChecks, HandlerBase):
         doc = self._read_json()
         if not isinstance(doc, dict):
             raise bad('the body must be a JSON object: {"points": [[lat, lon], ...]}')
-        if unknown := sorted(set(doc) - {"points", "worldview"}):
-            raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: points, worldview")
+        if unknown := sorted(set(doc) - {"points", "worldview", "languages"}):
+            raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: points, worldview, languages")
         points = doc.get("points")
         if not isinstance(points, list):
             raise bad('"points" must be a list of [lat, lon] pairs')
@@ -150,7 +155,8 @@ class Handler(SecurityChecks, HandlerBase):
             server.limiter.charge(bucket, per_minute, extra)
         if server.settings.server.log_coordinates and points:
             self._coords = f" points={len(points)} first={lats[0]!r},{lons[0]!r}"
-        results = server.geocoder.lookup_many(lats, lons, worldview=worldview) if points else []
+        langs = _languages(doc.get("languages"))
+        results = server.geocoder.lookup_many(lats, lons, worldview=worldview, **langs) if points else []
         if len(results) != len(points):
             raise RuntimeError("geocoder returned a different number of results")
         self._write_json(200, _locked({"results": Result.to_dicts(results)}, locked))
@@ -170,18 +176,22 @@ class Handler(SecurityChecks, HandlerBase):
             raise bad("q is required, e.g. /v1/find?q=Lake+Tahoe")
         options = find_options(params)
         worldview, locked = self._worldview(params.get("worldview"))
-        found = self._search("find", params["q"], worldview=worldview, **options)
+        found = self._search(
+            "find", params["q"], worldview=worldview, **options, **_languages(params.get("languages"))
+        )
         self._write_json(200, _locked({"results": Entity.to_dicts(found)}, locked))
 
     def _get(self, query):
-        params = query_params(query, ("id", "worldview", "geometry"))
+        params = query_params(query, ("id", "worldview", "geometry", "languages"))
         ident = params.get("id", "")
         if not ident.strip() or len(ident) > const.MAX_FIND_TEXT_CHARS:
             raise bad("id is required, e.g. /v1/get?id=iso:CA-ON")
         worldview, locked = self._worldview(params.get("worldview"))
         geometry = _flag("geometry", params.get("geometry", "0"))
         try:
-            entity = self._search("get", ident, worldview=worldview, geometry=geometry)
+            entity = self._search(
+                "get", ident, worldview=worldview, geometry=geometry, **_languages(params.get("languages"))
+            )
         except KeyError:
             raise ApiError(404, "not_found", "no place with that id in the served packs") from None
         self._write_json(200, _locked(entity.to_dict(), locked))
@@ -265,8 +275,14 @@ class Handler(SecurityChecks, HandlerBase):
 
 FIND_PARAMS = (
     "q", "limit", "country", "admin1", "state", "near", "radius_km", "bbox", "within", "kinds", "prefix",
-    "strict", "worldview", "geometry",
+    "strict", "worldview", "geometry", "languages",
 )  # fmt: skip
+
+
+def _languages(value):
+    """The `languages` keyword for the geocoder, only when the request gives one."""
+    found = validation.languages(value)
+    return {} if found is None else {"languages": found}
 
 
 def find_options(params):

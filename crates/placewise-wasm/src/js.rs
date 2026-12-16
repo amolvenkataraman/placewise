@@ -247,7 +247,8 @@ impl Engine {
     }
 
     /// The Result of each point, as a JSON array. `options`: JSON `{"worldview": [..], "near":
-    /// bool}` (or "").
+    /// bool, "languages": [..], "regions": {region: [..]}}` (or ""). `languages` and `regions`
+    /// say how places are named (#14; default `local`); the engine resolves them.
     pub fn lookup(&self, lat: Vec<f64>, lon: Vec<f64>, options: &str) -> Result<String, JsError> {
         let opt = self::options(
             options,
@@ -257,6 +258,21 @@ impl Engine {
                 }
                 if let Some(n) = v["near"].as_bool() {
                     o.near = n;
+                }
+                if let Some(l) = v["languages"].as_array() {
+                    o.languages = l.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+                }
+                if let Some(r) = v["regions"].as_object() {
+                    o.regions = r
+                        .iter()
+                        .map(|(k, l)| {
+                            let tags = l.as_array().into_iter().flatten();
+                            (
+                                k.clone(),
+                                tags.filter_map(|x| x.as_str().map(String::from)).collect(),
+                            )
+                        })
+                        .collect();
                 }
             },
             LookupOptions::default(),

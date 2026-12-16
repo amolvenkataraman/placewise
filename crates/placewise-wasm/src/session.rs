@@ -66,6 +66,10 @@ pub struct LookupOptions {
     pub worldview: Vec<String>,
     /// Notable cities, parks and places near the point.
     pub near: bool,
+    /// How places are named (#14): the languages (`local` or BCP-47 tags; empty: `local`) and
+    /// the operator's per-region overrides, resolved by the engine.
+    pub languages: Vec<String>,
+    pub regions: Vec<(String, Vec<String>)>,
 }
 
 impl Default for LookupOptions {
@@ -73,6 +77,8 @@ impl Default for LookupOptions {
         Self {
             worldview: vec![DE_FACTO.to_string()],
             near: true,
+            languages: Vec::new(),
+            regions: Vec::new(),
         }
     }
 }
@@ -235,6 +241,7 @@ impl<F: PackFiles> Session<F> {
             }
         }
         let order = self.order(&opt.worldview)?;
+        let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
         let names = self.park_names()?;
@@ -245,9 +252,9 @@ impl<F: PackFiles> Session<F> {
             let (la, lo) = (&lat[start..end], &lon[start..end]);
             let points = self
                 .engine
-                .results(&order, la, lo, None, &s, names.as_ref())
+                .results(&order, la, lo, None, &s, names.as_ref(), &prefs)
                 .map_err(fail)?;
-            let mut facts = self.facts();
+            let mut facts = self.facts().with_names(&self.engine.names, &prefs);
             for (i, p) in points.into_iter().enumerate() {
                 out.push(self.result(&mut facts, la[i], lo[i], p).map_err(fail)?);
             }

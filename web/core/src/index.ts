@@ -29,6 +29,11 @@ export interface LookupOptions {
   worldview?: string[];
   /** Notable cities, parks and places near the point (default true). */
   near?: boolean;
+  /** How places are named: "local" or BCP-47 tags, in order (default ["local"]). The engine
+   * resolves them (docs/naming.md, "Names in local languages"). */
+  languages?: string[];
+  /** The operator's per-region overrides, e.g. { "IN-TN": ["ta", "en"] }. */
+  regions?: Record<string, string[]>;
 }
 
 export interface FindOptions {

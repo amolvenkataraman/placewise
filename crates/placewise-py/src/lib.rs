@@ -10,6 +10,7 @@ use pyo3::prelude::*;
 mod engine;
 mod files;
 mod geo;
+mod names;
 mod pack;
 mod results;
 mod search;
@@ -36,6 +37,8 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_curated_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_naming_defaults, m)?)?;
+    m.add_class::<names::NamePrefs>()?;
+    m.add_function(wrap_pyfunction!(names::language_tag, m)?)?;
     results::register(m)?;
     store::register(m)?;
     m.add_function(wrap_pyfunction!(write::write_pw, m)?)?;

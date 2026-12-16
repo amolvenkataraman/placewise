@@ -71,6 +71,16 @@ def coerce(tp, text):
             return float(text)
         except ValueError:
             raise ValueError("expected a number") from None
+    if typing.get_origin(base_tp) is dict:
+        out = {}
+        for item in text.split(const.MAP_SEPARATOR):
+            if not item.strip():
+                continue
+            key, eq, value = item.partition(const.MAP_ASSIGN)
+            if not eq or not key.strip():
+                raise ValueError(f"expected key{const.MAP_ASSIGN}a,b{const.MAP_SEPARATOR}... entries")
+            out[key.strip()] = tuple(v.strip() for v in value.split(const.LIST_SEPARATOR) if v.strip())
+        return out
     if typing.get_origin(base_tp) is tuple:
         return tuple(part.strip() for part in text.split(const.LIST_SEPARATOR) if part.strip())
     return text
