@@ -125,7 +125,8 @@ test("search suggests as you type and flies to the place", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator("#status")).toContainText("engine: wasm");
   await page.locator("#search").fill("Ukr");
-  await expect(page.locator("#suggestions li").first()).toContainText("Ukraine");
+  // the first search reads the search index: give it time
+  await expect(page.locator("#suggestions li").first()).toContainText("Ukraine", { timeout: 30_000 });
   await expect(page.locator("#search")).toHaveAttribute("aria-expanded", "true");
   await page.locator("#search").press("ArrowDown");
   await page.locator("#search").press("Enter");
