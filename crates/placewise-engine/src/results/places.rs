@@ -49,6 +49,8 @@ pub struct Facts<'e, C> {
     areas: &'e Areas,
     strs: BTreeMap<(LayerId, &'static str), Option<Arc<Strs>>>,
     names: BTreeMap<PlaceRef, Arc<str>>,
+    /// the names tables and how to read them (None: stored names only)
+    resolve: Option<(&'e crate::names::Names, &'e crate::names::Prefs)>,
 }
 
 impl<'e, C: Container> Facts<'e, C> {
@@ -70,7 +72,14 @@ impl<'e, C: Container> Facts<'e, C> {
             areas,
             strs: BTreeMap::new(),
             names: BTreeMap::new(),
+            resolve: None,
         }
+    }
+
+    /// Name Places from the names tables too, resolved with `prefs`.
+    pub fn with_names(mut self, names: &'e crate::names::Names, prefs: &'e crate::names::Prefs) -> Self {
+        self.resolve = names.any().then_some((names, prefs));
+        self
     }
 
     /// The worldview tables a [`Make::Unit`] or [`Make::Named`] Place reads its name from.
@@ -123,7 +132,9 @@ impl<'e, C: Container> Facts<'e, C> {
                 None => self.name(PlaceRef::own(p.layer, p.row))?,
             },
             Make::Own | Make::Sublocality | Make::Admin2 => {
-                if Some(p.layer) == self.countries && p.row < self.country_names.len() {
+                if let Some(n) = self.resolved(p)? {
+                    n.into()
+                } else if Some(p.layer) == self.countries && p.row < self.country_names.len() {
                     self.country_names[p.row].as_str().into()
                 } else {
                     let field = if self.cat.name(p.layer) == IND_PINCODES
@@ -143,6 +154,14 @@ impl<'e, C: Container> Facts<'e, C> {
         };
         self.names.insert(p, name.clone());
         Ok(name)
+    }
+
+    /// The Place's name from the names tables, None when they don't answer.
+    fn resolved(&self, p: PlaceRef) -> Result<Option<String>, Error> {
+        match self.resolve {
+            Some((names, prefs)) => names.name(self.cat, p.layer, p.row, prefs),
+            None => Ok(None),
+        }
     }
 
     /// The Place's point: a point layer's, an area's internal point (`intpt_lat`, `intpt_lon`)

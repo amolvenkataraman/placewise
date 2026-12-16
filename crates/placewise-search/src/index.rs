@@ -42,6 +42,8 @@ pub struct Cand {
     /// The context group it must sit in (-1: none).
     pub group: i64,
     pub factor: f64,
+    /// Matched by a name of an attached names pack: a language neither local nor English.
+    pub translated: bool,
 }
 
 /// What a pack's index keeps across queries (built on first use).
@@ -135,6 +137,30 @@ struct Entries<'a> {
     name_kind: Cow<'a, [u8]>,
 }
 
+/// An entry's (layer, row, PLACE_KINDS kind, rank, name_kind).
+type EntryFields = (u16, i32, u8, f32, u8);
+
+/// A names pack's search index attached to its target's index (docs/search.md, "Names packs"):
+/// its own keys, and its entries with their features mapped from `fid` to the target's rows and
+/// layers. Its entries follow the target's own in entry numbering, from `base`.
+struct Extra<'a> {
+    names: NameIndex<'a>,
+    base: i64,
+    /// the target index's layer of each entry
+    layer: Vec<u16>,
+    row: Vec<i32>,
+    /// PLACE_KINDS index
+    kind: Vec<u8>,
+    rank: Vec<f32>,
+    name_kind: Vec<u8>,
+}
+
+impl Extra<'_> {
+    fn len(&self) -> i64 {
+        self.row.len() as i64
+    }
+}
+
 /// One pack's name index, opened for a query.
 pub struct PackIndex<'a, C: Container> {
     pub(crate) pos: u32,
@@ -147,6 +173,7 @@ pub struct PackIndex<'a, C: Container> {
     entries: Entries<'a>,
     polygon: Vec<bool>,
     located: Vec<OnceCell<Located<'a>>>,
+    extras: Vec<Extra<'a>>,
 }
 
 impl<'a, C: Container> PackIndex<'a, C> {
@@ -207,7 +234,143 @@ impl<'a, C: Container> PackIndex<'a, C> {
             entries,
             polygon,
             located,
+            extras: Vec::new(),
         }))
+    }
+
+    /// Whether `pack` is a names pack (its manifest names `targets`): its search index, if any,
+    /// is attached to its target's ([`PackIndex::attach`]) rather than opened on its own.
+    pub fn is_names_pack(pack: &Pack<C>) -> bool {
+        pack.manifest()
+            .raw
+            .get("targets")
+            .is_some_and(serde_json::Value::is_object)
+    }
+
+    /// The pack a names pack's layers belong to (its `targets`' first value), None for another.
+    pub fn target_of(pack: &Pack<C>) -> Option<String> {
+        let targets = pack.manifest().raw.get("targets")?.as_object()?;
+        targets.values().find_map(|v| v.as_str().map(String::from))
+    }
+
+    /// Attach names pack `names_pack`'s search index (`names/` entries keyed by `fid`, written
+    /// with this index's layers' names): its keys answer [`exact`](Self::exact) and
+    /// [`prefix`](Self::prefix) as this pack's own, for the rows whose fid it names. Entries
+    /// whose layer this index lacks, or whose fid no row has, are left out. A names pack without
+    /// a search index attaches nothing.
+    pub fn attach(&mut self, names_pack: &'a Pack<C>) -> Result<(), Error> {
+        let Some(names) = names_pack.names()? else {
+            return Ok(());
+        };
+        let form = KeyForm::from_meta(names.meta());
+        if form != Some(self.form) {
+            return Err(Error::Format(format!(
+                "names pack {:?}: its search keys are {:?}, its target's {:?}",
+                names_pack.manifest().name,
+                names.meta().get("keys"),
+                self.form.name()
+            )));
+        }
+        let c = names_pack.container();
+        let fid = c.vector::<u64>("names/fid", None)?;
+        let layer = c.vector::<u16>("names/layer", None)?;
+        let kind = c.vector::<u8>("names/kind", None)?;
+        let rank = c.vector::<f32>("names/rank", None)?;
+        let name_kind = c.vector::<u8>("names/name_kind", None)?;
+        let n = fid.len();
+        if [layer.len(), kind.len(), rank.len(), name_kind.len()] != [n; 4] {
+            return Err(Error::Format("names pack search entries: lengths differ".into()));
+        }
+        let str_list = |key: &str| -> Vec<String> {
+            names
+                .meta()
+                .get(key)
+                .and_then(serde_json::Value::as_array)
+                .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
+                .unwrap_or_default()
+        };
+        let kinds: Vec<Option<u8>> = str_list("kinds")
+            .iter()
+            .map(|k| PLACE_KINDS.iter().position(|p| p == k).map(|p| p as u8))
+            .collect();
+        // each of the names pack's layers: this index's layer and its fid -> row map
+        let mut maps = Vec::new();
+        for name in names.layers() {
+            let mine = self.names.layers().iter().position(|l| l == name);
+            let map = match mine {
+                Some(_) => Some(fid_rows(&self.pack.layer(name)?)?),
+                None => None,
+            };
+            maps.push(mine.map(|m| m as u16).zip(map));
+        }
+        let mut x = Extra {
+            names,
+            base: self.entries.row.len() as i64 + self.extras.iter().map(Extra::len).sum::<i64>(),
+            layer: Vec::with_capacity(n),
+            row: Vec::with_capacity(n),
+            kind: Vec::with_capacity(n),
+            rank: Vec::with_capacity(n),
+            name_kind: Vec::with_capacity(n),
+        };
+        // every entry keeps its place (the key table's ranges index them); an unmatched one gets
+        // row -1 and is skipped when found
+        for e in 0..n {
+            let target = maps.get(layer[e] as usize).and_then(Option::as_ref);
+            let found = target.and_then(|(l, m)| m.get(&fid[e]).map(|&r| (*l, r)));
+            let (l, r) = found.unwrap_or((0, -1));
+            x.layer.push(l);
+            x.row.push(r);
+            x.kind
+                .push(kinds.get(kind[e] as usize).copied().flatten().unwrap_or(0));
+            x.rank.push(rank[e]);
+            x.name_kind.push(name_kind[e]);
+        }
+        self.extras.push(x);
+        Ok(())
+    }
+
+    /// (layer, row, PLACE_KINDS kind, rank, name_kind) of entry `e`, own or attached; None for
+    /// an attached entry whose feature this pack lacks.
+    fn fields(&self, e: i64) -> Result<Option<EntryFields>, Error> {
+        let own = self.entries.row.len() as i64;
+        if e < own {
+            let i = e as usize;
+            let kind = self.entries.kind[i] as usize;
+            let kind = *self
+                .kinds
+                .get(kind)
+                .ok_or_else(|| Error::Format(format!("names: kind {kind}")))?;
+            return Ok(Some((
+                self.entries.layer.get(i) as u16,
+                self.entries.row[i],
+                kind,
+                self.entries.rank[i],
+                self.entries.name_kind[i],
+            )));
+        }
+        for x in &self.extras {
+            if e >= x.base && e < x.base + x.len() {
+                let i = (e - x.base) as usize;
+                if x.row[i] < 0 {
+                    return Ok(None);
+                }
+                return Ok(Some((x.layer[i], x.row[i], x.kind[i], x.rank[i], x.name_kind[i])));
+            }
+        }
+        Err(Error::Format(format!("names: entry {e} out of range")))
+    }
+
+    /// An entry's rank as candidates are ordered and pooled: an attached index's entry (a names
+    /// pack's translation) counts `TRANSLATION_FACTOR` of it, as it scores, so a place's own name
+    /// is its candidate unless a translation matches much better ("Aust" finds Austria by
+    /// "Austria", not by a translation's "Austri", a longer share of it typed but worth x0.7).
+    fn rank_of(&self, e: i64) -> f32 {
+        let factor = if e >= self.entries.row.len() as i64 {
+            consts::TRANSLATION_FACTOR as f32
+        } else {
+            1.0
+        };
+        self.fields(e).ok().flatten().map_or(f32::MIN, |f| f.3 * factor)
     }
 
     /// The pack.
@@ -239,11 +402,25 @@ impl<'a, C: Container> PackIndex<'a, C> {
 
     /// Entries whose name key equals the text's, highest rank first.
     pub fn exact(&self, text: &str) -> Result<Vec<Cand>, Error> {
+        let key = self.form.city_key(text);
+        let mut found: Vec<i64> = Vec::new();
         let table = self.names.names();
-        let Some(k) = table.find(&self.form.city_key(text)) else {
-            return Ok(Vec::new());
-        };
-        table.entries(k).map(|e| self.cand(e as i64, 1.0, None)).collect()
+        if let Some(k) = table.find(&key) {
+            found.extend(table.entries(k).map(|e| e as i64));
+        }
+        for x in &self.extras {
+            let t = x.names.names();
+            if let Some(k) = t.find(&key) {
+                found.extend(t.entries(k).map(|e| x.base + e as i64));
+            }
+        }
+        let mut out = Vec::with_capacity(found.len());
+        for e in found {
+            if let Some(c) = self.cand(e, 1.0, None)? {
+                out.push(c);
+            }
+        }
+        Ok(out)
     }
 
     /// Up to `limit` features with a name key starting with the text's, highest rank first, one
@@ -253,22 +430,24 @@ impl<'a, C: Container> PackIndex<'a, C> {
         if q.is_empty() || limit == 0 {
             return Ok(Vec::new());
         }
-        let table = self.names.names();
-        let keys = table.prefix_range(&q);
-        if keys.is_empty() {
-            return Ok(Vec::new());
-        }
         let mut found: Vec<(i64, f64)> = Vec::new();
-        for k in keys {
-            let len = table.key_bytes(k).len().max(1) as f64;
-            let score = (q.len() as f64 / len).min(1.0);
-            found.extend(table.entries(k).map(|e| (e as i64, score)));
+        let tables = core::iter::once((self.names.names(), 0))
+            .chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
+        for (table, base) in tables {
+            for k in table.prefix_range(&q) {
+                let len = table.key_bytes(k).len().max(1) as f64;
+                let score = (q.len() as f64 / len).min(1.0);
+                found.extend(table.entries(k).map(|e| (base + e as i64, score)));
+            }
+        }
+        if found.is_empty() {
+            return Ok(Vec::new());
         }
         let pool = limit * consts::PREFIX_POOL;
         if found.len() > pool {
             // the best `pool` by rank, ties to the lower entry; then back in entry order
             found.sort_by(|a, b| {
-                let (ra, rb) = (self.entries.rank[a.0 as usize], self.entries.rank[b.0 as usize]);
+                let (ra, rb) = (self.rank_of(a.0), self.rank_of(b.0));
                 rb.total_cmp(&ra).then(a.0.cmp(&b.0))
             });
             found.truncate(pool);
@@ -329,6 +508,13 @@ impl<'a, C: Container> PackIndex<'a, C> {
 
     /// The key an entry matched on.
     pub fn key(&self, entry: i64) -> String {
+        if let Some(x) = self
+            .extras
+            .iter()
+            .find(|x| entry >= x.base && entry < x.base + x.len())
+        {
+            return key_of(x.names.names(), entry - x.base);
+        }
         let names = self.names.names();
         let end = if names.is_empty() {
             0
@@ -340,17 +526,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         } else {
             self.names.codes()
         };
-        // the last key whose entries start at or before `entry`
-        let (mut lo, mut hi) = (0, table.len());
-        while lo < hi {
-            let mid = (lo + hi) / 2;
-            if table.entries(mid).start as i64 <= entry {
-                lo = mid + 1;
-            } else {
-                hi = mid;
-            }
-        }
-        table.key(lo.saturating_sub(1)).to_string()
+        key_of(table, entry)
     }
 
     // -- internals -------------------------------------------------------------------------------
@@ -364,7 +540,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         by_score: bool,
         name_kind: Option<u8>,
     ) -> Result<Vec<Cand>, Error> {
-        let rank = |e: i64| self.entries.rank[e as usize];
+        let rank = |e: i64| self.rank_of(e);
         found.sort_by(|a, b| {
             let (ra, rb) = (rank(a.0), rank(b.0));
             let by_rank = rb.total_cmp(&ra);
@@ -382,34 +558,32 @@ impl<'a, C: Container> PackIndex<'a, C> {
             if out.len() >= limit {
                 break;
             }
-            let feature = (
-                self.entries.layer.get(e as usize) as u64,
-                self.entries.row[e as usize],
-            );
-            if seen.insert(feature) {
-                out.push(self.cand(e, score, name_kind)?);
+            let Some((layer, row, ..)) = self.fields(e)? else {
+                continue;
+            };
+            if seen.insert((layer, row)) {
+                if let Some(c) = self.cand(e, score, name_kind)? {
+                    out.push(c);
+                }
             }
         }
         Ok(out)
     }
 
-    fn cand(&self, entry: i64, score: f64, name_kind: Option<u8>) -> Result<Cand, Error> {
-        let e = entry as usize;
-        let layer = self.entries.layer.get(e) as u16;
-        let row = i64::from(self.entries.row[e]);
+    fn cand(&self, entry: i64, score: f64, name_kind: Option<u8>) -> Result<Option<Cand>, Error> {
+        let Some((layer, row, kind, rank, own_name_kind)) = self.fields(entry)? else {
+            return Ok(None);
+        };
+        let row = i64::from(row);
         let (lat, lon, radius_km) = self.locate(layer, row as usize)?;
-        let kind = self.entries.kind[e] as usize;
-        Ok(Cand {
+        Ok(Some(Cand {
             pack: self.pos,
             entry,
             layer,
             row,
-            kind: *self
-                .kinds
-                .get(kind)
-                .ok_or_else(|| Error::Format(format!("names: kind {kind}")))?,
-            rank: self.entries.rank[e],
-            name_kind: name_kind.unwrap_or(self.entries.name_kind[e]),
+            kind,
+            rank,
+            name_kind: name_kind.unwrap_or(own_name_kind),
             match_score: score as f32,
             lat,
             lon,
@@ -418,7 +592,8 @@ impl<'a, C: Container> PackIndex<'a, C> {
             prefix: false,
             group: -1,
             factor: 1.0,
-        })
+            translated: entry >= self.entries.row.len() as i64,
+        }))
     }
 
     /// (lat, lon, radius_km) of a feature: for polygons the stored inside point and radius, for
@@ -521,6 +696,48 @@ impl<'a, C: Container> PackIndex<'a, C> {
             kept: &self.cache.kept,
         })
     }
+}
+
+/// The key of `table` whose entries hold `entry`: the last key starting at or before it.
+fn key_of(table: &placewise_pack::KeyTable<'_>, entry: i64) -> String {
+    let (mut lo, mut hi) = (0, table.len());
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if table.entries(mid).start as i64 <= entry {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    table.key(lo.saturating_sub(1)).to_string()
+}
+
+/// A layer's stable feature id -> row: its `fid` section (schema 3), else each row's id hashed
+/// as the writer hashes it (docs/pack-format.md, "Stable feature ids").
+fn fid_rows(layer: &Layer<'_>) -> Result<std::collections::HashMap<u64, i32>, Error> {
+    let name = format!("{}/fid", layer.name());
+    let fids: Vec<u64> = match layer_fids(layer, &name)? {
+        Some(f) => f,
+        None => layer.ids()?.iter().map(|id| fid_of(id)).collect(),
+    };
+    Ok(fids.into_iter().enumerate().map(|(r, f)| (f, r as i32)).collect())
+}
+
+fn layer_fids(layer: &Layer<'_>, name: &str) -> Result<Option<Vec<u64>>, Error> {
+    let c = layer.container();
+    if c.array(name)?.is_none() {
+        return Ok(None);
+    }
+    Ok(Some(
+        c.vector::<u64>(name, Some(layer.count() as u64))?.into_owned(),
+    ))
+}
+
+/// The first 8 bytes, big-endian, of the SHA-256 of `id`'s UTF-8.
+pub fn fid_of(id: &str) -> u64 {
+    use sha2::{Digest, Sha256};
+    let d = Sha256::digest(id.as_bytes());
+    u64::from_be_bytes(d[..8].try_into().expect("8 bytes"))
 }
 
 fn point_radius(r: &PointRadius<'_>, row: usize) -> f64 {

@@ -361,6 +361,158 @@ fn refuses_bad_inputs() {
     );
 }
 
+/// Names sections for `layer`: per feature (rows, or fids for a names pack) its (tag index,
+/// text, kind index, source index) entries, as the spec orders them.
+fn names_inputs(layer: &str, features: &[Vec<(u16, &str, u8, u8)>], fids: Option<&[u64]>) -> Vec<Input> {
+    let (mut tag, mut text, mut kind, mut source, mut start, mut fid) =
+        (vec![], vec![], vec![], vec![], vec![0u32], vec![]);
+    let mut strings = vec![0u8];
+    let mut at: std::collections::BTreeMap<String, u32> = Default::default();
+    for (f, entries) in features.iter().enumerate() {
+        for &(t, s, k, src) in entries {
+            let off = *at.entry(s.to_string()).or_insert_with(|| {
+                let o = strings.len() as u32;
+                strings.extend_from_slice(s.as_bytes());
+                strings.push(0);
+                o
+            });
+            tag.push(t);
+            text.push(off);
+            kind.push(k);
+            source.push(src);
+            if let Some(fids) = fids {
+                fid.push(fids[f]);
+            }
+        }
+        start.push(tag.len() as u32);
+    }
+    let p = |s: &str| format!("{layer}/names/{s}");
+    let mut out = vec![
+        input(&p("tag"), Dtype::U2, bytes_of(&tag)),
+        input(&p("text"), Dtype::U4, bytes_of(&text)),
+        input(&p("kind"), Dtype::U1, kind),
+        input(&p("source"), Dtype::U1, source),
+        Input {
+            name: p("strings"),
+            ty: SectionType::Utf8,
+            shape: vec![strings.len() as u64],
+            data: strings,
+        },
+    ];
+    match fids {
+        Some(_) => {
+            let fence: Vec<u64> = fid.iter().step_by(4096).copied().collect();
+            out.push(input(&p("fid"), Dtype::U8, bytes_of(&fid)));
+            out.push(input(&p("fid.fence"), Dtype::U8, bytes_of(&fence)));
+        }
+        None => {
+            let n = features.len();
+            out.push(input(&p("start"), Dtype::U4, bytes_of(&start)));
+            out.push(input(&p("region"), Dtype::U2, bytes_of(&vec![1u16; n])));
+        }
+    }
+    out
+}
+
+fn names_meta(tags: &[&str], entries: u64, layer: &str) -> serde_json::Value {
+    json!({"format": 1, "tags": tags, "kinds": placewise_pack::NAME_KINDS, "sources": ["cldr", "wikidata"],
+           "regions": ["", "BE-BRU"], "policy": {"BE-BRU": ["fr", "nl"], "BE": ["nl", "fr"]},
+           "layers": {layer: {"entries": entries}}})
+}
+
+#[test]
+fn names_tables_round_trip() {
+    let (mut manifest, mut inputs) = sample(10);
+    // tags: 0 en, 1 fr, 2 nl
+    let areas = vec![
+        vec![
+            (0, "Brussels", 1, 0),
+            (1, "Bruxelles", 0, 0),
+            (1, "Brussel-Hoofdstad", 2, 1),
+            (2, "Brussel", 0, 0),
+        ],
+        vec![(2, "Antwerpen", 1, 1)],
+    ];
+    inputs.extend(names_inputs("areas", &areas, None));
+    manifest["names"] = names_meta(&["en", "fr", "nl"], 5, "areas");
+    manifest["languages"] = json!({"en": 1, "fr": 2, "nl": 2});
+    let mut file = Vec::new();
+    write(&manifest, inputs.clone(), &small(), &mut file).unwrap();
+    let pack = Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap();
+    let t = pack.names_table("areas").unwrap().unwrap();
+    assert!(!t.by_fid());
+    assert_eq!(t.row(0), 0..4);
+    assert_eq!(t.region(0), "BE-BRU");
+    let e = t.entry(1);
+    assert_eq!(
+        (e.text, e.tag, e.kind, e.source),
+        ("Bruxelles", "fr", "official", "cldr")
+    );
+    assert_eq!(t.entry(4).text, "Antwerpen");
+    assert!(pack.names_table("posts").unwrap().is_none());
+    assert_eq!(pack.names_meta().unwrap().unwrap().policy["BE"], ["nl", "fr"]);
+
+    // wrong counts, an unsorted row and a bad offset are refused
+    let mut bad = manifest.clone();
+    bad["languages"] = json!({"en": 1, "fr": 2, "nl": 1});
+    assert!(write(&bad, inputs.clone(), &small(), &mut Vec::new()).is_err());
+    let (m2, mut i2) = sample(10);
+    let mut m2 = m2;
+    i2.extend(names_inputs(
+        "areas",
+        &[vec![(2, "Brussel", 0, 0), (0, "Brussels", 1, 0)], vec![]],
+        None,
+    ));
+    m2["names"] = names_meta(&["en", "fr", "nl"], 2, "areas");
+    m2["languages"] = json!({"en": 1, "nl": 1});
+    let e = write(&m2, i2, &small(), &mut Vec::new()).unwrap_err();
+    assert!(e.0.contains("ascending tag"), "{e}");
+}
+
+#[test]
+fn names_pack_round_trip() {
+    let fids = [3u64, 9];
+    let manifest = json!({
+        "schema": 3, "name": "world-names-de", "version": "2026.12", "sources": ["wikidata"],
+        "kind": "names", "requires": ["t"], "targets": {"areas": "t"}, "layers": {},
+        "languages": {"de": 2},
+        "names": names_meta(&["de"], 2, "areas"),
+    });
+    let inputs = names_inputs(
+        "areas",
+        &[vec![(0, "Brüssel", 1, 1)], vec![(0, "Antwerpen", 1, 1)]],
+        Some(&fids),
+    );
+    let mut file = Vec::new();
+    let report = write(&manifest, inputs.clone(), &small(), &mut file).unwrap();
+    assert!(
+        report
+            .sections
+            .iter()
+            .any(|s| s.name == "areas/names/fid.fence" && s.role == "index")
+    );
+    assert!(
+        report
+            .sections
+            .iter()
+            .any(|s| s.name == "areas/names/strings" && s.role == "text")
+    );
+    let pack = Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap();
+    assert!(pack.layers().is_empty());
+    let t = pack.names_table("areas").unwrap().unwrap();
+    assert!(t.by_fid());
+    assert_eq!(t.fid_run(9), 1..2);
+    assert_eq!(t.fid_run(4), 1..1);
+    assert_eq!(t.entry(0).text, "Brüssel");
+    // fids out of order are refused
+    let bad = names_inputs(
+        "areas",
+        &[vec![(0, "Brüssel", 1, 1)], vec![(0, "Antwerpen", 1, 1)]],
+        Some(&[9, 3]),
+    );
+    assert!(write(&manifest, bad, &small(), &mut Vec::new()).is_err());
+}
+
 /// A polygon layer large enough to be framed: `n` 96-gons, one per 1° cell of a 20-wide block.
 fn polygons(n: usize) -> (serde_json::Value, Vec<Input>) {
     let manifest = json!({

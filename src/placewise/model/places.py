@@ -86,6 +86,27 @@ class Relation(_Named, str, Enum):
     ON = "on"  # highways, trails
 
 
+NAME_KINDS = ("official", "local", "alias", "transliteration", "former", "abbreviation")
+
+
+@dataclass(frozen=True, slots=True)
+class Name(Model):
+    """One name of a place (#14): its text, its language as a BCP-47 tag ("zh-Hant-HK", "und" when
+    no source gives one), its kind (NAME_KINDS: official, local, alias, transliteration, former,
+    abbreviation) and the source it came from ("cldr", "wikidata", "pack:world", "override")."""
+
+    text: str
+    tag: str
+    kind: str
+    source: str | None = None
+
+    def __post_init__(self):
+        if not self.text or not self.tag:
+            raise ValueError("a name needs its text and tag")
+        if self.kind not in NAME_KINDS:
+            raise ValueError(f"name kind must be one of {', '.join(NAME_KINDS)}, not {self.kind!r}")
+
+
 @dataclass(frozen=True, slots=True)
 class Place(Model):
     """Anything placewise can name. `id` is stable across data releases ("wikidata:Q180402",
@@ -104,12 +125,19 @@ class Place(Model):
     # what sort of its kind it is, where the data says: a region "metro", "micro", "combined",
     # "cma", "ca" or "curated"; an admin2 "county", "parish", "census division", "district" ...
     type: str | None = None
+    # names in local languages (#14, docs/naming.md): `name` is the resolved name (local by
+    # default); `name_en` the English one when the packs have it (a Latin-script local name is not
+    # English); `names` every name the open packs' names tables give, display names first. Packs
+    # without names tables leave name_en None and names empty.
+    name_en: str | None = None
+    names: tuple[Name, ...] = ()
 
     def __post_init__(self):
         if not self.id or not self.name:
             raise ValueError("a place needs an id and a name")
         set_field(self, "kind", PlaceKind(self.kind))
         set_field(self, "aliases", tuple(self.aliases))
+        set_field(self, "names", tuple(self.names))
 
 
 @dataclass(frozen=True, slots=True)

@@ -14,6 +14,8 @@ __version__ = "0.1.0a2"
 _LAZY = {
     "lookup": ("placewise.engine", "lookup"),
     "Geocoder": ("placewise.engine", "Geocoder"),
+    "Name": ("placewise.model", "Name"),
+    "Place": ("placewise.model", "Place"),
     "find": ("placewise.search", "find"),
     "get": ("placewise.search", "get"),
     "outline": ("placewise.search", "outline"),

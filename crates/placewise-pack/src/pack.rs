@@ -7,6 +7,7 @@ use crate::error::Error;
 use crate::layer::{Layer, LayerCache};
 use crate::manifest::{Kind, LayerMeta, PackManifest};
 use crate::names::NameIndex;
+use crate::nametables::{NamesMeta, NamesTable};
 use crate::polygon::PolygonLayer;
 
 /// A point layer's latitudes and longitudes, e7.
@@ -95,6 +96,29 @@ impl<C: Container> Pack<C> {
     /// The pack's name index, None when it has none.
     pub fn names(&self) -> Result<Option<NameIndex<'_>>, Error> {
         NameIndex::open(&self.container)
+    }
+
+    /// The manifest's names metadata (docs/pack-format.md, "Names tables"), None without names
+    /// tables (every schema-2 pack).
+    pub fn names_meta(&self) -> Result<Option<NamesMeta>, Error> {
+        NamesMeta::parse(&self.manifest.raw)
+    }
+
+    /// Layer `layer`'s names table (a location layer's, or a names pack's for a target layer),
+    /// None when it has none.
+    pub fn names_table(&self, layer: &str) -> Result<Option<NamesTable>, Error> {
+        let Some(meta) = self.names_meta()? else {
+            return Ok(None);
+        };
+        let rows = if meta.is_names_pack() {
+            None
+        } else {
+            match self.layers.iter().find(|l| l.name == layer) {
+                Some(l) => Some(l.count),
+                None => return Ok(None),
+            }
+        };
+        NamesTable::open(&self.container, &meta, layer, rows)
     }
 
     /// The first read that failed inside a query since the last call, if any. Queries that read

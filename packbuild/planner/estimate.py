@@ -5,9 +5,13 @@ feature counts, plus the planned packs as PLACEHOLDERS until they are built or e
 - `measured`: a schema-3 pack's own sizes, when `--index` is an index-v3.json (packbuild.pack3);
 - `derived`: a schema-2 pack's `.tar.xz` size times PW_FACTOR (the spike's seekable `.pw` against
   `.tar.xz`); a pack covering a list of countries is split among them by feature count.
-- `placeholder`: a guess for data not built yet (world-admin, the China family, admin2 worldwide,
-  names packs). Every such unit says so in `provenance` and `notes`. A names-estimates file
-  (`--names`, a list of names units in the measurements format) replaces the names placeholders.
+- `placeholder`: a guess for data not built yet (world-admin, the China family, admin2 worldwide).
+  Every such unit says so in `provenance` and `notes`.
+
+Names: `--names` takes the measured names units (`python -m packbuild.localnames units`, one per
+target location unit, language and country, each measured by writing its names-pack sections) and
+replaces every names placeholder with them, so no names unit is a guess. Without it, the
+placeholders below (`_names`) stand in, as before names tables were built.
 
 Built units replace placeholders (`--measured`, lists of units in the measurements format, such as
 packbuild.admin2.packs' `measurements-admin2.json`): a unit replaces the one with its id, and any

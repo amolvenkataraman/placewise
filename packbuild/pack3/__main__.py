@@ -1,10 +1,13 @@
 """python -m packbuild.pack3 convert <schema-2 pack dir>... --out <dir> [--worldviews | --no-worldviews]
+    [--names FILE]
 
 Writes `<name>-<version>.pw` per pack into --out, and `<name>-<version>.report.json`, the writer's
 report (each section's role, codec, raw and stored bytes, and the sizes under every codec tried).
 The world and world-water packs get the worldview tables (docs/pack-format.md, "Worldview
 tables"), compiled from placewise-data's `datasets/worldviews` (packbuild.datasets.root(), or
 --worldviews DIR); --no-worldviews leaves them out.
+With --names (packbuild.localnames.ship.tables' names-<version>.tsv.gz), each pack's named layers carry
+their location names tables (docs/pack-format.md, "Names tables").
 """
 
 import argparse
@@ -30,6 +33,7 @@ def main(argv=None):
     w = c.add_mutually_exclusive_group()
     w.add_argument("--worldviews", type=Path, help="the datasets folder to compile them from")
     w.add_argument("--no-worldviews", action="store_true", help="write no worldview tables")
+    c.add_argument("--names", type=Path, help="a names table file (packbuild.localnames tables)")
     args = parser.parse_args(argv)
     tables = None
     if not args.no_worldviews:
@@ -44,15 +48,27 @@ def main(argv=None):
             )
         tables = compile_tables(worldviews.load(args.worldviews))
     args.out.mkdir(parents=True, exist_ok=True)
+    manifests = {src: json.loads((src / "pack.json").read_text(encoding="utf-8")) for src in args.packs}
+    name_tables, policy = {}, None
+    if args.names:
+        from . import names as nm
+
+        name_tables = nm.read(args.names, {m["name"] for m in manifests.values()}, where="location")
+        policy = nm.policy()
     for src in args.packs:
-        manifest = json.loads((src / "pack.json").read_text(encoding="utf-8"))
+        manifest = manifests[src]
+        names = None
+        if args.names:
+            decisions = nm.decisions(args.names, manifest["name"])
+            names = (name_tables.get(manifest["name"], {}), policy, decisions)
         stem = f"{manifest['name']}-{manifest['version']}"
         out = args.out / f"{stem}.pw"
         if out.exists():
             sys.exit(f"{out} exists")
         started = time.monotonic()
         report = convert(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
-                         dictionaries=not args.no_dictionaries, worldviews=tables)  # fmt: skip
+                         dictionaries=not args.no_dictionaries, worldviews=tables,
+                         names=names)  # fmt: skip
         (args.out / f"{stem}.report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
               f"{time.monotonic() - started:.1f} s")  # fmt: skip

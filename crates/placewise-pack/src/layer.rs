@@ -110,6 +110,11 @@ impl<'a> Layer<'a> {
         self.meta
     }
 
+    /// The container it reads from.
+    pub fn container(&self) -> &'a dyn Container {
+        self.c
+    }
+
     /// Its name.
     pub fn name(&self) -> &'a str {
         &self.meta.name

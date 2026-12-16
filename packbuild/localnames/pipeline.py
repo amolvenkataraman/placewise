@@ -2,6 +2,7 @@
 
 import json
 import logging
+from pathlib import Path
 
 from . import features, links, tags
 from .sources import inputs, readers, wikidata
@@ -160,10 +161,12 @@ def _count(values):
     return dict(sorted(Counter(values).items()))
 
 
-def report(pack_dirs, out, data, block=4, population=True):
+def report(pack_dirs, out, data, block=4, population=True, names=None):
     """From <out>/candidates.tsv.gz: write placewise-data's coverage/names/<version>.json (sources,
     matches, conflicts, characterising terms, feature and population coverage, sizes and a pack
-    plan) and <out>/summary.json; returns the paths written."""
+    plan); with `names` (the final names table, packbuild.localnames.ship.tables) also the
+    coverage of what ships (`shipped`: display names only, in location and names packs); returns
+    the paths written."""
     import json
 
     from placewise import __version__
@@ -174,7 +177,7 @@ def report(pack_dirs, out, data, block=4, population=True):
     from ..coverage import report as cov_report
     from ..sources import SOURCES
     from . import analysis
-    from .coverage import NamesCoverage
+    from .coverage import NamesCoverage, shipped_presence
 
     packs = [open_pack(p) for p in pack_dirs]
     versions = {p.version for p in packs}
@@ -257,6 +260,27 @@ def report(pack_dirs, out, data, block=4, population=True):
         doc["population_coverage"] = {
             k: weighted[k] for k in ("inputs", "grid", "definitions", "keys", "worldviews")
         }
+    if names is not None:
+        log.info("shipped coverage")
+        shipped = shipped_presence(names, loc)
+        doc["shipped"] = {
+            "names_table": Path(names).name,
+            "definition": shipped_presence.__doc__.strip(),
+            "feature_coverage": {
+                "columns": doc["feature_coverage"]["columns"],
+                "countries": analysis.feature_coverage(shipped, feats),
+            },
+        }
+        if population:
+            cov = NamesCoverage(packs, shipped, local)
+            cov.run(grid.blocks(grid.open_grid(pop_path), block))
+            weighted = cov_report.document(cov, version, {}, block, doc["generator"])
+            kept = ("definitions", "keys", "worldviews")
+            doc["shipped"]["population_coverage"] = {k: weighted[k] for k in kept}
+        doc["status"] = (
+            "the candidates are research numbers for placewise#14; `shipped` measures the names "
+            "tables built into the packs (local builds; their curated rows cite proposed decisions)"
+        )
     folder = data / "coverage" / "names"
     folder.mkdir(parents=True, exist_ok=True)
     path = folder / f"{version}.json"

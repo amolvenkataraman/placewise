@@ -87,14 +87,27 @@ impl<'a, C: Container> Search<'a, C> {
     /// Search over `packs` (each pack's position is its index here; `data.caches` has one per
     /// pack).
     pub fn new(packs: &'a [&'a Pack<C>], data: &'a SearchData, host: &'a dyn Host) -> Result<Self, Error> {
-        let mut indexes = Vec::new();
+        let mut indexes: Vec<PackIndex<'a, C>> = Vec::new();
+        let mut names_packs = Vec::new();
         for (pos, pack) in packs.iter().enumerate() {
             let cache = data
                 .caches
                 .get(pos)
                 .ok_or_else(|| Error::Value("one cache per pack is needed".into()))?;
-            if let Some(index) = PackIndex::open(pack, cache, pos as u32)? {
+            if PackIndex::is_names_pack(pack) {
+                names_packs.push(*pack);
+            } else if let Some(index) = PackIndex::open(pack, cache, pos as u32)? {
                 indexes.push(index);
+            }
+        }
+        // a names pack's names are searched as its target's (docs/search.md, "Names packs")
+        for names in names_packs {
+            let target = PackIndex::target_of(names);
+            if let Some(index) = indexes
+                .iter_mut()
+                .find(|x| Some(&x.pack().manifest().name) == target.as_ref())
+            {
+                index.attach(names)?;
             }
         }
         Ok(Self {
@@ -455,6 +468,15 @@ impl<'a, C: Container> Search<'a, C> {
                 km <= f64::from(c.radius_km).max(DEDUPE_POINT_KM) && settlement(c.kind).is_some()
             })
             .filter(|c| ctx.kinds.as_ref().is_none_or(|k| k.contains(&c.kind)))
+            .collect();
+        // a city named alike in many attached names packs is one city: a translation adds no
+        // feature found already
+        let feature = |c: &Cand| (c.pack, c.layer, c.row);
+        let mut seen: std::collections::BTreeSet<_> =
+            extra.iter().filter(|c| !c.translated).map(feature).collect();
+        let extra: Vec<Cand> = extra
+            .into_iter()
+            .filter(|c| !c.translated || seen.insert(feature(c)))
             .collect();
         if extra.is_empty() {
             return Ok((pool, scores));

@@ -226,12 +226,10 @@ The 2026.11.1 measurements combine three inputs:
 - **The planned location packs, as placeholders.** `world-admin` (4.5 MB, inside UC2's 5 MB), the
   China family (`chn` 14 MB, `twn` 4 MB, `hkg` 0.8 MB, `mac` 0.15 MB), and admin2 for every country
   that has no country pack (#25). Admin2 is estimated at 10 units per admin1 and 6 KB a unit.
-- **Names, as placeholders.** placewise-data has no names estimates under `coverage/` yet. The
-  stand-in assumes 10 major languages name 50% of `world`'s countries, admin1, cities and
-  airports, 20 more name 15%, and 54 name 2%. Every country pack's features are named in the
-  major languages at 20%, plus its own extra languages (Indian languages 30%, `zh-Hans` for HK, MO
-  and TW 90%). An entry is estimated at 14 bytes. The local language isn't subtracted, so this
-  overestimates. A names-estimates file (`--names`) replaces all of it.
+- **Names, as placeholders** in this run. Without `--names` the stand-in assumes 10 major
+  languages name 50% of `world`'s countries, admin1, cities and airports, 20 more name 15%, and 54
+  name 2%; country packs are named in the major languages at 20%, plus their own languages. An
+  entry is estimated at 14 bytes. The measured names below replace all of it.
 
 Result, when the 14 schema-2 archives were still to be published (the freeze dropped them, and
 `index.json` from the other files):
@@ -279,6 +277,27 @@ placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `
 - With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB. The OSM `-sa`
   packs for the remaining gaps would add 11.3 MB for 13 countries (8.3 MB of it Russia), plus
   20.9 MB for `chn-sa` and 13 KB for `mac-sa`.
+
+### Names, measured (2026.11.1)
+
+`python -m packbuild.localnames units` measures one names unit per target location unit, language
+and country by writing its names-pack sections (zstd 19), from the names tables of
+`python -m packbuild.localnames tables`: 175,956 units, 123.8 MB stored (262 MB inflated).
+Planned with `estimate --names units.json` over the 2026.11.1 schema-3 packs, they give **142
+names packs, 123.8 MB** (smallest 0.26 MB, median 0.52, largest 4.19, against 101 packs and 42 MB
+of placeholder). 126 are one language's own pack (`world-names-de` 1.39 MB, `world-names-ja` 1.0,
+`world-names-zh-hans` 1.13); 16 are pools (`world-names-misc-1`…`5`, `usa-names-misc` 2.78,
+`ind-names-misc` 0.63, …). The plan has 220 release assets of 800 (212 packs).
+
+Written, the 142 packs come to 194.6 MB (smallest 0.23 MB, median 1.01, largest 7.34,
+`world-notable-names-misc-3`): each carries the search index over its names (`search/*`, keyed
+`nfkc1`, [search.md](search.md)), which the units do not measure yet, so the planned sizes are
+the names sections alone and the written ones are 57% larger.
+
+Names in the location packs (their names tables of local and English names, and the search index
+over every one of them) add 31.1 MB to the 14 converted packs (307.7 MB to 338.8 MB): `world`
++12.6 MB, `world-notable` +14.2, `world-towns` +1.1, the rest under 1 MB each (`world-postal`,
+whose features have no names, is unchanged).
 
 Resolving against this plan, as examples:
 

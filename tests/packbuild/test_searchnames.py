@@ -1,0 +1,213 @@
+"""Search over every name (#14): packbuild.searchnames rewrites a pack's search index with the
+multilingual key form and a names table's names, and writes a names pack's own index, which the
+compiled search attaches to its target's. On the synthetic world of tests/search (invented
+places, nothing real)."""
+
+import gzip
+import json
+
+import numpy as np
+import pytest
+
+from packbuild import names as index_names
+from packbuild import searchnames
+from packbuild.pack3.convert import section_list
+from placewise import _core
+from placewise.engine import Geocoder
+from placewise.packs import open_pack, write_pack
+from tests.search.search_kit import CREATED, world_layers, write_packs
+
+# (pack, layer, id, region, tag, text, kind, source, where)
+ROWS = [
+    ("world", "cities", "geonames:1", "XA", "en", "Alpha City", "local", "cldr", "location"),
+    ("world", "cities", "geonames:1", "XA", "ja", "アルファシティ", "local", "wikidata", "location"),
+    ("world", "cities", "geonames:1", "XA", "ar", "مدينة ألفا", "local", "wikidata", "location"),
+    ("world", "cities", "geonames:1", "XA", "ru", "Альфа-Сити", "official", "geonames", "location"),
+    ("world", "cities", "geonames:1", "XA", "zh-Hant", "阿爾法灣市", "alias", "geonames", "location"),
+    ("world", "cities", "geonames:1", "XA", "vi", "Thành phố Anpha", "local", "geonames", "location"),
+    ("world", "cities", "geonames:1", "XA", "hi", "अल्फ़ा नगर", "local", "wikidata", "location"),
+    ("world", "cities", "geonames:3", "XB", "de", "Betastadt", "local", "wikidata", "names"),
+    ("world", "cities", "geonames:3", "XB", "zh-Hans", "贝塔镇", "local", "wikidata", "names"),
+    ("world", "cities", "geonames:999", "XB", "de", "Nirgendwo", "local", "wikidata", "location"),
+    ("other", "cities", "geonames:1", "XA", "de", "Anderswo", "local", "wikidata", "location"),
+]
+
+
+def _tsv(path, rows=ROWS):
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        f.write("\t".join(searchnames.COLUMNS) + "\n")
+        for r in rows:
+            f.write("\t".join(r) + "\n")
+    return path
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    root = tmp_path_factory.mktemp("searchnames")
+    layers = world_layers()
+    world = write_pack(
+        root / "in", "world", "2026.11", layers, created=CREATED, names=index_names.for_pack("world", layers)
+    )
+    names = _tsv(root / "names-2026.11.tsv.gz")
+    return root, world, names, searchnames.augment(world, names, root / "out")
+
+
+def _exact(pack_dir, text):
+    idx = open_pack(pack_dir).names
+    c = idx.exact(text)
+    return {(idx.layers[int(layer)], int(row)) for layer, row in zip(c.layer, c.row, strict=True)}
+
+
+ALPHA = ("cities", 0)
+
+
+def test_a_pack_with_no_location_names_is_linked_as_it_is(built, tmp_path):
+    # world-postal: the names table names none of its features, and its index is kept whole
+    _, world, _, _ = built
+    names = _tsv(tmp_path / "other.tsv.gz", [r for r in ROWS if r[0] == "other"])
+    out = searchnames.augment(world, names, tmp_path / "out")
+    assert (out / "names" / "names.json").samefile(world / "names" / "names.json")
+
+
+def test_an_index_from_columns_the_pack_lacks_is_refused(built, monkeypatch):
+    # world-postal's codes come from a column only the build has (packbuild.postal.INDEX_ONLY):
+    # rebuilt from the pack, the index would have none of them
+    _, world, names, _ = built
+    build = index_names.build
+
+    def none(layers, specs):
+        build(layers, specs)
+        return index_names.NameData(**{c: [] for c in searchnames.NAME_COLUMNS})
+
+    monkeypatch.setattr(index_names, "build", none)
+    with pytest.raises(ValueError, match="columns the pack lacks"):
+        searchnames.index_data(world, names)
+
+
+@pytest.mark.parametrize(
+    "text",
+    ["Alpha City", "ALPHA CITY", "Ａｌｐｈａ Ｃｉｔｙ", "アルファシティ", "مدينة ألفا", "Альфа-Сити",
+     "альфа сити", "阿爾法灣市", "阿尔法湾市", "阿爾法湾市", "Thành phố Anpha", "thanh pho anpha",
+     "अल्फ़ा नगर"],
+)  # fmt: skip
+def test_every_location_name_finds_the_place(built, text):
+    _, _, _, out = built
+    assert ALPHA in _exact(out, text)
+
+
+def test_other_names_enter_at_a_lower_rank_than_display_names(built):
+    """The alias 阿爾法灣市 at OTHER_NAME_RANK of the city's rank; the local アルファシティ at its rank."""
+    _, _, _, out = built
+    idx = open_pack(out).names
+    alias, local = idx.exact("阿爾法灣市"), idx.exact("アルファシティ")
+    assert alias.rank[0] == pytest.approx(local.rank[0] * searchnames.OTHER_NAME_RANK)
+
+
+def test_the_packs_own_names_keep_their_entry(built):
+    """ "Alpha City", the pack's own name, keeps its kind and rank though the table has it too."""
+    _, world, _, out = built
+    before, after = open_pack(world).names.exact("Alpha City"), open_pack(out).names.exact("Alpha City")
+    assert list(after.rank) == list(before.rank) and list(after.name_kind) == list(before.name_kind)
+
+
+def test_only_the_first_display_name_of_a_tag_is_official():
+    shown = set()
+    row = dict(zip(searchnames.COLUMNS, ROWS[0], strict=True))
+    second = {**row, "text": "Alpha", "source": "naturalearth"}
+    assert searchnames._searched(row, shown) == ("official", 1.0)
+    assert searchnames._searched(second, shown) == ("alias", searchnames.OTHER_NAME_RANK)
+    assert searchnames._searched({**row, "tag": "fr"}, shown) == ("official", 1.0)
+
+
+def test_the_augmented_index_is_nfkc1_and_the_original_latin1(built):
+    _, world, _, out = built
+    assert json.loads((out / "names" / "names.json").read_text())["keys"] == "nfkc1"
+    assert "keys" not in json.loads((world / "names" / "names.json").read_text())
+    # the original pack is untouched: its index finds none of the new names
+    assert ALPHA not in _exact(world, "アルファシティ")
+    assert ALPHA in _exact(world, "Alpha City")
+
+
+def test_names_of_names_packs_other_packs_and_unknown_ids_are_left_out(built):
+    _, _, _, out = built
+    assert _exact(out, "Betastadt") == set()
+    assert _exact(out, "Nirgendwo") == set()
+    assert _exact(out, "Anderswo") == set()
+
+
+def test_the_copy_verifies_and_keeps_every_other_file(built):
+    _, world, _, out = built
+    pack = open_pack(out)
+    pack.verify()
+    before = json.loads((world / "pack.json").read_text())["files"]
+    after = json.loads((out / "pack.json").read_text())["files"]
+    assert {k: v for k, v in before.items() if not k.startswith("names/")} == {
+        k: v for k, v in after.items() if not k.startswith("names/")
+    }
+
+
+def test_codes_and_ids_still_found(built):
+    _, _, _, out = built
+    idx = open_pack(out).names
+    assert len(idx.codes("XA")) >= 1
+    assert len(idx.codes("geonames:1")) == 1
+
+
+def _names_pack(root, world_dir, rows):
+    meta, sections = searchnames.names_pack_sections(world_dir, rows)
+    manifest = {
+        "schema": 3, "name": "world-names-misc", "version": "2026.11", "created": CREATED, "kind": "names",
+        "covers": ["*"], "requires": ["world"], "fallback": [], "sources": [], "layers": {},
+        "targets": {"cities": "world"}, "search": meta,
+    }  # fmt: skip
+    out = root / "world-names-misc-2026.11.pw"
+    _core.write_pw(json.dumps(manifest), section_list(sections), str(out))
+    return out
+
+
+def test_a_names_pack_index_keys_features_by_fid(built):
+    _, _, names, out = built
+    rows = list(searchnames.read_names(names, pack="world", where="names"))
+    meta, sections = searchnames.names_pack_sections(out, rows)
+    assert meta["keys"] == "nfkc1" and meta["layers"] == ["cities"] and meta["target"] == "world"
+    assert set(sections["search/fid"].tolist()) == {searchnames._fid("geonames:3")}
+    assert sections["search/fid"].dtype == np.uint64
+
+
+def test_the_names_pack_writer_indexes_its_tables_names(built):
+    """packbuild.localnames.ship.packs._search over the writer's tables: {layer: {id: (region,
+    [(tag, text, kind, source)])}}."""
+    from packbuild.localnames.ship import packs
+
+    _, _, _, out = built
+    tables = {"cities": {"geonames:3": ("XB", [("de", "Betastadt", "local", "wikidata")])}}
+    meta, sections = packs._search(out, tables)
+    assert meta["entries"] >= 1 and set(sections["search/fid"].tolist()) == {searchnames._fid("geonames:3")}
+
+
+def test_search_finds_a_place_by_a_names_pack_name(built, tmp_path):
+    _, _, names, out = built
+    rows = list(searchnames.read_names(names, pack="world", where="names"))
+    names_pack = open_pack(_names_pack(tmp_path, out, rows))
+    packs = [open_pack(out), *write_packs(tmp_path / "rest")[1:]]
+    geo = Geocoder(packs=[*packs, names_pack])
+    for text in ("Betastadt", "betastadt", "贝塔镇", "貝塔鎮"):
+        found = geo.find(text)
+        assert found and found[0].place.id == "geonames:3", text
+    assert geo.find("Alpha City")[0].place.id == "town:alpha-city"
+    # without the names pack, the translation is unknown
+    assert not Geocoder(packs=packs).find("Betastadt")
+
+
+def test_a_place_found_while_typing_keeps_its_own_names_score(built, tmp_path):
+    # "Beta" types more of a translation's "Betat" than of "Beta Town", but the translation is
+    # worth TRANSLATION_FACTOR: the place is found by its own name, as without the names pack
+    _, _, _, out = built
+    rows = [{"layer": "cities", "id": "geonames:3", "tag": "eo", "text": "Betat", "kind": "local"}]
+    names_pack = open_pack(_names_pack(tmp_path, out, rows))
+    packs = [open_pack(out), *write_packs(tmp_path / "rest")[1:]]
+
+    def score(geo):
+        return next(s.score for s in geo.find("Beta", prefix=True) if s.place.id == "geonames:3")
+
+    assert score(Geocoder(packs=[*packs, names_pack])) == pytest.approx(score(Geocoder(packs=packs)))

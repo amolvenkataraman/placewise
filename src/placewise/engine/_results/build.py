@@ -21,10 +21,11 @@ _RELATIONS = {r.value: r for r in Relation}
 _WITHIN = Match(Relation.WITHIN, 0.0)  # shared: Matches are frozen
 
 
-def build(geo, lat, lon, found, locked):
-    """One Result per point from placewise._core.Engine.results' answer `found`."""
+def build(geo, lat, lon, found, locked, prefs=None):
+    """One Result per point from placewise._core.Engine.results' answer `found`; `prefs` names
+    the Places (placewise._core.NamePrefs, None: the settings')."""
     spec, fields, regions, within, near, airport, water, tz, disputed, sources, labels, matches = found
-    places = _places(geo, spec)
+    places = _places(geo, spec, prefs if prefs is not None else geo.names.prefs())
     places.append(None)  # index -1: no place
     admin, data_version = geo.admin, geo.data_version
 
@@ -55,18 +56,25 @@ def build(geo, lat, lon, found, locked):
     return results
 
 
-def _places(geo, spec):
+def _places(geo, spec, prefs):
     """The Place of each (layer key, row, make) the engine named: the layer's own, or one a naming
-    rule makes from it (placewise.engine.naming)."""
-    place = geo.layers.place
+    rule makes from it (placewise.engine.naming), named in `prefs`' languages where the packs have
+    names tables (a row's own name: made "" or "sublocality"; a borough or a post office's area
+    keeps the name its rule gives it)."""
+    place, names = geo.layers.place, geo.names
+    named = [(key, row) for key, row, make in spec if make in ("", "sublocality")]
+    names.fill(named, prefs)
     out = []
     for key, row, make in spec:
         if not make:
-            out.append(place(key, row))
+            p = place(key, row)
         elif make == "admin2" or make.startswith(("unit:", "name:")):
-            out.append(geo.admin.view_place(key, row, make))
+            p = geo.admin.view_place(key, row, make)
         else:
-            out.append(geo.naming.place(key, row, make))
+            p = geo.naming.place(key, row, make)
+        if make in ("", "sublocality", "admin2"):
+            p = names.place(p, key, row, prefs)
+        out.append(p)
     return out
 
 

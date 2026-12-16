@@ -189,7 +189,11 @@ with its state, for every area India claims; `"CN"` puts Taiwan, Hong Kong and M
 - Parks outside the US, Canada and Europe are points with a radius, so they're "near", never "within";
   Europe's outlines skip the UK and Türkiye, and some national parks keep their local-language name.
 - Search ranks well-known places first; very small or ambiguous names may need a `country=` or
-  `near=` hint. English names only.
+  `near=` hint. It finds a place by any name in the open packs (local, English and, with names
+  packs, other languages); published packs carry names in local languages from 0.3.0's data on.
+- Names in local languages come from open sources (Wikidata, GeoNames, CLDR, Natural Earth,
+  national gazetteers): small places often have only their stored name, and English is best
+  effort (`docs/naming.md`, "Names in local languages").
 - No street addresses or house numbers (not a goal).
 
 **Planned**
@@ -230,7 +234,7 @@ And the alternatives:
 | Mapbox, HERE, OpenCage, LocationIQ | Cheaper than Google, still metered | Coordinates leave your machine; storage terms vary; rate limits for bulk history |
 | Self-hosted Nominatim / Photon / Pelias | Free | ~1 TB of disk and 64 GB+ of RAM for the planet, hours to import, ops work; "city" follows OSM tagging |
 | reverse_geocoder and similar | Free, tiny | The same nearest-city radius as above |
-| **placewise** | Free; code under 1 MB, data packs of tens of MB per region | No street addresses or house numbers (not a goal); English names only for now |
+| **placewise** | Free; code under 1 MB, data packs of tens of MB per region | No street addresses or house numbers (not a goal) |
 
 placewise works from real boundaries (municipalities, counties, census areas, postal areas, water
 bodies, parks) built from open government and open-data sources, and only falls back to "nearest
@@ -284,6 +288,10 @@ The same lookups run as a local service or a self-hosted web server (`placewise 
 - **Reverse lookup** (`docs/naming.md`): three names per point (sublocality, locality, city),
   county or district, metro and curated regions, postal area, time zone (by polygon), nearest
   airport, water body (`docs/water.md`), parks (`docs/parks.md`), with the source of every field.
+- **Names in local languages** (`docs/naming.md`): `name` is the name people there use (東京,
+  Montréal, சென்னை), `name_en` the English one, `names` every name with its language, kind and
+  source; `languages=["en"]` per call, `names.languages` and per-region `names.regions` in the
+  settings.
 - **Worldviews** (`docs/worldviews.md`): de facto by default; per-country views (e.g. `IN`, `CN`)
   and an operator lock for services that must follow one country's map.
 - **Overrides** (`docs/overrides.md`): rename, relabel, add or hide places, from the repo, your app
@@ -452,7 +460,8 @@ prefix (`MYAPP_PLACES_DB`, not `PLACEWISE_MYAPP_DB`). The only other names it ta
 - Coordinates are WGS84 degrees, always in `(lat, lon)` order (GeoJSON uses `(lon, lat)`).
 - Every function accepts scalars or numpy arrays and broadcasts; scalars in, plain floats out.
 - Distances are kilometres unless a name ends in `_m`.
-- English names only; standard coordinate systems only (no obfuscated ones like GCJ-02).
+- Names are local by default (`names.languages = ["local"]`); ask for `["en"]` for English labels.
+- Standard coordinate systems only (no obfuscated ones like GCJ-02).
 
 ## Licence
 

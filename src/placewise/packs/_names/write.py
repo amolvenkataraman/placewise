@@ -30,6 +30,9 @@ class NameData:
                "code" entries are matched exactly by NameIndex.codes, the rest by name
     points     optional label points per polygon layer, {layer: (lat, lon)} arrays of the layer's
                length (NaN where none): used as the feature's inside point when they are inside it
+    keys       the key form ("latin1", every pack before #14; "nfkc1", the multilingual form,
+               whose keys the compiled search makes: placewise._core.search_keys). An nfkc1
+               index stores each text under every key the form gives it
 
     Every indexed layer's `id` column is indexed too (NameIndex.codes finds rows by id), so ids
     need no entries of their own.
@@ -42,6 +45,7 @@ class NameData:
     rank: Sequence[float]
     name_kind: Sequence[str]
     points: dict = field(default_factory=dict)
+    keys: str = nc.KEYS_LATIN1
 
     @classmethod
     def from_rows(cls, rows, points=None):
@@ -87,6 +91,8 @@ def prepare(data, layers):
     columns = ("layer", "row", "kind", "rank", "name_kind")
     if any(len(getattr(data, c)) != n for c in columns):
         raise ValueError("names: text, layer, row, kind, rank and name_kind need the same length")
+    if data.keys != nc.KEYS_LATIN1:
+        return prepare(_expanded(data), layers)
     order = list(dict.fromkeys(data.layer))
     if unknown := [name for name in order if name not in layers]:
         raise ValueError(f"names: unknown layer(s) {', '.join(map(repr, unknown))}")
@@ -103,7 +109,10 @@ def prepare(data, layers):
         raise ValueError("names: every rank must be in [0, 1]")
     is_code = name_kind == nc.CODE
     keys = np.empty(n, dtype=object)
-    keys[:] = [key(t) if c else city_key(t) for t, c in zip(data.text, is_code, strict=True)]
+    if getattr(data, "_form", nc.KEYS_LATIN1) == nc.KEYS_LATIN1:
+        keys[:] = [key(t) if c else city_key(t) for t, c in zip(data.text, is_code, strict=True)]
+    else:  # already keyed by _expanded
+        keys[:] = list(data.text)
     uniq, key_id = np.unique(keys, return_inverse=True) if n else (keys, np.zeros(0, np.int64))
     key_id = key_id.reshape(n)
     keep = np.flatnonzero(keys != "") if n else np.zeros(0, dtype=np.int64)
@@ -144,6 +153,7 @@ def prepare(data, layers):
             per_layer[("radius", name)] = radius
     meta = {
         "format": nc.NAMES_FORMAT,
+        **({} if getattr(data, "_form", nc.KEYS_LATIN1) == nc.KEYS_LATIN1 else {"keys": data._form}),
         "layers": order,
         "kinds": list(nc.PLACE_KINDS),
         "name_kinds": list(nc.NAME_KINDS),
@@ -156,6 +166,30 @@ def prepare(data, layers):
     meta["names"], meta["codes"] = len(names.offsets) - 1, len(codes.offsets) - 1
     trigrams = Trigrams.build(names).packed()
     return Plan(meta=meta, names=names, codes=codes, entries=entries, per_layer=per_layer, trigrams=trigrams)
+
+
+class _Keyed(NameData):
+    """NameData whose texts are keys already, one row per (key, entry), of form `_form`."""
+
+    _form: str = nc.KEYS_LATIN1
+
+
+def _expanded(data):
+    """`data` with each text replaced by its index keys in form data.keys (one row per key)."""
+    from placewise import _core
+
+    if data.keys not in nc.KEY_FORMS:
+        raise ValueError(f"names: unknown key form {data.keys!r}")
+    rows = {"text": [], "layer": [], "row": [], "kind": [], "rank": [], "name_kind": []}
+    for i, text in enumerate(data.text):
+        code = data.name_kind[i] == nc.CODE_KIND
+        for k in _core.search_keys(data.keys, text, code):
+            rows["text"].append(k)
+            for c in ("layer", "row", "kind", "rank", "name_kind"):
+                rows[c].append(getattr(data, c)[i])
+    out = _Keyed(**rows, points=data.points)
+    out._form = data.keys
+    return out
 
 
 def write(names_dir, plan, save, write_json):

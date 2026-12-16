@@ -58,6 +58,29 @@ def worldview(value):
         raise bad(str(e)) from None
 
 
+def languages(value):
+    """A request's languages (comma-separated text or a list of strings: `local` and BCP-47
+    tags, #14) as a canonical tuple, None when not given."""
+    if value is None:
+        return None
+    if isinstance(value, str):
+        if len(value) > const.MAX_QUERY_VALUE_CHARS:
+            raise bad("languages is too long")
+        parts = [p.strip() for p in value.split(",") if p.strip()]
+    elif isinstance(value, list) and all(isinstance(v, str) for v in value):
+        parts = value
+    else:
+        raise bad('languages must be a list of language tags or "local", e.g. ["local", "en"]')
+    if len(parts) > const.MAX_LANGUAGES:
+        raise bad(f"at most {const.MAX_LANGUAGES} languages")
+    from placewise import _core
+
+    try:
+        return tuple(_core.language_tag(p) for p in parts)
+    except ValueError as e:
+        raise bad(str(e)[:200]) from None
+
+
 def query_params(query, allowed):
     """The query string as {name: value}, refusing unknown and repeated parameters."""
     try:

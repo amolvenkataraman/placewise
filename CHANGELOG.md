@@ -2,6 +2,47 @@
 
 ## Unreleased (0.3.0)
 
+### Names in local languages (#14)
+
+- **`Place.name` is resolved**, by default to the name people there use (docs/naming.md, "Names in
+  local languages"). `Place.name_en` is the English name or None (a Latin-script local name is
+  not English). `Place.names` lists every name the open packs have as `Name(text, tag, kind,
+  source)`, display names first. Packs without names tables (every schema-2 pack, and schema-3
+  packs converted without `--names`) give the stored name, None and `()`: answers from them are
+  unchanged (the golden corpus over the 2026.11.1 packs: 0 of 1,326,079 differ).
+- **Languages**: `languages=` on `lookup`, `lookup_many`, `find`, `get`, the server's `/v1`
+  routes and the CLI's `--languages` (`local` and BCP-47 tags, in order). The settings
+  `names.languages` (default `["local"]`) and `names.regions` (operator overrides such as
+  `{"IN-TN": ["ta", "en"]}`; `PLACEWISE_NAMES_LANGUAGES`, `PLACEWISE_NAMES_REGIONS`). The Rust
+  engine resolves (`placewise_engine::names`); Python and the server pass the settings; the
+  npm package's lookups take `languages` too, over `.pw` packs.
+- **Breaking, with packs built with names**: `name` and the label are local by default ("北京市,
+  中国", "Москва, Россия"). Pass `languages=["en"]`, or set `names.languages = ["en"]`, for
+  English. docs/deviations.md, "Names in local languages (#14)", counts the changes.
+- **Search finds a place by any of its names**: the key form `nfkc1` (NFKC, full case folding, and
+  Han variant folding for matching only, from CLDR's Simplified-Traditional transform). Names
+  packs carry search indexes over their names, mapped to their location pack's rows. A tag's
+  first local or official name is searched at its place's rank, its other names at half of it; a
+  match by a names pack's name only (neither local nor English) is worth x0.7 and names no place
+  for namesakes. Over the 364 search-quality cases with every names pack open: top-1 0.992,
+  top-3 0.995 (0.997 and 1.000 over packs built without names).
+- **Search ranking**: a unit of the admin 2 packs' flat rank (0.45, its size unknown) no longer
+  puts what is named like it after it. Ber in Mali left BER, Berlin's airport code, below Bermuda
+  for "Ber" (docs/search.md, "namesake"; 13 of the 18 suggest answers the admin 2 packs changed
+  come back).
+- **Format**: names tables in schema 3 (docs/pack-format.md, "Names tables"): `<layer>/names/*` in
+  location packs, and names packs (`kind: "names"`, `targets`, `requires`) with every other
+  language. The manifest's `names` object records the tags, kinds, sources, regions, the
+  language policy and the cited decisions.
+- **Building**: `python -m packbuild.localnames` gathers candidate names from archived, locked
+  inputs only (GeoNames, Wikidata, Natural Earth, CLDR, the national gazetteers and each pack's own
+  names). It ranks them (the proposed ranking), applies placewise-data's curated names, writes the
+  tables (`tables`), measures names units (`units`), writes names packs (`packs`) and reports
+  coverage (`report --names`). `packbuild.pack3 convert --names` puts the local and English names
+  into the location packs. Over 2026.11.1 the planner gives 142 names packs (123.8 MB of names
+  sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
+  rows cite decisions that are all still proposed, so such packs are local builds.
+
 ### Static mirrors (#18)
 
 - **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,

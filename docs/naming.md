@@ -22,6 +22,124 @@ case (`"county"`, `"parish"`, `"borough"`, `"census area"` ...), the Canadian ce
 type (`"census division"`, `"regional municipality"`, `"county"`, `"regional district"` ...) or
 `"district"` in India.
 
+## Names in local languages
+
+Every `Place` has three name fields (#14):
+
+| Field | Meaning | Tokyo, default settings | Tokyo, `languages=["en"]` |
+|---|---|---|---|
+| `name` | the resolved name: by default the name people there use | 東京都 | Tokyo |
+| `name_en` | the English name, or None: best effort, and a Latin-script local name is not English | Tokyo | Tokyo |
+| `names` | every name the open packs have: `Name(text, tag, kind, source)`, display names first | (東京都, ja, local, …), (Tokyo, en, local, …), ... | the same |
+
+Names come from the packs' names tables ([pack-format.md](pack-format.md#names-tables)). A pack
+without them (every schema-2 pack, and schema-3 packs converted without names) gives the stored
+name as `name`, None as `name_en` and an empty `names`, so answers from it are what they were
+before 0.3.0.
+
+### Resolution order
+
+The name of a place is the first display name found along one list of languages:
+
+1. the caller's `languages=` (per query: `lookup`, `lookup_many`, `find`, `get`, the server's
+   `languages` parameter, the CLI's `--languages`);
+2. else the library or server setting `names.languages`, default `["local"]`;
+3. `local`, wherever it appears in either list, stands for the place's local languages: the
+   operator's per-region override (`names.regions`, for example `{"IN-TN": ["ta", "en"]}`),
+   most specific region first (the ISO 3166-2 subdivision, then its country), else the region's
+   local-use list from the language policy (placewise-data `datasets/languages`, carried in each
+   pack's manifest), again subdivision first. `local` inside an operator override means the
+   policy's list;
+4. after the list, the local languages again (as if `local` ended every list), then
+5. the stored name.
+
+The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and
+`regions = {"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
+`PLACEWISE_NAMES_REGIONS="IN-TN=ta,en;IN-KA=kn,en"`. Tags are written canonically (`zh_hant_hk` is
+`zh-Hant-HK`); a list in a query may also be comma-separated text.
+
+A requested tag matches a display name of the same tag first, then of a more specific tag (`zh`
+finds `zh-Hans`, `pt` finds `pt-MO`), then of a less specific one (`zh-Hant-HK` finds `zh-Hant`);
+ties go to the table's order (location pack first, then names packs in opening order). `und`
+names are never matched by a tag. The place's region is the one the build gave the feature (the
+country or subdivision it lies in, `names/region`), not the query point's, so a place has one
+name wherever it is seen from.
+
+The same resolution names the Places of a `Result` and its label: with default settings a point in
+Tokyo (35.69, 139.70) is labelled "東京都, 日本", with `languages=["en"]` "Tokyo, Japan". It runs in
+the Rust engine (`placewise_engine::names`); Python, the server and wasm pass the settings through.
+
+### Policy cases
+
+Measured over the 2026.11.1 packs built with names (`world`, `can`, `ind` and their names packs),
+for the city at each point, then its admin 1 and country:
+
+| Region | Local languages (policy) | `name` by default | With `languages=["en"]` |
+|---|---|---|---|
+| CN | zh-Hans | 北京市, 中国 | Beijing, China |
+| CN-XZ | bo, zh-Hans | ལྷ་ས།, བོད་རང་སྐྱོང་ལྗོངས། | Lhasa, Tibet |
+| HK | zh-Hant-HK, en | Victoria, 中西區, 香港 | Victoria, Central and Western District, Hong Kong |
+| MO | zh-Hant-MO, pt | 澳門 | Macau (city), Macao |
+| TW | zh-Hant-TW | 臺北, 臺北市, 台灣 | Taipei, Taipei City, Taiwan |
+| BE-VAN / BE-WNA / BE-BRU | nl / fr / fr, nl | Antwerpen / Namur / Bruxelles, België | Antwerp / Namur / Brussels, Belgium |
+| CH-TI / CH-GR / CH-GE | it / de, rm, it / fr | Lugano, Canton Ticino / Chur, Kanton Graubünden / Genève, canton de Genève; Schweiz | Lugano, Ticino / Chur, Graubünden / Geneva; Switzerland |
+| CA-QC | fr | Montréal, Québec, Canada | Montréal, Quebec, Canada |
+| IN-TN / IN-KA | ta, en / kn, en | பெருநகர சென்னை மாநகராட்சி, தமிழ்நாடு / Bengaluru, ಕರ್ನಾಟಕ; भारत | Chennai, Tamil Nadu / Bengaluru, Karnataka; India |
+| JP / KR / RU | ja / ko / ru | 東京都, 日本 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Russia |
+| SA / EG / AE / MA | ar | الرياض / القاهرة / دبي / الدار البيضاء | Riyadh / Cairo / Dubai / Casablanca |
+
+Where a source has no name in the local language the stored one stays: Montréal has no English
+name in the Canada pack's tables, and Bengaluru and Lucknow no Kannada or Hindi one (their city rows
+come from GeoNames). India's country name in the IN default is Hindi, the first language of the
+policy's national list; Chennai's city row is the Greater Chennai Corporation of the India pack.
+`tests/e2e/test_e2e_local_names.py` holds the expected strings for each case, by default and with
+explicit lists, and an operator override (`names.regions`); the exact strings depend on the
+sources' data and are reviewed when a data release changes them.
+
+### Where names come from
+
+The build (`python -m packbuild.localnames`) gathers every candidate name of every feature from
+archived, locked inputs only: GeoNames alternateNamesV2, Wikidata labels, aliases and P1448/P1705/
+P1813, Natural Earth's `name_*` columns, Unicode CLDR territory and subdivision names, the
+national gazetteers (Japan's MLIT N03 and Japan Post's romaji, Korea's legal-dong codes, Taiwan's
+MOI romanisations) and each pack's own stored names. Per feature and language it picks the display
+name by the proposed ranking (placewise-data `research/names-coverage.md`, pending approval):
+
+1. a curated row of placewise-data `datasets/names` (`overrides.json`, `admin1.json`); a row whose
+   call is contested cites its decision record, and plain fixes cite rule 2c of decision 0001;
+2. a national gazetteer, for administrative units and settlements;
+3. countries and admin-1: CLDR approved > Wikidata label > Natural Earth > GeoNames preferred >
+   CLDR provisional; other places: the national packs' own names > Wikidata label > GeoNames >
+   Natural Earth;
+4. NGA GNS (registered, not archived: no names from it yet);
+5. Wikidata's formal names (P1448) are aliases only, never display names.
+
+English display names of countries are CLDR `en`'s default, with " & " as " and " and a leading
+"St. " as "Saint " (decision 0001), unless an override replaces them. Excluded aliases
+(decision 0054: characterising epithets such as "Red China") are dropped, as is any alias matching
+the characterising-terms pattern; every other name is kept as an alias and searched.
+
+A location pack keeps the feature's local languages and English; every other language goes to a
+names pack (`<target>-names-<language>[-<scope>]`) that `require`s its location pack. The planner
+(`python -m packbuild.planner`) groups names packs under the release asset budget from the
+measured sizes, and the resolver (`placewise data plan --languages ...`) adds the names packs for
+the languages and regions asked for.
+
+### Curated names
+
+Overrides and exclusions live in placewise-data `datasets/names/overrides.json` (each row with the
+rule of decision 0001 it applies, its rationale and its decision) and contested calls in the
+decision register (`decisions/*.pkl`). The build records each cited decision's status in the
+pack's manifest (`names.decisions`). Every decision is still `proposed`: packs built with them are
+local builds, and the release tooling refuses to publish a pack citing an unapproved decision.
+
+### Searching every name
+
+Forward search finds a place by any of its names in the open packs, in every script. Keys are made
+with the multilingual key form (`docs/search.md`, "Keys"): NFKC, full case folding (which folds
+full-width Latin too), and Han variant folding (Traditional and Simplified, and Japanese shinjitai
+forms, folded to one form) for matching only; the name shown is never changed.
+
 ## How each name was found
 
 `Result.matches` says, for every place field (`country`, `admin1`, `admin2`, `city`, `locality`,

@@ -7,6 +7,13 @@
                                    conflicts, coverage (feature counts, and population-weighted
                                    with packbuild.coverage) and names-pack sizes from the table,
                                    into placewise-data's coverage/names/<version>.json
+    tables PACK_DIR ... [--out DIR] [--candidates FILE]
+                                   the names tables: every feature's final entries, region and
+                                   where they go (names-<version>.tsv.gz, packbuild.localnames.ship.tables)
+    units --names FILE --index INDEX_V3 --out FILE
+                                   measured names units for the planner (packbuild.localnames.ship.packs)
+    packs --names FILE --plan PLAN --index INDEX_V3 --out DIR [--search-from SCHEMA2_DIR]
+                                   the planned names packs, one .pw each
 
 Reads only archived, locked inputs ($PACKBUILD_ARCHIVE, sources.lock.json). Nothing is uploaded and
 nothing it writes goes in a pack.
@@ -38,9 +45,51 @@ def main(argv=None):
     r.add_argument("--data", type=Path, help="placewise-data checkout (default: beside the datasets folder)")
     r.add_argument("--block", type=int, default=4, help="population cell size in km (default 4)")
     r.add_argument("--no-population", action="store_true", help="skip the population-weighted shares")
+    r.add_argument("--names", type=Path, help="the final names table: also measure what ships")
+    t = sub.add_parser("tables", help="write the names tables (names-<version>.tsv.gz)")
+    t.add_argument("packs", nargs="+", type=Path)
+    t.add_argument("--out", type=Path, default=DEFAULT_OUT)
+    t.add_argument("--candidates", type=Path, help="default: <out>/candidates.tsv.gz")
+    t.add_argument("--data", type=Path, help="placewise-data checkout (default: beside the datasets folder)")
+    u = sub.add_parser("units", help="measured names units for the planner")
+    u.add_argument("--names", type=Path, required=True)
+    u.add_argument("--index", type=Path, required=True, help="index-v3.json of the location packs")
+    u.add_argument("--out", type=Path, required=True)
+    k = sub.add_parser("packs", help="write the planned names packs")
+    k.add_argument("--names", type=Path, required=True)
+    k.add_argument("--plan", type=Path, required=True)
+    k.add_argument("--index", type=Path, required=True, help="index-v3.json of the location packs")
+    k.add_argument("--out", type=Path, required=True)
+    k.add_argument("--threads", type=int, default=4)
+    k.add_argument(
+        "--search-from", type=Path, help="the target packs as schema-2 directories: index names packs' names"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
+    if args.command == "tables":
+        from .ship import tables
+
+        cands = args.candidates or args.out / "candidates.tsv.gz"
+        print(f"wrote {tables.build(args.packs, cands, args.out, args.data)}")
+        return 0
+    if args.command in ("units", "packs"):
+        from .ship import packs
+
+        if args.command == "units":
+            n = packs.write_units(args.names, args.index, args.out)
+            print(f"{n} names units -> {args.out}")
+        else:
+            for path in packs.write_packs(
+                args.names,
+                args.plan,
+                args.index,
+                args.out,
+                threads=args.threads,
+                search_from=args.search_from,
+            ):
+                print(f"wrote {path}")
+        return 0
     from . import pipeline
 
     if args.command == "wikidata":
@@ -55,7 +104,7 @@ def main(argv=None):
 
     data = args.data or datasets.root().parent
     for path in pipeline.report(
-        args.packs, args.out, data, block=args.block, population=not args.no_population
+        args.packs, args.out, data, block=args.block, population=not args.no_population, names=args.names
     ):
         print(f"wrote {path}")
     return 0

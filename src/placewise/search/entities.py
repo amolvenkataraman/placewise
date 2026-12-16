@@ -39,9 +39,12 @@ class Contexts:
         self._cache = OrderedDict()
         self._lock = threading.Lock()
 
-    def get(self, lat, lon, want_city, worldview):
+    def get(self, lat, lon, want_city, worldview, languages=None):
         order = self._order(worldview)
-        keys = [(round(a, 5), round(b, 5), c, order) for a, b, c in zip(lat, lon, want_city, strict=True)]
+        langs = None if languages is None else tuple(languages)
+        keys = [
+            (round(a, 5), round(b, 5), c, order, langs) for a, b, c in zip(lat, lon, want_city, strict=True)
+        ]
         out = [None] * len(keys)
         with self._lock:
             for i, k in enumerate(keys):
@@ -51,7 +54,7 @@ class Contexts:
         todo = [i for i, v in enumerate(out) if v is None]
         if todo:
             found = self._compute(
-                [lat[i] for i in todo], [lon[i] for i in todo], [want_city[i] for i in todo], order
+                [lat[i] for i in todo], [lon[i] for i in todo], [want_city[i] for i in todo], order, langs
             )
             with self._lock:
                 for i, value in zip(todo, found, strict=True):
@@ -65,7 +68,7 @@ class Contexts:
         order, locked = self.geocoder._order(worldview)
         return tuple(order) + (("locked",) if locked else ())
 
-    def _compute(self, lat, lon, want_city, order):
+    def _compute(self, lat, lon, want_city, order, languages=None):
         lat, lon = np.asarray(lat, dtype=np.float64), np.asarray(lon, dtype=np.float64)
         out = [None] * len(lat)
         view = [o for o in order if o != "locked"]
@@ -73,7 +76,9 @@ class Contexts:
         country_near, admin1_near = near_border(admin, lat, lon)
         full = [i for i, w in enumerate(want_city) if w or view != ["de_facto"]]
         if full:
-            results = self.geocoder._lookup_places(lat[full], lon[full], worldview=view or None)
+            results = self.geocoder._lookup_places(
+                lat[full], lon[full], worldview=view or None, languages=languages
+            )
             for i, r in zip(full, results, strict=True):
                 out[i] = self.of_result(r, (country_near[i], admin1_near[i]))
         rest = [i for i, v in enumerate(out) if v is None]
@@ -228,9 +233,11 @@ def _resolve(index, layer, row, outlines):
         return index.resolve(layer, row)
 
 
-def build(packs, contexts, renames, pool, scores, groups, worldview, geometry):
+def build(packs, contexts, renames, pool, scores, groups, worldview, geometry, names=None):
     """The Entities of the merged groups, best score first: each group's best candidate as the
-    place, the others as its alternates, with where they are looked up for all at once."""
+    place, the others as its alternates, with where they are looked up for all at once. `names`:
+    (the Geocoder's Names, NamePrefs) naming the places in local languages (#14); a renamed
+    place keeps its override's name."""
     if not groups:
         return []
     reps = [g[0] for g in groups]
@@ -238,7 +245,15 @@ def build(packs, contexts, renames, pool, scores, groups, worldview, geometry):
     want_city = [level(k) >= const.CONTEXT_LEVEL_DEFAULT for k in kinds]
     lats = [float(pool.lat[i]) for i in reps]
     lons = [float(pool.lon[i]) for i in reps]
-    found = contexts.get(lats, lons, want_city, worldview)
+    languages = None if names is None else tuple(names[1].languages)
+    found = contexts.get(lats, lons, want_city, worldview, languages)
+
+    def named(p, pack, layer, row):
+        if names is None or p.id in renames:
+            return p
+        resolver, prefs = names
+        return resolver.place(p, f"{pack.name}/{pack.names.layers[layer]}", row, prefs)
+
     out = []
     for group, kind, where in zip(groups, kinds, found, strict=True):
         i = group[0]
@@ -246,20 +261,20 @@ def build(packs, contexts, renames, pool, scores, groups, worldview, geometry):
         built, resolved = place(
             pack.names, pack, int(pool.layer[i]), int(pool.row[i]), kind, where, renames, geometry
         )
+        built = named(built, pack, int(pool.layer[i]), int(pool.row[i]))
         alternates = []
         for j in group[1:]:
             other = packs[int(pool.pack[j])]
-            alternates.append(
-                light_place(
-                    other.names,
-                    other,
-                    int(pool.layer[j]),
-                    int(pool.row[j]),
-                    int(pool.kind[j]),
-                    float(pool.lat[j]),
-                    float(pool.lon[j]),
-                )
+            alt = light_place(
+                other.names,
+                other,
+                int(pool.layer[j]),
+                int(pool.row[j]),
+                int(pool.kind[j]),
+                float(pool.lat[j]),
+                float(pool.lon[j]),
             )
+            alternates.append(named(alt, other, int(pool.layer[j]), int(pool.row[j])))
         score = max(float(scores[j]) for j in group)
         out.append(entity(built, resolved, where, score, alternates, geometry))
     out.sort(key=lambda e: -e.score)

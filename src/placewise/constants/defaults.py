@@ -3,6 +3,7 @@
 # disputed areas: describe who administers a place today, endorsing no claim
 WORLDVIEW = ("de_facto",)
 NAMES_PREFER = "official"  # Bengaluru, not Bangalore (aliases still parse)
+NAMES_LANGUAGES = ("local",)  # a place's name in the languages people there use (#14)
 LABEL_STYLE = "locality"  # "Emeryville, Bay Area" rather than "San Francisco area"
 LABEL_PARKS = True  # "Yosemite Valley, Yosemite National Park" rather than "..., California, United States"
 

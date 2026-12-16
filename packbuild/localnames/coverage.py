@@ -31,7 +31,7 @@ class NamesCoverage(Coverage):
         super().__init__(packs, views=list(views))
         self.languages = {c: {t.split("-")[0] for t in ts} for c, ts in local.items()}
 
-    def names_of(self, layer, spec, country):
+    def names_of(self, layer, spec, country, admin1=None):
         pack = self._pack_of.get(id(layer), "")
         ids = layer.column("id")
         n = layer.count
@@ -41,3 +41,34 @@ class NamesCoverage(Coverage):
             if got:
                 loc[i], loc_x[i], en[i] = got
         return {EN: en, LOCAL: loc, LOCAL_X: loc_x}
+
+
+def shipped_presence(names_path, local):
+    """{fid: (local, local_non_en, en)} of what ships: each feature's display names in the final
+    names table (packbuild.localnames.ship.tables; the first entry of a tag's group when it is
+    official or local), in location and names packs alike, judged against the feature's own region
+    (a country's its code, an admin-1 unit's its ISO 3166-2 code) rather than its point's."""
+    from . import tags
+    from .candidates import LOCAL as KIND_LOCAL
+    from .candidates import OFFICIAL
+    from .ship.tables import read_table
+
+    out = {}
+    for (pack, layer, ident), region, entries in read_table(names_path):
+        country = region.split("-")[0]
+        sub = region if "-" in region else ""
+        loc = loc_x = en = False
+        seen = set()
+        for tag, text, kind, _source, _where in entries:
+            if tag in seen:
+                continue
+            seen.add(tag)
+            if kind not in (OFFICIAL, KIND_LOCAL) or tag == tags.UND:
+                continue
+            if tags.language(tag) == "en":
+                en = True
+            if not (loc and loc_x):
+                a, b = local.matches(country, tag, text, sub)
+                loc, loc_x = loc or a, loc_x or b
+        out[f"{pack}/{layer}/{ident}"] = (loc, loc_x, en)
+    return out

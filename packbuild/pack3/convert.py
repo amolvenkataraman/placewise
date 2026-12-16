@@ -17,7 +17,10 @@ the check):
 - new sections: `<layer>/fid` (stable 64-bit ids), `<layer>/fid.order`, and `<layer>/pcell/start`
   for point layers;
 - the manifest merges pack.json, every layer.json and grid meta.json and names.json, and adds
-  `requires`, `fallback`, `kind`, `covers`.
+  `requires`, `fallback`, `kind`, `covers`;
+- with a names table file (packbuild.localnames.ship.tables), each named layer's location entries as
+  `<layer>/names/*` in the new row order, the manifest's `names` and `languages`, and the names'
+  sources in `sources` (packbuild.pack3.names).
 
 The bytes are laid out by placewise._core.write_pw (crates/placewise-packwrite), which owns frame
 sizes, codecs and order.
@@ -122,9 +125,13 @@ def _strings(blob, idx):
 
 
 class Converter:
-    def __init__(self, src, worldviews=None):
+    def __init__(self, src, worldviews=None, names=None):
+        """`worldviews`: packbuild.worldviews.tables.Tables, or None. `names`: (this pack's location
+        entries {layer: {id: (region, entries)}}, the language policy, {decision: status}), or None
+        for no names tables."""
         self.src = src
-        self.worldviews = worldviews  # packbuild.worldviews.tables.Tables, or None
+        self.worldviews = worldviews
+        self.names = names
         self.ids = {}  # layer -> its ids, in the new row order
         self.f = dict(src.files)
         self.perm = {}
@@ -151,6 +158,10 @@ class Converter:
                     *([] if SOURCE in manifest.get("sources", []) else [SOURCE]),
                 ]
                 self.sections.update(sections)
+        if self.names is not None:
+            from .names import add_location
+
+            add_location(manifest, self.sections, self.manifest_layers, self.ids, self.names)
         return manifest, self.sections
 
     # --- one layer ---------------------------------------------------------------------------
@@ -362,13 +373,15 @@ def section_list(sections):
     return out
 
 
-def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None):
+def convert(
+    src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None, names=None
+):
     """Convert the schema-2 pack at `src_dir` into `out_path` (a new file); returns the writer's
     report (a dict). `worldviews`: the worldview tables (packbuild.worldviews.tables.Tables) whose
-    entries about the pack's features it carries, or None for none."""
+    entries about the pack's features it carries, or None for none. `names`: as Converter's."""
     from placewise import _core
 
-    manifest, sections = Converter(Source(src_dir), worldviews).convert()
+    manifest, sections = Converter(Source(src_dir), worldviews, names).convert()
     report = _core.write_pw(
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
         section_list(sections),

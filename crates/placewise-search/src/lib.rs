@@ -31,6 +31,7 @@ pub mod consts;
 mod context;
 pub mod dedupe;
 mod gather;
+mod hanfold;
 mod host;
 mod index;
 pub mod keys;

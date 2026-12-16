@@ -145,10 +145,20 @@ def _safe(call, *args, **kwargs):
 def _result(result, geo):
     if isinstance(result, Exception):
         return {"error": f"{type(result).__name__}: {result}"}
-    found = result.to_dict()
+    found = _without_names(result.to_dict())
     if found.get("data_version") == geo.data_version:
         del found["data_version"]  # the header's
     return found
+
+
+def _without_names(doc):
+    """`doc` with every Place's `names` list left out (name and name_en stay): every name of every
+    place would multiply the corpus's size, and the resolved names say what changed."""
+    if isinstance(doc, dict):
+        return {k: _without_names(v) for k, v in doc.items() if not (k == "names" and isinstance(v, list))}
+    if isinstance(doc, list):
+        return [_without_names(v) for v in doc]
+    return doc
 
 
 def _search(geo, op, name, text, options):
@@ -161,7 +171,7 @@ def _search(geo, op, name, text, options):
     found = _safe(geo.find, text, limit=SEARCH_LIMIT, **kwargs)
     if isinstance(found, Exception):
         return corpus.record_line(query, {"error": f"{type(found).__name__}: {found}"})
-    return corpus.record_line(query, [entity.to_dict() for entity in found])
+    return corpus.record_line(query, [_without_names(entity.to_dict()) for entity in found])
 
 
 def default_workers():
