@@ -4,9 +4,10 @@ admin-1 units and countries (alias columns: packbuild.world_aliases, from datase
 GeoNames alternate names), country facts (GeoNames, Unicode CLDR, Wikidata:
 packbuild.country_profiles) and time zones (datasets/timezones/world.json as a `tz` column on the
 Natural Earth units, plus the hand-drawn shapes: packbuild.timezones). Natural Earth's disputed
-areas are the `worldviews` layer.
+areas are the `worldviews` layer. Matsu (Lienchiang County) and the Kinmen islands Natural Earth
+does not draw come from a built `twn` pack (packbuild.offshore_islands, `--twn-pack`).
 
-    uv run python -m packbuild.world --version 2026.11
+    uv run python -m packbuild.world --version 2026.11 --twn-pack <twn-VERSION.pw>
 
 Downloads land once in ~/.placewise/packbuild/ (packbuild.fetch.DEFAULT_CACHE, $PACKBUILD_CACHE);
 the pack is written to --out.
@@ -23,7 +24,7 @@ from pathlib import Path
 from placewise.constants._keys import city_key
 from placewise.constants.lookup import CITY_EXCLUDED_FEATURE_CODES
 
-from . import country_profiles, datasets, names, served, timezones, world_aliases
+from . import country_profiles, datasets, names, offshore_islands, served, timezones, world_aliases
 from .fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch, unzip
 from .layer import write_pack
 from .sources import geonames, naturalearth, ourairports, url
@@ -32,8 +33,10 @@ from .sources.geonames import read_tsv
 log = logging.getLogger(__name__)
 
 
-def build_layers(cache_dir, refresh=False):
-    """The world layers, fetching (or reusing) the source files in `cache_dir`."""
+def build_layers(cache_dir, refresh=False, twn_pack=None):
+    """The world layers, fetching (or reusing) the source files in `cache_dir`. `twn_pack`: a built
+    twn pack whose Lienchiang and Kinmen counties complete Natural Earth's Taiwan
+    (packbuild.offshore_islands); None leaves Matsu undrawn, with a warning."""
 
     def get(url):
         return fetch(url, cache_dir, refresh=refresh)
@@ -46,6 +49,10 @@ def build_layers(cache_dir, refresh=False):
     countries = naturalearth.countries(countries_shp)
     admin1 = naturalearth.admin1(shapefile(url("naturalearth", "admin1")), admin1_english())
     worldviews = naturalearth.disputed_areas(shapefile(url("naturalearth", "disputed_areas")))
+    if twn_pack is not None:
+        countries, admin1 = offshore_islands.add(countries, admin1, offshore_islands.read_twn(twn_pack))
+    else:
+        log.warning("no --twn-pack: Matsu (Lienchiang) is not drawn and answers as the sea off Fujian")
     cities_zip = get(url("geonames", "cities"))
     cities_txt = unzip(cities_zip) / f"{cities_zip.stem}.txt"
     country_info = get(url("geonames", "country_info"))
@@ -123,9 +130,9 @@ def admin1_population(admin1, cities, admin1_codes_path):
     )
 
 
-def build_world(cache_dir, out_dir, version, refresh=False):
+def build_world(cache_dir, out_dir, version, refresh=False, twn_pack=None):
     """Fetch the sources, build the layers and write `<out_dir>/world-<version>/`."""
-    layers = build_layers(cache_dir, refresh=refresh)
+    layers = build_layers(cache_dir, refresh=refresh, twn_pack=twn_pack)
     for layer in layers:
         log.info("%s: %d features", layer.name, len(layer.columns["id"]))
     return write_pack(Path(out_dir), "world", version, layers, names=names.for_pack("world", layers))
@@ -137,10 +144,15 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=DEFAULT_CACHE / "out", help="output directory")
     parser.add_argument("--version", default=dt.date.today().strftime("%Y.%m"), help="CalVer, e.g. 2026.11")
     parser.add_argument("--refresh", action="store_true", help="download the sources again")
+    parser.add_argument(
+        "--twn-pack",
+        type=Path,
+        help="a built twn pack (.pw or directory): Matsu and Kinmen's islands from its counties",
+    )
     add_keep_downloads(parser)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    path = build_world(args.cache_dir, args.out, args.version, refresh=args.refresh)
+    path = build_world(args.cache_dir, args.out, args.version, refresh=args.refresh, twn_pack=args.twn_pack)
     print(path)
     delete_downloads(args)  # the raw downloads, once the pack is written
 

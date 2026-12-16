@@ -1,4 +1,5 @@
 """python -m packbuild.worldviews check [--world-pack DIR [--water-pack DIR]] [--register PATH]
+                                     [--natural-earth COUNTRIES_SHP DISPUTED_SHP | --no-natural-earth]
 python -m packbuild.worldviews builtin [--out PATH]      # the engine's built-in worldview tables
 python -m packbuild.worldviews gate [--register PATH]   # may placewise be released with them?"""
 
@@ -21,6 +22,16 @@ def main(argv=None):
     )
     c.add_argument("--water-pack", type=Path, help="a built world-water pack: check water ids")
     c.add_argument("--register", type=Path, help="decisions/index.json (default: beside the datasets)")
+    ne = c.add_mutually_exclusive_group()
+    ne.add_argument(
+        "--natural-earth",
+        nargs=2,
+        type=Path,
+        metavar=("COUNTRIES_SHP", "DISPUTED_SHP"),
+        help="check every ne_name against these Natural Earth files (default: the raw archive's, "
+        "when $PACKBUILD_ARCHIVE has them)",
+    )
+    ne.add_argument("--no-natural-earth", action="store_true", help="skip the ne_name check")
     b = sub.add_parser("builtin", help="write the engine's built-in tables (crates/placewise-engine/data)")
     b.add_argument("--out", type=Path, default=Path(__file__).resolve().parents[2] / tables.BUILTIN)
     g = sub.add_parser(
@@ -51,7 +62,17 @@ def main(argv=None):
     if args.water_pack and not args.world_pack:
         parser.error("--water-pack needs --world-pack")
     packs = PackIds.read(args.world_pack, args.water_pack) if args.world_pack else None
-    problems = check(docs, Register.load(args.register), packs)
+    from .ne_names import NaturalEarth
+
+    if args.no_natural_earth:
+        ne = None
+    elif args.natural_earth:
+        ne = NaturalEarth.read(*args.natural_earth)
+    else:
+        ne = NaturalEarth.from_archive()
+        if ne is None:
+            print("ne_name not checked: no Natural Earth files in the raw archive ($PACKBUILD_ARCHIVE)")
+    problems = check(docs, Register.load(args.register), packs, ne)
     for p in problems:
         print(p)
     counts = ", ".join(

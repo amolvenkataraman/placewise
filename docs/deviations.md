@@ -216,6 +216,32 @@ point or search text.
 - **Decision.** Accepted, pending the register: every decision the tables apply is proposed, and
   the release gate refuses to publish them until approved ([worldviews.md](worldviews.md#the-release-gate)).
 
+## Worldview fixes (after #20)
+
+The follow-up to Worldview 2.0: Matsu and Wuqiu drawn from the `twn` pack (`packbuild.offshore_islands`),
+`iso:TW-LIE` in the worldview tables, and the demoted county as the admin-2 under the views giving
+China before an admin-2 pack's township ([worldviews.md](worldviews.md#matsu-and-kinmen)).
+
+- **Corpus.** The 1,326,079 queries of data 2026.11.1, answered over the 36 packs of the admin-2
+  work (#25: the 2026.11.1 packs, the 2026.12 admin-2 and country packs, `twn` among them) with a
+  2026.12 world pack: at master (7a6bb93) with the world built without `--twn-pack`, and at this
+  change with it. **3,570 records differ**, all approved in `golden/approved-deviations.json`
+  (issue #20, by point, and by text for the type-ahead):
+
+| Class | Records | |
+|---|---|---|
+| Taiwan's bounding box reaches Matsu and Wuqiu (26.385 N, 118.138 E; was 25.287 N, 118.280 E), Kinmen's reaches Wuqiu, wherever Taiwan or Kinmen is answered or nearby; nothing else changes | 3,367 | 862 points |
+| On Matsu or Wuqiu: Taiwan / Lienchiang (Kinmen), the township, the Taiwanese city, Asia/Taipei, `disputed` (0004), instead of China / Fujian on the East China Sea | 94 | |
+| Under the views giving China: Fujian with the county as the admin-2 (Kinmen was Jincheng Township from the `twn` pack; Matsu had none) | 48 | |
+| At sea nearby: Taiwan the nearest country, the water body's distance; distances to Taiwan from the Paracels under TW | 57 | |
+| Type-ahead `T`, `Ta`, `Chi`: Taiwan's entity has the larger box and radius | 4 | |
+
+- **Over the 2026.11.1 packs alone** (CI's e2e job) nothing changes: the 2026.11 world pack draws no
+  Matsu, and no admin-2 pack is installed; the quick-link expectations differ only in Matsu's entry
+  name ([worldviews.md](worldviews.md#per-view-expectations)).
+- **Decision.** Accepted: 0004 decides Matsu with Kinmen; the answers follow once a world pack
+  draws it. 0004 stays proposed.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

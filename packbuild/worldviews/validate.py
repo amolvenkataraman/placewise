@@ -31,11 +31,12 @@ from .rules import (
 )
 
 
-def check(docs, register, packs=None):
+def check(docs, register, packs=None, ne=None):
     """Every problem of the dataset `docs` (packbuild.worldviews.load()), as strings; [] when valid.
 
     `register`: a Register (decision ids, view codes, pins). `packs`: a PackIds of the built world
-    (and world-water) packs, or None to skip the pack checks."""
+    (and world-water) packs, or None to skip the pack checks. `ne`: a ne_names.NaturalEarth, to
+    check every `ne_name` against Natural Earth's name fields, or None to skip that."""
     subs_doc = docs.get("subdivisions", {})
     view_only = subs_doc.get("view_only", {}) if isinstance(subs_doc, dict) else {}
     ctx = Ctx(register, packs, set(view_only))
@@ -57,6 +58,10 @@ def check(docs, register, packs=None):
     _check_names(ctx, docs["names"], docs["areas"]["areas"], docs["overrides"])
     _check_maritime(ctx, docs["maritime"], docs["areas"]["areas"])
     _check_overrides(ctx, docs["overrides"])
+    if ne is not None:
+        from .ne_names import label_problems
+
+        ctx.problems += label_problems(docs, ne)
     return ctx.problems
 
 

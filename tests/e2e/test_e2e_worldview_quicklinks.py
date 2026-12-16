@@ -4,7 +4,13 @@ the decision governing it, and the water body's name. EXPECTED (worldview_quickl
 the de facto answer of each point and, per view, only what differs from it; every other view must
 answer as de facto. Every contested answer names a decision of placewise-data's register.
 
-Regenerate after a reviewed change to the worldview tables (then read the diff):
+A point whose answer depends on what the world pack draws has one entry per kind of world
+(VARIANTS): Matsu answers Taiwan / Lienchiang only where the world pack carries Lienchiang's
+admin-1 (`iso:TW-LIE`, packbuild.offshore_islands, from data 2026.12); over an older world it is
+`"<name> (world without iso:TW-LIE)"`.
+
+Regenerate after a reviewed change to the worldview tables (then read the diff); entries of the
+other kind of world are kept:
     uv run python tests/e2e/test_e2e_worldview_quicklinks.py
 """
 
@@ -36,7 +42,7 @@ POINTS = {
     "Macau": (22.1987, 113.5439),
     "Taipei": (25.0330, 121.5654),
     "Kinmen": (24.4300, 118.3200),
-    "Matsu (Nangan; no Natural Earth 1:10m outline)": (26.1597, 119.9497),
+    "Matsu (Nangan)": (26.1597, 119.9497),
     "Spratly Islands (Itu Aba)": (10.3770, 114.3650),
     "Paracel Islands (Woody Island)": (16.8340, 112.3380),
     "Scarborough Shoal": (15.1500, 117.7600),
@@ -87,6 +93,25 @@ POINTS = {
 }
 
 
+# point -> the world pack's admin-1 id its answer depends on
+VARIANTS = {"Matsu (Nangan)": "iso:TW-LIE"}
+
+
+@cache
+def _admin1_ids():
+    from e2e_kit import require_packs
+
+    from placewise.packs import open_pack
+
+    return frozenset(open_pack(require_packs("world")[0])["admin1"].column("id"))
+
+
+def key(name):
+    """The expectation's key for point `name` over the world pack in use."""
+    needs = VARIANTS.get(name)
+    return name if needs is None or needs in _admin1_ids() else f"{name} (world without {needs})"
+
+
 @cache
 def _geo():
     from e2e_kit import geocoder
@@ -124,18 +149,26 @@ def answers(point):
     return out
 
 
+def _order(k):
+    """POINTS' order, a point's variants beside it."""
+    names = list(POINTS)
+    base = k.partition(" (world without ")[0]
+    return (names.index(base) if base in names else len(names), k)
+
+
 @cache
 def _expected():
     return json.loads(FILE.read_text(encoding="utf-8"))
 
 
 def test_every_point_has_expectations():
-    assert set(_expected()) == set(POINTS)
+    variants = {f"{n} (world without {i})" for n, i in VARIANTS.items()}
+    assert set(_expected()) - variants == set(POINTS)
 
 
 @pytest.mark.parametrize("name", list(POINTS))
 def test_quicklink_per_view(name):
-    assert answers(POINTS[name]) == _expected()[name]
+    assert answers(POINTS[name]) == _expected()[key(name)]
 
 
 def test_every_contested_answer_names_a_decision():
@@ -153,8 +186,19 @@ if __name__ == "__main__":
     import sys
 
     sys.path.insert(0, str(Path(__file__).parent))
+    have = json.loads(FILE.read_text(encoding="utf-8")) if FILE.is_file() else {}
+    fresh = {key(n): answers(p) for n, p in POINTS.items()}
+    other = {
+        k: v for k, v in have.items() if k not in fresh and k.partition(" (world without ")[0] in VARIANTS
+    }
+    other.update({n: have[n] for n in VARIANTS if n in have and n not in fresh})
     FILE.write_text(
-        json.dumps({n: answers(p) for n, p in POINTS.items()}, indent=1, ensure_ascii=False) + "\n",
+        json.dumps(
+            dict(sorted({**other, **fresh}.items(), key=lambda kv: _order(kv[0]))),
+            indent=1,
+            ensure_ascii=False,
+        )
+        + "\n",
         encoding="utf-8",
     )
     print(f"wrote {FILE}")

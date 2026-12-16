@@ -364,7 +364,60 @@
    "admin2": "iso:TW-KIN"
   }
  },
- "Matsu (Nangan; no Natural Earth 1:10m outline)": {
+ "Matsu (Nangan)": {
+  "de_facto": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-LIE",
+   "admin2": null,
+   "disputed": [
+    "Lienchiang",
+    "0004"
+   ],
+   "water": null,
+   "decision": "0004"
+  },
+  "BD": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "EG": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "ID": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "MA": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "NP": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "PK": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "RU": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  }
+ },
+ "Matsu (Nangan) (world without iso:TW-LIE)": {
   "de_facto": {
    "country": "iso:CN",
    "admin1": "iso:CN-FJ",
