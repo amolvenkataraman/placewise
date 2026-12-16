@@ -225,7 +225,7 @@ def test_a_lower_ranked_regional_name_gives_way_to_the_language_keys_winner():
 
 
 def test_shipped_presence_reads_display_names_against_the_features_own_region(tmp_path):
-    from packbuild.localnames import analysis
+    from packbuild.localnames import analysis, coverage
 
     path = tmp_path / "names.tsv.gz"
     with gzip.open(path, "wt", encoding="utf-8") as f:
@@ -239,7 +239,7 @@ def test_shipped_presence_reads_display_names_against_the_features_own_region(tm
             ("world", "cities", "geonames:2", "CA-QC", "fr", "Laval", "local", "wikidata", "location"),
         ):
             f.write("\t".join(row) + "\n")
-    got = analysis.shipped_presence(path, analysis.Local(LOCAL, {}))
+    got = coverage.shipped_presence(path, analysis.Local(LOCAL, {}))
     assert got["world/countries/iso:CA"] == (True, False, True)
     assert got["world/cities/geonames:1"] == (False, False, True)
     assert got["world/cities/geonames:2"] == (True, True, False)

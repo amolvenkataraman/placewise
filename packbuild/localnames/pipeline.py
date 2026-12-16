@@ -177,7 +177,7 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
     from ..coverage import report as cov_report
     from ..sources import SOURCES
     from . import analysis
-    from .coverage import NamesCoverage
+    from .coverage import NamesCoverage, shipped_presence
 
     packs = [open_pack(p) for p in pack_dirs]
     versions = {p.version for p in packs}
@@ -262,7 +262,7 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
         }
     if names is not None:
         log.info("shipped coverage")
-        shipped = analysis.shipped_presence(names, loc)
+        shipped = shipped_presence(names, loc)
         doc["shipped"] = {
             "names_table": Path(names).name,
             "definition": analysis.shipped_presence.__doc__.strip(),
