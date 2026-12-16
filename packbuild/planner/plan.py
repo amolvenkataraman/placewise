@@ -13,7 +13,7 @@ from placewise.constants.packs import NAME_PATTERN, SHARE_ALIKE_SUFFIX
 
 from .place import Item, bins, place
 from .regions import ROOT, default_tree, scope_name
-from .units import LOCATION, NAMES, WORLDVIEW, PlanError, Policy
+from .units import LOCATION, NAMES, NAMES_PACK_BYTES, WORLDVIEW, PlanError, Policy
 
 _CLASS_RANK = {LOCATION: 0, WORLDVIEW: 1, NAMES: 2}
 _MULTI = "*"  # the family of a pack pooling several languages or views
@@ -209,6 +209,8 @@ def _record(d, pack_of, by_id):
         languages.update(dict(u.languages) or ({u.language: u.features} if u.language else {}))
         provenance[u.provenance] += u.bytes
     targets = sorted({(layer, d["target"]) for u in units for layer in u.layers}) if d["target"] else []
+    # a names unit is measured as its share of its language's sections: the pack's own bytes once
+    own_bytes = NAMES_PACK_BYTES if d["cls"] == NAMES and units[0].provenance == "measured" else 0
     views = {v for u in units for v in u.worldviews} | {u.worldview for u in units if u.worldview}
     return PlannedPack(
         name=own,
@@ -218,8 +220,8 @@ def _record(d, pack_of, by_id):
         scope=d["scope"],
         units=tuple(u.id for u in units),
         covers=covers,
-        bytes=sum(u.bytes for u in units),
-        installed_bytes=sum(u.installed_bytes for u in units),
+        bytes=sum(u.bytes for u in units) + own_bytes,
+        installed_bytes=sum(u.installed_bytes for u in units) + own_bytes,
         features=sum(u.features for u in units),
         languages=tuple(sorted(languages.items())),
         worldviews=tuple(sorted(views)),
