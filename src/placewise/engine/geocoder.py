@@ -101,12 +101,10 @@ class Geocoder:
         data.share_alike is set."""
         check_packs(packs, self.settings.data.share_alike)
         self.packs = packs
-        self.layers = Layers(packs)
         # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once;
-        # the labels read the countries' names as their Places have them
-        self._engine = _core.Engine(
-            [p._core.pack for p in packs], naming_tables(), self.layers.country_names()
-        )
+        # it makes the Places too (Layers)
+        self._engine = _core.Engine([p._core.pack for p in packs], naming_tables())
+        self.layers = Layers(packs, self._engine)
         self.admin = Admin(self.layers, self._engine)
         # names in local languages (#14): resolved by the engine, put on the Places here
         self.names = Names(self._engine, self.settings.names)
@@ -259,7 +257,7 @@ class Geocoder:
         return results
 
     def _registered(self):
-        """Every layer the engine may answer registered with its Place maker (Layers.add)."""
+        """Every layer the engine may answer registered (Layers.add), for its key and source."""
         for name in ("naming", "towns", "postal", "parks", "water", "notable"):
             getattr(self, name)
 

@@ -69,6 +69,24 @@ def add_data(commands):
 
     verify = subparser(actions, "verify", "re-check installed packs against their checksums")
     verify.add_argument("name", nargs="?")
+    verify.add_argument(
+        "--provenance",
+        action="store_true",
+        help="also check each pack against its release's build manifest and Sigstore attestation "
+        "(needs the network, and the sigstore package or the GitHub CLI)",
+    )
+    verify.add_argument(
+        "--via",
+        choices=("sigstore", "gh"),
+        help="how to verify attestations (default: sigstore if installed, else gh)",
+    )
+    verify.add_argument(
+        "--manifest",
+        action="append",
+        default=[],
+        metavar="VERSION=PATH",
+        help="a release's build-manifest.json already downloaded (repeatable)",
+    )
     verify.set_defaults(handler=_cmd_verify)
 
     prune = subparser(actions, "prune", "delete old versions, keeping the current and pinned ones")
@@ -162,6 +180,36 @@ def _cmd_verify(args):
         return 1
     count = sum(len(v) for name, v in store.installed().items() if args.name in (None, name))
     print(f"ok: {count} pack version(s) verified")
+    if args.provenance:
+        return _verify_provenance(store, args)
+    return 0
+
+
+def _verify_provenance(store, args):
+    from placewise.store import provenance
+
+    if store.settings.locked:
+        print("placewise: error: checking provenance needs the network; data mode is locked", file=sys.stderr)
+        return 1
+    manifests = {}
+    for item in args.manifest:
+        version, sep, path = item.partition("=")
+        if not sep or not version or not path:
+            print(f"placewise: error: --manifest {item!r}: expected VERSION=PATH", file=sys.stderr)
+            return 2
+        manifests[version] = path
+    try:
+        verifier = provenance.default_verifier(args.via)
+        checked, problems = provenance.check(store, verifier, name=args.name, manifests=manifests)
+    except StoreError as e:
+        print(f"placewise: error: {one_line(e)}", file=sys.stderr)
+        return 1
+    for line in (*checked, *problems):
+        print(line)
+    if problems:
+        print(f"placewise: error: {len(problems)} provenance problem(s)", file=sys.stderr)
+        return 1
+    print(f"ok: {len(checked)} pack(s) attested by {provenance.SIGNER_WORKFLOW}")
     return 0
 
 

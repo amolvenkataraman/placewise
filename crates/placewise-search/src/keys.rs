@@ -23,9 +23,8 @@
 //! 5. **expansions**, names only ([`KeyForm::city_key`]): St / Ft / Mt as Saint / Fort / Mount.
 
 use unicode_normalization::UnicodeNormalization;
-use unicode_normalization::char::canonical_combining_class;
 
-use crate::text::{is_space, is_word};
+use placewise_engine::text::{expand_abbreviations, join_single_letters, squash_separators};
 
 /// A way of making keys; a name index records which it was written with.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Default)]
@@ -89,7 +88,7 @@ impl KeyForm {
     /// -> "trinidad and tobago".
     pub fn key(self, text: &str) -> String {
         match self {
-            Self::Latin1 => latin1_key(text),
+            Self::Latin1 => placewise_engine::text::key(text),
             Self::Multi => multi_key(text),
         }
     }
@@ -97,34 +96,8 @@ impl KeyForm {
     /// The key of a name: [`key`](Self::key) with St / Ft / Mt spelled out, so "St Paul",
     /// "St. Paul" and "Saint Paul" compare equal.
     pub fn city_key(self, text: &str) -> String {
-        let mut k = self.key(text);
-        for (short, full) in [("st", "saint"), ("ft", "fort"), ("mt", "mount")] {
-            k = replace_word(&k, short, full);
-        }
-        k
+        expand_abbreviations(self.key(text))
     }
-}
-
-fn separator(c: char) -> bool {
-    is_space(c) || matches!(c, '-' | '‐' | '‑' | '‒' | '–' | '—' | '―' | '−' | '_')
-}
-
-/// Runs of separators as one space, then trimmed.
-fn squash_separators(text: &str) -> String {
-    let mut out = String::with_capacity(text.len());
-    let mut gap = false;
-    for c in text.chars() {
-        if separator(c) {
-            gap = true;
-        } else {
-            if gap && !out.is_empty() {
-                out.push(' ');
-            }
-            gap = false;
-            out.push(c);
-        }
-    }
-    out
 }
 
 /// The `names.json` name of [`KeyForm::Multi`].
@@ -168,63 +141,6 @@ fn multi_key(text: &str) -> String {
     let lower = folded.replace('’', "'").replace('.', " ").replace('&', " and ");
     let squashed = squash_separators(&lower);
     squash_separators(&join_single_letters(&squashed))
-}
-
-fn latin1_key(text: &str) -> String {
-    let decomposed: String = if text.is_ascii() {
-        text.to_string()
-    } else {
-        text.nfkd()
-            .filter(|&c| canonical_combining_class(c) == 0)
-            .collect()
-    };
-    let lower = decomposed
-        .to_lowercase()
-        .replace('’', "'")
-        .replace('.', " ")
-        .replace('&', " and ");
-    let squashed = squash_separators(&lower);
-    squash_separators(&join_single_letters(&squashed))
-}
-
-/// Drop each space between two single word characters ("n y c" -> "nyc"): the space of
-/// `(?<=\b\w) (?=\w\b)`, every lookaround read on the original text.
-fn join_single_letters(text: &str) -> String {
-    let c: Vec<char> = text.chars().collect();
-    let word = |i: isize| i >= 0 && (i as usize) < c.len() && is_word(c[i as usize]);
-    let mut out = String::with_capacity(text.len());
-    for (i, &ch) in c.iter().enumerate() {
-        let i = i as isize;
-        if ch == ' ' && word(i - 1) && !word(i - 2) && word(i + 1) && !word(i + 2) {
-            continue;
-        }
-        out.push(ch);
-    }
-    out
-}
-
-/// `re.sub(r"\b<short>\b", full, text)`.
-fn replace_word(text: &str, short: &str, full: &str) -> String {
-    if !text.contains(short) {
-        return text.to_string();
-    }
-    let c: Vec<char> = text.chars().collect();
-    let s: Vec<char> = short.chars().collect();
-    let mut out = String::with_capacity(text.len() + 8);
-    let mut i = 0;
-    while i < c.len() {
-        let fits = c[i..].starts_with(&s)
-            && (i == 0 || !is_word(c[i - 1]))
-            && c.get(i + s.len()).is_none_or(|&n| !is_word(n));
-        if fits {
-            out.push_str(full);
-            i += s.len();
-        } else {
-            out.push(c[i]);
-            i += 1;
-        }
-    }
-    out
 }
 
 #[cfg(test)]

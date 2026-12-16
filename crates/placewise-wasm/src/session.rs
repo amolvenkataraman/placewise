@@ -8,7 +8,8 @@
 //!
 //! The JSON follows `placewise.model.Result.to_dict()` where the core knows the answer (label,
 //! time zone, every field's place id and name, sources, matches, nearby entries, disputed); what
-//! the Python package adds on top (Place kinds and codes, override rules) is not here.
+//! the Python package adds on top (override rules) is not here. Places are the engine's makers'
+//! (`Place.to_dict()`), with the layer row each is made from.
 
 #![forbid(unsafe_code)]
 
@@ -16,10 +17,10 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 
 use placewise_engine::Engine;
-use placewise_engine::consts::{ADMIN1, CITIES, COUNTRIES, DE_FACTO, DISPUTED};
-use placewise_engine::naming::{Make, Tables};
+use placewise_engine::consts::{ADMIN1, CITIES, DE_FACTO, DISPUTED};
+use placewise_engine::naming::Tables;
 use placewise_engine::results::label::{Label, PLACE_FIELDS};
-use placewise_engine::results::places::{Areas, Facts, PlaceRef};
+use placewise_engine::results::places::{Facts, PlaceRef};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
 use placewise_pack::pw::Pw;
@@ -180,7 +181,6 @@ pub struct Session<C: Container> {
     settings: Settings,
     park_names: OnceLock<Option<ParkNames>>,
     search: SearchData,
-    areas: Areas,
 }
 
 /// A failure, as text (the bindings hand it to JavaScript as an Error).
@@ -203,8 +203,8 @@ impl<F: PackFiles> Session<DirContainer<F>> {
 }
 
 impl<C: Container> Session<C> {
-    /// Open `packs`. `country_names`: the countries layer's Place names per row (the Python
-    /// package passes ISO short names); empty: the layer's own names.
+    /// Open `packs`. `country_names`: the countries layer's Place names per row; empty: the
+    /// engine's own (the ISO short names, as the Python package has them).
     pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Failure> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
@@ -230,7 +230,6 @@ impl<C: Container> Session<C> {
             settings: default_settings(),
             park_names: OnceLock::new(),
             search,
-            areas: Areas::default(),
         })
     }
 
@@ -338,24 +337,12 @@ impl<C: Container> Session<C> {
                 .results(&order, la, lo, None, &s, names.as_ref(), &prefs)
                 .map_err(fail)?;
             self.read_error()?;
-            let mut facts = self.facts().with_names(&self.engine.names, &prefs);
+            let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
             for (i, p) in points.into_iter().enumerate() {
                 out.push(self.result(&mut facts, la[i], lo[i], p).map_err(fail)?);
             }
         }
         Ok(out)
-    }
-
-    fn facts(&self) -> Facts<'_, C> {
-        let cat = &self.engine.catalog;
-        Facts::new(
-            cat,
-            &self.engine.tables,
-            cat.first(COUNTRIES),
-            &self.engine.country_names,
-            &self.areas,
-        )
-        .with_views(self.engine.admin.worldviews.as_ref().map(|w| &w.tables))
     }
 
     fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
@@ -413,52 +400,18 @@ impl<C: Container> Session<C> {
         Ok(Value::Object(r))
     }
 
-    /// A Place: its id and name as the Python package's makers give them, the layer row it is
-    /// made from, its point and box.
+    /// A Place as the Python package's `Place.to_dict()` has it (the engine's makers), plus the
+    /// layer row it is made from (`layer`, `row`) and how (`make`, when not the layer's own).
     fn place(&self, facts: &mut Facts<'_, C>, pr: PlaceRef) -> Result<Value, Error> {
-        let cat = &self.engine.catalog;
-        let views = self.engine.admin.worldviews.as_ref().map(|w| &w.tables);
-        let unit = match pr.make {
-            Make::Unit(k) => views.and_then(|v| v.units.get(k as usize)),
-            _ => None,
-        };
-        let id = if let Some(u) = unit {
-            u.id.clone()
-        } else if pr.make == Make::OfficeArea {
-            // naming.ind: "indiapost:<PIN>:<post office>"
-            let pin = facts.name(PlaceRef::own(pr.layer, pr.row))?;
-            let office = cat.strs_or_empty(pr.layer, "name")?;
-            format!("indiapost:{pin}:{}", office.get(pr.row))
-        } else {
-            let park = if cat.has_field(pr.layer, "park") {
-                cat.strs_or_empty(pr.layer, "park")?.get(pr.row).to_string()
-            } else {
-                String::new()
-            };
-            if park.is_empty() {
-                cat.strs_or_empty(pr.layer, "id")?.get(pr.row).to_string()
-            } else {
-                park
+        let mut v = facts.place(pr)?.to_json();
+        if let Value::Object(m) = &mut v {
+            m.insert("layer".into(), json!(self.engine.catalog.key(pr.layer)));
+            m.insert("row".into(), json!(pr.row));
+            if !pr.make.code().is_empty() {
+                m.insert("make".into(), json!(pr.make.code()));
             }
-        };
-        let mut m = Map::new();
-        m.insert("id".into(), json!(id));
-        m.insert("name".into(), json!(&*facts.name(pr)?));
-        m.insert("layer".into(), json!(cat.key(pr.layer)));
-        m.insert("row".into(), json!(pr.row));
-        if !pr.make.code().is_empty() {
-            m.insert("make".into(), json!(pr.make.code()));
         }
-        if let Some((la, lo)) = facts.point(pr)? {
-            m.insert("point".into(), json!({"lat": la, "lon": lo}));
-        }
-        if let Some([s, w, n, e]) = facts.bbox(pr)? {
-            m.insert(
-                "bbox".into(),
-                json!({"south": s, "west": w, "north": n, "east": e}),
-            );
-        }
-        Ok(Value::Object(m))
+        Ok(v)
     }
 
     fn nearby(&self, facts: &mut Facts<'_, C>, n: &Nearby) -> Result<Value, Error> {

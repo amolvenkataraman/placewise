@@ -1,6 +1,6 @@
 """Results from the compiled engine's answer (crates/placewise-engine, results/): the engine gives,
 per point, its fields as layer rows, its nearby entries, time zone, sources, label and matches;
-this makes the Places (the layers' makers, each Place once) and the Result objects.
+this asks the engine for the Places (each once) and makes the Result objects.
 
 The label is "<name>, <admin1>, <country>", consecutive repeats dropped ("New York, United States"),
 where <name> is the locality (label.style "locality", the default) or the city (style "city"),
@@ -57,25 +57,12 @@ def build(geo, lat, lon, found, locked, prefs=None):
 
 
 def _places(geo, spec, prefs):
-    """The Place of each (layer key, row, make) the engine named: the layer's own, or one a naming
-    rule makes from it (placewise.engine.naming), named in `prefs`' languages where the packs have
-    names tables (a row's own name: made "" or "sublocality"; a borough or a post office's area
-    keeps the name its rule gives it)."""
-    place, names = geo.layers.place, geo.names
-    named = [(key, row) for key, row, make in spec if make in ("", "sublocality")]
-    names.fill(named, prefs)
-    out = []
-    for key, row, make in spec:
-        if not make:
-            p = place(key, row)
-        elif make == "admin2" or make.startswith(("unit:", "name:")):
-            p = geo.admin.view_place(key, row, make)
-        else:
-            p = geo.naming.place(key, row, make)
-        if make in ("", "sublocality", "admin2"):
-            p = names.place(p, key, row, prefs)
-        out.append(p)
-    return out
+    """The Place of each (layer key, row, make) the engine named, made by the engine's makers
+    (crates/placewise-engine, results/makers.rs: the layer's own, or one a naming rule makes from
+    it) and named in `prefs`' languages where the packs have names tables (a row's own name: made
+    "", "sublocality" or "admin2"; a borough, a post office's area or a view's unit or name keeps
+    the name its rule gives it)."""
+    return geo.layers.places(spec, prefs if geo.names.any else None)
 
 
 def compose(label_settings, fields):

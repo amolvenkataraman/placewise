@@ -1,7 +1,7 @@
 """Release tooling: `.pw` packs, index-v3.json, ATTRIBUTION.md, build-manifest.json and SHA256SUMS
 from built packs, and the `gh release create` command. index.json is frozen at data 2026.11.1
-(packbuild.frozen): no release writes one or a schema-2 archive. Synthetic packs only; nothing
-touches the network or runs gh."""
+(packbuild.frozen): every release carries the same pointer to it, and no schema-2 archive.
+Synthetic packs only; nothing touches the network or runs gh."""
 
 import hashlib
 import json
@@ -10,7 +10,7 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from packbuild import build_manifest, lockfile, release
+from packbuild import build_manifest, frozen, lockfile, release
 from placewise.packs import LayerData, PackIntegrityError, open_pack, write_pack
 from placewise.store import Store
 
@@ -95,6 +95,7 @@ def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, buil
     names = {p.name for p in out.iterdir()}
     assert names == {
         "index-v3.json",
+        "index.json",
         "ATTRIBUTION.md",
         "DISCLAIMER.md",
         "SHA256SUMS",
@@ -107,6 +108,7 @@ def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, buil
     assert [p.name for p in plan.pw] == ["world-2026.12.pw", "usa-2026.12.pw"]
     assert plan.assets == (
         plan.index_v3,
+        plan.index,
         plan.attribution,
         plan.disclaimer,
         plan.manifest,
@@ -116,11 +118,16 @@ def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, buil
     assert plan.notes.is_file() and plan.notes not in plan.assets
 
 
-def test_no_release_writes_index_json_or_a_schema_2_archive(tmp_path, built):
+def test_every_release_carries_the_frozen_pointer_and_no_schema_2_archive(tmp_path, built):
     plan = _release(built, tmp_path / "release")
-    assert not (plan.out_dir / "index.json").exists()
+    assert plan.index == plan.out_dir / "index.json" and plan.index in plan.assets
+    assert plan.index.read_bytes() == frozen.POINTER.read_bytes()
     assert not list(plan.out_dir.glob("*.tar.xz")) and not list(built[0].parent.glob("*.tar.xz"))
-    assert all(p.name != "index.json" and not p.name.endswith(".tar.xz") for p in plan.assets)
+    assert not any(p.name.endswith(".tar.xz") for p in plan.assets)
+    doc = json.loads(plan.manifest.read_text())
+    assert {"name": "index.json", "sha256": frozen.POINTER_SHA256, "size": plan.index.stat().st_size} in doc[
+        "outputs"
+    ]
 
 
 def test_index_v3_lists_each_pw_with_a_relative_url_and_its_hash(tmp_path, built):
@@ -237,8 +244,8 @@ def test_refuses_a_directory_not_named_after_its_pack(tmp_path, built):
 
 
 def test_refuses_a_release_over_the_asset_budget(tmp_path, built):
-    # two packs and five other files: seven assets
-    with pytest.raises(ValueError, match="7 release assets over the budget of 6"):
+    # two packs and six other files: eight assets
+    with pytest.raises(ValueError, match="8 release assets over the budget of 6"):
         _release(built, tmp_path / "release", budget=6)
     assert not (tmp_path / "release").exists()
     assert release.ASSET_BUDGET == 800

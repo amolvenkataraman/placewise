@@ -12,6 +12,7 @@ mod files;
 mod geo;
 mod names;
 mod pack;
+mod places;
 mod results;
 mod search;
 mod store;

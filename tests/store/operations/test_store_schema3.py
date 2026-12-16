@@ -105,3 +105,14 @@ def test_index_json_is_used_when_a_release_has_no_index_v3(data_dir, release):
     release.add("world", VERSION, schema=2)
     store = make_store(data_dir, release)
     assert store.install("world").name == f"world-{VERSION}"
+
+
+@pytest.mark.parametrize("storage", ["compressed", "inflated"])
+def test_the_published_digest_survives_either_form(data_dir, v3_release, built, storage):
+    # the digest an app pins (#15): the published file's, whether kept as published or inflated
+    _, pw = built
+    store = make_store(data_dir, v3_release, storage=storage)
+    path = store.install("world")
+    assert store.published_sha256("world", VERSION) == sha256(pw.read_bytes())
+    assert (sha256(path.read_bytes()) == sha256(pw.read_bytes())) == (storage == "compressed")
+    assert store.published_sha256("world", "2027.01") is None  # not installed

@@ -7,7 +7,7 @@ use std::io::{self, BufWriter, Read, Seek, SeekFrom, Write};
 use std::path::Path;
 use std::sync::Mutex;
 
-use placewise_pack::pw::{Options, Pw};
+use placewise_pack::pw::{INFLATED_FROM, Options, Pw};
 use placewise_pack::{ByteSource, ReadError};
 use serde_json::Value;
 
@@ -122,6 +122,30 @@ pub(crate) fn check_pw(
         problems.push(e.to_string());
     }
     Ok(problems)
+}
+
+/// The published file's SHA-256 that the inflated `.pw` at `path` recorded at install, or `None`
+/// for a pack kept as published (its own bytes are the published file's).
+pub(crate) fn published_sha256(path: &Path) -> io::Result<Option<String>> {
+    let source = FileSource::open(path)?;
+    let pw = Pw::open_with(source, small_cache()).map_err(io::Error::other)?;
+    if !pw.inflated() {
+        return Ok(None);
+    }
+    let Some(i) = pw.sections().iter().position(|s| s.name == INFLATED_FROM) else {
+        return Err(io::Error::other(
+            "an inflated pack without the published file's sha256",
+        ));
+    };
+    let bytes = pw.section_bytes(i).map_err(io::Error::other)?;
+    match std::str::from_utf8(&bytes) {
+        Ok(hex) if hex.len() == 64 && hex.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
+            Ok(Some(hex.to_owned()))
+        }
+        _ => Err(io::Error::other(
+            "an inflated pack whose recorded sha256 is not 64 hex characters",
+        )),
+    }
 }
 
 /// Write the inflated form of the `.pw` at `from` to `to` (a new file), recording `sha256`, the

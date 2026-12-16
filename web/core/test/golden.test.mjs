@@ -5,8 +5,8 @@
 //   PLACEWISE_GOLDEN       a golden corpus (python -m placewise.tools.golden run) whose lookups are
 //                          asked again here; at least 10,000 of them
 //   PLACEWISE_CANON_BIN    the native placewise-canon binary: answers the same lookups natively
-//   PLACEWISE_COUNTRY_NAMES  JSON list of the countries layer's names per row, as the Python
-//                          package's Places have them (labels name countries by them)
+//   PLACEWISE_COUNTRY_NAMES  optional JSON list of the countries layer's names per row (the
+//                          engine has the Python package's ISO short names without it)
 //   PLACEWISE_CANON_OUT    where to write this platform's canonical hash (docs/determinism.md)
 //   PLACEWISE_CANON_UNIFORM  uniform points of the canonical corpus (default 20,000)
 //
@@ -130,8 +130,21 @@ async function answerAll(e, records) {
   return answers;
 }
 
+/** A Place as Python's to_dict() has it: the wasm answer's without the layer row it names. */
+const plain = (p) => {
+  if (p == null) return null;
+  const { layer, row, make, ...rest } = p;
+  return canonical(rest);
+};
+const canonical = (v) =>
+  Array.isArray(v)
+    ? v.map(canonical)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().map((k) => [k, canonical(v[k])]))
+      : v;
+const samePlace = (a, b) => JSON.stringify(plain(a)) === JSON.stringify(plain(b));
+
 const close = (a, b) => (a === b) || (a != null && b != null && Math.abs(a - b) <= 1e-9 * Math.max(1, Math.abs(a)));
-const idOf = (p) => (p == null ? null : p.id);
 const sortedEntries = (o) => JSON.stringify(Object.entries(o ?? {}).sort());
 
 /** What differs between the wasm answer and the Python one, on what both compute. */
@@ -140,20 +153,23 @@ function differences(w, py) {
   if (w.label !== py.label) out.push("label");
   if ((w.tz ?? null) !== (py.tz ?? null)) out.push("tz");
   for (const f of FIELDS) {
-    if (idOf(w[f]) !== idOf(py[f]) || (w[f]?.name ?? null) !== (py[f]?.name ?? null)) out.push(f);
+    if (!samePlace(w[f], py[f])) out.push(f);
   }
   if (sortedEntries(w.sources) !== sortedEntries(py.sources)) out.push("sources");
   const near = (r) => (r.near ?? []).map((n) => n.place.id);
   if (JSON.stringify(near(w)) !== JSON.stringify(near(py))) out.push("near");
   else if (!(w.near ?? []).every((n, i) => close(n.distance_km, py.near[i].distance_km))) out.push("near.distance_km");
+  else if (!(w.near ?? []).every((n, i) => samePlace(n.place, py.near[i].place))) out.push("near.place");
   for (const f of ["airport", "water"]) {
-    if (idOf(w[f]?.place) !== idOf(py[f]?.place) || (w[f]?.relation ?? null) !== (py[f]?.relation ?? null)) out.push(f);
+    if (!samePlace(w[f]?.place, py[f]?.place) || (w[f]?.relation ?? null) !== (py[f]?.relation ?? null)) out.push(f);
   }
   const rel = (m) => JSON.stringify(Object.entries(m ?? {}).map(([k, v]) => [k, v.relation]).sort());
   if (rel(w.matches) !== rel(py.matches)) out.push("matches");
   const d = (x) => (x ? [x.name, x.applied_view, x.administered_by ?? null, [...(x.claimants ?? [])].sort(), x.decision ?? null] : null);
   if (JSON.stringify(d(w.disputed)) !== JSON.stringify(d(py.disputed))) out.push("disputed");
-  if (JSON.stringify((w.within ?? []).map(idOf)) !== JSON.stringify((py.within ?? []).map(idOf))) out.push("within");
+  for (const f of ["regions", "within"]) {
+    if (JSON.stringify((w[f] ?? []).map(plain)) !== JSON.stringify((py[f] ?? []).map(plain))) out.push(f);
+  }
   return out;
 }
 
