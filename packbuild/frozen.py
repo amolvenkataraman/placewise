@@ -30,12 +30,14 @@ import sys
 from pathlib import Path
 
 from placewise.constants import packs as consts
+from placewise.constants.store import DEFAULT_INDEX_URL
 
 from .build_manifest import DATA_REPO
 
 FROZEN_TAG = "2026.11.1"
 FROZEN_INDEX = "index.json"
-FROZEN_DOWNLOAD = f"https://github.com/{DATA_REPO}/releases/download/{FROZEN_TAG}/"
+# the frozen release's downloads, beside the latest release's index that 0.1.x and 0.2.x read
+FROZEN_DOWNLOAD = DEFAULT_INDEX_URL.replace("/latest/download/index.json", f"/download/{FROZEN_TAG}/")
 POINTER = Path(__file__).with_name("frozen-index.json")
 POINTER_SHA256 = "988ed50e5ad3e222d67a4526bf2dd27150bc21acb0f51fbc9e4d536ca49d8342"
 FROZEN_ASSETS = {
