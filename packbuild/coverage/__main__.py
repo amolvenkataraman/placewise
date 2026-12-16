@@ -1,5 +1,7 @@
 """`python -m packbuild.coverage PACK_DIR ...`: measure the packs' coverage and write placewise-data's
 coverage/computed/<data version>.json and .md (and, with --seed-manual, coverage/manual.csv).
+`python -m packbuild.coverage map` draws placewise-data's README map and banner from them
+(packbuild.coverage.readme).
 
 `local` names are counted against placewise-data's language policy (datasets/languages, read from the
 same checkout); the report records its digest.
@@ -15,20 +17,29 @@ import logging
 import sys
 from pathlib import Path
 
-from placewise import __version__
-from placewise.packs import open_pack
-
-from .. import archive, datasets, languages
-from ..fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch
-from ..sources import SOURCES, url
-from . import grid, report
-from .compute import Coverage
-
 log = logging.getLogger("packbuild.coverage")
 BLOCK = 2  # km: 4 km² cells, about 35 million over the world's land
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["map"]:  # the README map (packbuild.coverage.readme): stdlib only
+        from . import readme
+
+        return readme.main(argv[1:])
+    return measure(argv)
+
+
+def measure(argv):
+    from placewise import __version__
+    from placewise.packs import open_pack
+
+    from .. import archive, datasets, languages
+    from ..fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch
+    from ..sources import SOURCES, url
+    from . import grid, report
+    from .compute import Coverage
+
     parser = argparse.ArgumentParser(
         prog="python -m packbuild.coverage", description=__doc__.split("\n\n")[0]
     )
