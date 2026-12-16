@@ -378,8 +378,13 @@ impl TileState {
                     .map(|src| json!({"pack": cat.pack_name(cat.pack_of(src.layer)), "zmax": src.bands}))
                     .collect();
                 let z = if zooms { d.zooms(s).ok() } else { d.zooms.get().copied() };
+                let data_sources = cat
+                    .layer(first)
+                    .map(|l| l.meta().sources.clone())
+                    .unwrap_or_default();
                 let mut entry = json!({
                     "key": d.key,
+                    "data_sources": data_sources,
                     "pack": cat.pack_name(cat.pack_of(first)),
                     "layer": d.name,
                     "kind": if d.polygon { "polygon" } else { "point" },
@@ -1041,6 +1046,35 @@ fn make_drawables<C: Container>(s: &Session<C>) -> Result<Vec<Drawable>, Failure
         });
     }
     Ok(out)
+}
+
+/// Every name of row `row` of layer `key` (`<pack>/<layer>`, as a Result's places give it), with
+/// its language tag, kind and source, and the name `languages` resolve to: `{"name", "name_en",
+/// "names": [{"text", "tag", "kind", "source"}]}` (location pack first, display names first), or
+/// null when the layer has no names tables.
+pub fn place_names<C: Container>(
+    s: &Session<C>,
+    key: &str,
+    row: usize,
+    languages: &[String],
+) -> Result<Json, Failure> {
+    let cat = &s.engine.catalog;
+    let layer = cat.by_key(key).ok_or_else(|| format!("no layer {key}"))?;
+    if row >= cat.count(layer) {
+        return Err(format!("{key} has no row {row}"));
+    }
+    let prefs = placewise_engine::names::Prefs::parse(languages, &[])?;
+    let found = s.engine.names.place(cat, layer, row, &prefs).map_err(fail)?;
+    Ok(match found {
+        Some(p) => json!({
+            "name": p.name,
+            "name_en": p.name_en,
+            "names": p.names.iter().map(|(text, tag, kind, source)| json!({
+                "text": text, "tag": tag, "kind": kind, "source": source,
+            })).collect::<Vec<_>>(),
+        }),
+        None => Json::Null,
+    })
 }
 
 /// A layer's first zooms (geometry, labels): where the busiest tiles hold at most a bounded

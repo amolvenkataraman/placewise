@@ -495,6 +495,19 @@ impl Engine {
             .map_err(|e| JsError::new(&e))
     }
 
+    /// Every name of row `row` of layer `key` with its language, kind and source, as JSON
+    /// (`crate::tiles::place_names`); `languages`: JSON array (or "").
+    pub fn names(&self, key: &str, row: usize, languages: &str) -> Result<String, JsError> {
+        let langs: Vec<String> = if languages.is_empty() {
+            Vec::new()
+        } else {
+            serde_json::from_str(languages).map_err(|e| JsError::new(&format!("languages: {e}")))?
+        };
+        crate::tiles::place_names(&self.session, key, row, &langs)
+            .map(|v| v.to_string())
+            .map_err(|e| JsError::new(&e))
+    }
+
     /// The place with placewise id `ident`, as a JSON array of none or one.
     pub fn get(&self, ident: &str) -> Result<String, JsError> {
         let found = self.session.get(ident).map_err(|e| JsError::new(&e))?;

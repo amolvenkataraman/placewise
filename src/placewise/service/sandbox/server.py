@@ -85,6 +85,32 @@ def pack_mounts(pack_paths):
     return mounts
 
 
+def source_info(ids):
+    """{id: {name, url, licence, licence_name, licence_url, family, credit}} for the source ids
+    the packs name that the shipped registry knows (placewise.attribution), so the page can show
+    each field's licence."""
+    from placewise.attribution import load_sources
+    from placewise.constants.licences import LICENCES
+
+    out = {}
+    registry = load_sources()
+    for source_id in sorted(ids):
+        s = registry.get(source_id)
+        if s is None:
+            continue
+        lic = LICENCES.get(s.licence)
+        out[source_id] = {
+            "name": s.name,
+            "url": s.url,
+            "licence": s.licence,
+            "licence_name": lic.name if lic else s.licence,
+            "licence_url": lic.url if lic else None,
+            "family": lic.family if lic else None,
+            "credit": s.credit,
+        }
+    return out
+
+
 def _index_entry(name, path, version, layers):
     """A pack's entry in /api/packs: where its files are, and for a `.pw` file what opening it by
     range needs (its size, and head_bytes: the bytes that hold its header, directory and
@@ -142,7 +168,12 @@ class SandboxHandler(Handler):
             raise ApiError(405, "method_not_allowed", "use GET or HEAD", {"Allow": "GET, HEAD"})
         if path == PACKS_INDEX:
             return self._write_json(
-                200, {"packs": self.server.pack_index(), "country_names": self.server.country_names()}
+                200,
+                {
+                    "packs": self.server.pack_index(),
+                    "country_names": self.server.country_names(),
+                    "sources": self.server.source_info(),
+                },
             )
         if path.startswith(INTERIM_PREFIX):
             return self._interim(path[len(INTERIM_PREFIX) :])
@@ -262,6 +293,7 @@ class SandboxServer(PlacewiseHTTPServer):
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         self._country_names = None
         self._pack_index = None
+        self._source_info = None
         super().__init__(address, **app)
 
     def handle_error(self, request, client_address):
@@ -273,7 +305,24 @@ class SandboxServer(PlacewiseHTTPServer):
     def pack_index(self):
         if self._pack_index is None:  # a .pw entry opens the file for its head_bytes: once
             self._pack_index = [_index_entry(name, *mount) for name, mount in sorted(self.packs.items())]
+            for entry in self._pack_index:  # each layer's sources, for the page's licences
+                pack = open_pack(self.packs[entry["name"]][0])
+                entry["sources"] = list(pack.sources)
+                entry["layer_sources"] = {n: list(getattr(pack[n], "sources", ()) or ()) for n in pack.layers}
         return self._pack_index
+
+    def source_info(self):
+        """The registry's entries for every source a served pack names (made once)."""
+        if self._source_info is None:
+            ids = set()
+            for path, _, _ in self.packs.values():
+                pack = open_pack(path)
+                ids.update(pack.sources)
+                for name in pack.layers:
+                    ids.update(getattr(pack[name], "sources", ()) or ())
+            ids.update(("cldr", "wikidata", "geonames", "naturalearth"))  # names tables' sources
+            self._source_info = source_info(ids)
+        return self._source_info
 
     def country_names(self):
         """The world pack's (else world-admin's) countries' names per row, as the Python Places

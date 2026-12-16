@@ -50,6 +50,46 @@ export interface FindOptions {
   strict?: boolean;
 }
 
+/** What a vector tile holds. */
+export interface TileOptions {
+  /** Every layer's features (default true). */
+  geometry?: boolean;
+  /** A `labels` layer: each feature's name as a lookup names it (default false). */
+  labels?: boolean;
+  /** Only the layers drawn under this pack's name. */
+  pack?: string;
+  /** Only these layer keys. */
+  layers?: string[];
+  /** The worldview order and the languages the labels are named in (default de_facto, local). */
+  worldview?: string[];
+  languages?: string[];
+  regions?: Record<string, string[]>;
+}
+
+/** A place's names (`Engine.names`). */
+export interface PlaceNames {
+  name: string | null;
+  name_en: string | null;
+  names: { text: string; tag: string; kind: string; source: string }[];
+}
+
+/** A layer the vector tiles draw. */
+export interface TileLayer {
+  key: string;
+  pack: string;
+  layer: string;
+  kind: "polygon" | "point";
+  count: number;
+  /** the packs holding these features (the first draws above the overview bands) */
+  sources: string[];
+  overview: { pack: string; zmax: number[] }[];
+  fields: string[];
+  /** the layer's data sources (ids of the source registry, `placewise attribution`) */
+  data_sources: string[];
+  minzoom?: number;
+  label_minzoom?: number;
+}
+
 /** A pack the engine reads: name, version, layers, and (served packs) where its files are. */
 export interface PackInfo {
   name: string;
@@ -153,12 +193,21 @@ function readUrlRange(url: string, offset: number, length: number): Uint8Array {
   const xhr = new XMLHttpRequest();
   xhr.open("GET", url, false);
   xhr.setRequestHeader("Range", `bytes=${offset}-${offset + length - 1}`);
-  // a page's synchronous request can't ask for an ArrayBuffer: bytes come as one char each
-  xhr.overrideMimeType("text/plain; charset=x-user-defined");
+  // a page's synchronous request can't ask for an ArrayBuffer: bytes come as one char each; a
+  // worker's can
+  const worker = typeof document === "undefined";
+  if (worker) xhr.responseType = "arraybuffer";
+  else xhr.overrideMimeType("text/plain; charset=x-user-defined");
   xhr.send();
   const name = url.slice(url.lastIndexOf("/") + 1);
   if (xhr.status !== 206 && !(xhr.status === 200 && offset === 0)) {
     throw new Error(`placewise: ${name} answered ${xhr.status} to a range request`);
+  }
+  if (worker) {
+    const bytes = new Uint8Array(xhr.response as ArrayBuffer);
+    const at = xhr.status === 200 ? offset : 0;
+    if (bytes.length < at + length) throw new Error(`placewise: ${name}: short read`);
+    return bytes.subarray(at, at + length);
   }
   const text = xhr.responseText;
   const start = xhr.status === 200 ? offset : 0;
@@ -174,6 +223,8 @@ export interface ConnectOptions {
   /** The countries layer's names per row; default: the index's `country_names` (the Python
    * package's ISO short names), else the layer's own. */
   countryNames?: string[];
+  /** Bound on each schema-3 pack's decoded frames kept, in bytes (default 32 MiB). */
+  frameCacheBytes?: number;
 }
 
 /** An engine over the packs a `placewise sandbox` serves, read with HTTP Range requests (a
@@ -185,12 +236,19 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   if (!response.ok) throw new Error(`placewise: /packs/index.json answered ${response.status}`);
   const index = (await response.json()) as { packs: PackInfo[]; country_names?: string[] };
   const served = index.packs;
-  const ordered = [...served.filter((p) => p.name === "world"), ...served.filter((p) => p.name !== "world")];
+  // the world pack first (else world-admin), as the engine reads them
+  const rank = (p: PackInfo) => (p.name === "world" ? 0 : p.name === "world-admin" ? 1 : 2);
+  const ordered = [...served].sort((a, b) => rank(a) - rank(b));
   const packs = await Promise.all(
     ordered.map(async (p): Promise<PackSource> => {
       const url = new URL(p.url ?? `/packs/${p.name}/`, `${base}/`).href;
       if (p.file && p.size !== undefined) {
-        return { pwSize: p.size, readPw: fileRangeReader(url + p.file), headBytes: p.head_bytes };
+        return {
+          pwSize: p.size,
+          readPw: fileRangeReader(url + p.file),
+          headBytes: p.head_bytes,
+          frameCacheBytes: options.frameCacheBytes,
+        };
       }
       const json = await fetch(`${url}pack.json`);
       if (!json.ok) throw new Error(`placewise: ${p.name}/pack.json answered ${json.status}`);
@@ -243,5 +301,17 @@ class LocalEngine implements Engine {
   async get(id: string): Promise<Entity | null> {
     const found = JSON.parse(this.inner.get(id)) as Entity[];
     return found[0] ?? null;
+  }
+
+  tileLayers(zooms = false): TileLayer[] {
+    return JSON.parse(this.inner.tileLayers(zooms)) as TileLayer[];
+  }
+
+  names(layer: string, row: number, languages: string[] = []): PlaceNames | null {
+    return JSON.parse(this.inner.names(layer, row, JSON.stringify(languages))) as PlaceNames | null;
+  }
+
+  tile(z: number, x: number, y: number, options: TileOptions = {}): Uint8Array {
+    return this.inner.tile(z, x, y, JSON.stringify(options));
   }
 }
