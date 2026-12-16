@@ -1,22 +1,35 @@
 {
-  "name": "@placewise/core",
+  "name": "placewise",
   "version": "0.0.0",
-  "private": true,
-  "description": "placewise in the browser: lookups and searches against range-read packs. A placeholder until the wasm build (#17) lands; not published.",
+  "description": "placewise in the browser and Node: offline reverse geocoding and place search, the Rust core built for WebAssembly.",
   "license": "Apache-2.0 OR MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/amolvenkataraman/placewise.git",
+    "directory": "web/core"
+  },
+  "homepage": "https://github.com/amolvenkataraman/placewise/blob/master/docs/wasm.md",
+  "keywords": ["geocoding", "reverse-geocoding", "offline", "wasm", "worldview"],
   "type": "module",
+  "sideEffects": false,
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
-    }
+    },
+    "./placewise_wasm_bg.wasm": "./dist/wasm/placewise_wasm_bg.wasm"
   },
   "files": [
     "dist"
   ],
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
-    "build": "tsc -p tsconfig.json",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "build:wasm": "sh scripts/build-wasm.sh",
+    "build": "tsc -p tsconfig.json && node scripts/copy-wasm.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "node --test test/*.test.mjs"
   },
   "devDependencies": {
     "typescript": "^7.0.2"

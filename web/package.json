@@ -1,7 +1,7 @@
 {
   "name": "placewise-web",
   "private": true,
-  "description": "The placewise web workspace: @placewise/core (browser engine) and the Sandbox map.",
+  "description": "The placewise web workspace: placewise (the npm package: the browser engine) and the Sandbox map.",
   "license": "Apache-2.0 OR MIT",
   "packageManager": "pnpm@12.25.1",
   "engines": {
@@ -10,7 +10,7 @@
   "scripts": {
     "build": "pnpm -r build",
     "typecheck": "pnpm -r typecheck",
-    "dev": "pnpm --filter @placewise/sandbox dev",
-    "smoke": "pnpm --filter @placewise/sandbox smoke"
+    "dev": "pnpm --filter placewise-sandbox dev",
+    "smoke": "pnpm --filter placewise-sandbox smoke"
   }
 }

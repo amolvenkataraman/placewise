@@ -1,91 +1,206 @@
 /**
- * @placewise/core: placewise in the browser.
+ * placewise in the browser and Node: the Rust core built for wasm32 (crates/placewise-wasm, #17).
+ * Lookups and searches run locally, against packs given as bytes or read with HTTP Range requests.
  *
- * PLACEHOLDER. The real package is the Rust core built for wasm32 (#17): it reads packs over HTTP
- * Range requests and answers lookups and searches in the page. Until it lands, `connect` returns an
- * engine that forwards the same calls to the interim adapter `placewise sandbox` serves (the Python
- * engine behind the /v1 HTTP API). The interface below is the contract the wasm build keeps, so the
- * Sandbox doesn't change when the engine moves into the page.
+ * ```ts
+ * import { connect } from "placewise";
+ * const engine = await connect({ baseUrl: "http://127.0.0.1:8771" }); // a `placewise sandbox`
+ * const result = await engine.lookup(48.8566, 2.3522, { worldview: ["de_facto"] });
+ * ```
+ *
+ * Any other host works the same with `openPacks`: hand it each pack's files, or its `pack.json`
+ * and a `read(path, offset, length)` callback (`rangeReader` makes one over HTTP).
+ *
+ * The answers are what the core computes: the same on every platform, and the same as the Python
+ * package's for the label, time zone, sources, matches and every place's id and name. Not here:
+ * Place kinds and codes, and the Python package's override rules (docs/wasm.md).
  */
 
-/** A place answer: the JSON fields of placewise's `Result` (country, admin1, city, ...). */
+import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_wasm.js";
+
+/** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources). */
 export type Result = Record<string, unknown>;
 
-/** A forward-search answer: the JSON fields of placewise's `Entity`. */
+/** A forward-search answer: id, name, kind, layer, row, point, radius_km, score. */
 export type Entity = Record<string, unknown>;
 
 export interface LookupOptions {
-  /** Worldviews in order of preference, e.g. ["in", "de_facto"]. */
+  /** Worldviews in order of preference, e.g. ["IN", "de_facto"]. */
   worldview?: string[];
+  /** Notable cities, parks and places near the point (default true). */
+  near?: boolean;
 }
 
-export interface FindOptions extends LookupOptions {
+export interface FindOptions {
   limit?: number;
   /** Type-ahead: the last word of the query may be unfinished. */
   prefix?: boolean;
+  /** ISO alpha-2 codes the results are in (strict) or favoured in. */
+  countries?: string[];
+  /** Favour places near this [lat, lon]. */
+  near?: [number, number];
+  strict?: boolean;
 }
 
-/** A pack the engine can read: name, version and where its files are served. */
+/** A pack the engine reads: name, version, layers, and (served packs) where its files are. */
 export interface PackInfo {
   name: string;
   version: string;
-  /** URL prefix of the pack's files; every file under it answers HTTP Range requests. */
-  url: string;
   layers: string[];
+  /** URL prefix of the pack's files, when served. */
+  url?: string;
 }
 
+/** Reads exactly `length` bytes at `offset` of the pack file at `path`, synchronously. */
+export type ReadRange = (path: string, offset: number, length: number) => Uint8Array;
+
+/** A pack: every file of its directory by path, or its pack.json and a range reader. */
+export type PackSource =
+  | { files: Record<string, Uint8Array> }
+  | { packJson: Uint8Array; read: ReadRange };
+
 export interface Engine {
-  /** Which engine answers: "wasm" once #17 lands, "http-adapter" until then. */
-  readonly kind: "wasm" | "http-adapter";
+  readonly kind: "wasm";
   packs(): Promise<PackInfo[]>;
+  /** "world-2026.11.1+usa-2026.11.1". */
+  dataVersion(): string;
   lookup(lat: number, lon: number, options?: LookupOptions): Promise<Result>;
+  lookupMany(lats: ArrayLike<number>, lons: ArrayLike<number>, options?: LookupOptions): Promise<Result[]>;
   find(query: string, options?: FindOptions): Promise<Entity[]>;
+  suggest(query: string, options?: Omit<FindOptions, "prefix">): Promise<Entity[]>;
+  /** The place with this placewise id, or null. */
+  get(id: string): Promise<Entity | null>;
+  /** The canonical corpus's hash over these packs (docs/determinism.md): the same on every
+   * platform. `uniform`: its uniform points (default 20,000). */
+  canonicalHash(uniform?: number): { sha256: string; lines: number; data_version: string; target: string };
+}
+
+/** What `init` loads the module from: its bytes, a compiled module, or a URL (default: beside this file). */
+export type WasmSource = BufferSource | WebAssembly.Module | URL | string | Response;
+
+let ready: Promise<unknown> | undefined;
+
+/** Load the wasm module once. In Node, pass its bytes (dist/wasm/placewise_wasm_bg.wasm). */
+export function init(source?: WasmSource): Promise<unknown> {
+  ready ??= initWasm(source === undefined ? undefined : { module_or_path: source });
+  return ready;
+}
+
+/** Open an engine over `packs`, in order (the world pack first). `countryNames`: the countries
+ * layer's name per row (default: the layer's own names). */
+export async function openPacks(
+  packs: PackSource[],
+  options: { countryNames?: string[]; served?: PackInfo[] } = {},
+): Promise<Engine> {
+  await init();
+  const set = new PackSet();
+  for (const pack of packs) {
+    if ("files" in pack) {
+      const paths = Object.keys(pack.files);
+      set.addBytes(
+        paths,
+        paths.map((p) => pack.files[p]),
+      );
+    } else {
+      set.addRanged(pack.packJson, pack.read);
+    }
+  }
+  return new LocalEngine(set.open(options.countryNames ?? []), options.served);
+}
+
+/** A synchronous HTTP Range reader of the files under `baseUrl` (a pack's URL prefix). Synchronous
+ * XMLHttpRequest blocks its thread while it fetches: run the engine in a Worker for a smooth page. */
+export function rangeReader(baseUrl: string): ReadRange {
+  const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
+  return (path, offset, length) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("GET", base + path, false);
+    xhr.setRequestHeader("Range", `bytes=${offset}-${offset + length - 1}`);
+    // a page's synchronous request can't ask for an ArrayBuffer: bytes come as one char each
+    xhr.overrideMimeType("text/plain; charset=x-user-defined");
+    xhr.send();
+    if (xhr.status !== 206 && !(xhr.status === 200 && offset === 0)) {
+      throw new Error(`placewise: ${path} answered ${xhr.status} to a range request`);
+    }
+    const text = xhr.responseText;
+    const start = xhr.status === 200 ? offset : 0;
+    if (text.length < start + length) throw new Error(`placewise: ${path}: short read`);
+    const out = new Uint8Array(length);
+    for (let i = 0; i < length; i++) out[i] = text.charCodeAt(start + i) & 0xff;
+    return out;
+  };
 }
 
 export interface ConnectOptions {
-  /** Base URL of the `placewise sandbox` server; default: the page's own origin. */
+  /** Base URL of a `placewise sandbox` server (its /packs/index.json); default: the page's origin. */
   baseUrl?: string;
+  /** The countries layer's names per row; default: the index's `country_names` (the Python
+   * package's ISO short names), else the layer's own. */
+  countryNames?: string[];
 }
 
-/** An engine for the packs `placewise sandbox` serves. */
-export function connect(options: ConnectOptions = {}): Engine {
-  const base = options.baseUrl ?? (typeof location === "undefined" ? "" : location.origin);
-  return new HttpAdapterEngine(base);
+/** An engine over the packs a `placewise sandbox` serves, read with HTTP Range requests. */
+export async function connect(options: ConnectOptions = {}): Promise<Engine> {
+  const origin = typeof location === "undefined" ? "" : location.origin;
+  const base = (options.baseUrl ?? origin).replace(/\/$/, "");
+  const response = await fetch(`${base}/packs/index.json`, { headers: { Accept: "application/json" } });
+  if (!response.ok) throw new Error(`placewise: /packs/index.json answered ${response.status}`);
+  const index = (await response.json()) as { packs: PackInfo[]; country_names?: string[] };
+  const served = index.packs;
+  const ordered = [...served.filter((p) => p.name === "world"), ...served.filter((p) => p.name !== "world")];
+  const packs = await Promise.all(
+    ordered.map(async (p) => {
+      const url = new URL(p.url ?? `/packs/${p.name}/`, `${base}/`).href;
+      const json = await fetch(`${url}pack.json`);
+      if (!json.ok) throw new Error(`placewise: ${p.name}/pack.json answered ${json.status}`);
+      return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };
+    }),
+  );
+  return openPacks(packs, { countryNames: options.countryNames ?? index.country_names, served: ordered });
 }
 
-class HttpAdapterEngine implements Engine {
-  readonly kind = "http-adapter" as const;
-  private readonly base: string;
+class LocalEngine implements Engine {
+  readonly kind = "wasm" as const;
+  private readonly inner: WasmEngine;
+  private readonly served?: PackInfo[];
 
-  constructor(base: string) {
-    this.base = base.replace(/\/$/, "");
+  constructor(inner: WasmEngine, served?: PackInfo[]) {
+    this.inner = inner;
+    this.served = served;
   }
 
   async packs(): Promise<PackInfo[]> {
-    const body = await this.get<{ packs: PackInfo[] }>("/packs/index.json");
-    return body.packs;
+    const packs = JSON.parse(this.inner.packs()) as PackInfo[];
+    return packs.map((p) => ({ ...p, url: this.served?.find((s) => s.name === p.name)?.url }));
+  }
+
+  dataVersion(): string {
+    return this.inner.dataVersion();
   }
 
   async lookup(lat: number, lon: number, options: LookupOptions = {}): Promise<Result> {
-    const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
-    if (options.worldview?.length) params.set("worldview", options.worldview.join(","));
-    return this.get<Result>(`/v1/lookup?${params}`);
+    return (await this.lookupMany([lat], [lon], options))[0];
+  }
+
+  async lookupMany(lats: ArrayLike<number>, lons: ArrayLike<number>, options: LookupOptions = {}): Promise<Result[]> {
+    const json = this.inner.lookup(Float64Array.from(lats), Float64Array.from(lons), JSON.stringify(options));
+    return JSON.parse(json) as Result[];
   }
 
   async find(query: string, options: FindOptions = {}): Promise<Entity[]> {
-    const params = new URLSearchParams({ q: query });
-    if (options.limit !== undefined) params.set("limit", String(options.limit));
-    if (options.prefix) params.set("prefix", "1");
-    if (options.worldview?.length) params.set("worldview", options.worldview.join(","));
-    const body = await this.get<{ results: Entity[] }>(`/v1/find?${params}`);
-    return body.results;
+    return JSON.parse(this.inner.find(query, JSON.stringify(options))) as Entity[];
   }
 
-  private async get<T>(path: string): Promise<T> {
-    const response = await fetch(this.base + path, { headers: { Accept: "application/json" } });
-    if (!response.ok) {
-      throw new Error(`placewise: ${path.split("?")[0]} answered ${response.status}`);
-    }
-    return (await response.json()) as T;
+  async suggest(query: string, options: Omit<FindOptions, "prefix"> = {}): Promise<Entity[]> {
+    return this.find(query, { ...options, prefix: true });
+  }
+
+  canonicalHash(uniform = 20_000): { sha256: string; lines: number; data_version: string; target: string } {
+    return JSON.parse(this.inner.canon(uniform));
+  }
+
+  async get(id: string): Promise<Entity | null> {
+    const found = JSON.parse(this.inner.get(id)) as Entity[];
+    return found[0] ?? null;
   }
 }
