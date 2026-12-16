@@ -54,6 +54,21 @@ NAME_KIND = {
 OTHER_NAME_RANK = 0.5
 
 
+def _searched(row, shown):
+    """(search name kind, rank weight) of a names-table row: its tag's display name (the first
+    official or local name of the feature in that tag; `shown` keeps the (layer, id, tag) seen)
+    is an official name at the feature's rank; any other name enters as NAME_KIND maps it, an
+    official or local name after the first as an alias, at OTHER_NAME_RANK."""
+    kind = NAME_KIND.get(row["kind"])
+    if row["kind"] in ("official", "local"):
+        key = (row["layer"], row["id"], row["tag"])
+        if key not in shown:
+            shown.add(key)
+            return kind, 1.0
+        return "alias", OTHER_NAME_RANK
+    return kind, OTHER_NAME_RANK
+
+
 def read_names(path, pack=None, where=None):
     """The rows of a names table file as dicts, only those of `pack` and `where` when given."""
     opener = gzip.open if str(path).endswith(".gz") else open
@@ -119,20 +134,31 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
         ids[spec.layer] = {v: i for i, v in enumerate(cols["id"])}
     skipped = defaultdict(int)
     if names_file is not None:
+        from placewise import _core
+
+        # the pack's own names keep their kind and rank: a names-table name under the same keys
+        # (world's abbreviation "PEI" against Wikidata's alias) adds nothing
+        own = {
+            (layer, row, k)
+            for text, layer, row in zip(rows["text"], rows["layer"], rows["row"], strict=True)
+            for k in _core.search_keys(form, text, False)
+        }
+        shown = set()
         for r in read_names(names_file, pack=pack.name, where=LOCATION):
             layer = r["layer"]
             row = ids.get(layer, {}).get(r["id"])
-            kind = NAME_KIND.get(r["kind"])
+            kind, weight = _searched(r, shown)
             if row is None or kind is None or not r["text"]:
                 skipped[layer] += 1
+                continue
+            if all((layer, row, k) in own for k in _core.search_keys(form, r["text"], False)):
                 continue
             kinds, rank = facts[layer]
             rows["text"].append(r["text"])
             rows["layer"].append(layer)
             rows["row"].append(row)
             rows["kind"].append(kinds[row])
-            display = r["kind"] in ("official", "local")
-            rows["rank"].append(float(rank[row]) * (1.0 if display else OTHER_NAME_RANK))
+            rows["rank"].append(float(rank[row]) * weight)
             rows["name_kind"].append(kind)
     data = NameData(**rows, points=base.points, keys=form)
     prepared = {
@@ -197,6 +223,7 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI):
     specs = {s.layer: s for s in specs_for(target.name) if s.layer in target}
     facts, ids = {}, {}
     entries = defaultdict(list)  # key -> [(layer, fid, kind, rank, name_kind)]
+    shown = set()
     for r in rows:
         layer = r["layer"]
         if layer not in specs:
@@ -207,11 +234,10 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI):
             facts[layer] = _row_facts(specs[layer], shim.columns, n)
             ids[layer] = {v: i for i, v in enumerate(shim.columns["id"])}
         row = ids[layer].get(r["id"])
-        kind = NAME_KIND.get(r["kind"])
+        kind, weight = _searched(r, shown)
         if row is None or kind is None:
             continue
         kinds, rank = facts[layer]
-        weight = 1.0 if r["kind"] in ("official", "local") else OTHER_NAME_RANK
         for k in _core.search_keys(form, r["text"], False):
             entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind))
     layers = sorted({e[0] for es in entries.values() for e in es})

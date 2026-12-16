@@ -80,6 +80,22 @@ def test_other_names_enter_at_a_lower_rank_than_display_names(built):
     assert alias.rank[0] == pytest.approx(local.rank[0] * searchnames.OTHER_NAME_RANK)
 
 
+def test_the_packs_own_names_keep_their_entry(built):
+    """ "Alpha City", the pack's own name, keeps its kind and rank though the table has it too."""
+    _, world, _, out = built
+    before, after = open_pack(world).names.exact("Alpha City"), open_pack(out).names.exact("Alpha City")
+    assert list(after.rank) == list(before.rank) and list(after.name_kind) == list(before.name_kind)
+
+
+def test_only_the_first_display_name_of_a_tag_is_official():
+    shown = set()
+    row = dict(zip(searchnames.COLUMNS, ROWS[0], strict=True))
+    second = {**row, "text": "Alpha", "source": "naturalearth"}
+    assert searchnames._searched(row, shown) == ("official", 1.0)
+    assert searchnames._searched(second, shown) == ("alias", searchnames.OTHER_NAME_RANK)
+    assert searchnames._searched({**row, "tag": "fr"}, shown) == ("official", 1.0)
+
+
 def test_the_augmented_index_is_nfkc1_and_the_original_latin1(built):
     _, world, _, out = built
     assert json.loads((out / "names" / "names.json").read_text())["keys"] == "nfkc1"
