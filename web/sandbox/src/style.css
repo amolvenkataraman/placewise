@@ -101,6 +101,8 @@ table.fields th, table.fields td, table.compare th, table.compare td, table.name
   border: 1px solid #e2ddd3; padding: 3px 5px; vertical-align: top; text-align: left;
 }
 table.fields thead th, table.compare thead th, table.names-table thead th { background: #f4f1ea; }
+.scroll { overflow-x: auto; }
+table.compare .badge { white-space: nowrap; }
 table.compare caption { text-align: left; color: #6b6357; font-size: 11px; padding-bottom: 2px; }
 table.compare tr.current, button.view.current { background: #eef3fa; }
 button.view { font: inherit; font-weight: 600; cursor: pointer; border: 1px solid #c9c3b8; border-radius: 3px; background: #fff; }

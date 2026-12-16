@@ -903,7 +903,13 @@ struct Namer<'s, C: Container> {
     facts: Facts<'s, C>,
     view: Option<u16>,
     s: &'s Session<C>,
+    /// the labels placed in this tile: a name already placed nearby (a city and the district of
+    /// the same name) is placed once
+    placed: Vec<(String, f64, f64)>,
 }
+
+/// How near, in tile units, a label of the same name must be to be left out (an eighth of a tile).
+const SAME_LABEL_NEAR: f64 = EXTENT as f64 / 8.0;
 
 impl<'s, C: Container> Namer<'s, C> {
     fn new(
@@ -930,6 +936,7 @@ impl<'s, C: Container> Namer<'s, C> {
             facts,
             view: views.and_then(|v| name_view(&order, v)),
             s,
+            placed: Vec::new(),
         })
     }
 
@@ -960,6 +967,13 @@ impl<'s, C: Container> Namer<'s, C> {
         if name.is_empty() {
             return Ok(());
         }
+        let near = |&(ref n, px, py): &(String, f64, f64)| {
+            *n == name && (px - x).abs() < SAME_LABEL_NEAR && (py - y).abs() < SAME_LABEL_NEAR
+        };
+        if self.placed.iter().any(near) {
+            return Ok(());
+        }
+        self.placed.push((name.clone(), x, y));
         let rank = d.importance(self.s)?.as_ref().map_or(0.0, |imp| imp[row]);
         let mut ps = vec![
             ("name", Value::Str(name)),

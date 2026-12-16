@@ -172,7 +172,9 @@ function renderViews(ctx: Context, answers: Map<string, ViewAnswer>, names: Map<
   const base = answers.get("de_facto");
   const same = (a: ViewAnswer) => JSON.stringify(a) === JSON.stringify(base);
   const row = (view: string, a: ViewAnswer) => {
-    const disputed = a.disputed ? `${escapeHtml(a.disputed[0])}${a.disputed[1] ? ` <span class="muted">(${decisionLink(ctx, a.disputed[1], view)})</span>` : ""}` : '<span class="none">no</span>';
+    // the disputed area's decision is shown apart only when it isn't the worldview rule's
+    const other = a.disputed?.[1] && a.disputed[1] !== a.decision ? ` <span class="muted">(${decisionLink(ctx, a.disputed[1], view)})</span>` : "";
+    const disputed = a.disputed ? `${escapeHtml(a.disputed[0])}${other}` : '<span class="none">no</span>';
     return `<tr data-view="${escapeHtml(view)}" data-answer="${escapeHtml(JSON.stringify(a))}" class="${view === wv ? "current" : ""}">
       <th scope="row"><button type="button" class="view" data-wv="${escapeHtml(view)}" title="${escapeHtml(`${view}: ${viewName(ctx.register, view)}. Show the map under this view`)}">${escapeHtml(view)}</button></th>
       <td>${shortPlace(a.country, names)}</td><td>${shortPlace(a.admin1, names)}</td><td>${shortPlace(a.admin2, names)}</td>
@@ -180,10 +182,10 @@ function renderViews(ctx: Context, answers: Map<string, ViewAnswer>, names: Map<
   };
   const differ = [...answers].filter(([v, a]) => v === "de_facto" || !same(a));
   const agree = [...answers].filter(([v, a]) => v !== "de_facto" && same(a));
-  return `<table id="compare" class="compare" aria-label="The point's answer under each worldview">
+  return `<div class="scroll"><table id="compare" class="compare" aria-label="The point's answer under each worldview">
     <caption>Each view's answer (${differ.length - 1} of ${answers.size - 1} views differ from de facto)</caption>
     <thead><tr><th scope="col">View</th><th scope="col">Country</th><th scope="col">Admin 1</th><th scope="col">Admin 2</th><th scope="col">Disputed</th><th scope="col">Water</th><th scope="col">Decision</th></tr></thead>
-    <tbody>${differ.map(([v, a]) => row(v, a)).join("")}</tbody></table>
+    <tbody>${differ.map(([v, a]) => row(v, a)).join("")}</tbody></table></div>
     <p class="muted same-views">As de facto: ${agree.length
       ? agree.map(([v, a]) => `<button type="button" class="view small" data-view="${escapeHtml(v)}" data-wv="${escapeHtml(v)}" data-answer="${escapeHtml(JSON.stringify(a))}" title="${escapeHtml(`${v}: ${viewName(ctx.register, v)}`)}">${escapeHtml(v)}</button>`).join(" ")
       : "none"}</p>`;
