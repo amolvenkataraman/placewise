@@ -47,10 +47,10 @@ import zipfile
 from collections import defaultdict
 from pathlib import Path
 
-from . import features as feat
-from . import tags
-from .analysis import CHARACTERISING, RANK_ADMIN, RANK_PLACE, Local
-from .candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read
+from .. import features as feat
+from .. import tags
+from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_PLACE, Local
+from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read
 
 log = logging.getLogger("packbuild.localnames")
 
@@ -156,7 +156,7 @@ def _json(path):
 def _statuses(data_root):
     """{decision id: status}: recomputed by packbuild.decisions where the lockfile is readable, else
     the status index.json records; {} without a register."""
-    from .. import decisions, lockfile
+    from ... import decisions, lockfile
 
     path = data_root / "decisions" / decisions.NAME
     if not path.is_file():
@@ -319,9 +319,9 @@ def build(pack_dirs, candidates_path, out, data_root=None):
     """Write <out>/names-<version>.tsv.gz and <out>/decisions.json; returns the table's path."""
     from placewise.packs import open_pack
 
-    from .. import datasets
-    from . import pipeline
-    from .sources import inputs
+    from ... import datasets
+    from .. import pipeline
+    from ..sources import inputs
 
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)

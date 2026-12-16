@@ -1,5 +1,5 @@
 """Names tables as schema-3 sections (docs/pack-format.md, "Names tables"), from a names table file
-(packbuild.localnames.tables, `names-<version>.tsv.gz`).
+(packbuild.localnames.ship.tables, `names-<version>.tsv.gz`).
 
 A location pack's layers get `names/start` and `names/region` (per row) and the entries; a names
 pack's get `names/fid` and `names/fid.fence` instead of the per-row sections. Indexes into the
@@ -23,7 +23,7 @@ DECISIONS_FILE = "decisions.json"
 def read(path, packs=None, where=None):
     """{pack: {layer: {id: (region, [(tag, text, kind, source)])}}} from a names table file, only
     `packs` (None: every pack) and entries going `where` ("location", "names"; None: both)."""
-    from packbuild.localnames.tables import read_table
+    from packbuild.localnames.ship.tables import read_table
 
     out = defaultdict(lambda: defaultdict(dict))
     for (pack, layer, ident), region, entries in read_table(path):

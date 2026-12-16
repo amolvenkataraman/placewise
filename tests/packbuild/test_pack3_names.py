@@ -13,8 +13,8 @@ import pytest
 from test_release import _pack, lock  # noqa: F401 - lock: an autouse fixture
 
 from packbuild import decisions, release
-from packbuild.localnames import packs as names_packs
-from packbuild.localnames.tables import COLUMNS
+from packbuild.localnames.ship import packs as names_packs
+from packbuild.localnames.ship.tables import COLUMNS
 from packbuild.pack3 import names as nm
 from packbuild.pack3.convert import Converter, Source, convert, fids
 from placewise import _core

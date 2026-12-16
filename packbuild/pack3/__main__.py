@@ -2,7 +2,7 @@
 
 Writes `<name>-<version>.pw` per pack into --out, and `<name>-<version>.report.json`, the writer's
 report (each section's role, codec, raw and stored bytes, and the sizes under every codec tried).
-With --names (packbuild.localnames.tables' names-<version>.tsv.gz), each pack's named layers carry
+With --names (packbuild.localnames.ship.tables' names-<version>.tsv.gz), each pack's named layers carry
 their location names tables (docs/pack-format.md, "Names tables").
 """
 

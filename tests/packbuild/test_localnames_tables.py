@@ -1,10 +1,10 @@
-"""The names tables (packbuild.localnames.tables): ranking, curated rows, normalisation, Han
+"""The names tables (packbuild.localnames.ship.tables): ranking, curated rows, normalisation, Han
 tagging, the split between location and names packs, and the order docs/pack-format.md gives."""
 
 import gzip
 
-from packbuild.localnames import tables
-from packbuild.localnames.tables import Builder, Curated, HanScripts
+from packbuild.localnames.ship import tables
+from packbuild.localnames.ship.tables import Builder, Curated, HanScripts
 
 LIKELY = {
     "ja": "ja-Jpan-JP",

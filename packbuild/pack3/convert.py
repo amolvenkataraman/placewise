@@ -18,7 +18,7 @@ the check):
   for point layers;
 - the manifest merges pack.json, every layer.json and grid meta.json and names.json, and adds
   `requires`, `fallback`, `kind`, `covers`;
-- with a names table file (packbuild.localnames.tables), each named layer's location entries as
+- with a names table file (packbuild.localnames.ship.tables), each named layer's location entries as
   `<layer>/names/*` in the new row order, the manifest's `names` and `languages`, and the names'
   sources in `sources` (packbuild.pack3.names).
 

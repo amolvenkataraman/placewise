@@ -31,7 +31,7 @@ PROVENANCES = ("measured", "derived", "placeholder")  # how a unit's size was ob
 REGION_PATTERN = r"\*|[A-Z]{2}|[A-Z]{2}-[A-Z0-9]{1,3}"
 UNIT_ID_PATTERN = r"[A-Za-z0-9][A-Za-z0-9_./-]*"
 FAMILY_PATTERN = r"|[a-z0-9][a-z0-9-]*"
-TAG_PATTERN = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*"  # BCP-47, as far as a pack name needs
+TAG_PATTERN = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*"  # BCP-47 (private use "-x-..." too), as a pack name needs
 # GitHub's per-asset limit is 2 GiB; a pack must stay under it
 MAX_ASSET_BYTES = 2 * 1024 * MIB - 1
 # every release asset that is not a schema-3 pack (docs/pack-format.md, "index-v3.json")

@@ -9,9 +9,9 @@
                                    into placewise-data's coverage/names/<version>.json
     tables PACK_DIR ... [--out DIR] [--candidates FILE]
                                    the names tables: every feature's final entries, region and
-                                   where they go (names-<version>.tsv.gz, packbuild.localnames.tables)
+                                   where they go (names-<version>.tsv.gz, packbuild.localnames.ship.tables)
     units --names FILE --index INDEX_V3 --out FILE
-                                   measured names units for the planner (packbuild.localnames.packs)
+                                   measured names units for the planner (packbuild.localnames.ship.packs)
     packs --names FILE --plan PLAN --index INDEX_V3 --out DIR
                                    the planned names packs, one .pw each
 
@@ -64,13 +64,13 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
     if args.command == "tables":
-        from . import tables
+        from .ship import tables
 
         cands = args.candidates or args.out / "candidates.tsv.gz"
         print(f"wrote {tables.build(args.packs, cands, args.out, args.data)}")
         return 0
     if args.command in ("units", "packs"):
-        from . import packs
+        from .ship import packs
 
         if args.command == "units":
             n = packs.write_units(args.names, args.index, args.out)

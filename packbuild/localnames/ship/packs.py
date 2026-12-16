@@ -1,5 +1,5 @@
 """Names packs (docs/pack-planning.md, "Names"; docs/pack-format.md, "Names tables"): the entries a
-location pack doesn't keep (`where` = names in packbuild.localnames.tables' file), measured as
+location pack doesn't keep (`where` = names in packbuild.localnames.ship.tables' file), measured as
 planner units, then written as the planned packs.
 
 A **names unit** is one target location unit's names in one language key (the tag without its
@@ -19,10 +19,10 @@ from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from ..pack3 import convert as pw_convert
-from ..pack3 import names as nm
-from ..planner.units import REGION_PATTERN
-from .analysis import language_key
+from ...pack3 import convert as pw_convert
+from ...pack3 import names as nm
+from ...planner.units import REGION_PATTERN
+from ..analysis import language_key
 
 log = logging.getLogger("packbuild.localnames")
 KIND = "names"
@@ -48,6 +48,12 @@ def country_of(region):
     return country if country and re.fullmatch(REGION_PATTERN, country) else "*"
 
 
+def unit_language(tag):
+    """A tag's language key (analysis.language_key: without its region); a private-use tag
+    (`it-x-tara`) is its own key."""
+    return tag if "-x-" in tag else language_key(tag)
+
+
 def gather(names_path, covers):
     """{unit id: (target, language, country, {layer: {id: (region, entries)}})} of the names-pack
     entries."""
@@ -60,9 +66,9 @@ def gather(names_path, covers):
                 target = target_of(pack, country, covers)
                 per = defaultdict(list)
                 for e in entries:
-                    per[language_key(e[0])].append(e)
+                    per[unit_language(e[0])].append(e)
                 for lang, es in per.items():
-                    uid = f"names/{target}/{lang}/{country}"
+                    uid = f"names/{target}/{lang}/{country if country != '*' else 'world'}"
                     if uid not in units:
                         units[uid] = (target, lang, country, defaultdict(dict))
                     units[uid][3][layer][ident] = (region, es)
@@ -135,7 +141,7 @@ def measure(uid, unit, version, tmp):
         "languages": dict(sorted(enc.counts.items())),
         "sources": nm.attributed(enc.sources),
         "provenance": "measured",
-        "notes": "measured: the unit's names-pack sections, zstd 19 (packbuild.localnames.packs)",
+        "notes": "measured: the unit's names-pack sections, zstd 19 (packbuild.localnames.ship.packs)",
     }
 
 
