@@ -14,6 +14,7 @@ mod names;
 mod overrides;
 mod pack;
 mod places;
+mod reference;
 mod results;
 mod search;
 mod store;
@@ -35,6 +36,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(_sum_f64, m)?)?;
     geo::register(m)?;
     search::register(m)?;
+    reference::register(m)?;
     m.add_class::<engine::Engine>()?;
     m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_naming_defaults, m)?)?;

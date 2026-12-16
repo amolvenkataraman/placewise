@@ -1,5 +1,5 @@
 //! What the engine's parks read of the park names (`placewise_engine::parks::Names`): the port of
-//! `placewise.engine._nearby.parks._names` and `generic_name`, which the Python package computes
+//! `placewise.engine._nearby.parks._names`, which the Python package computes
 //! and hands its engine. Without them no park is answered.
 
 #![forbid(unsafe_code)]
@@ -9,126 +9,17 @@ use std::collections::{BTreeMap, BTreeSet};
 use placewise_engine::catalog::Catalog;
 use placewise_engine::parks::{Names, Parks};
 use placewise_pack::{Container, Error};
-use unicode_normalization::UnicodeNormalization;
-use unicode_normalization::char::canonical_combining_class;
 
-/// placewise.constants.parks.GENERIC_NAMES: names that only say what kind of land a park is.
-const GENERIC_NAMES: &[&str] = &[
-    "park",
-    "parks",
-    "unknown",
-    "unknown park",
-    "unnamed",
-    "unnamed park",
-    "no name",
-    "park land",
-    "parkland",
-    "open space",
-    "open space area",
-    "municipal open space",
-    "city open space",
-    "county open space",
-    "public open space",
-    "common open space",
-    "conservation easement",
-    "easement",
-    "conservation area",
-    "conservation land",
-    "natural area",
-    "nature area",
-    "nature preserve",
-    "preserve",
-    "greenbelt",
-    "green belt",
-    "greenspace",
-    "green space",
-    "greenway",
-    "municipal park",
-    "county park",
-    "state park",
-    "state forest",
-    "recreation area",
-    "public land",
-    "public access",
-    "access area",
-    "fishing access",
-    "boat launch",
-    "boat ramp",
-    "wildlife area",
-    "wildlife management area",
-    "island",
-    "playground",
-    "tot lot",
-    "pocket park",
-    "mini park",
-    "skate park",
-    "dog park",
-    "ball field",
-    "ball fields",
-    "athletic field",
-    "athletic fields",
-    "vacant land",
-    "undeveloped land",
-    "unknown open space",
-    "town open space",
-    "village open space",
-    "statewide natural area",
-    "statewide wildlife habitat",
-    "local forest",
-    "forest",
-    "nf",
-    "wetland",
-    "wetlands",
-    "habitat",
-    "agriculture",
-    "rangeland",
-    "bird sanctuary",
-    "state trust land",
-    "state lands",
-    "water district lands",
-    "department of transportation area",
-    "nc land and water fund project",
-    "nc land and water fund conservation agreement",
-];
-
-/// Python's `str.casefold()`: lower case, with the full case foldings lower case lacks (ß, ẞ:
-/// "ss"; final sigma: σ).
-fn casefold(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for c in s.chars() {
-        match c {
-            'ß' | 'ẞ' => out.push_str("ss"),
-            'ς' => out.push('σ'),
-            _ => out.extend(c.to_lowercase()),
-        }
-    }
-    out
-}
-
-/// placewise.engine.naming.rules.fold: case and accents ignored, trimmed.
-pub fn fold(name: &str) -> String {
-    if name.is_ascii() {
-        return name.to_ascii_lowercase().trim().to_string();
-    }
-    let bare: String = name
-        .nfkd()
-        .filter(|&c| canonical_combining_class(c) == 0)
-        .collect();
-    casefold(&bare).trim().to_string()
-}
+pub use placewise_engine::text::fold;
 
 fn spaced(s: &str) -> String {
     s.split_whitespace().collect::<Vec<_>>().join(" ")
 }
 
-/// Whether a park name only says what kind of land it is ("Open Space", "Unknown Park").
+/// Whether a park name only says what kind of land it is ("Open Space", "Unknown Park"): the
+/// core's rule over the reference tables' generic names.
 pub fn generic_name(name: &str) -> bool {
-    let text = if name.is_ascii() {
-        name.to_string()
-    } else {
-        fold(name)
-    };
-    GENERIC_NAMES.contains(&casefold(&spaced(&text)).as_str())
+    placewise_engine::reference::Reference::get().generic_park(name)
 }
 
 fn folded(name: &str) -> String {

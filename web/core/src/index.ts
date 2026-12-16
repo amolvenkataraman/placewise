@@ -43,11 +43,24 @@ export interface FindOptions {
   limit?: number;
   /** Type-ahead: the last word of the query may be unfinished. */
   prefix?: boolean;
-  /** ISO alpha-2 codes the results are in (strict) or favoured in. */
-  countries?: string[];
+  /** Countries the results are in (strict) or favoured in: codes (alpha-2, alpha-3, numeric),
+   * names or aliases ("CA", "Canada", "U.S."), read as the Python package reads `country=`. */
+  countries?: string | string[];
   /** Favour places near this [lat, lon]. */
   near?: [number, number];
   strict?: boolean;
+  /** States, provinces or regions ("TX", "Ontario", "US-TX"), as `admin1=`. */
+  admin1?: string | string[];
+  /** Another name for `admin1`. */
+  state?: string | string[];
+  /** Kinds of place ("city", "park", "water" ...), as `kinds=`. */
+  kinds?: string | string[];
+  /** Only places within this many km of `near`. */
+  radius_km?: number;
+  /** [south, west, north, east]. */
+  bbox?: [number, number, number, number];
+  /** A place id or name the results lie in ("GTA", "iso:CA-ON"). */
+  within?: string;
 }
 
 /** A pack the engine reads: name, version, layers, and (served packs) where its files are. */

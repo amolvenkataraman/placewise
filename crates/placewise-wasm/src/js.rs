@@ -394,27 +394,13 @@ impl Engine {
     }
 
     /// Places `text` names, best first, as a JSON array. `options`: JSON `{"limit", "prefix",
-    /// "countries": [..], "near": [lat, lon], "strict"}` (or "").
+    /// "countries": [..], "near": [lat, lon], "strict", "admin1" (or "state"): [..], "kinds":
+    /// [..], "radius_km", "bbox": [s, w, n, e], "within"}` (or ""); a lone string stands for a
+    /// list of one.
     pub fn find(&self, text: &str, options: &str) -> Result<String, JsError> {
         let opt = self::options(
             options,
-            |v, o: &mut FindOptions| {
-                if let Some(n) = v["limit"].as_u64() {
-                    o.limit = n as usize;
-                }
-                if let Some(p) = v["prefix"].as_bool() {
-                    o.prefix = p;
-                }
-                if let Some(s) = v["strict"].as_bool() {
-                    o.strict = s;
-                }
-                if let Some(c) = v["countries"].as_array() {
-                    o.countries = c.iter().filter_map(|x| x.as_str().map(String::from)).collect();
-                }
-                if let (Some(la), Some(lo)) = (v["near"][0].as_f64(), v["near"][1].as_f64()) {
-                    o.near = Some((la, lo));
-                }
-            },
+            |v, o: &mut FindOptions| *o = std::mem::take(o).read(v),
             FindOptions::default(),
         )?;
         let found = self.session.find(text, &opt).map_err(|e| JsError::new(&e))?;
