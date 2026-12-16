@@ -7,8 +7,8 @@ unit's share of the search index isn't written at all. So each **family** (a tar
 in one language key, the planner's family) is written once as a names pack, with its search index
 when the target packs are given (`search_from`, as `localnames packs --search-from` writes them),
 and its sections' stored and raw bytes are shared out among its units: the names sections by the
-bytes of each unit's entries, the search sections by the index entries each unit's names give
-(packbuild.searchnames.names_pack_sections' `counts`; a key several languages give is shared
+raw bytes of each unit's entries, the search sections by the raw index bytes each unit's names
+give (packbuild.searchnames.names_pack_sections' `counts`; a key several languages give is shared
 among them, so a country named in 500 languages charges each its own keys, not the 500 languages'
 together). Families too thin for a pack of their own (under the planner's names `own`) are pooled
 by the planner, so they are written again, together with the other thin families of their target,
@@ -28,7 +28,9 @@ from ...planner.units import Policy
 from . import packs
 
 log = logging.getLogger("packbuild.localnames")
-ENTRY_BYTES = 8  # an entry's fixed columns (tag, kind, source, text offset), for sharing out
+# an entry's raw bytes in a names pack's sections beside its text: fid 8, text offset 4, tag 2,
+# kind 1, source 1, and the text's terminating zero
+ENTRY_BYTES = 17
 
 
 def families(units):
@@ -62,7 +64,7 @@ def _names_weight(layers):
 
 
 def _search_weight(layers, counts):
-    """The index entries a unit's names give (`counts`, names_pack_sections')."""
+    """The raw index bytes a unit's names give (`counts`, names_pack_sections')."""
     return sum(
         counts.get((layer, ident, tag), 0)
         for layer, table in layers.items()
@@ -71,9 +73,12 @@ def _search_weight(layers, counts):
     )
 
 
-def measure_family(uids, units, version, tmp, target=None):
-    """The planner units of one family's `uids`, measured by writing the family as a names pack
-    (with its search index over `target`, a packbuild.searchnames.Target, when given)."""
+def measure_family(uids, units, version, tmp, target=None, ratios=None):
+    """(planner units, (names ratio, search ratio)) of `uids`, measured by writing them as one names
+    pack (with its search index over `target`, a packbuild.searchnames.Target, when given). The
+    raw bytes are shared out by the units' raw weights, the stored bytes by those weights times
+    each unit's compression ratios (`ratios`: uid -> (names, search), stored over raw; None: the
+    pack's own, alike for every unit). The ratios returned are the pack's."""
     tpack, layers = packs.merged(units[u] for u in uids)
     enc, sections = packs._sections(layers)
     counts = {}
@@ -92,11 +97,14 @@ def measure_family(uids, units, version, tmp, target=None):
             part = parts["search" if s["name"].startswith("search/") else "names"]
             part[0] += s["stored_bytes"]
             part[1] += s["raw_bytes"]
-    w_names = [_names_weight(units[u][3]) for u in uids]
-    w_search = [_search_weight(units[u][3], counts) for u in uids]
-    shares = [
-        _share(parts[part][i], w) for part, w in (("names", w_names), ("search", w_search)) for i in (0, 1)
-    ]
+    own = tuple(parts[p][0] / parts[p][1] if parts[p][1] else 1.0 for p in ("names", "search"))
+    raw = {"names": [_names_weight(units[u][3]) for u in uids]}
+    raw["search"] = [_search_weight(units[u][3], counts) for u in uids]
+    shares = []
+    for k, part in enumerate(("names", "search")):
+        ratio = [1.0 if ratios is None else ratios[u][k] for u in uids]
+        shares.append(_share(parts[part][0], [w * r for w, r in zip(raw[part], ratio, strict=True)]))
+        shares.append(_share(parts[part][1], raw[part]))
     out = []
     for k, uid in enumerate(uids):
         target_unit, lang, country, unit_layers = units[uid]
@@ -122,7 +130,7 @@ def measure_family(uids, units, version, tmp, target=None):
                 + " (packbuild.localnames.ship.measure)",
             }
         )
-    return out
+    return out, own
 
 
 def write_units(names_path, index_path, out, threads=4, search_from=None, thin=None):
@@ -144,24 +152,26 @@ def write_units(names_path, index_path, out, threads=4, search_from=None, thin=N
 
     with tempfile.TemporaryDirectory(dir=Path(out).parent) as tmp, ThreadPoolExecutor(threads) as pool:
 
-        def run(item):
+        def run(item, ratios=None):
             (tpack, _), uids = item
-            return measure_family(uids, units, version, tmp, targets.get(tpack))
+            return measure_family(uids, units, version, tmp, targets.get(tpack), ratios)
 
         # big families first, so one doesn't finish alone at the end
         work = sorted(fams.items(), key=lambda kv: (-len(kv[1]), kv[0]))
         found = dict(zip((k for k, _ in work), pool.map(run, work), strict=True))
         # thin families share a pack with the other thin families of their target (the
         # planner's pools): measured apart, each would pay for framing and compression the pool
-        # shares, so they are measured again together
-        pools = defaultdict(list)
-        for (tpack, lang), measured in sorted(found.items()):
+        # shares, so they are measured again together, each keeping its own compression ratios
+        # (Thai text compresses to a quarter, a pool's to a third)
+        pools, ratios = defaultdict(list), {}
+        for (tpack, lang), (measured, own) in sorted(found.items()):
             if sum(u["bytes"] for u in measured) < thin:
                 pools[tpack] += fams[(tpack, lang)]
+                ratios.update(dict.fromkeys(fams[(tpack, lang)], own))
                 del found[(tpack, lang)]
-        pooled = pool.map(run, [((t, None), us) for t, us in pools.items()])
+        pooled = pool.map(lambda item: run(item, ratios), [((t, None), us) for t, us in pools.items()])
         for tpack, measured in zip(pools, pooled, strict=True):
             found[(tpack, None)] = measured
-    measured = sorted((u for us in found.values() for u in us), key=lambda u: u["id"])
+    measured = sorted((u for us, _ in found.values() for u in us), key=lambda u: u["id"])
     Path(out).write_text(json.dumps(measured, indent=0, ensure_ascii=False) + "\n", encoding="utf-8")
     return len(measured)

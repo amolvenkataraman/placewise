@@ -53,6 +53,9 @@ NAME_KIND = {
 # but "Waterloo", Austin's former name, must not outrank Waterloo, Ontario (display names, and the
 # pack's own names, keep the feature's rank)
 OTHER_NAME_RANK = 0.5
+# a names pack's index entry in raw bytes beside its key's UTF-8: layer 2, fid 8, kind 1, rank 4,
+# name kind 1, and the key's offset and start 4 each
+INDEX_ENTRY_BYTES = 24
 
 
 def _searched(row, shown):
@@ -248,9 +251,10 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     layers are the target's; kinds and ranks are the target's spec's for each row. Rows whose
     feature or layer the target's index lacks are left out. Sections are named `search/...`, as
     packbuild.pack3 names a location pack's, for placewise._core.write_pw. `target_dir` may be a
-    `Target` read already. `counts`, a dict, receives what each feature's names in each tag add to
-    the index, {(layer, id, tag): entries}: one entry per key of the feature, shared equally among
-    the tags whose names give that key."""
+    `Target` read already. `counts`, a dict, receives about how many raw bytes each feature's names
+    in each tag add to the index, {(layer, id, tag): bytes}: per key of the feature, an entry's
+    columns and the key (INDEX_ENTRY_BYTES and its UTF-8), shared equally among the tags whose
+    names give that key."""
     from placewise import _core
 
     target = target_dir if isinstance(target_dir, Target) else Target(target_dir)
@@ -271,9 +275,10 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
             keyed[(layer, r["id"])][k].add(r["tag"])
     if counts is not None:
         for (layer, ident), keys in keyed.items():
-            for tags in keys.values():
+            for k, tags in keys.items():
+                cost = (INDEX_ENTRY_BYTES + len(k.encode("utf-8"))) / len(tags)
                 for tag in tags:
-                    counts[(layer, ident, tag)] = counts.get((layer, ident, tag), 0) + 1 / len(tags)
+                    counts[(layer, ident, tag)] = counts.get((layer, ident, tag), 0) + cost
     layers = sorted({e[0] for es in entries.values() for e in es})
     layer_code = {name: i for i, name in enumerate(layers)}
     kind_code = {k: i for i, k in enumerate(nc.PLACE_KINDS)}
