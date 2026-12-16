@@ -158,6 +158,10 @@ uv run python -m packbuild.planner estimate --index <release>/index.json \
 uv run python -m packbuild.planner plan measurements.json --out out/   # plan-<version>.json and .md
 ```
 
+`estimate --measured <file> ...` replaces placeholders with built units (`packbuild.admin2.packs`
+and `packbuild.china` write them), and `--drop <id> ...` removes placeholders that nothing will
+build (`mac`).
+
 ## Licence gate
 
 A source passes when its licence's only conditions are attribution, notices or non-endorsement
@@ -595,6 +599,103 @@ compare tool, and the build reads none of them. What changed:
   with coordinates; GeoNames in the world pack covers towns and cities (the city score).
 - *Cities and neighbourhoods* (urban local bodies as PIN areas, post offices inside them): until an
   accepted source links local bodies to PIN areas (above, "No LGD since 2026.12").
+
+## China family packs (`twn`, `hkg`, `chn`, `mac`)
+
+`python -m packbuild.china` (placewise#24; sources in placewise-data `research/china-family.md`).
+By default the worldview keeps Hong Kong, Macao and Taiwan separate. The CN view reports them in
+China, and their units still answer, because the engine's admin 2 rule follows the de facto ground.
+
+```
+uv sync --group osm
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw PACKBUILD_CACHE=<scratch>
+uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<name>-2026.12/, <out>/pw/*.pw
+```
+
+| Pack | Layer | Rows | Source | `.pw` |
+|---|---|---:|---|---:|
+| `twn` | `counties` (`nlsc:<COUNTYCODE>`; special municipality, city, county) | 22 | NLSC, MOI (`nlsc-taiwan-boundaries`), OGDL-Taiwan-1.0 | 2.9 MB |
+| | `admin2`: townships, districts and cities (`nlsc:<TOWNCODE>`, `county`) | 368 | | |
+| | `villages` (`nlsc:<VILLCODE>`, `township`) | 7,781 | | |
+| `hkg` | `districts` (Natural Earth's admin 1 ids, `ne:HKG-51xx`) | 18 | Natural Earth (public domain); names: placewise-names `names/hkg.json` (CC BY 4.0) | 13 KB |
+| `chn` | `provinces`, with `name_zh_Hans` from Natural Earth's `name_zh` | 32 | Natural Earth | 0.3 MB |
+| `mac` | none: no source but OpenStreetMap has Macao's parishes | | | |
+
+- **Names.** `name` is NLSC's official English (`Xinyi District`, `Wushun Vil.`), and
+  `name_zh_Hant_TW` holds the Chinese. Hong Kong's `name_zh_Hant_HK` comes from Cap. 547, because
+  Natural Earth's `name_zht` is wrong for 5 districts. Each pack's name index has both.
+- **Exclaves.** Sanhe village (Majia township, Pingtung) is on ground that NLSC's main files
+  draw in Changzhi township's Fanhua village. Its own files (`Town_Majia_Sanhe`, `Village_Sanhe`)
+  hold Sanhe, and the township file also repeats Majia's main piece.
+  - The build adds only the new piece. Majia (`nlsc:10013280`) becomes two outlines, and Sanhe
+    (`nlsc:10013280006`) is added.
+  - Majia and Sanhe are listed first, so the exclave answers where the files overlap (the engine
+    takes the first unit listed).
+  - The 206 village polygons with no code or name (unassigned ground, `未編定村里`) are left out.
+- **Planner.** The planner may pool `hkg` and `chn` with small countries' admin 2. The 2026.12 plan
+  pools them into `asia`, and `packbuild.admin2.packs assemble` builds them there.
+- **Not shipped, measured only.**
+  - `--with-blocked` adds `chn`'s prefecture level (`admin2`, 358 units) from COD-AB CHN. That
+    input is publish-blocked until the maintainer signs off on its FAO provenance, and
+    `packbuild.release` refuses the pack (`lockfile.narrow` records CHN as the part used). The pack
+    grows to 0.96 MB.
+  - `--with-osm <osm-study>/2026.12` builds `chn-sa` (OSM prefectures as `admin2` (374) and
+    counties as `admin3` (2,820), 20.9 MB) and `mac-sa` (8 parishes, 13 KB). Both are share-alike
+    and wait for the OSM `-sa` decision.
+
+## Admin 2 worldwide (`packbuild.admin2.packs`)
+
+`python -m packbuild.admin2.packs` (placewise#25) gives every country without a country pack its
+admin 2, from the source `packbuild.admin2`'s study chose (placewise-data
+`coverage/computed/admin2-sources.md`):
+
+| Source | Countries |
+|---|---:|
+| national portals (JPN N03, DEU VG250 Kreise, FRA départements, GBR ONS LADs, AUS ABS LGAs) | 5 |
+| OCHA COD-AB global admin 2, national, IGO or NGO upstream | 149 |
+| geoBoundaries gbOpen (GHA and others), `-igo` (EGY, UZB, CPV) and `-pd` (BEN, PRI, GUM, MNP) | 11 |
+
+Steps (each one's output is kept in `--work`):
+
+```
+W=<scratch>/admin2
+uv run python -m packbuild.admin2.packs prepare --work $W     # prepared/<ISO3>.pkl, simplified at 25 m
+uv run python -m packbuild.admin2.packs measure --work $W     # measurements-admin2.json (one unit per country)
+uv run python -m packbuild.china twn hkg chn --out <china> --pw   # measurements-china.json
+uv run python -m packbuild.planner estimate --index <index-v3.json> --coverage <coverage.json> \
+    --measured $W/measurements-admin2.json <china>/measurements-china.json --drop mac --out m.json
+uv run python -m packbuild.planner plan m.json --out <plan> --legacy-assets 14
+uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<version>.json --out <out>
+```
+
+- **Layer.** One `admin2` polygon layer per pack, with these columns:
+  - `id`: `codab:<pcode>`, `n03:`, `vg250:`, `insee:dep:`, `ons:`, `abs:lga:` or
+    `gb:<ISO3>:<shapeID>`;
+  - `name`: English where the source has it;
+  - `name_<tag>`: every language the source tags;
+  - `country`: ISO alpha-2;
+  - `type`;
+  - `source`: per row, where a pack mixes sources.
+
+  The name index ranks units like US counties (base 0.45). COD-AB's Jammu and Kashmir unit (`XJK`)
+  is left out because it has no ISO code.
+- **Engine.** `crates/placewise-engine/src/naming/admin2.rs` handles every pack's `admin2` layer.
+  A point gets the unit of the country the world pack places it in on de facto ground. If no unit
+  contains it, it gets the nearest unit within the shore snap. Neighbours' units are never used.
+  - It skips points in disputed areas unless the view reports the whole holder elsewhere. So the
+    CN view keeps Taiwan's townships, but the IN view gives Kashmir no Pakistani unit.
+  - Country packs' own rules (usa, can, ind) come first.
+- **2026.12 plan.**
+  - 165 countries, 48,323 units.
+  - 21 packs: `world-country` (35 small countries), 13 subregional pools, and `aus`, `bra`, `chl`,
+    `col`, `idn`, `jpn`, `mex`, `tha` and `vnm` alone.
+  - 76.5 MB in total; the largest are `bra` (6.4 MB) and `southern-europe` (5.2 MB).
+  - With the rest of the release, 147 of the 800 release assets.
+- **Coverage.** The packs answer admin 2 for 75.8% of the world's people (72.4% of land) in the
+  default worldview. The study's expectation was 75.7%.
+- **Switches** (measured, never released): `--with-blocked` (COD-AB's FAO contributions for CUB,
+  MAR and TJK; CHN is in `packbuild.china`) and `--with-osm STUDY_DIR` (OSM for countries with no
+  attribution-only source, as `-sa` packs). Use another `--work` folder for each.
 
 ## Regions layer (US, Canada and India packs)
 
