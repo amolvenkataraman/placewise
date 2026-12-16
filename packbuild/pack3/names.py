@@ -20,6 +20,28 @@ OVERRIDE = "override"
 DECISIONS_FILE = "decisions.json"
 
 
+def add_location(manifest, sections, layers, ids, names):
+    """Add a location pack's names tables to its `sections` and `manifest`: `names` as
+    packbuild.pack3.convert.Converter's, `layers` the pack's layers in order, `ids` theirs in the
+    new row order."""
+    tables, policy, decisions = names
+    if unknown := sorted(set(tables) - set(layers)):
+        raise ValueError(f"names for layer(s) the pack lacks: {', '.join(unknown)}")
+    enc = Encoder()
+    named = [layer for layer in layers if layer in tables]
+    for layer in named:
+        enc.add(layer, tables[layer])
+    for layer in named:
+        for rel, data in enc.location(ids[layer], tables[layer]).items():
+            sections[f"{layer}/{rel}"] = data
+    languages, meta = enc.manifest(policy, decisions)
+    if meta["layers"]:
+        sources = [*manifest.get("sources", []), *attributed(meta["sources"])]
+        manifest["sources"] = list(dict.fromkeys(sources))
+        manifest["languages"] = languages
+        manifest["names"] = meta
+
+
 def read(path, packs=None, where=None):
     """{pack: {layer: {id: (region, [(tag, text, kind, source)])}}} from a names table file, only
     `packs` (None: every pack) and entries going `where` ("location", "names"; None: both)."""

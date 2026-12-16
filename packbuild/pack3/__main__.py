@@ -59,7 +59,8 @@ def main(argv=None):
         manifest = manifests[src]
         names = None
         if args.names:
-            names = (name_tables.get(manifest["name"], {}), policy, nm.decisions(args.names, manifest["name"]))
+            decisions = nm.decisions(args.names, manifest["name"])
+            names = (name_tables.get(manifest["name"], {}), policy, decisions)
         stem = f"{manifest['name']}-{manifest['version']}"
         out = args.out / f"{stem}.pw"
         if out.exists():

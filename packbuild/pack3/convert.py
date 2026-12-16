@@ -159,29 +159,10 @@ class Converter:
                 ]
                 self.sections.update(sections)
         if self.names is not None:
-            self._names(manifest)
+            from .names import add_location
+
+            add_location(manifest, self.sections, self.manifest_layers, self.ids, self.names)
         return manifest, self.sections
-
-    def _names(self, manifest):
-        from . import names as nm
-
-        tables, policy, decisions = self.names
-        if unknown := sorted(set(tables) - set(self.manifest_layers)):
-            raise ValueError(f"names for layer(s) the pack lacks: {', '.join(unknown)}")
-        enc = nm.Encoder()
-        for layer in self.manifest_layers:
-            if layer in tables:
-                enc.add(layer, tables[layer])
-        for layer in self.manifest_layers:
-            if layer in tables:
-                for rel, data in enc.location(self.ids[layer], tables[layer]).items():
-                    self.sections[f"{layer}/{rel}"] = data
-        languages, names = enc.manifest(policy, decisions)
-        if names["layers"]:
-            manifest["sources"] = list(dict.fromkeys([*manifest.get("sources", []),
-                                                      *nm.attributed(names["sources"])]))  # fmt: skip
-            manifest["languages"] = languages
-            manifest["names"] = names
 
     # --- one layer ---------------------------------------------------------------------------
 
@@ -392,8 +373,9 @@ def section_list(sections):
     return out
 
 
-def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None,
-            names=None):
+def convert(
+    src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None, names=None
+):
     """Convert the schema-2 pack at `src_dir` into `out_path` (a new file); returns the writer's
     report (a dict). `worldviews`: the worldview tables (packbuild.worldviews.tables.Tables) whose
     entries about the pack's features it carries, or None for none. `names`: as Converter's."""
