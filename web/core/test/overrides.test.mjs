@@ -49,12 +49,24 @@ test("override rules apply to lookups and search", { skip }, async () => {
   assert.equal(r.sublocality.name, "Square");
   assert.ok(r.label.includes("Ontario (ON)"), r.label);
   assert.deepEqual(r.within.map((p) => p.id), ["test:mark"]);
-  assert.equal((await engine.find("Test Mark"))[0].id, "test:mark");
-  assert.equal((await engine.find("Ont."))[0].id, "iso:CA-ON");
-  assert.deepEqual(
-    engine.explainOverrides().map((e) => [e.layer, e.type, e.origin]),
-    [["app", "rename", "app#1"], ["app", "label", "app#2"], ["app", "add", "app#3"]],
-  );
+  assert.equal((await engine.find("Test Mark"))[0].place.id, "test:mark");
+  assert.equal((await engine.find("Ont."))[0].place.id, "iso:CA-ON");
+  const explained = engine.explainOverrides().map((e) => [e.layer, e.type, e.origin]);
+  const repo = explained.filter(([layer]) => layer === "repo");
+  assert.ok(repo.length > 0 && repo.every(([, type, origin]) => type === "alias" && origin.startsWith("repo:aliases.toml#")));
+  assert.deepEqual(explained.slice(repo.length), [["app", "rename", "app#1"], ["app", "label", "app#2"], ["app", "add", "app#3"]]);
   engine.setOverrides([]);
   assert.equal((await engine.lookup(43.6532, -79.3832)).admin1.name, "Ontario");
+  assert.deepEqual(engine.explainOverrides().map((e) => e.layer), repo.map(() => "repo"));
+  engine.setRepoLayer(false);
+  assert.deepEqual(engine.explainOverrides(), []);
+});
+
+test("the repo layer applies by default, and can be turned off", { skip }, async () => {
+  await init(readFileSync(fileURLToPath(new URL("../dist/wasm/placewise_wasm_bg.wasm", import.meta.url))));
+  const on = await openPacks([worldPack()]);
+  const origins = on.explainOverrides().map((e) => e.origin);
+  assert.ok(origins.length > 0 && origins.every((o) => o.startsWith("repo:aliases.toml#")), origins);
+  const off = await openPacks([worldPack()], { repoLayer: false });
+  assert.deepEqual(off.explainOverrides(), []);
 });

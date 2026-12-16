@@ -119,10 +119,8 @@ the packs through the range callback.
   sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
   2026.11.1.
 - **Searches against Python.** The corpus's searches (the e2e search cases, `find` and `suggest`)
-  equal native `placewise-canon answer`, and, asked again with the Python package's repo layer
-  (`aliases.toml`) as a `repo` document, Python's whole Entities. On 2026.11.1 all 2,930 do.
-  Without it 4 differ in score only: "GTA" and "Bay Area" (find and suggest), which the repo
-  layer's alias rules boost in Python.
+  equal native `placewise-canon answer` and Python's whole Entities, with no documents given
+  (both apply the repo layer, `aliases.toml`). On 2026.11.1 all 2,930 do.
 
 ## Search's Entities
 
@@ -171,8 +169,18 @@ One document is the app layer, cited as `app` (`override:app#2`), as the Python 
 rule for a whole kind sets the engine's reach (localities' `near`, every airport's) as the
 Geocoder does. Search reads them as Python's does: alias, rename, region and add rules name
 places, hidden places are left out, renamed places carry their new name, and added places come
-first. The package ships no rules of its own: the Python package's repo layer (`aliases.toml`)
-only names places for search, so pass it as a `repo` document to search by its aliases.
+first.
+
+The rules start with the repo layer, the rules the Python package ships (`aliases.toml`: "GTA",
+"Bay Area" ...), embedded in the engine and cited as Python cites them
+(`override:repo:aliases.toml#1`); the documents given apply after it. `repoLayer: false` (to
+`openPacks` or `connect`) or `engine.setRepoLayer(false)` leaves it out, as the Python package
+with an empty `repo_dir` does.
+
+```js
+const engine = await openPacks(packs);   // the repo layer: "GTA" finds the Greater Toronto Area
+engine.setRepoLayer(false);              // only the documents given (none here)
+```
 
 Measured on 1,504 points in Ontario and Quebec (2026.11.1, five packs) with one document of every
 rule type (547 answers changed): every answer equals the Python package's in its label, places,

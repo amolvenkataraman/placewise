@@ -296,20 +296,8 @@ test("wasm searches match the native engine and the Python golden answers", {
   }
 
   // the Python package: the same Entities, whole (places without their `names` lists, as the
-  // corpus keeps them), under the same rules: the Python package's shipped repo layer
-  // (aliases.toml: "GTA", "Bay Area" ...), which this package doesn't ship, given as a document
-  const repo = fileURLToPath(new URL("../../../src/placewise/overrides/repo/aliases.json", import.meta.url));
-  const plain = answers.slice();
-  if (existsSync(repo)) {
-    e.setOverrides([{ layer: "repo", rules: JSON.parse(readFileSync(repo, "utf8")), origin: "repo:aliases.toml" }]);
-    try {
-      for (let i = 0; i < records.length; i++) answers[i] = await search(e, records[i].q);
-    } finally {
-      e.setOverrides([]);
-    }
-    const byRules = answers.filter((a, i) => JSON.stringify(a) !== JSON.stringify(plain[i])).length;
-    console.log(`the repo layer changes ${byRules} of ${records.length} searches`);
-  }
+  // corpus keeps them), under the same rules: the repo layer (aliases.toml: "GTA", "Bay Area" ...)
+  // the engine embeds and applies by default, as the Python package reads it from its files
   const differ = [];
   const fields = new Map();
   records.forEach((rec, i) => {

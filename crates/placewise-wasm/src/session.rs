@@ -289,6 +289,11 @@ pub struct Session<C: Container> {
     overrides: Option<placewise_engine::overrides::Overrides>,
     /// points' contexts for Entities, cached
     contexts: Contexts,
+    /// Whether the rules start with the repo layer the core embeds (as the Python package's
+    /// `repo_dir`); on unless [`Session::set_repo_layer`] turns it off.
+    repo_layer: bool,
+    /// The documents and GeoJSON areas last given to [`Session::set_overrides`].
+    given: (Value, Value),
 }
 
 /// A failure, as text (the bindings hand it to JavaScript as an Error).
@@ -312,7 +317,8 @@ impl<F: PackFiles> Session<DirContainer<F>> {
 
 impl<C: Container> Session<C> {
     /// Open `packs`. `country_names`: the countries layer's Place names per row; empty: the
-    /// engine's own (the ISO short names, as the Python package has them).
+    /// engine's own (the ISO short names, as the Python package has them). The repo layer's
+    /// override rules apply from the start ([`Session::set_repo_layer`]).
     pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Failure> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
@@ -332,7 +338,7 @@ impl<C: Container> Session<C> {
                 layer: CITIES.to_string(),
             });
         let search = SearchData::new(packs.len(), BTreeSet::new(), cities);
-        Ok(Self {
+        let mut session = Self {
             packs,
             engine,
             settings: default_settings(),
@@ -340,7 +346,11 @@ impl<C: Container> Session<C> {
             search,
             overrides: None,
             contexts: Contexts::default(),
-        })
+            repo_layer: true,
+            given: (Value::Null, Value::Null),
+        };
+        session.apply_overrides()?;
+        Ok(session)
     }
 
     /// The packs: `[{"name", "version", "layers"}]`.

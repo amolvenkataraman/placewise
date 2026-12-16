@@ -165,6 +165,15 @@ impl Overrides {
         })
     }
 
+    /// The repo layer the core embeds (`placewise_engine::overrides::repo`, written from the
+    /// package's repo directory by `python -m placewise.tools.repo_layer`).
+    #[staticmethod]
+    fn repo() -> Self {
+        Self {
+            inner: std::sync::RwLock::new(placewise_engine::overrides::repo::overrides()),
+        }
+    }
+
     /// The answer (`Result.to_dict()`) with every rule applied: (dict, origin of the last rule
     /// that changed a name or None, whether a label rule set the label). `every`: run every rule,
     /// not only those the index picks (for tests). OverrideAreaError(path, base dir, message)

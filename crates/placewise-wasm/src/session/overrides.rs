@@ -15,13 +15,28 @@ use serde_json::{Value, json};
 use super::{Failure, Session, fail};
 
 impl<C: Container> Session<C> {
-    /// Apply override rules from now on. `documents`: one overrides document (`{"rename": [...],
-    /// ...}`, the app layer, cited as "app"), or a list of `{"layer", "rules", "origin"?}` (layer
-    /// "repo", "app" or "local"; origin as answers cite it, default the layer's name). `geojson`:
-    /// {path as a rule names it: GeoJSON}, the polygons of GeoJSON areas. An empty list removes
-    /// every rule.
+    /// Apply override rules from now on, after the repo layer's (while it's on). `documents`: one
+    /// overrides document (`{"rename": [...], ...}`, the app layer, cited as "app"), or a list of
+    /// `{"layer", "rules", "origin"?}` (layer "repo", "app" or "local"; origin as answers cite it,
+    /// default the layer's name). `geojson`: {path as a rule names it: GeoJSON}, the polygons of
+    /// GeoJSON areas. An empty list removes every rule but the repo layer's.
     pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Failure> {
-        let docs = match documents {
+        let before = std::mem::replace(&mut self.given, (documents.clone(), geojson.clone()));
+        self.apply_overrides().inspect_err(|_| self.given = before)
+    }
+
+    /// Whether the rules start with the repo layer the core embeds
+    /// (`placewise_engine::overrides::repo`, the rules the Python package ships and reads from
+    /// its `repo_dir`); on when the session opens. Off, only the documents given apply.
+    pub fn set_repo_layer(&mut self, on: bool) -> Result<(), Failure> {
+        let before = std::mem::replace(&mut self.repo_layer, on);
+        self.apply_overrides().inspect_err(|_| self.repo_layer = before)
+    }
+
+    /// Rebuild the rules from the repo layer (if on) and the documents given.
+    pub(super) fn apply_overrides(&mut self) -> Result<(), Failure> {
+        let (documents, geojson) = &self.given;
+        let given = match documents {
             Value::Array(list) => list
                 .iter()
                 .map(|d| {
@@ -34,6 +49,12 @@ impl<C: Container> Session<C> {
             Value::Null => Vec::new(),
             doc => vec![(Layer::App, doc.clone(), Some("app".to_string()), None)],
         };
+        let mut docs = if self.repo_layer {
+            placewise_engine::overrides::repo::documents()
+        } else {
+            Vec::new()
+        };
+        docs.extend(given);
         let mut shapes = Shapes::new();
         for (path, g) in geojson.as_object().into_iter().flatten() {
             shapes.insert((None, path.clone()), read_geojson(g).map(Arc::new));

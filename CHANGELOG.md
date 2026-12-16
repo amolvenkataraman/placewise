@@ -85,8 +85,7 @@
   are gone (internal). The golden corpus: 0 of 1,329,643 records differ.
 - **Breaking, npm: `find`, `suggest` and `get` answer `Entity.to_dict()`**, as the Python
   package's `find` does, built by the core: on every search of the golden corpus the wasm build's
-  Entities equal Python's whole (score and alternates too), given the Python package's repo layer
-  (`aliases.toml`) as a `repo` document. Migrating from `{id, name, kind, layer, row, point,
+  Entities equal Python's whole (score and alternates too), with no rules passed. Migrating from `{id, name, kind, layer, row, point,
   radius_km, score}`:
   - `id`, `name`, `kind` → `place.id`, `place.name`, `place.kind` (the place's `codes`,
     `aliases`, `source`, `tier`, `names` beside them);
@@ -100,6 +99,12 @@
   - `get(id, options?)` still gives one Entity or null; `find`'s, `suggest`'s and `get`'s options
     take `worldview`, `languages`, `regions` and `geometry`.
   The canonical corpus hash changes with them (docs/determinism.md).
+- **npm: the repo layer of override rules by default.** The rules the Python package ships
+  (`overrides/repo/aliases.toml`) are embedded in the core (`data/repo_overrides.json`, written
+  by `python -m placewise.tools.repo_layer`, checked by a test) and the wasm engine applies them
+  first, cited `override:repo:aliases.toml#n` as Python cites them; documents given apply after.
+  `repoLayer: false` or `engine.setRepoLayer(false)` leaves them out (as an empty `repo_dir`).
+  `explainOverrides()` lists them; "GTA" and "Bay Area" now score as in Python.
 
 ### One core for every client: search's tables in Rust
 

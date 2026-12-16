@@ -123,6 +123,10 @@ export interface OverrideOptions {
   overrides?: OverrideDocuments;
   /** The GeoJSON of each `geojson` area the rules name, by the path they name it with. */
   geojson?: Record<string, unknown>;
+  /** Start the rules with the repo layer: the rules the Python package ships
+   * (src/placewise/overrides/repo, cited "repo:aliases.toml#n"), embedded in the engine. Default
+   * true; false: only the rules given apply (as the Python package with an empty `repo_dir`). */
+  repoLayer?: boolean;
 }
 
 export interface Engine {
@@ -139,8 +143,11 @@ export interface Engine {
   /** The canonical corpus's hash over these packs (docs/determinism.md): the same on every
    * platform. `uniform`: its uniform points (default 20,000). */
   canonicalHash(uniform?: number): { sha256: string; lines: number; data_version: string; target: string };
-  /** Apply these override rules from now on (replacing any given before); an empty list removes them. */
+  /** Apply these override rules from now on, after the repo layer's while it's on (replacing any
+   * given before); an empty list removes them. */
   setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void;
+  /** Turn the repo layer (`OverrideOptions.repoLayer`, on when the engine opens) on or off. */
+  setRepoLayer(on: boolean): void;
   /** Every override rule in the order it applies. */
   explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[];
 }
@@ -180,6 +187,7 @@ export async function openPacks(
     }
   }
   const engine = new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  if (options.repoLayer === false) engine.setRepoLayer(false);
   if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
   return engine;
 }
@@ -249,6 +257,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
     served: ordered,
     overrides: options.overrides,
     geojson: options.geojson,
+    repoLayer: options.repoLayer,
   });
 }
 
@@ -299,6 +308,10 @@ class LocalEngine implements Engine {
 
   setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void {
     this.inner.setOverrides(JSON.stringify(overrides), geojson === undefined ? "" : JSON.stringify(geojson));
+  }
+
+  setRepoLayer(on: boolean): void {
+    this.inner.setRepoLayer(on);
   }
 
   explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[] {

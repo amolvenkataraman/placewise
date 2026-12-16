@@ -472,8 +472,8 @@ impl Engine {
         Ok(found.to_string())
     }
 
-    /// Apply override rules (docs/overrides.md) from now on: `documents` JSON, one overrides
-    /// document or a list of `{layer, rules, origin?}`; `geojson` JSON, {path: GeoJSON} for the
+    /// Apply override rules (docs/overrides.md) from now on, after the repo layer's while it's
+    /// on: `documents` JSON, one overrides document or a list of `{layer, rules, origin?}`; `geojson` JSON, {path: GeoJSON} for the
     /// GeoJSON areas the rules name ("" for none).
     #[wasm_bindgen(js_name = setOverrides)]
     pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), JsError> {
@@ -488,6 +488,13 @@ impl Engine {
         self.session
             .set_overrides(&docs, &shapes)
             .map_err(|e| JsError::new(&e))
+    }
+
+    /// Start the rules with the repo layer the core embeds (the rules the Python package ships),
+    /// or not; on when the engine opens.
+    #[wasm_bindgen(js_name = setRepoLayer)]
+    pub fn set_repo_layer(&mut self, on: bool) -> Result<(), JsError> {
+        self.session.set_repo_layer(on).map_err(|e| JsError::new(&e))
     }
 
     /// Every override rule in the order it applies, as JSON `[{layer, type, origin, rule}]`.
