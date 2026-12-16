@@ -13,20 +13,53 @@ log = logging.getLogger("packbuild.localnames")
 
 def load_links(feats, lookups=True):
     """The features' links to Wikidata and GeoNames, from the archived GeoNames and Natural Earth
-    inputs, and (with `lookups`) the archived Wikidata lookups and the labels of Natural Earth's
-    places' items (links.build's `labelled`)."""
-    gn_items = codes = labelled = None
+    inputs, and (with `lookups`) the archived Wikidata lookups and what places Natural Earth's
+    items where GeoNames links another (links.build's `item_places`, `item_labels` and
+    `local_names`)."""
+    gn_items = codes = None
     wkdt_ne = _wkdt_and_ne(feats)
+    checks = {}
     if lookups:
         gn_items = wikidata.read_lookup(wikidata.locked(wikidata.GEONAMES))
         codes = wikidata.read_lookup(wikidata.locked(wikidata.CODES))
-        wanted = set(wkdt_ne[3].values())
-        labelled = defaultdict(set)
-        for q, kind, _, name in wikidata.read_labels(wikidata.locked(wikidata.LABELS)):
-            if q in wanted and kind in ("label", "native"):
-                labelled[q].add(name)
+        checks = _item_checks(feats, wkdt_ne[0], wkdt_ne[3], gn_items)
     ne_points = links.natural_earth_points(inputs.path("naturalearth", "populated_places"))
-    return links.build(feats, *wkdt_ne, gn_items, codes, ne_points=ne_points, labelled=labelled)
+    return links.build(feats, *wkdt_ne, gn_items, codes, ne_points=ne_points, **checks)
+
+
+def _item_checks(feats, gn_wkdt, ne_places, gn_items):
+    """links.build's item_places, item_labels and local_names for the features whose Natural
+    Earth place names another item than GeoNames does."""
+    disputed = {gn: q for gn, q in ne_places.items() if gn_wkdt.get(gn, q) != q}
+    rows = [r for r, k in enumerate(feats.keys) if k.get("gn") in disputed]
+    qids = {disputed[feats.keys[r]["gn"]] for r in rows}
+    claims = readers.geonames_claims(inputs.path("geonames", "alternate_names"), qids)
+    for gn, q in gn_items.items():
+        if q in qids:
+            claims.setdefault(q, set()).add(gn)
+    located = readers.geonames_places(inputs.path("geonames", "cities"), set().union(*claims.values()))
+    item_places = {q: [located[g] for g in sorted(gns) if g in located] for q, gns in claims.items()}
+    item_labels = defaultdict(set)
+    for q, kind, lang, name in wikidata.read_labels(wikidata.locked(wikidata.LABELS)):
+        if q in qids and kind in ("label", "native", "official"):
+            item_labels[q].add((tags.language(lang), links.plain(name)))
+    _, local, _ = canon_and_languages()
+    langs = {r: {tags.language(t) for t in local.get(feats.admin1[r]) or local.get(feats.country[r], ())}
+             for r in rows}  # fmt: skip
+    by_gn = defaultdict(list)
+    for r in rows:
+        by_gn[feats.keys[r]["gn"]].append(r)
+    local_names = defaultdict(set)
+    alternates = inputs.path("geonames", "alternate_names")
+    for gn, lang, name, *_ in readers.geonames_alternates(alternates, set(by_gn)):
+        for r in by_gn[gn]:
+            if lang.split("-")[0].lower() in langs[r]:
+                local_names[feats.fid[r]].add((lang.split("-")[0].lower(), links.plain(name)))
+    for r in rows:
+        for tag, name, _ in feats.stored[r]:
+            if tags.language(tag) in langs[r]:
+                local_names[feats.fid[r]].add((tags.language(tag), links.plain(name)))
+    return {"item_places": item_places, "item_labels": item_labels, "local_names": local_names}
 
 
 def fetch_wikidata(pack_dirs, refresh=False):

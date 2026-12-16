@@ -8,10 +8,14 @@ Methods, most direct first:
 - `qid<-ne`: Natural Earth's WIKIDATAID of the unit with the feature's ISO code (countries, admin1),
   or of the populated place with the feature's GeoNames id. Where GeoNames' own link names another
   item, Natural Earth's wins when its place is the feature (in its country, within NE_KM, and
-  named as the feature, accents aside: Natural Earth gives some places a neighbour's GeoNames id) and its item
-  has an archived label that is the feature's name (Natural Earth's Aldama is Maclovio Herrera's
-  item): GeoNames links Delhi to Old Delhi, Manchester to its city centre and
-  Arlon to the Roman Orolaunum;
+  named as the feature, accents aside: Natural Earth gives some places a neighbour's GeoNames id)
+  and so is its item. The archived Wikidata carries no country (P17) or coordinates (P625), so an
+  item is placed by the GeoNames places that name it (their "wkdt", or its P1566): one must lie
+  in the feature's country within NE_KM (Natural Earth's Busia, Uganda carries Busia, Kenya's
+  item). An item no GeoNames place locates must have a label, in one of the feature's local
+  languages, that GeoNames also gives the feature (Natural Earth's Aldama is Maclovio Herrera's
+  item). GeoNames links Delhi to Old Delhi, Manchester to its city centre and Arlon to the Roman
+  Orolaunum;
 - `qid<-iata`, `qid<-icao`: the notable layer's airport item with the same code;
 - `qid<-P1566`: the Wikidata item whose GeoNames id (P1566) is the feature's;
 - `qid<-P882`, `qid<-P12746` ...: the item with the feature's national code (wikidata.CODE_PROPERTIES);
@@ -57,13 +61,15 @@ class Links:
 
 def build(
     feats, gn_wkdt, ne_countries, ne_admin1, ne_places, country_gn, gn_items=None, codes=None,
-    ne_points=None, labelled=None,
+    ne_points=None, item_places=None, item_labels=None, local_names=None,
 ):  # fmt: skip
     """Links of every feature. `gn_wkdt` {gn: qid}; `ne_countries` {iso2: qid}; `ne_admin1`
     {iso 3166-2: qid}; `ne_places` {gn: qid}; `country_gn` {iso2: gn}; `gn_items` {gn: qid} (the
     Wikidata items whose P1566 is the id); `codes` {"<property> <code>": qid}; `ne_points` {gn:
-    (lat, lon, names, iso2)} of Natural Earth's places; `labelled` {qid: its archived labels}
-    (None: no check)."""
+    (lat, lon, names, iso2)} of Natural Earth's places; `item_places` {qid: [(iso2, lat, lon)]}
+    the GeoNames places that name an item (their "wkdt" or its P1566); `item_labels` {qid:
+    {(language, match key)}} of Natural Earth's items (None: no check); `local_names` {fid:
+    {(language, match key)}}, a feature's names in its local languages."""
     from .sources.wikidata import CODE_PROPERTIES
 
     gn_items, codes = gn_items or {}, codes or {}
@@ -76,7 +82,7 @@ def build(
                     airports.setdefault((code, keys[code]), keys["qid"])
     from .candidates import _km
 
-    ne_points = ne_points or {}
+    ne_points, item_places, local_names = ne_points or {}, item_places or {}, local_names or {}
     for r, (fid, group, keys) in enumerate(zip(feats.fid, feats.group, feats.keys, strict=True)):
         if keys.get("qid") and QID.fullmatch(keys["qid"]):
             lnk.set("qid", fid, keys["qid"], "qid")
@@ -91,7 +97,7 @@ def build(
                 and place[3] == feats.country[r]
                 and _km(feats.lat[r], feats.lon[r], place[0], place[1]) <= NE_KM
                 and _named(feats.stored[r], place[2])
-                and (labelled is None or _named(feats.stored[r], labelled.get(ne, ())))
+                and _item_here(feats, r, ne, item_places, item_labels, local_names)
             ):
                 lnk.set("qid", fid, ne, "qid<-ne")
             lnk.set("qid", fid, gn_wkdt.get(gn), "qid<-gn")
@@ -198,12 +204,28 @@ def natural_earth_points(places_zip):
     return out
 
 
+def _item_here(feats, r, qid, item_places, item_labels, local_names):
+    """Whether Wikidata item `qid` is feature r's place: where GeoNames places name the item, one
+    of them lies in the feature's country within NE_KM; where none does (the archived Wikidata
+    carries no country or coordinates), the item has a label, in one of the feature's local
+    languages, that is one of the feature's own names in that language."""
+    from .candidates import _km
+
+    places = item_places.get(qid)
+    if places:
+        lat, lon, country = feats.lat[r], feats.lon[r], feats.country[r]
+        return any(c == country and _km(lat, lon, a, b) <= NE_KM for c, a, b in places)
+    if item_labels is None:
+        return True
+    return bool(item_labels.get(qid, set()) & local_names.get(feats.fid[r], set()))
+
+
 def _named(stored, names):
     """Whether one of `names` is one of a feature's stored names, accents aside."""
-    return bool({_plain(n) for _, n, _ in stored} & {_plain(n) for n in names})
+    return bool({plain(n) for _, n, _ in stored} & {plain(n) for n in names})
 
 
-def _plain(name):
+def plain(name):
     """A name's match key without accents (Mayagüez is Mayaguez)."""
     from .candidates import match_key
 
