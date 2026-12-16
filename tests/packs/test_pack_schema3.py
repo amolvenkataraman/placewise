@@ -159,7 +159,8 @@ def test_prebuilt_indexes_answer_the_same(packs, tmp_path):
     lats, lons = _points(400, seed=13)
     la, lb = a.polygon_layer("areas"), b.polygon_layer("areas")
     for km in (None, 300.0):
-        for x, y in zip(la.nearest_boundary(lats, lons, km), lb.nearest_boundary(lats, lons, km), strict=True):
+        got = la.nearest_boundary(lats, lons, km), lb.nearest_boundary(lats, lons, km)
+        for x, y in zip(*got, strict=True):
             np.testing.assert_array_equal(x, y)
     for x, y in zip(la.near_boundary(lats, lons, 150.0), lb.near_boundary(lats, lons, 150.0), strict=True):
         np.testing.assert_array_equal(x, y)
