@@ -5,7 +5,8 @@ names tables' names (docs/search.md, "Every name").
 
 copies a schema-2 pack directory (hard links, so it costs no space) and rewrites its search index,
 `names/`: the entries the pack's spec gives (packbuild/name_specs.py), plus every name the names
-table file gives the pack's own features (`where` == `location`), all keyed with the `nfkc1` form
+table file gives the pack's own features (`where` == `location`; other names than display names at
+OTHER_NAME_RANK of the feature's rank), all keyed with the `nfkc1` form
 (placewise._core.search_keys). `python -m packbuild.pack3 convert` of the new directory carries the
 index into schema 3 unchanged.
 
@@ -46,6 +47,11 @@ NAME_KIND = {
     "former": "former",
     "abbreviation": "abbreviation",
 }
+# the rank an alias, transliteration, former name or abbreviation of the names table enters a
+# location pack's index with, of its feature's: Wikidata's and GeoNames' other names are searched,
+# but "Waterloo", Austin's former name, must not outrank Waterloo, Ontario (display names, and the
+# pack's own names, keep the feature's rank)
+OTHER_NAME_RANK = 0.5
 
 
 def read_names(path, pack=None, where=None):
@@ -125,7 +131,8 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
             rows["layer"].append(layer)
             rows["row"].append(row)
             rows["kind"].append(kinds[row])
-            rows["rank"].append(float(rank[row]))
+            display = r["kind"] in ("official", "local")
+            rows["rank"].append(float(rank[row]) * (1.0 if display else OTHER_NAME_RANK))
             rows["name_kind"].append(kind)
     data = NameData(**rows, points=base.points, keys=form)
     prepared = {
@@ -204,8 +211,9 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI):
         if row is None or kind is None:
             continue
         kinds, rank = facts[layer]
+        weight = 1.0 if r["kind"] in ("official", "local") else OTHER_NAME_RANK
         for k in _core.search_keys(form, r["text"], False):
-            entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]), kind))
+            entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind))
     layers = sorted({e[0] for es in entries.values() for e in es})
     layer_code = {name: i for i, name in enumerate(layers)}
     kind_code = {k: i for i, k in enumerate(nc.PLACE_KINDS)}

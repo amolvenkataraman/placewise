@@ -72,6 +72,14 @@ def test_every_location_name_finds_the_place(built, text):
     assert ALPHA in _exact(out, text)
 
 
+def test_other_names_enter_at_a_lower_rank_than_display_names(built):
+    """The alias 阿爾法灣市 at OTHER_NAME_RANK of the city's rank; the local アルファシティ at its rank."""
+    _, _, _, out = built
+    idx = open_pack(out).names
+    alias, local = idx.exact("阿爾法灣市"), idx.exact("アルファシティ")
+    assert alias.rank[0] == pytest.approx(local.rank[0] * searchnames.OTHER_NAME_RANK)
+
+
 def test_the_augmented_index_is_nfkc1_and_the_original_latin1(built):
     _, world, _, out = built
     assert json.loads((out / "names" / "names.json").read_text())["keys"] == "nfkc1"
