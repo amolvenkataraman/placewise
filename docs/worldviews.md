@@ -65,6 +65,27 @@ Natural Earth's de facto borders; the pieces flagged `india_view_only` (ground o
 puts in India: Gilgit-Baltistan, the part of Kashmir Pakistan administers, Aksai Chin, the
 Shaksgam valley) answer only when the IN view decided the country.
 
+## The worldview dataset (placewise-data `datasets/worldviews`)
+
+placewise-data#8 states, per view and with the decision that governs each, what these tables
+state for a few places, for every contested place: the 99 Natural Earth areas (by `NE_ID`), 22
+whole units, 7 subdivisions and 5 admin-1 units only a view has; 17 names that differ by view;
+29 island and sea disputes with their Marine Regions EEZ polygons; and the default English label
+overrides over CLDR `en` (`datasets/names/overrides.json`). `packbuild.worldviews` checks it:
+
+    uv run python -m packbuild.worldviews check                       # structure, register
+    uv run python -m packbuild.worldviews check --world-pack DIR --water-pack DIR   # pack ids, NE columns
+    uv run python -m packbuild.worldviews drift --world-pack DIR      # the tables against the dataset
+
+It fails on a view code the decision register doesn't list, a decision id it doesn't hold (or a
+record that doesn't pin the file citing it), and an id the packs don't carry.
+
+The engine does not read the dataset yet: deriving the tables from it would change answers, since
+the dataset carries the register's proposed calls. `drift` lists the differences (pinned by
+`tests/e2e/test_e2e_worldviews_dataset.py`): India's areas are flagged like everyone's (0003), and
+the IN view has no "Pakistan-occupied Kashmir" (0009, 0001 rule 7). Moving the tables to the
+dataset, with those changes, is placewise#20's.
+
 ## `disputed`
 
 `Result.disputed` is set for a point in a disputed area (or whose admin1 is coded for another
