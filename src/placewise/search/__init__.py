@@ -31,7 +31,8 @@ def _default():
 
 
 def find(text, *, limit=10, country=None, admin1=None, state=None, near=None, radius_km=None, bbox=None,
-         within=None, kinds=None, prefix=False, strict=True, worldview=None, geometry=False):  # fmt: skip
+         within=None, kinds=None, prefix=False, strict=True, worldview=None, geometry=False,
+         languages=None):  # fmt: skip
     """Places named `text`, best first, as Entities (placewise.model.Entity).
 
     text: a name ("Lake Tahoe"), a name with context ("Paris, TX", "Union Station, Toronto"), a
@@ -46,18 +47,20 @@ def find(text, *, limit=10, country=None, admin1=None, state=None, near=None, ra
     prefix: match names that start with `text` (type-ahead).
     worldview: the worldview for the country of places in disputed areas (docs/worldviews.md).
     geometry: True adds each Entity's outline (slower for big places).
+    languages: how places are named, `local` or BCP-47 tags in order (None: the settings';
+        docs/naming.md, "Names in local languages").
     Context in the text and these arguments combine; the arguments win on conflict."""
     return _default().find(
         text, limit=limit, country=country, admin1=admin1, state=state, near=near, radius_km=radius_km,
         bbox=bbox, within=within, kinds=kinds, prefix=prefix, strict=strict, worldview=worldview,
-        geometry=geometry,
+        geometry=geometry, languages=languages,
     )  # fmt: skip
 
 
-def get(ident, *, worldview=None, geometry=False):
+def get(ident, *, worldview=None, geometry=False, languages=None):
     """The Entity with placewise id `ident` ("census:0646870", "iso:IN-KA", "wikidata:Q1049470",
-    "geo:43.6426,-79.3871"); KeyError when the open packs don't have it."""
-    return _default().get(ident, worldview=worldview, geometry=geometry)
+    "geo:43.6426,-79.3871"); KeyError when the open packs don't have it. `languages` as find."""
+    return _default().get(ident, worldview=worldview, geometry=geometry, languages=languages)
 
 
 def outline(ident, simplify_m=None):

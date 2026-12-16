@@ -41,6 +41,8 @@ def default_geocoder():
     return _default
 
 
-def lookup(lat, lon, *, worldview=None, near=True, altitude_m=None):
+def lookup(lat, lon, *, worldview=None, near=True, altitude_m=None, languages=None):
     """Geocoder.lookup on the default Geocoder (default_geocoder)."""
-    return default_geocoder().lookup(lat, lon, worldview=worldview, near=near, altitude_m=altitude_m)
+    return default_geocoder().lookup(
+        lat, lon, worldview=worldview, near=near, altitude_m=altitude_m, languages=languages
+    )

@@ -18,3 +18,5 @@ ENV_ALIASES = {
 TRUE_WORDS = frozenset({"1", "true", "yes", "on"})
 FALSE_WORDS = frozenset({"0", "false", "no", "off"})
 LIST_SEPARATOR = ","  # tuple settings in env: PLACEWISE_WORLDVIEW_ORDER=IN,de_facto
+# mapping settings in env: PLACEWISE_NAMES_REGIONS="IN-TN=ta,en;IN-KA=kn,en"
+MAP_SEPARATOR, MAP_ASSIGN = ";", "="

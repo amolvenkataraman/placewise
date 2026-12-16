@@ -32,6 +32,7 @@ def add_find(commands):
     sub.add_argument("--loose", action="store_true", help="filters above only push results down")
     sub.add_argument("--prefix", action="store_true", help="match names starting with the text (type-ahead)")
     sub.add_argument("--worldview", help="worldview for places in disputed areas (e.g. IN)")
+    _common.add_languages_option(sub)
     sub.add_argument("--geometry", action="store_true", help="with --json: include each place's outline")
     sub.add_argument("--json", action="store_true", help="the Entities as JSON")
     add_packs_option(sub)
@@ -54,6 +55,7 @@ def _cmd_find(args):
         prefix=args.prefix,
         worldview=args.worldview,
         geometry=args.geometry and args.json,
+        languages=args.languages,
     )
     if args.json:
         print(json.dumps([e.to_dict() for e in found], indent=2, ensure_ascii=False))

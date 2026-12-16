@@ -144,7 +144,7 @@ class CachedGeocoder:
         with self._lock:
             self._entries.clear()
 
-    def _key(self, lat, lon, worldview):
+    def _key(self, lat, lon, worldview, languages=None):
         settings = getattr(self.geocoder, "settings", None)
         locked = bool(getattr(getattr(settings, "worldview", None), "lock", False))
         # + 0.0 folds -0.0 into 0.0 so both land on one key
@@ -152,6 +152,7 @@ class CachedGeocoder:
             round(lat, self.decimals) + 0.0,
             round(lon, self.decimals) + 0.0,
             None if locked else _worldview_key(worldview),
+            None if languages is None else tuple(languages),
         )
 
     def _get(self, key):
@@ -186,24 +187,24 @@ class CachedGeocoder:
     def get(self, ident, **options):
         return self.geocoder.get(ident, **options)
 
-    def lookup(self, lat, lon, *, worldview=None):
+    def lookup(self, lat, lon, *, worldview=None, languages=None):
         lat, lon = float(lat), float(lon)
-        key = self._key(lat, lon, worldview)
+        key = self._key(lat, lon, worldview, languages)
         cached = self._get(key)
         if cached is not None:
             return self._echo(cached, lat, lon)
-        result = self.geocoder.lookup(lat, lon, worldview=worldview)
+        result = self.geocoder.lookup(lat, lon, worldview=worldview, **_languages(languages))
         self._put(key, result)
         return result
 
-    def lookup_many(self, lats, lons, *, worldview=None):
+    def lookup_many(self, lats, lons, *, worldview=None, languages=None):
         lats, lons = [float(v) for v in lats], [float(v) for v in lons]
         if len(lats) != len(lons):
             raise ValueError("lats and lons must be the same length")
         out = [None] * len(lats)
         missing = {}  # key -> indexes needing it, so duplicate points are fetched once
         for i, (lat, lon) in enumerate(zip(lats, lons, strict=True)):
-            key = self._key(lat, lon, worldview)
+            key = self._key(lat, lon, worldview, languages)
             cached = self._get(key) if key not in missing else None
             if cached is not None:
                 out[i] = self._echo(cached, lat, lon)
@@ -212,13 +213,19 @@ class CachedGeocoder:
         if missing:
             firsts = [idx[0] for idx in missing.values()]
             fetched = self.geocoder.lookup_many(
-                [lats[i] for i in firsts], [lons[i] for i in firsts], worldview=worldview
-            )
+                [lats[i] for i in firsts], [lons[i] for i in firsts], worldview=worldview,
+                **_languages(languages),
+            )  # fmt: skip
             for (key, indexes), result in zip(missing.items(), fetched, strict=True):
                 self._put(key, result)
                 for i in indexes:
                     out[i] = self._echo(result, lats[i], lons[i])
         return out
+
+
+def _languages(languages):
+    """The `languages` keyword, only when one was asked for (any geocoder works without it)."""
+    return {} if languages is None else {"languages": languages}
 
 
 __all__ = ["CachedGeocoder", "make_service", "serve"]

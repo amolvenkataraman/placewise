@@ -159,11 +159,11 @@ class Client:
 
     # -- the Geocoder interface --------------------------------------------------------------------
 
-    def lookup(self, lat, lon, *, worldview=None):
+    def lookup(self, lat, lon, *, worldview=None, languages=None):
         """One point -> Result."""
-        return self._lookup_chunk([float(lat)], [float(lon)], worldview)[0]
+        return self._lookup_chunk([float(lat)], [float(lon)], worldview, languages)[0]
 
-    def lookup_many(self, lats, lons, *, worldview=None):
+    def lookup_many(self, lats, lons, *, worldview=None, languages=None):
         """Many points -> [Result], in order; split into the server's max_batch transparently."""
         lats, lons = [float(v) for v in lats], [float(v) for v in lons]
         if len(lats) != len(lons):
@@ -172,8 +172,8 @@ class Client:
             return []
         size = self._batch_size()
         out = []
-        for start in range(0, len(lats), size):
-            out += self._lookup_chunk(lats[start : start + size], lons[start : start + size], worldview)
+        for at in range(0, len(lats), size):
+            out += self._lookup_chunk(lats[at : at + size], lons[at : at + size], worldview, languages)
         return out
 
     def find(self, text, **options):
@@ -191,8 +191,8 @@ class Client:
                 value = [value] if isinstance(value, str) else [str(getattr(v, "value", v)) for v in value]
             elif name == "within":
                 value = str(getattr(getattr(value, "place", None), "id", value))
-            elif name == "worldview" and isinstance(value, str):
-                value = [p.strip() for p in value.split(",")]
+            elif name in ("worldview", "languages"):
+                value = [p.strip() for p in value.split(",")] if isinstance(value, str) else list(value)
             body[name] = value
         payload = self._request("POST", "/v1/find", body)
         try:
@@ -225,7 +225,7 @@ class Client:
             out += results
         return out[0] if single else out
 
-    def get(self, ident, *, worldview=None, geometry=False):
+    def get(self, ident, *, worldview=None, geometry=False, languages=None):
         """The Entity with placewise id `ident`; KeyError when the server doesn't have it."""
         from urllib.parse import urlencode
 
@@ -234,6 +234,8 @@ class Client:
             query["worldview"] = worldview if isinstance(worldview, str) else ",".join(worldview)
         if geometry:
             query["geometry"] = "1"
+        if languages is not None:
+            query["languages"] = languages if isinstance(languages, str) else ",".join(languages)
         try:
             payload = self._request("GET", "/v1/get?" + urlencode(query))
         except NotFoundError as e:
@@ -278,15 +280,14 @@ class Client:
                 self.max_batch = defaults.SERVER_MAX_BATCH
         return max(1, int(self.max_batch))
 
-    def _lookup_chunk(self, lats, lons, worldview):
+    def _lookup_chunk(self, lats, lons, worldview, languages=None):
         body = {"points": [[a, b] for a, b in zip(lats, lons, strict=True)]}
         for value in (*lats, *lons):
             if not math.isfinite(value):
                 raise BadRequestError("lat and lon must be finite numbers")
-        if worldview is not None:
-            body["worldview"] = (
-                [p.strip() for p in worldview.split(",")] if isinstance(worldview, str) else list(worldview)
-            )
+        for name, value in (("worldview", worldview), ("languages", languages)):
+            if value is not None:
+                body[name] = [p.strip() for p in value.split(",")] if isinstance(value, str) else list(value)
         payload = self._request("POST", "/v1/lookup", body)
         try:
             results = [Result.from_dict(item) for item in payload["results"]]

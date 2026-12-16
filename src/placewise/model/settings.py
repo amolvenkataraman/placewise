@@ -39,12 +39,39 @@ class WorldviewSettings(Model):
         _check_choice("worldview conflict", self.conflict, {"ignore", "reject"})
 
 
+def _language_list(what, tags):
+    """Tags as canonical BCP-47 (or `local`), checked by the compiled engine's rule."""
+    from placewise import _core
+
+    tags = (tags,) if isinstance(tags, str) else tuple(tags)
+    try:
+        return tuple(_core.language_tag(str(t)) for t in tags)
+    except ValueError as e:
+        raise ValueError(f"{what}: {e}") from None
+
+
 @dataclass(frozen=True, slots=True)
 class NameSettings(Model):
+    """How places are named. `languages`: the order in which a place's `name` is chosen, `local`
+    (the languages people there use, by the language policy) or BCP-47 tags (default ["local"]);
+    a query's own `languages=` replaces it. `regions`: the operator's per-region overrides of
+    `local`, {"IN-TN": ["ta", "en"]} (ISO 3166-1 or 3166-2 codes; `local` inside means the
+    policy's list). docs/naming.md, "Names in local languages"."""
+
     prefer: str = defaults.NAMES_PREFER
+    languages: tuple[str, ...] = defaults.NAMES_LANGUAGES
+    regions: dict[str, tuple[str, ...]] = field(default_factory=dict)
 
     def __post_init__(self):
         _check_choice("names.prefer", self.prefer, {"official", "colloquial"})
+        set_field(self, "languages", _language_list("names.languages", self.languages) or ("local",))
+        regions = {}
+        for region, tags in dict(self.regions).items():
+            code = str(region).strip().upper()
+            if not _is_country_code(code):
+                raise ValueError(f"names.regions: {region!r} is not an ISO 3166-1 or 3166-2 code")
+            regions[code] = _language_list(f"names.regions.{code}", tags)
+        set_field(self, "regions", regions)
 
 
 @dataclass(frozen=True, slots=True)

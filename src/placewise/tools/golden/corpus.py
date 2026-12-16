@@ -6,9 +6,9 @@ Line 1 is the header: {"golden": FORMAT, "placewise": version, "data_version": .
 
 - reverse lookups: q = {"op": "lookup" | "lookup_many", "set": ..., "lat": ..., "lon": ...} plus
   "worldview" or "near": false when asked; r = Result.to_dict() without data_version (it is the
-  header's);
+  header's) and without each Place's `names` list (name and name_en stay);
 - search: q = {"op": "find" | "suggest", "set": "search", "text": ..., "options": {...}};
-  r = [Entity.to_dict(), ...], best first;
+  r = [Entity.to_dict(), ...] (places' `names` left out), best first;
 - a query that raised: r = {"error": "ExceptionName: message"}.
 
 Keys are sorted, floats written by repr (json's float format), and the gzip header carries no

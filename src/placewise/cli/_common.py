@@ -50,6 +50,28 @@ def add_packs_option(parser):
     )
 
 
+def _language_list(text):
+    """--languages text ("local,en") as a list; argparse reports a bad tag."""
+    import argparse
+
+    from placewise import _core
+
+    try:
+        return [_core.language_tag(t) for t in text.split(",") if t.strip()] or ["local"]
+    except ValueError as e:
+        raise argparse.ArgumentTypeError(str(e)) from None
+
+
+def add_languages_option(parser):
+    parser.add_argument(
+        "--languages",
+        type=_language_list,
+        metavar="TAGS",
+        help='name places in these languages, in order: "local" or BCP-47 tags, comma-separated '
+        '(e.g. "en" or "local,en"; default: names.languages, "local")',
+    )
+
+
 def open_geocoder(args):
     """The Geocoder for a lookup or search command: the --packs given, else the installed packs
     (placewise.toml, the environment and the global options decide where and whether to download)."""

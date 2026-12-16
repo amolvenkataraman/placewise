@@ -62,7 +62,8 @@ class Search:
 
     # -- public -------------------------------------------------------------------------------------
 
-    def find(self, text, *, limit=10, prefix=False, worldview=None, geometry=False, **context):
+    def find(self, text, *, limit=10, prefix=False, worldview=None, geometry=False, languages=None,
+             **context):  # fmt: skip
         """Ranked Entities for `text`; see placewise.search.find for the arguments."""
         if limit < 1:
             return []
@@ -72,21 +73,21 @@ class Search:
         ctx = self.context(**context)
         found = self.core.find(raw, self.host, limit, prefix, *_args(ctx))
         if isinstance(found, tuple):
-            return [self._point(found, worldview)]
-        out = self._entities(found, worldview, geometry)
+            return [self._point(found, worldview, languages)]
+        out = self._entities(found, worldview, geometry, languages)
         added = [entities.added(self.added[i]) for i in self._override_ids(raw, ctx) if i in self.added]
         return (added + out)[:limit] if added else out
 
-    def get(self, ident, *, worldview=None, geometry=False):
+    def get(self, ident, *, worldview=None, geometry=False, languages=None):
         """The Entity with placewise id `ident`; KeyError when no pack (or add rule) has it."""
         ident, found = self.core.get(str(ident).strip(), self.host)
         if isinstance(found, tuple):
-            return self._point(found, worldview)
+            return self._point(found, worldview, languages)
         if not found["groups"]:
             if ident in self.added and ident not in self.hidden:
                 return entities.added(self.added[ident])
             raise KeyError(f"no place with id {ident!r} in the open packs")
-        return self._entities(found, worldview, geometry)[0]
+        return self._entities(found, worldview, geometry, languages)[0]
 
     def context(self, *, country=None, admin1=None, state=None, near=None, radius_km=None, bbox=None,
                 within=None, kinds=None, strict=True):  # fmt: skip
@@ -110,15 +111,17 @@ class Search:
 
     # -- the steps ------------------------------------------------------------------------------------
 
-    def _entities(self, found, worldview, geometry):
+    def _entities(self, found, worldview, geometry, languages=None):
         pool, scores, groups = _Pool(found["pool"]), found["scores"], found["groups"]
+        prefs = self.geocoder.names.prefs(languages)
         return entities.build(
-            self.packs, self.contexts, self.renames, pool, scores, groups, worldview, geometry
-        )
+            self.packs, self.contexts, self.renames, pool, scores, groups, worldview, geometry,
+            (self.geocoder.names, prefs),
+        )  # fmt: skip
 
-    def _point(self, point, worldview):
+    def _point(self, point, worldview, languages=None):
         lat, lon = point
-        result = self.geocoder.lookup(lat, lon, worldview=worldview, near=False)
+        result = self.geocoder.lookup(lat, lon, worldview=worldview, near=False, languages=languages)
         return entities.point_entity(result, lat, lon, self.contexts.of_result(result))
 
     def _override_ids(self, raw, ctx):
