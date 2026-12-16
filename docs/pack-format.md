@@ -494,43 +494,93 @@ forms.)
 
 ### Names tables
 
-Reserved, as overview geometry: nothing writes names tables yet; the names dataset (#14) fills
-them.
+A layer may carry a names table (#14): every name of each feature with its language, kind and
+source. A location pack's own layers carry the local names (the languages of the feature's region
+in the language policy, placewise-data `datasets/languages`) and English; **names packs** carry
+translations and alternate names for another pack's layers. [naming.md](naming.md#names-in-local-languages)
+says how a reader picks a name from them.
 
-A layer may carry a names table (#14): every name of each feature with its language and kind. A
-location pack's own layer carries the local names and English; names packs carry translations
-and alternate names for another pack's layers.
-
-In a location pack, for layer `<layer>` with n rows and E names:
+In a location pack, for layer `<layer>` with n rows and E entries:
 
 | Section | dtype, shape | Meaning |
 |---|---|---|
-| `<layer>/names/start` | u4, (n + 1,) | row r's names are entries `start[r] … start[r + 1]` |
-| `<layer>/names/tag` | u2, (E,) | the language: index into the manifest's `languages` (BCP-47 tags) |
+| `<layer>/names/start` | u4, (n + 1,) | row r's entries are `start[r] … start[r + 1]` |
+| `<layer>/names/region` | u2, (n,) | the region whose language policy applies to row r: index into the manifest's `names.regions` |
+| `<layer>/names/tag` | u2, (E,) | the language: index into the manifest's `names.tags` (BCP-47) |
 | `<layer>/names/text` | u4, (E,) | the name: byte offset into `<layer>/names/strings` |
-| `<layer>/names/kind` | u1, (E,) | `official`, `local`, `alias`, `transliteration`, `former`, `abbreviation` (manifest `name_kinds`) |
-| `<layer>/names/source` | u1, (E,) | index into the manifest's `sources` |
-| `<layer>/names/strings` | utf8 | NUL-terminated strings, as a layer's |
+| `<layer>/names/kind` | u1, (E,) | index into the manifest's `names.kinds` |
+| `<layer>/names/source` | u1, (E,) | index into the manifest's `names.sources` |
+| `<layer>/names/strings` | utf8 | a NUL, then every distinct name followed by a NUL, as a layer's [strings](#strings) |
 
-Entries of a row are sorted by language (the manifest's order), then kind, then text. In a
-**names pack**, the rows belong to another pack, so the table is keyed by `fid` instead of
-`start`:
+In a **names pack** the rows belong to another pack, so the table is keyed by `fid` instead of
+`start` and has no `region` (the location pack's applies):
 
 | Section | dtype, shape | Meaning |
 |---|---|---|
-| `<layer>/names/fid` | u8, (E,) | the feature, ascending (a feature's entries are a run) |
+| `<layer>/names/fid` | u8, (E,) | the feature, ascending (a feature's entries are a run, in the order below) |
 | `<layer>/names/fid.fence` | u8, (⌈E / 4096⌉,) | the first `fid` of every 4,096 entries, so a range reader finds a run with one small read and one binary search inside a frame |
 | `tag`, `text`, `kind`, `source`, `strings` | | as above |
 
-The names pack's manifest says which pack each layer refers to (`"targets": {"cities": "world"}`),
-and lists it in `requires`. A reader joins on `fid` (the location layer's `fid`, binary-searched in
-the names table; or the other way with `fid.order`). Tags are canonical BCP-47 with script and
-region subtags where they matter (`zh-Hans`, `zh-Hant-HK`, `pt-MO`, `sr-Latn`). The manifest's
-`languages` lists every tag the pack has with its entry count, which the index republishes for the
-resolver.
+**Order and display names.** A feature's entries are grouped by tag, in ascending tag index. In
+each group the first entry is the tag's **display name** when its kind is `official` or `local`;
+the rest follow in the build's rank order (best first). A group whose first entry is an `alias`,
+`transliteration`, `former` or `abbreviation` has no display name in that tag: its names are
+searched, never shown. A (feature, tag, text) triple appears once (the best kind kept), and no
+text is empty or contains U+0000.
 
-The schema-2 string columns `name`, `asciiname`, `aliases`, `former_names` stay as they are (the
-default name and the search index read them); the names table is additional.
+**Kinds** (`names.kinds`, in this order; a reader skips an entry whose kind it doesn't know):
+`official` (the name an authority gives the place in that language), `local` (its usual name in
+that language), `alias` (another name, including formal names such as Wikidata's P1448),
+`transliteration` (a romanisation of a name in another script), `former`, `abbreviation`.
+
+**Tags** are canonical BCP-47: language lower case, Script title case, REGION upper case, with
+the script wherever the language is written in more than one (`zh-Hans`, `zh-Hant-HK`, `pt-MO`,
+`sr-Latn`, `mn-Mong`). `und` is a name whose language no source gives (a pack's stored name, for
+example); it is never a display name for a requested language, only the stored name's fallback.
+A Latin-script name in another language is not English: only `en` and `en-*` entries are English.
+
+**Manifest.** A pack with names tables has a `names` object, and the top-level `languages` the
+index republishes for the resolver:
+
+```json
+{
+  "languages": {"en": 21003, "fr": 812, "zh-Hans": 230},
+  "names": {
+    "format": 1,
+    "tags": ["en", "fr", "und", "zh-Hans"],
+    "kinds": ["official", "local", "alias", "transliteration", "former", "abbreviation"],
+    "sources": ["cldr", "geonames", "override", "pack:world", "wikidata"],
+    "regions": ["", "CN", "CN-XZ", "FR", "HK"],
+    "policy": {"CN": ["zh-Hans"], "CN-XZ": ["bo", "zh-Hans"], "FR": ["fr"], "HK": ["zh-Hant-HK", "en"]},
+    "layers": {"cities": {"entries": 22045}, "countries": {"entries": 1203}},
+    "decisions": {"0005": "proposed", "0053": "proposed"}
+  }
+}
+```
+
+- `tags`: every tag of the pack's tables, ascending; `tag` indexes it. `languages` counts the
+  entries per tag (display names and the rest).
+- `sources`: placewise source ids (`src/placewise/sources/*.json`) or `pack:<name>` for a pack's
+  own stored names, or `override` for a curated row of placewise-data `datasets/names`; every
+  source but `override` and `pack:*` is also in the pack's `sources`, so it is attributed.
+- `regions`: ISO 3166-1 alpha-2 or ISO 3166-2 codes, `""` (index 0) for a feature in no region
+  (seas, oceans). `policy` is the language policy's local-use list for every region in `regions`
+  and for each subdivision's country: a reader resolves `local` from the pack alone, with the
+  data release that built it.
+- `layers`: the layers with a table and their entry counts. In a names pack the layers are
+  another pack's: `targets` (`{"cities": "world"}`) names that pack, and `requires` lists it.
+- `decisions`: the placewise-data decision records the tables' curated rows cite, with their
+  status when the pack was built (an override citing an unapproved decision is built only
+  locally, never published: [naming.md](naming.md#curated-names)).
+
+A reader joins a names pack to its target on `fid`: the location layer's `fid` (or, for a
+schema-2 pack, the fid computed from its `id` as [above](#stable-feature-ids)), binary-searched in
+the names table's `fid`. The location pack's entries come first, then each names pack's, in the
+order the packs were opened.
+
+The schema-2 string columns `name`, `asciiname`, `aliases`, `former_names` stay as they are: the
+**stored name** (`name`) is the last fallback of every lookup, and what every reader without
+names tables shows. The names table is additional.
 
 ### Worldview tables
 
@@ -585,7 +635,7 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
   "fallback": ["world"],
   "sources": ["indiapost-pincode-boundary", "indiapost-pincode-directory", "naturalearth"],
   "languages": {"hi": 812, "en": 21003, "ta": 230},
-  "name_kinds": ["official", "local", "alias", "transliteration", "former", "abbreviation"],
+  "names": {"format": 1, "tags": ["en", "hi", "ta"], "…": "…"},
   "worldviews": ["IN"],
   "worldview_roles": ["country", "admin1", "admin2", "suppress"],
   "decisions": ["0007-kashmir-admin1-in-view"],
