@@ -14,8 +14,8 @@ ALTERNATES_SHOWN = 3
 
 # the field lines of a Result's card, in order; empty fields have none
 RESULT_FIELDS = (
-    "sublocality", "locality", "city", "borough", "admin2", "admin1", "country", "postal", "regions",
-    "within", "water", "airport", "near", "relative", "tz", "disputed",
+    "sublocality", "locality", "city", "borough", "admin3", "admin2", "admin1", "country", "postal",
+    "regions", "within", "water", "airport", "near", "relative", "tz", "disputed",
 )  # fmt: skip
 # the lines of an Entity's card
 ENTITY_FIELDS = ("kind", "point", "extent", "id", "score", "codes", "aliases", "alternates")

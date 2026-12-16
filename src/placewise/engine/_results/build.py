@@ -43,7 +43,7 @@ def build(geo, lat, lon, found, locked, prefs=None):
             Result(
                 lat=la, lon=lo, label=labels[i], country=places[f[0]], admin1=places[f[1]],
                 admin2=places[f[2]], city=places[f[3]], locality=places[f[4]], sublocality=places[f[5]],
-                borough=places[f[6]], postal=places[f[7]], tz=tz[i],
+                borough=places[f[6]], postal=places[f[7]], admin3=places[f[8]], tz=tz[i],
                 regions=tuple(places[k] for k in regions[i]), within=tuple(places[k] for k in within[i]),
                 near=tuple(nearby(e) for e in near[i]), airport=nearby(airport[i]), water=nearby(water[i]),
                 disputed=None if d is None else admin.disputed(*d, locked), sources=sources[i],

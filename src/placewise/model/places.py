@@ -71,6 +71,7 @@ class PlaceKind(_Named, str, Enum):
     VIEWPOINT = "viewpoint"
     TIMEZONE = "timezone"
     CUSTOM = "custom"  # added by an override or the calling app
+    ADMIN3 = "admin3"  # below admin2: China's counties, India's tehsils (the share-alike packs)
 
 
 class Relation(_Named, str, Enum):
@@ -282,6 +283,7 @@ class Result(_Card, Model):
     country: Place | None = None
     admin1: Place | None = None
     admin2: Place | None = None
+    admin3: Place | None = None  # from the share-alike packs only (data.share_alike)
     city: Place | None = None
     locality: Place | None = None
     sublocality: Place | None = None
