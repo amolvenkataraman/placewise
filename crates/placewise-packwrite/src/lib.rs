@@ -229,7 +229,12 @@ pub fn role_of(name: &str, layers: &BTreeMap<String, (usize, String)>) -> (Role,
         return (Role::Other, usize::MAX);
     };
     let Some((order, kind)) = layers.get(layer) else {
-        return (Role::Other, usize::MAX);
+        // a names pack's tables name another pack's layer (manifest `targets`)
+        return match rest {
+            "names/fid.fence" => (Role::Index, usize::MAX),
+            r if r.starts_with("names/") => (Role::Text, usize::MAX),
+            _ => (Role::Other, usize::MAX),
+        };
     };
     let role = match rest {
         "grid/cell" | "grid/items" | "grid/inside" | "pcell/start" | "geom/bbox" | "geom/feature"
@@ -447,6 +452,7 @@ pub fn write(
             .unwrap_or(o.rows_per_frame);
         (count, rpf.max(1))
     };
+    names::check(manifest, &inputs)?;
     let mut seen = std::collections::BTreeSet::new();
     let mut plans = Vec::with_capacity(inputs.len());
     for input in inputs {
@@ -711,5 +717,6 @@ impl Hashing<'_> {
     }
 }
 
+mod names;
 #[cfg(test)]
 mod tests;
