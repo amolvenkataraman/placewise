@@ -392,8 +392,8 @@ in Hilbert order and the curve is nested, the points of every level-L cell (an a
 
 ### Overview geometry
 
-Reserved: the sections and manifest keys below are part of schema 3, and nothing writes them yet
-(schema-2 packs have no overviews to convert). The first writer is the Sandbox's tiles work.
+The first writer is `world-admin` (`packbuild.pack3.overview`, bands 0 and 1); the converter
+from schema 2 writes none yet.
 
 A polygon layer may carry **overview geometry**: its features simplified for a few zoom bands.
 Lookups never read it, because first match always uses the full geometry. It is there for
@@ -446,6 +446,10 @@ shared boundaries once:
    back to a finer band, but wrong for a map ([sandbox-rendering.md](sandbox-rendering.md),
    known gaps).
 
+The writer checks crossings within each layer only: `countries` and `admin1` come from sources
+that cross each other at full detail. An edge that still crosses at half the tolerance gets its
+original vertices back, rather than its whole arc (one arc can be a whole coastline).
+
 Edges that two sources digitise differently share no vertices, so they are simplified
 separately, as are features in different packs (`world` and `world-water`). The writer reports
 how many such edges lie within one tolerance of each other.
@@ -457,6 +461,26 @@ disputed areas in `world`, plus marine areas and lakes in `world-water`. That is
 z0–z3 overview, which bands 0 and 1 cover. Band 2 and admin2 (N6) have not been measured; admin2
 is the next size test. The coarsest band is read whole at world zoom, so each of its sections is
 one frame. The finer bands use 64 KiB frames.
+
+### world-admin
+
+`world-admin` (#16) is the base an app bundles (UC2, UC4): the `world` pack's `countries`,
+`admin1`, `worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview
+answers as there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`.
+To fit 5 MB, `countries` and `admin1` are simplified together (shared arcs, as above) to 400 m in
+e7 degrees and snapped to multiples of 4,096 e7 units; a ring smaller than that becomes a
+triangle of its own corners, so small islands keep their territorial sea. Grid and bboxes are the
+world pack's. Each simplified layer's manifest entry records `"outline": {"from":
+"world-<version>", "tolerance_e7": T}`: its outlines lie within T of the world pack's. So a point
+farther than T from every outline (and from the 12 nmi territorial-sea line, and not at sea
+between two units about equally near) gets exactly the world pack's country and admin1; nearer,
+it may get the neighbour. `--check` asks the golden corpus through both packs and counts any
+other difference as a fault.
+
+2026.11.1: 4,751,360 bytes (bands 0 and 1: 1.43 MB of it; band 2 would add 2.4 MB). Golden
+corpus (e2e, edges, borders, disputed under every view, 1M uniform): 1,219,049 lookups,
+1,199,983 identical, 19,066 within bound (mostly the borders and disputed sets, sampled on and
+111 m off outlines), 0 faults.
 
 ### Stable feature ids
 
