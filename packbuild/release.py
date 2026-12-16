@@ -148,12 +148,17 @@ def prepare_release(pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET, pw=()) -
             )
         open_pack(path, verify=True)
     released = {f"{m['name']}-{m['version']}{PACK_FILE_SUFFIX}" for m in manifests}
-    if strays := sorted(p.name for p in pw if p.name not in released):
+    pw_manifests = {p: _pw_manifest(p) for p in pw}
+    # names packs have no schema-2 form: they are checked by their targets and their own decisions
+    if strays := sorted(
+        p.name for p in pw if p.name not in released and pw_manifests[p].get("kind") != "names"
+    ):
         raise ValueError(
             f"schema-3 pack(s) with no schema-2 pack of the same version here: {', '.join(strays)}"
         )
     blocked = [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
     blocked += decisions.check_release(pack_dirs, entries)
+    blocked += decisions.check_names(pw_manifests, entries)
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
 
@@ -231,6 +236,13 @@ def _add_coverage(index, packs):
         entry.update(derive(name, manifest, manifest_bytes=size).to_entry())
         entry["archive_bytes"] = entry["size_bytes"]
     index.write_text(json.dumps(doc, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _pw_manifest(path):
+    """The manifest of a `.pw` file."""
+    from placewise import _core
+
+    return json.loads(_core.Pack(str(path)).manifest)
 
 
 def _copy_into(path, out_dir):
