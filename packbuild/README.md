@@ -624,10 +624,14 @@ uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<nam
 - **Names.** `name` is NLSC's official English (`Xinyi District`, `Wushun Vil.`), and
   `name_zh_Hant_TW` holds the Chinese. Hong Kong's `name_zh_Hant_HK` comes from Cap. 547, because
   Natural Earth's `name_zht` is wrong for 5 districts. Each pack's name index has both.
-- **Exclaves.** NLSC draws Sanhe village (Majia township, Pingtung) in two pieces, and the second
-  piece is in files of its own (`Town_Majia_Sanhe`, `Village_Sanhe`). The build joins both to their
-  units, so the township `10013280` and the village `10013280006` are each one feature. The 206
-  village polygons without a code or name (unassigned ground, `未編定村里`) are left out.
+- **Exclaves.** Sanhe village (Majia township, Pingtung) is on ground that NLSC's main files
+  draw in Changzhi township's Fanhua village. Its own files (`Town_Majia_Sanhe`, `Village_Sanhe`)
+  hold Sanhe, and the township file also repeats Majia's main piece.
+  - The build adds only the new piece. Majia (`nlsc:10013280`) becomes two outlines, and Sanhe
+    (`nlsc:10013280006`) is added.
+  - Majia and Sanhe are listed first, so the exclave answers where the files overlap (the engine
+    takes the first unit listed).
+  - The 206 village polygons with no code or name (unassigned ground, `未編定村里`) are left out.
 - **Planner.** The planner may pool `hkg` and `chn` with small countries' admin 2. The 2026.12 plan
   pools them into `asia`, and `packbuild.admin2.packs assemble` builds them there.
 - **Not shipped, measured only.**
