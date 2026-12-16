@@ -295,9 +295,9 @@ Written, the 142 packs come to 194.6 MB (smallest 0.23 MB, median 1.01, largest 
 the names sections alone and the written ones are 57% larger.
 
 Names in the location packs (their names tables of local and English names, and the search index
-over every one of them) add 27.8 MB to the 14 converted packs (307.7 MB to 335.5 MB): `world`
-+12.6 MB, `world-notable` +14.2, `world-towns` +1.1, the rest under 1 MB each but `world-postal`,
-3.3 MB smaller (not yet explained).
+over every one of them) add 31.1 MB to the 14 converted packs (307.7 MB to 338.8 MB): `world`
++12.6 MB, `world-notable` +14.2, `world-towns` +1.1, the rest under 1 MB each (`world-postal`,
+whose features have no names, is unchanged).
 
 Resolving against this plan, as examples:
 

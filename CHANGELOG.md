@@ -25,7 +25,7 @@
   first local or official name is searched at its place's rank, its other names at half of it; a
   match by a names pack's name only (neither local nor English) is worth x0.7 and names no place
   for namesakes. Over the 364 search-quality cases with every names pack open: top-1 0.992,
-  top-3 0.992 (0.997 and 1.000 over packs built without names).
+  top-3 0.995 (0.997 and 1.000 over packs built without names).
 - **Search ranking**: a unit of the admin 2 packs' flat rank (0.45, its size unknown) no longer
   puts what is named like it after it. Ber in Mali left BER, Berlin's airport code, below Bermuda
   for "Ber" (docs/search.md, "namesake"; 13 of the 18 suggest answers the admin 2 packs changed

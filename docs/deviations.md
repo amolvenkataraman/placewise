@@ -242,6 +242,46 @@ China before an admin-2 pack's township ([worldviews.md](worldviews.md#matsu-and
 - **Decision.** Accepted: 0004 decides Matsu with Kinmen; the answers follow once a world pack
   draws it. 0004 stays proposed.
 
+## Names in local languages (#14)
+
+0.3.0 resolves `Place.name` from the names tables, local by default, and searches every name
+([naming.md](naming.md), [search.md](search.md#every-name)). Packs without names tables answer as
+before; packs built with names answer in the local language unless `languages` says otherwise.
+
+- **Without names.** The 1,326,079 queries of data 2026.11.1 over the 14 packs as released (no
+  names tables): **0 records differ**, the 2,930 search records included, at the final search
+  code.
+- **Over the 14 packs converted with `--names`, and the 142 names packs** (default settings,
+  `languages = ["local"]`): 1,323,149 lookup records differ, every one only in `name_en` (added),
+  and in `name` (538,584) and the label (486,741) where the local name is not the stored one.
+  No other field changes. The names that change (in every field that names a place, 1,191,167):
+
+| Class | Names | Examples |
+|---|---|---|
+| To another script | 880,738 | India to भारत, Russia to Россия, Beijing to 北京市, Chennai to சென்னை |
+| Latin respelling | 283,142 | Greenland to Kalaallit Nunaat, Brazil to Brasil, Norway to Norge |
+| Case or diacritics only | 27,273 | Mexico to México, Peru to Perú, Romania to România |
+| Non-Latin to non-Latin | 14 | Национальный парк "Смоленское Поозерье" to Смоленское Поозерье |
+
+- **Search** (the 2,930 search and type-ahead records). With the location packs alone, **61** top
+  answers change (42 a place not listed before, 18 reordered, 1 answered where nothing was); with
+  every names pack open as well, **99** (77, 20, 2). Most are type-ahead prefixes of one to four
+  letters that a local name now completes ("Ce" Česko, "Bel" Belau, "Kit" Quito by its Quechua
+  "Kitu"); with every names pack open, long-tail languages add more ("Poo", the United States in
+  Vai; "Koram", Colombia in Kaingang). An installation opens the names packs of
+  its languages, not all 142. "San Fransisco" gives San Francisco by its GeoNames record instead of
+  its census one.
+  The 364 search-quality cases: top-1 0.992 and top-3 0.995 with every names pack (0.997 and 1.000
+  without names; the e2e floors are 0.96 and 0.99).
+- **Admin 2's flat rank** (the 18 type-ahead answers the admin 2 packs of #25 changed, measured
+  over those packs): 13 come back (Vis, Sant, Reg, Rai, Aur, Aura, Gran, Gol, O', O'H, Mad, Ber,
+  Sil: BER is Berlin's again, not Bermuda's after Ber in Mali), 5 stay as intended (an exact name
+  before a prefix: Time, Sec, Hobo; a one-letter typo of Bongalo for "Bengalo"; Ekurhuleni, 3.8
+  million people, for "E" among counties). "Gan" changes too: Gansu's second row pushes the town of
+  Gan out of the 64 candidates compared, so GAN gives Hithadhoo first.
+- **Decision.** Accepted. Curated names cite decisions that are all proposed, so packs built with
+  names are local builds until they are approved ([naming.md](naming.md)).
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
