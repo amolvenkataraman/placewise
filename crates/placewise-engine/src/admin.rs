@@ -17,7 +17,7 @@ use std::sync::OnceLock;
 
 use placewise_pack::{Container, Error};
 
-use crate::answer::{Admin as Answer, Offshore, Rule};
+use crate::answer::{Admin as Answer, Coast, Offshore, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
 use crate::consts::{ADMIN1, CITIES, COUNTRIES, TERRITORIAL_KM, WATER_SEARCH_KM, WORLDVIEWS};
 use crate::viewtables::{Feature, ViewTables};
@@ -194,6 +194,20 @@ impl Admin {
     /// Country (cidx, cmode) and the disputed area of each point, before the country packs'
     /// units and the worldview.
     pub fn places<C: Container>(&self, cat: &Catalog<C>, lat: &[f64], lon: &[f64]) -> Result<Answer, Error> {
+        self.places_coast(cat, lat, lon, false)
+    }
+
+    /// [`Admin::places`]; with `coast`, each point outside every country polygon also gets its
+    /// nearest country border at any distance ([`Answer::coast`]), and the territorial sea is
+    /// read from it: the nearest border within TERRITORIAL_KM, the lowest angle then the lowest
+    /// rank, is the feature the per-feature search would pick.
+    pub fn places_coast<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        lat: &[f64],
+        lon: &[f64],
+        coast: bool,
+    ) -> Result<Answer, Error> {
         let mut a = Answer::new(lat.len());
         if let Some(countries) = self.countries {
             let layer = cat.polygons(countries)?;
@@ -204,7 +218,25 @@ impl Admin {
                     a.cmode[i] = Rule::Polygon;
                 }
             }
-            if !miss.is_empty() {
+            if coast {
+                a.coast = vec![None; lat.len()];
+                let (ml, mo) = pick(lat, lon, &miss);
+                let near = layer.nearest_boundary(&ml, &mo, None);
+                for (j, &i) in miss.iter().enumerate() {
+                    if near.feature[j] < 0 {
+                        continue;
+                    }
+                    a.coast[i] = Some(Coast {
+                        feature: near.feature[j],
+                        km: near.km[j],
+                        at: (near.lat[j], near.lon[j]),
+                    });
+                    if near.km[j] <= TERRITORIAL_KM {
+                        a.cidx[i] = near.feature[j];
+                        a.cmode[i] = Rule::Offshore;
+                    }
+                }
+            } else if !miss.is_empty() {
                 let (ml, mo) = pick(lat, lon, &miss);
                 let (q, f, d) = layer.near_boundary(&ml, &mo, TERRITORIAL_KM);
                 for (j, b) in best_per_query(&q, &d, miss.len()).into_iter().enumerate() {
@@ -538,10 +570,20 @@ impl Admin {
             water_km: vec![f64::INFINITY; n],
             water_at: vec![(f64::NAN, f64::NAN); n],
         };
-        let far: Vec<usize> = (0..n).filter(|&i| a.cidx[i] < 0).collect();
+        let mut far: Vec<usize> = (0..n).filter(|&i| a.cidx[i] < 0).collect();
         let Some(countries) = self.countries else {
             return Ok(out);
         };
+        // the coast measured already: the same border, where it is within WATER_SEARCH_KM
+        far.retain(|&i| match a.coast.get(i).copied().flatten() {
+            Some(c) => {
+                if c.km <= WATER_SEARCH_KM {
+                    (out.water[i], out.water_km[i], out.water_at[i]) = (c.feature, c.km, c.at);
+                }
+                false
+            }
+            None => true,
+        });
         if far.is_empty() {
             return Ok(out);
         }
