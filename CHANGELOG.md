@@ -42,6 +42,13 @@
   into the location packs. Over 2026.11.1 the planner gives 142 names packs (123.8 MB of names
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
+- **The planner measures names packs' search indexes** (#21, docs/pack-planning.md, "Names,
+  measured"): `localnames units --search-from` writes each language's names pack with its index
+  and shares the bytes out among its units (thin languages in their target's pool, `--plan` again
+  in the packs a plan makes), and the planner adds a names pack's own bytes once. Planned sizes
+  now match written ones: 179 names packs, 201.6 MB planned and 202.1 MB written, every pack
+  within 1.5% (they were 57% larger than planned). `python -m packbuild.planner compare` checks a
+  plan against the packs written from it.
 
 ### Static mirrors (#18)
 
