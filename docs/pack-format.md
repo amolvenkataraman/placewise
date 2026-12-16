@@ -13,8 +13,11 @@ There are two layouts:
   `index-v3.json` ([Schema 3](#schema-3)). The design record, with the spike that chose its
   parameters and the decisions taken at Gate G1, is [pack-format-v3.md](pack-format-v3.md);
 - **schema 2**, a directory of `.npy` and JSON files, published as `.tar.xz` and listed in
-  `index.json` ([Schema 2](#schema-2)). Released clients (0.1.x, 0.2.x) read only this, so
-  releases keep publishing it during the deprecation window.
+  `index.json` ([Schema 2](#schema-2)). Released clients (0.1.x, 0.2.x) read only this.
+  **`index.json` is frozen at data 2026.11.1** (maintainer decision, 2026-12-16): 0.1.x and 0.2.x
+  stay on that release, which stays published unchanged, and no later release publishes an
+  `index.json` or a schema-2 archive. packbuild still builds schema-2 directories; they are what
+  `packbuild.pack3` converts and what the release checks read.
 
 Readers open both, and answer the same from both: the golden diff over every 2026.11.1 pack in
 both forms is empty.
@@ -652,9 +655,10 @@ manifest to code written for directories: `pack.json` with `layers` as a list, e
 ### index-v3.json
 
 Released clients read `index.json` and refuse a pack schema they don't know, so schema-3 packs
-are listed in a separate **`index-v3.json`** in the same release (placewise-data#3). `index.json`
-keeps listing the schema-2 archives during the deprecation window, and the release check fails
-if any schema-3 entry leaks into it.
+are listed in a separate **`index-v3.json`** (placewise-data#3). `index.json` is frozen at data
+2026.11.1: every release after it publishes `index-v3.json` and `.pw` packs only, and
+`packbuild.release` refuses an `index.json`, a `.tar.xz`, or the 2026.11.1 tag
+(`packbuild.frozen`, which pins the 18 assets of that release by size and sha256).
 
 ```json
 {
@@ -704,23 +708,25 @@ At the top level:
   is a mirror. Clients try the mirrors the caller or settings add first, then the index's own
   location, then these, in order ("Mirrors and the order copies are tried"); integrity comes from
   the hashes, never the host.
-- `assets`: the **release asset budget hook**. `count` is every asset of the release (both
-  indexes, each schema-3 pack, the schema-2 archives still published, SHA256SUMS, the build
-  manifest and attestation bundle, ATTRIBUTION and DISCLAIMER); `budget` is 800. The pack planner
-  (#21) groups small countries and thin languages so `count ≤ budget`, and the release tooling
-  fails when it isn't. The schema-2 archives count while they are published, which is a reason to
-  keep the deprecation window short.
+- `assets`: the **release asset budget hook**. `count` is every asset of the release
+  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION and
+  DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack
+  planner (#21) groups small countries and thin languages so `count ≤ budget`, and the release
+  tooling fails when it isn't.
 - `schema` is the layout of this index (3, matching the packs it lists; accepted: index and pack
   schema move together from here on).
 
 ### Compatibility and migration
 
-- `index.json` and schema-2 archives keep being published, unchanged, during a deprecation window
-  stated in the README; placewise 0.1.x and 0.2.x keep installing from them. `packbuild.release`
-  (`--pw FILE...`) writes `index-v3.json` beside `index.json` and fails if `index.json` would list
-  a schema-3 pack; a store refuses a schema-3 entry in an `index.json` and anything but schema 3
-  in an `index-v3.json`. The 0.2.0 wheel, built from `release-0.2.0`, installs and answers from
-  such a release (it reads `index.json` and never sees the `.pw` files).
+- `index.json` and the schema-2 archives are frozen at data 2026.11.1, which stays published
+  unchanged; placewise 0.1.x and 0.2.x install from it
+  (`https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/index.json`).
+  Later releases have no `index.json`, so a 0.1.x or 0.2.x client must be pointed at that URL
+  (`--index-url`, `data.index_url`) once a newer release is the latest. `packbuild.release`
+  (`--packs DIR... --pw FILE...`) writes `index-v3.json`, the `.pw` packs and
+  `build-manifest.json`, and refuses anything that would touch the frozen release
+  (`packbuild.frozen`); a store refuses a schema-3 entry in an `index.json` and anything but
+  schema 3 in an `index-v3.json`.
 - `packbuild.pack3` converts a schema-2 directory into a schema-3 file
   (`python -m packbuild.pack3 convert DIR... --out OUT`): Hilbert order with the old order as
   `priority`, every row reference remapped, NUL-terminated strings, `fid`, `pcell/start`, and the

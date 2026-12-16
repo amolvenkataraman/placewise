@@ -22,7 +22,6 @@ def to_dict(plan):
             "budget": policy.budget,
             "packs": len(plan.packs),
             "other": list(policy.extra_assets),
-            "schema2_archives": policy.legacy_assets,
         },
         "policy": {
             cls: {"own": policy.thresholds(cls).own, "pool": policy.thresholds(cls).pool}
@@ -78,7 +77,7 @@ def summary(plan):
         f"# Pack plan {plan.version}",
         "",
         f"**{plan.assets} release assets** of a budget of {plan.policy.budget}: {len(packs)} packs, "
-        f"{len(plan.policy.extra_assets)} other files, {plan.policy.legacy_assets} schema-2 archives.",
+        f"{len(plan.policy.extra_assets)} other files.",
         f"Packs total {total / MB:,.1f} MB to download, {inflated / MB:,.1f} MB inflated.",
         "Sizes by provenance: "
         + ", ".join(f"{k} {v / MB:,.1f} MB" for k, v in sorted(provenance.items()))

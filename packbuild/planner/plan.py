@@ -54,7 +54,7 @@ class Plan:
 
     @property
     def assets(self):
-        return len(self.packs) + len(self.policy.extra_assets) + self.policy.legacy_assets
+        return len(self.packs) + len(self.policy.extra_assets)
 
     def pack_of(self, unit_id):
         return next(p.name for p in self.packs if unit_id in p.units)
@@ -277,6 +277,6 @@ def _over_budget(result, units, tree):
             break
     return (
         f"{result.assets} release assets over the budget of {budget} ({len(result.packs)} packs, "
-        f"{len(result.policy.extra_assets)} other assets, {result.policy.legacy_assets} schema-2 archives). "
+        f"{len(result.policy.extra_assets)} other assets). "
         f"Most packs: {top}. {hint}."
     )

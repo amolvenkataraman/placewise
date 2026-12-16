@@ -1,0 +1,112 @@
+name: Attest data release
+
+# Sigstore provenance for a published data release (#15, docs/determinism.md "Checking a release").
+# Downloads the release's assets from placewise-data, checks every one against its
+# build-manifest.json and SHA256SUMS, and attests them with actions/attest-build-provenance. It
+# rebuilds nothing and fetches no raw data: the attestation records what was published, under which
+# manifest (code and lockfile commits, every input's sha256), and when. It does not claim that CI
+# built the packs; they are built locally and reproducibly (packbuild.release).
+#
+# Run it by hand with the data release tag (workflow_dispatch). A published release of this
+# repository runs it too; its tag is a data tag only if it is CalVer (2026.12, 2026.12.1), and any
+# other tag is skipped with a notice.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Data release tag in amolvenkataraman/placewise-data (e.g. 2026.12)"
+        required: true
+        type: string
+  release:
+    types: [published]
+
+permissions:
+  contents: read
+  id-token: write # Sigstore signing certificate
+  attestations: write # store the attestations
+
+concurrency:
+  group: attest-${{ inputs.tag || github.event.release.tag_name }}
+  cancel-in-progress: false
+
+env:
+  DATA_REPO: amolvenkataraman/placewise-data
+  TAG: ${{ inputs.tag || github.event.release.tag_name }}
+  FROZEN_TAG: "2026.11.1" # index.json and the schema-2 archives stay at this release (packbuild.frozen)
+
+jobs:
+  attest:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check the tag
+        id: tag
+        run: |
+          if [[ ! "$TAG" =~ ^[0-9]{4}\.[0-9]{2}(\.[0-9]+)?$ ]]; then
+            if [[ "$GITHUB_EVENT_NAME" == "release" ]]; then
+              echo "::notice::$TAG is not a data release tag (CalVer); nothing to attest"
+              echo "skip=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::error::$TAG is not a data release tag (CalVer, like 2026.12)"
+            exit 1
+          fi
+          echo "skip=false" >> "$GITHUB_OUTPUT"
+
+      - name: Download the published assets
+        if: steps.tag.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir assets
+          gh release download "$TAG" --repo "$DATA_REPO" --dir assets
+          ls -l assets
+
+      - name: Check them against build-manifest.json and SHA256SUMS
+        if: steps.tag.outputs.skip != 'true'
+        working-directory: assets
+        run: |
+          set -euo pipefail
+          if [[ ! -f build-manifest.json ]]; then
+            echo "::error::$TAG has no build-manifest.json (releases before #15, such as $FROZEN_TAG, have none)"
+            exit 1
+          fi
+          jq -e '.schema == 1 and (.outputs | length > 0)' build-manifest.json > /dev/null
+          echo "release $(jq -r .release build-manifest.json)," \
+            "code $(jq -r .code.commit build-manifest.json)," \
+            "lockfile $(jq -r .data.commit build-manifest.json)"
+          # every output the manifest names: its sha256 and its size
+          jq -r '.outputs[] | "\(.sha256)  \(.name)"' build-manifest.json | sha256sum --check --strict
+          jq -r '.outputs[] | "\(.size) \(.name)"' build-manifest.json | while read -r size name; do
+            actual=$(stat -c %s -- "$name")
+            if [[ "$actual" != "$size" ]]; then
+              echo "::error::$name is $actual bytes; the manifest says $size"
+              exit 1
+            fi
+          done
+          # SHA256SUMS covers the manifest as well as the outputs
+          sha256sum --check --strict SHA256SUMS
+          # nothing published that the manifest does not account for
+          expected=$( { jq -r '.outputs[].name' build-manifest.json; echo build-manifest.json; echo SHA256SUMS; } | sort)
+          published=$(find . -maxdepth 1 -type f -printf '%f\n' | sort)
+          if [[ "$expected" != "$published" ]]; then
+            echo "::error::the release's assets are not the manifest's outputs"
+            diff <(echo "$expected") <(echo "$published") || true
+            exit 1
+          fi
+          # index.json and schema-2 archives stay at the frozen release
+          if grep -E '^index\.json$|\.tar\.xz$' <<< "$published"; then
+            echo "::error::index.json is frozen at $FROZEN_TAG; a new release publishes no index.json or .tar.xz"
+            exit 1
+          fi
+
+      - name: Attest the published files
+        if: steps.tag.outputs.skip != 'true'
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: |
+            assets/*.pw
+            assets/index-v3.json
+            assets/build-manifest.json
+            assets/SHA256SUMS
+            assets/ATTRIBUTION.md
+            assets/DISCLAIMER.md

@@ -677,7 +677,7 @@ uv run python -m packbuild.admin2.packs measure --work $W     # measurements-adm
 uv run python -m packbuild.china twn hkg chn --out <china> --pw   # measurements-china.json
 uv run python -m packbuild.planner estimate --index <index-v3.json> --coverage <coverage.json> \
     --measured $W/measurements-admin2.json <china>/measurements-china.json --drop mac --out m.json
-uv run python -m packbuild.planner plan m.json --out <plan> --legacy-assets 14
+uv run python -m packbuild.planner plan m.json --out <plan>
 uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<version>.json --out <out>
 ```
 
@@ -705,7 +705,7 @@ uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<v
     `vnm` alone.
   - 77.7 MB in total; the largest are `bra` (6.4 MB), `world-country` (5.2 MB) and
     `southern-europe` (5.2 MB); `asia` is 4.6 MB.
-  - With the rest of the release, 147 of the 800 release assets.
+  - With the rest of the release, 132 of the 800 release assets (147 before the index.json freeze).
 - **Coverage.** The packs answer admin 2 for 94.5% of the world's people (79.7% of land) in the
   default worldview; 75.8% (72.4%) before COD-AB's FAO contributions for CHN, CUB, MAR and TJK were
   signed off on 2026-12-16.
@@ -1206,54 +1206,73 @@ in `tests/e2e/test_e2e_languages.py`. Method and curation rules: placewise-data
 ## Releasing data
 
 Packs are published as GitHub release assets of `amolvenkataraman/placewise-data` (no data in its
-git history; see its README). placewise's default index URL is that repository's
-`releases/latest/download/index.json`, so **every release must list every pack**: an unchanged
-pack is released again under the new tag.
+git history; see its README). placewise 0.3 reads that repository's
+`releases/latest/download/index-v3.json` (beside its default `index.json` URL), so **every release
+must list every pack**: an unchanged
+pack is released again under the new tag (lockstep: one version for every pack).
+
+**index.json is frozen at data 2026.11.1** (`packbuild/frozen.py`; maintainer decision
+2026-12-16). placewise 0.1.x and 0.2.x stay on that release, which stays published unchanged. A
+release publishes `index-v3.json` and `.pw` packs only: `packbuild.release` writes no `index.json`
+and no `.tar.xz`, and refuses the 2026.11.1 tag, an asset named `index.json`, any `.tar.xz`, or a
+name of the frozen release's assets. `frozen.FROZEN_ASSETS` pins those 18 assets (size and
+sha256, from `gh release view 2026.11.1 --json assets`); before uploading for real, `publish` reads
+the live release (read-only) and stops if it no longer matches.
 
 ```
-# 1. build the packs (each writes ~/.placewise/packbuild/out/<name>-<version>/)
-uv run python -m packbuild.world --version 2026.11
-uv run python -m packbuild.us --version 2026.11
+# 1. build the packs (each writes <out>/<name>-<version>/), then convert them to .pw
+uv run python -m packbuild.world --version 2026.12 --out $OUT
+uv run python -m packbuild.us --version 2026.12 --out $OUT
+uv run python -m packbuild.pack3 convert $OUT/world-2026.12 $OUT/usa-2026.12 --out $PW
 
-# 2. prepare: verify, archive, index (nothing is uploaded; prints the gh command it would run)
+# 2. prepare: verify, index, manifest (nothing is uploaded; prints the gh command it would run)
 uv run python -m packbuild.release \
-    --packs ~/.placewise/packbuild/out/world-2026.11 ~/.placewise/packbuild/out/usa-2026.11 \
-    --out ~/.placewise/packbuild/release/2026.11
+    --packs $OUT/world-2026.12 $OUT/usa-2026.12 \
+    --pw $PW/world-2026.12.pw $PW/usa-2026.12.pw --out $RELEASE
 
 # 3. test the release directory as placewise would use it
-uv run placewise --data-dir /tmp/pw-test \
-    --index-url file://$HOME/.placewise/packbuild/release/2026.11/index.json data install world
-uv run placewise --data-dir /tmp/pw-test \
-    --index-url file://$HOME/.placewise/packbuild/release/2026.11/index.json data verify
+uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index.json data install world
+uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index.json data verify
 
 # 4. publish (needs both the flag and the environment switch; uses gh's login)
-PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release \
-    --packs ~/.placewise/packbuild/out/world-2026.11 ~/.placewise/packbuild/out/usa-2026.11 \
-    --out ~/.placewise/packbuild/release/2026.11 --publish [--tag 2026.11]
+PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish [--tag 2026.12]
+
+# 5. attest: run the "Attest data release" workflow (.github/workflows/attest.yml) with the tag
 ```
 
-`packbuild.release.prepare_release(pack_dirs, out_dir)` re-hashes every pack (`open_pack(verify=True)`)
-and refuses a pack name given twice, a pack schema other than the index's, a directory not named
-`<name>-<version>`, a source id missing from the registry, a share-alike source
+(The store looks for `index-v3.json` beside the URL it is given, so `--index-url
+file://$RELEASE/index.json` finds the release's `index-v3.json` though no `index.json` exists.)
+
+`packbuild.release.prepare_release(pack_dirs, out_dir, pw=...)` re-hashes every pack
+(`open_pack(verify=True)`) and refuses a pack name given twice, a pack schema other than 2, a
+directory not named `<name>-<version>`, packs of more than one version, a pack without its `.pw`
+(or a `.pw` without its pack), a source id missing from the registry, a share-alike source
 (`placewise.constants.licences.SHARE_ALIKE`) in any pack whose name doesn't end in `-sa`
-(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs, and
-a pack whose inputs record is missing, names bytes `sources.lock.json` does not accept, or meets a
-publish block (above). It writes into `--out`:
+(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs, a
+pack whose inputs record is missing, names bytes `sources.lock.json` does not accept, or meets a
+publish block (above), a pack or `.pw` the decision register holds back, anything touching the
+frozen release, and more than 800 assets. Everything is checked before anything is written. It
+writes into `--out`:
 
 | File | |
 |---|---|
-| `<name>-<version>.tar.xz` | `placewise.packs.archive`: byte-for-byte reproducible from the pack's contents |
-| `index.json` | `write_index`: relative URLs, so the directory is a complete mirror |
+| `<name>-<version>.pw` | copies of the `--pw` files |
+| `index-v3.json` | `packbuild.pack3.index`: relative URLs, so the directory is a complete mirror |
 | `ATTRIBUTION.md` | `attribution.render_markdown(only=...)`: the disclaimer, then just the sources these packs use |
 | `DISCLAIMER.md` | a copy of the repository's, which `ATTRIBUTION.md` links to |
+| `build-manifest.json` | `packbuild.build_manifest`: code and lockfile commits, sha256 and size of every input and output |
 | `SHA256SUMS` | for `sha256sum -c` (every asset above) |
 | `release-notes.md` | the release description (`--notes-file`), not an asset |
 
+Every file is byte-for-byte reproducible from the same packs, and the packs from the same lockfile
+and raw archive ([docs/determinism.md](../docs/determinism.md#reproducible-releases)).
+
 `publish(plan, repo=..., tag=None, dry_run=True)` builds `gh release create <tag> --repo <repo>
 --title "placewise data <tag>" --notes-file release-notes.md --latest <assets>`; the tag defaults to
-the newest pack version. It only prints the command unless `dry_run=False` and
-`PLACEWISE_ALLOW_PUBLISH=1`.
+the packs' version. It only prints the command unless `dry_run=False` and
+`PLACEWISE_ALLOW_PUBLISH=1`; for real it also refuses a manifest whose code or placewise-data
+checkout was not a clean git commit (or whose datasets folder was elsewhere), and, on
+placewise-data, a frozen release that no longer matches its pins.
 
-Before the first real release: placewise downloads anonymously, so the data repository must be
-public (assets of a private repository's releases need a token). GitHub caps each release asset
-at 2 GiB.
+placewise downloads anonymously, so the data repository must be public (assets of a private
+repository's releases need a token). GitHub caps each release asset at 2 GiB.

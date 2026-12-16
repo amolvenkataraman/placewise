@@ -6,10 +6,10 @@ import hashlib
 import json
 
 import pytest
-from test_release import _pack
+from test_release import _pack, _release
 from test_release_blocks import _entry
 
-from packbuild import decisions, lockfile, release
+from packbuild import decisions, lockfile
 
 NE = ("naturalearth", "disputed_areas/ne_10m_admin_0_disputed_areas.zip")
 CLDR = ("cldr", "common/cldr-common-49.zip")
@@ -81,23 +81,23 @@ def _world(tmp_path, *inputs):
 def test_refuses_a_pack_whose_strings_a_proposed_decision_decides(tmp_path, data):
     _write(data, _record("0014", inputs=[NE], data=data))
     with pytest.raises(ValueError, match=r"decision 0014 \(Record 0014\).*0014 is proposed"):
-        release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+        _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 def test_releases_a_pack_whose_decisions_are_approved(tmp_path, data):
     _write(data, _approve(data, "0014", inputs=[NE], datasets=["datasets/names/admin1.json"]))
-    release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+    _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 def test_a_decision_on_inputs_the_pack_did_not_use_does_not_hold_it_back(tmp_path, data):
     _write(data, _record("0039", inputs=[CLDR], data=data))
-    release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+    _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 def test_rejected_and_superseded_decisions_decide_nothing(tmp_path, data):
     rejected = _record("0021", inputs=[NE], data=data) | {"recorded_status": "rejected", "status": "rejected"}
     _write(data, rejected)
-    release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+    _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 def test_an_approval_expires_when_an_input_changes(tmp_path, data):
@@ -108,7 +108,7 @@ def test_an_approval_expires_when_an_input_changes(tmp_path, data):
     assert computed["0014"] == ("expired", [f"input {NE[0]}/{NE[1]} changed since approval"])
     assert stale  # and the committed index no longer says what the lockfile holds
     with pytest.raises(ValueError, match="stale"):
-        release.prepare_release([_pack(tmp_path / "built", "world", inputs=[])], tmp_path / "release")
+        _release([_pack(tmp_path / "built", "world", inputs=[])], tmp_path / "release")
 
 
 def test_an_approval_expires_when_a_dataset_file_changes(tmp_path, data):
@@ -130,7 +130,7 @@ def test_expiry_runs_down_depends_on(tmp_path, data):
         d["current"] = NEW  # the index rebuilt after the change: current, not stale
     _write(data, rule, case)
     with pytest.raises(ValueError) as err:
-        release.prepare_release([_world(tmp_path, CLDR)], tmp_path / "release")
+        _release([_world(tmp_path, CLDR)], tmp_path / "release")
     assert "0014 is expired (decision 0043 is expired)" in str(err.value)
 
 
@@ -145,7 +145,7 @@ def test_a_decision_approved_again_expires_its_dependents(tmp_path, data):
 
 def test_refuses_without_a_register(tmp_path, data):
     with pytest.raises(ValueError, match="no decision register"):
-        release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+        _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 def test_refuses_a_register_of_another_schema(tmp_path, data):
@@ -153,7 +153,7 @@ def test_refuses_a_register_of_another_schema(tmp_path, data):
     path.parent.mkdir(parents=True)
     path.write_text(json.dumps({"schema_version": 1, "decisions": []}))
     with pytest.raises(ValueError, match="schema_version 1"):
-        release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+        _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 def test_a_tampered_approval_is_stale(tmp_path, data):
@@ -161,7 +161,7 @@ def test_a_tampered_approval_is_stale(tmp_path, data):
     entry["approval"]["fingerprint"] = "dd" * 32
     _write(data, entry)
     with pytest.raises(ValueError, match="approval fingerprint does not match"):
-        release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+        _release([_world(tmp_path, NE)], tmp_path / "release")
 
 
 # --- worldview tables: the decisions their manifest names ----------------------------------------
