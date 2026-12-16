@@ -123,6 +123,24 @@ store, in `crates/`), NumPy the only runtime dependency, Python 3.10+; one abi3 
 
 ## Coverage
 
+<table>
+<tr>
+<th>placewise</th>
+<th>A nearest-point library (reverse_geocoder and the like)</th>
+</tr>
+<tr>
+<td><a href="https://github.com/amolvenkataraman/placewise-data#readme"><img src="https://raw.githubusercontent.com/amolvenkataraman/placewise-data/main/coverage/map.svg" alt="World map of what placewise answers by country: green for the US and Canada, light blue where municipal boundaries name the city, yellow for most of the world, orange for much of Africa"></a></td>
+<td><a href="https://github.com/amolvenkataraman/placewise-data#compared-with-a-nearest-point-library"><img src="https://raw.githubusercontent.com/amolvenkataraman/placewise-data/main/coverage/map-library.svg" alt="The same map for a nearest-point library, modelled: every country yellow or below, no extras"></a></td>
+</tr>
+</table>
+
+What a lookup answers in each country for 90% of its people, from red (no data) through yellow
+(the nearest city point, with the limits below) and blue (municipal or official boundaries) to
+green (accurate, with extras such as counties, postcode areas and parks). The library's map is
+modelled from the same coverage report: the nearest GeoNames point is at best yellow and has no
+extras. The maps follow the newest data release in progress; the levels, and every country's
+row, are in placewise-data's [README](https://github.com/amolvenkataraman/placewise-data#readme) and [`coverage/map.md`](https://github.com/amolvenkataraman/placewise-data/blob/main/coverage/map.md).
+
 Detailed data is built for the **United States, Canada and India**. Everywhere else is covered by
 world-wide datasets, so answers are sensible but coarser. ●●● official boundaries at full detail ·
 ●● good, approximate in places · ● basic (nearest point or coarse outline) · — not available.
