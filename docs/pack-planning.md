@@ -284,12 +284,17 @@ Planned with `estimate --names units.json` over the 2026.11.1 schema-3 packs, th
 names packs, 123.8 MB** (smallest 0.26 MB, median 0.52, largest 4.19, against 101 packs and 42 MB
 of placeholder). 126 are one language's own pack (`world-names-de` 1.39 MB, `world-names-ja` 1.0,
 `world-names-zh-hans` 1.13); 16 are pools (`world-names-misc-1`…`5`, `usa-names-misc` 2.78,
-`ind-names-misc` 0.63, …). Written, the 142 packs come to 95.2 MB (largest 3.58 MB). The plan has
-222 release assets of 800.
+`ind-names-misc` 0.63, …). The plan has 220 release assets of 800 (212 packs).
 
-Names in the location packs' own tables (the local and English names) add 12.3 MB to the 14
-converted packs (307.7 MB): `world` +4.1 MB, `world-notable` +4.9, `world-towns` +1.1, the rest
-under 1 MB each.
+Written, the 142 packs come to 194.6 MB (smallest 0.23 MB, median 1.01, largest 7.34,
+`world-notable-names-misc-3`): each carries the search index over its names (`search/*`, keyed
+`nfkc1`, [search.md](search.md)), which the units do not measure yet, so the planned sizes are
+the names sections alone and the written ones are 57% larger.
+
+Names in the location packs (their names tables of local and English names, and the search index
+over every one of them) add 27.8 MB to the 14 converted packs (307.7 MB to 335.5 MB): `world`
++12.6 MB, `world-notable` +14.2, `world-towns` +1.1, the rest under 1 MB each but `world-postal`,
+3.3 MB smaller (not yet explained).
 
 Resolving against this plan, as examples:
 
