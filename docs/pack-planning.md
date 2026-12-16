@@ -274,9 +274,15 @@ placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `
 - The plan has **132 release assets of 800**: 125 packs and 7 other files (147 before the freeze
   dropped the 14 schema-2 archives and `index.json`).
 - Downloading every pack takes 427.7 MB (932 MB inflated), of which 387.4 MB is measured.
-- With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB. The OSM `-sa`
-  packs for the remaining gaps would add 11.3 MB for 13 countries (8.3 MB of it Russia), plus
-  20.9 MB for `chn-sa` and 13 KB for `mac-sa`.
+- With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB (since signed off).
+
+**With the OpenStreetMap share-alike packs** (data#10, decided 2026-12-16; [share-alike.md](share-alike.md)).
+`python -m packbuild.osm.sa measure` gives a unit `sa/<ISO2>` per country (`share_alike`, requires
+`world`), planned with everything above and the 142 measured names packs: share-alike units pool
+only with each other, so `chn-sa` (10.6 MB), `ind-sa` (13.1), `rus-sa` (8.3) and `dza-sa` (2.4) stand
+alone and the nine small countries share `world-country-sa` (3.4 MB; their pools never reach 2 MiB
+below the world). **202 release assets of 800** (195 packs and 7 other files), against 197 without
+them; 37.9 MB more to download. The resolver adds them only when `share_alike` is set.
 
 ### Names, measured (2026.11.1)
 
