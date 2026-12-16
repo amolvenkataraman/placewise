@@ -71,6 +71,7 @@ class PlaceKind(_Named, str, Enum):
     VIEWPOINT = "viewpoint"
     TIMEZONE = "timezone"
     CUSTOM = "custom"  # added by an override or the calling app
+    ADMIN3 = "admin3"  # below admin2: China's counties, India's tehsils (the -sa packs)
 
 
 class Relation(_Named, str, Enum):
