@@ -381,19 +381,28 @@ Packs are memory-mapped and checksummed (format: `docs/pack-format.md`). Data so
 airports ...) giving the sources used in each region, and `ATTRIBUTION.md` is generated from them,
 so an app that ships placewise data can link to that one file.
 
-Packs are published as release assets of `amolvenkataraman/placewise-data` (`index.json` plus one
-`.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `data.mirrors`):
-a pack is installed from the first copy that sends the bytes the index names.
+Packs are published as release assets of `amolvenkataraman/placewise-data`; any copy of a
+release's files works as a mirror (`--index-url`, `data.mirrors`): a pack is installed from the
+first copy that sends the bytes the index names.
 
-From 0.3.0, a release also lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
+From 0.3.0, a release lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
 per pack, 1.3× the `.tar.xz` but installed as downloaded (about half a schema-2 directory) and
 readable by HTTP range requests without installing (`docs/pack-format.md`, "Schema 3"). placewise
 uses `index-v3.json` when a release has one. `data.storage` keeps installed `.pw` packs
 `compressed` (the default) or `inflated` (every section raw: about twice the disk, less memory
 with every pack in use), and `data.storage_packs = ["world:inflated"]` sets it per pack.
-**Deprecation window:** `index.json` and the `.tar.xz` archives keep being published, unchanged,
-for every data release until 0.3.0 has been out for six months, so placewise 0.1.x and 0.2.x keep
-installing; they never see the `.pw` files.
+**`index.json` is frozen at data 2026.11.1** (decided 2026-12-16; this replaces the six-month
+deprecation window announced before). placewise 0.1.x and 0.2.x read only `index.json` and `.tar.xz`
+archives: they stay on data 2026.11.1, which stays published unchanged, and no later release
+publishes an `index.json` or a `.tar.xz`. Those versions look for the latest release's
+`index.json`, so once a newer data release is the latest, point them at the frozen one:
+`PLACEWISE_INDEX_URL=https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/index.json`
+(or `data.index_url`, or `--index-url`).
+
+Every release from 0.3.0 on also carries `build-manifest.json` (the code and lockfile commits it
+was built from and the sha256 of every input and output) and Sigstore attestations of its files;
+a rebuild from the same lockfile and raw archive gives the same bytes. Checking a download:
+`gh attestation verify <file> --repo amolvenkataraman/placewise` ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
 
 ## Settings
 
