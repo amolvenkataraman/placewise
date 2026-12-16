@@ -22,7 +22,8 @@ import sys
 import time
 from pathlib import Path
 
-from .convert import convert, with_prebuilt
+from .convert import convert
+from .prebuilt import convert_prebuilt, with_prebuilt
 
 
 def main(argv=None):
@@ -81,9 +82,9 @@ def main(argv=None):
         if out.exists():
             sys.exit(f"{out} exists")
         started = time.monotonic()
-        report = convert(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
-                         dictionaries=not args.no_dictionaries, worldviews=tables,
-                         names=names, prebuilt=args.prebuilt)  # fmt: skip
+        write = convert_prebuilt if args.prebuilt else convert
+        report = write(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
+                       dictionaries=not args.no_dictionaries, worldviews=tables, names=names)  # fmt: skip
         (args.out / f"{stem}.report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
               f"{time.monotonic() - started:.1f} s")  # fmt: skip

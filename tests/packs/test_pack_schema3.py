@@ -13,7 +13,8 @@ import pytest
 from pack_kit import blob_features, point_layer, polygon_layer
 
 from packbuild.pack3 import index as pack3_index
-from packbuild.pack3.convert import cell16, convert, hilbert, with_prebuilt
+from packbuild.pack3.convert import cell16, convert, hilbert
+from packbuild.pack3.prebuilt import convert_prebuilt, with_prebuilt
 from placewise import _core
 from placewise.engine import Geocoder
 from placewise.packs import open_pack, write_pack
@@ -172,7 +173,7 @@ def test_prebuilt_indexes_answer_the_same(packs, tmp_path):
     # converting with them gives the same sections
     again = tmp_path / "again" / pw.name
     again.parent.mkdir()
-    convert(s2, again, threads=2, prebuilt=True)
+    convert_prebuilt(s2, again, threads=2)
     assert {r[0]: r for r in _core.Pack(str(again)).sections()} == after
 
 
