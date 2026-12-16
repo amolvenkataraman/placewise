@@ -207,7 +207,10 @@ review. Per pack it gives:
   archives.
 
 The writer builds one `.pw` per planned pack from its units. Its measured sizes replace the
-planned ones in the index.
+planned ones in the index. `python -m packbuild.planner compare plan-<version>.json DIR [--class
+names] [--tolerance 0.05]` checks the plan against the packs written in `DIR`: per class, the
+planned and written totals and the largest error, then every pack whose written size is more than
+the tolerance from its planned size. It exits 1 if any is.
 
 ```
 uv run python -m packbuild.planner estimate --index …/2026.11.1/index.json \
