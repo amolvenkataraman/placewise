@@ -161,7 +161,7 @@ jobs:
       - name: Golden corpus (Python), and the countries' names its Places have
         run: |
           uv run python -m placewise.tools.golden run "$RUNNER_TEMP/golden.jsonl.gz" --packs "$PACKS_DIR" \
-            --sets e2e,uniform,borders,disputed --uniform 8000 --borders 1000 --disputed 200 --workers 4
+            --sets e2e,uniform,borders,disputed,search --uniform 8000 --borders 1000 --disputed 200 --workers 4
           uv run python -c "
           import json, sys
           from placewise.engine._layers import Layers

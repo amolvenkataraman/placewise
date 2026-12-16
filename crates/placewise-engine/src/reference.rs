@@ -152,6 +152,9 @@ pub struct Reference {
     pub place_kinds: Vec<String>,
     /// Other words for kinds ("city" -> locality), in the table's order.
     pub kind_aliases: Vec<(String, String)>,
+    /// Names that only say what kind of land a park is, case-folded
+    /// (`constants.parks.GENERIC_NAMES`).
+    pub generic_park_names: BTreeSet<String>,
 }
 
 impl Reference {
@@ -254,6 +257,7 @@ impl Reference {
         t.and_names = strs(&v["and_names"])?;
         t.place_kinds = strs(&v["place_kinds"])?;
         t.kind_aliases = pairs(&v["kind_aliases"])?;
+        t.generic_park_names = strs(&v["generic_park_names"])?.into_iter().collect();
         Ok(t)
     }
 
@@ -305,6 +309,19 @@ impl Reference {
     /// A country's subdivisions, for the countries with a table.
     pub fn subregions(&self, alpha2: &str) -> Option<&Subregions> {
         self.subregions.get(alpha2)
+    }
+
+    /// `engine._nearby.parks.generic_name`: whether a park's name only says what kind of land
+    /// it is ("Open Space", "Unknown Park"): case and accents ignored, spaces squashed.
+    pub fn generic_park(&self, name: &str) -> bool {
+        use crate::text::{casefold, fold, words};
+        let text = if name.is_ascii() {
+            name.to_string()
+        } else {
+            fold(name)
+        };
+        let spaced = words(&text).collect::<Vec<_>>().join(" ");
+        self.generic_park_names.contains(&casefold(&spaced))
     }
 
     /// The PLACE_KINDS index of a kind or one of its other words ("city", "Ski Area").
@@ -381,5 +398,7 @@ mod tests {
             t.place_kinds.iter().position(|k| k == "ski_area")
         );
         assert!(t.metros.iter().any(|m| m.id == "region:gta"));
+        assert!(t.generic_park("Open  Space") && t.generic_park("UNKNOWN PARK"));
+        assert!(!t.generic_park("Yosemite National Park") && !t.generic_park(""));
     }
 }
