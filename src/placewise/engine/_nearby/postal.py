@@ -1,6 +1,7 @@
 """World postcodes: Result.postal outside the country packs, from the world-postal pack's `postal`
 points (constants.postal; packbuild.sources.geonames_postal), answered by the compiled engine
-(crates/placewise-engine, postal.rs); their Places are made here.
+(crates/placewise-engine, postal.rs), which makes their Places too
+(results/makers.rs).
 
 A point gets the code of the nearest postcode point of its own country (the one the worldview
 reports) within that country's reach (`reach_km`, sized from how densely the country's points
@@ -11,9 +12,6 @@ packs' names don't apply there either.
 """
 
 from placewise.constants import postal as const
-from placewise.model import Place, PlaceKind, Point
-
-from .._layers import codes, source_of
 
 
 class WorldPostal:
@@ -23,15 +21,7 @@ class WorldPostal:
         self.key = engine.postal_layer()
         if self.key is not None:
             pack = next(p for p in packs if f"{p.name}/{const.LAYER}" == self.key)
-            layers.add(pack, const.LAYER, _place)
+            layers.add(pack, const.LAYER)
 
     def __bool__(self):
         return self.key is not None
-
-
-def _place(get, layer, row):
-    return Place(
-        get("id"), get("name") or get("id"), PlaceKind.POSTAL_CODE,
-        point=Point(*layer.point(row)),
-        codes=codes(get, "place", "country"), source=source_of(layer),
-    )  # fmt: skip

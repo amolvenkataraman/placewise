@@ -70,8 +70,12 @@ jobs:
         if: matrix.test == 'alpine'
         run: |
           uv export --only-group dev --no-hashes --no-emit-project --frozen -o dev.txt
+          # python:3.13-alpine has no git, which packbuild reads a release's commits from
+          # (packbuild.build_manifest; tests/packbuild/test_release_publish.py), as the glibc and
+          # macOS runners already have it
+          printf 'FROM python:3.13-alpine\nRUN apk add --no-cache git\n' | docker build -q -t placewise-test-alpine -
           # as the runner's own user, not root: tests check that read-only files are read-only
-          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src python:3.13-alpine sh -euc '
+          docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -v "$PWD:/src" -w /src placewise-test-alpine sh -euc '
             python -m venv /tmp/venv
             /tmp/venv/bin/pip install -q dist/*.whl -r dev.txt
             /tmp/venv/bin/python -c "import placewise, placewise._core; assert \"site-packages\" in placewise.__file__"

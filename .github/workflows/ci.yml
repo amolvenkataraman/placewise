@@ -413,6 +413,17 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv sync
+      # The tests that read a placewise-data checkout skip in the unit jobs, which have none: run
+      # them here against its main, so the two repositories can't drift apart unnoticed (e.g. a
+      # source registered here with no research note there, tests/test_licence_gate.py)
+      - name: placewise-data agrees with this commit
+        env:
+          PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
+        run: >-
+          uv run pytest -q -rs tests/test_licence_gate.py tests/packbuild/test_packbuild_datasets.py
+          tests/packbuild/test_world.py tests/packbuild/test_worldviews.py tests/packbuild/test_languages.py
+          tests/packbuild/test_release_decisions.py tests/service/sandbox/test_sandbox_decisions.py
+          tests/packbuild/test_frozen.py
       - name: Latest data release
         id: data
         run: |

@@ -79,26 +79,27 @@ computes:
 
 - `label` and `tz`;
 - `country`, `admin1`, `admin2`, `city`, `locality`, `sublocality`, `borough` and `postal`, each a
-  place `{id, name, layer, row, make?, point?, bbox?}`;
+  place as `placewise.model.Place.to_dict()` has it (`id`, `name`, `kind`, `point`, `bbox`, `tier`,
+  `codes`, `aliases`, `source`, `type`, `name_en`, `names`, the empty ones left out), plus the
+  layer row it is made from: `layer`, `row` and `make` (how a naming rule made it, when not the
+  layer's own);
 - `regions` and `within`;
 - `near`, `airport` and `water`, each entry `{place, relation, distance_km, bearing_deg?,
   compass?}`;
 - `disputed`: `{name, claimants, administered_by, applied_view, views, names, decision, locked}`;
 - `sources` and `matches`.
 
-The ids and names are the Python package's, including the places a naming rule makes: an India
-Post office area's id is `indiapost:<PIN>:<office>`. Parks are answered too; their names are
+Every Place is made by the engine's makers (`placewise-engine`, `results/makers.rs`), which the
+Python package reads too, so its kind, codes, aliases, source and type are the Python package's,
+including the places a naming rule makes: an India Post office area's id is
+`indiapost:<PIN>:<office>`. Countries carry their ISO short names ("United States", Natural
+Earth's "United States of America" kept as an alias) from the engine's reference tables. Parks are answered too; their names are
 folded as `placewise.engine._nearby.parks` folds them, ported in `crates/placewise-wasm/src/parks.rs`.
 
 These differ from the Python package:
 
-- **Places carry `layer` and `row`**, not the Python Place's `kind`, `codes`, `aliases` or `source`.
 - **No override rules.** The Python package's shipped and local overrides are Python. A result
   they would change answers as the engine has it.
-- **Country names.** The Python package names countries by their ISO short names ("United
-  States"), from its own table. Pass them as `countryNames`, one per countries row; `placewise
-  sandbox` serves them in `/packs/index.json` and `connect()` reads them from there. Without
-  them, labels use the layer's own names ("United States of America").
 - **Search** reads text as the Python package does: country and region readings ("CA" as
   California), city aliases (Bombay), curated regions (GTA) and coordinates (text and map URLs)
   come from the core's reference tables, and `find`'s `countries`, `admin1` / `state`, `kinds`,
@@ -115,8 +116,8 @@ the packs through the range callback.
 - **Searches.** The wasm answers equal native `placewise-canon answer`'s, and name the same places
   in the same order as the Python package's Entities.
 - **wasm against Python.** The answers agree on every field compared: label, tz, every place
-  field's id and name, sources, near (ids and distances), airport, water, matches, disputed and
-  within. Records where an override rule applied are counted and left out; there were none on
+  (each field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it,
+  sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
   2026.11.1.
 
 ## Budgets (UC4, docs/use-cases.md)
@@ -190,4 +191,3 @@ into an empty project, and loads it in Node.
 - The browser's first lookup and first-paint data wait on schema 3 (#10) and `world-admin` (#16).
 - Running the engine in a Worker, with asynchronous range reads, would keep the page responsive
   while packs load. The Sandbox's MVT renderer (docs/sandbox-rendering.md) needs a Worker anyway.
-- Country names could come from the core's reference tables, so that clients needn't pass them.

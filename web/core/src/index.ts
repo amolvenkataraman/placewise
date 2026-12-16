@@ -15,8 +15,8 @@
  * lookup: only the frames a lookup needs are fetched, each checked against the pack's hashes.
  *
  * The answers are what the core computes: the same on every platform, and the same as the Python
- * package's for the label, time zone, sources, matches and every place's id and name. Not here:
- * Place kinds and codes, and the Python package's override rules (docs/wasm.md).
+ * package's for the label, time zone, sources, matches and every Place (kind, codes, aliases ...).
+ * Not here: the Python package's override rules (docs/wasm.md).
  */
 
 import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_wasm.js";
@@ -125,7 +125,7 @@ export function init(source?: WasmSource): Promise<unknown> {
 }
 
 /** Open an engine over `packs`, in order (the world pack first). `countryNames`: the countries
- * layer's name per row (default: the layer's own names). */
+ * layer's name per row (default: the engine's, the ISO short names the Python package has). */
 export async function openPacks(
   packs: PackSource[],
   options: { countryNames?: string[]; served?: PackInfo[] } = {},
@@ -184,8 +184,8 @@ function readUrlRange(url: string, offset: number, length: number): Uint8Array {
 export interface ConnectOptions {
   /** Base URL of a `placewise sandbox` server (its /packs/index.json); default: the page's origin. */
   baseUrl?: string;
-  /** The countries layer's names per row; default: the index's `country_names` (the Python
-   * package's ISO short names), else the layer's own. */
+  /** The countries layer's names per row; default: the index's `country_names`, else the
+   * engine's own (the same ISO short names). */
   countryNames?: string[];
 }
 
