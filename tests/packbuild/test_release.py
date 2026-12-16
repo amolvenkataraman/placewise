@@ -23,6 +23,7 @@ CLEAN = {
         "commit": "da" * 20,
         "dirty": False,
         "lockfile": {"path": "sources.lock.json", "sha256": "00" * 32, "size": 1},
+        "datasets": "datasets",
     },
 }
 
@@ -370,9 +371,10 @@ def test_check_files_finds_a_changed_or_missing_output(tmp_path, built):
     assert build_manifest.main(["check", str(plan.manifest)]) == 1
 
 
-def test_provenance_reads_the_commits_from_git(tmp_path):
+def test_provenance_reads_the_commits_from_git(tmp_path, monkeypatch):
     repo = tmp_path / "data"
-    repo.mkdir()
+    (repo / "datasets").mkdir(parents=True)
+    monkeypatch.setenv("PACKBUILD_DATASETS", str(repo / "datasets"))
     lock = repo / "sources.lock.json"
     lockfile.dump([], lock)
     outside = build_manifest.provenance(lock)
@@ -392,8 +394,11 @@ def test_provenance_reads_the_commits_from_git(tmp_path):
         "size": lock.stat().st_size,
     }
     assert prov["code"]["repo"] == "amolvenkataraman/placewise"
+    assert prov["data"]["datasets"] == "datasets"
     lock.write_text(lock.read_text() + " ")
     assert build_manifest.provenance(lock)["data"]["dirty"] is True
+    monkeypatch.setenv("PACKBUILD_DATASETS", str(tmp_path / "elsewhere"))
+    assert build_manifest.provenance(lock)["data"]["datasets"] is None
 
 
 def test_publish_problems_need_clean_commits():
@@ -404,6 +409,8 @@ def test_publish_problems_need_clean_commits():
     ]
     nogit = {**CLEAN, "data": {**CLEAN["data"], "commit": None}}
     assert "not a git checkout" in build_manifest.publish_problems(nogit)[0]
+    elsewhere = {**CLEAN, "data": {**CLEAN["data"], "datasets": None}}
+    assert "datasets folder" in build_manifest.publish_problems(elsewhere)[0]
 
 
 # --- publish -----------------------------------------------------------------------------------

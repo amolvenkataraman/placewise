@@ -7,7 +7,8 @@ One per release, written by packbuild.release beside the outputs and uploaded wi
       "release": "2026.12",
       "code": {"repo": "amolvenkataraman/placewise", "commit": "<40 hex>", "dirty": false},
       "data": {"repo": "amolvenkataraman/placewise-data", "commit": "<40 hex>", "dirty": false,
-               "lockfile": {"path": "sources.lock.json", "sha256": "...", "size": 123456}},
+               "lockfile": {"path": "sources.lock.json", "sha256": "...", "size": 123456},
+               "datasets": "datasets"},
       "inputs": [{"source": "naturalearth", "file": "countries/ne_10m_admin_0_countries.zip",
                   "url": "...", "sha256": "...", "size": 4801304, "retrieved": "2026-12-15",
                   "licence": "...", "packs": ["world"]}, ...],
@@ -15,10 +16,13 @@ One per release, written by packbuild.release beside the outputs and uploaded wi
     }
 
 `code` is the placewise checkout that built the packs; `data` the placewise-data checkout holding
-sources.lock.json (and the curated `datasets/`, which are inputs too: the commit pins them). A
-commit is null where the folder is not a git checkout; `dirty` is true when tracked files differ
-from the commit (for `data`: sources.lock.json or datasets/). packbuild.release refuses to publish
-a release whose manifest has a null commit or a dirty checkout.
+sources.lock.json, the curated `datasets/` (inputs too: the commit pins them) and the decision
+register. A commit is null where the folder is not a git checkout; `dirty` is true when tracked
+files differ from the commit (for `data`: sources.lock.json, datasets/ or decisions/). `datasets`
+is the datasets folder (packbuild.datasets.root) relative to that checkout, null when it is
+elsewhere ($PACKBUILD_DATASETS pointing at another copy). packbuild.release refuses to publish a
+release whose manifest has a null commit, a dirty checkout or datasets from elsewhere. These are
+read when the release is prepared: prepare it from the checkouts that built the packs.
 
 `inputs`: every raw input any pack of the release was built from (each pack's
 `.inputs/<name>-<version>.json`, packbuild.lockfile), with the lockfile's record of it, sorted by
@@ -36,7 +40,7 @@ from pathlib import Path
 
 from placewise.constants import packs as consts
 
-from . import lockfile
+from . import datasets, lockfile
 
 NAME = "build-manifest.json"
 SCHEMA = 1
@@ -65,13 +69,16 @@ def _git(folder, *args):
 def provenance(lock):
     """The `code` and `data` parts of a manifest for this checkout and the lockfile at `lock`."""
     lock = Path(lock).resolve()
-    data = git_state(lock.parent, (lock.name, "datasets"))
+    data = git_state(lock.parent, (lock.name, "datasets", "decisions"))
+    folder = datasets.root().resolve()
+    inside = folder.is_relative_to(lock.parent)
     return {
         "code": {"repo": CODE_REPO, **git_state(CODE_ROOT)},
         "data": {
             "repo": DATA_REPO,
             **data,
             "lockfile": {"path": lock.name, "sha256": sha256(lock), "size": lock.stat().st_size},
+            "datasets": folder.relative_to(lock.parent).as_posix() if inside else None,
         },
     }
 
@@ -121,6 +128,8 @@ def publish_problems(doc):
             problems.append(f"{NAME}: the {part} checkout ({state.get('repo')}) is not a git checkout")
         elif state.get("dirty"):
             problems.append(f"{NAME}: the {part} checkout ({state.get('repo')}) has uncommitted changes")
+    if doc.get("data", {}).get("datasets") is None:
+        problems.append(f"{NAME}: the datasets folder is not the one in the {DATA_REPO} checkout")
     return problems
 
 
