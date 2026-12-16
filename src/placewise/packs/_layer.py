@@ -154,26 +154,22 @@ class Layer:
             self._arrays[rel] = np.load(self.path / rel, mmap_mode="r", allow_pickle=False)
         return self._arrays[rel]
 
-    @once
-    def _strings(self):
-        return (self.path / consts.STRINGS_BIN).read_bytes(), np.asarray(self._array(consts.STRINGS_IDX))
-
     def _string(self, k):
-        blob, idx = self._strings
-        return blob[idx[k] : idx[k + 1]].decode("utf-8")
+        """String k of the layer's string table, read through the compiled reader (memory-mapped,
+        not copied)."""
+        return self._core.pack.string(self.name, int(k))
 
     def _strings_of(self, ids):
         """The strings with ids `ids`, as an object array."""
-        blob, idx = self._strings
-        ids = np.asarray(ids, dtype=np.int64)
         out = np.empty(len(ids), dtype=object)
-        starts, stops = idx[ids].tolist(), idx[ids + 1].tolist()
-        out[:] = [blob[a:b].decode("utf-8") for a, b in zip(starts, stops, strict=True)]
+        out[:] = self._core.pack.strings(self.name, np.ascontiguousarray(ids, dtype=np.int64))
         return out
 
     @once
     def _string_ids(self):
-        return {self._string(k): k for k in range(len(self._strings[1]) - 1)}
+        n = self._core.pack.string_count(self.name)
+        strings = self._core.pack.strings(self.name, np.arange(n, dtype=np.int64))
+        return {s: k for k, s in enumerate(strings)}
 
 
 class PointLayer(Layer):
@@ -186,6 +182,14 @@ class PointLayer(Layer):
     def lon(self):
         """Longitudes in degrees (float64)."""
         return gm.from_e7(self._array(f"{consts.GEOM_DIR}/lon.npy"))
+
+    def point(self, i):
+        """Row i's (lat, lon) in degrees, read from the stored e7 values (as `lat`, `lon` have
+        them) without converting the whole layer."""
+        i = self._row_index(i)
+        lat = self._array(f"{consts.GEOM_DIR}/lat.npy")[i]
+        lon = self._array(f"{consts.GEOM_DIR}/lon.npy")[i]
+        return int(lat) / consts.E7, int(lon) / consts.E7
 
     @once
     def index(self):

@@ -121,7 +121,8 @@ class PolygonLayer(Layer):
 
     def bbox(self, i):
         """The feature's bounding box; west > east when it crosses the antimeridian."""
-        return BBox(*self._bbox[self._row_index(i)].tolist())
+        row = self._array(f"{consts.GEOM_DIR}/bbox.npy")[self._row_index(i)].tolist()
+        return BBox(*(v / consts.E7 for v in row))
 
     def bboxes(self):
         """Every feature's bounding box at once: a read-only (count, 4) array of (south, west,
