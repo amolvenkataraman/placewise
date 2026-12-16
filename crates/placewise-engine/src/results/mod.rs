@@ -424,8 +424,10 @@ impl<C: Container> Engine<C> {
                 city_km = m.city_km[i];
                 p.fields[2] = picked(&m.fields[naming::ADMIN2][i]);
             }
-            if p.fields[2].is_none() && a.demoted[i] >= 0 {
-                // the admin-1 polygon a view demotes (Hong Kong's districts under CN)
+            if a.demoted[i] >= 0 {
+                // the admin-1 polygon a view demotes (Hong Kong's districts under CN; Kinmen and
+                // Lienchiang under Fujian) is the admin-2, before an admin2 layer's or a country
+                // pack's unit a level below it (a Taiwanese township)
                 p.fields[2] = PlaceRef::of(self.admin.admin1, a.demoted[i]).map(|r| PlaceRef {
                     make: Make::Admin2,
                     ..r

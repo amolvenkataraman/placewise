@@ -78,6 +78,8 @@ cache-keys = [
     { file = "Cargo.lock" },
     { file = "crates/**/Cargo.toml" },
     { file = "crates/**/*.rs" },
+    # data compiled in with include_bytes! (the built-in worldview tables)
+    { file = "crates/*/data/*" },
 ]
 
 [tool.ruff]
