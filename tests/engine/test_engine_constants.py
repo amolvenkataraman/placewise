@@ -35,7 +35,6 @@ def test_engine_default_naming_tables_match_python():
     from placewise.engine.naming import tables
 
     python = tables()
-    python.pop("ind_aliases")  # read from constants.countries.ind, which Rust doesn't copy
     got = _core.engine_naming_defaults()
     got["cgndb_sublocality_km"] = [tuple(x) for x in got["cgndb_sublocality_km"]]
     assert got == python

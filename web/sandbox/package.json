@@ -1,5 +1,5 @@
 {
-  "name": "@placewise/sandbox",
+  "name": "placewise-sandbox",
   "version": "0.0.0",
   "private": true,
   "description": "The placewise Sandbox: a local MapLibre map of all installed pack data, served by `placewise sandbox`.",
@@ -9,10 +9,11 @@
     "dev": "vite",
     "build": "tsc -p tsconfig.json --noEmit && vite build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "smoke": "playwright test"
+    "smoke": "playwright test",
+    "uc4": "node scripts/uc4.mjs"
   },
   "dependencies": {
-    "@placewise/core": "workspace:*",
+    "placewise": "workspace:*",
     "maplibre-gl": "^6.22.0",
     "pmtiles": "^4.5.0"
   },

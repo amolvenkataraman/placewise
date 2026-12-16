@@ -1,0 +1,35 @@
+name: wasm tools
+description: >-
+  wasm-bindgen-cli (the version crates/placewise-wasm pins) and binaryen's wasm-opt, from their
+  release binaries (Linux x86_64), checked against the published SHA-256, put on PATH.
+inputs:
+  wasm-bindgen:
+    description: wasm-bindgen-cli version (= the wasm-bindgen crate's)
+    default: "0.2.130"
+  binaryen:
+    description: binaryen release (its tag without "version_")
+    default: "134.a"
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        WB: ${{ inputs.wasm-bindgen }}
+        BY: ${{ inputs.binaryen }}
+      run: |
+        set -euo pipefail
+        cd "$RUNNER_TEMP"
+        wb="wasm-bindgen-${WB}-x86_64-unknown-linux-musl.tar.gz"
+        curl -sSfLO "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WB}/${wb}"
+        check() { # the published hash, whatever path the checksum file names
+          echo "$(curl -sSfL "$2" | cut -d' ' -f1)  $1" | sha256sum -c -
+        }
+        check "$wb" "https://github.com/wasm-bindgen/wasm-bindgen/releases/download/${WB}/${wb}.sha256sum"
+        by="binaryen-version_${BY}-x86_64-linux.tar.gz"
+        curl -sSfLO "https://github.com/WebAssembly/binaryen/releases/download/version_${BY}/${by}"
+        check "$by" "https://github.com/WebAssembly/binaryen/releases/download/version_${BY}/${by}.sha256"
+        mkdir -p wasm-tools
+        tar -xzf "$wb" -C wasm-tools --strip-components=1
+        tar -xzf "$by"
+        echo "$RUNNER_TEMP/wasm-tools" >> "$GITHUB_PATH"
+        echo "$RUNNER_TEMP/binaryen-version_${BY}/bin" >> "$GITHUB_PATH"

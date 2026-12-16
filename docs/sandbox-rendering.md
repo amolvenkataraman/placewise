@@ -170,7 +170,7 @@ draws less of the world than the numbers above.
 
 `web/` is a pnpm workspace:
 
-- `web/core` is `@placewise/core`. It is private and not published until 0.3.0 (#17).
+- `web/core` is the npm package `placewise`, the wasm engine (docs/wasm.md, #17).
 - `web/sandbox` is the Sandbox: Vite, TypeScript and MapLibre GL JS.
 
 Node is pinned in `.node-version` at the repository root (fnm and mise read it). pnpm is pinned in
@@ -193,15 +193,15 @@ the same DNS-rebinding guard as the API. It serves:
 | Path | What |
 |---|---|
 | `/` | the built Sandbox |
-| `/packs/index.json` | the served packs: name, version, URL, layers |
+| `/packs/index.json` | the served packs (name, version, URL, layers) and the world pack's country names per row, which the wasm engine's labels use |
 | `/packs/<name>/<file>` | a pack's files, with `Accept-Ranges: bytes`, single-range `206`, `416`, `ETag` and `If-Range` |
 | `/decisions/<file>` | the decision register, read-only: `index.json` and the markdown directly in the folder ([sandbox-decisions.md](sandbox-decisions.md)) |
 | `/interim/geojson/<layer>.json` | countries, admin1 and disputed areas as GeoJSON made from the served packs: the map's interim geometry until #17 |
-| `/v1/...` | the HTTP JSON API (`docs/self-hosting.md`): the interim lookup adapter |
+| `/v1/...` | the HTTP JSON API (`docs/self-hosting.md`): the fallback engine |
 
-**Interim adapter.** Until the wasm engine (#17) lands, `@placewise/core`'s `connect()` returns
-an engine of kind `"http-adapter"`. It forwards `lookup` and `find` to the Python engine behind
-`/v1` on the same server. The interface (`packs`, `lookup`, `find`) is what the wasm build keeps.
-The Sandbox does not change when the engine moves into the page, and `/packs/` already serves
-the files the way the wasm reader will range-read them. When #17 lands, the adapter and the `/v1`
-mount are removed from the Sandbox path.
+**Engine.** The page answers lookups itself: the wasm engine (`placewise`, #17) reads the served
+packs over `/packs/` with HTTP Range requests (`web/sandbox/src/engine.ts`). If it can't start,
+or with `?engine=http`, the Python engine behind `/v1` answers instead. The page's
+Content-Security-Policy allows `'wasm-unsafe-eval'`, which compiling WebAssembly needs; it does
+not allow JavaScript `eval`. The page has no search box yet; search runs on the same engine
+(`find`, `suggest`) once it has one.

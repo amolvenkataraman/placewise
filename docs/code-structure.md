@@ -26,7 +26,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
 | `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to | anything the library itself uses |
 
-Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, `@placewise/core`;
+Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, the npm package `placewise`, docs/wasm.md;
 `web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/planner/` decides which data goes in which pack, docs/pack-planning.md; `packbuild/sources/<region>/`
 loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
 `docs/` holds specs and guides; `golden/approved-deviations.json` lists the accepted differences
@@ -43,14 +43,17 @@ its compiled module is `placewise._core`.
 | `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
 | `placewise-search` | Forward search, name to place (the port of `search/`): query reading, keys (one form per pack), the name indexes' exact, prefix and trigram fuzzy lookups, ranking under context, merging across packs; what a text names and where a point is come through its `Host` trait | filesystem access, network, threads, reference tables (the host's) |
 | `placewise-store` | The pack store: `index.json` parsed and validated (`Index`, with each pack's `Coverage` and its candidate URLs: its own, then the index's `mirrors`, then the caller's), coverage resolution with `requires` (`resolve`), installing from a byte stream (archive size and SHA-256, safe tar.xz unpacking, every file against `pack.json`, atomic rename), verifying, pruning and the data directory's lock (`Store`, `DirLock`). The application implements `Fetcher` with its own networking; the crate ships none | network code (no HTTP client in its dependencies) |
+| `placewise-wasm` | The browser build (docs/wasm.md): a `Session` of the engine and search over packs given as bytes or ranged reads, answering in JSON; the wasm-bindgen bindings (wasm32-unknown-unknown only); the canonical corpus and its hash (docs/determinism.md) and the `placewise-canon` binary that computes it natively and under wasmtime | filesystem access (its binary opens the files it hands the session), network, threads |
 | `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; pack directories memory-mapped (`files.rs`); the store with a Python callable as its `Fetcher` (`store.rs`, under `placewise.store`, whose fetcher is urllib) | logic the core crates lack |
 
 **Dependencies point one way:** `pack` ← `engine` ← `search`; `store` depends on no other placewise
-crate; `py` sits on top and may use them all. `tests/test_rust_rules.py` checks the manifests.
+crate; `py` sits on top and may use them all; `wasm` uses `pack`, `engine` and `search`. `tests/test_rust_rules.py` checks the manifests.
 
 **Platform rules.** The core crates (`pack`, `engine`, `search`) build for desktops, phones
 (`aarch64-linux-android`, `aarch64-apple-ios`) and the browser (`wasm32-unknown-unknown`), and must
-give the same answers on each. CI builds all three targets on every push. Each rule and its
+give the same answers on each. CI builds all three targets on every push, and checks that every
+platform it can run (Linux, macOS, Windows, wasm32) gives one hash over the canonical corpus
+(docs/determinism.md). Each rule and its
 reason:
 
 - **Bytes come through `ByteSource`, never the filesystem.** A phone app may bundle a pack in its

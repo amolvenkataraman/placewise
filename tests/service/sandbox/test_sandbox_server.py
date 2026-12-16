@@ -1,5 +1,5 @@
 """The Sandbox server over real sockets: loopback-only binding, the built web app, pack files with
-HTTP Range, the pack index, path safety, and the /v1 API it keeps as the interim lookup adapter."""
+HTTP Range, the pack index, path safety, and the /v1 API it keeps as the fallback engine."""
 
 import numpy as np
 import pytest
@@ -111,8 +111,16 @@ def test_requests_must_be_addressed_to_localhost(sandbox):
 
 
 def test_the_pack_index(sandbox):
-    packs = call(sandbox, "GET", "/packs/index.json").json["packs"]
-    assert packs == [{"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"]}]
+    index = call(sandbox, "GET", "/packs/index.json").json
+    expected = {"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"]}
+    assert index["packs"] == [expected]
+    assert index["country_names"] == []  # no world pack: the wasm engine's labels use the layer's names
+
+
+def test_the_page_may_compile_webassembly(sandbox):
+    csp = call(sandbox, "GET", "/").headers["Content-Security-Policy"]
+    assert "script-src 'self' 'wasm-unsafe-eval';" in csp
+    assert "unsafe-eval'" not in csp.replace("wasm-unsafe-eval", "")  # no JavaScript eval
 
 
 def test_a_whole_pack_file(sandbox, pack):
@@ -168,7 +176,7 @@ def test_byte_range_parsing():
         assert caught.value.status == 416
 
 
-# -- the interim lookup adapter ---------------------------------------------------------------------------
+# -- the fallback engine (/v1) ----------------------------------------------------------------------------
 
 
 def test_the_api_answers_under_v1(sandbox):

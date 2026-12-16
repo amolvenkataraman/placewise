@@ -1,31 +1,14 @@
 // Smoke test of decision review: #decision=0014 opens the entry with its computed status, its
 // dependencies (the changed ones marked) and its per-view table, identifiers carry their full names
 // on hover, and prev/next and the worldview switch keep the URL in step.
-import { type Page, expect, test } from "@playwright/test";
+// Lookups run in the page on the wasm engine, over the served pack (e2e/serve.py's synthetic one).
+import { expect, test } from "@playwright/test";
 
 const live = Boolean(process.env.SANDBOX_URL);
-
-/** Without a real server, answer lookups here: the country depends on the worldview asked for. */
-async function stubLookups(page: Page) {
-  if (live) return;
-  await page.route("**/v1/lookup?**", (route) => {
-    const view = new URL(route.request().url()).searchParams.get("worldview") ?? "de_facto";
-    const country = view === "UA" ? "Ukraine" : "Russia";
-    return route.fulfill({
-      json: {
-        label: `Simferopol, Crimea, ${country}`,
-        country: { id: "iso:XX", name: country, kind: "country" },
-        admin1: { id: "iso:UA-43", name: "Crimea", kind: "admin1" },
-        disputed: { name: "Crimea", applied_view: view },
-      },
-    });
-  });
-}
 
 test("#decision=0014 opens the entry and its per-view table", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
-  await stubLookups(page);
   await page.goto("/#decision=0014");
 
   const entry = page.locator("#entry");
@@ -68,6 +51,7 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
   const country = (view: string) => page.locator(`#views-table tr[data-view="${view}"] td`).nth(2);
   await expect(country("UA")).toHaveText("Ukraine");
   if (!live) await expect(country("RU")).toHaveText("Russia");
+  await expect(page.locator("#status")).toContainText("engine: wasm");
 
   // the worldview switch is in the URL, and survives prev/next
   await page.locator("#views-table button[data-wv=RU]").click();

@@ -2,6 +2,24 @@
 
 ## Unreleased (0.3.0)
 
+### placewise in the browser: the `placewise` npm package (#17), one hash on every platform (#13)
+
+- **`placewise` on npm** (`web/core`; docs/wasm.md): the Rust core built for wasm32 (new crate
+  `placewise-wasm`, wasm-bindgen) with a TypeScript wrapper. It answers lookups, `find`, `suggest`
+  and `get` in the page or in Node, over packs given as bytes or read with HTTP Range requests.
+  The module is 418 KB gzipped (UC4's budget: 1.5 MB). Answers equal the native engine's bit for
+  bit, and the Python package's in every field both compute (CI checks both on more than 10,000
+  points). `.github/workflows/npm.yml` publishes it by trusted publishing on a `v*` tag. npm
+  stages the release until a maintainer approves it.
+- **The Sandbox's lookups run on the wasm engine** in the page. The server's `/v1` is the
+  fallback (`?engine=http`). `/packs/index.json` also lists the world pack's country names, and
+  the page's CSP allows `'wasm-unsafe-eval'`.
+- **Determinism in CI** (docs/determinism.md): the canonical corpus hashes the same on Linux
+  x86_64 and aarch64, macOS arm64, Windows x86_64, wasm32-wasip1 under wasmtime, and wasm32 under
+  Node; `determinism-agree` fails on any difference. `placewise-canon` computes it.
+- `placewise_engine::naming::Tables::default()` now holds the India state-code aliases
+  (`ind_aliases`) the Python package passes, so engines built without Python match India's states.
+
 ### Breaking: the India pack without the Local Government Directory (data 2026.12)
 
 The India pack (`ind`) no longer reads the Local Government Directory (LGD): the bytes it read are
