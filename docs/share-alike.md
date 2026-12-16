@@ -50,6 +50,10 @@ measured, with COD-AB's CHN, CUB, MAR and TJK signed off:
 Taiwan is not among them (NLSC's townships and villages are attribution-only, in `twn`), nor are the
 countries where OpenStreetMap covers too little (the UAE, Georgia, Turkmenistan, Palestine).
 
+Of the world's people, an admin 2 unit answers for 94.5% without them and 98.5% with them; an admin
+3 unit for 0.8% and 37.9% (placewise-data `research/osm-sa-study.md`, "Decision"). Their places
+have no LGD, state or other official codes, only OpenStreetMap's relation id (`osm:r<id>`).
+
 **India.** The attribution-only `ind` pack's districts are India Post's directory (May 2024), which
 files the 56 districts created since under the district they were carved from: a point in one
 answers its parent district (46.6 million people, a documented gap,
