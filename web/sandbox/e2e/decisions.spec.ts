@@ -20,7 +20,8 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
 
   // the computed status and the dependencies, the changed ones marked
   const deps = page.locator("#entry-deps li");
-  await expect(deps).toHaveCount(5);
+  if (!live) await expect(deps).toHaveCount(5);
+  else await expect(deps.first()).toBeVisible(); // the live register's 0014 changes
   if (!live) {
     // the test register's 0014 was approved, then an input it depends on changed
     await expect(page.locator("#entry-meta .badge.status-expired")).toHaveText("expired");
@@ -49,7 +50,7 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
   await expect(page.locator("#views-table td.error")).toHaveCount(0);
   for (const row of await rows.all()) await expect(row.locator("td")).toHaveCount(5);
   const country = (view: string) => page.locator(`#views-table tr[data-view="${view}"] td`).nth(2);
-  await expect(country("UA")).toHaveText("Ukraine");
+  await expect(country("UA")).toHaveText(live ? /^(Ukraine|Україна)$/ : "Ukraine"); // real packs name it locally
   if (!live) await expect(country("RU")).toHaveText("Russia");
   await expect(page.locator("#status")).toContainText("engine: wasm");
 
@@ -79,6 +80,8 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
 test("#lat=..&lon=..&z=.. moves the map", async ({ page }) => {
   await page.goto("/#lat=45.2&lon=34.2&z=6&wv=UA");
   await expect(page.locator("#worldview")).toHaveValue("UA");
+  await expect(page.locator("#status")).toContainText("engine:");
+  await page.locator("#tab-decisions").click();
   await expect(page.locator("#decisions")).toBeVisible();
   const center = await page.evaluate(() => {
     const map = (window as unknown as { __map: { getCenter(): { lat: number; lng: number }; getZoom(): number } }).__map;
@@ -87,4 +90,45 @@ test("#lat=..&lon=..&z=.. moves the map", async ({ page }) => {
   expect(center.lat).toBeCloseTo(45.2, 1);
   expect(center.lng).toBeCloseTo(34.2, 1);
   expect(center.z).toBeCloseTo(6, 1);
+});
+
+test("the map is drawn from the engine's tiles, and a click inspects every view", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", (error) => errors.push(String(error)));
+  await page.goto("/#lat=45.2&lon=34.2&z=6");
+  await expect(page.locator("#status")).toContainText("engine: wasm");
+  // every layer of the pack has a toggle, and the map paints with tiles the engine made
+  await page.locator("#tab-layers").click();
+  if (!live) await expect(page.locator("#layer-list input[type=checkbox]")).toHaveCount(2);
+  await page.waitForFunction(() => (window as unknown as { __sandbox: { firstIdleMs: number } }).__sandbox.firstIdleMs >= 0);
+  expect(await page.evaluate(() => (window as unknown as { __sandbox: { tiles: number } }).__sandbox.tiles)).toBeGreaterThan(0);
+  // a point in Crimea, the map's centre: the answer, its sources, and every view's answer, UA's apart
+  await page.locator("#map canvas").press("Enter"); // the keyboard's click: the map's centre
+  await expect(page.locator("#inspector")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
+  await expect(page.locator('#inspector tr[data-field="country"]')).toBeVisible();
+  await expect(page.locator('#inspector tr[data-field="disputed"]')).toContainText("Crimea");
+  await expect(page.locator('#compare tr[data-view="de_facto"]')).toBeVisible();
+  if (!live) {
+    await expect(page.locator('#compare tr[data-view="de_facto"] td').first()).toHaveText("Russia");
+    await expect(page.locator('#compare tr[data-view="UA"] td').first()).toHaveText("Ukraine");
+    await expect(page.locator('#compare tr[data-view="RU"]')).toHaveCount(0); // as de facto
+  }
+  // a view button switches the map's worldview without a reload
+  await page.locator('#inspector button.view[data-wv="UA"]').first().click();
+  await expect(page.locator("#worldview")).toHaveValue("UA");
+  await expect(page).toHaveURL(/wv=UA/);
+  expect(errors).toEqual([]);
+});
+
+test("search suggests as you type and flies to the place", async ({ page }) => {
+  test.skip(!live, "the synthetic pack has no search index");
+  await page.goto("/");
+  await expect(page.locator("#status")).toContainText("engine: wasm");
+  await page.locator("#search").fill("Ukr");
+  await expect(page.locator("#suggestions li").first()).toContainText("Ukraine");
+  await expect(page.locator("#search")).toHaveAttribute("aria-expanded", "true");
+  await page.locator("#search").press("ArrowDown");
+  await page.locator("#search").press("Enter");
+  await expect(page.locator("#inspect-title")).toContainText("Ukraine");
+  await expect(page.locator("#inspector")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
 });
