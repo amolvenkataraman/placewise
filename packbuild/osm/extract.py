@@ -46,12 +46,17 @@ class Place:
     tags: dict
 
 
+KEPT = ("ISO3166-2", "wikidata", "population", "ref", "claimed_by", "disputed_by")
+
+
 def kept_tags(tags):
-    """The tags the study keeps: name, every name:<lang>, and the codes and counts it reports."""
+    """The tags the study keeps: name, every name:<lang>, the codes and counts it reports, and
+    whose claim a unit is (`claimed_by`, `disputed_by`: packbuild.osm.sa leaves out units claimed by
+    another country than the one the world pack places them in)."""
     out = {}
     for t in tags:
         k = t.k
-        if k == "name" or k.startswith("name:") or k in ("ISO3166-2", "wikidata", "population", "ref"):
+        if k == "name" or k.startswith("name:") or k in KEPT:
             out[k] = t.v
     return out
 
