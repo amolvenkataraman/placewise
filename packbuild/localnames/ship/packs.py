@@ -221,10 +221,10 @@ def _search(target_dir, layers):
     from packbuild.searchnames import names_pack_sections
 
     rows = (
-        {"layer": layer, "id": ident, "text": text, "kind": kind}
+        {"layer": layer, "id": ident, "tag": tag, "text": text, "kind": kind}
         for layer, table in sorted(layers.items())
         for ident, (_region, entries) in sorted(table.items())
-        for _tag, text, kind, _source in entries
+        for tag, text, kind, _source in entries
     )
     return names_pack_sections(target_dir, rows)
 

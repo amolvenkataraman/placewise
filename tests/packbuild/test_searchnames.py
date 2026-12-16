@@ -151,6 +151,17 @@ def test_a_names_pack_index_keys_features_by_fid(built):
     assert sections["search/fid"].dtype == np.uint64
 
 
+def test_the_names_pack_writer_indexes_its_tables_names(built):
+    """packbuild.localnames.ship.packs._search over the writer's tables: {layer: {id: (region,
+    [(tag, text, kind, source)])}}."""
+    from packbuild.localnames.ship import packs
+
+    _, _, _, out = built
+    tables = {"cities": {"geonames:3": ("XB", [("de", "Betastadt", "local", "wikidata")])}}
+    meta, sections = packs._search(out, tables)
+    assert meta["entries"] >= 1 and set(sections["search/fid"].tolist()) == {searchnames._fid("geonames:3")}
+
+
 def test_search_finds_a_place_by_a_names_pack_name(built, tmp_path):
     _, _, names, out = built
     rows = list(searchnames.read_names(names, pack="world", where="names"))
