@@ -1221,7 +1221,8 @@ the live release (read-only) and stops if it no longer matches.
 
 ```
 # 1. build the packs (each writes <out>/<name>-<version>/), then convert them to .pw
-uv run python -m packbuild.world --version 2026.12 --out $OUT
+uv run --group osm python -m packbuild.china twn --version 2026.12 --out $OUT --pw   # Matsu's outline
+uv run python -m packbuild.world --version 2026.12 --out $OUT --twn-pack $OUT/pw/twn-2026.12.pw
 uv run python -m packbuild.us --version 2026.12 --out $OUT
 uv run python -m packbuild.pack3 convert $OUT/world-2026.12 $OUT/usa-2026.12 --out $PW
 
@@ -1231,8 +1232,8 @@ uv run python -m packbuild.release \
     --pw $PW/world-2026.12.pw $PW/usa-2026.12.pw --out $RELEASE
 
 # 3. test the release directory as placewise would use it
-uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index.json data install world
-uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index.json data verify
+uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.json data install world
+uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.json data verify
 
 # 4. publish (needs both the flag and the environment switch; uses gh's login)
 PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish [--tag 2026.12]

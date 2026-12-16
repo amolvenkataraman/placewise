@@ -130,6 +130,9 @@ diff <(cd $A && find out pw china -type f | sort | xargs sha256sum) \
      <(cd $B && find out pw china -type f | sort | xargs sha256sum)
 ```
 
+(The world build now also reads the built `twn` pack for Matsu, `--twn-pack`; its input is that
+pack's `.pw`, itself rebuilt byte for byte, so the world pack stays reproducible.)
+
 All 420 files were identical: both schema-2 directories with their inputs records, both `.pw` files
 and the writer's reports. `packbuild.release` over each build's `world` and `twn` (its decision
 gate stubbed, since the register's worldview decisions were still proposed) gave identical release
