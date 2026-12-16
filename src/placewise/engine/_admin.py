@@ -10,18 +10,17 @@
 - admin1: the containing polygon if it belongs to that country, else the nearest of that country's
   admin1 features within TERRITORIAL_KM ("nearest" on land, "offshore" at sea); where the
   worldview tables have entries about the point, the admin1 the deciding entry gives it (rule
-  "worldview"): an admin-1 row, a unit only the view has (Hong Kong under CN, `view_place`), or
+  "worldview"): an admin-1 row, a unit only the view has (Hong Kong under CN; its Place is the
+  engine's, Make "unit:<k>"), or
   none, and the admin-1 polygon as the admin-2 where the entry demotes it. Country packs may then
   correct it (placewise.engine.naming).
 """
-
-import dataclasses
 
 import numpy as np
 
 from placewise.constants import lookup as const
 from placewise.constants import worldviews as wv_const
-from placewise.model import Disputed, Place, PlaceKind
+from placewise.model import Disputed
 from placewise.packs import once
 
 from ._worldview import Worldviews
@@ -50,7 +49,7 @@ class Admin:
         pack = next((p for p in self.layers.packs if wv_const.WORLDVIEWS in p), None)
         if pack is None:
             return None
-        return self.layers.layer(self.layers.add(pack, wv_const.WORLDVIEWS, maker=_area))
+        return self.layers.layer(self.layers.add(pack, wv_const.WORLDVIEWS))
 
     @once
     def worldviews(self):
@@ -133,43 +132,3 @@ class Admin:
             )  # fmt: skip
         self._disputes[key] = out
         return out
-
-    def view_place(self, key, row, make):
-        """The Place the worldview makes of a layer row (crates/placewise-engine, naming::Make):
-        "admin2" an admin-1 polygon a view demotes, "unit:<k>" the view-only admin-1 unit k of the
-        worldview tables (Hong Kong under CN) on the row whose entries name it, "name:<k>" the row
-        named by entry k of the tables' names (the Gulf of America under US)."""
-        cache = self.layers.cache(f"{key}#{make}")
-        if row in cache:
-            return cache[row]
-        self.areas  # noqa: B018 - registers the disputed areas' layer, a unit's Place may stand on
-        base = self.layers.place(key, row)
-        if make == "admin2":
-            from .naming import _common
-
-            out = _common.rekind(self.layers, key, row, PlaceKind.ADMIN2)
-        elif make.startswith("unit:"):
-            uid, name, country = self._engine.view_unit(int(make[5:]))
-            codes = {"iso": uid[4:]} if uid.startswith("iso:") else {}
-            if country.startswith("iso:"):
-                codes["country"] = country[4:]
-            out = Place(
-                uid, name, PlaceKind.ADMIN1, point=base.point, bbox=base.bbox, codes=codes,
-                source=wv_const.SOURCE,
-            )  # fmt: skip
-        elif make.startswith("name:"):
-            name = self._engine.view_name(int(make[5:]))[0]
-            aliases = tuple(a for a in (base.name, *base.aliases) if a != name)
-            out = dataclasses.replace(base, name=name, aliases=aliases)
-        else:
-            raise ValueError(f"unknown Place make {make!r}")
-        cache[row] = out
-        return out
-
-
-def _area(get, layer, i):
-    """A disputed area's Place (the worldviews layer): what a view-only unit standing on it takes
-    its box from."""
-    return Place(
-        get("id"), get("name") or get("id"), PlaceKind.REGION, bbox=layer.bbox(i), source=wv_const.SOURCE
-    )

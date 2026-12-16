@@ -51,6 +51,23 @@
   Canadian places gain English, 2,011 gain French, and 460 other places gain a local name. No
   existing display name changes (docs/naming.md, "Where names come from").
 
+### Every client answers alike: Places made in the Rust core
+
+- **Places are made by the Rust engine** (`placewise_engine::results::makers`, the model in
+  `results::place`: `Place`, `Nearby`, `Disputed` and a point's `Record`, with
+  `Record::map_places` for rules that rewrite answers). Every layer's maker moved from Python
+  (`engine/_layers.py`, `naming/`, `_nearby/`, `Admin.view_place`), so Python, the server, the CLI
+  and the npm package give the same kind, codes, aliases, source, type and names. The golden
+  corpus: 0 of 1,329,643 records differ. `Layers.place` now asks `_core.Engine.places`;
+  `Layers.add`'s `maker` is ignored, and `Naming.place`, `Admin.view_place` and the Python makers
+  are gone (internal).
+- **Countries' ISO short names come from the core's reference tables** ("United States", Natural
+  Earth's "United States of America" an alias). `country_names` (`_core.Engine`, the npm
+  package's `countryNames`, `/packs/index.json`) is still accepted but no longer needed: without it
+  the wasm build's labels now say "United States" as Python's do.
+- **npm**: a lookup's places are `Place.to_dict()` (`kind`, `codes`, `aliases`, `source`, `tier`,
+  `type`, `name_en`, `names`), with `layer`, `row` and `make` beside them.
+
 ### Static mirrors (#18)
 
 - **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,
@@ -70,20 +87,35 @@
 - **index.json frozen** (maintainer decision, 2026-12-16; replaces the six-month deprecation
   window): placewise 0.1.x and 0.2.x stay on data 2026.11.1, which stays published unchanged. New
   data releases publish `index-v3.json`, `.pw` packs, `build-manifest.json`, `SHA256SUMS`,
-  `ATTRIBUTION.md` and `DISCLAIMER.md` only. `packbuild.release` takes `--packs DIR... --pw
-  FILE...` (a `.pw` per pack, required), writes no `index.json` or `.tar.xz`, and refuses the
+  `ATTRIBUTION.md`, `DISCLAIMER.md` and the frozen `index.json` pointer. `packbuild.release` takes
+  `--packs DIR... --pw FILE...` (a `.pw` per pack, required), writes no `.tar.xz`, and refuses the
   2026.11.1 tag or any asset that would touch it (`packbuild.frozen` pins its 18 assets and is
-  checked against the live release before uploading). 0.1.x/0.2.x users point
-  `PLACEWISE_INDEX_URL` at `releases/download/2026.11.1/index.json` once a newer release is latest.
+  checked against the live release before uploading).
+- **Old clients keep working**: 0.1.x and 0.2.x read `releases/latest/download/index.json`, so
+  every later release uploads the same `index.json` (`packbuild/frozen-index.json`): 2026.11.1's
+  index with absolute URLs at the 2026.11.1 release. They keep installing data 2026.11.1 with no
+  setting changed (checked with 0.1.0a2 and 0.2.0). `packbuild.release` refuses a release without
+  it or with other bytes under its name; `python -m packbuild.frozen check` checks the live latest
+  release.
 - **Planner**: no schema-2 archives or `index.json` in the asset count; `--legacy-assets` removed.
 - **Reproducible packs**: `pack.json`'s `created` is `$SOURCE_DATE_EPOCH` or the version's first
   day, never the build time; `world` and `twn` rebuilt twice give identical bytes
   ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
 - **build-manifest.json** per release (`packbuild.build_manifest`): code and lockfile commits, the
   sha256 and size of every input and output; publishing refuses a dirty checkout.
-- **Attestations**: `.github/workflows/attest.yml` checks a published release against its manifest
-  and attests its files with `actions/attest-build-provenance`; verify with
-  `gh attestation verify <file> --repo amolvenkataraman/placewise`.
+- **Attestations**: placewise-data's `.github/workflows/attest.yml` (moved there: data releases are
+  published in placewise-data, whose `release: published` event runs it) checks a published
+  release against its manifest and the frozen `index.json` pointer, and attests its files with
+  `actions/attest-build-provenance`; verify with `gh attestation verify <file> --repo
+  amolvenkataraman/placewise-data`. The first attestation happens at data 2026.12.
+- **`placewise data verify --provenance`** (`--via sigstore|gh`, `--manifest VERSION=PATH`):
+  each installed pack against its release's `build-manifest.json` and that manifest's Sigstore
+  attestation, through the `sigstore` package (`pip install 'placewise[provenance]'`) or
+  `gh attestation verify`.
+- **Pack digests in the Rust store** (`placewise-store`): `Index::digests`,
+  `Store::published_sha256` (an installed `.pw`'s published SHA-256, compressed or inflated; also
+  `Store.published_sha256` in Python), and `Pins` from `SHA256SUMS` or `build-manifest.json` to
+  pin packs at build time and check an index or the installed packs against them.
 
 ### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
 

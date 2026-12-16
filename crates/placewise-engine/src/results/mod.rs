@@ -20,7 +20,9 @@
 //! turns into Places with the layers' makers.
 
 pub mod label;
+pub mod makers;
 pub mod matches;
+pub mod place;
 pub mod places;
 
 use std::sync::Arc;
