@@ -24,7 +24,6 @@ class Search:
         self.geocoder = geocoder
         self.overrides = overrides if overrides is not None else geocoder.overrides
         self.packs = geocoder.packs
-        self.contexts = entities.Contexts(geocoder)
         rules = tuple(getattr(self.overrides, "rules", ()) or ())
         self.hidden = frozenset(
             r.id for r in rules if isinstance(r, Hide) or (isinstance(r, RegionRule) and r.remove)
@@ -33,6 +32,7 @@ class Search:
         self.added = {r.id: r for r in rules if isinstance(r, Add) and r.id}
         self._core = None
         self._host = None
+        self._built = None
 
     @property
     def core(self):
@@ -42,6 +42,17 @@ class Search:
 
             self._core = _core.Search([p._core.pack for p in self.packs], set(self.hidden), self._cities())
         return self._core
+
+    @property
+    def built(self):
+        """The core's Entity builder over these packs and the Geocoder's engine, with the
+        override rules' renames and its cache of points' contexts (built on first use)."""
+        if self._built is None:
+            from placewise import _core
+
+            renames = [(i, r.name, list(r.aliases)) for i, r in self.renames.items()]
+            self._built = _core.Entities(self.core, self.geocoder._engine, renames)
+        return self._built
 
     @property
     def host(self):
@@ -112,17 +123,24 @@ class Search:
     # -- the steps ------------------------------------------------------------------------------------
 
     def _entities(self, found, worldview, geometry, languages=None):
-        pool, scores, groups = _Pool(found["pool"]), found["scores"], found["groups"]
         prefs = self.geocoder.names.prefs(languages)
-        return entities.build(
-            self.packs, self.contexts, self.renames, pool, scores, groups, worldview, geometry,
-            (self.geocoder.names, prefs),
+        langs = list(prefs.languages)
+        text = self.built.build(
+            found, self._order(worldview), langs, prefs, bool(geometry),
+            entities.lookups(self.geocoder, langs),
         )  # fmt: skip
+        return entities.entities(text)
+
+    def _order(self, worldview):
+        """The worldview order the contexts are looked up under, "locked" after it when an
+        operator locked it (the cache keeps the two apart)."""
+        order, locked = self.geocoder._order(worldview)
+        return [*order, "locked"] if locked else list(order)
 
     def _point(self, point, worldview, languages=None):
         lat, lon = point
         result = self.geocoder.lookup(lat, lon, worldview=worldview, near=False, languages=languages)
-        return entities.point_entity(result, lat, lon, self.contexts.of_result(result))
+        return entities.entities("[" + self.built.point(lat, lon, entities.seen(result)) + "]")[0]
 
     def _override_ids(self, raw, ctx):
         country = next(iter(ctx.countries)) if len(ctx.countries) == 1 else None
@@ -145,16 +163,6 @@ class _Within:
         lat = np.atleast_1d(np.asarray(lat, dtype=np.float64))
         lon = np.atleast_1d(np.asarray(lon, dtype=np.float64))
         return self._search.core.inside(self.place, lat, lon, self._search.host)
-
-
-class _Pool:
-    """The compiled search's candidates, as arrays by field (pack, layer, row, kind, lat, lon ...)."""
-
-    def __init__(self, arrays):
-        self.__dict__.update(arrays)
-
-    def __len__(self):
-        return len(self.pack)
 
 
 def _args(ctx):
