@@ -125,7 +125,8 @@ pub fn best_per_feature(scores: &mut [f64], pool: &[Cand]) {
 
 /// `scores` with other code matches after a postal code, facilities after places while typing,
 /// and what is named after a place the query also names after it. Only the best
-/// SHADOW_CANDIDATES are compared by name; key_of(i) is candidate i's matched key.
+/// SHADOW_CANDIDATES that can shadow or be shadowed are compared by name; key_of(i) is candidate
+/// i's matched key.
 pub fn namesakes_after(
     scores: &mut [f64],
     pool: &[Cand],
@@ -141,7 +142,13 @@ pub fn namesakes_after(
             *s *= TYPING_FACILITY_FACTOR;
         }
     }
-    let mut live: Vec<usize> = (0..pool.len()).filter(|&i| scores[i] > 0.0).collect();
+    // an admin 2 unit too small to shadow, found by its name, neither shadows nor is shadowed: it
+    // takes no place among the SHADOW_CANDIDATES compared (the admin 2 packs' many units would
+    // crowd out the places a query names while typing)
+    let inert = |c: &Cand| c.kind == ADMIN2 && c.name_kind != CODE && !shadows(c);
+    let mut live: Vec<usize> = (0..pool.len())
+        .filter(|&i| scores[i] > 0.0 && !inert(&pool[i]))
+        .collect();
     if live.len() < 2 {
         return;
     }
@@ -153,11 +160,23 @@ pub fn namesakes_after(
     }
 }
 
+/// Whether a candidate is a place whose namesakes come after it: a city, county, state, region,
+/// neighbourhood or country of rank SHADOW_MIN_RANK or more (an admin 2 unit
+/// SHADOW_MIN_RANK_ADMIN2), not found by a code.
+fn shadows(c: &Cand) -> bool {
+    let least = if c.kind == ADMIN2 {
+        SHADOW_MIN_RANK_ADMIN2
+    } else {
+        SHADOW_MIN_RANK
+    };
+    SHADOWING_KINDS.contains(&c.kind) && c.name_kind != CODE && f64::from(c.rank) >= least
+}
+
 /// (candidate, SHADOW_FACTOR) for each compared candidate named after a place the query also
 /// matches (docs/search.md, "namesake").
 fn named_after(pool: &[Cand], keys: &[(usize, String)], typed_word: bool) -> Vec<(usize, f64)> {
     let is_place = |c: &Cand| SHADOWING_KINDS.contains(&c.kind);
-    let place = |c: &Cand| is_place(c) && c.name_kind != CODE && f64::from(c.rank) >= SHADOW_MIN_RANK;
+    let place = shadows;
     let named: BTreeSet<&str> = keys
         .iter()
         .filter(|(i, _)| place(&pool[*i]))
@@ -437,6 +456,52 @@ mod tests {
         // "YYZ": Toronto by its airport code doesn't push the airport down
         let yyz = [cand("locality", CODE, 0.8, 1.0), cand("airport", CODE, 0.85, 1.0)];
         assert_eq!(named(&yyz, &k[..2], false), [1.0, 1.0]);
+        // "Ber": a unit of the admin 2 packs' flat rank (0.45, its size unknown) leaves BER,
+        // Berlin's airport code, alone; a county ranked 0.5 or more by its population doesn't
+        let ber = [
+            cand("admin2", OFFICIAL, 0.45, 1.0),
+            cand("airport", CODE, 0.9, 1.0),
+        ];
+        assert_eq!(named(&ber, &k[..2], true), [1.0, 1.0]);
+        let county = [
+            cand("admin2", OFFICIAL, 0.6, 1.0),
+            cand("airport", CODE, 0.9, 1.0),
+        ];
+        assert_eq!(named(&county, &k[..2], true), [1.0, s]);
+        // "Gran": nor does such a unit put Gran Paradiso National Park after it
+        let gran = [
+            cand("admin2", OFFICIAL, 0.45, 1.0),
+            cand("park", OFFICIAL, 0.5, 1.0),
+        ];
+        assert_eq!(
+            named(&gran, &[Some("gran"), Some("gran paradiso")], true),
+            [1.0, 1.0]
+        );
+    }
+
+    #[test]
+    fn small_admin2_units_take_no_place_among_those_compared() {
+        // "Gan" while typing: more admin 2 units of the flat rank than are compared, all above
+        // the small town called Gan; the town still puts GAN, the airport code, after it
+        let mut pool = vec![cand("admin2", OFFICIAL, 0.45, 1.0); SHADOW_CANDIDATES];
+        pool.push(cand("locality", OFFICIAL, 0.33, 1.0));
+        pool.push(cand("airport", CODE, 0.8, 1.0));
+        let mut s = vec![0.5; SHADOW_CANDIDATES];
+        s.extend([0.4, 0.6]);
+        let n = pool.len();
+        namesakes_after(
+            &mut s,
+            &pool,
+            |i| {
+                if i >= n - 2 {
+                    "gan".into()
+                } else {
+                    format!("gan{i}")
+                }
+            },
+            true,
+        );
+        assert_eq!(s[n - 1], 0.6 * SHADOW_FACTOR);
     }
 
     #[test]

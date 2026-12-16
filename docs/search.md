@@ -163,7 +163,10 @@ distance: True when its country and admin1 hold the point.
   airports found with "(International) Airport" added x0.97; a place found under its own name
   for an abbreviation ("PEI") the abbreviation's x0.95.
 - **namesake**: x0.7 for what is named after a place the query also names, when that place
-  (a city, county, state, region, neighbourhood or country) has a rank of 0.3 or more: a station,
+  (a city, county, state, region, neighbourhood or country) has a rank of 0.3 or more (an admin 2
+  unit 0.5 or more: the admin 2 packs rank every unit 0.45, not knowing its size, so Ber in Mali
+  leaves BER, Berlin's airport code, alone, and Gran in Norway Gran Paradiso; such units also
+  take no place among the 64 best candidates compared by name): a station,
   airport, university, building or landmark of that name (Richmond the station, Miami University
   as "Miami"), anything else known by it as an alias (Boise National Forest as "Boise"), a code
   that reads as the name when typed as a word ("Goa", Genoa's IATA code) or, unless it is an airport
