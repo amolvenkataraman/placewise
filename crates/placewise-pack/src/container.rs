@@ -4,7 +4,7 @@
 //! without its suffix: `pack.json`, `countries/layer.json`, `countries/grid/meta.json` (JSON);
 //! `countries/geom/lat`, `countries/col/name` (arrays); `countries/strings`, `names/name_keys`
 //! (blobs). A schema-1/2 pack directory ([`crate::DirContainer`]) maps them onto its files
-//! (`.npy`, `.bin`, the JSON files). Schema 3 (docs/pack-format-v3.md) maps the same names onto
+//! (`.npy`, `.bin`, the JSON files). Schema 3 (docs/pack-format.md) maps the same names onto
 //! the sections of one file and its merged manifest, behind this same trait, so the layer code
 //! reads both.
 

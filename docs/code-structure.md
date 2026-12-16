@@ -28,7 +28,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 
 Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, `@placewise/core`;
 `web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/planner/` decides which data goes in which pack, docs/pack-planning.md; `packbuild/sources/<region>/`
-loaders, `packbuild/packs/` one builder per pack, release tooling); `tests/` mirrors `src/` exactly;
+loaders, `packbuild/packs/` one builder per pack, `packbuild/pack3/` the schema-3 converter and `index-v3.json`, release tooling); `tests/` mirrors `src/` exactly;
 `docs/` holds specs and guides; `golden/approved-deviations.json` lists the accepted differences
 from the golden corpus, each with its reason.
 
@@ -39,14 +39,15 @@ its compiled module is `placewise._core`.
 
 | Crate | Purpose | Never contains |
 |---|---|---|
-| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads); layers read a `Container` by logical name, one per schema (`DirContainer` over `PackFiles` for schemas 1 and 2); exact integer point-in-polygon; the maths on the sphere (`sphere`: `geocoordinates`' haversine and geodesic, bearings, arcs), distances to borders and the point index, the same bits on every platform | filesystem access, network, threads |
+| `placewise-pack` | The pack format, read through the `ByteSource` trait (a memory map, `&'static [u8]`, ranged reads); layers read a `Container` by logical name, one per schema (`DirContainer` over `PackFiles` for schemas 1 and 2, `pw::Pw` over any `ByteSource` for schema 3, decoding zstd frames with `ruzstd` into a bounded frame cache, with range lookups in `pw::lookup`); exact integer point-in-polygon; the maths on the sphere (`sphere`: `geocoordinates`' haversine and geodesic, bearings, arcs), distances to borders and the point index, the same bits on every platform | filesystem access, network, threads |
 | `placewise-engine` | Reverse geocoding, point to place (the port of `engine/`) | filesystem access, network, threads |
 | `placewise-search` | Forward search, name to place (the port of `search/`): query reading, keys (one form per pack), the name indexes' exact, prefix and trigram fuzzy lookups, ranking under context, merging across packs; what a text names and where a point is come through its `Host` trait | filesystem access, network, threads, reference tables (the host's) |
-| `placewise-store` | The pack store: `index.json` parsed and validated (`Index`, with each pack's `Coverage` and its candidate URLs: its own, then the index's `mirrors`, then the caller's), coverage resolution with `requires` (`resolve`), installing from a byte stream (archive size and SHA-256, safe tar.xz unpacking, every file against `pack.json`, atomic rename), verifying, pruning and the data directory's lock (`Store`, `DirLock`). The application implements `Fetcher` with its own networking; the crate ships none | network code (no HTTP client in its dependencies) |
+| `placewise-packwrite` | The schema-3 writer (build side only): sections laid out, framed and compressed with C zstd (level 19, trained dictionaries), row groups interleaved, the directory hashed; reached from Python as `placewise._core.write_pw` (`packbuild.pack3`) | anything a reader needs (readers never link it, so the wasm path has no C) |
+| `placewise-store` | The pack store: `index.json` and `index-v3.json` parsed and validated (`Index`, with each pack's `Coverage` and its candidate URLs: its own, then the index's `mirrors`, then the caller's), coverage resolution with `requires` (`resolve`), installing from a byte stream (size and SHA-256; a tar.xz unpacked safely and every file checked against `pack.json`; a schema-3 `.pw` hashed section by section through `placewise-pack` and kept compressed or inflated as the `StoragePolicy` says; atomic rename), verifying, pruning and the data directory's lock (`Store`, `DirLock`). The application implements `Fetcher` with its own networking; the crate ships none | network code (no HTTP client in its dependencies) |
 | `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; pack directories memory-mapped (`files.rs`); the store with a Python callable as its `Fetcher` (`store.rs`, under `placewise.store`, whose fetcher is urllib) | logic the core crates lack |
 
-**Dependencies point one way:** `pack` ← `engine` ← `search`; `store` depends on no other placewise
-crate; `py` sits on top and may use them all. `tests/test_rust_rules.py` checks the manifests.
+**Dependencies point one way:** `pack` ← `engine` ← `search`; `store` and `packwrite` depend on
+`pack` alone; `py` sits on top and may use them all. `tests/test_rust_rules.py` checks the manifests.
 
 **Platform rules.** The core crates (`pack`, `engine`, `search`) build for desktops, phones
 (`aarch64-linux-android`, `aarch64-apple-ios`) and the browser (`wasm32-unknown-unknown`), and must
@@ -73,8 +74,8 @@ reason:
   `iter`/`keys`/`values`/`drain`. A plain `for x in &map` isn't caught, so reviews check for it.
 - **No network code and no app-specific logic** (epic rules; see "No app names" below).
 
-`clippy.toml` at the workspace root holds these rules. `placewise-store` and `placewise-py` open
-files, so each has its own `clippy.toml` with the same rules minus the filesystem and thread ones;
+`clippy.toml` at the workspace root holds these rules. `placewise-store`, `placewise-packwrite`
+and `placewise-py` open files (and the writer runs threads), so each has its own `clippy.toml` with the same rules minus the filesystem and thread ones;
 `tests/test_rust_rules.py` keeps them in step.
 
 ## Rules

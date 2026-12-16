@@ -34,7 +34,7 @@ FAMILY_PATTERN = r"|[a-z0-9][a-z0-9-]*"
 TAG_PATTERN = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*"  # BCP-47, as far as a pack name needs
 # GitHub's per-asset limit is 2 GiB; a pack must stay under it
 MAX_ASSET_BYTES = 2 * 1024 * MIB - 1
-# every release asset that is not a schema-3 pack (docs/pack-format-v3.md, "index-v3.json")
+# every release asset that is not a schema-3 pack (docs/pack-format.md, "index-v3.json")
 EXTRA_ASSETS = (
     "index.json",
     "index-v3.json",

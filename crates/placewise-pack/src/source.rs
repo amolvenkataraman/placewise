@@ -160,7 +160,7 @@ pub struct RangeSource<F> {
 }
 
 impl<F: RangeFetch> RangeSource<F> {
-    /// Default block size: 16 KiB, as for schema 3's raw sections (docs/pack-format-v3.md).
+    /// Default block size: 16 KiB, as for schema 3's raw sections (docs/pack-format.md, "Schema 3").
     pub const BLOCK: usize = 16 * 1024;
 
     /// A source reading `fetch` in blocks of [`Self::BLOCK`].

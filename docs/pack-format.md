@@ -1,20 +1,753 @@
-# Pack format, schema 2
+# Pack format
 
 A **pack** is a versioned bundle of geographic data that placewise downloads on demand: `world`,
 `usa`, `can`, `ind`, later `usa-nature` and so on (a country pack is named by the country's
 lower-case ISO 3166-1 alpha-3 code). This document is the contract between the code that
-builds packs (`build/`), the code that stores them (`placewise.store`) and the code that reads them
-(`placewise.packs`). A reader in another language should be implementable from this page alone.
+builds packs (`packbuild/`), the code that stores them (`placewise-store`, `placewise.store`) and
+the code that reads them (`placewise-pack`, `placewise.packs`). A reader in another language
+should be implementable from this page alone.
 
-**Schema 3** (single-file, range-readable packs with names and worldview tables, for 0.3.0) is
-specified in [pack-format-v3.md](pack-format-v3.md) (#10; its design was accepted at Gate G1). Until it
-ships, this page is the format every client reads.
+There are two layouts:
+
+- **schema 3**, one range-readable file per pack, `<name>-<version>.pw`, listed in
+  `index-v3.json` ([Schema 3](#schema-3)). The design record, with the spike that chose its
+  parameters and the decisions taken at Gate G1, is [pack-format-v3.md](pack-format-v3.md);
+- **schema 2**, a directory of `.npy` and JSON files, published as `.tar.xz` and listed in
+  `index.json` ([Schema 2](#schema-2)). Released clients (0.1.x, 0.2.x) read only this, so
+  releases keep publishing it during the deprecation window.
+
+Readers open both, and answer the same from both: the golden diff over every 2026.11.1 pack in
+both forms is empty.
+
+## Schema 3
+
+### Goals
+
+Schema 2's goals stay, in the same order: fast to open, small, simple, verifiable, attributable.
+Schema 3 adds what the four use cases ([use-cases.md](use-cases.md)) need:
+
+- **one file per pack**, verifiable with one hash. That file is the only asset published for
+  the pack ([Distribution](#distribution-one-asset-per-pack)), so the release asset budget counts
+  packs, not files;
+- **range-readable**: a phone or a browser opens a pack with one HTTP request and answers a
+  lookup with a few more, fetching only the bytes it needs (UC2, UC4);
+- **zero-copy where it matters**: an installed pack can be memory-mapped and its arrays read in
+  place, as today (UC1, UC3);
+- **open from memory**: a pack compiled into an app (`&'static [u8]`, #16) or held in a buffer
+  (wasm, no `mmap`, #17) is read the same way as a file;
+- **packs that reference each other**: names packs and worldview packs point at features of
+  location packs by stable id, and a pack declares what it needs (`requires`) and what may answer
+  when it can't (`fallback`), so the resolver (#21) computes a minimal pack set.
+
+Schema 2's arrays map one to one onto schema 3's sections, with the same dtypes and meanings, so
+the reader's layer code changes little. What changes is where the bytes live, their order, and
+the tables added for names (#14) and worldviews (#20).
+
+### File layout
+
+A pack is one file, `<name>-<version>.pw` (not `.pw.zst`: the file is not one zstd stream), all
+integers little-endian:
+
+```
+offset 0     header            64 bytes
+offset 64    directory         section entries, section names, frame tables
+             manifest section  JSON, raw (first section, right after the directory)
+             sections ...      each starting on a 64-byte boundary, zero padding between
+```
+
+The header, the directory and the manifest are contiguous at the head of the file, so one read of
+`head_bytes` (published in the index) gets all three.
+
+#### Header
+
+| Offset | Size | Field | Meaning |
+|---|---|---|---|
+| 0 | 8 | `magic` | `89 50 57 50 0D 0A 1A 0A` (`\x89PWP\r\n\x1a\n`: a high byte, then CR LF, ^Z and LF, so text-mode and 7-bit transfers that mangle the file fail the check, as in PNG) |
+| 8 | 2 | `schema` | `3` |
+| 10 | 2 | `flags` | bit 0: *inflated* (every section is raw; see [Installed form](#installed-form-and-the-storage-policy)). Other bits are 0; a reader refuses a pack with an unknown bit set |
+| 12 | 4 | `header_bytes` | `64` |
+| 16 | 8 | `dir_offset` | `64` |
+| 24 | 8 | `dir_length` | bytes of the directory |
+| 32 | 32 | `dir_sha256` | SHA-256 of the directory bytes |
+
+A reader checks the magic, the schema, the flags and `dir_sha256` before it trusts anything else.
+
+#### Directory
+
+```
+u32 section_count
+u32 names_length        bytes of the names blob
+u32 frames_length       bytes of all frame tables
+u32 frame_hash_bytes    bytes of each frame's hash (16)
+entry[section_count]    96 bytes each
+names blob              UTF-8 section names, concatenated
+frame tables            one per framed section, in entry order
+```
+
+Each **entry** (96 bytes):
+
+| Offset | Size | Field | Meaning |
+|---|---|---|---|
+| 0 | 4 | `name_offset` | into the names blob |
+| 4 | 2 | `name_length` | |
+| 6 | 1 | `dtype` | below |
+| 7 | 1 | `codec` | `0` raw, `1` zstd frames, `2` delta + zstd frames, `3` zstd frames with a dictionary, `4` delta + zstd frames with a dictionary |
+| 8 | 1 | `ndim` | 1 or 2 |
+| 9 | 1 | reserved | 0 |
+| 10 | 2 | `dict` | codecs 3 and 4: the directory index of the section holding the zstd dictionary; else 0 (entry 0 is the manifest, never a dictionary) |
+| 12 | 8 | `shape[0]` | rows |
+| 20 | 8 | `shape[1]` | width of a row for 2-D sections (`bbox`: 4), else 0 |
+| 28 | 8 | `offset` | raw: where the bytes start, a multiple of 64; framed: where the first frame starts |
+| 36 | 8 | `stored_length` | stored bytes (the sum of the frames' lengths when framed) |
+| 44 | 8 | `raw_length` | bytes once decoded |
+| 52 | 4 | `frame_bytes` | raw bytes per frame, 0 for raw |
+| 56 | 4 | `frame_count` | 0 for raw |
+| 60 | 32 | `sha256` | SHA-256 of the **raw** bytes, whatever the codec |
+| 92 | 4 | reserved | 0 |
+
+`dtype`: `0` u1, `1` i1, `2` u2, `3` i2, `4` u4, `5` i4, `6` u8, `7` i8, `8` f4, `9` f8, `10` bool (one
+byte, 0 or 1), `11` utf8 (a byte blob of UTF-8 text), `12` json (one UTF-8 JSON document), `13`
+bytes (opaque). Arrays are C order. Section names are unique, sorted nowhere in particular (file
+order is chosen for locality, below), and follow `[a-z0-9_]+(/[A-Za-z0-9_.@-]+)*`.
+
+A **frame table** has `frame_count` entries of `12 + frame_hash_bytes` bytes: the frame's file
+offset (u64), its stored length (u32), then the first `frame_hash_bytes` bytes of the SHA-256 of
+its stored bytes. Frame k decodes to raw bytes `[k × frame_bytes, min((k + 1) × frame_bytes,
+raw_length))` of the section. Offsets are explicit, rather than implied by the lengths, because
+row-grouped sections interleave their frames ([Row groups](#row-groups)).
+
+#### Codecs
+
+- **raw** (`0`): the section's bytes as they are, starting on a 64-byte boundary, so a
+  memory-mapped file gives aligned, zero-copy arrays of every dtype (and SIMD-friendly loads).
+- **zstd frames** (`1`): the raw bytes cut into frames of `frame_bytes` (the last may be
+  shorter), each compressed as an independent zstd frame (RFC 8878) with its content size and
+  without a dictionary. Any frame is fetched and decoded on its own: this is the *seekable*
+  layout, with the seek table in the directory rather than in a skippable frame at the end, so it
+  arrives with the first read. `frame_bytes` is a multiple of the row size, so frames never split
+  an element. Any conforming decoder reads it, including `ruzstd` where C can't be linked (wasm).
+- **delta + zstd frames** (`2`, integer dtypes of 2, 4 or 8 bytes): as `1`, but before
+  compression each frame's values are replaced by their differences from the previous value
+  (the first from 0, wrapping in the dtype's width), zigzag-encoded (`(d << 1) ^ (d >> (w − 1))`)
+  and split into byte planes (every value's first byte, then every value's second byte ...).
+  Decoding is zstd, un-planing and a running sum: a few µs per frame. Coordinates along rings and
+  offset arrays shrink by a third (spike: `ind` 45 → 30 MB).
+- **with a dictionary** (`3`, `4`): as `1` and `2`, but every frame is compressed against a zstd
+  dictionary. The dictionary is a section of its own, named `dict/<kind>` (dtype bytes, codec 0),
+  and the entry's `dict` field points at it. The writer trains one dictionary per section kind
+  (`col/*` of one dtype, `strings`, `names/strings`, polygon coordinates, ...), not per section.
+  Dictionary sections are placed with the index sections, so a range reader gets them in the
+  prefetch. `ruzstd` decodes with dictionaries too. See
+  [Narrowing the size gap](#narrowing-the-size-gap) for why the codec exists.
+
+A writer stores a section raw when compression doesn't save at least 10% of it. It tries codec 2
+on integer sections, and codecs 3 and 4 where a dictionary for the section's kind exists. It
+keeps the smallest, provided it is at least 5% smaller than codec 1. **Frame sizes (to measure),
+from the spike:** 64 KiB for polygon coordinates (`geom/lat`, `geom/lon`), overview geometry and
+the search index; 16 KiB for every other unrowed section (index sections, strings, names
+tables); 1,024 rows for row-grouped sections. A section that is only ever read whole gets one
+frame ([Narrowing the size gap](#narrowing-the-size-gap)). The reader takes every size from the
+directory, so changing them never changes the schema.
+
+#### Row groups
+
+Columns are stored one section per field, as today, so bulk work and the inflated form read them
+as plain arrays. But one feature's answer needs a value from every column, and per-column frames
+would make that a request per column. So a layer's **row-aligned sections** (`col/*`, `fid`, and
+a point layer's `geom/lat` and `geom/lon`) are cut at the same rows,
+every `rows_per_frame` rows (1,024, **to measure**), and their frames are **interleaved** in the
+file: rows 0–1,023 of every column, then rows 1,024–2,047 of every column, and so on. A feature's
+whole row is then one contiguous byte range: one request. The layer's manifest entry gives
+`rows_per_frame`; each section's `frame_bytes` is `rows_per_frame` times its row size. The
+inflated form de-interleaves them back into contiguous raw sections.
+
+#### Integrity
+
+- The index lists each pack's SHA-256 and size (whole file) and its `dir_sha256`.
+- `dir_sha256` in the header covers the directory; the directory holds each section's SHA-256
+  (raw bytes) and each frame's truncated SHA-256 (compressed bytes).
+- So a range reader that trusts the index checks the directory it fetched against
+  `dir_sha256`, and every frame it fetches against the directory, without ever downloading the
+  whole file: integrity never depends on which mirror served the bytes (#18).
+- An installer checks the whole file's SHA-256, then may re-check each section's raw SHA-256
+  (`placewise verify`), which is the same in the compressed and inflated forms.
+- Frame hashes are truncated to 16 bytes (128 bits, **to measure**). Collision resistance of 64
+  bits is plenty for corruption and tampering of one frame, and it keeps the directory small (the
+  spike's directories are 78–156 KB at the specified frame sizes, 28 bytes per frame; full 32-byte
+  hashes would add 16 bytes per frame, 2,000 to 4,300 frames per pack).
+
+### Distribution: one asset per pack
+
+A release publishes **exactly one asset per pack**: the compressed, range-readable `.pw`, with an
+independent zstd frame (or run of frames) per section. There is no second copy compressed as one
+whole stream. The same file serves a full install, a range reader and a mirror. A full install
+therefore downloads the seekable file, which is about 1.4× today's `.tar.xz` (spike, three packs:
+86.7 MB against 61.4 MB). Because that is the only download, the writer works to narrow the
+gap, as long as range reads get no worse.
+
+#### Narrowing the size gap
+
+These are recommendations, with estimates from the spike's numbers rather than new measurements.
+Each one costs a range read nothing. Each is adopted where it passes the writer's rule: at least
+5% smaller on the sections it applies to.
+
+| Lever | Applies to | Estimate | Cost to range reads |
+|---|---|---|---|
+| **One frame per section that is only ever read whole**: `dict/*`, `pcell/start`, the coarsest overview band, and a pack's index sections when their total is under the prefetch threshold | Under 1% of a pack (`world`'s index sections are 153 KB of 20.3 MB); one frame per section saves about 8% of what it covers (frame-size table: 24.2 → 22.3 MB for `world`) | < 1% of the file | None: these sections are fetched whole anyway |
+| **zstd dictionaries trained per section kind** (codecs 3, 4) | The smallest frames. A row-group frame is 4–8 KiB (1,024 rows of a 4- or 8-byte column), and strings and names frames are 16 KiB. At these sizes a frame has little history of its own to match against | 10–20% of those sections, about 3–6% of the file | One 16–64 KB dictionary per kind, fetched once in the prefetch |
+| **Delta and byte planes more widely**: codec 2 on integer columns, whose neighbouring rows are near on the ground after Hilbert ordering (ids, codes, elevations); byte planes without delta for `f4`/`f8` columns | Columns | 1–3% of the file | None: a few µs per frame to decode |
+
+Together that is an estimated **5–10%**: 86.7 MB → about 78–82 MB, 1.27–1.34× the `.tar.xz`. That
+is level with compressing the whole inflated file as one `zstd --long` stream (83 MB). Most of
+what remains is long-range matching across sections (`ind`'s states, districts and pincodes share
+boundary vertices) and xz's tuning for 4-byte data. Independent frames can't recover it. Storing
+shared boundaries once, as arcs, would. It is declined: every polygon read would become a join
+across arcs. Raising the zstd level past 19 does nothing for frames this small.
+
+**Measurement.** The writer reports each section's stored bytes under every codec it tried, along
+with the trained dictionaries' sizes. The first schema-3 build of `world`, `ind` and `usa` reports
+these numbers, and the reports replace the estimates above.
+
+### Installed form and the storage policy
+
+A downloaded pack is kept on disk in one of two forms, both valid schema 3:
+
+- **compressed** (as published): small on disk. Framed sections are decoded on first touch, a
+  frame at a time, into a bounded **frame cache** (an LRU of decoded frames per pack, in bytes).
+- **inflated** (flag bit 0): the installer rewrites every section raw, 64-byte aligned. The
+  directory stays the same apart from codec, `dict`, offsets and lengths, and the section hashes
+  stay the same. Every array is then zero-copy from `mmap` and shared across processes, at about
+  2–2.5× the disk space of the compressed form.
+
+The published hash identifies the pack in both forms. The inflated file records the published
+file's SHA-256 in a section of its own, `inflated_from` (utf8, 64 hex characters), so the manifest
+and every other section keep their bytes and hashes, and the store can still name the release
+file it came from.
+
+**One component decides the form.** The choice belongs to a single **storage policy** in the
+store: `StoragePolicy` in the `placewise-store` crate, a default form and per-pack overrides. Its
+install pipeline downloads the `.pw`, checks its size and SHA-256, opens it with placewise-pack's
+reader and hashes every section (and frame) against the directory, then asks the policy how to
+keep it: as published, or inflated into a new file. Only then is it renamed into place as
+`packs/<name>-<version>.pw`, so a pack is either fully there and verified, or not there at all.
+Nothing else decides. The resolver (#21) chooses *which* packs a caller needs, and the storage
+policy chooses *how* each is kept. The reader handles both forms whatever was chosen. The policy
+is configured, not keyed on a built-in list of use cases (`placewise.toml`, or
+`PLACEWISE_DATA_STORAGE` and `PLACEWISE_DATA_STORAGE_PACKS`):
+
+```toml
+[data]
+storage = "compressed"                 # or "inflated"; the default for every schema-3 pack
+storage_packs = ["world:inflated"]     # per pack, "name:form", overriding it
+```
+
+As examples only: a server answering many processes from one map may want `inflated`. A phone
+short on disk may want `compressed`. A desktop may inflate the packs it queries most and keep the
+rest compressed. A browser has no install and reads the published file either way. The frame
+cache is 32 MiB per compressed pack (`Options::frame_cache_bytes`; a range reader takes it as
+`Pack.remote(frame_cache_bytes=)`).
+
+**The default is `compressed`**, the published bytes, on every platform: the smallest install
+(the published size, 308 MB for every 2026.11.1 pack against 697 MB inflated) and no install-time
+work. It costs memory once every layer is in use ([Measurements](#measurements)), so a server
+running all packs may prefer `inflated`. `placewise data verify` re-hashes every section in
+either form.
+
+### Opening
+
+The reader is built on a byte-source abstraction (the cross-compile rules: no filesystem in core
+crates). Four sources, one code path:
+
+| Source | Raw sections | zstd sections | Use |
+|---|---|---|---|
+| file, `mmap` | borrowed from the map, zero-copy | frames decoded on first touch, cached | UC1, UC3, desktop UC2 |
+| `&'static [u8]` | borrowed, zero-copy | decoded on first touch, cached | a bundled `world-admin` (#16) |
+| owned buffer (`Vec<u8>`, `Bytes`, a JS `ArrayBuffer`) | borrowed from the buffer | decoded on first touch, cached | wasm with a whole pack fetched (#17) |
+| range reader (`read_at(offset, len)`; HTTP Range, a mobile app's own fetcher) | fetched per frame-sized block, cached | fetched per frame, cached | wasm and mobile without install (UC2, UC4) |
+
+- **Opening** reads `head_bytes` from offset 0 (the index gives it; a reader without the index
+  reads 64 KiB and reads again if the directory or manifest is longer), checks the header and directory,
+  and parses the manifest. Nothing else is read until a query needs it. On a range source that
+  is exactly one request.
+- **Alignment.** Zero-copy needs the buffer's start 64-byte aligned (8-byte aligned is enough for
+  every dtype; 64 is for SIMD). `include_bytes!` gives no alignment, so a bundled pack is wrapped
+  in a `#[repr(C, align(64))]` struct (the crate provides a macro); a reader handed a misaligned
+  buffer copies the raw sections it touches instead of failing.
+- **Range reads.** A query asks for element ranges of sections; the reader turns them into frame
+  numbers, drops those it has cached, coalesces neighbouring frames into one request, fetches all
+  of a step's requests together, and checks each frame's hash (`Options::verify_frames`, on for
+  range readers; an installed file was hashed whole at install). Raw sections on a range source
+  are fetched in aligned blocks (`RangeSource`: 16 KiB by default; the Python binding's
+  `Pack.remote` uses 4 KiB), and contiguous blocks are fetched in one request. No `mmap`, threads or filesystem
+  are needed, so the same code runs on `wasm32-unknown-unknown`.
+- **Cache.** A per-pack LRU of decoded frames, bounded in bytes (default 32 MiB,
+  `Options::frame_cache_bytes`), so a long session on a phone or in a tab stays inside its memory
+  budget. A section the engine reads whole (a column it indexes, a polygon layer's coordinates)
+  is decoded once and kept for the pack's life, which is why the compressed form costs more
+  memory than the inflated one when every layer is used ([Measurements](#measurements)).
+
+### Sections
+
+Every schema-2 file becomes a section named by its path without the `.npy` suffix, so a layer's
+sections are `<layer>/...` as before:
+
+| Schema 2 file | Schema 3 section |
+|---|---|
+| `pack.json`, every `layer.json`, `grid/meta.json`, `names/names.json` | merged into the `manifest` section |
+| `<layer>/col/<field>.npy` | `<layer>/col/<field>` |
+| `<layer>/geom/{lat,lon,ring,part,feature,bbox}.npy` | `<layer>/geom/...` |
+| `<layer>/grid/{cell,items,inside}.npy` | `<layer>/grid/...` |
+| `<layer>/strings.bin`, `strings.idx.npy` | `<layer>/strings` (utf8), no offsets section: see [Strings](#strings) |
+| `names/*` (the forward-search name index) | `search/*` (renamed: `names/` is now the names tables below) |
+
+New sections:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `<layer>/fid` | u8, (n,) | each row's stable feature id (below) |
+| `<layer>/fid.order` | u4, (n,) | rows in ascending `fid` order, for lookups by fid |
+| `<layer>/priority` | u4, (n,) | each row's rank (lower wins): its row in the builder's order, which schema 2 kept as row order. Every tie is broken by it: a polygon's first match, equal distances to points, nearest borders, the order of every-match answers. Absent when the Hilbert order is the builder's order |
+| `<layer>/pcell/start` | u4, (4^L + 1,) | point layers: where each level-L Hilbert cell's points start (below) |
+| `<layer>/overview/<band>/...` | | optional, polygon layers: zoom-banded simplified geometry ([Overview geometry](#overview-geometry)) |
+| `dict/<kind>` | bytes | a zstd dictionary for codecs 3 and 4 |
+| `<layer>/names/...` | | names tables (#14), below |
+| `worldview/...` | | worldview tables (#20), below |
+
+#### Order in the file
+
+Sections are laid out by how they are read, so a lookup's reads cluster near each other and the
+head (**to measure**; the reader finds every section through the directory, so the order is
+the writer's choice):
+
+1. `manifest`;
+2. `dict/*`, then every layer's **index sections**, the ones a query reads before it knows which
+   features it needs: `grid/*`, `pcell/start`, `geom/bbox`, `priority`, `geom/feature`,
+   `geom/part`, `geom/ring`, `fid.order`. They are contiguous, so a reader can prefetch all of
+   them in one request (below);
+3. overview geometry, coarsest band first, every layer's band before the next band;
+4. per layer, the row groups (columns, `fid`, point coordinates);
+5. per layer, polygon coordinates;
+6. per layer, strings and names tables;
+7. worldview tables;
+8. the search index (`search/*`).
+
+**Index prefetch.** A range reader may fetch all index sections right after opening, in one
+request, when their total is small (the directory gives it): 153 KB for `world`, 373 KB for
+`ind`, 1.0 MB for `usa`. A lookup then takes 4 to 5 dependent round trips instead of 9. The
+reader decides by a byte threshold (default 512 KB, accepted).
+
+#### Strings
+
+A layer's strings are one utf8 section, `<layer>/strings`: a NUL byte, then every distinct string
+of the layer followed by a NUL. A `str` column holds, per row, the **byte offset** (u4) of its
+string, 0 for the empty string (accepted; schema 2 held an index into `strings.idx`). Reading
+a string is reading from its offset to the next NUL. It saves the offsets table (8 bytes a string:
+3 MB in `world`'s cities) and a dependent read per lookup. Names never contain U+0000; the writer
+checks. A layer whose strings pass 4 GiB would need u8 offsets: none is within a factor of 100.
+
+### Spatial order
+
+Rows of every layer are sorted along a **Hilbert curve** so that features near each other on the
+ground are near each other in every section: a region's rows, their columns, their coordinates
+and their strings are a few contiguous byte ranges.
+
+- The curve has order 16 over the equirectangular world: x = ⌊(lon + 180) / 360 × 2¹⁶⌋,
+  y = ⌊(lat + 90) / 180 × 2¹⁶⌋, each clamped to [0, 2¹⁶ − 1] (cells of about 600 m × 300 m at
+  the equator).
+- A point's key is its cell's position on the curve; a polygon feature's is its bbox centre's (the
+  bbox east edge taken + 360° when the feature crosses the antimeridian).
+- Equal keys keep the builder's order, so the order is a pure function of the builder's output.
+- **Ties.** Schema 2 used row order as priority (earlier wins), for a polygon's first match and
+  for every tie at equal distance. Schema 3 keeps that rank in `<layer>/priority` and breaks every
+  such tie by it, so its answers are schema 2's; a grid cell's `items` list its candidates in
+  priority order (not row order), and `inside` keeps its meaning. A layer without `priority` is
+  in the builder's order already, and its `items` are ascending rows.
+- **Strings** are written in order of first use, scanning rows in order, so a region's strings
+  are contiguous too.
+- **Derived ids.** A template's `repeat` numbering counts rows in row order, which a range reader
+  can't count, so schema 3 has no `repeat`: the writer keeps the template without it and stores
+  the rows it then misses (the second and later of equal values) as exceptions
+  (`col/id.except_rows`, `col/id.except_ids` as byte offsets into the strings), or the whole `id`
+  column when more than half the rows would be. The ids are the builder's either way.
+- The polygon grid stays the row-major cut rectangle of schema 2 (its sections are small, and a
+  region is a few rows of it).
+
+#### Point index
+
+Schema 2 builds a point grid in memory on first use, from all of a layer's coordinates. That
+reads the whole layer, which a range reader can't afford, so schema 3 stores it: because rows are
+in Hilbert order and the curve is nested, the points of every level-L cell (an aligned
+2^(16−L) block of order-16 cells) are one contiguous run of rows.
+
+- `<layer>/pcell/start` (u4, 4^L + 1): the first row of each level-L cell, in curve order; cell
+  h's points are rows `start[h] … start[h + 1]`.
+- L (`pcell_level` in the layer's manifest entry) is the smallest level, from 4 to 10, at which
+  occupied cells hold at most 64 points on average (spike: `world` cities 7, `ind` post offices
+  10). The table is dense: 4 MB raw at level 10, 9 KB compressed, since empty cells repeat the
+  previous offset.
+- A nearest-point query reads the entries of the query's cell and its eight neighbours, then
+  those rows' coordinates; when they hold fewer than k points within the distance to the cell
+  edge it widens the ring, as the in-memory search does today. The answer is the same exact
+  haversine k-nearest, ties to the lower `priority` (then row).
+
+### Overview geometry
+
+Reserved: the sections and manifest keys below are part of schema 3, and nothing writes them yet
+(schema-2 packs have no overviews to convert). The first writer is the Sandbox's tiles work.
+
+A polygon layer may carry **overview geometry**: its features simplified for a few zoom bands.
+Lookups never read it, because first match always uses the full geometry. It is there for
+drawing and for coarse outlines:
+
+- the Sandbox's engine-emitted vector tiles ([sandbox-rendering.md](sandbox-rendering.md)).
+  Without overviews, world zoom reads every vertex: 43 MB gzip for the spike's five layers;
+- `world-admin` (#16): an app bundling it draws small maps from the overview and never touches
+  the full geometry;
+- `outline(simplify_m=)`: it answers from the coarsest band whose tolerance is at most
+  `simplify_m`. If the feature was dropped from that band, it uses the next finer band, then the
+  full geometry, so an outline is never empty.
+
+#### Bands
+
+| Band | Zooms | Tolerance (one 512-px tile pixel at the band's last zoom, at the equator) |
+|---|---|---|
+| 0 | z0–1 | 39 km |
+| 1 | z2–3 | 9.8 km |
+| 2 (written only when under half the size of the full geometry) | z4–5 | 2.4 km |
+
+Above the last band, a tile reads the full geometry for its area with range reads, and Hilbert
+order keeps that area a few byte ranges. Simplification is done in Web Mercator. A pixel there
+covers less ground away from the equator, so the tolerance is an upper bound on the ground error
+everywhere. The layer's manifest entry lists the bands it has:
+`"overview": [{"zmax": 1, "tolerance_m": 39136}, {"zmax": 3, "tolerance_m": 9784}]`.
+
+For band `b` the sections are `<layer>/overview/<b>/{feature,part,ring,lat,lon}`. Their dtypes
+and meanings are those of `geom/`, and they are row-aligned with the layer: band row r is layer
+row r. A feature dropped from the band has an empty run. A band holds rings, not shared arcs, so
+the reader's polygon code reads it exactly as it reads `geom/`.
+
+#### Keeping neighbours' topology
+
+Neighbouring features must still meet after simplification, with no gaps or slivers between two
+admin-1 units, and no admin-1 edge drifting off its country's border. So the writer simplifies
+shared boundaries once:
+
+1. Across all polygon layers of the pack that carry overviews (`countries`, `admin1` and the
+   disputed areas in `world`), it cuts every ring into **arcs** at nodes: the vertices where the
+   set of rings sharing an edge changes. Vertices match by exact equality of their stored e7
+   integer coordinates.
+2. It simplifies each arc once, with Douglas-Peucker and its end points fixed. Every ring that
+   uses the arc then gets the same vertices, and two neighbours stay neighbours.
+3. It rebuilds the rings and checks them. If a ring self-intersects or crosses another arc, the
+   arcs involved are simplified again at half the tolerance, and an arc that still fails is kept
+   unsimplified. A ring with fewer than four vertices or less than one square pixel of area is
+   dropped. A feature with no rings left is dropped from the band. A feature is never kept at
+   full detail to stand in for one that vanished: that rule is right for `outline`, which falls
+   back to a finer band, but wrong for a map ([sandbox-rendering.md](sandbox-rendering.md),
+   known gaps).
+
+Edges that two sources digitise differently share no vertices, so they are simplified
+separately, as are features in different packs (`world` and `world-water`). The writer reports
+how many such edges lie within one tolerance of each other.
+
+#### Size
+
+The estimate is about **1.2–2.6 MB compressed** for world-scale layers: countries, admin1 and
+disputed areas in `world`, plus marine areas and lakes in `world-water`. That is the Sandbox spike's
+z0–z3 overview, which bands 0 and 1 cover. Band 2 and admin2 (N6) have not been measured; admin2
+is the next size test. The coarsest band is read whole at world zoom, so each of its sections is
+one frame. The finer bands use 64 KiB frames.
+
+### Stable feature ids
+
+Every feature has two ids:
+
+- `id` (string, as in schema 2): `"geonames:1275339"`, `"iso:IN-MH"`, `"pin:400001"`. Stable
+  across releases while the source keeps it. It is what callers see and what the decision
+  register and the curated datasets cite.
+- `fid` (u64, accepted): the first 8 bytes, big-endian, of the SHA-256 of the UTF-8 `id`.
+  Fixed width, so other packs refer to features with 8 bytes instead of a string, and the same
+  feature in two packs of a release (`world` and `world-admin`, whose row orders differ) has the
+  same `fid`. The writer fails if two features of a layer collide (none of the 367,923 ids of the
+  2026.11.1 `world`, `ind` and `usa` packs do).
+
+Rows are an internal detail of one pack file: nothing outside the pack refers to a row.
+
+### Dependencies and versions
+
+The manifest declares:
+
+- `requires`: pack names this pack can't answer without (a names pack requires its location
+  pack; `usa-zip` requires `usa`). Installing or opening a pack opens its `requires`, recursively,
+  first.
+- `fallback`: pack names consulted, in order, when this pack has no answer for a query (a
+  country pack falls back to `world`; `world-admin` names nothing, it is the last resort).
+  Optional: the resolver lists them, the caller decides.
+
+Both name packs only, never versions: **all packs of a data release share its CalVer
+(lockstep)**. `index-v3.json` has one `version`, and the store's and the resolver's index parsers
+refuse an entry at another; the release tooling refuses `.pw` files of mixed versions. A pack's
+`requires` must be found at its own version. This is what makes fid references safe without
+per-reference version checks. (The engine itself still opens packs of different versions
+together, as schema 2 does: a newer country pack over an older `world` answers the same in both
+forms.)
+
+### Names tables
+
+Reserved, as overview geometry: nothing writes names tables yet; the names dataset (#14) fills
+them.
+
+A layer may carry a names table (#14): every name of each feature with its language and kind. A
+location pack's own layer carries the local names and English; names packs carry translations
+and alternate names for another pack's layers.
+
+In a location pack, for layer `<layer>` with n rows and E names:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `<layer>/names/start` | u4, (n + 1,) | row r's names are entries `start[r] … start[r + 1]` |
+| `<layer>/names/tag` | u2, (E,) | the language: index into the manifest's `languages` (BCP-47 tags) |
+| `<layer>/names/text` | u4, (E,) | the name: byte offset into `<layer>/names/strings` |
+| `<layer>/names/kind` | u1, (E,) | `official`, `local`, `alias`, `transliteration`, `former`, `abbreviation` (manifest `name_kinds`) |
+| `<layer>/names/source` | u1, (E,) | index into the manifest's `sources` |
+| `<layer>/names/strings` | utf8 | NUL-terminated strings, as a layer's |
+
+Entries of a row are sorted by language (the manifest's order), then kind, then text. In a
+**names pack**, the rows belong to another pack, so the table is keyed by `fid` instead of
+`start`:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `<layer>/names/fid` | u8, (E,) | the feature, ascending (a feature's entries are a run) |
+| `<layer>/names/fid.fence` | u8, (⌈E / 4096⌉,) | the first `fid` of every 4,096 entries, so a range reader finds a run with one small read and one binary search inside a frame |
+| `tag`, `text`, `kind`, `source`, `strings` | | as above |
+
+The names pack's manifest says which pack each layer refers to (`"targets": {"cities": "world"}`),
+and lists it in `requires`. A reader joins on `fid` (the location layer's `fid`, binary-searched in
+the names table; or the other way with `fid.order`). Tags are canonical BCP-47 with script and
+region subtags where they matter (`zh-Hans`, `zh-Hant-HK`, `pt-MO`, `sr-Latn`). The manifest's
+`languages` lists every tag the pack has with its entry count, which the index republishes for the
+resolver.
+
+The schema-2 string columns `name`, `asciiname`, `aliases`, `former_names` stay as they are (the
+default name and the search index read them); the names table is additional.
+
+### Worldview tables
+
+Reserved, as overview geometry: the worldview dataset (#20) fills them. Until then the schema-2
+`adm0_a3_xx` columns carry worldviews in both forms.
+
+Worldview data (#20) is sparse: per view, a few hundred features answer differently. Schema 3
+stores the differences, not a copy per view, so a per-request worldview costs a lookup in a small
+sorted table and no memory per view (UC3). In the pack that holds the features (the `world` pack,
+`world-admin`, a country pack for its admin units):
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `worldview/assign/key` | u8, (A,) | `fid` of the feature the entry is about, ascending |
+| `worldview/assign/view` | u1, (A,) | index into the manifest's `worldviews` |
+| `worldview/assign/role` | u1, (A,) | what the view says, an index into the manifest's `worldview_roles`: `country`, `admin1`, `admin2`, `suppress` (the view gives no unit at that level) |
+| `worldview/assign/target` | u8, (A,) | `fid` of the unit the view assigns (0 for `suppress`) |
+| `worldview/assign/decision` | u2, (A,) | index into the manifest's `decisions` (placewise-data `decisions/` entry ids) |
+| `worldview/names/key`, `view`, `tag`, `text`, `decision` | u8, u1, u2, u4, u2 | names per view: the feature, the view, the language, the name (into `worldview/names/strings`) |
+| `worldview/names/strings` | utf8 | NUL-terminated strings |
+
+- Maritime areas and disputed islands are ordinary polygon layers (`maritime`, `islands`) with
+  their own geometry, assigned per view through `worldview/assign` like land.
+- The schema-2 `adm0_a3_xx` columns become `assign` entries where the view differs from de facto;
+  the `worldviews` layer (Natural Earth's disputed areas) stays a polygon layer.
+- Official-boundary views are separate packs whose layers replace the base's under their view;
+  they `require` the base pack.
+- Every entry names its approved decision, so the build test "every contested string traces to a
+  decision" (#20) reads the pack alone.
+- Names follow the decision register's rules (placewise-data `decisions/`). A view may carry an
+  official name that its government uses for a place. It never carries a characterising term.
+  The writer accepts a `worldview/names` string only when an approved decision gives it.
+
+The roles and the per-entry decision reference are accepted. The worldview dataset
+(placewise-data#8) fills the tables under #20. A new role is appended to the manifest's
+`worldview_roles`. A reader skips an entry whose role it doesn't know and answers as de facto.
+
+### Manifest
+
+The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`, every
+`layer.json`, every `grid/meta.json` and `names/names.json`, plus the new metadata:
+
+```json
+{
+  "schema": 3,
+  "name": "ind",
+  "version": "2027.01",
+  "created": "2027-01-02T00:00:00Z",
+  "kind": "country",
+  "covers": ["IN"],
+  "requires": [],
+  "fallback": ["world"],
+  "sources": ["indiapost-pincode-boundary", "indiapost-pincode-directory", "naturalearth"],
+  "languages": {"hi": 812, "en": 21003, "ta": 230},
+  "name_kinds": ["official", "local", "alias", "transliteration", "former", "abbreviation"],
+  "worldviews": ["IN"],
+  "worldview_roles": ["country", "admin1", "admin2", "suppress"],
+  "decisions": ["0007-kashmir-admin1-in-view"],
+  "build": {"commit": "…", "lock": "…"},
+  "layers": {
+    "districts": {
+      "kind": "polygon", "count": 838, "sources": ["indiapost-pincode-directory"], "coords": "e7",
+      "fields": {"id": {"type": "str"}, "name": {"type": "str"}},
+      "grid": {"cell_deg": 1.0, "rows": 32, "cols": 30, "row0": 96, "col0": 248},
+      "order": "hilbert16", "priority": false, "rows_per_frame": 1024
+    },
+    "post_offices": {"kind": "point", "count": 100138, "pcell_level": 10, "rows_per_frame": 1024, "…": "…"}
+  },
+  "search": {"format": 1, "layers": ["states", "districts"], "…": "…"}
+}
+```
+
+`files` is gone (the directory replaces it). `build` carries the code and lockfile commits of the
+reproducible build (#15); a converted pack carries `converted_from` (`{"schema": 2}`) instead.
+Readers ignore keys they don't know, as before. The reader presents a schema-2 view of the
+manifest to code written for directories: `pack.json` with `layers` as a list, each layer's
+`layer.json` and `grid/meta.json`, and `names/names.json` from `search`.
+
+### index-v3.json
+
+Released clients read `index.json` and refuse a pack schema they don't know, so schema-3 packs
+are listed in a separate **`index-v3.json`** in the same release (placewise-data#3). `index.json`
+keeps listing the schema-2 archives during the deprecation window, and the release check fails
+if any schema-3 entry leaks into it.
+
+```json
+{
+  "schema": 3,
+  "version": "2027.01",
+  "created": "2027-01-02T00:00:00Z",
+  "mirrors": ["https://github.com/amolvenkataraman/placewise-data/releases/download/2027.01/"],
+  "assets": {"count": 211, "budget": 800},
+  "packs": {
+    "world": {
+      "url": "world-2027.01.pw", "sha256": "…", "size_bytes": 20300000,
+      "installed_bytes": 46800000, "head_bytes": 160000, "dir_sha256": "…",
+      "kind": "base", "covers": ["*"], "bbox": [-90, -180, 90, 180],
+      "layers": {"countries": 258, "admin1": 4596, "cities": 172034},
+      "languages": {"en": 177000},
+      "worldviews": ["de_facto", "IN", "CN", "US"],
+      "requires": [], "fallback": [], "sources": ["naturalearth", "geonames"]
+    },
+    "names-zh-asia": {
+      "url": "names-zh-asia-2027.01.pw", "…": "…",
+      "kind": "names", "covers": ["CN", "HK", "MO", "TW"],
+      "languages": {"zh-Hans": 41000, "zh-Hant-HK": 3900},
+      "requires": ["world"], "targets": {"cities": "world"}
+    }
+  }
+}
+```
+
+Per pack, what the resolver (#21) needs without opening anything:
+
+- `kind`: schema 2's kinds, plus `names` (a names pack), `worldview` (official-boundary views)
+  and `admin` (`world-admin`);
+- `covers`: ISO 3166-1 alpha-2 codes, ISO 3166-2 codes where a pack covers part of a country, or
+  `["*"]`; `bbox` (south, west, north, east) for bbox regions;
+- `languages`: BCP-47 tag → entry count; `worldviews`: the views it carries data for;
+- `requires`, `fallback`, `targets`: as in the manifest;
+- sizes: `size_bytes` (the download), `installed_bytes` (inflated), `head_bytes` (what a range
+  reader fetches to open it), so `placewise data plan` shows the cost of a set before fetching;
+- integrity: `sha256` of the file and `dir_sha256` of its directory.
+
+At the top level:
+
+- `version`: the release's CalVer; every pack in the index has it (lockstep), so entries carry no
+  version of their own.
+- `mirrors` (optional, #18): an ordered list of base URLs. A pack's location on a mirror is the
+  base URL joined with its `url`, so any static copy of the release's files, `file://` included,
+  is a mirror. Clients try the index's own location first, then the mirrors, then any the caller
+  or settings add; integrity comes from the hashes, never the host.
+- `assets`: the **release asset budget hook**. `count` is every asset of the release (both
+  indexes, each schema-3 pack, the schema-2 archives still published, SHA256SUMS, the build
+  manifest and attestation bundle, ATTRIBUTION and DISCLAIMER); `budget` is 800. The pack planner
+  (#21) groups small countries and thin languages so `count ≤ budget`, and the release tooling
+  fails when it isn't. The schema-2 archives count while they are published, which is a reason to
+  keep the deprecation window short.
+- `schema` is the layout of this index (3, matching the packs it lists; accepted: index and pack
+  schema move together from here on).
+
+### Compatibility and migration
+
+- `index.json` and schema-2 archives keep being published, unchanged, during a deprecation window
+  stated in the README; placewise 0.1.x and 0.2.x keep installing from them. `packbuild.release`
+  (`--pw FILE...`) writes `index-v3.json` beside `index.json` and fails if `index.json` would list
+  a schema-3 pack; a store refuses a schema-3 entry in an `index.json` and anything but schema 3
+  in an `index-v3.json`. The 0.2.0 wheel, built from `release-0.2.0`, installs and answers from
+  such a release (it reads `index.json` and never sees the `.pw` files).
+- `packbuild.pack3` converts a schema-2 directory into a schema-3 file
+  (`python -m packbuild.pack3 convert DIR... --out OUT`): Hilbert order with the old order as
+  `priority`, every row reference remapped, NUL-terminated strings, `fid`, `pcell/start`, and the
+  manifest. The bytes are laid out by `placewise-packwrite` (a build-side crate: it links C zstd
+  for level-19 compression and dictionary training, so it stays off the wasm path), reached from
+  Python as `placewise._core.write_pw`. The golden diff (#2) across the two forms of every
+  2026.11.1 pack is empty ([Measurements](#measurements)).
+- Readers open either form: `open_pack` and `Geocoder(packs=[...])` take a directory or a `.pw`
+  file, and `placewise.packs.reader.open_remote(fetch, size)` opens a `.pw` by range through a
+  host-supplied `fetch(offset, length)`; the core crates have no HTTP client. The store installs
+  schema-3 packs from `index-v3.json` and schema 1 and 2 archives from `index.json`, and a client
+  that finds an `index-v3.json` beside `index.json` uses it.
+- Within schema 3, adding a section, a manifest key or an index key is not a schema change:
+  readers ignore what they don't know. Changing the meaning or layout of anything above is.
+
+### Measurements
+
+The 2026.11.1 packs and `ind-2026.12`, converted from schema 2 (`python -m packbuild.pack3`, zstd
+level 19, 16 threads: 44 s for all fifteen), on one x86-64 desktop:
+
+| Pack | schema-2 dir | `.tar.xz` | `.pw` | inflated | `head_bytes` |
+|---|---|---|---|---|---|
+| world | 49.7 MB | 14.3 MB | 21.2 MB | 49.7 MB | 174 KB |
+| can | 91.3 | 23.3 | 43.6 | 91.7 | 69 KB |
+| ind | 70.3 | 17.9 | 31.5 | 75.6 | 114 KB |
+| usa | 71.6 | 29.2 | 36.4 | 71.4 | 86 KB |
+| usa-zip | 54.4 | 25.8 | 28.2 | 54.2 | 42 KB |
+| world-postal | 58.7 | 9.8 | 24.7 | 76.8 | 247 KB |
+| all fourteen 2026.11.1 packs | 672.5 MB | 238.1 MB | **307.7 MB** | 696.7 MB | 1.1 MB |
+| ind-2026.12 | | | 30.4 MB | 72.9 MB | |
+
+The `.pw` is 1.29× the `.tar.xz` (the spike estimated 1.27–1.41×) and 0.46× the installed
+schema-2 directory. `world-postal` and `ind` grow inflated: their id templates' `repeat` rows
+are exceptions now ([Spatial order](#spatial-order)).
+
+- **Golden diff** (`python -m placewise.tools.golden diff`): the 1,326,079 queries of the
+  2026.11.1 corpus (lookups, borders, disputed areas, search) over all fourteen packs as
+  schema-2 directories and as `.pw` files: **0 differences**. The same over `world` and
+  `ind-2026.12`: 0 differences.
+- **Open and memory** (`benchmarks/bench.py --sizes-only`, a fresh process: open, one lookup,
+  one search; peak RSS): `world` alone opens in 0.10 s, peak 165 MB compressed and 141 MB inflated
+  against 120 MB for the directory; all packs, peak 971 MB compressed, 614 MB inflated, 530 MB
+  for the directories. The compressed form holds the sections the engine reads whole decoded on
+  the heap, where the other two map the file.
+- **Range reads** (`benchmarks/range_read.py`, `world.pw` over HTTP Range from a local server,
+  300 lookups near cities, each the country and admin1 containing the point and the nearest
+  city, every answer equal to the mapped file's): opening is 1 request of 176 KB. Cold (a fresh
+  reader per lookup, opening included): 17 requests and 452 KB per lookup on average (p95 22 and
+  647 KB). Warm (one reader, frame cache kept): 1.07 requests and 32 KB per lookup (p95 5 and
+  145 KB). Prefetching the index sections at open (577 KB for `world`, over the 512 KB default
+  threshold, so opted into here) makes a cold lookup 9 requests and 977 KB, and a warm one 0.97
+  requests and 31 KB.
+
+### Why not FlatBuffers, Arrow IPC or PMTiles
+
+The data is flat typed arrays plus offsets. FlatBuffers adds code generation; Arrow IPC adds
+`pyarrow` or arrow-rs (binary size on mobile and wasm) for record batches we don't need; PMTiles
+is a tile container, and our lookups are not tile-shaped. A 64-byte header, a fixed-size directory
+and independent zstd frames are a few hundred lines of Rust with no dependency beyond a zstd
+decoder.
+
+## Schema 2
 
 Design goals, in order: **fast to open** (memory-mapped, no parsing at start-up), **small**, **simple**
 (numpy's own `.npy` files and JSON, nothing custom where a standard exists), **verifiable**
 (every file checksummed) and **attributable** (every layer names its sources).
 
-## On disk
+### On disk
 
 A pack is a directory named `<name>-<version>`, e.g. `world-2026.11/`:
 
@@ -33,7 +766,7 @@ world-2026.11/
 Every array is a standard `.npy` file (NumPy format 1.0 or 2.0), little-endian, C order, so it can
 be opened with `numpy.load(path, mmap_mode="r")` and costs nothing until touched.
 
-## pack.json
+### pack.json
 
 ```json
 {
@@ -60,7 +793,7 @@ be opened with `numpy.load(path, mmap_mode="r")` and costs nothing until touched
   with its SHA-256 and size; the store verifies them after
   download and `placewise verify` re-checks them.
 
-## layer.json
+### layer.json
 
 ```json
 {
@@ -88,7 +821,7 @@ be opened with `numpy.load(path, mmap_mode="r")` and costs nothing until touched
 - `coords` is `e7` (int32 degrees × 10⁷, ~1 cm, as in Google location history exports) for every coordinate array,
   rounded half to even.
 
-## Columns
+### Columns
 
 - Numeric field `f`: `col/f.npy`, shape `(n,)`, dtype from `type`.
 - String field `f`: `col/f.npy` is `int32` indexes into the layer's **string table**.
@@ -97,7 +830,7 @@ be opened with `numpy.load(path, mmap_mode="r")` and costs nothing until touched
   `strings.bin[idx[k]:idx[k+1]]`. Index 0 is always the empty string. Strings are deduplicated, and one table
   serves every `str` column of the layer. Ids are never empty.
 
-### Derived ids
+#### Derived ids
 
 A layer whose ids follow from its other string fields may leave the `id` column out: its
 `fields.id` then carries a **template** and readers build each id from the row. GeoNames
@@ -127,12 +860,12 @@ template against the real ids, store the rows it misses as exceptions, and store
 usual when it would miss more than half of them. Layers that store their ids have `fields.id` =
 `{"type": "str"}` and `col/id.npy`.
 
-## Point layers
+### Point layers
 
 `geom/lat.npy` and `geom/lon.npy`: int32 e7, shape `(n,)`. Points may carry a `radius_m` (f4)
 column for things known by a centre and a size.
 
-## Polygon layers
+### Polygon layers
 
 Each feature is one or more polygons; each polygon is an outer ring plus holes. Coordinates are
 flattened, with offset arrays in the style of GeoArrow:
@@ -157,7 +890,7 @@ east–west one), and every platform gives the same answer. Features crossing th
 ±180 (RFC 7946 §3.1.9); an edge may span more than 180° of longitude only along a parallel from +180
 to −180. A feature's bbox west/east is the shortest longitude range covering all its parts.
 
-### Grid index
+#### Grid index
 
 A regular grid of `cell_deg` degrees answers "which features might contain this point" without
 looking at geometry. `items` lists, ascending, every feature that may contain a point of the cell:
@@ -200,7 +933,7 @@ so older placewise versions can still read the index and report that a pack need
 Features earlier in the layer win when several contain a point; builders order features so the
 most specific comes first when that matters.
 
-## Name index
+### Name index
 
 A pack may carry a **name index** for forward search (name in, place out) in the reserved
 directory `names/` (no layer may be called `names`; it is not listed in `pack.json`'s `layers`,
@@ -273,7 +1006,7 @@ The postings add about a third to the name index (all of it for very small packs
 optional: readers build the same postings in memory on the first fuzzy lookup when a pack written
 before them lacks them (a few hundred ms per pack of a couple of hundred thousand keys).
 
-## Distribution
+### Distribution
 
 A release publishes, per pack, `<name>-<version>.tar.xz` (the directory, compressed with the
 standard library's `tarfile`/`lzma`; LZMA2 preset 9 with lc=0, lp=2, pb=2, which suits the int32
@@ -301,7 +1034,7 @@ fails or sends other bytes is passed over. Integrity comes from the hashes, neve
 entry is `PackInfo.to_dict()` minus `name` (it's the key), plus `url`, plus what the pack covers,
 which tells the store which pack serves which point (auto mode, `placewise data status`):
 
-### Index
+#### Index
 
 - `kind`: what the pack adds. `base` (the world pack), `country` (one country in depth:
   municipality, county, metro area, postal code), `parks`, `water`, `notable`, `postal` (postal
@@ -336,7 +1069,7 @@ happen under its lock, a `.lock` file created exclusively (stale after 5 minutes
 Windows, where a file another handle has open can't be replaced or renamed for a moment, renames
 are retried briefly and a lock file still being deleted counts as held.
 
-## Compatibility
+### Compatibility
 
 - Adding a layer, a field or a file is not a schema change: readers ignore what they don't know.
 - Changing the meaning or layout of anything above is: bump `schema`.
