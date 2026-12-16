@@ -130,10 +130,16 @@ pub const FACILITY_KINDS: [u8; 5] = [
     kind("building"),
     kind("landmark"),
 ];
-/// A match by a name of an attached names pack (a language neither local nor English) is worth
-/// this much of one by the place's own names: "Atlánta", the Atlantic in Northern Sami, keys as
-/// "atlanta" and must not outrank Atlanta.
+/// A match by a foreign name (an attached names pack's, in a language outside the query's
+/// `languages`, docs/search.md "Every name") is worth this much of one by the place's own names or
+/// a name in a wanted language: "Atlánta", the Atlantic in Northern Sami, keys as "atlanta" and
+/// must not outrank Atlanta.
 pub const TRANSLATION_FACTOR: f64 = 0.7;
+/// A foreign match ranks after every other match that scores (rank::foreign_last): a long-tail
+/// language's name never beats a place's own name or code, however short the prefix typed ("Poo"
+/// is not the United States by its Vai name); below the least other match, it scores at most this
+/// share of it.
+pub const FOREIGN_BELOW: f64 = 0.5;
 pub const SHADOW_MIN_RANK: f64 = 0.3;
 /// An admin 2 unit shadows its namesakes only from this rank: the admin 2 packs rank every unit
 /// 0.45, not knowing its size, so a small unit called "Gran" leaves Gran Paradiso alone, while a

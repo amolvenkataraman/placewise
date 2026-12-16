@@ -9,6 +9,7 @@ use placewise_pack::{Container, Error};
 
 use crate::consts::{CODE, DEDUPE_POINT_KM, NAME_KIND_WORTH};
 use crate::index::{Cand, PackIndex};
+use crate::languages::Languages;
 
 /// How a lookup's candidates join the pool.
 #[derive(Debug, Clone, Copy)]
@@ -59,6 +60,8 @@ pub enum Ask<'t> {
 pub struct Gatherer<'i, 'a, C: Container> {
     pub indexes: Vec<&'i PackIndex<'a, C>>,
     pub pool: Vec<Cand>,
+    /// The languages the query wants (attached names in others are foreign).
+    pub langs: Languages,
 }
 
 impl<'i, 'a, C: Container> Gatherer<'i, 'a, C> {
@@ -66,6 +69,7 @@ impl<'i, 'a, C: Container> Gatherer<'i, 'a, C> {
         Self {
             indexes,
             pool: Vec::new(),
+            langs: Languages::default(),
         }
     }
 
@@ -91,8 +95,8 @@ impl<'i, 'a, C: Container> Gatherer<'i, 'a, C> {
         for i in 0..self.indexes.len() {
             let index = self.indexes[i];
             let found = match ask {
-                Ask::Exact(t) => index.exact(t)?,
-                Ask::Prefix(t, n) => index.prefix(t, n)?,
+                Ask::Exact(t) => index.exact_in(t, &self.langs)?,
+                Ask::Prefix(t, n) => index.prefix_in(t, n, &self.langs)?,
                 Ask::Fuzzy(t, n) => index.fuzzy(t, n)?,
                 Ask::Codes(t) => index.codes(t)?,
             };

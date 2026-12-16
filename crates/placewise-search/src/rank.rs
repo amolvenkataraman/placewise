@@ -8,6 +8,8 @@
 //! context       "Name, Context": 1 inside the first reading, CONTEXT_LATER_READING inside a later
 //!               one, 0 outside (CONTEXT_MISS_FACTOR when nothing at all is inside)
 //! near          NEAR_FLOOR + (1 - NEAR_FLOOR) x exp(-km / scale), scale growing with the prior
+//! foreign       TRANSLATION_FACTOR for a name in a language outside the query's, and after
+//!               every other match (foreign_last)
 //! named after   SHADOW_FACTOR for what is named after a place the query also names
 //! typing        TYPING_FACILITY_FACTOR for facilities matched by a prefix
 //! postal codes  other code matches score just below the best postal code match
@@ -42,7 +44,7 @@ pub fn base_score(c: &Cand) -> f64 {
             term *= FUZZY_ALIAS_FACTOR;
         }
     }
-    if c.translated {
+    if c.foreign {
         term *= TRANSLATION_FACTOR;
     }
     let prior = PRIOR_FLOOR + (1.0 - PRIOR_FLOOR) * f64::from(c.rank).clamp(0.0, 1.0);
@@ -109,6 +111,33 @@ fn desc(a: f64, b: f64) -> Ordering {
     b.total_cmp(&a)
 }
 
+/// Every foreign candidate (`Cand::foreign`: matched by a name in a language outside the query's)
+/// after every other one that scores, in its own order: a long-tail language's name never beats a
+/// place's own name or code, or a name in a language the user wants.
+pub fn foreign_last(scores: &mut [f64], pool: &[Cand]) {
+    let least = pool
+        .iter()
+        .zip(scores.iter())
+        .filter(|&(c, &s)| !c.foreign && s > 0.0)
+        .map(|(_, &s)| s)
+        .fold(f64::INFINITY, f64::min);
+    let most = pool
+        .iter()
+        .zip(scores.iter())
+        .filter(|(c, _)| c.foreign)
+        .map(|(_, &s)| s)
+        .fold(0.0, f64::max);
+    if !least.is_finite() || most < least {
+        return;
+    }
+    let factor = least / most * FOREIGN_BELOW;
+    for (s, c) in scores.iter_mut().zip(pool) {
+        if c.foreign {
+            *s *= factor;
+        }
+    }
+}
+
 /// One feature matched by several names counts once, by its best score (ties to the earlier).
 pub fn best_per_feature(scores: &mut [f64], pool: &[Cand]) {
     let mut order: Vec<usize> = (0..pool.len()).collect();
@@ -156,11 +185,23 @@ pub fn namesakes_after(
         return;
     }
     live.sort_by(|&a, &b| desc(scores[a], scores[b]));
-    live.truncate(SHADOW_CANDIDATES);
+    // a place found by the whole text (not a prefix, not a typo) is always compared: however many
+    // candidates score above it, it is what the text names, and its namesakes come after it
+    let (mut compared, rest) = (
+        live[..live.len().min(SHADOW_CANDIDATES)].to_vec(),
+        live.get(SHADOW_CANDIDATES..).unwrap_or(&[]),
+    );
+    compared.extend(rest.iter().copied().filter(|&i| whole_text_place(&pool[i])));
+    let live = compared;
     let keys: Vec<(usize, String)> = live.iter().map(|&i| (i, key_of(i))).collect();
     for (i, f) in named_after(pool, &keys, typed_word) {
         scores[i] *= f;
     }
+}
+
+/// Whether a candidate is a place matched by the whole text that shadows its namesakes.
+fn whole_text_place(c: &Cand) -> bool {
+    shadows(c) && !c.fuzzy && (!c.prefix || c.match_score >= 1.0)
 }
 
 /// Whether a candidate is a place whose namesakes come after it: a city, county, state, region,
@@ -172,7 +213,7 @@ fn shadows(c: &Cand) -> bool {
     } else {
         SHADOW_MIN_RANK
     };
-    SHADOWING_KINDS.contains(&c.kind) && c.name_kind != CODE && !c.translated && f64::from(c.rank) >= least
+    SHADOWING_KINDS.contains(&c.kind) && c.name_kind != CODE && !c.foreign && f64::from(c.rank) >= least
 }
 
 /// (candidate, SHADOW_FACTOR) for each compared candidate named after a place the query also
@@ -255,6 +296,7 @@ mod tests {
             group: -1,
             factor: 1.0,
             translated: false,
+            foreign: false,
         }
     }
 
@@ -490,9 +532,11 @@ mod tests {
         let city = cand("locality", OFFICIAL, 0.66, 1.0);
         let mut ocean = cand("water", OFFICIAL, 0.97, 1.0);
         ocean.translated = true;
+        ocean.foreign = true;
         assert!(base_score(&ocean) < base_score(&city));
         let mut county = cand("admin2", ALIAS, 0.6, 1.0);
         county.translated = true;
+        county.foreign = true;
         let park = cand("park", OFFICIAL, 0.9, 1.0);
         assert_eq!(
             named(
@@ -554,6 +598,72 @@ mod tests {
         let mut s = [1.0, 1.0, 1.0];
         namesakes_after(&mut s, &typed, |i| format!("k{i}"), true);
         assert_eq!(s, [1.0, TYPING_FACILITY_FACTOR, 1.0]);
+    }
+
+    #[test]
+    fn a_whole_text_place_is_compared_however_many_score_above_it() {
+        // "Gan" while typing, with admin 2 packs: more places of higher rank starting with "gan"
+        // than are compared (Gansu, Ganzhou, their second rows ...); the town called Gan, found
+        // by the whole text, still puts GAN, the airport code, after it
+        let mut pool = vec![cand("admin1", OFFICIAL, 0.6, 0.6); SHADOW_CANDIDATES + 3];
+        for c in &mut pool {
+            c.prefix = true;
+        }
+        pool.push(cand("locality", OFFICIAL, 0.33, 1.0));
+        pool.push(cand("airport", CODE, 0.8, 1.0));
+        let mut s = vec![0.7; SHADOW_CANDIDATES + 3];
+        s.extend([0.4, 0.9]);
+        let n = pool.len();
+        let key = |i: usize| {
+            if i >= n - 2 {
+                "gan".into()
+            } else {
+                format!("gansu{i}")
+            }
+        };
+        namesakes_after(&mut s, &pool, key, true);
+        assert_eq!(s[n - 1], 0.9 * SHADOW_FACTOR);
+        // a prefix that is not the whole name, or a typo, is not compared beyond the best
+        let mut typo = pool.clone();
+        typo[n - 2].fuzzy = true;
+        let mut s = vec![0.7; SHADOW_CANDIDATES + 3];
+        s.extend([0.4, 0.9]);
+        namesakes_after(&mut s, &typo, key, true);
+        assert_eq!(s[n - 1], 0.9);
+    }
+
+    #[test]
+    fn foreign_names_come_after_every_other_match() {
+        // "Poo": the United States by its Vai name after Pune, Poole and the rest; among foreign
+        // names, the order stays
+        let mut usa = cand("country", OFFICIAL, 1.0, 1.0);
+        usa.translated = true;
+        usa.foreign = true;
+        let mut other = usa;
+        other.rank = 0.5;
+        let pool = [
+            usa,
+            cand("locality", OFFICIAL, 0.8, 0.6),
+            cand("locality", OFFICIAL, 0.4, 0.5),
+            other,
+        ];
+        let mut s = [0.9, 0.6, 0.3, 0.5];
+        foreign_last(&mut s, &pool);
+        assert_eq!(s[1..3], [0.6, 0.3]);
+        assert!(s[0] < 0.3 && s[3] < s[0] && s[0] == 0.9 * 0.3 / 0.9 * FOREIGN_BELOW);
+        // a name in a wanted language (translated, not foreign) keeps its score
+        let mut fr = usa;
+        fr.foreign = false;
+        let mut s = [0.9, 0.6];
+        foreign_last(&mut s, &[fr, pool[1]]);
+        assert_eq!(s, [0.9, 0.6]);
+        // with nothing else, foreign names stay as they are
+        let mut s = [0.9, 0.5];
+        foreign_last(&mut s, &[usa, other]);
+        assert_eq!(s, [0.9, 0.5]);
+        // and a foreign name counts less, and names no namesake after it
+        assert!(base_score(&usa) < base_score(&fr));
+        assert!(!shadows(&usa) && shadows(&fr));
     }
 
     #[test]
