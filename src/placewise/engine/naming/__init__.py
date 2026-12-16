@@ -10,17 +10,15 @@ answers admin2 where no country pack's rules did (admin2.py).
 The rules run in the compiled engine (crates/placewise-engine, naming/), in two steps around the
 GeoNames city score: the boundaries (polygon lookups, and the admin1 correction the score must
 see), then the names; its Results step sorts the regions and writes the sources. They answer
-layer rows; this package registers the country packs' layers with their Place makers and makes
-the Places of the rows (`Naming.place`). `tables()` hands the engine the rules' constants.
+layer rows; the engine makes their Places too (results/makers.rs). This package registers the
+country packs' layers, and `tables()` hands the engine the rules' constants.
 """
 
 from placewise.constants import lookup as lookup_const
 from placewise.constants import naming as const
 from placewise.constants import towns as towns_const
 from placewise.constants.countries.ind import subregions
-from placewise.model import PlaceKind
 
-from . import _common as common
 from . import admin2
 from .can import Can
 from .ind import Ind
@@ -66,7 +64,7 @@ def tables():
 
 
 class Naming:
-    """The country packs' layers, registered with their Place makers."""
+    """The country packs' layers, registered."""
 
     def __init__(self, packs, layers):
         self.layers = layers
@@ -82,17 +80,3 @@ class Naming:
 
     def __bool__(self):
         return bool(self.rules) or bool(self.admin2)
-
-    def place(self, key, row, make):
-        """The Place of a layer row as a naming rule makes it (crates/placewise-engine,
-        naming::Make): "" the layer's own, "sublocality" re-kinded, "borough" a New York City
-        county as its borough, "office" a PIN area's post office as the neighbourhood it names."""
-        if make == "":
-            return self.layers.place(key, row)
-        if make == "sublocality":
-            p = self.layers.place(key, row)
-            kind = PlaceKind.SUBLOCALITY
-            return p if p.kind == kind else common.rekind(self.layers, key, row, kind)
-        if make == "borough":
-            return self.rules[Usa].borough(key, row)
-        return self.rules[Ind].office(key, row)

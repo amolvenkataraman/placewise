@@ -342,6 +342,7 @@ dependencies = [
  "libm",
  "placewise-pack",
  "serde_json",
+ "unicode-general-category",
  "unicode-normalization",
 ]
 
