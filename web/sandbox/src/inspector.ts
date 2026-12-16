@@ -58,6 +58,8 @@ const FIELDS: [string, string][] = [
 /** What a view decides at a point, as tests/e2e/test_e2e_worldview_quicklinks.py records it. */
 export interface ViewAnswer {
   country: string | null;
+  /** the country's name as the view names it (China is the People's Republic of China under TW) */
+  country_name: string | null;
   admin1: string | null;
   admin2: string | null;
   disputed: [string, string | null] | null;
@@ -74,6 +76,7 @@ export function viewAnswer(r: Result): ViewAnswer {
   const decision = wv.includes(":") ? wv.slice(wv.lastIndexOf(":") + 1) : "";
   return {
     country: id("country"),
+    country_name: (r.country as PlaceJson | null)?.name ?? null,
     admin1: id("admin1"),
     admin2: id("admin2"),
     disputed: d ? [d.name, d.decision ?? null] : null,
@@ -177,7 +180,7 @@ function renderViews(ctx: Context, answers: Map<string, ViewAnswer>, names: Map<
     const disputed = a.disputed ? `${escapeHtml(a.disputed[0])}${other}` : '<span class="none">no</span>';
     return `<tr data-view="${escapeHtml(view)}" data-answer="${escapeHtml(JSON.stringify(a))}" class="${view === wv ? "current" : ""}">
       <th scope="row"><button type="button" class="view" data-wv="${escapeHtml(view)}" title="${escapeHtml(`${view}: ${viewName(ctx.register, view)}. Show the map under this view`)}">${escapeHtml(view)}</button></th>
-      <td>${shortPlace(a.country, names)}</td><td>${shortPlace(a.admin1, names)}</td><td>${shortPlace(a.admin2, names)}</td>
+      <td>${a.country && a.country_name ? `<span title="${escapeHtml(a.country)}">${escapeHtml(a.country_name)}</span>` : shortPlace(a.country, names)}</td><td>${shortPlace(a.admin1, names)}</td><td>${shortPlace(a.admin2, names)}</td>
       <td>${disputed}</td><td>${a.water ? escapeHtml(a.water) : '<span class="none">-</span>'}</td><td>${decisionLink(ctx, a.decision, view)}</td></tr>`;
   };
   const differ = [...answers].filter(([v, a]) => v === "de_facto" || !same(a));
