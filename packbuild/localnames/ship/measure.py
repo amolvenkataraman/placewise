@@ -1,0 +1,141 @@
+"""Names units measured for the planner (docs/pack-planning.md, "Names"): what each unit adds to the
+names pack it will be written into, search index included.
+
+A unit alone is too small to measure: written as a pack of its own, a few names cost their
+sections' framing and compress worse than they do among their language's other names, and a
+unit's share of the search index isn't written at all. So each **family** (a target pack's names
+in one language key, the planner's family) is written once as a names pack, with its search index
+when the target packs are given (`search_from`, as `localnames packs --search-from` writes them),
+and its sections' stored and raw bytes are shared out among its units: the names sections by the
+bytes of each unit's entries, the search sections by each unit's index entries
+(packbuild.searchnames.names_pack_sections' `counts`). A pack's fixed bytes (its header,
+directory and manifest) are not a unit's: the planner adds them once per names pack
+(`NAMES_PACK_BYTES`, packbuild.planner.units).
+"""
+
+import json
+import logging
+import tempfile
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+from ...pack3 import names as nm
+from . import packs
+
+log = logging.getLogger("packbuild.localnames")
+ENTRY_BYTES = 8  # an entry's fixed columns (tag, kind, source, text offset), for sharing out
+
+
+def families(units):
+    """{(target pack, language): [unit ids]} of gathered units."""
+    out = defaultdict(list)
+    for uid, (target, lang, _, _) in sorted(units.items()):
+        out[(target.split("/")[0], lang)].append(uid)
+    return out
+
+
+def _share(total, weights):
+    """`total` shared out in proportion to `weights` (whole numbers summing to `total`: largest
+    remainders)."""
+    s = sum(weights)
+    if not s:
+        weights, s = [1] * len(weights), len(weights)
+    exact = [total * w / s for w in weights]
+    out = [int(x) for x in exact]
+    for i in sorted(range(len(out)), key=lambda i: out[i] - exact[i])[: total - sum(out)]:
+        out[i] += 1
+    return out
+
+
+def _names_weight(layers):
+    return sum(
+        len(text.encode("utf-8")) + ENTRY_BYTES
+        for table in layers.values()
+        for _, entries in table.values()
+        for _, text, _, _ in entries
+    )
+
+
+def measure_family(uids, units, version, tmp, target=None):
+    """The planner units of one family's `uids`, measured by writing the family as a names pack
+    (with its search index over `target`, a packbuild.searchnames.Target, when given)."""
+    tpack, layers = packs.merged(units[u] for u in uids)
+    enc, sections = packs._sections(layers)
+    counts = {}
+    if target is not None:
+        _, extra = packs._search(target, layers, counts=counts)
+        sections.update(extra)
+    manifest = packs._manifest(
+        "unit", version, enc, covers=["*"], requires=[], targets=dict.fromkeys(layers, tpack), decisions={}
+    )
+    path = Path(tmp) / f"{abs(hash(tuple(uids)))}.pw"
+    report = packs._write(manifest, sections, path)
+    path.unlink()
+    parts = {"names": [0, 0], "search": [0, 0]}
+    for s in report["sections"]:
+        if s["name"] != "manifest":
+            part = parts["search" if s["name"].startswith("search/") else "names"]
+            part[0] += s["stored_bytes"]
+            part[1] += s["raw_bytes"]
+    w_names = [_names_weight(units[u][3]) for u in uids]
+    w_search = [
+        sum(counts.get((layer, ident), 0) for layer, table in units[u][3].items() for ident in table)
+        for u in uids
+    ]
+    shares = [
+        _share(parts[part][i], w) for part, w in (("names", w_names), ("search", w_search)) for i in (0, 1)
+    ]
+    out = []
+    for k, uid in enumerate(uids):
+        target_unit, lang, country, unit_layers = units[uid]
+        unit_enc = nm.Encoder()
+        for layer, table in sorted(unit_layers.items()):
+            unit_enc.add(layer, table)
+        out.append(
+            {
+                "id": uid,
+                "kind": packs.KIND,
+                "region": country,
+                "bytes": shares[0][k] + shares[2][k],
+                "installed_bytes": shares[1][k] + shares[3][k],
+                "language": lang,
+                "target": target_unit,
+                "layers": sorted(unit_layers),
+                "features": sum(len(t) for t in unit_layers.values()),
+                "languages": dict(sorted(unit_enc.counts.items())),
+                "sources": nm.attributed(unit_enc.sources),
+                "provenance": "measured",
+                "notes": "measured: its share of its language's names pack, search index "
+                + ("included" if target is not None else "left out")
+                + " (packbuild.localnames.ship.measure)",
+            }
+        )
+    return out
+
+
+def write_units(names_path, index_path, out, threads=4, search_from=None):
+    """Measure every names unit into `out` (a JSON list for `planner estimate --names`); returns how
+    many. `search_from`: the target packs as schema-2 directories (`<name>-<version>`), whose
+    search indexes the names packs will carry; without it the index is left out of the sizes."""
+    from packbuild.searchnames import Target
+
+    version, covers = packs._covers(index_path)
+    units = packs.gather(names_path, covers)
+    fams = families(units)
+    log.info("%d names units in %d families", len(units), len(fams))
+    targets = {}
+    if search_from is not None:
+        for tpack in sorted({t for t, _ in fams}):
+            targets[tpack] = Target(Path(search_from) / f"{tpack}-{version}")
+
+    def run(item):
+        (tpack, _), uids = item
+        return measure_family(uids, units, version, tmp, targets.get(tpack))
+
+    # big families first, so one doesn't finish alone at the end
+    work = sorted(fams.items(), key=lambda kv: -len(kv[1]))
+    with tempfile.TemporaryDirectory(dir=Path(out).parent) as tmp, ThreadPoolExecutor(threads) as pool:
+        measured = sorted((u for us in pool.map(run, work) for u in us), key=lambda u: u["id"])
+    Path(out).write_text(json.dumps(measured, indent=0, ensure_ascii=False) + "\n", encoding="utf-8")
+    return len(measured)
