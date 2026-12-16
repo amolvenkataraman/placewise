@@ -1,5 +1,5 @@
-"""placewise.overrides._index: the rules apply runs for an answer give the same answer as running
-every rule, in order."""
+"""placewise.overrides._index (the compiled index): the rules apply runs for an answer give the same
+answer as running every rule, in order."""
 
 import json
 import math
@@ -128,16 +128,7 @@ def _results(rng, n):
 
 def _apply_all(engine, result, relabel):
     """apply with every rule run: what the index must agree with."""
-    index = _index.RuleIndex.__new__(_index.RuleIndex)
-    real = engine._index
-    everything = real._everything if real is not None else None
-    try:
-        engine._index = index
-        index.followers = [()] * len(engine)
-        index.candidates = lambda r, lat, lon: list(everything)
-        return engine.apply(result, result.lat, result.lon, relabel=relabel)
-    finally:
-        engine._index = real
+    return engine._apply(result, result.lat, result.lon, relabel, every=True)
 
 
 @pytest.mark.parametrize("seed", range(12))

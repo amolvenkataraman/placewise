@@ -29,6 +29,8 @@ use serde_json::{Map, Value, json};
 
 use crate::parks::ParkNames;
 
+mod overrides;
+
 /// The Python package's lookup defaults (placewise.constants.defaults), which the Geocoder hands
 /// its engine: label by locality with parks, near 25 km (notable_rural), at most 5 near, the
 /// airports' reach 10 km (40 km for large ones) with scheduled service, parks' near distances
@@ -181,6 +183,8 @@ pub struct Session<C: Container> {
     park_names: OnceLock<Option<ParkNames>>,
     search: SearchData,
     areas: Areas,
+    /// Override rules (docs/overrides.md), applied to every answer and read by search.
+    overrides: Option<placewise_engine::overrides::Overrides>,
 }
 
 /// A failure, as text (the bindings hand it to JavaScript as an Error).
@@ -231,6 +235,7 @@ impl<C: Container> Session<C> {
             park_names: OnceLock::new(),
             search,
             areas: Areas::default(),
+            overrides: None,
         })
     }
 
@@ -340,7 +345,8 @@ impl<C: Container> Session<C> {
             self.read_error()?;
             let mut facts = self.facts().with_names(&self.engine.names, &prefs);
             for (i, p) in points.into_iter().enumerate() {
-                out.push(self.result(&mut facts, la[i], lo[i], p).map_err(fail)?);
+                let answer = self.result(&mut facts, la[i], lo[i], p).map_err(fail)?;
+                out.push(self.overridden(answer, la[i], lo[i])?);
             }
         }
         Ok(out)
@@ -528,6 +534,7 @@ impl<C: Container> Session<C> {
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
         let answer = search.find(text, &ctx, opt.limit, opt.prefix).map_err(fail)?;
         let found = self.entities(&search, answer, opt.limit)?;
+        let found = self.with_override_entities(found, text, &ctx, opt.limit);
         self.read_error()?;
         Ok(found)
     }
@@ -635,11 +642,15 @@ impl<C: Container> Host for EngineHost<'_, C> {
 
     fn override_ids(
         &self,
-        _: &str,
-        _: Option<&str>,
-        _: Option<(f64, f64)>,
+        raw: &str,
+        country: Option<&str>,
+        near: Option<(f64, f64)>,
     ) -> Result<Vec<String>, placewise_search::Error> {
-        Ok(Vec::new())
+        Ok(self
+            .s
+            .overrides
+            .as_ref()
+            .map_or_else(Vec::new, |o| o.resolve_name(raw, country, near)))
     }
 
     fn generic_park(&self, name: &str) -> Result<bool, placewise_search::Error> {

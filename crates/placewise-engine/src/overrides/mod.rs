@@ -11,6 +11,7 @@
 //! the rules ([`Shapes`]), read by the caller.
 
 pub mod area;
+pub mod document;
 mod handlers;
 pub mod index;
 pub mod names;
@@ -144,7 +145,7 @@ impl Overrides {
     ) -> Result<Self, String> {
         let mut entries = Vec::new();
         for (layer, doc, origin, base_dir) in docs {
-            for (rule, origin) in rules::parse_document(doc, origin.as_deref())? {
+            for (rule, origin) in document::parse_document(doc, origin.as_deref())? {
                 entries.push(Entry {
                     rule,
                     layer: *layer,
@@ -192,17 +193,32 @@ impl Overrides {
 
     /// The answer `result` (a `Result.to_dict()`) at (lat, lon) with every rule applied.
     pub fn apply(&self, result: &Value, lat: f64, lon: f64) -> Result<Applied, Unreadable> {
+        let first = self.index.candidates(&Mentioned::of(result), lat, lon);
+        self.run(result, lat, lon, first, true)
+    }
+
+    /// [`apply`](Self::apply) running every rule in order, without the index: what the index
+    /// must agree with.
+    pub fn apply_every(&self, result: &Value, lat: f64, lon: f64) -> Result<Applied, Unreadable> {
+        self.run(result, lat, lon, self.index.everything().to_vec(), false)
+    }
+
+    fn run(
+        &self,
+        result: &Value,
+        lat: f64,
+        lon: f64,
+        first: Vec<usize>,
+        follow: bool,
+    ) -> Result<Applied, Unreadable> {
         let mut state = State::new(result);
-        let mentioned = Mentioned::of(result);
-        let mut queue: BinaryHeap<Reverse<usize>> = self
-            .index
-            .candidates(&mentioned, lat, lon)
-            .into_iter()
-            .map(Reverse)
-            .collect();
-        let mut queued: BTreeSet<usize> = queue.iter().map(|r| r.0).collect();
+        let mut queued: BTreeSet<usize> = first.iter().copied().collect();
+        let mut queue: BinaryHeap<Reverse<usize>> = first.into_iter().map(Reverse).collect();
         while let Some(Reverse(i)) = queue.pop() {
             self.handle(&self.entries[i], &mut state, lat, lon)?;
+            if !follow {
+                continue;
+            }
             for &k in &self.index.followers[i] {
                 if queued.insert(k) {
                     queue.push(Reverse(k));

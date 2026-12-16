@@ -103,3 +103,28 @@ fn alias_applies(
     }
     true
 }
+
+impl Overrides {
+    /// The name and aliases the last rename rule for `id` gives it (search shows them).
+    pub fn renamed(&self, id: &str) -> Option<(&str, &[String])> {
+        self.entries.iter().rev().find_map(|e| match &e.rule {
+            Rule::Rename { id: r, name, aliases } if r == id => Some((name.as_str(), aliases.as_slice())),
+            _ => None,
+        })
+    }
+
+    /// The last add rule giving a place this id: (kind, name, point, radius in m).
+    pub fn added(&self, id: &str) -> Option<(&str, &str, (f64, f64), f64)> {
+        self.entries.iter().rev().find_map(|e| match &e.rule {
+            Rule::Add {
+                id: Some(r),
+                kind,
+                name,
+                point,
+                radius_m,
+                ..
+            } if r == id => Some((kind.as_str(), name.as_str(), *point, *radius_m)),
+            _ => None,
+        })
+    }
+}

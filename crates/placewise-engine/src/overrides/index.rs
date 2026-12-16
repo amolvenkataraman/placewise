@@ -285,6 +285,11 @@ impl RuleIndex {
         }
     }
 
+    /// Every rule apply runs, in order.
+    pub fn everything(&self) -> &[usize] {
+        &self.everything
+    }
+
     /// The rules that may change an answer at (lat, lon), in rule order.
     pub fn candidates(&self, m: &Mentioned, lat: f64, lon: f64) -> Vec<usize> {
         if !((-90.0..=90.0).contains(&lat) && (-180.0..=180.0).contains(&lon)) {

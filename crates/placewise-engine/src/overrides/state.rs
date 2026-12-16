@@ -282,3 +282,49 @@ pub fn with(place: &Value, key: &str, value: Value) -> Value {
     out.extend(m);
     Value::Object(out)
 }
+
+/// The label of an answer in `Result.to_dict()` form, by the engine's rule
+/// ([`crate::results::label::compose`]): what a rename recomposes it from.
+pub fn compose_label(settings: &crate::results::label::Label, result: &Value) -> String {
+    use crate::results::label::{Fields, Named, PLACE_FIELDS as LABEL_FIELDS, Park, compose};
+    let point = |p: &Value| {
+        let pt = p.get("point")?;
+        Some((pt.get("lat")?.as_f64()?, pt.get("lon")?.as_f64()?))
+    };
+    let mut f = Fields::default();
+    for (k, field) in LABEL_FIELDS.iter().enumerate() {
+        f.places[k] = result.get(*field).filter(|p| p.is_object()).map(|p| Named {
+            name: name_of(p),
+            point: point(p),
+        });
+    }
+    f.region = result.get("regions").and_then(|r| r.get(0)).map(name_of);
+    for p in result
+        .get("within")
+        .and_then(Value::as_array)
+        .into_iter()
+        .flatten()
+    {
+        let bbox = p.get("bbox").and_then(|b| {
+            Some([
+                b.get("south")?.as_f64()?,
+                b.get("west")?.as_f64()?,
+                b.get("north")?.as_f64()?,
+                b.get("east")?.as_f64()?,
+            ])
+        });
+        f.within.push(Park {
+            name: name_of(p),
+            tier: p.get("tier").and_then(Value::as_i64),
+            designation: p
+                .get("codes")
+                .and_then(|c| c.get("designation"))
+                .and_then(Value::as_str),
+            bbox,
+        });
+    }
+    let nearby = |k: &str| result.get(k).and_then(|n| n.get("place")).map(name_of);
+    f.airport = nearby("airport");
+    f.water = nearby("water");
+    compose(settings, &f)
+}

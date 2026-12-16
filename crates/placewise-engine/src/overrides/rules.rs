@@ -129,7 +129,7 @@ impl Rule {
     pub fn parse(table: &str, entry: &Value, allow_origin: bool) -> Result<Rule, String> {
         let m = entry
             .as_object()
-            .ok_or_else(|| format!("expected a table, got {}", type_name(entry)))?;
+            .ok_or_else(|| format!("expected a table, got {}", super::document::type_name(entry)))?;
         if !allow_origin && m.contains_key("origin") {
             return Err("'origin' is set by the loader, not in the file".into());
         }
@@ -401,18 +401,6 @@ fn class_name(table: &str) -> &'static str {
     }
 }
 
-fn type_name(v: &Value) -> &'static str {
-    match v {
-        Value::Null => "NoneType",
-        Value::Bool(_) => "bool",
-        Value::Number(n) if n.is_f64() => "float",
-        Value::Number(_) => "int",
-        Value::String(_) => "str",
-        Value::Array(_) => "list",
-        Value::Object(_) => "dict",
-    }
-}
-
 /// A place kind (`PlaceKind`'s values), checked.
 fn place_kind(v: &Value) -> Result<String, String> {
     let k = text(v, "kind")?;
@@ -420,78 +408,5 @@ fn place_kind(v: &Value) -> Result<String, String> {
         Ok(k)
     } else {
         Err(format!("'{k}' is not a valid PlaceKind"))
-    }
-}
-
-/// The rules of a parsed overrides document: (table name, rule) in document order, each
-/// error naming `origin` and the rule's number through the file.
-pub fn parse_document(document: &Value, origin: Option<&str>) -> Result<Vec<(Rule, Option<String>)>, String> {
-    let where_ = origin.map_or(String::new(), |o| format!("{o}: "));
-    let doc = document
-        .as_object()
-        .ok_or_else(|| format!("{where_}an overrides document is a mapping of [[type]] tables"))?;
-    let mut rules = Vec::new();
-    for (table, entries) in doc {
-        let n = rules.len() + 1;
-        if !RULE_TYPES.contains(&table.as_str()) {
-            return Err(format!(
-                "{where_}rule #{n}: unknown override type [[{table}]]; known: {}",
-                RULE_TYPES.join(", ")
-            ));
-        }
-        let entries = entries.as_array().ok_or_else(|| {
-            format!("{where_}rule #{n}: write [[{table}]] (an array of tables), not [{table}]")
-        })?;
-        for entry in entries {
-            let n = rules.len() + 1;
-            let tag = origin.map(|o| format!("{o}#{n}"));
-            let rule = Rule::parse(table, entry, false)
-                .map_err(|e| format!("{where_}rule #{n} [[{table}]]: {e}"))?;
-            rules.push((rule, tag));
-        }
-    }
-    Ok(rules)
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn documents_parse_with_numbered_origins() {
-        let doc = json!({
-            "rename": [{"id": "a", "name": "A"}],
-            "hide": [{"id": "b"}],
-            "tune": [{"kind": "airport", "near_km": 5}],
-        });
-        let rules = parse_document(&doc, Some("repo:x.toml")).unwrap();
-        assert_eq!(rules.len(), 3);
-        assert_eq!(rules[1].1.as_deref(), Some("repo:x.toml#2"));
-        assert_eq!(rules[2].0.to_json(), json!({"kind": "airport", "near_km": 5.0}));
-        let bad = parse_document(
-            &json!({"rename": [{"id": "a", "name": "A", "colour": 1}]}),
-            Some("f"),
-        );
-        assert_eq!(
-            bad.unwrap_err(),
-            "f: rule #1 [[rename]]: Rename: unknown field(s) colour"
-        );
-        let bad = parse_document(&json!({"nope": []}), None).unwrap_err();
-        assert!(bad.starts_with("rule #1: unknown override type [[nope]]"));
-        assert!(parse_document(&json!({"hide": [{"id": "a", "origin": "x"}]}), None).is_err());
-        assert!(
-            parse_document(
-                &json!({"label": [{"within": {"country": "CA"}, "fields": {"x": "y"}}]}),
-                None
-            )
-            .is_err()
-        );
-        assert!(
-            parse_document(
-                &json!({"add": [{"kind": "nope", "name": "n", "point": {"lat": 0, "lon": 0}}]}),
-                None
-            )
-            .is_err()
-        );
     }
 }
