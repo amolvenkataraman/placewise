@@ -153,7 +153,7 @@ def prepare_release(pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET, pw=()) -
             f"schema-3 pack(s) with no schema-2 pack of the same version here: {', '.join(strays)}"
         )
     blocked = [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
-    blocked += decisions.check_release(pack_dirs, entries)
+    blocked += decisions.check_release(pack_dirs, entries, pw=pw)
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
 

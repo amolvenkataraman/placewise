@@ -162,3 +162,57 @@ def test_a_tampered_approval_is_stale(tmp_path, data):
     _write(data, entry)
     with pytest.raises(ValueError, match="approval fingerprint does not match"):
         release.prepare_release([_world(tmp_path, NE)], tmp_path / "release")
+
+
+# --- worldview tables: the decisions their manifest names ----------------------------------------
+
+ADMIN1 = "datasets/names/admin1.json"
+
+
+def _tables(tmp_path, data, decision="0014"):
+    """Built-in style worldview tables (packbuild.worldviews.tables) applying `decision`, compiled
+    from the data checkout's ADMIN1 file as it is now."""
+    from packbuild.worldviews import tables
+
+    docs = {
+        "areas": {"areas": {"ne:1": {"holder": "XA", "claimants": ["XA", "XB"], "decision": decision,
+                                     "views": {"XB": {"country": "XB"}}}}},
+        "units": {"units": {}},
+        "subdivisions": {"subdivisions": {}, "view_only": {}},
+        "names": {"names": {}},
+    }  # fmt: skip
+    out = tmp_path / "worldviews.pw"
+    tables.write_builtin(tables.compile_tables(docs), out, {ADMIN1: _sha(data / ADMIN1)})
+    return out
+
+
+def test_refuses_builtin_tables_applying_a_proposed_decision(tmp_path, data):
+    _write(data, _record("0014", datasets=[ADMIN1], data=data))
+    problems = decisions.check_builtin(lockfile.load(), builtin=_tables(tmp_path, data))
+    assert len(problems) == 1 and "apply decision 0014 (Record 0014), which is proposed" in problems[0]
+
+
+def test_releases_builtin_tables_whose_decisions_are_approved(tmp_path, data):
+    _write(data, _approve(data, "0014", datasets=[ADMIN1]))
+    assert decisions.check_builtin(lockfile.load(), builtin=_tables(tmp_path, data)) == []
+
+
+def test_refuses_tables_applying_a_decision_the_register_lacks(tmp_path, data):
+    _write(data, _approve(data, "0014", datasets=[ADMIN1]))
+    problems = decisions.check_builtin(lockfile.load(), builtin=_tables(tmp_path, data, "0099"))
+    assert problems == ["the built-in worldview tables: its worldview tables apply decision 0099, "
+                        "which the register lacks"]  # fmt: skip
+
+
+def test_refuses_tables_compiled_from_other_dataset_files(tmp_path, data):
+    builtin = _tables(tmp_path, data)
+    (data / ADMIN1).write_text('{"changed": true}\n')
+    _write(data, _approve(data, "0014", datasets=[ADMIN1]))  # approved against the new file
+    [problem] = decisions.check_builtin(lockfile.load(), builtin=builtin)
+    assert f"compiled from another {ADMIN1}" in problem
+
+
+def test_refuses_a_schema_3_pack_whose_tables_apply_a_proposed_decision(tmp_path, data):
+    _write(data, _record("0014", datasets=[ADMIN1], data=data))
+    problems = decisions.check_release([], lockfile.load(), pw=[_tables(tmp_path, data)])
+    assert len(problems) == 1 and "worldviews.pw: its worldview tables apply decision 0014" in problems[0]
