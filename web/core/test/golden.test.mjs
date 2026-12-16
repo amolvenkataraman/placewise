@@ -25,7 +25,7 @@ import { init, openPacks } from "../dist/index.js";
 const PACKS = process.env.PLACEWISE_PACKS;
 const skip = PACKS ? false : "PLACEWISE_PACKS is not set";
 const MIN_POINTS = 10_000;
-const FIELDS = ["country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal"];
+const FIELDS = ["country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal", "admin3"];
 
 /** The newest <name>-<version> of each pack name, the world pack first and the rest by name. */
 function packDirs(root) {

@@ -21,7 +21,9 @@
 
 import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_wasm.js";
 
-/** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources). */
+/** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources).
+ * `admin3` appears only when a share-alike (`-sa`) pack answered it, and then `sources.licence`
+ * names the licence (ODbL-1.0) whose credit the answer needs where it is shown publicly. */
 export type Result = Record<string, unknown>;
 
 /** A forward-search answer: id, name, kind, layer, row, point, radius_km, score. */
