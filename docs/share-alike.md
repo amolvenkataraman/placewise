@@ -20,8 +20,8 @@ One setting, the same everywhere, default off:
 |---|---|
 | `placewise.toml` | `[data]` `share_alike = true` |
 | environment | `PLACEWISE_DATA_SHARE_ALIKE=1` |
-| command line | `placewise data share-alike on` (and `off`) |
-| Python | `Geocoder(settings=Settings(data=DataSettings(share_alike=True)))`, or the settings file |
+| command line | `placewise data share-alike on` (and `off`); `placewise data install --share-alike <pack>` |
+| Python | `Geocoder(settings=placewise.load_settings(data_share_alike=True))`, or any of the above |
 | npm `placewise` | `openPacks(packs, { shareAlike: true })`, `connect({ shareAlike: true })` |
 
 With it off, placewise never downloads a `-sa` pack (auto mode, `placewise data plan`), refuses to
