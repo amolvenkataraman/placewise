@@ -42,6 +42,9 @@ pub fn base_score(c: &Cand) -> f64 {
             term *= FUZZY_ALIAS_FACTOR;
         }
     }
+    if c.translated {
+        term *= TRANSLATION_FACTOR;
+    }
     let prior = PRIOR_FLOOR + (1.0 - PRIOR_FLOOR) * f64::from(c.rank).clamp(0.0, 1.0);
     term * prior * c.factor
 }
@@ -169,7 +172,7 @@ fn shadows(c: &Cand) -> bool {
     } else {
         SHADOW_MIN_RANK
     };
-    SHADOWING_KINDS.contains(&c.kind) && c.name_kind != CODE && f64::from(c.rank) >= least
+    SHADOWING_KINDS.contains(&c.kind) && c.name_kind != CODE && !c.translated && f64::from(c.rank) >= least
 }
 
 /// (candidate, SHADOW_FACTOR) for each compared candidate named after a place the query also
@@ -251,6 +254,7 @@ mod tests {
             prefix: false,
             group: -1,
             factor: 1.0,
+            translated: false,
         }
     }
 
@@ -475,6 +479,27 @@ mod tests {
         ];
         assert_eq!(
             named(&gran, &[Some("gran"), Some("gran paradiso")], true),
+            [1.0, 1.0]
+        );
+    }
+
+    #[test]
+    fn a_translation_counts_less_and_names_no_place() {
+        // "Atlanta": the Atlantic by its Northern Sami name "Atlánta" (a names pack's) after the
+        // city by its own; and a county by a Czech alias "Yellowstone" leaves the park alone
+        let city = cand("locality", OFFICIAL, 0.66, 1.0);
+        let mut ocean = cand("water", OFFICIAL, 0.97, 1.0);
+        ocean.translated = true;
+        assert!(base_score(&ocean) < base_score(&city));
+        let mut county = cand("admin2", ALIAS, 0.6, 1.0);
+        county.translated = true;
+        let park = cand("park", OFFICIAL, 0.9, 1.0);
+        assert_eq!(
+            named(
+                &[county, park],
+                &[Some("yellowstone"), Some("yellowstone national park")],
+                true
+            ),
             [1.0, 1.0]
         );
     }

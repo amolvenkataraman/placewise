@@ -42,6 +42,8 @@ pub struct Cand {
     /// The context group it must sit in (-1: none).
     pub group: i64,
     pub factor: f64,
+    /// Matched by a name of an attached names pack: a language neither local nor English.
+    pub translated: bool,
 }
 
 /// What a pack's index keeps across queries (built on first use).
@@ -581,6 +583,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
             prefix: false,
             group: -1,
             factor: 1.0,
+            translated: entry >= self.entries.row.len() as i64,
         }))
     }
 

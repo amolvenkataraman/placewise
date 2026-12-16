@@ -130,6 +130,10 @@ pub const FACILITY_KINDS: [u8; 5] = [
     kind("building"),
     kind("landmark"),
 ];
+/// A match by a name of an attached names pack (a language neither local nor English) is worth
+/// this much of one by the place's own names: "Atlánta", the Atlantic in Northern Sami, keys as
+/// "atlanta" and must not outrank Atlanta.
+pub const TRANSLATION_FACTOR: f64 = 0.7;
 pub const SHADOW_MIN_RANK: f64 = 0.3;
 /// An admin 2 unit shadows its namesakes only from this rank: the admin 2 packs rank every unit
 /// 0.45, not knowing its size, so a small unit called "Gran" leaves Gran Paradiso alone, while a

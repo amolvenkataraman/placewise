@@ -469,6 +469,15 @@ impl<'a, C: Container> Search<'a, C> {
             })
             .filter(|c| ctx.kinds.as_ref().is_none_or(|k| k.contains(&c.kind)))
             .collect();
+        // a city named alike in many attached names packs is one city: a translation adds no
+        // feature found already
+        let feature = |c: &Cand| (c.pack, c.layer, c.row);
+        let mut seen: std::collections::BTreeSet<_> =
+            extra.iter().filter(|c| !c.translated).map(feature).collect();
+        let extra: Vec<Cand> = extra
+            .into_iter()
+            .filter(|c| !c.translated || seen.insert(feature(c)))
+            .collect();
         if extra.is_empty() {
             return Ok((pool, scores));
         }
