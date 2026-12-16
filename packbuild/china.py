@@ -26,6 +26,8 @@ import sys
 import time
 from pathlib import Path
 
+import numpy as np
+
 from . import datasets, lockfile
 from .admin2 import candidates as cand
 from .admin2 import packs as a2
@@ -65,15 +67,32 @@ def _nlsc(download, cache_dir, shp, fields, where=None):
     return attr._ogr(f"/vsizip/{path}/{shp}.shp", None, fields, where=where)
 
 
+SAME_PIECE_DEG = 1e-3  # an exclave file's piece whose outer ring's box is within this of one the unit has
+
+
 def _merge_exclave(main_v, main_polys, extra_v, extra_polys, code_field):
     """Add each exclave file row's polygons to the main file's row with the same code (Sanhe
-    village and its township, Majia, are drawn in two pieces, the second in a file of its own);
-    a code the main file lacks is appended as a row."""
+    village and its township, Majia, are drawn in two pieces, the second in a file of its own,
+    which may repeat the first); a code the main file lacks is appended as a row. The rows
+    touched move first: NLSC's main files draw the exclave's ground in Changzhi township's Fanhua
+    village, and the engine answers the first unit containing a point (naming/admin2.rs)."""
     codes = [str(c) for c in main_v[code_field]]
+    touched = []
+
+    def box(polygon):
+        ring = np.asarray(polygon[0], dtype=np.float64)
+        return np.concatenate([ring.min(axis=0), ring.max(axis=0)])
+
+    def same(a, b):  # the same piece, maybe digitised a little apart (the files' editions differ)
+        return bool(np.abs(box(a) - box(b)).max() < SAME_PIECE_DEG)
+
     for i, polys in enumerate(extra_polys):
         code = str(extra_v[code_field][i])
+        touched.append(code)
         if code in codes:
-            main_polys[codes.index(code)] = list(main_polys[codes.index(code)]) + list(polys)
+            have = list(main_polys[codes.index(code)])
+            have += [p for p in polys if not any(same(p, h) for h in have)]
+            main_polys[codes.index(code)] = have
             log.info("twn: %s's exclave merged into its unit", code)
         else:
             for k in main_v:
@@ -81,7 +100,8 @@ def _merge_exclave(main_v, main_polys, extra_v, extra_polys, code_field):
             main_polys.append(polys)
             codes.append(code)
             log.info("twn: %s added from its exclave file", code)
-    return main_v, main_polys
+    order = sorted(range(len(codes)), key=lambda k: codes[k] not in touched)  # stable
+    return {k: [v[j] for j in order] for k, v in main_v.items()}, [main_polys[j] for j in order]
 
 
 def twn(cache_dir, tolerance_m=TOLERANCE_M):

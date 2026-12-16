@@ -95,10 +95,16 @@ def test_layers_of_one_name_merge_with_the_union_of_their_columns():
 
 def test_an_exclave_file_joins_its_unit_or_adds_one():
     main = {"TOWNCODE": ["1", "2"], "TOWNNAME": ["a", "b"]}
-    polys = [["p1"], ["p2"]]
+    square = [[(0, 0), (0, 1), (1, 1), (0, 0)]]
+    polys = [[square], [[[(5, 5), (5, 6), (6, 6), (5, 5)]]]]
     extra = {"TOWNCODE": ["2", "3"], "TOWNNAME": ["b", "c"]}
-    v, p = china._merge_exclave(main, polys, extra, [["x2"], ["x3"]], "TOWNCODE")
-    assert v["TOWNCODE"] == ["1", "2", "3"] and p == [["p1"], ["p2", "x2"], ["x3"]]
+    exclave = [[(9, 9), (9, 8), (8, 8), (9, 9)]]
+    # the exclave file repeats unit 2's main piece (NLSC's Town_Majia_Sanhe does, from another edition)
+    again = [[(5, 5.00001), (5, 6), (6, 6), (5, 5.00001)]]  # digitised a little apart
+    v, p = china._merge_exclave(main, polys, extra, [[again, exclave], [square]], "TOWNCODE")
+    # the units it touches come first: where the main file overlaps an exclave, it answers
+    assert v == {"TOWNCODE": ["2", "3", "1"], "TOWNNAME": ["b", "c", "a"]}
+    assert p == [[polys[1][0], exclave], [square], [square]]
 
 
 def test_measured_units_replace_the_placeholders():
