@@ -98,10 +98,11 @@ Two thresholds per class, plus the budget:
   150 MB regional install. For names it is small, because names packs come in addition to a
   location pack.
 - **`budget`**: 800 release assets. Everything published counts: each schema-3 pack,
-  `index-v3.json`, `SHA256SUMS`, the build manifest and its attestation bundle, `ATTRIBUTION.md`,
-  `DISCLAIMER.md` and the plan file (`extra_assets`). No `index.json` and no schema-2 archive:
-  `index.json` is frozen at data 2026.11.1 (`packbuild.frozen`), so a measurements policy that
-  still asks for `legacy_assets` is refused.
+  `index-v3.json`, the frozen `index.json` pointer, `SHA256SUMS`, the build manifest and its
+  attestation bundle, `ATTRIBUTION.md`, `DISCLAIMER.md` and the plan file (`extra_assets`). No
+  schema-2 archive: `index.json` is frozen at data 2026.11.1 and every release carries the same
+  pointer to it (`packbuild.frozen`), so a measurements policy that still asks for
+  `legacy_assets` is refused.
 - **`max_asset_bytes`**: GitHub's 2 GiB per asset. A unit past it fails the plan.
 
 The thresholds are build settings. A data release may override them in `policy`. They are tuned
@@ -271,8 +272,8 @@ placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `
 - Admin 2 becomes 21 country packs of 2.3 to 6.4 MB: 9 countries alone, 11 subregional pools and
   a `world-country` pool of 35 small countries. `twn` stands alone at 2.9 MB, and `chn` and `hkg`
   pool into `asia`.
-- The plan has **132 release assets of 800**: 125 packs and 7 other files (147 before the freeze
-  dropped the 14 schema-2 archives and `index.json`).
+- The plan has **133 release assets of 800**: 125 packs and 8 other files, the frozen `index.json`
+  pointer among them (147 before the freeze dropped the 14 schema-2 archives).
 - Downloading every pack takes 427.7 MB (932 MB inflated), of which 387.4 MB is measured.
 - With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB. The OSM `-sa`
   packs for the remaining gaps would add 11.3 MB for 13 countries (8.3 MB of it Russia), plus
