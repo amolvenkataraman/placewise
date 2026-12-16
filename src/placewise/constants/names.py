@@ -3,6 +3,10 @@
 NAMES_DIR = "names"  # reserved layer directory: no layer may be called this
 NAMES_JSON = "names.json"
 NAMES_FORMAT = 1  # the layout of names/ this code reads and writes
+# key forms (names.json "keys"; absent: latin1): docs/search.md, "Keys"
+KEYS_LATIN1 = "latin1"  # NFKD, marks dropped, lower case: every pack before #14
+KEYS_MULTI = "nfkc1"  # NFKC, full case folding, Han variant folding: packs with names tables
+KEY_FORMS = (KEYS_LATIN1, KEYS_MULTI)
 INSIDE_DIR = "inside"  # names/inside/<layer>.npy: a point inside each polygon feature
 # the fuzzy trigram postings, packed (optional: readers without them build them in memory)
 TRIGRAM_CODES = "trigram_codes.npy"
@@ -19,6 +23,7 @@ TRIGRAM_FILES = (TRIGRAM_CODES, TRIGRAM_START, TRIGRAM_COUNTS, TRIGRAM_REPEATS, 
 # what an entry's text is to its feature; an entry's name_kind is its index here
 NAME_KINDS = ("official", "alias", "former", "abbreviation", "code")
 OFFICIAL, ALIAS, FORMER, ABBREVIATION, CODE = range(len(NAME_KINDS))
+CODE_KIND = NAME_KINDS[CODE]
 
 # placewise.model.PlaceKind values (tests keep the two in step); an entry's kind is its index here
 PLACE_KINDS = (

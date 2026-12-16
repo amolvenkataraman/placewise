@@ -578,6 +578,13 @@ schema-2 pack, the fid computed from its `id` as [above](#stable-feature-ids)), 
 the names table's `fid`. The location pack's entries come first, then each names pack's, in the
 order the packs were opened.
 
+A names pack may carry a **search index** for its names: the `search/*` sections of a location
+pack's, except that its entries have `search/fid` (u8, the feature) instead of `search/row`, its
+`layers` are the target's, it has no `ids/`, `entry/`, `inside/` or `radius/` sections (the
+target's index locates the features), and its manifest `search` object names the `target` and
+the key form (`"keys": "nfkc1"`, the target's). A reader attaches it to the target's index
+([search.md](search.md#names-packs)).
+
 The schema-2 string columns `name`, `asciiname`, `aliases`, `former_names` stay as they are: the
 **stored name** (`name`) is the last fallback of every lookup, and what every reader without
 names tables shows. The names table is additional.

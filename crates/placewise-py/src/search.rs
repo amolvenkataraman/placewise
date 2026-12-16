@@ -411,6 +411,16 @@ fn city_key(text: &str) -> String {
     KeyForm::default().city_key(text)
 }
 
+/// The keys an index written with key form `form` ("latin1", "nfkc1") stores for `text`: a
+/// name's (`code` False) or a code's; distinct, non-empty (docs/search.md, "Keys").
+#[pyfunction]
+#[pyo3(signature = (form, text, code = false))]
+fn search_keys(form: &str, text: &str, code: bool) -> PyResult<Vec<String>> {
+    let f = KeyForm::from_name(form)
+        .ok_or_else(|| pyo3::exceptions::PyValueError::new_err(format!("unknown key form {form:?}")))?;
+    Ok(f.index_keys(text, code))
+}
+
 /// A code's or any text's key ("N.Y." -> "ny").
 #[pyfunction]
 fn key(text: &str) -> String {
@@ -523,6 +533,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<NameIndex>()?;
     m.add_function(wrap_pyfunction!(read_query, m)?)?;
     m.add_function(wrap_pyfunction!(city_key, m)?)?;
+    m.add_function(wrap_pyfunction!(search_keys, m)?)?;
     m.add_function(wrap_pyfunction!(key, m)?)?;
     m.add_function(wrap_pyfunction!(edit_distance, m)?)?;
     m.add_function(wrap_pyfunction!(search_constants, m)?)?;
