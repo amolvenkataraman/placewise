@@ -2,6 +2,7 @@
 region with no download (#16; docs/pack-format.md, "world-admin").
 
     python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--tolerance-m 400] [--quantum-e7 4096] [--check]
+        [--populated-tolerance-m M [--population-threshold 10]] [--check [--weighted]]
 
 It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw`:
 
@@ -30,6 +31,7 @@ from pathlib import Path
 
 import numpy as np
 
+from . import popgrid
 from .pack3 import overview, topology
 from .pack3.convert import Converter, Source, section_list
 
@@ -55,15 +57,22 @@ def _subset(src):
     return src
 
 
-def simplify(src, tolerance_m, quantum_e7):
+def simplify(src, tolerance_m, quantum_e7, adaptive=None):
     """Replace SIMPLIFIED's outlines in `src` with simplified ones; returns the tolerance (e7)
-    each now keeps to the world pack's."""
+    each now keeps to the world pack's. `adaptive` (a popgrid.Adaptive): borders where people live are
+    simplified to its tighter tolerance instead; the bound returned stays `tolerance_m`'s."""
     layers = [
         topology.Rings(src.files[f"{n}/geom/lat"], src.files[f"{n}/geom/lon"], src.files[f"{n}/geom/ring"])
         for n in SIMPLIFIED
     ]
     tol_e7 = tolerance_m * E7_PER_METRE
-    rings, vlat, vlon = topology.simplify(layers, tol_e7)
+    if adaptive is None:
+        rings, vlat, vlon = topology.simplify(layers, tol_e7)
+    else:
+        arcs = topology.Arcs(layers)
+        near = adaptive.near(arcs.lat, arcs.lon)
+        kept = arcs.simplify_split(tol_e7, adaptive.tolerance_m * E7_PER_METRE, near)
+        rings, vlat, vlon = arcs.rings(kept), arcs.lat, arcs.lon
     if quantum_e7 > 1:
         q = quantum_e7
         vlat = np.clip(np.round(vlat / q) * q, -900_000_000, 900_000_000).astype(np.int64)
@@ -125,23 +134,27 @@ def _triangle(lat, lon):
 
 
 def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEFAULT_QUANTUM_E7, level=19,
-          threads=1, worldviews=None):  # fmt: skip
+          threads=1, worldviews=None, adaptive=None):  # fmt: skip
     """Write `world-admin-<version>.pw` from the world pack at `world_dir` into `out_dir`; returns
     (path, the writer's report, overview coordinate bytes per band). `worldviews`: the worldview
     tables (packbuild.worldviews.tables.Tables) the world pack's conversion gets, so every view
-    answers as there."""
+    answers as there. `adaptive` (a popgrid.Adaptive): tighter where people live (see simplify)."""
     from placewise import _core
 
     src = _subset(Source(world_dir))
     world = f"{src.pack['name']}-{src.pack['version']}"
     geom = ("lat", "lon", "ring", "part", "feature")
     full = {n: tuple(src.files[f"{n}/geom/{k}"] for k in geom) for n in OVERVIEW}
-    tol = simplify(src, tolerance_m, quantum_e7)
+    tol = simplify(src, tolerance_m, quantum_e7, adaptive)
     src.pack.update(name=NAME, kind="admin", covers=["*"], requires=[], fallback=[])
     converter = Converter(src, worldviews)
     manifest, sections = converter.convert()
     for name in SIMPLIFIED:
         manifest["layers"][name]["outline"] = {"from": world, "tolerance_e7": round(tol, 1)}
+        if adaptive is not None:  # where people live, outlines lie within this of the world pack's
+            manifest["layers"][name]["outline"]["populated_tolerance_e7"] = round(
+                adaptive.tolerance_m * E7_PER_METRE + quantum_e7 * 0.75, 1
+            )
     manifest["derived_from"] = world
     # overviews from the world pack's full outlines, so the disputed areas' vertices match
     perms = {n: converter.perm[n][0] for n in OVERVIEW}
@@ -164,7 +177,7 @@ TERRITORIAL_KM = 12 * 1.852  # placewise-engine's TERRITORIAL_KM: the sea a coun
 
 
 def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform"), uniform=1_000_000,
-          borders=70_000, disputed=1000, reference=None, out=print):  # fmt: skip
+          borders=70_000, disputed=1000, reference=None, out=print, weight=None):  # fmt: skip
     """The golden check: the corpus's lookups through `reference` (the world pack converted with
     the same worldview tables; default `world`, the schema-2 directory whose outlines and corpus
     it uses) and through `admin`, under the
@@ -172,7 +185,12 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
     the point lies within the pack's outline tolerance T of an outline (or of the territorial-sea
     line) of a feature either answer names, or (at sea, where the nearest unit answers) the two
     answers' units are within 2T of equally near; any other difference is a fault. Returns {"queries",
-    "same", "within_bound", "faults", "by_set", "examples"}."""
+    "same", "within_bound", "faults", "by_set", "examples", "edge_km", "edge_why", "why"}: per
+    difference its distance from the nearest outline of a feature either answer names (p99 and max
+    in "edge_km_p99", "edge_km_max") and its bound ("border": within T of an outline;
+    "territorial": of the territorial-sea line; "sea": two units equally near), `why` their counts.
+    `weight(lat, lon)` (popgrid.Population.density): each set also sums it as "weight" and, over
+    the differing points, "weight_differ"."""
     from placewise.engine import Geocoder
     from placewise.tools.golden import plan as golden_plan
 
@@ -185,7 +203,8 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
                              disputed=disputed)  # fmt: skip
     a, b = Geocoder(packs=[str(reference or world)]), Geocoder(packs=[str(admin)])
     outlines = _Outlines(world)
-    report = {"queries": 0, "same": 0, "within_bound": 0, "faults": 0, "by_set": {}, "examples": []}
+    report = {"queries": 0, "same": 0, "within_bound": 0, "faults": 0, "by_set": {}, "examples": [],
+              "edge_km": [], "edge_why": [], "why": {}}  # fmt: skip
     for op, label, params, items in plan:
         if op not in ("lookup", "lookup_many"):
             continue
@@ -197,6 +216,10 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
             sl = slice(start, start + 50_000)
             ra = a.lookup_many(lat[sl], lon[sl], **kwargs)
             rb = b.lookup_many(lat[sl], lon[sl], **kwargs)
+            w = None if weight is None else np.asarray(weight(lat[sl], lon[sl]), dtype=np.float64)
+            if w is not None:
+                per["weight"] = per.get("weight", 0.0) + float(w.sum())
+                per.setdefault("weight_differ", 0.0)
             for i, (x, y) in enumerate(zip(ra, rb, strict=True)):
                 report["queries"] += 1
                 per["queries"] += 1
@@ -207,6 +230,8 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
                 per["differ"] += 1
                 pt = (lat[start + i], lon[start + i])
                 d = outlines.distance_km(pt, {k for k in ka + kb if k})
+                if w is not None:
+                    per["weight_differ"] += float(w[i])
                 # at sea, the unit answered is the nearest: two about as near trade places
                 even = any(
                     x
@@ -216,6 +241,14 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
                     if x != y
                 )
                 bound = d <= tol_km or abs(d - TERRITORIAL_KM) <= tol_km or even
+                # why: near an outline, near the territorial-sea line, else two units at sea
+                why = (
+                    "border" if d <= tol_km else "territorial" if abs(d - TERRITORIAL_KM) <= tol_km else "sea"
+                )
+                why = why if bound else "fault"
+                report["edge_km"].append(round(d, 4))
+                report["edge_why"].append(why)
+                report["why"][why] = report["why"].get(why, 0) + 1
                 report["within_bound" if bound else "faults"] += 1
                 per["faults"] += 0 if bound else 1
                 if not bound or len(report["examples"]) < 20:
@@ -223,7 +256,10 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
                     report["examples"].append({"set": label, **asked, "lat": pt[0], "lon": pt[1], "world": ka,
                                                "world_admin": kb, "edge_km": round(d, 3)})  # fmt: skip
     report["tolerance_km"] = round(tol_km, 3)
-    out(json.dumps({k: v for k, v in report.items() if k != "examples"}))
+    edges = np.asarray([e for e in report["edge_km"] if np.isfinite(e)], dtype=np.float64)
+    report["edge_km_p99"] = round(float(np.percentile(edges, 99)), 4) if len(edges) else None
+    report["edge_km_max"] = round(float(edges.max()), 4) if len(edges) else None
+    out(json.dumps({k: v for k, v in report.items() if k not in ("examples", "edge_km", "edge_why")}))
     return report
 
 
@@ -289,6 +325,24 @@ def main(argv=None):
         type=Path,
         help="--check against this pack (the world pack converted with the same worldview tables)",
     )
+    parser.add_argument(
+        "--populated-tolerance-m",
+        type=float,
+        help="adaptive: borders through populated GHS-POP cells to this tolerance instead",
+    )
+    parser.add_argument(
+        "--population-threshold",
+        type=float,
+        default=10.0,
+        help="adaptive: people per km² that make a cell populated (default 10)",
+    )
+    parser.add_argument(
+        "--population", type=Path, help="a GHS-POP .zip or .tif (default: the registry's ghsl-pop download)"
+    )
+    parser.add_argument("--population-cache", type=Path, help="an .npz to keep the population grid in")
+    parser.add_argument(
+        "--weighted", action="store_true", help="--check also weights each point by GHS-POP's density there"
+    )
     w = parser.add_mutually_exclusive_group()
     w.add_argument("--worldviews", type=Path, help="the datasets folder to compile the worldview tables from")
     w.add_argument("--no-worldviews", action="store_true", help="write no worldview tables")
@@ -304,15 +358,25 @@ def main(argv=None):
                      "placewise-data beside placewise, set $PACKBUILD_DATASETS or pass --worldviews DIR "
                      "(--no-worldviews: none)")  # fmt: skip
         tables = compile_tables(worldviews.load(args.worldviews))
+    population = None
+    if args.populated_tolerance_m is not None or args.weighted:
+        population = popgrid.Population.load(
+            args.population or popgrid.download(), cache=args.population_cache
+        )
+    adaptive = None
+    if args.populated_tolerance_m is not None:
+        adaptive = popgrid.Adaptive(population, args.populated_tolerance_m, args.population_threshold)
     out, report, bands = build(args.world, args.out, tolerance_m=args.tolerance_m, quantum_e7=args.quantum_e7,
-                               level=args.level, threads=args.threads, worldviews=tables)  # fmt: skip
+                               level=args.level, threads=args.threads, worldviews=tables,
+                               adaptive=adaptive)  # fmt: skip
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     summary = {"file": str(out), "bytes": report["file_bytes"], "sha256": digest,
                "overview_coords_bytes": bands, "seconds": round(time.monotonic() - started, 1)}  # fmt: skip
     print(json.dumps(summary))
     (out.with_suffix(".report.json")).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     if args.check:
-        result = check(args.world, out, uniform=args.uniform, reference=args.reference)
+        weight = population.density if args.weighted else None
+        result = check(args.world, out, uniform=args.uniform, reference=args.reference, weight=weight)
         out.with_suffix(".check.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         if result["faults"]:
             print(f"{result['faults']} differences beyond the outline tolerance", file=sys.stderr)

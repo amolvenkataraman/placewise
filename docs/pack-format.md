@@ -493,6 +493,16 @@ before the worldview tables: 1,219,049 lookups, 1,199,983 identical, 19,066 with
 the borders and disputed sets, sampled on and 111 m off outlines), 0 faults. With them, against
 `world` converted the same way (100k uniform): 320,849 lookups, 16,592 within bound, 0 faults.
 
+**Adaptive simplification** (`--populated-tolerance-m M`, off by default): the stretches of a
+border passing through or beside a GHS-POP cell (1/30°) of at least `--population-threshold`
+people per km² (default 10) are simplified to M instead (`packbuild.pack3.topology`'s
+`Arcs.simplify_split`: arcs are cut where the tolerance changes, so neighbours still share every
+vertex), the rest to `--tolerance-m`. The manifest's `outline` then also records
+`populated_tolerance_e7`. `--check --weighted` weighs each golden point by GHS-POP's density
+there, and the check reports every difference's distance from an outline and why it is within
+bound (`border`, `territorial`, `sea`). The size and accuracy curve over the tolerances, uniform
+and adaptive, is on #16.
+
 ### Stable feature ids
 
 Every feature has two ids:

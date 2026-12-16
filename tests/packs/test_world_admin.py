@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from pack_kit import blob_features, blob_ring, polygon_layer
 
-from packbuild import world_admin
+from packbuild import popgrid, world_admin
 from packbuild.pack3 import overview, topology
 from placewise import _core
 from placewise.model import Feature, Outline
@@ -194,3 +194,51 @@ def test_far_from_every_outline_it_answers_as_the_world_pack(built):
         differ = np.array([x != y for x, y in zip(fa, fb, strict=True)])
         assert not (differ & ~near).any()  # a difference only within the tolerance of an outline
         assert (~near).sum() > 15_000
+
+
+# -- adaptive: tighter where people live ----------------------------------------------------------------
+
+
+def test_split_tolerance_is_tight_only_where_near_and_borders_stay_shared():
+    west, east, whole = _neighbours(np.random.default_rng(7))
+    layers = [_rings(west, east), _rings(whole)]
+    arcs = topology.Arcs(layers)
+    near = arcs.lat >= 2 * 10**7  # the border's northern half is "populated"
+    loose, tight = 0.002 * 1e7, 0.00001 * 1e7
+    kept = arcs.simplify_split(loose, tight, near)
+    out = arcs.rings(kept)
+    a, b = (_pairs(v, arcs.lat, arcs.lon) for v in out[0])
+    on_border = {(round(la * 1e7), round(lo * 1e7)) for la, lo in west[1:-1]}
+    shared_a = [p for p in a if p in on_border]
+    shared_b = [p for p in b if p in on_border]
+    assert shared_a == shared_b[::-1]  # still one border, walked both ways
+    north = [p for p in shared_a if p[0] > 2.01e7]
+    south = [p for p in shared_a if p[0] < 1.99e7]
+    all_north = [p for p in on_border if p[0] > 2.01e7]
+    assert len(north) > 0.9 * len(all_north)  # tight: nearly every wiggle kept
+    assert len(south) < 0.25 * len(north)  # loose: simplified away
+    # nothing near: the same as the plain simplification
+    plain = arcs.simplify(loose)
+    split = arcs.simplify_split(loose, tight, np.zeros(len(arcs.lat), dtype=bool))
+    assert all(np.array_equal(x, y) for x, y in zip(plain, split, strict=True))
+
+
+def test_population_near_reaches_neighbouring_cells():
+    d = np.zeros((180 * 2, 360 * 2), dtype=np.float32)
+    d[90 * 2 - 1, 180 * 2] = 50.0  # the cell just north of (0, 0)
+    pop = popgrid.Population(d, 2)
+    assert pop.density(np.array([0.25]), np.array([0.25])).tolist() == [50.0]
+    near = pop.near(np.array([0.25, -0.25, 3.0]), np.array([0.25, 0.75, 0.25]), threshold=10)
+    assert near.tolist() == [True, True, False]
+
+
+def test_adaptive_build_records_both_tolerances(tmp_path):
+    world = _world(tmp_path)
+    everywhere = popgrid.Population(np.full((180, 360), 100.0, dtype=np.float32), 1)
+    adaptive = popgrid.Adaptive(everywhere, tolerance_m=10, threshold=10)
+    path, *_ = world_admin.build(world, tmp_path / "out", tolerance_m=400, quantum_e7=256, adaptive=adaptive)
+    plain, *_ = world_admin.build(world, tmp_path / "plain", tolerance_m=400, quantum_e7=256)
+    outline = json.loads(_core.Pack(str(path)).manifest)["layers"]["countries"]["outline"]
+    assert outline["tolerance_e7"] == pytest.approx(400 * 1e7 / 111_320 + 192, abs=0.1)
+    assert outline["populated_tolerance_e7"] == pytest.approx(10 * 1e7 / 111_320 + 192, abs=0.1)
+    assert path.stat().st_size > plain.stat().st_size  # every border is populated: more vertices kept
