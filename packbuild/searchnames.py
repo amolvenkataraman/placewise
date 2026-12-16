@@ -224,36 +224,52 @@ def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):
 # --- names packs -----------------------------------------------------------------------------------
 
 
-def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI):
+class Target:
+    """A names pack's target as its search index reads it: the pack, and the kind and rank of each
+    row and the row of each id, per layer its spec indexes. Read once, so many names packs (or
+    the planner's measurements, packbuild.localnames.ship.measure) can share it."""
+
+    def __init__(self, target_dir):
+        pack = open_pack(target_dir)
+        self.name = pack.name
+        self.layers = {}  # layer -> ((kinds, rank), {id: row})
+        for spec in specs_for(pack.name):
+            if spec.layer in pack:
+                shim = _layer_shim(pack[spec.layer], spec.layer)
+                n = len(shim.columns["id"])
+                ids = {v: i for i, v in enumerate(shim.columns["id"])}
+                self.layers[spec.layer] = (_row_facts(spec, shim.columns, n), ids)
+
+
+def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     """(manifest `search` object, {section name: array or bytes}) of a names pack's search index:
     every name of `rows` (names-table rows of features of the pack at `target_dir`, any `where`),
     keyed with `form`, each entry naming its feature by `fid` (docs/search.md, "Names packs"). Its
     layers are the target's; kinds and ranks are the target's spec's for each row. Rows whose
     feature or layer the target's index lacks are left out. Sections are named `search/...`, as
-    packbuild.pack3 names a location pack's, for placewise._core.write_pw."""
+    packbuild.pack3 names a location pack's, for placewise._core.write_pw. `target_dir` may be a
+    `Target` read already. `counts`, a dict, receives the index entries of each feature,
+    {(layer, id): entries} (one per key: what the feature adds to the index)."""
     from placewise import _core
 
-    target = open_pack(target_dir)
-    specs = {s.layer: s for s in specs_for(target.name) if s.layer in target}
-    facts, ids = {}, {}
+    target = target_dir if isinstance(target_dir, Target) else Target(target_dir)
     entries = defaultdict(list)  # key -> [(layer, fid, kind, rank, name_kind)]
     shown = set()
+    keyed = defaultdict(set)  # (layer, id) -> its keys
     for r in rows:
         layer = r["layer"]
-        if layer not in specs:
+        if layer not in target.layers:
             continue
-        if layer not in facts:
-            shim = _layer_shim(target[layer], layer)
-            n = len(shim.columns["id"])
-            facts[layer] = _row_facts(specs[layer], shim.columns, n)
-            ids[layer] = {v: i for i, v in enumerate(shim.columns["id"])}
-        row = ids[layer].get(r["id"])
+        (kinds, rank), ids = target.layers[layer]
+        row = ids.get(r["id"])
         kind, weight = _searched(r, shown)
         if row is None or kind is None:
             continue
-        kinds, rank = facts[layer]
         for k in _core.search_keys(form, r["text"], False):
             entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind))
+            keyed[(layer, r["id"])].add(k)
+    if counts is not None:
+        counts.update((f, len(ks)) for f, ks in keyed.items())
     layers = sorted({e[0] for es in entries.values() for e in es})
     layer_code = {name: i for i, name in enumerate(layers)}
     kind_code = {k: i for i, k in enumerate(nc.PLACE_KINDS)}
