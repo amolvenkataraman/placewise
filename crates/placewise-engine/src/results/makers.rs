@@ -65,7 +65,7 @@ impl Makers {
     /// roles (the first pack with each), then the country packs' layers, any pack's `admin2`,
     /// parks, water, notable places, world postcodes and the disputed areas, a later
     /// registration of a layer replacing an earlier one.
-    pub fn new<C: Container>(e: &Engine<C>) -> Result<Self, Error> {
+    pub fn new<C: Container>(e: &Engine<C>) -> Self {
         let cat = &e.catalog;
         let mut m = BTreeMap::new();
         for (role, maker) in [
@@ -148,23 +148,23 @@ impl Makers {
         for p in 0..n {
             add(p, ADMIN2_LAYER, Maker::Admin2, &mut m);
         }
-        if let Some(parks) = e.parks()? {
-            for l in &parks.layers {
-                m.insert(
-                    l.layer,
-                    if l.point {
-                        Maker::ParkPoint
-                    } else {
-                        Maker::ParkOutline
-                    },
-                );
+        // parks, water and postcodes as their steps choose them (parks.rs, water.rs, postal.rs),
+        // without reading their data
+        for id in cat.layers() {
+            let name = cat.name(id);
+            match cat.kind(id) {
+                Kind::Polygon if name.starts_with(PARKS_POLYGON_PREFIX) => {
+                    m.insert(id, Maker::ParkOutline);
+                }
+                Kind::Point if name == PARK_POINTS => {
+                    m.insert(id, Maker::ParkPoint);
+                }
+                _ => {}
             }
         }
-        if e.water()?.is_some() {
-            for name in [MARINE, LAKES, RESERVOIRS, RIVERS] {
-                if let Some(id) = cat.first(name) {
-                    m.insert(id, Maker::Water);
-                }
+        for name in [MARINE, LAKES, RESERVOIRS, RIVERS] {
+            if let Some(id) = cat.first(name) {
+                m.insert(id, Maker::Water);
             }
         }
         for p in 0..n {
@@ -175,13 +175,19 @@ impl Makers {
                 m.insert(id, Maker::Notable);
             }
         }
-        if let Some(postal) = e.postal()? {
-            m.insert(postal.layer, Maker::Postal);
+        let postal = cat.layers().find(|&id| {
+            cat.name(id) == POSTAL
+                && *cat.kind(id) == Kind::Point
+                && cat.count(id) > 0
+                && cat.has_field(id, "reach_km")
+        });
+        if let Some(id) = postal {
+            m.insert(id, Maker::Postal);
         }
         if let Some(id) = cat.first(WORLDVIEWS) {
             m.insert(id, Maker::DisputedArea);
         }
-        Ok(Self(m))
+        Self(m)
     }
 
     pub fn get(&self, layer: LayerId) -> Option<Maker> {

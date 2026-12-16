@@ -160,8 +160,7 @@ impl<C: Container> Engine<C> {
         if let Some(m) = self.makers.get() {
             return Ok(m);
         }
-        let made = results::makers::Makers::new(self)?;
-        Ok(self.makers.get_or_init(|| made))
+        Ok(self.makers.get_or_init(|| results::makers::Makers::new(self)))
     }
 
     /// The facts of a batch's Places, named with `prefs` (None: the stored names only), ready
