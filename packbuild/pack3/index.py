@@ -20,6 +20,8 @@ from placewise.constants.store import PACK_FILE_SUFFIX
 INDEX_V3_JSON = "index-v3.json"
 INDEX_V3_SCHEMA = 3
 HASH_CHUNK = 1 << 20
+# a share-alike (-sa) pack's manifest keys the index republishes (packbuild.osm.sa.ABOUT)
+SHARE_ALIKE_KEYS = ("share_alike", "licence", "licence_url", "attribution", "copyright", "notice", "offer")
 
 
 def entry(path):
@@ -54,6 +56,9 @@ def entry(path):
         "sources": list(manifest.get("sources", [])),
     }
     for key in ("bbox", "targets", "caveats"):  # caveats: {source id: text} users must see
+        if key in manifest:
+            out[key] = manifest[key]
+    for key in SHARE_ALIKE_KEYS:  # a -sa pack's licence and notices (ODbL 4.2), for the index's readers
         if key in manifest:
             out[key] = manifest[key]
     return out, manifest
