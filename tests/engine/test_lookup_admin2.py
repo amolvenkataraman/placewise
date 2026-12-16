@@ -81,6 +81,26 @@ def test_a_neighbours_unit_reaching_over_the_border_is_passed_over(geo):
     assert geo.lookup(10.5, -149.2).admin2.id == "t:xa-reach"  # its own side
 
 
+def test_of_a_countrys_overlapping_units_the_first_listed_answers(geo):
+    assert geo.lookup(10.55, -149.3).admin2.id == "t:xa-reach"  # and in Alpha North
+
+
+def test_in_a_schema_3_pack_the_listed_order_still_decides(packs, tmp_path, monkeypatch):
+    # a .pw stores rows in spatial order (here Alpha Reach before Alpha North); its layer's
+    # priority keeps the listed order, which decides
+    from packbuild.pack3.convert import convert
+
+    for name, value in TABLES.items():
+        monkeypatch.setattr(wv_const, name, value)
+    north_first = [UNITS[1], UNITS[0], *UNITS[2:]]
+    src = write_pack(tmp_path, "alpha-beta", "2026.11", [_layer(north_first)], created=CREATED)
+    convert(src, tmp_path / "alpha-beta-2026.11.pw", level=3)
+    for pack in (src, tmp_path / "alpha-beta-2026.11.pw"):
+        geo = Geocoder(packs=[packs[0], pack])
+        assert geo.lookup(10.55, -149.3).admin2.id == "t:xa-n"
+        assert geo.lookup(10.5, -148.95).admin2.id == "t:xb-s"
+
+
 def test_every_pack_with_the_layer_answers_its_countries(geo):
     assert geo.lookup(10.5, -147.5).admin2.id == "t:xd"
 

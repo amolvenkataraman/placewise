@@ -27,6 +27,9 @@ struct Layer {
     /// per row, its country
     country: Vec<String>,
     countries: BTreeSet<String>,
+    /// per row, its place in the layer's order (a schema-3 layer's priority: rows are stored in
+    /// spatial order): of several units containing a point, the first answers
+    order: Vec<u32>,
 }
 
 pub struct Admin2 {
@@ -47,10 +50,15 @@ impl Admin2 {
                 .map(String::from)
                 .collect();
             let countries = country.iter().cloned().collect();
+            let order = match cat.layer(key)?.priority()? {
+                Some(p) => p.into_owned(),
+                None => (0..country.len() as u32).collect(),
+            };
             layers.push(Layer {
                 key,
                 country,
                 countries,
+                order,
             });
         }
         Ok((!layers.is_empty()).then_some(Self { layers }))
@@ -110,13 +118,14 @@ impl Admin2 {
             }
             let (pl, po) = pick(lat, lon, &pts);
             let ours = |j: usize, r: i64| Some(layer.country[r as usize].as_str()) == code[pts[j]];
+            let before = |r: i64, than: i64| layer.order[r as usize] < layer.order[than as usize];
             // the first unit (in the layer's order) of the point's own country containing it:
             // neighbours' simplified outlines overlap by slivers
             let mut row = vec![-1i64; pts.len()];
             let (q, f) = cat.polygons(layer.key)?.query_every(&pl, &po);
             for (&j, &r) in q.iter().zip(&f) {
                 let j = j as usize;
-                if ours(j, r) && (row[j] < 0 || r < row[j]) {
+                if ours(j, r) && (row[j] < 0 || before(r, row[j])) {
                     row[j] = r;
                 }
             }
@@ -135,7 +144,7 @@ impl Admin2 {
             let mut best: Vec<(f64, i64)> = vec![(f64::INFINITY, -1); miss.len()];
             for ((&k, &r), &km) in q.iter().zip(&f).zip(&d) {
                 let k = k as usize;
-                if ours(miss[k], r) && (km < best[k].0 || (km == best[k].0 && r < best[k].1)) {
+                if ours(miss[k], r) && (km < best[k].0 || (km == best[k].0 && before(r, best[k].1))) {
                     best[k] = (km, r);
                 }
             }
