@@ -389,6 +389,7 @@ dependencies = [
  "placewise-engine",
  "placewise-pack",
  "serde_json",
+ "sha2",
  "unicode-general-category",
  "unicode-normalization",
 ]
