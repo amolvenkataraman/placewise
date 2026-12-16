@@ -1014,6 +1014,32 @@ uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --see
   country; status (none, partial, good from 90% of the people; never `verified`), sources and notes
   seeded from the report, review "seeded, unreviewed". Re-seeding keeps every row a reviewer has
   touched (any other review value).
+- **`--date`** is the run's date, recorded in the report as `computed` (default today).
+
+### README map and targeted release (`python -m packbuild.coverage map`)
+
+placewise-data's README opens with the release it is being updated for and a world map of data
+quality. Both come from placewise-data's `release.json` (`data_version`, `placewise_version`,
+`status`: in progress, frozen or published) and its newest `coverage/computed/<data version>.json`
+(CalVer order):
+
+```
+uv run python -m packbuild.coverage map            # rewrite coverage/map.svg and the README blocks
+uv run python -m packbuild.coverage map --check    # write nothing; exit 1 if any is stale (CI)
+uv run python -m packbuild.coverage map --redraw   # also redraw the outline from Natural Earth
+```
+
+- **Grade** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, the deepest
+  admin level L such that `admin1:*` to `admin<L>:*` each reach 90% of its people (0: country
+  only), hatched when `admin<L>:local` reaches 90% too; not measured when the report has no number.
+- **Map** (`packbuild/coverage/worldmap.py`): Natural Earth 1:10m admin-0 (de facto, the locked
+  bytes), Equal Earth, Douglas-Peucker to 0.8 px, rings under 3.5 px² dropped (a dot where a whole
+  country vanishes), integer coordinates; about 100 KB. Four sequential blues (one hue, monotone
+  lightness) and grey; each country is a `<path>` with a `<title>` (name, grade, shares) shown on
+  hover when the SVG is opened. The same inputs give the same bytes.
+- **Outline reuse.** Without `--redraw` the outline is read back from the existing `map.svg`, so
+  regenerating and `--check` need neither raw data nor any dependency: the `map` command and its
+  modules are stdlib only, and placewise-data's CI runs `--check` from a placewise checkout.
 
 The reports credit GHS-POP and state the change, as CC BY 4.0 asks (placewise-data
 `research/licences/CC-BY-4.0.md`).
