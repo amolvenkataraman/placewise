@@ -61,6 +61,29 @@ def _exact(pack_dir, text):
 ALPHA = ("cities", 0)
 
 
+def test_a_pack_with_no_location_names_is_linked_as_it_is(built, tmp_path):
+    # world-postal: the names table names none of its features, and its index is kept whole
+    _, world, _, _ = built
+    names = _tsv(tmp_path / "other.tsv.gz", [r for r in ROWS if r[0] == "other"])
+    out = searchnames.augment(world, names, tmp_path / "out")
+    assert (out / "names" / "names.json").samefile(world / "names" / "names.json")
+
+
+def test_an_index_from_columns_the_pack_lacks_is_refused(built, monkeypatch):
+    # world-postal's codes come from a column only the build has (packbuild.postal.INDEX_ONLY):
+    # rebuilt from the pack, the index would have none of them
+    _, world, names, _ = built
+    build = index_names.build
+
+    def none(layers, specs):
+        build(layers, specs)
+        return index_names.NameData(**{c: [] for c in searchnames.NAME_COLUMNS})
+
+    monkeypatch.setattr(index_names, "build", none)
+    with pytest.raises(ValueError, match="columns the pack lacks"):
+        searchnames.index_data(world, names)
+
+
 @pytest.mark.parametrize(
     "text",
     ["Alpha City", "ALPHA CITY", "Ａｌｐｈａ Ｃｉｔｙ", "アルファシティ", "مدينة ألفا", "Альфа-Сити",
