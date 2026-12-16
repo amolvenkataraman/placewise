@@ -32,7 +32,9 @@ class InstallMixin:
 
         placewise-store does the work: under the data directory's lock it streams the archive from
         the first of the index's URL, its mirrors and data.mirrors that sends the bytes the index
-        names, unpacks it safely, checks every file and renames the directory into place."""
+        names, unpacks it safely, checks every file and renames the directory into place. A
+        schema-3 pack (index-v3.json) is one file, hashed whole and kept compressed or inflated as
+        data.storage and data.storage_packs say."""
         check_name(name)
         if version is not None:
             check_version(version)
@@ -42,7 +44,15 @@ class InstallMixin:
         mirrors = [net.mirror_base(m) for m in self.settings.mirrors]
         try:
             path = self._packs().install(
-                index.core, name, version, _fetch, not self.settings.locked, mirrors, progress
+                index.core,
+                name,
+                version,
+                _fetch,
+                not self.settings.locked,
+                mirrors,
+                progress,
+                self.settings.storage,
+                self.settings.storage_overrides(),
             )
         except OfflineError as e:
             raise OfflineError(_locked(str(e))) from None

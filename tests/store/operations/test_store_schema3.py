@@ -1,0 +1,107 @@
+"""Installing schema-3 packs: index-v3.json beside index.json, one `.pw` per pack, kept compressed
+or inflated as the storage policy says (docs/pack-format.md, "The storage policy")."""
+
+import json
+
+import numpy as np
+import pytest
+from store_kit import make_store, sha256
+
+from packbuild.pack3 import index as pack3_index
+from packbuild.pack3.convert import convert
+from placewise import _core
+from placewise.packs import LayerData, open_pack, write_pack
+from placewise.store import IntegrityError, UnsupportedSchemaError
+
+VERSION = "2026.11"
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    """A schema-2 world pack and its `.pw`."""
+    root = tmp_path_factory.mktemp("s3store")
+    rng = np.random.default_rng(1)
+    n = 200
+    spots = LayerData(
+        "cities", "point",
+        {"id": [f"geonames:{i}" for i in range(n)], "name": [f"Town {i}" for i in range(n)]},
+        ("synthetic",), lat=rng.uniform(-60, 60, n), lon=rng.uniform(-180, 180, n),
+    )  # fmt: skip
+    s2 = write_pack(root / "s2", "world", VERSION, [spots])
+    pw = root / f"world-{VERSION}.pw"
+    convert(s2, pw)
+    return s2, pw
+
+
+@pytest.fixture
+def v3_release(release, built):
+    """A release with index.json (empty) and index-v3.json listing world as a `.pw`."""
+    _, pw = built
+    (release.root / pw.name).write_bytes(pw.read_bytes())
+    doc = pack3_index.build([release.root / pw.name], budget=800, assets=4)
+    (release.root / "index-v3.json").write_text(json.dumps(doc))
+    release.write()  # index.json: schema 1, nothing listed
+    return release
+
+
+@pytest.mark.parametrize("storage", ["compressed", "inflated"])
+def test_a_pw_installs_in_the_form_the_policy_names(data_dir, v3_release, built, storage):
+    _, pw = built
+    store = make_store(data_dir, v3_release, storage=storage)
+    path = store.install("world")
+    assert path.name == pw.name and path.is_file()
+    core = _core.Pack(str(path))
+    assert core.inflated == (storage == "inflated")
+    if storage == "compressed":
+        assert sha256(path.read_bytes()) == sha256(pw.read_bytes())
+    else:
+        assert path.stat().st_size > pw.stat().st_size
+    assert store.installed() == {"world": [VERSION]}
+    assert store.verify() == []
+    assert store.size_on_disk("world", VERSION) == path.stat().st_size
+    assert open_pack(store.current("world")).layers["cities"].count == 200
+    assert store.install("world") == path  # intact: left alone
+    assert store.remove("world") == [VERSION] and not path.exists()
+
+
+def test_per_pack_storage_overrides_the_default(data_dir, v3_release):
+    store = make_store(data_dir, v3_release, storage="compressed", storage_packs=("world:inflated",))
+    assert _core.Pack(str(store.install("world"))).inflated
+
+
+def test_bad_storage_settings_are_refused(data_dir, v3_release):
+    with pytest.raises(ValueError, match="storage"):
+        make_store(data_dir, v3_release, storage="zipped")
+    with pytest.raises(ValueError, match="storage_packs"):
+        make_store(data_dir, v3_release, storage_packs=("world",))
+
+
+def test_a_damaged_pw_is_refused_and_nothing_is_left(data_dir, v3_release, built):
+    _, pw = built
+    data = bytearray(pw.read_bytes())
+    data[-100] ^= 0xFF  # a frame's or section's bytes
+    (v3_release.root / pw.name).write_bytes(bytes(data))
+    doc = json.loads((v3_release.root / "index-v3.json").read_text())
+    doc["packs"]["world"]["sha256"] = sha256(bytes(data))  # an index that agrees with the damage
+    (v3_release.root / "index-v3.json").write_text(json.dumps(doc))
+    with pytest.raises(IntegrityError):
+        make_store(data_dir, v3_release).install("world")
+    assert not any(p for p in (data_dir / "packs").iterdir() if not p.name.startswith("."))
+
+
+def test_a_pw_listed_in_index_json_is_refused(data_dir, release, built):
+    _, pw = built
+    (release.root / pw.name).write_bytes(pw.read_bytes())
+    release.packs["world"] = {
+        "version": VERSION, "schema": 3, "url": pw.name, "sha256": sha256(pw.read_bytes()),
+        "size_bytes": pw.stat().st_size, "sources": ["synthetic"],
+    }  # fmt: skip
+    release.write()
+    with pytest.raises(UnsupportedSchemaError, match="index-v3"):
+        make_store(data_dir, release).install("world")
+
+
+def test_index_json_is_used_when_a_release_has_no_index_v3(data_dir, release):
+    release.add("world", VERSION, schema=2)
+    store = make_store(data_dir, release)
+    assert store.install("world").name == f"world-{VERSION}"

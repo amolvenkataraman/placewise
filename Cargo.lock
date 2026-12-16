@@ -351,6 +351,7 @@ name = "placewise-store"
 version = "0.1.0-alpha.2"
 dependencies = [
  "lzma-rust2",
+ "placewise-pack",
  "serde_json",
  "sha2",
  "tar",

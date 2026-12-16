@@ -26,13 +26,15 @@ class IndexMixin:
     """Store methods for the index. Needs `settings`, `layout`, `index_url` and `_index`."""
 
     def fetch_index(self) -> dict[str, PackInfo]:
-        """Download index.json from index_url, then each mirror in turn, and cache it. Offline, the
+        """Download the index from index_url, then each mirror in turn, and cache it: at each,
+        index-v3.json (schema-3 packs) when the release has one, else index.json. Offline, the
         cache is the only source."""
         if self.settings.locked:
             self._index = self._cached_index()
             return dict(self._index.packs)
         failures = []
-        for url in dict.fromkeys(net.index_location(u) for u in (self.index_url, *self.settings.mirrors)):
+        urls = [v for u in (self.index_url, *self.settings.mirrors) for v in net.index_locations(u)]
+        for url in dict.fromkeys(urls):
             try:
                 index = parse_index(net.fetch_bytes(url, const.INDEX_MAX_BYTES), url)
             except StoreError as e:

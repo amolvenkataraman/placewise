@@ -20,8 +20,11 @@ class MaintenanceMixin:
 
     def size_on_disk(self, name, version) -> int:
         """Bytes the installed pack's files take (their sizes, not the archive's)."""
+        path = self.layout.pack(name, version)
+        if path.is_file():  # schema 3: one .pw
+            return path.stat().st_size
         total = 0
-        for root, _, files in os.walk(self.layout.pack(name, version)):
+        for root, _, files in os.walk(path):
             for file in files:
                 try:
                     total += os.lstat(os.path.join(root, file)).st_size

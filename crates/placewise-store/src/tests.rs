@@ -686,3 +686,41 @@ fn the_unpack_helper_writes_nothing_outside() {
     assert!(!Path::new(&root.join("outside")).exists());
     fs::remove_dir_all(root).unwrap();
 }
+
+#[test]
+fn index_v3_entries_take_the_release_version_and_round_trip_the_cache() {
+    let src = "https://example.invalid/r/index-v3.json";
+    let sha = "a".repeat(64);
+    let doc = format!(
+        r#"{{"schema": 3, "version": "2027.01", "packs": {{"world": {{"url": "world-2027.01.pw",
+        "sha256": "{sha}", "size_bytes": 10, "installed_bytes": 20, "head_bytes": 4,
+        "dir_sha256": "{sha}", "kind": "base", "covers": ["*"], "requires": [], "fallback": []}}}}}}"#
+    );
+    let index = Index::parse(doc.as_bytes(), src).unwrap();
+    let world = index.get("world").unwrap();
+    assert_eq!((index.schema, index.version.as_deref()), (3, Some("2027.01")));
+    assert_eq!((world.version.as_str(), world.schema), ("2027.01", 3));
+    assert_eq!(world.head_bytes, Some(4));
+    assert_eq!(world.url, "https://example.invalid/r/world-2027.01.pw");
+    let cached = Index::parse(&index.to_cache_json(), "file:///data/index.json").unwrap();
+    let again = cached.get("world").unwrap();
+    assert_eq!(cached.version, index.version);
+    assert_eq!(
+        (&again.url, again.head_bytes, &again.dir_sha256, again.schema),
+        (&world.url, world.head_bytes, &world.dir_sha256, 3)
+    );
+    for (bad, why) in [
+        (doc.replace(r#""version": "2027.01", "#, ""), "no version"),
+        (
+            doc.replace(r#""url""#, r#""version": "2026.12", "url""#),
+            "a release is one version",
+        ),
+        (
+            doc.replace(r#""url""#, r#""schema": 2, "url""#),
+            "schema must be 3",
+        ),
+    ] {
+        let err = Index::parse(bad.as_bytes(), src).unwrap_err();
+        assert!(err.to_string().contains(why), "{bad}: {err}");
+    }
+}

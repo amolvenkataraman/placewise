@@ -112,7 +112,7 @@ def _cmd_install(args):
         path = store.install(name, args.pack_version, progress=progress)
         for extra in sorted(set(store.installed()) - set(had) - {name}):
             print(f"{extra} installed too: {name} requires it")
-        version = path.name[len(name) + 1 :]
+        version = path.name.removesuffix(store_const.PACK_FILE_SUFFIX)[len(name) + 1 :]  # a dir or a .pw
         state = "already installed" if version in had.get(name, []) else "installed"
         print(f"{name} {version} {state}: {path}")
 

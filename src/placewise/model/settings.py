@@ -107,6 +107,11 @@ class DataSettings(Model):
     mirrors: tuple[str, ...] = ()
     data_dir: str | None = None
     index_url: str | None = None  # where index.json lives; None means the published default
+    # how schema-3 packs are kept once installed (docs/pack-format.md, "The storage policy"):
+    # "compressed" as published, or "inflated" (about twice the size, nothing to decode);
+    # storage_packs overrides it per pack, as "name:form" entries
+    storage: str = store_const.STORAGE_COMPRESSED
+    storage_packs: tuple[str, ...] = ()
 
     def __post_init__(self):
         _check_choice("data.auto_update", self.auto_update, {"never", "weekly"})
@@ -115,6 +120,17 @@ class DataSettings(Model):
         for kind in self.auto_packs:
             _check_choice("data.auto_packs entries", kind, set(store_const.AUTO_KINDS))
         set_field(self, "mirrors", tuple(self.mirrors))
+        _check_choice("data.storage", self.storage, set(store_const.STORAGE_FORMS))
+        set_field(self, "storage_packs", tuple(self.storage_packs))
+        for item in self.storage_packs:
+            name, _, form = str(item).partition(":")
+            if not name:
+                raise ValueError(f"data.storage_packs entry {item!r} must be name:form")
+            _check_choice(f"data.storage_packs form for {name}", form, set(store_const.STORAGE_FORMS))
+
+    def storage_overrides(self) -> list[tuple[str, str]]:
+        """storage_packs as (pack name, form) pairs."""
+        return [tuple(item.partition(":")[::2]) for item in self.storage_packs]
 
     @property
     def effective_mode(self) -> str:

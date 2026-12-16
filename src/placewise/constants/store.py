@@ -6,6 +6,11 @@
 # PLACEWISE_INDEX_URL, data.index_url or data.mirrors.
 DEFAULT_INDEX_URL = "https://github.com/amolvenkataraman/placewise-data/releases/latest/download/index.json"
 INDEX_FILENAME = "index.json"  # appended to a mirror given as a directory
+# schema-3 packs are listed beside index.json; read first, index.json when a release has none
+INDEX_V3_FILENAME = "index-v3.json"
+# how an installed schema-3 pack is kept (docs/pack-format.md, "The storage policy")
+STORAGE_COMPRESSED, STORAGE_INFLATED = "compressed", "inflated"
+STORAGE_FORMS = (STORAGE_COMPRESSED, STORAGE_INFLATED)
 
 ENV_DATA_DIR = "PLACEWISE_DATA_DIR"
 ENV_INDEX_URL = "PLACEWISE_INDEX_URL"
@@ -64,6 +69,7 @@ INDEX_PLAN_MAX_AGE_S = 7 * 24 * 3600
 # hashing are placewise-store's: crates/placewise-store/src/consts.rs.
 PACK_SCHEMA = 2  # pack.json / pack layout this code writes (docs/pack-format.md)
 PACK_MANIFEST = "pack.json"
+PACK_FILE_SUFFIX = ".pw"  # a schema-3 pack: one file, `<name>-<version>.pw` (docs/pack-format.md)
 
 # Pack names become directory names, so they are restricted to what's safe on every platform.
 PACK_NAME_PATTERN = r"[a-z0-9][a-z0-9-]*"

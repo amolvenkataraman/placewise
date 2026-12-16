@@ -5,8 +5,16 @@ use std::time::Duration;
 
 /// `index.json` layouts this store reads.
 pub const INDEX_SCHEMA: u64 = 1;
+/// `index-v3.json`, which lists schema-3 packs (docs/pack-format.md, "index-v3.json").
+pub const INDEX_V3_SCHEMA: u64 = 3;
+pub const INDEX_V3: &str = "index-v3.json";
 /// Pack layouts this store installs (docs/pack-format.md).
-pub const PACK_SCHEMAS: [u64; 2] = [1, 2];
+pub const PACK_SCHEMAS: [u64; 3] = [1, 2, 3];
+/// The layouts of pack directories; schema 3 is one file.
+pub const DIR_SCHEMAS: [u64; 2] = [1, 2];
+pub const PACK_FILE_SCHEMA: u64 = 3;
+/// An installed schema-3 pack: `packs/<name>-<version>.pw`.
+pub const PACK_FILE_SUFFIX: &str = ".pw";
 pub const PACK_MANIFEST: &str = "pack.json";
 
 pub const PACKS_DIR: &str = "packs";

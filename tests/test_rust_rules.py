@@ -15,10 +15,16 @@ ALLOWED = {
     "placewise-pack": set(),
     "placewise-engine": {"placewise-pack"},
     "placewise-search": {"placewise-pack", "placewise-engine"},
-    "placewise-store": set(),
+    "placewise-store": {"placewise-pack"},  # checks and inflates schema-3 files
     # the schema-3 writer: build side only (it links C zstd), never on the wasm path
     "placewise-packwrite": {"placewise-pack"},
-    "placewise-py": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store", "placewise-packwrite"},
+    "placewise-py": {
+        "placewise-pack",
+        "placewise-engine",
+        "placewise-search",
+        "placewise-store",
+        "placewise-packwrite",
+    },
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
 OWN_CLIPPY = ("placewise-store", "placewise-py", "placewise-packwrite")

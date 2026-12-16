@@ -46,28 +46,44 @@ def parse_pack_dir(dirname):
     return (match.group(1), match.group(2)) if match else None
 
 
+def parse_pack_path(path):
+    """(name, version) of a pack on disk: a `<name>-<version>` directory with a pack.json (schemas
+    1 and 2) or a `<name>-<version>.pw` file (schema 3); None for anything else."""
+    path = Path(path)
+    if path.name.endswith(const.PACK_FILE_SUFFIX):
+        return parse_pack_dir(path.name[: -len(const.PACK_FILE_SUFFIX)]) if path.is_file() else None
+    return parse_pack_dir(path.name) if (path / const.PACK_MANIFEST).is_file() else None
+
+
 def pack_dirs(paths):
-    """The pack directories `paths` name: a pack directory (it has a pack.json) is itself; a folder
-    of `<name>-<version>` packs gives the newest version of each, in name order; the world pack
-    comes first. A path that is neither is a ValueError."""
+    """The packs `paths` name: a pack (a directory with a pack.json, or a `.pw` file) is itself; a
+    folder of `<name>-<version>` packs gives the newest version of each, in name order (a `.pw`
+    file over a directory of the same version); the world pack comes first. A path that is
+    neither is a ValueError."""
     out = []
     for path in map(Path, paths):
-        if (path / const.PACK_MANIFEST).is_file():
+        if (path / const.PACK_MANIFEST).is_file() or (
+            path.is_file() and path.name.endswith(const.PACK_FILE_SUFFIX)
+        ):
             out.append(path)
             continue
         newest = {}
-        for child in sorted(path.iterdir()) if path.is_dir() else ():
-            parsed = parse_pack_dir(child.name)
-            if parsed and (child / const.PACK_MANIFEST).is_file():
+        for child in (
+            sorted(path.iterdir(), key=lambda c: (c.name.endswith(const.PACK_FILE_SUFFIX), c.name))
+            if path.is_dir()
+            else ()
+        ):
+            parsed = parse_pack_path(child)
+            if parsed:
                 name, version = parsed
-                if name not in newest or version_key(version) > version_key(newest[name][0]):
+                if name not in newest or version_key(version) >= version_key(newest[name][0]):
                     newest[name] = (version, child)
         if not newest:
             raise ValueError(f"no packs at {path}: expected a pack directory or a folder of them")
         out += [newest[name][1] for name in sorted(newest)]
     # the world pack first: a Geocoder reads each world layer (cities, admin1 ...) from the first
     # pack that has one, and country packs have layers of those names too
-    return sorted(out, key=lambda p: (parse_pack_dir(p.name) or (p.name,))[0] != DEFAULT_PACK)
+    return sorted(out, key=lambda p: (parse_pack_path(p) or (p.name,))[0] != DEFAULT_PACK)
 
 
 class Layout:
@@ -96,7 +112,13 @@ class Layout:
         return self.root / const.LOCK_FILE
 
     def pack(self, name, version):
-        return self.packs / f"{check_name(name)}-{check_version(version)}"
+        """Where `name` `version` is installed: its `.pw` file (schema 3) when there is one, else
+        its directory (which may not exist)."""
+        file = self.pack_file(name, version)
+        return file if file.is_file() else self.packs / f"{check_name(name)}-{check_version(version)}"
+
+    def pack_file(self, name, version):
+        return self.packs / f"{check_name(name)}-{check_version(version)}{const.PACK_FILE_SUFFIX}"
 
     def __repr__(self):
         return f"Layout({str(self.root)!r})"
