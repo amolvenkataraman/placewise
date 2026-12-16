@@ -282,9 +282,13 @@ crates). Four sources, one code path:
   are needed, so the same code runs on `wasm32-unknown-unknown`.
 - **Cache.** A per-pack LRU of decoded frames, bounded in bytes (default 32 MiB,
   `Options::frame_cache_bytes`), so a long session on a phone or in a tab stays inside its memory
-  budget. A section the engine reads whole (a column it indexes, a polygon layer's coordinates)
-  is decoded once and kept for the pack's life, which is why the compressed form costs more
-  memory than the inflated one when every layer is used ([Measurements](#measurements)).
+  budget. An installed (memory-mapped) pack's cache is 8 MiB (`INSTALLED_FRAME_CACHE`). Its
+  frames are only passed through, and the map drops the pages of frames it has decoded. A
+  section the engine reads whole (a column it indexes) is decoded once and kept for the pack's
+  life. A polygon layer's coordinates are not read whole: each feature's vertices are read from
+  the frames that hold them, and only the features a query tests keep a decoded copy. With all
+  14 packs of 2026.11.1 open (one lookup and one search, cold), peak resident memory is 610 MB
+  compressed, 611 MB inflated and 528 MB for schema 2. Before this it was 971 MB compressed.
 
 ### Sections
 
