@@ -4,13 +4,6 @@ import unicodedata
 
 from placewise.constants import naming as const
 
-MUNICIPAL, RURAL, UNORGANIZED = "municipal", "rural", "unorganized"
-
-
-def cma_cities(name):
-    """The cities a census metropolitan area's name lists ("Kitchener - Cambridge - Waterloo")."""
-    return [part.strip() for part in name.split(" - ") if part.strip()]
-
 
 def rolls_up(population, head_population):
     """Whether a locality's city is its metro's head city rather than itself: it has fewer than
@@ -21,15 +14,6 @@ def rolls_up(population, head_population):
     return (
         population < const.CITY_KEEP_POPULATION and head_population >= const.CITY_ROLL_UP_RATIO * population
     )
-
-
-def csd_kind(csdtype):
-    """MUNICIPAL, RURAL or UNORGANIZED for a StatCan census subdivision type code."""
-    if csdtype in const.CSD_UNORGANIZED:
-        return UNORGANIZED
-    if csdtype in const.CSD_RURAL:
-        return RURAL
-    return MUNICIPAL
 
 
 def office_area_name(name):
@@ -57,7 +41,3 @@ def extends(name, base):
     words, inner = fold(name).split(), fold(base).split()
     n = len(inner)
     return 0 < n < len(words) and any(words[i : i + n] == inner for i in range(len(words) - n + 1))
-
-
-def same_name(a, b):
-    return bool(a) and bool(b) and fold(a) == fold(b)

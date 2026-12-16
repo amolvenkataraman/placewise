@@ -16,7 +16,7 @@ def point_maker(kind):
 
     def make(get, layer, i):
         return Place(
-            get("id"), get("name") or get("id"), kind, point=Point(float(layer.lat[i]), float(layer.lon[i])),
+            get("id"), get("name") or get("id"), kind, point=Point(*layer.point(i)),
             codes=codes(get, "generic", "province"), source=source_of(layer),
         )  # fmt: skip
 

@@ -329,10 +329,7 @@ fn ring_excess(r: &Rings<'_>, ring: usize) -> f64 {
 /// cuts of features crossing the antimeridian) not borders (crate::edges).
 impl<'a> PolygonLayer<'a> {
     fn edge_tree(&self) -> &'a EdgeTree {
-        self.layer
-            .cache
-            .edges
-            .get_or_init(|| EdgeTree::build(&self.rings(), self.count()))
+        self.layer.cache.edges.get_or_init(|| EdgeTree::new(self.count()))
     }
 
     /// Distance (km) from each point to the borders of the feature given for it, outer rings and
@@ -346,13 +343,14 @@ impl<'a> PolygonLayer<'a> {
             )));
         }
         let tree = self.edge_tree();
+        let rings = self.rings();
         Ok(lat
             .iter()
             .zip(lon)
             .zip(features)
             .map(|((&y, &x), &f)| {
                 if y.is_finite() && x.is_finite() {
-                    angle_to_km(tree.feature_angle(unit(y, x), f as usize))
+                    angle_to_km(tree.feature_angle(&rings, unit(y, x), f as usize))
                 } else {
                     f64::INFINITY
                 }
@@ -368,12 +366,13 @@ impl<'a> PolygonLayer<'a> {
             return (points, features, km);
         }
         let tree = self.edge_tree();
+        let rings = self.rings();
         let reach = km_to_angle(radius_km) * (1.0 + 1e-9) + 1e-12;
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            for (f, a) in tree.near(unit(y, x), reach, |a| angle_to_km(a) <= radius_km) {
+            for (f, a) in tree.near(&rings, unit(y, x), reach, |a| angle_to_km(a) <= radius_km) {
                 points.push(i as i64);
                 features.push(f as i64);
                 km.push(angle_to_km(a));
@@ -398,12 +397,13 @@ impl<'a> PolygonLayer<'a> {
             return out;
         }
         let tree = self.edge_tree();
+        let rings = self.rings();
         let limit = km_to_angle(cap) * (1.0 + 1e-9) + 1e-12;
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            let Some(near) = tree.nearest(unit(y, x), limit) else {
+            let Some(near) = tree.nearest(&rings, unit(y, x), limit) else {
                 continue;
             };
             let km = angle_to_km(near.angle);

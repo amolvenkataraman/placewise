@@ -13,7 +13,7 @@ from placewise.constants import names as nc
 from placewise.constants._keys import city_key, key
 
 from . import inside
-from .match import Trigrams, decode_keys
+from .postings import Trigrams, decode_keys
 
 
 @dataclass

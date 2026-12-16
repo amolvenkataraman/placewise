@@ -9,7 +9,8 @@ the east counts an edge when min(lat) <= lat < max(lat) and it crosses strictly 
 
 Distances to features' boundaries are answered there too (crates/placewise-pack, edges.rs): each
 edge a great-circle arc, measured with libm's functions so every platform gives the same bits,
-the borders in a tree of spherical caps that decides only which edges are measured.
+the borders in trees of spherical caps that decide only which edges are measured: each feature's
+built the first time a distance to it is asked, so a layer holds the vertices of only those.
 """
 
 import numpy as np
@@ -121,7 +122,8 @@ class PolygonLayer(Layer):
 
     def bbox(self, i):
         """The feature's bounding box; west > east when it crosses the antimeridian."""
-        return BBox(*self._bbox[self._row_index(i)].tolist())
+        row = self._array(f"{consts.GEOM_DIR}/bbox.npy")[self._row_index(i)].tolist()
+        return BBox(*(v / consts.E7 for v in row))
 
     def bboxes(self):
         """Every feature's bounding box at once: a read-only (count, 4) array of (south, west,

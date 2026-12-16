@@ -111,6 +111,32 @@ impl Pack {
         py.detach(|| self.inner.layer(layer).and_then(|l| l.ids()))
             .map_err(py_err)
     }
+
+    /// How many strings layer `layer`'s string table holds (string 0 is "").
+    fn string_count(&self, layer: &str) -> PyResult<usize> {
+        let layer = self.inner.layer(layer).map_err(py_err)?;
+        Ok(layer.strings().map_err(py_err)?.len())
+    }
+
+    /// String `k` of layer `layer`'s string table, read from the mapped file.
+    fn string(&self, layer: &str, k: usize) -> PyResult<String> {
+        let layer = self.inner.layer(layer).map_err(py_err)?;
+        let table = layer.strings().map_err(py_err)?;
+        table.get(k).map(String::from).map_err(py_err)
+    }
+
+    /// Strings `ks` of layer `layer`'s string table, in that order.
+    fn strings(&self, layer: &str, ks: PyReadonlyArray1<'_, i64>) -> PyResult<Vec<String>> {
+        let layer = self.inner.layer(layer).map_err(py_err)?;
+        let table = layer.strings().map_err(py_err)?;
+        values(&ks)
+            .iter()
+            .map(|&k| {
+                let k = usize::try_from(k).map_err(|_| PyIndexError::new_err(format!("string {k}")))?;
+                table.get(k).map(String::from).map_err(py_err)
+            })
+            .collect()
+    }
 }
 
 /// Which feature of a polygon layer contains a point: exact integer even-odd on the stored e7

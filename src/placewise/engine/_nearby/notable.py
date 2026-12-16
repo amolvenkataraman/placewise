@@ -42,6 +42,6 @@ def _place(get, layer, row):
     found.update(codes(get, *_CODES))
     return Place(
         pid, get("name") or pid, PlaceKind(const.KINDS.get(get("kind"), PlaceKind.LANDMARK.value)),
-        point=Point(float(layer.lat[row]), float(layer.lon[row])), codes=found,
+        point=Point(*layer.point(row)), codes=found,
         aliases=tuple(a for a in (get("aliases") or "").split("|") if a), source=source_of(layer),
     )  # fmt: skip

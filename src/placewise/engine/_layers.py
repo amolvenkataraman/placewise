@@ -144,7 +144,7 @@ def _admin1(get, layer, i):
 
 
 def _city(get, layer, i):
-    point = Point(float(layer.lat[i]), float(layer.lon[i]))
+    point = Point(*layer.point(i))
     return Place(
         get("id"), get("name") or get("id"), PlaceKind.LOCALITY, point=point, codes=codes(get, "country"),
         source=source_of(layer),
@@ -152,7 +152,7 @@ def _city(get, layer, i):
 
 
 def _airport(get, layer, i):
-    point = Point(float(layer.lat[i]), float(layer.lon[i]))
+    point = Point(*layer.point(i))
     found = codes(get, "iata", "icao", "country", "region")
     return Place(
         get("id"),

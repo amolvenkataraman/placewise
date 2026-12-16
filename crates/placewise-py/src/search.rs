@@ -277,6 +277,106 @@ impl Search {
     }
 }
 
+/// One pack's name index (`placewise.packs.NameIndex`), read by `placewise-search`'s lookups.
+#[pyclass(frozen, module = "placewise._core")]
+pub struct NameIndex {
+    pack: Arc<DirPack>,
+    cache: search::IndexCache,
+}
+
+impl NameIndex {
+    fn with<T: Send>(
+        &self,
+        py: Python<'_>,
+        f: impl FnOnce(
+            &search::PackIndex<'_, placewise_pack::DirContainer<crate::files::DirFiles>>,
+        ) -> Result<T, placewise_pack::Error>
+        + Send,
+    ) -> PyResult<T> {
+        py.detach(|| {
+            let index = search::PackIndex::open(&self.pack, &self.cache, 0)?.ok_or_else(|| {
+                placewise_pack::Error::NotFound(format!(
+                    "pack {:?} has no name index",
+                    self.pack.manifest().name
+                ))
+            })?;
+            f(&index)
+        })
+        .map_err(py_err)
+    }
+}
+
+/// Candidates as placewise.packs.Candidates takes them: one array per field.
+fn candidates<'py>(py: Python<'py>, found: &[search::Cand]) -> PyResult<Bound<'py, PyDict>> {
+    let d = PyDict::new(py);
+    macro_rules! field {
+        ($name:literal, $t:ty, $f:expr) => {
+            d.set_item(
+                $name,
+                PyArray1::from_vec(py, found.iter().map($f).collect::<Vec<$t>>()),
+            )?;
+        };
+    }
+    field!("entry", i64, |c| c.entry);
+    field!("layer", i16, |c| c.layer as i16);
+    field!("row", i64, |c| c.row);
+    field!("kind", u8, |c| c.kind);
+    field!("rank", f32, |c| c.rank);
+    field!("name_kind", u8, |c| c.name_kind);
+    field!("match_score", f32, |c| c.match_score);
+    field!("lat", f64, |c| c.lat);
+    field!("lon", f64, |c| c.lon);
+    field!("radius_km", f32, |c| c.radius_km);
+    Ok(d)
+}
+
+#[pymethods]
+impl NameIndex {
+    #[new]
+    fn new(py: Python<'_>, pack: PyRef<'_, Pack>) -> PyResult<Self> {
+        let out = Self {
+            pack: Arc::clone(&pack.inner),
+            cache: search::IndexCache::default(),
+        };
+        out.with(py, |_| Ok(()))?;
+        Ok(out)
+    }
+
+    /// Entries whose name key equals the text's, highest rank first.
+    fn exact<'py>(&self, py: Python<'py>, text: &str) -> PyResult<Bound<'py, PyDict>> {
+        let found = self.with(py, |x| x.exact(text))?;
+        candidates(py, &found)
+    }
+
+    /// Up to `limit` features with a name key starting with the text's, one per feature.
+    fn prefix<'py>(&self, py: Python<'py>, text: &str, limit: usize) -> PyResult<Bound<'py, PyDict>> {
+        let found = self.with(py, |x| x.prefix(text, limit))?;
+        candidates(py, &found)
+    }
+
+    /// Up to `limit` features whose name key is near the text's, one per feature.
+    fn fuzzy<'py>(&self, py: Python<'py>, text: &str, limit: usize) -> PyResult<Bound<'py, PyDict>> {
+        let found = self.with(py, |x| x.fuzzy(text, limit))?;
+        candidates(py, &found)
+    }
+
+    /// Entries whose code is the text, and rows whose id is.
+    fn codes<'py>(&self, py: Python<'py>, text: &str) -> PyResult<Bound<'py, PyDict>> {
+        let found = self.with(py, |x| x.codes(text))?;
+        candidates(py, &found)
+    }
+
+    /// The key an entry matched on.
+    fn key(&self, py: Python<'_>, entry: i64) -> PyResult<String> {
+        self.with(py, |x| Ok(x.key(entry)))
+    }
+
+    /// (lat, lon, radius_km) of a feature: a point inside it and its size around that point.
+    fn locate(&self, py: Python<'_>, layer: u16, row: usize) -> PyResult<(f64, f64, f32)> {
+        self.with(py, |x| x.locate(layer, row))
+    }
+}
+
 /// The query `text` read (placewise.search.parse_query's fields).
 #[pyfunction]
 fn read_query<'py>(py: Python<'py>, text: &str, host: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyDict>> {
@@ -425,6 +525,7 @@ fn search_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Search>()?;
     m.add_class::<Within>()?;
+    m.add_class::<NameIndex>()?;
     m.add_function(wrap_pyfunction!(read_query, m)?)?;
     m.add_function(wrap_pyfunction!(city_key, m)?)?;
     m.add_function(wrap_pyfunction!(key, m)?)?;

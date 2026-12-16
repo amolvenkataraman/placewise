@@ -1,14 +1,9 @@
-"""The pure naming rules: CMA names, roll-ups, census subdivision kinds, post-office names."""
+"""The pure naming rules the Python side keeps: roll-ups, post-office names, folding."""
 
 import pytest
 
 from placewise.constants import naming as const
 from placewise.engine.naming import rules
-
-
-def test_census_metropolitan_area_names():
-    assert rules.cma_cities("Kitchener - Cambridge - Waterloo") == ["Kitchener", "Cambridge", "Waterloo"]
-    assert rules.cma_cities("Saint-Jean-sur-Richelieu") == ["Saint-Jean-sur-Richelieu"]
 
 
 @pytest.mark.parametrize(
@@ -32,15 +27,6 @@ def test_roll_up_thresholds_are_the_constants():
     assert not rules.rolls_up(1000, 1000 * ratio - 1)
 
 
-def test_census_subdivision_kinds():
-    assert rules.csd_kind("CY") == rules.MUNICIPAL  # Mississauga
-    assert rules.csd_kind("T") == rules.MUNICIPAL  # Fort Erie
-    assert rules.csd_kind("TP") == rules.RURAL  # townships
-    assert rules.csd_kind("RM") == rules.RURAL
-    assert rules.csd_kind("ID") == rules.UNORGANIZED  # Improvement District No. 9 (Banff park)
-    assert rules.csd_kind("NO") == rules.UNORGANIZED
-
-
 @pytest.mark.parametrize(
     ("name", "area"),
     [
@@ -59,12 +45,6 @@ def test_census_subdivision_kinds():
 )
 def test_post_office_area_names(name, area):
     assert rules.office_area_name(name) == area
-
-
-def test_same_name_ignores_case_and_accents():
-    assert rules.same_name("Montréal", "MONTREAL")
-    assert not rules.same_name("Niagara", "Niagara Falls")
-    assert not rules.same_name(None, "Toronto")
 
 
 @pytest.mark.parametrize(

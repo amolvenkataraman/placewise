@@ -184,8 +184,9 @@ class Reply:
         return self.json["error"]["code"]
 
 
-def call(server, method, path, *, json_body=None, body=None, headers=None):
-    """One HTTP request to a test server (TCP or Unix socket); returns a Reply."""
+def call(server, method, path, *, json_body=None, body=None, headers=None, timeout=5):
+    """One HTTP request to a test server (TCP or Unix socket); returns a Reply. `timeout`: seconds
+    the client waits on the socket."""
     import http.client
     import json
     import socket
@@ -201,13 +202,13 @@ def call(server, method, path, *, json_body=None, body=None, headers=None):
         class _Unix(http.client.HTTPConnection):
             def connect(self):
                 self.sock = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
-                self.sock.settimeout(5)
+                self.sock.settimeout(timeout)
                 self.sock.connect(server.server_address)
 
-        conn = _Unix("localhost", timeout=5)
+        conn = _Unix("localhost", timeout=timeout)
     else:
         host, port = server.server_address[:2]
-        conn = http.client.HTTPConnection(host, port, timeout=5)
+        conn = http.client.HTTPConnection(host, port, timeout=timeout)
     try:
         conn.request(method, path, body=body, headers=headers)
         resp = conn.getresponse()

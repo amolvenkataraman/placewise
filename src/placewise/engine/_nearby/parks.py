@@ -120,7 +120,7 @@ def _outline_place(get, layer, row):
 def _point_place(get, layer, row):
     return Place(
         get("id"), get("name") or get("id"), PlaceKind.PARK,
-        point=Point(float(layer.lat[row]), float(layer.lon[row])), tier=int(layer.column("tier")[row]),
+        point=Point(*layer.point(row)), tier=int(layer.column("tier")[row]),
         codes=codes(get, "designation", "wikidata"), aliases=_aliases(get("aliases")),
         source=source_of(layer),
     )  # fmt: skip

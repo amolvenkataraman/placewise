@@ -16,15 +16,51 @@ impl LayerId {
     }
 }
 
-/// A string column: each row's code into `table` (derived ids: one string per row).
+/// A layer's string table, decoded and checked once and shared by every string field of the
+/// layer: string k is `text[ends[k - 1]..ends[k]]` (0 for k = 0). One buffer and one offset per
+/// string, not a `String` per string per field.
+pub struct Table {
+    text: String,
+    ends: Vec<u32>,
+}
+
+impl Table {
+    fn new<'s>(strings: impl ExactSizeIterator<Item = Result<&'s str, Error>>) -> Result<Self, Error> {
+        let mut text = String::new();
+        let mut ends = Vec::with_capacity(strings.len());
+        for s in strings {
+            text.push_str(s?);
+            let end =
+                u32::try_from(text.len()).map_err(|_| Error::Format("string table over 4 GiB".into()))?;
+            ends.push(end);
+        }
+        text.shrink_to_fit();
+        Ok(Self { text, ends })
+    }
+
+    pub fn get(&self, k: usize) -> &str {
+        let start = if k == 0 { 0 } else { self.ends[k - 1] as usize };
+        &self.text[start..self.ends[k] as usize]
+    }
+
+    pub fn len(&self) -> usize {
+        self.ends.len()
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.ends.is_empty()
+    }
+}
+
+/// A string column: each row's code into its layer's [`Table`] (derived ids: one string per row).
 pub struct Strs {
     codes: Vec<u32>,
-    table: Vec<String>,
+    table: Arc<Table>,
 }
 
 impl Strs {
     pub fn get(&self, row: usize) -> &str {
-        &self.table[self.codes[row] as usize]
+        self.table.get(self.codes[row] as usize)
     }
 
     /// The code of a row: rows with the same string have the same code.
@@ -42,12 +78,12 @@ impl Strs {
 
     /// Every row's string, in row order.
     pub fn iter(&self) -> impl Iterator<Item = &str> + '_ {
-        self.codes.iter().map(|&c| self.table[c as usize].as_str())
+        self.codes.iter().map(|&c| self.table.get(c as usize))
     }
 
-    /// The distinct strings, and per string whether it satisfies `f`.
+    /// Per string of the table, whether it satisfies `f`.
     pub fn table_flags(&self, f: impl Fn(&str) -> bool) -> Vec<bool> {
-        self.table.iter().map(|s| f(s)).collect()
+        (0..self.table.len()).map(|k| f(self.table.get(k))).collect()
     }
 
     /// Per row, `flags[code]`.
@@ -77,6 +113,7 @@ pub struct Catalog<C> {
     packs: Vec<Arc<Pack<C>>>,
     entries: Vec<Entry>,
     strs: ColumnCache<Strs>,
+    tables: Vec<OnceLock<Arc<Table>>>,
     f64s: ColumnCache<Vec<f64>>,
     coords: Vec<OnceLock<Arc<Coords>>>,
     indexes: Vec<OnceLock<Arc<PointIndex>>>,
@@ -102,6 +139,7 @@ impl<C: Container> Catalog<C> {
             packs,
             entries,
             strs: Mutex::default(),
+            tables: (0..n).map(|_| OnceLock::new()).collect(),
             f64s: Mutex::default(),
             coords: (0..n).map(|_| OnceLock::new()).collect(),
             indexes: (0..n).map(|_| OnceLock::new()).collect(),
@@ -215,20 +253,17 @@ impl<C: Container> Catalog<C> {
                 )));
             }
             Some(f) if f.template.is_some() => {
-                let table = layer.ids()?;
+                let ids = layer.ids()?;
+                let table = Table::new(ids.iter().map(|s| Ok(s.as_str())))?;
                 Some(Arc::new(Strs {
                     codes: (0..table.len() as u32).collect(),
-                    table,
+                    table: Arc::new(table),
                 }))
             }
             Some(_) => {
-                let strings = layer.strings()?;
-                let codes = layer.string_codes(field)?;
-                let mut table = Vec::with_capacity(strings.len());
-                for k in 0..strings.len() {
-                    table.push(strings.get(k)?.to_string());
-                }
-                let codes = codes
+                let table = self.table(id)?;
+                let codes = layer
+                    .string_codes(field)?
                     .iter()
                     .map(|&c| {
                         u32::try_from(c)
@@ -244,12 +279,25 @@ impl<C: Container> Catalog<C> {
         Ok(made)
     }
 
+    /// The layer's string table, decoded on first use and shared by its string fields.
+    fn table(&self, id: LayerId) -> Result<Arc<Table>, Error> {
+        if let Some(t) = self.tables[id.index()].get() {
+            return Ok(t.clone());
+        }
+        let strings = self.layer(id)?.strings()?;
+        let made = Arc::new(Table::new((0..strings.len()).map(|k| strings.get(k)))?);
+        Ok(self.tables[id.index()].get_or_init(|| made).clone())
+    }
+
     /// A string field's values, or "" for every row when the layer lacks the field.
     pub fn strs_or_empty(&self, id: LayerId, field: &str) -> Result<Arc<Strs>, Error> {
         Ok(self.strs(id, field)?.unwrap_or_else(|| {
             Arc::new(Strs {
                 codes: vec![0; self.count(id)],
-                table: vec![String::new()],
+                table: Arc::new(Table {
+                    text: String::new(),
+                    ends: vec![0],
+                }),
             })
         }))
     }

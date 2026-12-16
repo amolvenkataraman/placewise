@@ -32,6 +32,6 @@ class WorldPostal:
 def _place(get, layer, row):
     return Place(
         get("id"), get("name") or get("id"), PlaceKind.POSTAL_CODE,
-        point=Point(float(layer.lat[row]), float(layer.lon[row])),
+        point=Point(*layer.point(row)),
         codes=codes(get, "place", "country"), source=source_of(layer),
     )  # fmt: skip
