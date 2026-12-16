@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from pack_kit import blob_features, blob_ring, polygon_layer
 
-from packbuild import world_admin
+from packbuild import popgrid, world_admin
 from packbuild.pack3 import overview, topology
 from placewise import _core
 from placewise.model import Feature, Outline
@@ -226,7 +226,7 @@ def test_split_tolerance_is_tight_only_where_near_and_borders_stay_shared():
 def test_population_near_reaches_neighbouring_cells():
     d = np.zeros((180 * 2, 360 * 2), dtype=np.float32)
     d[90 * 2 - 1, 180 * 2] = 50.0  # the cell just north of (0, 0)
-    pop = world_admin.Population(d, 2)
+    pop = popgrid.Population(d, 2)
     assert pop.density(np.array([0.25]), np.array([0.25])).tolist() == [50.0]
     near = pop.near(np.array([0.25, -0.25, 3.0]), np.array([0.25, 0.75, 0.25]), threshold=10)
     assert near.tolist() == [True, True, False]
@@ -234,8 +234,8 @@ def test_population_near_reaches_neighbouring_cells():
 
 def test_adaptive_build_records_both_tolerances(tmp_path):
     world = _world(tmp_path)
-    everywhere = world_admin.Population(np.full((180, 360), 100.0, dtype=np.float32), 1)
-    adaptive = world_admin.Adaptive(everywhere, tolerance_m=10, threshold=10)
+    everywhere = popgrid.Population(np.full((180, 360), 100.0, dtype=np.float32), 1)
+    adaptive = popgrid.Adaptive(everywhere, tolerance_m=10, threshold=10)
     path, *_ = world_admin.build(world, tmp_path / "out", tolerance_m=400, quantum_e7=256, adaptive=adaptive)
     plain, *_ = world_admin.build(world, tmp_path / "plain", tolerance_m=400, quantum_e7=256)
     outline = json.loads(_core.Pack(str(path)).manifest)["layers"]["countries"]["outline"]

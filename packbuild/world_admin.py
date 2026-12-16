@@ -27,11 +27,11 @@ import hashlib
 import json
 import sys
 import time
-from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 
+from . import popgrid
 from .pack3 import overview, topology
 from .pack3.convert import Converter, Source, section_list
 
@@ -59,7 +59,7 @@ def _subset(src):
 
 def simplify(src, tolerance_m, quantum_e7, adaptive=None):
     """Replace SIMPLIFIED's outlines in `src` with simplified ones; returns the tolerance (e7)
-    each now keeps to the world pack's. `adaptive` (an [Adaptive]): borders where people live are
+    each now keeps to the world pack's. `adaptive` (a popgrid.Adaptive): borders where people live are
     simplified to its tighter tolerance instead; the bound returned stays `tolerance_m`'s."""
     layers = [
         topology.Rings(src.files[f"{n}/geom/lat"], src.files[f"{n}/geom/lon"], src.files[f"{n}/geom/ring"])
@@ -133,78 +133,12 @@ def _triangle(lat, lon):
     return np.asarray(lat)[order].astype(np.int64), np.asarray(lon)[order].astype(np.int64)
 
 
-class Population:
-    """GHS-POP's residential population on a latitude/longitude grid of `1 / per_degree`
-    degree cells (default 1/30, about 3.7 km): people per km² of land, 0 over the sea."""
-
-    def __init__(self, density, per_degree):
-        self.density_grid, self.per_degree = density, per_degree
-
-    @classmethod
-    def load(cls, path, per_degree=30, block=3, cache=None):
-        """From a GHS-POP .zip or .tif (packbuild.coverage.grid), summed over `block` x `block`
-        km blocks placed at their centres; `cache` (.npz) keeps the grid between runs."""
-        if cache is not None and Path(cache).is_file():
-            with np.load(cache) as z:
-                if int(z["per_degree"]) == per_degree:
-                    return cls(z["density"], per_degree)
-        from .coverage import grid
-
-        shape = (180 * per_degree, 360 * per_degree)
-        people = np.zeros(shape, dtype=np.float64)
-        land = np.zeros(shape, dtype=np.float64)
-        for cells in grid.blocks(grid.open_grid(path), block):
-            r, c = cls._cell(cells.lat, cells.lon, per_degree)
-            np.add.at(people, (r, c), cells.population)
-            np.add.at(land, (r, c), cells.area)
-        with np.errstate(invalid="ignore", divide="ignore"):
-            density = np.where(land > 0, people / land, 0.0).astype(np.float32)
-        if cache is not None:
-            np.savez(cache, density=density, per_degree=per_degree)
-        return cls(density, per_degree)
-
-    @staticmethod
-    def _cell(lat, lon, per_degree):
-        r = ((90.0 - np.asarray(lat, np.float64)) * per_degree).astype(np.int64)
-        c = ((np.asarray(lon, np.float64) + 180.0) * per_degree).astype(np.int64)
-        return np.clip(r, 0, 180 * per_degree - 1), np.clip(c, 0, 360 * per_degree - 1)
-
-    def density(self, lat, lon):
-        """People per km² at points (degrees)."""
-        return self.density_grid[self._cell(lat, lon, self.per_degree)]
-
-    def near(self, lat, lon, threshold, reach=1):
-        """Whether the cell of each point (degrees), or one within `reach` cells of it, has at
-        least `threshold` people per km²."""
-        hot = self.density_grid >= threshold
-        r, c = self._cell(lat, lon, self.per_degree)
-        out = np.zeros(len(r), dtype=bool)
-        h, w = hot.shape
-        for dr in range(-reach, reach + 1):
-            for dc in range(-reach, reach + 1):
-                out |= hot[np.clip(r + dr, 0, h - 1), (c + dc) % w]
-        return out
-
-
-@dataclass
-class Adaptive:
-    """Borders through populated cells (a vertex in or beside a cell of at least `threshold`
-    people per km²) simplified to `tolerance_m`, the rest to the build's looser tolerance."""
-
-    population: Population
-    tolerance_m: float
-    threshold: float = 10.0
-
-    def near(self, lat_e7, lon_e7):
-        return self.population.near(np.asarray(lat_e7) / 1e7, np.asarray(lon_e7) / 1e7, self.threshold)
-
-
 def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEFAULT_QUANTUM_E7, level=19,
           threads=1, worldviews=None, adaptive=None):  # fmt: skip
     """Write `world-admin-<version>.pw` from the world pack at `world_dir` into `out_dir`; returns
     (path, the writer's report, overview coordinate bytes per band). `worldviews`: the worldview
     tables (packbuild.worldviews.tables.Tables) the world pack's conversion gets, so every view
-    answers as there. `adaptive` (an [Adaptive]): tighter where people live (see simplify)."""
+    answers as there. `adaptive` (a popgrid.Adaptive): tighter where people live (see simplify)."""
     from placewise import _core
 
     src = _subset(Source(world_dir))
@@ -251,13 +185,12 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
     the point lies within the pack's outline tolerance T of an outline (or of the territorial-sea
     line) of a feature either answer names, or (at sea, where the nearest unit answers) the two
     answers' units are within 2T of equally near; any other difference is a fault. Returns {"queries",
-    "same", "within_bound", "faults", "by_set", "examples", "edge_km", "why"}: `edge_km` the distance
-    of every differing point from the nearest outline of a feature either answer names, and
-    "edge_km_p99", "edge_km_max"; `why` counts the differences by bound: "border" (within T of an
-    outline), "territorial" (of the territorial-sea line), "sea" (two units about equally near), and
-    `edge_why` says which, per difference. `weight(lat, lon)` (degrees -> array, such as
-    Population.density): each set's "weight" and "weight_differ" also sum it over its points and
-    over those that differ."""
+    "same", "within_bound", "faults", "by_set", "examples", "edge_km", "edge_why", "why"}: per
+    difference its distance from the nearest outline of a feature either answer names (p99 and max
+    in "edge_km_p99", "edge_km_max") and its bound ("border": within T of an outline;
+    "territorial": of the territorial-sea line; "sea": two units equally near), `why` their counts.
+    `weight(lat, lon)` (popgrid.Population.density): each set also sums it as "weight" and, over
+    the differing points, "weight_differ"."""
     from placewise.engine import Geocoder
     from placewise.tools.golden import plan as golden_plan
 
@@ -375,15 +308,6 @@ class _Outlines:
         return best
 
 
-def _ghs_pop():
-    """The registry's GHS-POP download (the archive's copy under $PACKBUILD_ARCHIVE)."""
-    from .coverage import grid
-    from .fetch import DEFAULT_CACHE, fetch
-    from .sources import url
-
-    return fetch(url(grid.SOURCE, grid.DOWNLOAD), DEFAULT_CACHE / grid.SOURCE, timeout=900)
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m packbuild.world_admin", description=__doc__.split("\n\n")[0]
@@ -436,10 +360,12 @@ def main(argv=None):
         tables = compile_tables(worldviews.load(args.worldviews))
     population = None
     if args.populated_tolerance_m is not None or args.weighted:
-        population = Population.load(args.population or _ghs_pop(), cache=args.population_cache)
+        population = popgrid.Population.load(
+            args.population or popgrid.download(), cache=args.population_cache
+        )
     adaptive = None
     if args.populated_tolerance_m is not None:
-        adaptive = Adaptive(population, args.populated_tolerance_m, args.population_threshold)
+        adaptive = popgrid.Adaptive(population, args.populated_tolerance_m, args.population_threshold)
     out, report, bands = build(args.world, args.out, tolerance_m=args.tolerance_m, quantum_e7=args.quantum_e7,
                                level=args.level, threads=args.threads, worldviews=tables,
                                adaptive=adaptive)  # fmt: skip
