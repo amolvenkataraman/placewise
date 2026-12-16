@@ -1,7 +1,10 @@
 //! Resolving a URL reference against a base (RFC 3986, section 5.2): an index's relative pack
 //! URLs resolve against the index's own URL, and a mirror's against its base, so any static copy
-//! of a release's directory, `file://` included, is a mirror. String work only: nothing here
-//! opens a connection.
+//! of a release's directory, `file://` included, is a mirror. A mirror a person configures may
+//! also be a plain local directory: [`location`] turns it into a `file://` URL. String work only:
+//! nothing here opens a connection.
+
+use std::path::{Path, PathBuf};
 
 struct Parts<'a> {
     scheme: Option<&'a str>,
@@ -138,14 +141,101 @@ pub fn resolve(base: &str, reference: &str) -> String {
 }
 
 /// A mirror's base URL as a directory, so a pack's relative URL lands inside it rather than
-/// replacing its last segment.
+/// replacing its last segment. A mirror given as its index (`…/index.json`) is kept: relative
+/// URLs resolve beside it.
 pub(crate) fn as_directory(base: &str) -> String {
     let p = split(base);
-    if p.path.ends_with('/') || p.query.is_some() || p.fragment.is_some() {
+    if p.path.ends_with('/') || p.path.ends_with(".json") || p.query.is_some() || p.fragment.is_some() {
         base.to_owned()
     } else {
         format!("{base}/")
     }
+}
+
+/// A mirror (or index) location as a URL: a URL (`https://`, `file://` ...) is kept as it is; a
+/// local path (absolute, relative to the current directory, or a Windows drive path) becomes a
+/// `file://` URL, so a plain directory holding a copy of a release is a mirror.
+pub fn location(s: &str) -> String {
+    if is_url(s) {
+        return s.to_owned();
+    }
+    let path = Path::new(s);
+    let absolute = if path.is_absolute() {
+        path.to_path_buf()
+    } else {
+        std::env::current_dir().map_or_else(|_| path.to_path_buf(), |d| d.join(path))
+    };
+    let mut url = file_url(&absolute);
+    if (s.ends_with('/') || s.ends_with('\\')) && !url.ends_with('/') {
+        url.push('/');
+    }
+    url
+}
+
+/// Whether `s` is a URL rather than a path: it has a scheme, and not a one-letter one (`C:` is a
+/// Windows drive).
+fn is_url(s: &str) -> bool {
+    split(s).scheme.is_some_and(|scheme| scheme.len() > 1)
+}
+
+/// `path` (absolute) as a `file://` URL, percent-encoding all but unreserved characters, `/` and
+/// a drive's `:`.
+fn file_url(path: &Path) -> String {
+    let mut text = path.to_string_lossy().into_owned();
+    if cfg!(windows) {
+        text = text.replace('\\', "/");
+    }
+    if !text.starts_with('/') {
+        text.insert(0, '/');
+    }
+    let mut out = String::from("file://");
+    for b in text.bytes() {
+        if b.is_ascii_alphanumeric() || matches!(b, b'-' | b'.' | b'_' | b'~' | b'/' | b':') {
+            out.push(char::from(b));
+        } else {
+            out.push_str(&format!("%{b:02X}"));
+        }
+    }
+    out
+}
+
+/// The local path a `file://` URL names (no host, or `localhost`), percent-decoded; `None` for
+/// any other URL.
+pub fn file_path(url: &str) -> Option<PathBuf> {
+    let p = split(url);
+    if !p.scheme?.eq_ignore_ascii_case("file") || !matches!(p.authority, None | Some("" | "localhost")) {
+        return None;
+    }
+    let bytes = p.path.as_bytes();
+    let mut raw = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        let hex = |b: u8| char::from(b).to_digit(16);
+        if bytes[i] == b'%'
+            && let (Some(hi), Some(lo)) = (
+                bytes.get(i + 1).copied().and_then(hex),
+                bytes.get(i + 2).copied().and_then(hex),
+            )
+        {
+            raw.push(u8::try_from(hi * 16 + lo).ok()?);
+            i += 3;
+        } else {
+            raw.push(bytes[i]);
+            i += 1;
+        }
+    }
+    let mut text = String::from_utf8(raw).ok()?;
+    // file:///C:/x is C:/x on Windows
+    let drive = text.as_bytes();
+    if cfg!(windows)
+        && drive.len() >= 3
+        && drive[0] == b'/'
+        && drive[1].is_ascii_alphabetic()
+        && drive[2] == b':'
+    {
+        text.remove(0);
+    }
+    Some(PathBuf::from(text))
 }
 
 #[cfg(test)]
@@ -212,5 +302,23 @@ mod tests {
             resolve(&as_directory("https://m.example"), "w.tar.xz"),
             "https://m.example/w.tar.xz"
         );
+    }
+
+    #[test]
+    fn local_directories_are_file_urls() {
+        assert_eq!(location("https://m.example/r/"), "https://m.example/r/");
+        assert_eq!(location("file:///srv/r"), "file:///srv/r");
+        if cfg!(unix) {
+            assert_eq!(location("/srv/a copy/r"), "file:///srv/a%20copy/r");
+            assert_eq!(location("/srv/r/"), "file:///srv/r/");
+            let here = std::env::current_dir().unwrap();
+            assert_eq!(file_path(&location("rel/dir")).unwrap(), here.join("rel/dir"));
+            assert_eq!(
+                file_path("file:///srv/a%20copy/w.pw").unwrap(),
+                PathBuf::from("/srv/a copy/w.pw")
+            );
+        }
+        assert_eq!(file_path("https://m.example/w.pw"), None);
+        assert_eq!(file_path("file://elsewhere/w.pw"), None);
     }
 }

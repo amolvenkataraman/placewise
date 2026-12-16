@@ -38,7 +38,17 @@ def open_store(args):
     settings = load_settings().data
     if args.offline:
         settings = dataclasses.replace(settings, offline=True)
-    return Store(args.data_dir, settings, index_url=args.index_url)
+    return Store(args.data_dir, settings, index_url=args.index_url, mirrors=getattr(args, "mirror", None))
+
+
+def add_mirror_option(parser):
+    parser.add_argument(
+        "--mirror",
+        action="append",
+        metavar="URL_OR_DIR",
+        help="a copy of the release (a base URL, file:// URL or local directory) to try before the "
+        "index's own URL and data.mirrors; repeat for more, tried in order",
+    )
 
 
 def add_packs_option(parser):

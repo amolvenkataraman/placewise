@@ -9,7 +9,7 @@ from placewise.constants import store as store_const
 from placewise.store import StoreError
 from placewise.store.operations.ondemand import human_size
 
-from ._common import one_line, open_store, subparser
+from ._common import add_mirror_option, one_line, open_store, subparser
 
 
 def add_data(commands):
@@ -17,7 +17,9 @@ def add_data(commands):
     actions = data.add_subparsers(title="data commands", metavar="<action>")
 
     subparser(actions, "where", "print the data directory").set_defaults(handler=_cmd_where)
-    subparser(actions, "list", "installed and available packs").set_defaults(handler=_cmd_list)
+    listing = subparser(actions, "list", "installed and available packs")
+    add_mirror_option(listing)
+    listing.set_defaults(handler=_cmd_list)
     subparser(
         actions, "status", "the data mode, installed packs and their size on disk, what auto mode fetches"
     ).set_defaults(handler=_cmd_status)
@@ -40,10 +42,12 @@ def add_data(commands):
     install = subparser(actions, "install", "download and install packs")
     install.add_argument("names", nargs="+", metavar="name")
     install.add_argument("--version", dest="pack_version", help="a specific version (default: newest)")
+    add_mirror_option(install)
     install.set_defaults(handler=_cmd_install)
 
     update = subparser(actions, "update", "install newer versions (never deletes)")
     update.add_argument("names", nargs="*", metavar="name")
+    add_mirror_option(update)
     update.set_defaults(handler=_cmd_update)
 
     verify = subparser(actions, "verify", "re-check installed packs against their checksums")

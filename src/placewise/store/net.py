@@ -93,8 +93,23 @@ def index_locations(url):
     return [first]
 
 
+def as_url(location):
+    """A mirror or index location as a URL: a URL is kept; a local path (absolute, relative to the
+    working directory, `~/...`, or a Windows drive path) becomes a file:// URL, so a plain directory
+    holding a copy of a release is a mirror."""
+    location = str(location)
+    if len(urllib.parse.urlsplit(location).scheme) > 1:  # one letter is a Windows drive (C:)
+        return location
+    import os.path
+    from pathlib import Path
+
+    url = Path(os.path.abspath(os.path.expanduser(location))).as_uri()
+    return url + "/" if location.endswith(("/", "\\")) and not url.endswith("/") else url
+
+
 def index_location(url):
     """A mirror or index URL naming a directory gets index.json appended; one naming a file is kept."""
+    url = as_url(url)
     if urllib.parse.urlsplit(url).path.endswith(".json"):
         return url
     return url.rstrip("/") + "/" + const.INDEX_FILENAME

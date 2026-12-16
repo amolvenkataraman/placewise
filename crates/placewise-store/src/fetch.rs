@@ -64,6 +64,36 @@ impl fmt::Display for FetchError {
 
 impl std::error::Error for FetchError {}
 
+/// A [`Fetcher`] for local copies of a release: a `file://` URL is read from disk (a plain local
+/// directory given as a mirror is one, see [`crate::mirror_url`]); any other URL goes to
+/// `network`, or fails (and the next candidate is tried) when there is none. The store checks the
+/// bytes as it does any fetcher's.
+#[derive(Clone, Copy, Default)]
+pub struct FileFetcher<'a> {
+    pub network: Option<&'a dyn Fetcher>,
+}
+
+impl Fetcher for FileFetcher<'_> {
+    fn fetch(
+        &self,
+        url: &str,
+        expected_size: u64,
+        expected_sha256: &str,
+    ) -> Result<Box<dyn Read + '_>, FetchError> {
+        if let Some(path) = crate::url::file_path(url) {
+            let file = std::fs::File::open(&path)
+                .map_err(|e| FetchError::new(format!("{}: {e}", path.display())))?;
+            return Ok(Box::new(file));
+        }
+        match self.network {
+            Some(network) => network.fetch(url, expected_size, expected_sha256),
+            None => Err(FetchError::new(format!(
+                "{url}: only file:// URLs can be read here"
+            ))),
+        }
+    }
+}
+
 /// Whether a read error carries a fatal `FetchError`.
 pub(crate) fn is_fatal(e: &std::io::Error) -> bool {
     e.get_ref()

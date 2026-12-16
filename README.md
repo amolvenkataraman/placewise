@@ -393,8 +393,10 @@ airports ...) giving the sources used in each region, and `ATTRIBUTION.md` is ge
 so an app that ships placewise data can link to that one file.
 
 Packs are published as release assets of `amolvenkataraman/placewise-data` (`index.json` plus one
-`.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `data.mirrors`):
-a pack is installed from the first copy that sends the bytes the index names.
+`.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `--mirror`,
+`data.mirrors` or `PLACEWISE_DATA_MIRRORS`; a URL or a local directory): a pack is installed from the
+first copy that sends the bytes the index names, trying your mirrors before the official host
+(`docs/self-hosting.md`, "Hosting a mirror").
 
 From 0.3.0, a release also lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
 per pack, 1.3× the `.tar.xz` but installed as downloaded (about half a schema-2 directory) and

@@ -701,8 +701,9 @@ At the top level:
   version of their own.
 - `mirrors` (optional, #18): an ordered list of base URLs. A pack's location on a mirror is the
   base URL joined with its `url`, so any static copy of the release's files, `file://` included,
-  is a mirror. Clients try the index's own location first, then the mirrors, then any the caller
-  or settings add; integrity comes from the hashes, never the host.
+  is a mirror. Clients try the mirrors the caller or settings add first, then the index's own
+  location, then these, in order ("Mirrors and the order copies are tried"); integrity comes from
+  the hashes, never the host.
 - `assets`: the **release asset budget hook**. `count` is every asset of the release (both
   indexes, each schema-3 pack, the schema-2 archives still published, SHA256SUMS, the build
   manifest and attestation bundle, ATTRIBUTION and DISCLAIMER); `budget` is 800. The pack planner
@@ -1068,9 +1069,10 @@ arrays and any xz decoder reads) and one `index.json` for all packs:
 
 Relative `url`s resolve against the index's own URL, so a mirror is a copy of the directory. An
 optional top-level `mirrors` list names base URLs of such copies (#18). For each pack the store tries,
-in order, its `url`, the same relative `url` on each index mirror, then on each mirror the caller adds
-(`data.mirrors`), and installs from the first that sends the bytes the index names; a copy that
-fails or sends other bytes is passed over. Integrity comes from the hashes, never the host. Each
+in order, the same relative `url` on each mirror the caller adds, then its own `url`, then the same
+relative `url` on each index mirror, and installs from the first that sends the bytes the index
+names; a copy that fails or sends other bytes is passed over (below, "Mirrors and the order copies
+are tried"). Integrity comes from the hashes, never the host. Each
 entry is `PackInfo.to_dict()` minus `name` (it's the key), plus `url`, plus what the pack covers,
 which tells the store which pack serves which point (auto mode, `placewise data status`):
 
@@ -1108,6 +1110,38 @@ a byte stream out), and Python's `placewise.store` hands it urllib. Changes to t
 happen under its lock, a `.lock` file created exclusively (stale after 5 minutes untouched); on
 Windows, where a file another handle has open can't be replaced or renamed for a moment, renames
 are retried briefly and a lock file still being deleted counts as held.
+
+#### Mirrors and the order copies are tried
+
+A mirror is any static copy of a release's files: an HTTP(S) base URL, a `file://` URL or, where a
+person configures one, a plain local directory (turned into a `file://` URL). A pack's path on a
+mirror is the mirror's base joined with the index's relative `url` (`<name>-<version>.pw`, or
+`.tar.xz` for schema 2), exactly as on the primary, so copying the release directory makes a
+mirror. A mirror named by its index (`…/index.json`) has its packs beside it. The same holds for
+`index-v3.json` and its `mirrors`.
+
+Where the mirrors come from, in the order a pack is tried:
+
+1. the caller's: `Store(mirrors=[...])` in Python, `--mirror` on `placewise data install`, `update`
+   and `list`, `InstallOptions::extra_mirrors` in Rust;
+2. the settings': `data.mirrors` in `placewise.toml`, or `PLACEWISE_DATA_MIRRORS` (comma-separated);
+3. the index's own `url` for the pack (the primary, GitHub Releases for official data);
+4. the index's `mirrors`, in order.
+
+Mirrors someone chose come first: they are a decision of the person running placewise (a local
+copy, a cache near them, a host that isn't throttled), and trying a slow or blocked primary first
+would cost every pack a failed request. The index's `mirrors` are the publisher's fallbacks for its
+own URL, so they follow it. The index itself is read from `data.index_url` first and from the
+caller's and settings' mirrors (1 and 2) only when that fails, because the index says which release
+is current and carries the hashes everything else is checked against.
+
+Every download, from any host, is checked against the index's `size_bytes` and `sha256` (a stream
+is cut off a little past the size). A network error, an HTTP error, a missing file or a size or
+hash mismatch moves on to the next copy; the install fails only once every copy has failed, with
+one error naming each place tried and why. A range reader (`placewise.packs.reader.open_remote`,
+the wasm build's fetch callback) reads from whichever copy its fetch function names: a mirror that
+answers HTTP `Range` requests, or a `file://` copy, serves it as well as the primary, and every
+frame is checked against the directory, the directory against `dir_sha256`.
 
 ### Compatibility
 
