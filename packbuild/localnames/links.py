@@ -7,8 +7,8 @@ Methods, most direct first:
 - `qid<-gn`: GeoNames' "wkdt" alternate name of the feature's GeoNames id;
 - `qid<-ne`: Natural Earth's WIKIDATAID of the unit with the feature's ISO code (countries, admin1),
   or of the populated place with the feature's GeoNames id. Where GeoNames' own link names another
-  item, Natural Earth's wins when its place is the feature (within NE_KM, and named as the
-  feature, accents aside: Natural Earth gives some places a neighbour's GeoNames id) and its item
+  item, Natural Earth's wins when its place is the feature (in its country, within NE_KM, and
+  named as the feature, accents aside: Natural Earth gives some places a neighbour's GeoNames id) and its item
   has an archived label that is the feature's name (Natural Earth's Aldama is Maclovio Herrera's
   item): GeoNames links Delhi to Old Delhi, Manchester to its city centre and
   Arlon to the Roman Orolaunum;
@@ -62,7 +62,8 @@ def build(
     """Links of every feature. `gn_wkdt` {gn: qid}; `ne_countries` {iso2: qid}; `ne_admin1`
     {iso 3166-2: qid}; `ne_places` {gn: qid}; `country_gn` {iso2: gn}; `gn_items` {gn: qid} (the
     Wikidata items whose P1566 is the id); `codes` {"<property> <code>": qid}; `ne_points` {gn:
-    (lat, lon, names)} of Natural Earth's places; `labelled` {qid: its archived labels} (None: no check)."""
+    (lat, lon, names, iso2)} of Natural Earth's places; `labelled` {qid: its archived labels}
+    (None: no check)."""
     from .sources.wikidata import CODE_PROPERTIES
 
     gn_items, codes = gn_items or {}, codes or {}
@@ -87,6 +88,7 @@ def build(
                 ne
                 and gn_wkdt.get(gn, ne) != ne
                 and place is not None
+                and place[3] == feats.country[r]
                 and _km(feats.lat[r], feats.lon[r], place[0], place[1]) <= NE_KM
                 and _named(feats.stored[r], place[2])
                 and (labelled is None or _named(feats.stored[r], labelled.get(ne, ())))
@@ -181,7 +183,8 @@ def natural_earth_qids(countries_zip, admin1_zip, places_zip):
 
 
 def natural_earth_points(places_zip):
-    """{gn: (lat, lon, names)} of Natural Earth's populated places (NAME, NAMEASCII, NAME_EN)."""
+    """{gn: (lat, lon, names, ISO_A2)} of Natural Earth's populated places (names: NAME, NAMEASCII,
+    NAME_EN)."""
     out = {}
     for r in readers.dbf_rows(places_zip):
         gn = readers.ne_text(r, "GEONAMESID")
@@ -191,7 +194,7 @@ def natural_earth_points(places_zip):
             continue
         names = tuple(n for n in (readers.ne_text(r, k) for k in ("NAME", "NAMEASCII", "NAME_EN")) if n)
         if gn:
-            out.setdefault(gn, (lat, lon, names))
+            out.setdefault(gn, (lat, lon, names, readers.ne_text(r, "ISO_A2") or ""))
     return out
 
 
