@@ -17,7 +17,7 @@ use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::sync::OnceLock;
 
-use crate::geometry::Rings;
+use crate::geometry::{Rings, RingsOf};
 use crate::sphere::{HALF_TURN, Vec3, add_scaled, angle, nearest_on_arc, normalise, unit};
 
 /// Edges per leaf.
@@ -113,7 +113,12 @@ impl FeatureTree {
         let mut out = Self {
             base: vs as u32,
             vertex: (vs..ve)
-                .map(|i| unit(f64::from(rings.lat[i]) * 1e-7, f64::from(rings.lon[i]) * 1e-7))
+                .map(|i| {
+                    unit(
+                        f64::from(rings.lat.get(i)) * 1e-7,
+                        f64::from(rings.lon.get(i)) * 1e-7,
+                    )
+                })
                 .collect(),
             first_ring: rs.start as u32,
             ring: rings.ring[rs.start..=rs.end].iter().map(|&r| r as u32).collect(),
@@ -219,7 +224,7 @@ impl PartialOrd for Visit {
 
 fn is_cut(rings: &Rings<'_>, a: usize, b: usize) -> bool {
     const LON_180: i32 = 1_800_000_000;
-    rings.lon[a].abs() == LON_180 && rings.lon[b].abs() == LON_180
+    rings.lon.get(a).abs() == LON_180 && rings.lon.get(b).abs() == LON_180
 }
 
 /// The smallest cap round child caps, roughly: centred on their normalised sum.
@@ -255,12 +260,14 @@ impl EdgeTree {
         }
     }
 
-    /// Feature f's tree (None when it has no borders), built on first use.
-    fn feature(&self, rings: &Rings<'_>, f: usize) -> Option<&FeatureTree> {
+    /// Feature f's tree (None when it has no borders, or its vertices can't be read), built on
+    /// first use.
+    fn feature(&self, rings: &dyn RingsOf, f: usize) -> Option<&FeatureTree> {
         self.features[f]
             .get_or_init(|| {
-                let t = FeatureTree::build(rings, f);
-                (t.tree.root != NONE).then(|| Box::new(t))
+                let mut t = None;
+                rings.with_feature(f, &mut |r| t = Some(FeatureTree::build(r, f)));
+                t.filter(|t| t.tree.root != NONE).map(Box::new)
             })
             .as_deref()
     }
@@ -268,13 +275,17 @@ impl EdgeTree {
     /// The layer's tree: a leaf per feature with borders, its cap the root cap of the
     /// feature's tree; the leaves ordered along a Z-curve of their centres so groups stay
     /// compact. The features' trees built for it are kept only when built already.
-    fn layer(&self, rings: &Rings<'_>) -> &Tree {
+    fn layer(&self, rings: &dyn RingsOf) -> &Tree {
         self.layer.get_or_init(|| {
             let mut tree = Tree::default();
             for (f, slot) in self.features.iter().enumerate() {
                 let cap = match slot.get() {
                     Some(built) => built.as_ref().and_then(|t| t.tree.cap()),
-                    None => FeatureTree::build(rings, f).tree.cap(),
+                    None => {
+                        let mut cap = None;
+                        rings.with_feature(f, &mut |r| cap = FeatureTree::build(r, f).tree.cap());
+                        cap
+                    }
                 };
                 if let Some((centre, radius)) = cap {
                     tree.nodes.push(Node {
@@ -298,7 +309,7 @@ impl EdgeTree {
     /// the layer's root), while their bound is within `limit()`; `leaf` measures each.
     fn search<'s>(
         &'s self,
-        rings: &Rings<'_>,
+        rings: &dyn RingsOf,
         p: Vec3,
         from: Option<usize>,
         limit: impl Fn() -> f64,
@@ -385,7 +396,7 @@ impl EdgeTree {
     }
 
     /// Angle (radians) from p to feature f's borders; infinite when it has none.
-    pub fn feature_angle(&self, rings: &Rings<'_>, p: Vec3, f: usize) -> f64 {
+    pub fn feature_angle(&self, rings: &dyn RingsOf, p: Vec3, f: usize) -> f64 {
         let best = core::cell::Cell::new(f64::INFINITY);
         self.search(
             rings,
@@ -408,7 +419,7 @@ impl EdgeTree {
     /// angles `within` accepts.
     pub fn near(
         &self,
-        rings: &Rings<'_>,
+        rings: &dyn RingsOf,
         p: Vec3,
         reach: f64,
         within: impl Fn(f64) -> bool,
@@ -435,7 +446,7 @@ impl EdgeTree {
 
     /// The border nearest p within `limit` radians, ties to the lower feature (the lower
     /// `rank` when given).
-    pub fn nearest(&self, rings: &Rings<'_>, p: Vec3, limit: f64, rank: Option<&[u32]>) -> Option<Nearest> {
+    pub fn nearest(&self, rings: &dyn RingsOf, p: Vec3, limit: f64, rank: Option<&[u32]>) -> Option<Nearest> {
         let r = |f: usize| rank.map_or(f as u64, |r| u64::from(r[f]));
         let best: core::cell::Cell<Option<Nearest>> = core::cell::Cell::new(None);
         let bound = || best.get().map_or(limit, |b| b.angle);
@@ -479,7 +490,12 @@ mod tests {
 
     /// Measure every border.
     fn brute(rings: &Rings<'_>, count: usize, p: Vec3) -> Vec<(usize, f64, Vec3)> {
-        let v = |i: usize| unit(f64::from(rings.lat[i]) * 1e-7, f64::from(rings.lon[i]) * 1e-7);
+        let v = |i: usize| {
+            unit(
+                f64::from(rings.lat.get(i)) * 1e-7,
+                f64::from(rings.lon.get(i)) * 1e-7,
+            )
+        };
         (0..count)
             .map(|f| {
                 let mut best = (f, f64::INFINITY, [0.0; 3]);
@@ -558,13 +574,7 @@ mod tests {
         part.push(ring.len() as i64 - 1);
         feature.push(part.len() as i64 - 1);
         let count = feature.len() - 1;
-        let rings = Rings {
-            lat: &lat,
-            lon: &lon,
-            ring: &ring,
-            part: &part,
-            feature: &feature,
-        };
+        let rings = Rings::flat(&lat, &lon, &ring, &part, &feature);
         let tree = EdgeTree::new(count);
 
         let mut queries: Vec<(f64, f64)> = (0..300)

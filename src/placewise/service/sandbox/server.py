@@ -74,12 +74,25 @@ def check_loopback(host):
 
 
 def pack_mounts(pack_paths):
-    """{"<name>": (Path, version, layers)} for pack directories (a later duplicate name is skipped)."""
+    """{"<name>": (Path, version, layers)} for packs: directories (schemas 1 and 2) or `.pw` files
+    (schema 3). A later duplicate name is skipped."""
     mounts = {}
     for path in map(Path, pack_paths):
         pack = open_pack(path)
         mounts.setdefault(pack.name, (path, pack.version, list(pack.layers)))
     return mounts
+
+
+def _index_entry(name, path, version, layers):
+    """A pack's entry in /api/packs: where its files are, and for a `.pw` file what opening it by
+    range needs (its size, and head_bytes: the bytes that hold its header, directory and
+    manifest)."""
+    entry = {"name": name, "version": version, "url": f"{PACKS_PREFIX}{name}/", "layers": layers}
+    if path.is_file():
+        from placewise._core import Pack as CorePack
+
+        entry.update(file=path.name, size=path.stat().st_size, head_bytes=CorePack(str(path)).head_bytes)
+    return entry
 
 
 def byte_range(header, size):
@@ -140,12 +153,17 @@ class SandboxHandler(Handler):
         layers = self.server.interim
         if rest == "index.json":
             return self._write_json(200, {"layers": layers.available()})
-        body = layers.body(rest.removesuffix(".json")) if rest.endswith(".json") else None
+        gzip = "gzip" in self.headers.get("Accept-Encoding", "")
+        name = rest.removesuffix(".json")
+        body = (layers.gzipped(name) if gzip else layers.body(name)) if rest.endswith(".json") else None
         if body is None:
             raise ApiError(404, "not_found", "no such layer")
         self._settle_body()
         self.send_response(200)
         self.send_header("Content-Type", "application/geo+json")
+        if gzip:  # the countries and admin1 layers are 11 MB as text, about a quarter of it zipped
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -199,7 +217,8 @@ class SandboxHandler(Handler):
 
 
 class SandboxServer(PlacewiseHTTPServer):
-    """The API server with file mounts: `web` at /, each pack at /packs/<name>/, the decision
+    """The API server with file mounts: `web` at /, each pack at /packs/<name>/ (a `.pw` pack as
+    /packs/<name>/<name>-<version>.pw), the decision
     register (a folder, or None) at /decisions/, interim GeoJSON of the packs' polygon layers at
     /interim/geojson/, and `extra` URL prefixes ("/spike/") mapped to folders."""
 
@@ -213,6 +232,7 @@ class SandboxServer(PlacewiseHTTPServer):
         self.interim = InterimLayers(path for path, _, _ in self.packs.values())
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         self._country_names = None
+        self._pack_index = None
         super().__init__(address, **app)
 
     def handle_error(self, request, client_address):
@@ -222,18 +242,17 @@ class SandboxServer(PlacewiseHTTPServer):
         super().handle_error(request, client_address)
 
     def pack_index(self):
-        return [
-            {"name": name, "version": version, "url": f"{PACKS_PREFIX}{name}/", "layers": layers}
-            for name, (_, version, layers) in sorted(self.packs.items())
-        ]
+        if self._pack_index is None:  # a .pw entry opens the file for its head_bytes: once
+            self._pack_index = [_index_entry(name, *mount) for name, mount in sorted(self.packs.items())]
+        return self._pack_index
 
     def country_names(self):
-        """The world pack's countries' names per row, as the Python Places have them (made once;
-        [] without a world pack with countries)."""
+        """The world pack's (else world-admin's) countries' names per row, as the Python Places
+        have them (made once; [] without either)."""
         if self._country_names is None:
             from placewise.engine._layers import Layers
 
-            world = self.packs.get("world")
+            world = self.packs.get("world") or self.packs.get("world-admin")
             self._country_names = Layers([open_pack(world[0])]).country_names() if world else []
         return self._country_names
 
@@ -243,6 +262,8 @@ class SandboxServer(PlacewiseHTTPServer):
         if url_path.startswith(PACKS_PREFIX):
             name, _, rest = url_path[len(PACKS_PREFIX) :].partition("/")
             mount = self.packs.get(name)
+            if mount and mount[0].is_file():  # a .pw: served under its own name only
+                return mount[0].resolve() if rest == mount[0].name else None
             return _inside(mount[0], rest) if mount else None
         if url_path.startswith(DECISIONS_PREFIX):
             name = served_name(url_path[len(DECISIONS_PREFIX) :])
@@ -281,8 +302,9 @@ def make_sandbox_server(
     clock=None,
 ):
     """A bound Sandbox server on a loopback address. web: the built Sandbox (a folder holding
-    index.html). packs: pack directories to serve. decisions: placewise-data's decisions/ folder
-    (served read-only), or None. extra: {"/prefix/": folder} more mounts."""
+    index.html). packs: packs to serve (directories, or schema-3 `.pw` files). decisions:
+    placewise-data's decisions/ folder (served read-only), or None. extra: {"/prefix/": folder}
+    more mounts."""
     host = check_loopback(host)
     web = Path(web)
     if not (web / "index.html").is_file():

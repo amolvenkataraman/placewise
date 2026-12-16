@@ -20,15 +20,20 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 
 use crate::array::{ArrayInfo, Dtype};
-use crate::container::{Container, RawArray};
+use crate::container::{Container, Frames, RawArray};
 use crate::error::Error;
 use crate::layer::StringTable;
 use crate::pw::codec::{Decoders, undelta_planes};
 use crate::pw::format::{self, Codec, Directory, FLAG_INFLATED, HEADER_BYTES, Section, SectionType};
 use crate::source::ByteSource;
 
-/// The decoded frame cache's default bound: 32 MiB per pack.
+/// The decoded frame cache's default bound: 32 MiB per pack, for range readers, whose frames
+/// cost a request each.
 pub const DEFAULT_FRAME_CACHE: usize = 32 << 20;
+/// The bound for an installed pack read from a memory map: 8 MiB. Its frames are a page fault
+/// and a decode away, and a layer keeps what it has decoded of each feature it tests, so frames
+/// are only passed through (docs/pack-format.md, "Installed form and the storage policy").
+pub const INSTALLED_FRAME_CACHE: usize = 8 << 20;
 /// What a reader without the index's `head_bytes` reads first.
 pub const DEFAULT_HEAD_GUESS: u64 = 64 << 10;
 /// Index sections are prefetched in one request after opening when they total at most this.
@@ -324,6 +329,8 @@ impl<S: ByteSource> Pw<S> {
         for k in 0..s.frames.len() {
             out.extend_from_slice(&self.decode_frame(i, k)?);
         }
+        // kept decoded from now on: the stored frames needn't stay resident
+        self.src.release(&ranges);
         Ok(out)
     }
 
@@ -352,6 +359,8 @@ impl<S: ByteSource> Pw<S> {
             return Ok(hit);
         }
         let data: Arc<[u8]> = self.decode_frame(i, k)?.into();
+        let f = &self.dir.sections[i].frames[k];
+        self.src.release(&[(f.offset, f.length as usize)]);
         self.cache
             .lock()
             .unwrap_or_else(|e| e.into_inner())
@@ -721,6 +730,67 @@ impl<S: ByteSource> Container for Pw<S> {
             return Ok(None);
         };
         Ok(Some(self.section_bytes(i)?))
+    }
+
+    fn framed(&self, name: &str) -> Result<bool, Error> {
+        let Some(&i) = self.by_name.get(&*section_name(name)) else {
+            return Ok(false);
+        };
+        let s = &self.dir.sections[i];
+        Ok(s.codec != Codec::Raw
+            && matches!(s.ty, SectionType::Array(_))
+            && !self.str_columns.contains_key(&i)
+            && self.whole[i].get().is_none())
+    }
+
+    fn array_frames(&self, name: &str, start: u64, end: u64) -> Result<Option<Frames>, Error> {
+        if !self.framed(name)? {
+            return Ok(None);
+        }
+        let i = self.by_name[&*section_name(name)];
+        let s = &self.dir.sections[i];
+        let size = s.row_bytes();
+        if s.shape.len() != 1
+            || end < start
+            || end * size > s.raw_length
+            || u64::from(s.frame_bytes) % size != 0
+        {
+            return Err(Error::Format(format!(
+                "{name}: elements {start}..{end} of shape {:?}",
+                s.shape
+            )));
+        }
+        let ks = s.frames_for(start * size, end * size);
+        let first = ks.start;
+        let mut wanted = Vec::new();
+        self.missing(i, start * size, end * size, &mut wanted);
+        self.src.prefetch(&wanted)?;
+        let frames = ks.map(|k| self.frame(i, k)).collect::<Result<_, _>>()?;
+        Ok(Some(Frames {
+            per: (u64::from(s.frame_bytes) / size) as usize,
+            first,
+            frames,
+        }))
+    }
+
+    fn array_info(&self, name: &str) -> Result<Option<ArrayInfo>, Error> {
+        let Some(&i) = self.by_name.get(&*section_name(name)) else {
+            return Ok(None);
+        };
+        let s = &self.dir.sections[i];
+        let SectionType::Array(dtype) = s.ty else {
+            return Err(Error::Format(format!("{name}: not an array")));
+        };
+        let dtype = if self.str_columns.contains_key(&i) {
+            Dtype::I4
+        } else {
+            dtype
+        };
+        Ok(Some(ArrayInfo {
+            dtype,
+            shape: s.shape.clone(),
+            offset: 0,
+        }))
     }
 
     fn strings(&self, layer: &str) -> Result<Option<StringTable<'_>>, Error> {
