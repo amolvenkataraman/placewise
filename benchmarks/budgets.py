@@ -23,6 +23,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import shlex
 import subprocess
 import sys
 import time
@@ -86,7 +87,9 @@ def _python():
 
 
 def _probe(packs, point):
-    out = subprocess.run([*_python(), PROBE, json.dumps(point), *map(str, packs)], capture_output=True,
+    # UC2_WRAP: a command prefix that runs the probe (only it) inside a cgroup (uc2-cgroup.sh)
+    wrap = shlex.split(os.environ.get("UC2_WRAP", ""))
+    out = subprocess.run([*wrap, *_python(), PROBE, json.dumps(point), *map(str, packs)], capture_output=True,
                          text=True, check=True)  # fmt: skip
     return json.loads(out.stdout.strip().splitlines()[-1])
 
