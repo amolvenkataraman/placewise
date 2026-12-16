@@ -114,7 +114,8 @@ jobs:
         run: |
           cargo tree -p placewise-wasm --target wasm32-unknown-unknown -e normal,build --prefix none \
             | sort -u | tee "$RUNNER_TEMP/tree.txt"
-          if grep -E '^(cc|cmake|zstd-sys|[a-z0-9_-]+-sys) v' "$RUNNER_TEMP/tree.txt"; then
+          # js-sys binds JavaScript, not C
+          if grep -E '^(cc|cmake|[a-z0-9_-]+-sys) v' "$RUNNER_TEMP/tree.txt" | grep -v '^js-sys '; then
             echo "::error::a C dependency reaches the wasm build"; exit 1
           fi
       - run: cargo clippy --target wasm32-unknown-unknown -p placewise-wasm -- -D warnings
