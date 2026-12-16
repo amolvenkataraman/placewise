@@ -17,7 +17,7 @@ from packbuild.pack3.convert import cell16, convert, hilbert
 from placewise import _core
 from placewise.engine import Geocoder
 from placewise.packs import open_pack, write_pack
-from placewise.packs.reader import open_remote
+from placewise.packs.reader import PackIntegrityError, open_remote
 from placewise.store.resolve.index import parse_index
 
 VERSION = "2026.11"
@@ -104,7 +104,9 @@ def test_range_lookups_match_the_mapped_file(packs):
             assert remote.values("areas", row) == local.values("areas", row)
         assert server.requests and all(r is not None for r in server.ranges)
         # the whole pack opened by range answers like the file
-        pack = open_remote(fetch, pw.stat().st_size, url=server.url + pw.name)
+        with pytest.raises(PackIntegrityError):
+            open_remote(fetch, pw.stat().st_size, dir_sha256="0" * 64)
+        pack = open_remote(fetch, pw.stat().st_size, url=server.url + pw.name, dir_sha256=local.dir_sha256)
         mapped = open_pack(pw)
         assert pack.name == "world"
         assert pack.layers["spots"].value("id", 42) == mapped.layers["spots"].value("id", 42)

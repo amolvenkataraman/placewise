@@ -55,17 +55,20 @@ def open_pack(path, verify=False):
     return pack
 
 
-def open_remote(fetch, size, *, url=None, head_bytes=None, block=4096):
+def open_remote(fetch, size, *, url=None, head_bytes=None, dir_sha256=None, block=4096):
     """A schema-3 pack read by range, never downloaded whole: `fetch(offset, length) -> bytes`
     reads the file (an HTTP Range request, say; the host's, as placewise has no network code in
     its core) and `size` is its length (the index's `size_bytes`). Every frame read is checked
-    against the directory, whose hash is checked against the header."""
+    against the directory, whose hash is checked against the header, and the header's against
+    `dir_sha256` (the index's) when given."""
     from placewise import _core
 
     try:
         core_pack = _core.Pack.remote(fetch, int(size), head_bytes=head_bytes, block=block)
     except _core.PackFormatError as err:
         raise PackFormatError(f"{url or 'remote pack'}: {err}") from None
+    if dir_sha256 is not None and core_pack.dir_sha256 != dir_sha256:
+        raise PackIntegrityError(f"{url or 'remote pack'}: its directory is not the one the index names")
     return _open_core(Path(url or "remote.pw"), CorePack(url or "remote.pw", core_pack), False)
 
 
