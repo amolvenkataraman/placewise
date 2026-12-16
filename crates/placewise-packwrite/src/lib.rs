@@ -80,6 +80,10 @@ pub struct Input {
 pub enum Role {
     /// Read before a query knows which features it needs (grids, offsets, bboxes, id lookups).
     Index,
+    /// Prebuilt indexes (`<layer>/kd/*`, `<layer>/edges/*`; placewise_pack::prebuilt): always
+    /// raw, so they are read in place from a memory map in both installed forms, and fetched by
+    /// range, not prefetched with the index sections.
+    Prebuilt,
     /// Simplified geometry of one zoom band.
     Overview(u32),
     /// A layer's row-aligned sections: columns, `fid`, `priority`, point coordinates.
@@ -100,6 +104,7 @@ impl Role {
     fn name(self) -> String {
         match self {
             Self::Index => "index".into(),
+            Self::Prebuilt => "prebuilt".into(),
             Self::Overview(b) => format!("overview{b}"),
             Self::Rows => "rows".into(),
             Self::Coords => "coords".into(),
@@ -228,6 +233,9 @@ pub fn role_of(name: &str, layers: &BTreeMap<String, (usize, String)>) -> (Role,
     let Some((layer, rest)) = name.split_once('/') else {
         return (Role::Other, usize::MAX);
     };
+    if placewise_pack::prebuilt::is_prebuilt(name) {
+        return (Role::Prebuilt, layers.get(layer).map_or(usize::MAX, |l| l.0));
+    }
     let Some((order, kind)) = layers.get(layer) else {
         // a names pack's tables name another pack's layer (manifest `targets`)
         return match rest {
@@ -312,7 +320,7 @@ fn total(frames: &[Vec<u8>]) -> u64 {
 /// is 5% smaller than plain zstd.
 fn choose(p: &mut Plan, o: &Options) -> Result<(), WriteError> {
     let raw = p.input.data.len() as u64;
-    if !o.compress || raw == 0 || p.frame_bytes == 0 {
+    if !o.compress || raw == 0 || p.frame_bytes == 0 || p.role == Role::Prebuilt {
         p.codec = Codec::Raw;
         return Ok(());
     }
@@ -689,6 +697,44 @@ pub fn write(
         });
     }
     Ok(report)
+}
+
+/// What writing pack `pw` again takes: its manifest and every section's raw bytes, less its
+/// dictionaries and `inflated_from` (the writer makes its own form) and any prebuilt index
+/// sections, with `prebuilt` (placewise_pack::prebuilt::sections of the same pack) added. Every
+/// other section keeps its bytes, so the pack answers as before.
+pub fn inputs_with_prebuilt<S: placewise_pack::ByteSource>(
+    pw: &placewise_pack::pw::Pw<S>,
+    prebuilt: Vec<placewise_pack::prebuilt::Section>,
+) -> Result<(Value, Vec<Input>), WriteError> {
+    let manifest = pw.manifest().clone();
+    let mut inputs = Vec::new();
+    for (i, s) in pw.sections().iter().enumerate() {
+        if s.name == MANIFEST
+            || s.name.starts_with("dict/")
+            || s.name == placewise_pack::pw::INFLATED_FROM
+            || placewise_pack::prebuilt::is_prebuilt(&s.name)
+        {
+            continue;
+        }
+        let data = pw
+            .section_bytes(i)
+            .map_err(|e| err(format!("{}: {e}", s.name)))?
+            .into_owned();
+        inputs.push(Input {
+            name: s.name.clone(),
+            ty: s.ty,
+            shape: s.shape.clone(),
+            data,
+        });
+    }
+    inputs.extend(prebuilt.into_iter().map(|s| Input {
+        name: s.name,
+        ty: SectionType::Array(s.dtype),
+        shape: s.shape,
+        data: s.data,
+    }));
+    Ok((manifest, inputs))
 }
 
 /// `bytes` rounded down to a whole number of rows (at least one row).

@@ -46,6 +46,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     overrides::register(m)?;
     store::register(m)?;
     m.add_function(wrap_pyfunction!(write::write_pw, m)?)?;
+    m.add_function(wrap_pyfunction!(write::add_prebuilt, m)?)?;
     m.add_class::<pack::Pack>()?;
     m.add_class::<pack::PolygonLayer>()?;
     m.add("PackFormatError", m.py().get_type::<pack::PackFormatError>())?;

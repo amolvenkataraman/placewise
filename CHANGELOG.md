@@ -28,6 +28,19 @@
   `-sa` units enter about 1,100 search results. No country, admin 1, label or disputed answer
   changes.
 
+### Prebuilt indexes (#32)
+
+- **Schema-3 packs may carry their k-d trees and border trees** (`<layer>/kd/*`, `<layer>/edges/*`:
+  docs/pack-format.md, "Prebuilt indexes"), always raw, so a mapped pack is read in place and
+  processes share one copy. The reader checks each once and uses it; a pack without them, or with
+  one that fails the check, is read as before (trees built on first use). Answers are the same
+  (golden corpus: 0 of 1,326,079 differ). Over the 14 2026.11.1 packs they add 43.7 MB (12.9%) and
+  halve the cold start (0.50x compressed, 0.42x inflated). `python -m packbuild.pack3 convert
+  --prebuilt`, `python -m packbuild.pack3 prebuilt PACK.pw... --out DIR`.
+- **`benchmarks/budgets.py --against DIR`** measures the same packs without them (ratios), and
+  `--enforce KEY,...` enforces the chosen budgets; the `budgets` CI job enforces UC3's latency and
+  memory and the ratios (docs/use-cases.md, "Where the budgets stand").
+
 ### The TW view revised (placewise-data 0051)
 
 - **TW is de facto outside Taiwan**, at the maintainer's direction (2026-12-16; 0051, proposed):
