@@ -208,3 +208,17 @@ def test_the_table_file_round_trips(tmp_path):
         [("en", "Tokyo", "local", "wikidata", "location"), ("ja", "東京", "local", "wikidata", "location")],
     )
     assert got[1][0] == ("world", "countries", "iso:JP")
+
+
+def test_a_lower_ranked_regional_name_gives_way_to_the_language_keys_winner():
+    rows = [
+        ("zh-Hant", "台灣", "local", "cldr"),
+        ("zh-Hant-TW", "中華民國", "local", "wikidata"),
+        ("pt", "Taiwan", "local", "cldr"),
+        ("pt-PT", "Taiuã", "local", "cldr"),
+    ]
+    _, entries = _builder().entries("iso:TW", "country", "TW", "", rows)
+    kinds = {(t, x): k for t, x, k, *_ in entries}
+    assert kinds[("zh-Hant", "台灣")] == "local"
+    assert kinds[("zh-Hant-TW", "中華民國")] == "alias"  # Wikidata ranks below CLDR for countries
+    assert kinds[("pt-PT", "Taiuã")] == "local"  # CLDR's own regional name stays

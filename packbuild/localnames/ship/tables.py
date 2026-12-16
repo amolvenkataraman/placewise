@@ -50,7 +50,7 @@ from pathlib import Path
 
 from .. import features as feat
 from .. import tags
-from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_PLACE, Local
+from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_PLACE, Local, language_key
 from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read
 
 log = logging.getLogger("packbuild.localnames")
@@ -268,6 +268,7 @@ class Builder:
                 name = normalise_en_country(name)
             cands.append([tag, name, kind, source, mul])
         cands = self._curate(ident, cands)
+        self._regional(group, cands)
         best = {}
         for i, (tag, text, kind, source, mul) in enumerate(cands):
             if kind in (ALIAS, TRANSLIT) and CHARACTERISING.search(text):
@@ -282,6 +283,28 @@ class Builder:
             source = source.split("~", 1)[0]  # "cldr~provisional" ranks lower; its source is cldr
             out.append((tag, text, kind, source, self.where(tag, text, country, region)))
         return region, out
+
+    def _regional(self, group, cands):
+        """A regional tag's display name that differs from its language key's ranked winner, and
+        comes from a lower-ranked source, becomes an alias: the ranking picks one name per
+        language key, and a reader asking for the regional tag must not get a lower-ranked one
+        (Wikidata's zh-Hant-TW "中華民國" against CLDR's zh-Hant "台灣"). Regional names of a
+        source ranked as high stay (CLDR's pt-PT beside its pt)."""
+        win = {}  # language key -> (rank without position, text)
+        for tag, text, kind, source, mul in cands:
+            if kind in DISPLAY:
+                r = _rank(group, source, kind, mul, script_fit(tag, text, self.likely))
+                key = language_key(tag)
+                if key not in win or r < win[key][0]:
+                    win[key] = (r, text)
+        for c in cands:
+            tag, text, kind, source, mul = c
+            if kind not in DISPLAY or not tags.split(tag)[2]:
+                continue
+            r = _rank(group, source, kind, mul, script_fit(tag, text, self.likely))
+            best_rank, best_text = win[language_key(tag)]
+            if text != best_text and r[:3] > best_rank[:3]:
+                c[2] = ALIAS
 
     def where(self, tag, text, country, region):
         language = tags.language(tag)
