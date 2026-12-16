@@ -1,78 +1,26 @@
-//! Worldviews: which country each point is reported as, under an ordered list of views
-//! (placewise.engine._worldview, docs/worldviews.md).
+//! Worldviews: which country, admin-1 and names each point is reported with, under an ordered
+//! list of views (placewise.engine._worldview, docs/worldviews.md).
 //!
-//! Natural Earth's countries layer carries, per view XX, a column `adm0_a3_xx` naming the unit the
-//! view groups each polygon into; its disputed areas (the world pack's `worldviews` layer) do the
-//! same for areas drawn over the countries. An order such as ("IN", "de_facto") is read left to
-//! right per point: "de_facto" the polygon's own country; "disputed" no country inside a disputed
-//! area; a view code the unit it puts the area, else the polygon, in. The curated tables
-//! ([`Curated`]) apply on top.
+//! What each view answers comes from the worldview tables ([`ViewTables`]): the world pack's
+//! own, or the copy compiled into the crate for packs without them. They hold, per feature
+//! (a countries row, one of Natural Earth's disputed areas in the world pack's `worldviews`
+//! layer, an admin-1 row) and per view, the country, the admin-1, whether the admin-1 polygon
+//! becomes the admin-2, whether the feature is flagged disputed and who claims it, each entry
+//! naming the decision that governs it. A feature without entries is itself in every view.
+//!
+//! An order such as ("IN", "de_facto") is read left to right per point: "de_facto" the de facto
+//! answer; "disputed" no country inside a disputed area; a view code what that view answers (a
+//! view the tables don't know is skipped). Per point, the finest feature with entries decides:
+//! the admin-1 under it (Kinmen, Crimea's oblasts), else its disputed area, else its countries
+//! row.
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use placewise_pack::{Container, Error};
+use placewise_pack::{Container, Error, fid};
 
 use crate::catalog::{Catalog, LayerId};
-use crate::consts::{DE_FACTO, DISPUTED, NO_VIEW, VIEW_COLUMN_PREFIX};
-
-/// The curated worldview tables (placewise.constants.worldviews), each entry a decision
-/// documented in docs/worldviews.md. The Python package passes its own; [`Curated::default`]
-/// holds the same values.
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct Curated {
-    /// units that are nobody's country -> the unit holding the ground (Siachen Glacier: India)
-    pub de_facto_units: Vec<(String, String)>,
-    /// disputed areas held by these units carry no `disputed` flag
-    pub unflagged_holders: Vec<String>,
-    /// per view, units it answers as another (CN: Hong Kong and Macau -> China)
-    pub view_units: Vec<(String, Vec<(String, String)>)>,
-    /// per order entry, the admin1 id each disputed area (by name) answers
-    pub view_admin1: Vec<(String, Vec<(String, String)>)>,
-    /// per view, the name a disputed area goes by
-    pub view_area_names: Vec<(String, Vec<(String, String)>)>,
-}
-
-fn pairs(items: &[(&str, &str)]) -> Vec<(String, String)> {
-    items
-        .iter()
-        .map(|(a, b)| ((*a).to_string(), (*b).to_string()))
-        .collect()
-}
-
-impl Default for Curated {
-    fn default() -> Self {
-        Self {
-            de_facto_units: pairs(&[("KAS", "IND")]),
-            unflagged_holders: vec!["IND".into()],
-            view_units: vec![("CN".into(), pairs(&[("HKG", "CHN"), ("MAC", "CHN")]))],
-            view_admin1: vec![
-                (DE_FACTO.into(), pairs(&[("Siachen Glacier", "iso:IN-LA")])),
-                (
-                    "IN".into(),
-                    pairs(&[
-                        ("Gilgit-Baltistan", "iso:IN-LA"),
-                        ("Aksai Chin", "iso:IN-LA"),
-                        ("Shaksgam Valley", "iso:IN-LA"),
-                        ("Siachen Glacier", "iso:IN-LA"),
-                        ("Azad Kashmir", "iso:IN-JK"),
-                    ]),
-                ),
-            ],
-            view_area_names: vec![(
-                "IN".into(),
-                pairs(&[("Azad Kashmir", "Pakistan-occupied Kashmir")]),
-            )],
-        }
-    }
-}
-
-fn table<'a>(t: &'a [(String, Vec<(String, String)>)], key: &str) -> Option<&'a [(String, String)]> {
-    t.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_slice())
-}
-
-fn lookup<'a>(t: &'a [(String, String)], key: &str) -> Option<&'a str> {
-    t.iter().find(|(k, _)| k == key).map(|(_, v)| v.as_str())
-}
+use crate::consts::{DE_FACTO, DISPUTED};
+use crate::viewtables::{Feature, Said, ViewTables};
 
 /// One entry of a worldview order.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -131,14 +79,27 @@ impl Order {
 pub struct Areas {
     pub layer: LayerId,
     pub names: Vec<String>,
-    /// per view (lower case, sorted): per area the unit's countries row, -1 for none
+    /// per area, its id's fid (`ne:<NE_ID>`)
+    pub fids: Vec<u64>,
+    /// per view (lower case, sorted): per area the countries row it answers, -1 for none
     pub assign: BTreeMap<String, Vec<i64>>,
-    /// per area, the countries row holding it (-1: none)
+    /// per area, the countries row holding it de facto (-1: none)
     pub holder: Vec<i64>,
     pub claimants: Vec<Vec<String>>,
     /// per area, {view: claimant code}: "de_facto" first, then the views that differ
     pub views: Vec<Vec<(String, String)>>,
     pub flagged: Vec<bool>,
+    /// per area, its entries in the tables
+    pub features: Vec<Option<Feature>>,
+}
+
+/// What a point's worldview answer rests on: the admin-1 row, disputed area and countries row
+/// whose entries decide (the first that has any, in that order).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Decider {
+    Admin1(usize),
+    Area(usize),
+    Country(usize),
 }
 
 /// The countries layer's views, and the disputed areas.
@@ -148,41 +109,34 @@ pub struct Worldviews {
     pub sovereign: Vec<String>,
     pub iso2: Vec<String>,
     pub row_of_adm0: BTreeMap<String, i64>,
+    /// per countries row, the row it answers de facto (-1: none, a unit nobody holds)
     pub de_facto_row: Vec<i64>,
     /// how each row is written as a claimant: ISO alpha-2 where it has one, else its unit code
+    /// ("" for a unit nobody holds)
     pub code: Vec<String>,
-    pub holders: BTreeSet<i64>,
     /// the row owning each ISO alpha-2 code ("iso:AU", not "ne:CSI" which shares it)
     pub row_of_iso2: BTreeMap<String, i64>,
     pub iso3_to_iso2: BTreeMap<String, String>,
-    /// per view column (lower case, sorted), the unit rows, de facto mapped
+    /// per view (lower case, sorted), the row each countries row answers
     pub assign: BTreeMap<String, Vec<i64>>,
     pub claimant_rows: Vec<Vec<i64>>,
     pub polygon_disputed: Vec<bool>,
-    /// per view, `assign` with the curated view units applied
+    /// per view, the row each countries row answers (as `assign`)
     pub resolving: BTreeMap<String, Vec<i64>>,
     pub areas: Option<Areas>,
-    /// the views the pack has (lower case, sorted)
+    /// the views the tables answer under (lower case, sorted)
     pub available: Vec<String>,
-    view_units: Vec<(String, Vec<(String, String)>)>,
-    view_admin1: Vec<(String, Vec<(String, String)>)>,
-    view_area_names: Vec<(String, Vec<(String, String)>)>,
+    pub tables: ViewTables,
+    /// countries rows by their id's fid
+    pub row_of_fid: BTreeMap<u64, i64>,
+    /// per countries row, its entries in the tables
+    pub units: Vec<Option<Feature>>,
+    /// per countries row, its id's fid
+    pub fids: Vec<u64>,
 }
 
 fn strings<C: Container>(cat: &Catalog<C>, id: LayerId, field: &str) -> Result<Vec<String>, Error> {
     Ok(cat.strs_or_empty(id, field)?.iter().map(String::from).collect())
-}
-
-fn view_fields<C: Container>(cat: &Catalog<C>, id: LayerId) -> Result<Vec<String>, Error> {
-    let layer = cat.layer(id)?;
-    let mut views: Vec<String> = layer
-        .meta()
-        .fields
-        .iter()
-        .filter_map(|f| f.name.strip_prefix(VIEW_COLUMN_PREFIX).map(String::from))
-        .collect();
-    views.sort();
-    Ok(views)
 }
 
 impl Worldviews {
@@ -190,7 +144,7 @@ impl Worldviews {
         cat: &Catalog<C>,
         countries: LayerId,
         areas: Option<LayerId>,
-        curated: &Curated,
+        tables: ViewTables,
     ) -> Result<Self, Error> {
         let n = cat.count(countries);
         let ids = strings(cat, countries, "id")?;
@@ -203,12 +157,24 @@ impl Worldviews {
                 row_of_adm0.insert(c.clone(), i as i64);
             }
         }
-        let mut de_facto_row: Vec<i64> = (0..n as i64).collect();
-        for (unit, holder) in &curated.de_facto_units {
-            if let (Some(&u), Some(&h)) = (row_of_adm0.get(unit), row_of_adm0.get(holder)) {
-                de_facto_row[u as usize] = h;
+        let fids: Vec<u64> = ids.iter().map(|i| fid(i)).collect();
+        let row_of_fid: BTreeMap<u64, i64> = fids.iter().enumerate().map(|(i, &f)| (f, i as i64)).collect();
+        let row = |f: u64| -> i64 {
+            if f == 0 {
+                -1
+            } else {
+                row_of_fid.get(&f).copied().unwrap_or(-1)
             }
-        }
+        };
+        let units: Vec<Option<Feature>> = fids.iter().map(|&f| tables.feature(f)).collect();
+        let de_facto_row: Vec<i64> = (0..n)
+            .map(
+                |j| match units[j].as_ref().and_then(|u| u.de_facto).and_then(|s| s.country) {
+                    Some(f) => row(f),
+                    None => j as i64,
+                },
+            )
+            .collect();
         let own: Vec<String> = (0..n)
             .map(|i| {
                 if !iso2[i].is_empty() {
@@ -220,11 +186,15 @@ impl Worldviews {
                 }
             })
             .collect();
-        let code: Vec<String> = de_facto_row.iter().map(|&r| own[r as usize].clone()).collect();
-        let holders = curated
-            .unflagged_holders
+        let code: Vec<String> = de_facto_row
             .iter()
-            .filter_map(|u| row_of_adm0.get(u).copied())
+            .map(|&r| {
+                if r >= 0 {
+                    own[r as usize].clone()
+                } else {
+                    String::new()
+                }
+            })
             .collect();
         let mut row_of_iso2 = BTreeMap::new();
         for (i, c) in iso2.iter().enumerate() {
@@ -238,6 +208,19 @@ impl Worldviews {
                 iso3_to_iso2.insert(c3.to_uppercase(), c2.to_uppercase());
             }
         }
+        let mut assign = BTreeMap::new();
+        for v in tables.view_codes() {
+            let vi = tables.view(&v);
+            let rows: Vec<i64> = (0..n)
+                .map(
+                    |j| match units[j].as_ref().filter(|u| vi.is_some_and(|x| u.has_view(x))) {
+                        Some(u) => u.under(vi).and_then(|s| s.country).map_or(de_facto_row[j], row),
+                        None => de_facto_row[j],
+                    },
+                )
+                .collect();
+            assign.insert(v.to_lowercase(), rows);
+        }
         let mut wv = Self {
             n,
             names: strings(cat, countries, "name")?,
@@ -246,139 +229,186 @@ impl Worldviews {
             row_of_adm0,
             de_facto_row,
             code,
-            holders,
             row_of_iso2,
             iso3_to_iso2,
-            assign: BTreeMap::new(),
+            resolving: assign.clone(),
+            available: assign.keys().cloned().collect(),
+            assign,
             claimant_rows: Vec::new(),
             polygon_disputed: Vec::new(),
-            resolving: BTreeMap::new(),
             areas: None,
-            available: Vec::new(),
-            view_units: curated.view_units.clone(),
-            view_admin1: curated.view_admin1.clone(),
-            view_area_names: curated.view_area_names.clone(),
+            tables,
+            row_of_fid,
+            units,
+            fids,
         };
-        for v in view_fields(cat, countries)? {
-            let values = strings(cat, countries, &format!("{VIEW_COLUMN_PREFIX}{v}"))?;
-            let rows = wv.units(&values);
-            wv.assign.insert(v, rows);
-        }
         for j in 0..n {
-            let mut rows: BTreeSet<i64> = BTreeSet::from([wv.de_facto_row[j]]);
-            rows.extend(wv.assign.values().map(|a| a[j]).filter(|&r| r >= 0));
+            let mut rows: BTreeSet<i64> = BTreeSet::new();
+            if wv.de_facto_row[j] >= 0 {
+                rows.insert(wv.de_facto_row[j]);
+            }
+            let others: BTreeSet<i64> = wv.assign.values().map(|a| a[j]).filter(|&r| r >= 0).collect();
+            let flagged = match wv.units[j].as_ref().and_then(|u| u.disputed) {
+                Some((f, _)) => f,
+                None => others.iter().any(|r| !rows.contains(r)) || others.len() > 1,
+            };
+            // the countries the views give a pseudo-unit count as its own (GeoNames files Northern
+            // Cyprus's cities under CY); a country with its own code keeps only it (Hong Kong's
+            // cities are HK's, Shenzhen across the border is not, whatever the CN view says); with
+            // Natural Earth's columns, every view's country, as before
+            if wv.tables.columns || wv.units[j].is_none() || !ids[j].starts_with("iso:") {
+                rows.extend(others);
+            }
             let mut rows: Vec<i64> = rows.into_iter().collect();
             rows.sort_by(|a, b| wv.code[*a as usize].cmp(&wv.code[*b as usize]).then(a.cmp(b)));
-            wv.polygon_disputed.push(rows.len() > 1);
+            wv.polygon_disputed.push(flagged);
             wv.claimant_rows.push(rows);
         }
-        wv.resolving = wv
-            .assign
-            .iter()
-            .map(|(v, rows)| (v.clone(), wv.merged(v, rows)))
-            .collect();
         if let Some(id) = areas.filter(|&a| cat.count(a) > 0) {
             wv.areas = Some(wv.read_areas(cat, id)?);
         }
-        let mut available: BTreeSet<String> = wv.assign.keys().cloned().collect();
-        if let Some(a) = &wv.areas {
-            available.extend(a.assign.keys().cloned());
-        }
-        wv.available = available.into_iter().collect();
         Ok(wv)
     }
 
-    /// Rows of the units a view column names ("-99" or no such unit: -1), de facto mapped.
-    pub fn units<S: AsRef<str>>(&self, values: &[S]) -> Vec<i64> {
-        values
-            .iter()
-            .map(|v| {
-                let v = v.as_ref();
-                if v.is_empty() || v == NO_VIEW {
-                    return -1;
-                }
-                self.row_of_adm0
-                    .get(v)
-                    .map_or(-1, |&r| self.de_facto_row[r as usize])
-            })
-            .collect()
+    /// The countries row a table target names (-1: none, or no such row).
+    pub fn row(&self, target: u64) -> i64 {
+        if target == 0 {
+            return -1;
+        }
+        self.row_of_fid.get(&target).copied().unwrap_or(-1)
     }
 
-    /// A view's rows with the curated view units applied (CN: Hong Kong -> China).
-    pub fn merged(&self, view: &str, rows: &[i64]) -> Vec<i64> {
-        let mut out = rows.to_vec();
-        if let Some(units) = table(&self.view_units, &view.to_uppercase()) {
-            for (unit, into) in units {
-                if let (Some(&u), Some(&i)) = (self.row_of_adm0.get(unit), self.row_of_adm0.get(into)) {
-                    for r in &mut out {
-                        if *r == u {
-                            *r = i;
-                        }
-                    }
-                }
-            }
-        }
-        out
+    /// The claimant code of a countries row ("" for -1).
+    fn code_of(&self, row: i64) -> &str {
+        if row >= 0 { &self.code[row as usize] } else { "" }
     }
 
     fn read_areas<C: Container>(&self, cat: &Catalog<C>, id: LayerId) -> Result<Areas, Error> {
         let names = strings(cat, id, "name")?;
-        let mut raw = BTreeMap::new();
-        for v in view_fields(cat, id)? {
-            let values = strings(cat, id, &format!("{VIEW_COLUMN_PREFIX}{v}"))?;
-            raw.insert(v, self.units(&values));
-        }
-        let assign = raw.iter().map(|(v, r)| (v.clone(), self.merged(v, r))).collect();
-        let mut holder = self.units(&strings(cat, id, "adm0_a3")?);
-        let (mut claimants, mut views) = (Vec::new(), Vec::new());
-        for k in 0..cat.count(id) {
-            if holder[k] < 0 {
-                // a unit with no country polygon (Abkhazia): the unit most views name, the first
-                // named on a tie
-                let mut votes: Vec<(i64, usize)> = Vec::new();
-                for r in raw.values().map(|r| r[k]).filter(|&r| r >= 0) {
-                    match votes.iter_mut().find(|(row, _)| *row == r) {
-                        Some((_, n)) => *n += 1,
-                        None => votes.push((r, 1)),
-                    }
+        let ids = strings(cat, id, "id")?;
+        let fids: Vec<u64> = ids.iter().map(|i| fid(i)).collect();
+        let features: Vec<Option<Feature>> = fids.iter().map(|&f| self.tables.feature(f)).collect();
+        let ne_holder: Vec<i64> = strings(cat, id, "adm0_a3")?
+            .iter()
+            .map(|v| {
+                self.row_of_adm0
+                    .get(v)
+                    .map_or(-1, |&r| self.de_facto_row[r as usize])
+            })
+            .collect();
+        let holder: Vec<i64> = (0..ids.len())
+            .map(|k| {
+                match features[k]
+                    .as_ref()
+                    .and_then(|f| f.de_facto)
+                    .and_then(|s| s.country)
+                {
+                    Some(t) => self.row(t),
+                    None => ne_holder[k],
                 }
-                let best = votes.iter().map(|v| v.1).max();
-                holder[k] = votes.iter().find(|v| Some(v.1) == best).map_or(-1, |v| v.0);
-            }
-            let own = holder[k];
-            let mut rows: BTreeSet<i64> = BTreeSet::from([own]);
-            rows.extend(raw.values().map(|r| r[k]).filter(|&r| r >= 0));
-            let codes: BTreeSet<&str> = rows
-                .iter()
-                .filter(|&&r| r >= 0)
-                .map(|&r| self.code[r as usize].as_str())
+            })
+            .collect();
+        let mut assign = BTreeMap::new();
+        for v in self.tables.view_codes() {
+            let vi = self.tables.view(&v);
+            let rows: Vec<i64> = (0..ids.len())
+                .map(|k| match features[k].as_ref() {
+                    Some(f) => f
+                        .under(vi)
+                        .and_then(|s| s.country)
+                        .map_or(holder[k], |t| self.row(t)),
+                    None => holder[k],
+                })
                 .collect();
-            claimants.push(codes.into_iter().map(String::from).collect::<Vec<_>>());
+            assign.insert(v.to_lowercase(), rows);
+        }
+        let (mut claimants, mut views, mut flagged) = (Vec::new(), Vec::new(), Vec::new());
+        for k in 0..ids.len() {
+            let own = holder[k];
+            let mut codes: BTreeSet<String> = BTreeSet::new();
+            if let Some(f) = &features[k] {
+                codes.extend(
+                    f.claimants
+                        .iter()
+                        .map(|&t| self.code_of(self.row(t)).to_string())
+                        .filter(|c| !c.is_empty()),
+                );
+            }
+            codes.extend(
+                std::iter::once(own)
+                    .chain(assign.values().map(|r: &Vec<i64>| r[k]))
+                    .filter(|&r| r >= 0)
+                    .map(|r| self.code[r as usize].clone()),
+            );
+            codes.remove("");
+            claimants.push(codes.into_iter().collect::<Vec<_>>());
             let mut by_view: Vec<(String, String)> = Vec::new();
             if own >= 0 {
                 by_view.push((DE_FACTO.to_string(), self.code[own as usize].clone()));
             }
-            for (v, r) in &raw {
+            for (v, r) in &assign {
                 if r[k] >= 0 && r[k] != own {
                     set(&mut by_view, v.to_uppercase(), self.code[r[k] as usize].clone());
                 }
             }
             views.push(by_view);
+            // every disputed area is flagged unless its entry says otherwise
+            flagged.push(
+                features[k]
+                    .as_ref()
+                    .and_then(|f| f.disputed)
+                    .is_none_or(|(d, _)| d),
+            );
         }
-        let flagged = claimants
-            .iter()
-            .zip(&holder)
-            .map(|(c, h)| c.len() > 1 && !self.holders.contains(h))
-            .collect();
         Ok(Areas {
             layer: id,
             names,
+            fids,
             assign,
             holder,
             claimants,
             views,
             flagged,
+            features,
         })
+    }
+
+    /// The feature deciding a point's answer: its admin-1's entries (`sub`: that admin-1 row, when
+    /// the tables have entries about it), else its disputed area's, else its countries row's.
+    pub fn decider(&self, cidx: i64, area: i64, sub: Option<usize>) -> Option<Decider> {
+        if let Some(s) = sub {
+            return Some(Decider::Admin1(s));
+        }
+        if area >= 0 {
+            if let Some(a) = &self.areas {
+                if a.features[area as usize].is_some() {
+                    return Some(Decider::Area(area as usize));
+                }
+            }
+        }
+        if cidx >= 0 && self.units[cidx as usize].is_some() {
+            return Some(Decider::Country(cidx as usize));
+        }
+        None
+    }
+
+    /// The deciding feature's entries (`subs`: the admin-1 rows' entries).
+    pub fn feature<'a>(&'a self, d: Decider, subs: &'a BTreeMap<usize, Feature>) -> Option<&'a Feature> {
+        match d {
+            Decider::Admin1(r) => subs.get(&r),
+            Decider::Area(k) => self.areas.as_ref()?.features[k].as_ref(),
+            Decider::Country(j) => self.units[j].as_ref(),
+        }
+    }
+
+    /// What the deciding feature answers under order entry `label` ("de_facto", "CN"), or None.
+    pub fn said<'a>(&'a self, f: &'a Feature, label: &str) -> Option<&'a Said> {
+        let view = if label == DE_FACTO || label == DISPUTED {
+            None
+        } else {
+            Some(self.tables.view(label)?)
+        };
+        f.under(view)
     }
 
     /// Per country polygon as a whole: the row it is reported as under `order` (-1 for none).
@@ -407,12 +437,20 @@ impl Worldviews {
         rows
     }
 
-    /// Per point (country polygon `cidx`, disputed area or -1): the row reported (-1 for none)
-    /// and the order entry that decided (an [`Order`] label index).
-    pub fn answer(&self, order: &Order, cidx: &[i64], area: &[i64]) -> (Vec<i64>, Vec<u16>) {
+    /// Per point (country polygon `cidx`, disputed area or -1, the admin-1 row whose entries
+    /// decide or None): the row reported (-1 for none) and the order entry that decided (an
+    /// [`Order`] label index).
+    pub fn answer(
+        &self,
+        order: &Order,
+        cidx: &[i64],
+        area: &[i64],
+        subs: &[Option<(usize, &Feature)>],
+    ) -> (Vec<i64>, Vec<u16>) {
         let n = cidx.len();
         let (mut rows, mut applied) = (vec![-1i64; n], vec![APPLIED_DE_FACTO; n]);
         let mut todo: Vec<bool> = cidx.iter().map(|&c| c >= 0).collect();
+        let sub = |i: usize| subs.get(i).copied().flatten();
         for (entry, label) in &order.entries {
             if *entry == Entry::DeFacto || !todo.iter().any(|&t| t) {
                 break;
@@ -421,13 +459,16 @@ impl Worldviews {
                 Entry::DeFacto => unreachable!(),
                 Entry::Disputed => {
                     for i in 0..n {
-                        if todo[i] && self.flagged(cidx[i], area[i]) {
+                        if todo[i] && self.flagged(cidx[i], area[i], sub(i).map(|s| s.1)) {
                             applied[i] = *label;
                             todo[i] = false;
                         }
                     }
                 }
                 Entry::View(v) => {
+                    let Some(vi) = self.tables.view(v) else {
+                        continue;
+                    };
                     let low = v.to_lowercase();
                     let by_area = self.areas.as_ref().and_then(|a| a.assign.get(&low));
                     let column = self.resolving.get(&low);
@@ -435,14 +476,16 @@ impl Worldviews {
                         if !todo[i] {
                             continue;
                         }
-                        let mut value = match by_area {
-                            Some(a) if area[i] >= 0 => a[area[i] as usize],
-                            _ => -1,
-                        };
-                        if value < 0 {
-                            if let Some(c) = column {
-                                value = c[cidx[i].max(0) as usize];
-                            }
+                        let mut value = -1;
+                        if let Some((_, f)) = sub(i) {
+                            value = f
+                                .under(Some(vi))
+                                .and_then(|s| s.country)
+                                .map_or(-1, |t| self.row(t));
+                        } else if let (Some(a), true) = (by_area, self.has_entries(area[i])) {
+                            value = a[area[i] as usize];
+                        } else if let Some(c) = column {
+                            value = c[cidx[i].max(0) as usize];
                         }
                         if value >= 0 {
                             rows[i] = value;
@@ -455,52 +498,158 @@ impl Worldviews {
         }
         for i in 0..n {
             if todo[i] {
-                rows[i] = self.de_facto_row[cidx[i].max(0) as usize];
+                rows[i] = self.de_facto(cidx[i], area[i], sub(i).map(|s| s.1));
             }
         }
         (rows, applied)
     }
 
-    /// Whether a point is in a disputed area (or, without the worldviews layer, a disputed
-    /// polygon).
-    pub fn flagged(&self, cidx: i64, area: i64) -> bool {
+    /// Whether disputed area `area` (-1: none) has entries in the tables.
+    fn has_entries(&self, area: i64) -> bool {
+        area >= 0
+            && self
+                .areas
+                .as_ref()
+                .is_some_and(|a| a.features[area as usize].is_some())
+    }
+
+    /// The row a point answers de facto: its admin-1's entries, else its area's holder, else
+    /// its polygon's de facto row.
+    pub fn de_facto(&self, cidx: i64, area: i64, sub: Option<&Feature>) -> i64 {
+        if cidx < 0 {
+            return -1;
+        }
+        if let Some(c) = sub.and_then(|f| f.de_facto).and_then(|s| s.country) {
+            return self.row(c);
+        }
+        if let (Some(a), true) = (&self.areas, area >= 0) {
+            if a.features[area as usize].is_some() {
+                return a.holder[area as usize];
+            }
+        }
+        self.de_facto_row[cidx as usize]
+    }
+
+    /// Whether a point is flagged disputed: its admin-1's entries say so, else it is in a
+    /// flagged disputed area (without the worldviews layer, a disputed polygon).
+    pub fn flagged(&self, cidx: i64, area: i64, sub: Option<&Feature>) -> bool {
+        if cidx < 0 {
+            return false;
+        }
+        if let Some((d, _)) = sub.and_then(|f| f.disputed) {
+            return d;
+        }
         match &self.areas {
-            None => cidx >= 0 && self.polygon_disputed[cidx as usize],
-            Some(a) => cidx >= 0 && area >= 0 && a.flagged[area as usize],
+            None => self.polygon_disputed[cidx as usize],
+            Some(a) => area >= 0 && a.flagged[area as usize],
         }
     }
 
-    /// (name, claimant codes, administered_by, views) for a point in polygon `ci` and disputed
-    /// area `area` (-1 for none) under entry `applied`, or None when it isn't flagged.
-    pub fn dispute(&self, ci: i64, area: i64, applied: &str) -> Option<Dispute> {
+    /// What a point's `Disputed` says, for a point in polygon `ci`, disputed area `area` (-1 for
+    /// none) and admin-1 entries `sub` (with `sub_name`, that admin-1's name), under entry
+    /// `applied`; None when it isn't flagged.
+    pub fn dispute(
+        &self,
+        ci: i64,
+        area: i64,
+        sub: Option<&Feature>,
+        sub_name: impl FnOnce() -> String,
+        applied: &str,
+    ) -> Option<Dispute> {
+        if ci < 0 {
+            return None;
+        }
         let ci = ci as usize;
+        let view = self.tables.view(applied);
+        if let Some(f) = sub.filter(|f| f.disputed.is_some_and(|(d, _)| d)) {
+            let holder = f
+                .de_facto
+                .and_then(|s| s.country)
+                .map_or(self.de_facto_row[ci], |t| self.row(t));
+            let by = self.code_of(holder).to_string();
+            let mut claimants: BTreeSet<String> = f
+                .claimants
+                .iter()
+                .map(|&t| self.code_of(self.row(t)).to_string())
+                .collect();
+            let mut views: Vec<(String, String)> = Vec::new();
+            if !by.is_empty() {
+                views.push((DE_FACTO.to_string(), by.clone()));
+            }
+            for (v, s) in &f.views {
+                let r = s.country.map_or(-1, |t| self.row(t));
+                if r >= 0 && r != holder {
+                    set(
+                        &mut views,
+                        self.tables.views[*v as usize].clone(),
+                        self.code[r as usize].clone(),
+                    );
+                }
+            }
+            claimants.extend(views.iter().map(|(_, c)| c.clone()));
+            claimants.remove("");
+            let name = sub_name();
+            return Some(Dispute {
+                names: vec![(DE_FACTO.to_string(), name.clone())],
+                name,
+                claimants,
+                administered_by: by,
+                views,
+                decision: self.tables.traced(f.disputed.map_or(f.decision, |d| d.1)),
+            });
+        }
         if let Some(a) = &self.areas {
             if area < 0 || !a.flagged[area as usize] {
                 return None;
             }
             let k = area as usize;
+            let key = a.fids[k];
             let base = &a.names[k];
-            let name = table(&self.view_area_names, applied)
-                .and_then(|t| lookup(t, base))
-                .unwrap_or(base)
+            let name = self
+                .tables
+                .name(key, view)
+                .map_or(base.as_str(), |n| n.text.as_str())
                 .to_string();
+            let mut names: Vec<(String, String)> = Vec::new();
+            for n in self.tables.names_of(key) {
+                set(
+                    &mut names,
+                    self.tables.views[n.view as usize].clone(),
+                    n.text.clone(),
+                );
+            }
+            if !names.iter().any(|(v, _)| v == DE_FACTO) {
+                names.insert(0, (DE_FACTO.to_string(), base.clone()));
+            }
+            names.sort_by(|x, y| (x.0 != DE_FACTO, &x.0).cmp(&(y.0 != DE_FACTO, &y.0)));
             let holder = a.holder[k];
             let by = if holder >= 0 {
                 self.code[holder as usize].clone()
+            } else if a.features[k].is_some() {
+                String::new()
             } else {
                 self.code[ci].clone()
             };
             let mut claimants: BTreeSet<String> = a.claimants[k].iter().cloned().collect();
             claimants.insert(by.clone());
-            let mut views = vec![(DE_FACTO.to_string(), by.clone())];
+            claimants.remove("");
+            let mut views: Vec<(String, String)> = Vec::new();
+            if !by.is_empty() {
+                views.push((DE_FACTO.to_string(), by.clone()));
+            }
             for (v, c) in &a.views[k] {
                 set(&mut views, v.clone(), c.clone());
             }
+            let decision = a.features[k]
+                .as_ref()
+                .and_then(|f| self.tables.traced(f.disputed.map_or(f.decision, |d| d.1)));
             return Some(Dispute {
                 name,
+                names,
                 claimants,
                 administered_by: by,
                 views,
+                decision,
             });
         }
         if !self.polygon_disputed[ci] {
@@ -508,12 +657,16 @@ impl Worldviews {
         }
         Some(Dispute {
             name: self.names[ci].clone(),
+            names: Vec::new(),
             claimants: self.claimant_rows[ci]
                 .iter()
                 .map(|&r| self.code[r as usize].clone())
                 .collect(),
             administered_by: self.code[ci].clone(),
             views: self.views(ci),
+            decision: self.units[ci]
+                .as_ref()
+                .and_then(|f| self.tables.traced(f.decision)),
         })
     }
 
@@ -532,31 +685,17 @@ impl Worldviews {
         out
     }
 
-    /// Per disputed area, the admin1 row the curated table gives it under entry `applied`, or -1;
-    /// None when that entry has no table.
-    pub fn admin1_rows(&self, applied: &str, row_of_id: &BTreeMap<String, i64>) -> Option<Vec<i64>> {
-        let t = table(&self.view_admin1, applied).filter(|t| !t.is_empty())?;
-        let areas = self.areas.as_ref()?;
-        Some(
-            areas
-                .names
-                .iter()
-                .map(|name| {
-                    lookup(t, name)
-                        .and_then(|id| row_of_id.get(id).copied())
-                        .unwrap_or(-1)
-                })
-                .collect(),
-        )
-    }
-
-    /// Per admin1 feature, the country row its ISO 3166-2 id prefix names when that country has
-    /// another sovereign than the unit Natural Earth places the feature in (Crimea: "iso:UA-43"
+    /// Per admin1 feature (`ids`, the unit Natural Earth places it in `adm0`, and whether the
+    /// tables have entries about it), the country row its ISO 3166-2 id prefix names when the
+    /// tables list it and that country has another sovereign than its unit (Crimea: "iso:UA-43"
     /// in the RUS unit), else -1.
-    pub fn foreign_rows(&self, ids: &[String], adm0: Option<&[String]>) -> Vec<i64> {
+    pub fn foreign_rows(&self, ids: &[String], adm0: Option<&[String]>, listed: &[bool]) -> Vec<i64> {
         let mut out = vec![-1; ids.len()];
         let Some(adm0) = adm0 else { return out };
         for (f, (fid, a3)) in ids.iter().zip(adm0).enumerate() {
+            if !listed.get(f).copied().unwrap_or(false) {
+                continue;
+            }
             let Some(rest) = fid.strip_prefix("iso:") else {
                 continue;
             };
@@ -578,10 +717,16 @@ impl Worldviews {
 /// What a point's `Disputed` says (before the admin1 of another sovereign adds its country).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dispute {
+    /// the name under the applied view
     pub name: String,
+    /// {view: name}: "de_facto" (the default) first, then every view naming it otherwise
+    pub names: Vec<(String, String)>,
     pub claimants: BTreeSet<String>,
+    /// "" when nobody holds it
     pub administered_by: String,
     pub views: Vec<(String, String)>,
+    /// the decision of placewise-data's register governing it ("0029"), when the tables have it
+    pub decision: Option<String>,
 }
 
 /// Set `key` in an ordered list of pairs: replace its value in place, or append it.
@@ -614,12 +759,5 @@ mod tests {
             list,
             [("de_facto".into(), "XC".into()), ("XA".into(), "XA".into())]
         );
-    }
-
-    #[test]
-    fn the_default_tables_are_placewises() {
-        let c = Curated::default();
-        assert_eq!(c.de_facto_units, [("KAS".to_string(), "IND".to_string())]);
-        assert_eq!(table(&c.view_admin1, "IN").map(<[_]>::len), Some(5));
     }
 }

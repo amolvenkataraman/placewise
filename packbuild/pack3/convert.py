@@ -122,8 +122,10 @@ def _strings(blob, idx):
 
 
 class Converter:
-    def __init__(self, src):
+    def __init__(self, src, worldviews=None):
         self.src = src
+        self.worldviews = worldviews  # packbuild.worldviews.tables.Tables, or None
+        self.ids = {}  # layer -> its ids, in the new row order
         self.f = dict(src.files)
         self.perm = {}
         self.manifest_layers = {}
@@ -134,7 +136,22 @@ class Converter:
             self._layer(name, dict(meta))
         if f"{SEARCH}/names.json" in self.f:
             self._search()
-        return self._manifest(), self.sections
+        manifest = self._manifest()
+        if self.worldviews is not None:
+            from packbuild.worldviews.tables import LAYERS
+
+            ids = [i for layer in LAYERS for i in self.ids.get(layer, ())]
+            keys, sections = self.worldviews.sections(ids)
+            if keys:
+                from placewise.constants.worldviews import SOURCE
+
+                manifest.update(keys)
+                manifest["sources"] = [
+                    *manifest.get("sources", []),
+                    *([] if SOURCE in manifest.get("sources", []) else [SOURCE]),
+                ]
+                self.sections.update(sections)
+        return manifest, self.sections
 
     # --- one layer ---------------------------------------------------------------------------
 
@@ -156,6 +173,7 @@ class Converter:
         inv[perm] = np.arange(n)
         self.perm[name] = (perm, inv)
         ids = list(np.asarray(self.src.ids(name), dtype=object)[perm]) if n else []
+        self.ids[name] = ids
         out = {}
         # geometry
         if kind == "point":
@@ -344,12 +362,13 @@ def section_list(sections):
     return out
 
 
-def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True):
+def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None):
     """Convert the schema-2 pack at `src_dir` into `out_path` (a new file); returns the writer's
-    report (a dict)."""
+    report (a dict). `worldviews`: the worldview tables (packbuild.worldviews.tables.Tables) whose
+    entries about the pack's features it carries, or None for none."""
     from placewise import _core
 
-    manifest, sections = Converter(Source(src_dir)).convert()
+    manifest, sections = Converter(Source(src_dir), worldviews).convert()
     report = _core.write_pw(
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
         section_list(sections),

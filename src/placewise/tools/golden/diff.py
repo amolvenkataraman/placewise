@@ -7,10 +7,12 @@ differences are counted per field. Measures computed by the engine (`*_km`, `*_m
 coordinates read from the packs) must match exactly.
 
 Approved deviations (JSON): {"deviations": [{"field": glob, "reason": text, ...}]}; an entry may
-narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon], ...]) or "within"
+narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon], ...]), "within"
 (numbers differing by at most this much: a class of tiny differences approved without letting
-larger ones through). Every entry needs a reason; a difference it covers is listed as approved and
-doesn't fail the diff.
+larger ones through) or "decisions" (ids of placewise-data's decision register: only answers that
+decision governs, by `sources["worldview"]` or `disputed.decision` on either side) and "views"
+(the queries' worldview: a view code, or "default" for a query without one). Every entry needs a
+reason; a difference it covers is listed as approved and doesn't fail the diff.
 """
 
 import json
@@ -27,7 +29,9 @@ ABS_TOL = 1e-12  # for measures that are zero on one side (a point on a line: 0 
 TOLERANT = re.compile(r"(_km|_m|_deg|^score)$")
 MISSING = "<missing>"
 RECORD = "<record>"  # a query only one corpus has
-ENTRY_KEYS = frozenset(("field", "reason", "op", "set", "text", "points", "within", "issue"))
+ENTRY_KEYS = frozenset(
+    ("field", "reason", "op", "set", "text", "points", "within", "decisions", "views", "issue")
+)
 
 
 @dataclass
@@ -39,11 +43,17 @@ class Deviation:
     text: str | None = None
     points: frozenset | None = None
     within: float | None = None
+    decisions: frozenset | None = None
+    views: frozenset | None = None
     issue: str | None = None
     used: int = 0
 
-    def covers(self, query, name, a=None, b=None):
+    def covers(self, query, name, a=None, b=None, traced=frozenset()):
         if not fnmatchcase(name, self.field):
+            return False
+        if self.decisions is not None and not self.decisions & traced:
+            return False
+        if self.views is not None and _view(query) not in self.views:
             return False
         if self.within is not None and not (_number(a) and _number(b) and abs(a - b) <= self.within):
             return False
@@ -65,6 +75,10 @@ def load_deviations(path):
             raise ValueError(f"{path}: deviation {i} needs a field and a reason")
         pts = entry.get("points")
         within = entry.get("within")
+        decisions, views = entry.get("decisions"), entry.get("views")
+        for key, value in (("decisions", decisions), ("views", views)):
+            if value is not None and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
+                raise ValueError(f"{path}: deviation {i}: {key} must be a list of strings")
         if within is not None and not (_number(within) and within >= 0):
             raise ValueError(f"{path}: deviation {i}: within must be a number, at least 0")
         found.append(
@@ -72,6 +86,8 @@ def load_deviations(path):
                 field=entry["field"], reason=entry["reason"], op=entry.get("op"), set=entry.get("set"),
                 text=entry.get("text"), issue=entry.get("issue"), within=within,
                 points=None if pts is None else frozenset((float(a), float(b)) for a, b in pts),
+                decisions=None if decisions is None else frozenset(decisions),
+                views=None if views is None else frozenset(views),
             )
         )  # fmt: skip
     return found
@@ -138,6 +154,7 @@ def diff(path_a, path_b, deviations=(), rel_tol=REL_TOL, out=print):
     def compare(query, a, b):
         report.compared += 1
         flat_a, flat_b = flatten(a), flatten(b)
+        traced = _traced(a) | _traced(b)
         differ = False
         for path in sorted(flat_a.keys() | flat_b.keys(), key=_path_order):
             va, vb = flat_a.get(path, MISSING), flat_b.get(path, MISSING)
@@ -145,7 +162,7 @@ def diff(path_a, path_b, deviations=(), rel_tol=REL_TOL, out=print):
             if same(name, va, vb, rel_tol):
                 continue
             differ = True
-            _count(report, query, name, deviations, out, f"{path}: {va!r} -> {vb!r}", (va, vb))
+            _count(report, query, name, deviations, out, f"{path}: {va!r} -> {vb!r}", (va, vb), traced)
         report.records_differ += differ
 
     # the corpora are in the same order unless their queries differ; records out of step wait
@@ -173,8 +190,28 @@ def diff(path_a, path_b, deviations=(), rel_tol=REL_TOL, out=print):
     return report
 
 
-def _count(report, query, name, deviations, out, detail, values=(None, None)):
-    approved = next((d for d in deviations if d.covers(query, name, *values)), None)
+def _view(query):
+    """A query's worldview as "views" names it ("default" without one)."""
+    view = query.get("worldview")
+    return "default" if view is None else view if isinstance(view, str) else ",".join(view)
+
+
+def _traced(answer):
+    """The decision ids an answer names (`sources["worldview"]`, `disputed.decision`)."""
+    if not isinstance(answer, dict):
+        return frozenset()
+    found = set()
+    source = (answer.get("sources") or {}).get("worldview")
+    if source:
+        found.add(source.rpartition(":")[2])
+    decision = (answer.get("disputed") or {}).get("decision")
+    if decision:
+        found.add(decision)
+    return frozenset(found)
+
+
+def _count(report, query, name, deviations, out, detail, values=(None, None), traced=frozenset()):
+    approved = next((d for d in deviations if d.covers(query, name, *values, traced=traced)), None)
     counts = report.counts.setdefault(name, [0, 0])
     counts[0] += 1
     if approved:

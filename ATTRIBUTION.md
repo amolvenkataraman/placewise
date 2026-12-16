@@ -20,6 +20,7 @@ should still read each licence for its own obligations.
 | [geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)](https://www.geoboundaries.org) | LicenseRef-public-domain | world-admin2/admin2 |
 | [geoBoundaries gbOpen China ADM2 (county level, stated PDDL)](https://www.geoboundaries.org) | PDDL-1.0 | - |
 | [Large Scale International Boundaries (LSIB), U.S. Department of State](https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2) | LicenseRef-public-domain | world-views/usa |
+| [placewise curated datasets: worldviews (datasets/worldviews)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | world/countries, world/admin1, world/worldviews, world-water/marine, world-water/lakes |
 | [US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) | LicenseRef-public-domain | usa/states, usa/counties, usa/places, usa/cbsa, usa/csa, usa/postal_cities, usa-zip/zcta, usa/regions, usa/timezones |
 | [Statistics Canada, 2021 Census Boundary Files (cartographic)](https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21) | LicenseRef-StatCan-Open-Licence | can/provinces, can/cd, can/csd, can/cma, can/regions |
 | [Local Government Directory (LGD), Ministry of Panchayati Raj](https://lgdirectory.gov.in/) | LicenseRef-GODL-India | - |
@@ -64,7 +65,7 @@ should still read each licence for its own obligations.
 | Purpose | Region | Sources |
 |---|---|---|
 | airports | world | OurAirports |
-| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State |
+| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews) |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
@@ -248,6 +249,14 @@ Archived to measure it as a mainland China county-level candidate (placewise#24)
 - Website: https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2
 
 A work of the US federal government (17 U.S.C. 105; metadata use limitation 'other-pd'). LSIB lines 'reflect U.S. Government policy and thus not necessarily de facto control' and are 'the only international boundary lines approved for U.S. Government use': the official-boundary view of the United States, at a larger scale than Natural Earth 1:10m. Coastlines are not part of the LSIB lines. The metadata warns that copyrighted material incorporated in US Government works keeps its copyright; none is identified for LSIB.
+
+## placewise curated datasets: worldviews (datasets/worldviews)
+
+- Credit: placewise curated datasets, CC BY 4.0
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://github.com/amolvenkataraman/placewise-data/tree/main/datasets
+
+Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per worldview, the country, admin-1 and names of contested places (Natural Earth's disputed areas, units a view merges or moves, subdivisions, contested water bodies) and the admin-1 units only a view has, each entry naming the decision of placewise-data's register that governs it. The packs carry them as worldview tables (docs/pack-format.md); the engine has a built-in copy for packs without them.
 
 ## US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations
 

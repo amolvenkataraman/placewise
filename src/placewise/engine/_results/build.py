@@ -61,7 +61,12 @@ def _places(geo, spec):
     place = geo.layers.place
     out = []
     for key, row, make in spec:
-        out.append(place(key, row) if not make else geo.naming.place(key, row, make))
+        if not make:
+            out.append(place(key, row))
+        elif make == "admin2" or make.startswith(("unit:", "name:")):
+            out.append(geo.admin.view_place(key, row, make))
+        else:
+            out.append(geo.naming.place(key, row, make))
     return out
 
 

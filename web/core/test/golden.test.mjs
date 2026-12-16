@@ -132,7 +132,7 @@ function differences(w, py) {
   }
   const rel = (m) => JSON.stringify(Object.entries(m ?? {}).map(([k, v]) => [k, v.relation]).sort());
   if (rel(w.matches) !== rel(py.matches)) out.push("matches");
-  const d = (x) => (x ? [x.name, x.applied_view, x.administered_by, [...x.claimants].sort()] : null);
+  const d = (x) => (x ? [x.name, x.applied_view, x.administered_by ?? null, [...(x.claimants ?? [])].sort(), x.decision ?? null] : null);
   if (JSON.stringify(d(w.disputed)) !== JSON.stringify(d(py.disputed))) out.push("disputed");
   if (JSON.stringify((w.within ?? []).map(idOf)) !== JSON.stringify((py.within ?? []).map(idOf))) out.push("within");
   return out;

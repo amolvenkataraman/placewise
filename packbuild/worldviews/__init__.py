@@ -30,12 +30,14 @@ with the overrides, claimants include every answer). With the built packs (`Pack
 one the packs carry, every view is one the world pack has, and each view's country agrees with
 Natural Earth's column unless the entry records Natural Earth's code (`ne`, `ne_holder`).
 
-The engine does not read this dataset yet: placewise.constants.worldviews still holds the curated
-tables. `constants_drift` lists where those tables and the dataset disagree (the answers the
-register changes), which placewise#20 resolves when it moves the tables to data.
+**Tables** (`tables`): `compile_tables` turns the dataset into the worldview tables the engine
+reads (docs/pack-format.md, "Worldview tables"): the converter (packbuild.pack3) writes them into
+the world and world-water packs, `write_builtin` into the copy compiled into the engine
+(crates/placewise-engine/data/worldviews.pw, `python -m packbuild.worldviews builtin`) for packs
+without them.
 
 Modules: this one (loading, the register, pack ids), `rules` (keys, id syntax, the checks every
-entry makes), `validate` (`check`), `drift` (`constants_drift`), `__main__` (the CLI).
+entry makes), `validate` (`check`), `tables` (the compiled tables), `__main__` (the CLI).
 """
 
 import json
@@ -164,7 +166,6 @@ class PackIds:
 
 
 # re-exported: the checks are part of the module's documented use
-from .drift import constants_drift  # noqa: E402
 from .validate import check  # noqa: E402
 
-__all__ = ["FILES", "PackIds", "Register", "check", "constants_drift", "load", "path", "repo_path"]
+__all__ = ["FILES", "PackIds", "Register", "check", "load", "path", "repo_path"]

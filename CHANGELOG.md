@@ -2,6 +2,34 @@
 
 ## Unreleased (0.3.0)
 
+### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
+
+- **Answers from data** ([docs/worldviews.md](docs/worldviews.md)): each view's country, admin-1
+  (an admin-1 row, a unit only the view has such as `iso:CN-HK`, or none), admin-2, `disputed` flag,
+  claimants and names come from the worldview tables, compiled from placewise-data's worldview
+  dataset. Schema-3 world packs carry them (`packbuild.pack3 convert`, `--no-worldviews`); the
+  engine has a built-in copy for packs without them (`crates/placewise-engine/data/worldviews.pw`,
+  `python -m packbuild.worldviews builtin`). A world they don't know answers from its Natural
+  Earth columns as before.
+- **Traced**: `Result.sources["worldview"]` (`"world/worldview:0005"`) names the decision of
+  placewise-data's register behind a contested answer; `Disputed` gains `decision` and `names`
+  (each view's name); `Disputed.administered_by` is `None` where nobody holds the area.
+- **Changed answers** (the register's proposed calls; [docs/deviations.md](docs/deviations.md#worldview-20-20)):
+  every Natural Earth disputed area is flagged, India's too; the IN view no longer calls Azad
+  Kashmir "Pakistan-occupied Kashmir"; under CN Hong Kong and Macau are China's admin-1 units (Hong
+  Kong's districts the admin-2) and Kinmen is Fujian with Kinmen the admin-2; Russian-occupied
+  oblasts stay Ukraine, flagged; Crimea stays Russia de facto, flagged; contested water bodies are
+  dual-named by default ("Sea of Japan (East Sea)") and named per view ("Gulf of America" under
+  US); Natural Earth's pseudo-units answer as who holds the ground.
+- **Views**: Natural Earth's `UN` and `WB` columns are no longer views (the register's 31 are).
+- **Removed**: `placewise.constants.worldviews.DE_FACTO_UNITS`, `UNFLAGGED_HOLDERS`, `VIEW_UNITS`,
+  `VIEW_ADMIN1`, `VIEW_AREA_NAMES` (now data); `_core.engine_curated_defaults`;
+  `packbuild.worldviews.constants_drift` and the `drift` command.
+- **Release gate**: `packbuild.release` refuses `.pw` packs whose tables apply a decision that is
+  not approved; `python -m packbuild.worldviews gate`, which the wheels workflow's `publish` job
+  needs, refuses a package whose built-in tables do. `placewise-worldviews` joins the source
+  registry (CC BY 4.0).
+- **Golden tool**: approved deviations may be narrowed by `"decisions"` and `"views"`.
 ### Admin 2 worldwide (#25) and the China family's packs (#24)
 
 - **`Result.admin2` for 165 more countries.**

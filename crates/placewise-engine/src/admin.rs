@@ -7,8 +7,10 @@
 //!   the worldview order. Country packs' units may correct the country first
 //!   ([`crate::borders`]).
 //! - admin1: the containing polygon if it belongs to that country, else the nearest of its admin1
-//!   features within TERRITORIAL_KM ("nearest" on land, "offshore" at sea); in a disputed area,
-//!   the admin1 the deciding entry's table gives it (rule "worldview").
+//!   features within TERRITORIAL_KM ("nearest" on land, "offshore" at sea); where the worldview
+//!   tables have entries about the point's admin-1, disputed area or country, the admin1 the
+//!   deciding entry gives it (rule "worldview"), a view-only unit (Hong Kong under CN), or none;
+//!   and the admin-1 polygon as the admin-2 where the entry demotes it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
@@ -18,7 +20,8 @@ use placewise_pack::{Container, Error};
 use crate::answer::{Admin as Answer, Offshore, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
 use crate::consts::{ADMIN1, CITIES, COUNTRIES, TERRITORIAL_KM, WATER_SEARCH_KM, WORLDVIEWS};
-use crate::worldview::{Curated, Dispute, Order, Worldviews};
+use crate::viewtables::{Feature, ViewTables};
+use crate::worldview::{Dispute, Order, Worldviews};
 
 /// The world layers country and admin1 are read from, and what is derived from them once.
 pub struct Admin {
@@ -35,7 +38,10 @@ pub struct Admin {
     pub admin1_unanswered: Vec<bool>,
     /// admin1 id -> row ("iso:US-CA")
     pub admin1_row_of_id: BTreeMap<String, i64>,
-    de_facto_units: Vec<String>,
+    /// admin1 rows by their id's fid
+    pub admin1_row_of_fid: BTreeMap<u64, i64>,
+    /// the admin1 rows the worldview tables have entries about (Kinmen, Crimea), and the entries
+    pub subs: BTreeMap<usize, Feature>,
     codes: OnceLock<Codes>,
 }
 
@@ -49,12 +55,24 @@ pub struct Codes {
 }
 
 impl Admin {
-    pub fn new<C: Container>(cat: &Catalog<C>, curated: &Curated) -> Result<Self, Error> {
+    /// `tables`: the worldview tables (the packs', else the built-in ones).
+    pub fn new<C: Container>(cat: &Catalog<C>, tables: ViewTables) -> Result<Self, Error> {
         let countries = cat.first(COUNTRIES);
         let admin1 = cat.first(ADMIN1);
         let areas = cat.first(WORLDVIEWS);
         let worldviews = match countries {
-            Some(c) => Some(Worldviews::new(cat, c, areas, curated)?),
+            Some(c) => {
+                // the built-in tables are about the real world: a world they know nothing of
+                // answers from its own Natural Earth columns
+                let ids = cat.strs_or_empty(c, "id")?;
+                let fits = !tables.builtin || ids.iter().any(|i| tables.knows(placewise_pack::fid(i)));
+                let tables = if fits {
+                    tables
+                } else {
+                    ViewTables::from_columns(cat, c, areas)?
+                };
+                Some(Worldviews::new(cat, c, areas, tables)?)
+            }
             None => None,
         };
         let mut out = Self {
@@ -66,7 +84,8 @@ impl Admin {
             admin1_foreign: Vec::new(),
             admin1_unanswered: Vec::new(),
             admin1_row_of_id: BTreeMap::new(),
-            de_facto_units: curated.de_facto_units.iter().map(|(u, _)| u.clone()).collect(),
+            admin1_row_of_fid: BTreeMap::new(),
+            subs: BTreeMap::new(),
             codes: OnceLock::new(),
         };
         if let Some(a1) = admin1 {
@@ -74,7 +93,14 @@ impl Admin {
             let ids: Vec<String> = cat.strs_or_empty(a1, "id")?.iter().map(String::from).collect();
             for (i, id) in ids.iter().enumerate() {
                 out.admin1_row_of_id.insert(id.clone(), i as i64);
+                let f = placewise_pack::fid(id);
+                out.admin1_row_of_fid.insert(f, i as i64);
+                if let Some(feature) = out.worldviews.as_ref().and_then(|wv| wv.tables.feature(f)) {
+                    out.subs.insert(i, feature);
+                }
             }
+            let columns = out.worldviews.as_ref().is_some_and(|wv| wv.tables.columns);
+            let listed: Vec<bool> = (0..n).map(|i| columns || out.subs.contains_key(&i)).collect();
             let adm0 = cat
                 .strs(a1, "adm0_a3")?
                 .map(|s| s.iter().map(String::from).collect::<Vec<_>>());
@@ -86,18 +112,17 @@ impl Admin {
                 _ => vec![-1; n],
             };
             out.admin1_foreign = match &out.worldviews {
-                Some(wv) => wv.foreign_rows(&ids, adm0.as_deref()),
+                Some(wv) => wv.foreign_rows(&ids, adm0.as_deref(), &listed),
                 None => vec![-1; n],
             };
+            // the admin1 features of units answered de facto as another country, or as none
+            // (Siachen Glacier's, in India; Bir Tawil's): never answered as they stand
             out.admin1_unanswered = match &out.worldviews {
-                Some(wv) => {
-                    let units: BTreeSet<i64> = out
-                        .de_facto_units
-                        .iter()
-                        .map(|u| wv.row_of_adm0.get(u).copied().unwrap_or(-2))
-                        .collect();
-                    out.admin1_country.iter().map(|c| units.contains(c)).collect()
-                }
+                Some(wv) => out
+                    .admin1_country
+                    .iter()
+                    .map(|&c| c >= 0 && wv.de_facto_row[c as usize] != c)
+                    .collect(),
                 None => vec![false; n],
             };
         }
@@ -243,11 +268,33 @@ impl Admin {
         lon: &[f64],
     ) -> Result<(), Error> {
         let n = lat.len();
+        self.admin1_of(cat, a, lat, lon)?;
+        a.sub = a
+            .aidx
+            .iter()
+            .map(|&ai| {
+                if ai >= 0 && self.subs.contains_key(&(ai as usize)) {
+                    ai
+                } else {
+                    -1
+                }
+            })
+            .collect();
         match &self.worldviews {
-            Some(wv) => (a.view, a.applied) = wv.answer(order, &a.cidx, &a.area),
+            Some(wv) => {
+                let subs: Vec<Option<(usize, &Feature)>> = a
+                    .sub
+                    .iter()
+                    .map(|&s| {
+                        usize::try_from(s)
+                            .ok()
+                            .and_then(|s| self.subs.get(&s).map(|f| (s, f)))
+                    })
+                    .collect();
+                (a.view, a.applied) = wv.answer(order, &a.cidx, &a.area, &subs);
+            }
             None => (a.view, a.applied) = (vec![-1; n], vec![crate::worldview::APPLIED_DE_FACTO; n]),
         }
-        self.admin1_of(cat, a, lat, lon)?;
         self.admin1_of_view(order, a);
         a.foreign = a
             .aidx
@@ -337,27 +384,52 @@ impl Admin {
         Ok(())
     }
 
-    /// In a disputed area, the admin1 the deciding entry's table gives it; admin1 features of
-    /// units that are nobody's country are never reported as they stand.
+    /// Where the worldview tables have entries about the point (its admin-1, disputed area or
+    /// country), what the deciding one says under the entry that decided the country: the admin1
+    /// (an admin-1 row, a view-only unit, or none), the admin-1 polygon as the admin-2, and the
+    /// decision. Admin1 features of units answered as another country are never reported as they
+    /// stand.
     fn admin1_of_view(&self, order: &Order, a: &mut Answer) {
-        let (Some(_), Some(wv)) = (self.admin1, &self.worldviews) else {
+        let Some(wv) = &self.worldviews else {
             return;
         };
-        let mut tables: BTreeMap<u16, Option<Vec<i64>>> = BTreeMap::new();
         for i in 0..a.len() {
-            if a.area[i] < 0 {
+            let sub = usize::try_from(a.sub[i]).ok();
+            let Some(d) = wv.decider(a.cidx[i], a.area[i], sub) else {
                 continue;
+            };
+            let Some(f) = wv.feature(d, &self.subs) else {
+                continue;
+            };
+            let label = order.label(a.applied[i]);
+            let Some(said) = wv.said(f, label) else {
+                continue;
+            };
+            a.decider[i] = Some(d);
+            a.decision[i] = i32::from(said.decision);
+            if label == crate::consts::DISPUTED || self.admin1.is_none() {
+                continue; // no country: the admin1 under the point stays
             }
-            let entry = a.applied[i];
-            let rows = tables
-                .entry(entry)
-                .or_insert_with(|| wv.admin1_rows(order.label(entry), &self.admin1_row_of_id));
-            if let Some(rows) = rows {
-                let found = rows[a.area[i] as usize];
-                if found >= 0 {
-                    a.aidx[i] = found;
+            let under = a.aidx[i];
+            match said.admin1 {
+                None => {}
+                Some(0) => {
+                    a.aidx[i] = -1;
                     a.amode[i] = Rule::Worldview;
                 }
+                Some(t) => {
+                    if let Some(&row) = self.admin1_row_of_fid.get(&t) {
+                        a.aidx[i] = row;
+                        a.amode[i] = Rule::Worldview;
+                    } else if let Some(u) = wv.tables.unit(t) {
+                        a.aidx[i] = -1;
+                        a.unit[i] = u as i64;
+                        a.amode[i] = Rule::Worldview;
+                    }
+                }
+            }
+            if said.demote && under >= 0 && a.aidx[i] != under {
+                a.demoted[i] = under;
             }
         }
         for i in 0..a.len() {
@@ -396,19 +468,30 @@ impl Admin {
     }
 
     /// The facts of point i's `Disputed` (on land or in territorial waters), or None when it is
-    /// in no disputed area and its admin1 is coded for its own country. `admin1_name`: the name
-    /// of admin1 row `ai`, as its Place has it.
+    /// in no disputed area, its admin1 is flagged by no entry and is coded for its own country.
+    /// `sub`: the admin1 row whose entries decide (-1: none); `admin1_name`: the name of that
+    /// admin1 row (else of the point's admin1, when `foreign`), as its Place has it.
     pub fn disputed(
         &self,
         ci: i64,
         area: i64,
+        sub: i64,
         foreign: i64,
         applied: &str,
         admin1_name: impl FnOnce() -> String,
     ) -> Option<Dispute> {
         let wv = self.worldviews.as_ref()?;
-        let mut found = wv.dispute(ci, area, applied);
+        let feature = usize::try_from(sub).ok().and_then(|s| self.subs.get(&s));
+        let mut name = Some(admin1_name);
+        let mut found = wv.dispute(
+            ci,
+            area,
+            feature,
+            || name.take().map_or_else(String::new, |f| f()),
+            applied,
+        );
         if found.is_none() && foreign >= 0 {
+            let mut admin1_name = || name.take().map_or_else(String::new, |f| f());
             let c = ci as usize;
             let legacy = wv.areas.is_none();
             let claimants = if legacy {
@@ -424,11 +507,14 @@ impl Admin {
             } else {
                 vec![(crate::consts::DE_FACTO.to_string(), wv.code[c].clone())]
             };
+            let name = admin1_name();
             found = Some(Dispute {
-                name: admin1_name(),
+                names: Vec::new(),
+                name,
                 claimants,
                 administered_by: wv.code[c].clone(),
                 views,
+                decision: None,
             });
         }
         let mut d = found?;

@@ -250,7 +250,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
             None => tz.append(py.None())?,
         }
         match p.disputed {
-            Some(d) => disputed.append((d.cidx, d.area, d.aidx, d.foreign, s.get(&d.applied)))?,
+            Some(d) => disputed.append((d.cidx, d.area, d.aidx, d.foreign, s.get(&d.applied), d.sub))?,
             None => disputed.append(py.None())?,
         }
         let d = PyDict::new(py);
@@ -269,7 +269,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
     let places = refs
         .1
         .iter()
-        .map(|r| (e.catalog.key(r.layer), r.row, r.make.as_str()).into_pyobject(py))
+        .map(|r| (e.catalog.key(r.layer), r.row, r.make.code()).into_pyobject(py))
         .collect::<PyResult<Vec<_>>>()?;
     debug_assert_eq!(fields.len(), n);
     (

@@ -9,10 +9,9 @@ simplified border) and listed first; another pack holds XD's.
 
 import pytest
 from lookup_kit import box_feature
-from worldview_kit import TABLES, write_world
+from worldview_kit import write_world
 
 from placewise.constants import naming as naming_const
-from placewise.constants import worldviews as wv_const
 from placewise.engine import Geocoder
 from placewise.model import PlaceKind
 from placewise.packs import LayerData, write_pack
@@ -61,9 +60,7 @@ def packs(tmp_path_factory):
 
 
 @pytest.fixture
-def geo(packs, monkeypatch):
-    for name, value in TABLES.items():
-        monkeypatch.setattr(wv_const, name, value)
+def geo(packs):
     return Geocoder(packs=list(packs))
 
 
@@ -85,13 +82,11 @@ def test_of_a_countrys_overlapping_units_the_first_listed_answers(geo):
     assert geo.lookup(10.55, -149.3).admin2.id == "t:xa-reach"  # and in Alpha North
 
 
-def test_in_a_schema_3_pack_the_listed_order_still_decides(packs, tmp_path, monkeypatch):
+def test_in_a_schema_3_pack_the_listed_order_still_decides(packs, tmp_path):
     # a .pw stores rows in spatial order (here Alpha Reach before Alpha North); its layer's
     # priority keeps the listed order, which decides
     from packbuild.pack3.convert import convert
 
-    for name, value in TABLES.items():
-        monkeypatch.setattr(wv_const, name, value)
     north_first = [UNITS[1], UNITS[0], *UNITS[2:]]
     src = write_pack(tmp_path, "alpha-beta", "2026.11", [_layer(north_first)], created=CREATED)
     convert(src, tmp_path / "alpha-beta-2026.11.pw", level=3)
@@ -131,9 +126,7 @@ def test_a_view_claiming_the_whole_country_keeps_its_units(geo):
         assert r.admin2.id == unit
 
 
-def test_without_the_packs_nothing_changes(packs, monkeypatch):
-    for name, value in TABLES.items():
-        monkeypatch.setattr(wv_const, name, value)
+def test_without_the_packs_nothing_changes(packs):
     alone = Geocoder(packs=[packs[0]])
     r = alone.lookup(10.7, -149.5)
     assert r.admin2 is None and "admin2" not in r.sources
