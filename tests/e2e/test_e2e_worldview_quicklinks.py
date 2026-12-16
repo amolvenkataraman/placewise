@@ -1,6 +1,7 @@
 """Per-view expectations for every Sandbox quick-link point (the v0.3.0 plan, Track E), on the
-world and world-water packs: per view, the country, admin-1, admin-2, the disputed area's name and
-the decision governing it, and the water body's name. EXPECTED (worldview_quicklinks.json) gives
+world and world-water packs: per view, the country and its name (China is the People's Republic of
+China under TW, 0051), admin-1, admin-2, the disputed area's name and the decision governing it,
+and the water body's name. EXPECTED (worldview_quicklinks.json) gives
 the de facto answer of each point and, per view, only what differs from it; every other view must
 answer as de facto. Every contested answer names a decision of placewise-data's register.
 
@@ -124,6 +125,7 @@ def answer(r):
     d = r.disputed
     return {
         "country": r.country.id if r.country else None,
+        "country_name": r.country.name if r.country else None,
         "admin1": r.admin1.id if r.admin1 else None,
         "admin2": r.admin2.id if r.admin2 else None,
         "disputed": [d.name, d.decision] if d else None,
