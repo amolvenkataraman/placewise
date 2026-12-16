@@ -71,7 +71,9 @@ class Search:
         if not raw:
             raise ValueError("empty query: give a place name, code, id or coordinates")
         ctx = self.context(**context)
-        found = self.core.find(raw, self.host, limit, prefix, *_args(ctx))
+        # the effective languages: the query's, else the setting's (names in others rank lower)
+        wanted = list(self.geocoder.names.prefs(languages).languages)
+        found = self.core.find(raw, self.host, limit, prefix, *_args(ctx), languages=wanted)
         if isinstance(found, tuple):
             return [self._point(found, worldview, languages)]
         out = self._entities(found, worldview, geometry, languages)

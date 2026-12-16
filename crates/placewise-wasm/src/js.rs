@@ -395,8 +395,8 @@ impl Engine {
 
     /// Places `text` names, best first, as a JSON array. `options`: JSON `{"limit", "prefix",
     /// "countries": [..], "near": [lat, lon], "strict", "admin1" (or "state"): [..], "kinds":
-    /// [..], "radius_km", "bbox": [s, w, n, e], "within"}` (or ""); a lone string stands for a
-    /// list of one.
+    /// [..], "radius_km", "bbox": [s, w, n, e], "within", "languages": [..]}` (or ""); a lone
+    /// string stands for a list of one.
     pub fn find(&self, text: &str, options: &str) -> Result<String, JsError> {
         let opt = self::options(
             options,

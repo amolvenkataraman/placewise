@@ -128,6 +128,7 @@ fn context(
         within: within.map(|w| w.inner.clone()),
         kinds: kinds.map(|k| k.into_iter().collect::<BTreeSet<u8>>()),
         strict,
+        languages: Vec::new(),
     }
 }
 
@@ -165,6 +166,8 @@ fn found<'py>(py: Python<'py>, f: Found) -> PyResult<Bound<'py, PyAny>> {
     column!("prefix", bool, |c| c.prefix);
     column!("group", i64, |c| c.group);
     column!("factor", f64, |c| c.factor);
+    column!("translated", bool, |c| c.translated);
+    column!("foreign", bool, |c| c.foreign);
     let out = PyDict::new(py);
     out.set_item("pool", pool)?;
     out.set_item("scores", PyArray1::from_vec(py, f.scores))?;
@@ -184,7 +187,9 @@ impl Search {
     }
 
     /// The places `text` names: (lat, lon) for coordinates, else {"pool", "scores", "groups"}.
-    #[pyo3(signature = (text, host, limit, prefix, countries, admin1, near, radius_km, bbox, within, kinds, strict))]
+    /// `languages`: the languages the query wants names in (`local` or BCP-47 tags; None:
+    /// `local`); names in others rank below the place's own (placewise_search::Languages).
+    #[pyo3(signature = (text, host, limit, prefix, countries, admin1, near, radius_km, bbox, within, kinds, strict, languages = None))]
     #[allow(clippy::too_many_arguments)]
     fn find<'py>(
         &self,
@@ -201,8 +206,9 @@ impl Search {
         within: Option<PyRef<'py, Within>>,
         kinds: Option<Vec<u8>>,
         strict: bool,
+        languages: Option<Vec<String>>,
     ) -> PyResult<Bound<'py, PyAny>> {
-        let ctx = context(
+        let mut ctx = context(
             countries,
             admin1,
             near,
@@ -212,6 +218,7 @@ impl Search {
             kinds,
             strict,
         );
+        ctx.languages = languages.unwrap_or_default();
         let a = self.run(py, host, |s| s.find(text, &ctx, limit, prefix))?;
         answer(py, a)
     }

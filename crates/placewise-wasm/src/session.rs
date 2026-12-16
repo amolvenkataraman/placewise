@@ -111,6 +111,9 @@ pub struct FindOptions {
     pub bbox: Option<[f64; 4]>,
     /// A place id or name results must lie in ("GTA", "iso:CA-ON").
     pub within: Option<String>,
+    /// The languages the query wants names in (`local` or BCP-47 tags; empty: `local`): names
+    /// in other languages rank below the places' own (docs/search.md, "Every name").
+    pub languages: Vec<String>,
 }
 
 impl Default for FindOptions {
@@ -126,6 +129,7 @@ impl Default for FindOptions {
             radius_km: None,
             bbox: None,
             within: None,
+            languages: Vec::new(),
         }
     }
 }
@@ -174,6 +178,9 @@ impl FindOptions {
         }
         if let Some(w) = v["within"].as_str() {
             self.within = Some(w.to_string());
+        }
+        if !v["languages"].is_null() {
+            self.languages = strings(&v["languages"]);
         }
         self
     }
@@ -655,6 +662,7 @@ fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Resu
         within,
         kinds,
         strict: opt.strict,
+        languages: opt.languages.clone(),
     })
 }
 

@@ -14,6 +14,7 @@ from packbuild import searchnames
 from packbuild.pack3.convert import section_list
 from placewise import _core
 from placewise.engine import Geocoder
+from placewise.model.places import NAME_KINDS
 from placewise.packs import open_pack, write_pack
 from tests.search.search_kit import CREATED, world_layers, write_packs
 
@@ -153,13 +154,23 @@ def test_codes_and_ids_still_found(built):
     assert len(idx.codes("geonames:1")) == 1
 
 
-def _names_pack(root, world_dir, rows):
+def _names_pack(root, world_dir, rows, tags=None):
     meta, sections = searchnames.names_pack_sections(world_dir, rows)
     manifest = {
         "schema": 3, "name": "world-names-misc", "version": "2026.11", "created": CREATED, "kind": "names",
         "covers": ["*"], "requires": ["world"], "fallback": [], "sources": [], "layers": {},
         "targets": {"cities": "world"}, "search": meta,
     }  # fmt: skip
+    if tags is not None:  # the languages its names tables would have (none written here)
+        kinds = list(NAME_KINDS)
+        manifest["names"] = {
+            "format": 1,
+            "tags": tags,
+            "kinds": kinds,
+            "sources": [],
+            "regions": [""],
+            "layers": {},
+        }
     out = root / "world-names-misc-2026.11.pw"
     _core.write_pw(json.dumps(manifest), section_list(sections), str(out))
     return out
@@ -211,3 +222,17 @@ def test_a_place_found_while_typing_keeps_its_own_names_score(built, tmp_path):
         return next(s.score for s in geo.find("Beta", prefix=True) if s.place.id == "geonames:3")
 
     assert score(Geocoder(packs=[*packs, names_pack])) == pytest.approx(score(Geocoder(packs=packs)))
+
+
+def test_a_name_in_a_language_the_query_does_not_want_ranks_after_its_own(built, tmp_path):
+    # Alpha City (1M people) by an Esperanto name "Farout Reef" would outscore the reef of that
+    # name (100 people) even at x0.7; a language the query doesn't want ranks after every place's
+    # own name, and one it wants counts as the place's own
+    _, _, _, out = built
+    rows = [{"layer": "cities", "id": "geonames:1", "tag": "eo", "text": "Farout Reef", "kind": "local"}]
+    path = _names_pack(tmp_path, out, rows, tags=["eo"])
+    packs = [open_pack(out), *write_packs(tmp_path / "rest")[1:]]
+    geo = Geocoder(packs=[*packs, open_pack(path)])
+    assert [e.place.id for e in geo.find("Farout Reef")][:2] == ["geonames:7", "geonames:1"]
+    assert geo.find("Farout Reef", languages=["eo"])[0].place.id == "geonames:1"
+    assert geo.find("Farout Reef", languages=["fr", "local"])[0].place.id == "geonames:7"
