@@ -46,7 +46,7 @@ impl PyHost {
     }
 }
 
-fn search_err(e: Error) -> PyErr {
+pub(crate) fn search_err(e: Error) -> PyErr {
     match e {
         Error::Pack(e) => py_err(e),
         Error::Value(m) | Error::Host(m) => PyValueError::new_err(m),
@@ -85,8 +85,8 @@ pub struct Within {
 /// world cities an airport code's served city comes from.
 #[pyclass(frozen, module = "placewise._core")]
 pub struct Search {
-    packs: Vec<Arc<DirPack>>,
-    data: SearchData,
+    pub(crate) packs: Vec<Arc<DirPack>>,
+    pub(crate) data: SearchData,
 }
 
 impl Search {
@@ -510,6 +510,11 @@ fn search_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("SERVED_COLUMN", c::SERVED_COLUMN)?;
     d.set_item("DEFAULT_PACK", c::DEFAULT_PACK)?;
     d.set_item("GEO_SCHEME", c::GEO_SCHEME)?;
+    d.set_item("CONTEXT_BORDER_KM", c::CONTEXT_BORDER_KM)?;
+    d.set_item("REVERSE_CACHE_SIZE", c::REVERSE_CACHE_SIZE)?;
+    d.set_item("CODE_COLUMNS", c::CODE_COLUMNS.to_vec())?;
+    d.set_item("CONTEXT_LEVEL", c::CONTEXT_LEVEL.to_vec())?;
+    d.set_item("CONTEXT_LEVEL_DEFAULT", c::CONTEXT_LEVEL_DEFAULT)?;
     Ok(d)
 }
 

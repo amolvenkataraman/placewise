@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use placewise_pack::{Container, Error, Kind};
 
-use super::place::{Name, Place, kind};
+use super::place::{Place, kind};
 use super::places::{Facts, PlaceRef};
 use crate::catalog::LayerId;
 use crate::consts::*;
@@ -321,20 +321,7 @@ impl<C: Container> Facts<'_, C> {
             }
         };
         if let Some(names) = self.place_names(own)? {
-            if let Some(n) = names.name {
-                out.name = n;
-            }
-            out.name_en = names.name_en;
-            out.names = names
-                .names
-                .into_iter()
-                .map(|(text, tag, kind, source)| Name {
-                    text,
-                    tag,
-                    kind,
-                    source: (!source.is_empty()).then_some(source),
-                })
-                .collect();
+            out.set_names(names);
         }
         Ok(out)
     }

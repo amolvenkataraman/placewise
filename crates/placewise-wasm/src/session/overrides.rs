@@ -15,13 +15,28 @@ use serde_json::{Value, json};
 use super::{Failure, Session, fail};
 
 impl<C: Container> Session<C> {
-    /// Apply override rules from now on. `documents`: one overrides document (`{"rename": [...],
-    /// ...}`, the app layer, cited as "app"), or a list of `{"layer", "rules", "origin"?}` (layer
-    /// "repo", "app" or "local"; origin as answers cite it, default the layer's name). `geojson`:
-    /// {path as a rule names it: GeoJSON}, the polygons of GeoJSON areas. An empty list removes
-    /// every rule.
+    /// Apply override rules from now on, after the repo layer's (while it's on). `documents`: one
+    /// overrides document (`{"rename": [...], ...}`, the app layer, cited as "app"), or a list of
+    /// `{"layer", "rules", "origin"?}` (layer "repo", "app" or "local"; origin as answers cite it,
+    /// default the layer's name). `geojson`: {path as a rule names it: GeoJSON}, the polygons of
+    /// GeoJSON areas. An empty list removes every rule but the repo layer's.
     pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Failure> {
-        let docs = match documents {
+        let before = std::mem::replace(&mut self.given, (documents.clone(), geojson.clone()));
+        self.apply_overrides().inspect_err(|_| self.given = before)
+    }
+
+    /// Whether the rules start with the repo layer the core embeds
+    /// (`placewise_engine::overrides::repo`, the rules the Python package ships and reads from
+    /// its `repo_dir`); on when the session opens. Off, only the documents given apply.
+    pub fn set_repo_layer(&mut self, on: bool) -> Result<(), Failure> {
+        let before = std::mem::replace(&mut self.repo_layer, on);
+        self.apply_overrides().inspect_err(|_| self.repo_layer = before)
+    }
+
+    /// Rebuild the rules from the repo layer (if on) and the documents given.
+    pub(super) fn apply_overrides(&mut self) -> Result<(), Failure> {
+        let (documents, geojson) = &self.given;
+        let given = match documents {
             Value::Array(list) => list
                 .iter()
                 .map(|d| {
@@ -34,6 +49,12 @@ impl<C: Container> Session<C> {
             Value::Null => Vec::new(),
             doc => vec![(Layer::App, doc.clone(), Some("app".to_string()), None)],
         };
+        let mut docs = if self.repo_layer {
+            placewise_engine::overrides::repo::documents()
+        } else {
+            Vec::new()
+        };
+        docs.extend(given);
         let mut shapes = Shapes::new();
         for (path, g) in geojson.as_object().into_iter().flatten() {
             shapes.insert((None, path.clone()), read_geojson(g).map(Arc::new));
@@ -60,6 +81,8 @@ impl<C: Container> Session<C> {
         let hidden = rules.hidden_ids();
         self.search = SearchData::new(self.packs.len(), hidden, self.cities_layer());
         self.overrides = (!rules.entries().is_empty()).then_some(rules);
+        // the Entities' contexts were looked up under the rules before
+        self.contexts = placewise_search::entities::Contexts::default();
         Ok(())
     }
 
@@ -103,7 +126,8 @@ impl<C: Container> Session<C> {
         Ok(applied.result)
     }
 
-    /// Search's entities with renamed places' names, after the places add rules give the text.
+    /// Search's Entities after those of the places add rules give the text (renamed places are
+    /// renamed as the Entities are built), as the Python package's `Search.find`.
     pub(super) fn with_override_entities(
         &self,
         found: Value,
@@ -114,15 +138,9 @@ impl<C: Container> Session<C> {
         let Some(rules) = &self.overrides else {
             return found;
         };
-        let Value::Array(mut list) = found else {
+        let Value::Array(list) = found else {
             return found;
         };
-        for e in &mut list {
-            let id = e.get("id").and_then(Value::as_str).map(str::to_string);
-            if let Some((name, _)) = id.as_deref().and_then(|i| rules.renamed(i)) {
-                e["name"] = json!(name);
-            }
-        }
         let raw = placewise_engine::text::squash(text);
         let country = (ctx.countries.len() == 1)
             .then(|| ctx.countries.iter().next().cloned())
@@ -130,10 +148,7 @@ impl<C: Container> Session<C> {
         let mut added: Vec<Value> = Vec::new();
         for id in rules.resolve_name(&raw, country.as_deref(), ctx.near) {
             if let Some((kind, name, (lat, lon), radius_m)) = rules.added(&id) {
-                added.push(json!({
-                    "id": id, "name": name, "kind": kind, "point": {"lat": lat, "lon": lon},
-                    "radius_km": radius_m / 1000.0, "score": 1.0,
-                }));
+                added.push(placewise_search::entities::added(&id, name, kind, lat, lon, radius_m).to_json());
             }
         }
         if added.is_empty() {

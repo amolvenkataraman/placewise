@@ -19,7 +19,7 @@ use placewise_pack::pw::{Options as PwOptions, Pw};
 use placewise_pack::{ByteSource, Error, PackFiles, RangeFetch, RangeSource, ReadError, safe_path};
 use wasm_bindgen::prelude::*;
 
-use crate::session::{AnyPack, FindOptions, LookupOptions, Session};
+use crate::session::{AnyPack, EntityOptions, FindOptions, LookupOptions, Session};
 
 /// One file read through the JavaScript callback.
 pub struct JsFetch {
@@ -342,6 +342,38 @@ fn options<T>(json: &str, read: impl FnOnce(&serde_json::Value, &mut T), mut bas
     Ok(base)
 }
 
+/// How a search's Entities are made, from its options' JSON: `{"worldview": [..], "languages":
+/// [..], "regions": {region: [..]}, "geometry": bool}` (or "").
+fn entity_options(json: &str) -> Result<EntityOptions, JsError> {
+    self::options(
+        json,
+        |v, o: &mut EntityOptions| {
+            if let Some(wv) = v["worldview"].as_array() {
+                o.worldview = wv.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+            }
+            if let Some(l) = v["languages"].as_array() {
+                o.languages = l.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+            }
+            if let Some(r) = v["regions"].as_object() {
+                o.regions = r
+                    .iter()
+                    .map(|(k, l)| {
+                        let tags = l.as_array().into_iter().flatten();
+                        (
+                            k.clone(),
+                            tags.filter_map(|x| x.as_str().map(String::from)).collect(),
+                        )
+                    })
+                    .collect();
+            }
+            if let Some(g) = v["geometry"].as_bool() {
+                o.geometry = g;
+            }
+        },
+        EntityOptions::default(),
+    )
+}
+
 #[wasm_bindgen]
 impl Engine {
     /// The packs, as JSON: `[{"name", "version", "layers"}]`.
@@ -393,17 +425,22 @@ impl Engine {
         Ok(serde_json::Value::Array(found).to_string())
     }
 
-    /// Places `text` names, best first, as a JSON array. `options`: JSON `{"limit", "prefix",
+    /// Places `text` names, best first, as a JSON array of `Entity.to_dict()`. `options`: JSON `{"limit", "prefix",
     /// "countries": [..], "near": [lat, lon], "strict", "admin1" (or "state"): [..], "kinds":
     /// [..], "radius_km", "bbox": [s, w, n, e], "within", "languages": [..]}` (or ""); a lone
-    /// string stands for a list of one.
+    /// string stands for a list of one; `languages` also rank the names (docs/search.md); and how
+    /// the Entities are made: `{"worldview", "regions", "geometry"}`.
     pub fn find(&self, text: &str, options: &str) -> Result<String, JsError> {
         let opt = self::options(
             options,
             |v, o: &mut FindOptions| *o = std::mem::take(o).read(v),
             FindOptions::default(),
         )?;
-        let found = self.session.find(text, &opt).map_err(|e| JsError::new(&e))?;
+        let how = entity_options(options)?;
+        let found = self
+            .session
+            .find_entities(text, &opt, &how)
+            .map_err(|e| JsError::new(&e))?;
         Ok(found.to_string())
     }
 
@@ -424,14 +461,19 @@ impl Engine {
         .to_string()
     }
 
-    /// The place with placewise id `ident`, as a JSON array of none or one.
-    pub fn get(&self, ident: &str) -> Result<String, JsError> {
-        let found = self.session.get(ident).map_err(|e| JsError::new(&e))?;
+    /// The place with placewise id `ident`, as a JSON array of none or one `Entity.to_dict()`.
+    /// `options`: `{"worldview", "languages", "regions", "geometry"}` (or "").
+    pub fn get(&self, ident: &str, options: Option<String>) -> Result<String, JsError> {
+        let how = entity_options(options.as_deref().unwrap_or(""))?;
+        let found = self
+            .session
+            .get_entity(ident, &how)
+            .map_err(|e| JsError::new(&e))?;
         Ok(found.to_string())
     }
 
-    /// Apply override rules (docs/overrides.md) from now on: `documents` JSON, one overrides
-    /// document or a list of `{layer, rules, origin?}`; `geojson` JSON, {path: GeoJSON} for the
+    /// Apply override rules (docs/overrides.md) from now on, after the repo layer's while it's
+    /// on: `documents` JSON, one overrides document or a list of `{layer, rules, origin?}`; `geojson` JSON, {path: GeoJSON} for the
     /// GeoJSON areas the rules name ("" for none).
     #[wasm_bindgen(js_name = setOverrides)]
     pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), JsError> {
@@ -446,6 +488,13 @@ impl Engine {
         self.session
             .set_overrides(&docs, &shapes)
             .map_err(|e| JsError::new(&e))
+    }
+
+    /// Start the rules with the repo layer the core embeds (the rules the Python package ships),
+    /// or not; on when the engine opens.
+    #[wasm_bindgen(js_name = setRepoLayer)]
+    pub fn set_repo_layer(&mut self, on: bool) -> Result<(), JsError> {
+        self.session.set_repo_layer(on).map_err(|e| JsError::new(&e))
     }
 
     /// Every override rule in the order it applies, as JSON `[{layer, type, origin, rule}]`.

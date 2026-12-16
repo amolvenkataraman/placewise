@@ -89,6 +89,25 @@ impl Place {
         }
     }
 
+    /// The names the names tables give the place (placewise.engine._names.Names.place): the
+    /// resolved name (the stored one kept when none answers), `name_en` and every name.
+    pub fn set_names(&mut self, found: crate::names::PlaceNames) {
+        if let Some(n) = found.name.filter(|n| !n.is_empty()) {
+            self.name = n;
+        }
+        self.name_en = found.name_en;
+        self.names = found
+            .names
+            .into_iter()
+            .map(|(text, tag, kind, source)| Name {
+                text,
+                tag,
+                kind,
+                source: (!source.is_empty()).then_some(source),
+            })
+            .collect();
+    }
+
     /// `Place.to_dict()`.
     pub fn to_json(&self) -> Value {
         let mut m = Map::new();

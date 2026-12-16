@@ -95,6 +95,12 @@ def test_constants_are_the_same_on_both_sides(rust):
     assert set(rust["CITY_EXCLUDED_FEATURE_CODES"]) == set(lookup_const.CITY_EXCLUDED_FEATURE_CODES)
     assert set(rust["ALPHA3_ANY_CASE"]) == set(ALPHA3_ANY_CASE)
     assert rust["DEFAULT_PACK"] == lookup_const.DEFAULT_PACK
+    # the Entities' (crates/placewise-search/src/entities.rs)
+    assert rust["CONTEXT_BORDER_KM"] == const.CONTEXT_BORDER_KM
+    assert rust["REVERSE_CACHE_SIZE"] == const.REVERSE_CACHE_SIZE
+    assert rust["CODE_COLUMNS"] == list(const.CODE_COLUMNS)
+    assert dict(rust["CONTEXT_LEVEL"]) == const.CONTEXT_LEVEL
+    assert rust["CONTEXT_LEVEL_DEFAULT"] == const.CONTEXT_LEVEL_DEFAULT
     assert const.PARK_KIND == "park"
 
 
