@@ -265,7 +265,7 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
         shipped = shipped_presence(names, loc)
         doc["shipped"] = {
             "names_table": Path(names).name,
-            "definition": analysis.shipped_presence.__doc__.strip(),
+            "definition": shipped_presence.__doc__.strip(),
             "feature_coverage": {
                 "columns": doc["feature_coverage"]["columns"],
                 "countries": analysis.feature_coverage(shipped, feats),
