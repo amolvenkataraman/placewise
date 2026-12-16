@@ -568,4 +568,21 @@ mod tests {
             Some("Sea of Japan (East Sea)")
         );
     }
+
+    #[test]
+    fn china_under_tw_is_named_in_every_language_cited() {
+        // decision 0051: under TW, China is the People's Republic of China, in each language
+        let t = ViewTables::builtin().expect("built-in tables");
+        let cn = placewise_pack::fid("iso:CN");
+        let tw = t.view("TW").expect("TW");
+        let k = t.own_name_index(cn, tw).expect("China's English name under TW");
+        assert_eq!(t.names[k].text, "People's Republic of China");
+        assert_eq!(t.decision(t.names[k].decision), "0051");
+        let all = t.names_in_languages(k);
+        assert!(all.contains(&("zh-Hant", "中華人民共和國")));
+        assert!(all.contains(&("fr", "République populaire de Chine")));
+        // no other view names China, and the English name is the one name_index gives
+        assert_eq!(t.own_name_index(cn, t.view("US").expect("US")), None);
+        assert_eq!(t.name_index(cn, Some(tw)), Some(k));
+    }
 }

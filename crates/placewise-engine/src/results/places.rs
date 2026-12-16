@@ -135,9 +135,12 @@ impl<'e, C: Container> Facts<'e, C> {
                 .and_then(|v| v.units.get(k as usize))
                 .map_or("", |u| u.name.as_str())
                 .into(),
-            Make::Named(k) => match self.views.and_then(|v| v.names.get(k as usize)) {
-                Some(n) => n.text.as_str().into(),
-                None => self.name(PlaceRef::own(p.layer, p.row))?,
+            Make::Named(k) => match self.view_names(p, k)? {
+                Some(n) => n.name.unwrap_or_default().into(),
+                None => match self.views.and_then(|v| v.names.get(k as usize)) {
+                    Some(n) => n.text.as_str().into(),
+                    None => self.name(PlaceRef::own(p.layer, p.row))?,
+                },
             },
             Make::Own | Make::Sublocality | Make::Admin2 => {
                 if let Some(n) = self.resolved(p)? {
@@ -190,6 +193,38 @@ impl<'e, C: Container> Facts<'e, C> {
             Some((names, prefs)) => names.place(self.cat, p.layer, p.row, prefs),
             None => Ok(None),
         }
+    }
+
+    /// A country a worldview names (China under TW, `Make::Named` on the countries layer): its
+    /// names with the view's in every language it has, resolved with the query's languages.
+    /// None for other Places (a water body keeps the view's English name).
+    pub(super) fn view_names(&self, p: PlaceRef, k: u32) -> Result<Option<crate::names::PlaceNames>, Error> {
+        let Some(v) = self.views.filter(|_| Some(p.layer) == self.countries) else {
+            return Ok(None);
+        };
+        let over = v.names_in_languages(k as usize);
+        if over.is_empty() {
+            return Ok(None);
+        }
+        let default = crate::names::Prefs::default();
+        let (names, prefs) = match self.resolve {
+            Some((names, prefs)) => (Some(names), prefs),
+            None => (None, &default),
+        };
+        Ok(Some(match names {
+            Some(names) => names.place_over(self.cat, p.layer, p.row, prefs, &over)?,
+            None => {
+                let en = over
+                    .iter()
+                    .find(|(t, _)| *t == crate::viewtables::EN)
+                    .map(|(_, s)| s.to_string());
+                crate::names::PlaceNames {
+                    name: en.clone(),
+                    name_en: en,
+                    names: Vec::new(),
+                }
+            }
+        }))
     }
 
     /// The Place's name from the names tables, None when they don't answer.

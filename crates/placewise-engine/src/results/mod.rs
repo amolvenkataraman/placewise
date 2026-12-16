@@ -299,13 +299,33 @@ impl<C: Container> Engine<C> {
                 },
             )
         };
+        // a country the view in force names otherwise (China under TW: "People's Republic of
+        // China", in every language the tables have), on its own entry only
+        let country_place = |place: Option<PlaceRef>| -> Result<Option<PlaceRef>, Error> {
+            let (Some(place), Some(v), Some(w)) = (place, views, water_view) else {
+                return Ok(place);
+            };
+            if v.names.is_empty() {
+                return Ok(Some(place));
+            }
+            let id = cat.strs_or_empty(place.layer, "id")?;
+            Ok(Some(
+                match v.own_name_index(placewise_pack::fid(id.get(place.row)), w) {
+                    Some(k) => PlaceRef {
+                        make: Make::Named(k as u32),
+                        ..place
+                    },
+                    None => place,
+                },
+            ))
+        };
         let mut out = Vec::with_capacity(n);
         for i in 0..n {
             let at = (lat[i], lon[i]);
             let land = a.cidx[i] >= 0;
             let mut p = Point::default();
             let src = &mut p.sources;
-            p.fields[COUNTRY] = PlaceRef::of(countries, a.view[i]);
+            p.fields[COUNTRY] = country_place(PlaceRef::of(countries, a.view[i]))?;
             p.fields[ADMIN1] = PlaceRef::of(self.admin.admin1, a.aidx[i]);
             if let (Ok(k), Some(d)) = (u16::try_from(a.unit[i]), a.decider[i]) {
                 // a view-only admin-1 unit, on the feature whose entries name it
