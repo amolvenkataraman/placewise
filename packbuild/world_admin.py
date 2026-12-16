@@ -292,6 +292,9 @@ def main(argv=None):
     if args.check:
         result = check(args.world, out, uniform=args.uniform)
         out.with_suffix(".check.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
+        if result["faults"]:
+            print(f"{result['faults']} differences beyond the outline tolerance", file=sys.stderr)
+            return 1
     return 0
 
 
