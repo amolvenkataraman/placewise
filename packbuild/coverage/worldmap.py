@@ -327,5 +327,6 @@ def render(countries, doc, release):
         x += 72 + 11 * len(label) + 120
     every = ", ".join(grading.WORLDWIDE)
     out.append(f'<text class="s" x="0" y="192" font-size="19">Worldwide, not counted: {every}</text>')
+    out.append("</g>")
     out.append("</svg>")
     return "\n".join(out) + "\n"

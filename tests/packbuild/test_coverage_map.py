@@ -4,6 +4,7 @@
 
 import json
 import math
+from xml.etree import ElementTree
 
 import pytest
 
@@ -211,6 +212,7 @@ def test_render_is_deterministic_and_reads_back():
     assert svg == worldmap.render(list(COUNTRIES), json.loads(json.dumps(DOC)), dict(RELEASE))
     assert worldmap.parse_outline(svg) == COUNTRIES
     assert worldmap.render(worldmap.parse_outline(svg), DOC, RELEASE) == svg
+    ElementTree.fromstring(svg)  # well-formed: the README shows it as an image
     assert 'id="c-US" data-name="United States &lt;of America&gt;" class="v6"' in svg
     assert 'id="c-FR" data-name="France" class="v2 hs"' in svg  # 2 extras: light green stripes
     assert ".v2.hs{fill:url(#p2s)}" in svg and '<pattern id="p2s"' in svg
