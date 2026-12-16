@@ -1,11 +1,13 @@
-"""Finding metros and city aliases (data: constants.countries.regions and .city_aliases)."""
+"""Finding metros and city aliases (data: constants.countries.regions and .city_aliases). `find`,
+`city_alias`, `any_alias` and `country_alias` are the compiled core's (crates/placewise-search,
+reading.rs), over the reference tables every client shares."""
 
 import dataclasses
 import functools
 
+from placewise import _core
 from placewise.constants._keys import city_key as key
 from placewise.constants.countries import CITY_ALIASES, METROS, CityAlias
-from placewise.constants.countries.city_aliases import COUNTRY_ALIASES
 
 __all__ = [
     "all_metros",
@@ -39,11 +41,6 @@ def _index():
     return {m.key: m for m in METROS}, by_name, by_city_alias, by_city, naming
 
 
-@functools.cache
-def _country_aliases():
-    return {key(alias): code for alias, code in COUNTRY_ALIASES.items()}
-
-
 def by_id():
     """Every metro, keyed by its short id (shared: don't modify)."""
     return _index()[0]
@@ -54,27 +51,37 @@ def all_metros():
     return dict(_index()[0])
 
 
+@functools.lru_cache(maxsize=1 << 12)
 def find(text):
     """The metro a name or alias means ("Greater Toronto Area", "gtha", "S.F. Bay Area"), or None."""
-    return _index()[1].get(key(text)) if text else None
+    found = _core.metro_key(text) if text else None
+    return by_id()[found] if found is not None else None
 
 
 def city_alias(text):
     """The CityAlias for another name of a city ("NYC", "Bangalore", "SF", "PDX"), or None. Codes
     that keep their own meaning alone ("CAN" is Canada, not Guangzhou's airport) are left out."""
-    alias = any_alias(text)
-    return alias if alias is not None and alias.reads_as != "code" else None
+    return _alias(text, False) if text else None
 
 
 def any_alias(text):
     """The CityAlias for any other name of a city, codes that keep their own meaning included
     ("CAN" -> Guangzhou), or None: for telling a code written next to its own city."""
-    return _index()[2].get(key(text)) if text else None
+    return _alias(text, True) if text else None
+
+
+@functools.lru_cache(maxsize=1 << 12)
+def _alias(text, codes):
+    found = _core.city_alias(text, codes)
+    if found is None:
+        return None
+    city, admin1, country, metro, kind, reads_as = found
+    return CityAlias(city, admin1, country, by_id()[metro] if metro else None, kind, reads_as)
 
 
 def country_alias(text):
     """The alpha-2 code of a country's former name ("Zaire" -> "CD"), or None."""
-    return _country_aliases().get(key(text)) if text else None
+    return _core.country_alias(text) if text else None
 
 
 def metro_of(city, country, admin1):

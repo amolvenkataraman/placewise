@@ -96,6 +96,31 @@ pub fn chars(s: &str) -> usize {
     s.chars().count()
 }
 
+/// `str.casefold()` for the letters names use: lower case, with `ß` as "ss" and final `ς` as `σ`.
+pub fn casefold(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for c in s.chars() {
+        match c {
+            'ß' | 'ẞ' => out.push_str("ss"),
+            'ς' => out.push('σ'),
+            _ => out.extend(c.to_lowercase()),
+        }
+    }
+    out
+}
+
+/// `placewise.engine.naming.rules.fold`: a name for comparison, case and accents ignored, trimmed.
+pub fn fold(name: &str) -> String {
+    if name.is_ascii() {
+        return strip(&name.to_ascii_lowercase()).to_string();
+    }
+    let bare: String = name
+        .nfkd()
+        .filter(|&c| canonical_combining_class(c) == 0)
+        .collect();
+    strip(&casefold(&bare)).to_string()
+}
+
 /// `placewise.constants._keys.key`: NFKD with combining marks dropped, lower case, `’` as `'`,
 /// dots dropped, `&` as "and", hyphens, dashes, underscores and space runs as one space, single
 /// letters run together: "N.Y." -> "ny", "Québec" -> "quebec".
