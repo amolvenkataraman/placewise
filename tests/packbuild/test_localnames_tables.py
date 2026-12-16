@@ -243,3 +243,18 @@ def test_shipped_presence_reads_display_names_against_the_features_own_region(tm
     assert got["world/countries/iso:CA"] == (True, False, True)
     assert got["world/cities/geonames:1"] == (False, False, True)
     assert got["world/cities/geonames:2"] == (True, True, False)
+
+
+def test_hong_kong_takes_cldrs_short_form_in_every_language():
+    rows = [
+        ("zh-Hant", "中國香港特別行政區", "local", "cldr"),
+        ("zh-Hant", "香港", "alias", "cldr"),
+        ("fr", "R.A.S. chinoise de Hong Kong", "local", "cldr"),
+        ("fr", "Hong Kong", "alias", "cldr"),
+    ]
+    b = _builder()
+    _, entries = b.entries("iso:HK", "country", "HK", "", rows)
+    kinds = {(t, x): k for t, x, k, *_ in entries}
+    assert kinds[("zh-Hant", "香港")] == "local" and kinds[("zh-Hant", "中國香港特別行政區")] == "alias"
+    assert kinds[("fr", "Hong Kong")] == "local"
+    assert entries[0][1] in ("Hong Kong", "香港")  # display names first in their tag

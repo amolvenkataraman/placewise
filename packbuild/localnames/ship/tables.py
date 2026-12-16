@@ -124,6 +124,13 @@ def _han_tag(tag, text, region, han):
 # --- curated rows ----------------------------------------------------------------------------------
 
 
+# decision 0001 rule 2a in every language: CLDR's default name of Hong Kong and Macao carries the
+# status descriptor ("中國香港特別行政區", "Hongkong SAS China"); CLDR's own alt-short form is the
+# name (the English overrides of 0005 and 0006 say so for `en`). Palestine is not here: its names
+# are decided per language (0020, 0053).
+STATUS_SHORT = {"iso:HK": "0005", "iso:MO": "0006"}
+
+
 class Curated:
     """placewise-data datasets/names: overrides, excluded and replaced aliases, admin-1 names; and
     the status of every decision (decisions/index.json, recomputed when the lockfile is there)."""
@@ -267,6 +274,8 @@ class Builder:
             if group == feat.COUNTRY and tags.language(tag) == "en" and source.startswith("cldr"):
                 name = normalise_en_country(name)
             cands.append([tag, name, kind, source, mul])
+        if group == feat.COUNTRY and ident in STATUS_SHORT:
+            self._status_short(ident, cands)
         cands = self._curate(ident, cands)
         self._regional(group, cands)
         best = {}
@@ -283,6 +292,18 @@ class Builder:
             source = source.split("~", 1)[0]  # "cldr~provisional" ranks lower; its source is cldr
             out.append((tag, text, kind, source, self.where(tag, text, country, region)))
         return region, out
+
+    def _status_short(self, ident, cands):
+        """Per tag where CLDR gives a default and exactly one alternative form: the alternative
+        (CLDR's alt-short) becomes the name and the default an alias (STATUS_SHORT)."""
+        per_tag = defaultdict(lambda: ([], []))
+        for c in cands:
+            if c[3].split("~", 1)[0] == "cldr":
+                per_tag[c[0]][0 if c[2] in DISPLAY else 1].append(c)
+        for display, alts in per_tag.values():
+            if len(display) == 1 and len(alts) == 1:
+                display[0][2], alts[0][2] = ALIAS, LOCAL
+                self._cite(STATUS_SHORT[ident])
 
     def _regional(self, group, cands):
         """A regional tag's display name that differs from its language key's ranked winner, and
