@@ -45,6 +45,7 @@ def main(argv=None):
     r.add_argument("--data", type=Path, help="placewise-data checkout (default: beside the datasets folder)")
     r.add_argument("--block", type=int, default=4, help="population cell size in km (default 4)")
     r.add_argument("--no-population", action="store_true", help="skip the population-weighted shares")
+    r.add_argument("--names", type=Path, help="the final names table: also measure what ships")
     t = sub.add_parser("tables", help="write the names tables (names-<version>.tsv.gz)")
     t.add_argument("packs", nargs="+", type=Path)
     t.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -103,7 +104,7 @@ def main(argv=None):
 
     data = args.data or datasets.root().parent
     for path in pipeline.report(
-        args.packs, args.out, data, block=args.block, population=not args.no_population
+        args.packs, args.out, data, block=args.block, population=not args.no_population, names=args.names
     ):
         print(f"wrote {path}")
     return 0

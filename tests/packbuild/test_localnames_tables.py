@@ -222,3 +222,24 @@ def test_a_lower_ranked_regional_name_gives_way_to_the_language_keys_winner():
     assert kinds[("zh-Hant", "台灣")] == "local"
     assert kinds[("zh-Hant-TW", "中華民國")] == "alias"  # Wikidata ranks below CLDR for countries
     assert kinds[("pt-PT", "Taiuã")] == "local"  # CLDR's own regional name stays
+
+
+def test_shipped_presence_reads_display_names_against_the_features_own_region(tmp_path):
+    from packbuild.localnames import analysis
+
+    path = tmp_path / "names.tsv.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as f:
+        f.write("\t".join(tables.COLUMNS) + "\n")
+        for row in (
+            # Canada: its own region, en and fr local
+            ("world", "countries", "iso:CA", "CA", "en", "Canada", "local", "cldr", "location"),
+            # a city whose fr name is only an alias: no local display name
+            ("world", "cities", "geonames:1", "CA-QC", "en", "Montreal", "local", "wikidata", "location"),
+            ("world", "cities", "geonames:1", "CA-QC", "fr", "Montréal", "alias", "geonames", "location"),
+            ("world", "cities", "geonames:2", "CA-QC", "fr", "Laval", "local", "wikidata", "location"),
+        ):
+            f.write("\t".join(row) + "\n")
+    got = analysis.shipped_presence(path, analysis.Local(LOCAL, {}))
+    assert got["world/countries/iso:CA"] == (True, False, True)
+    assert got["world/cities/geonames:1"] == (False, False, True)
+    assert got["world/cities/geonames:2"] == (True, True, False)
