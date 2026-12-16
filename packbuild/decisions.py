@@ -265,4 +265,3 @@ def check_names(pw_manifests, lock_entries, path=None):
         return [f"no decision register at {path}: names tables cite decisions (set ${ENV_DECISIONS})"]
     computed, _ = statuses(load(path), lock_entries, path.parent.parent)
     return [p for pw, m in cited.items() for p in names_problems(Path(pw).name, m, computed)]
-

@@ -277,8 +277,8 @@ impl<C: Container> Engine<C> {
             .and_then(|nm| nm.towns.as_ref())
             .map(|t| source(key(t.key), Rule::Polygon));
         let views = self.admin.worldviews.as_ref().map(|w| &w.tables);
-        let mut facts =
-            Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas).with_views(views)
+        let mut facts = Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas)
+            .with_views(views)
             .with_names(&self.names, prefs);
         let water_view = views.and_then(|v| name_view(order, v));
         // a water body's Place, named as the worldview tables name it (Gulf of America under US)

@@ -128,7 +128,7 @@ def test_names_for_a_missing_layer_are_refused(tmp_path):
     src = _pack(tmp_path / "built", "world")
     with pytest.raises(ValueError, match="layer"):
         Converter(
-            Source(src), ({"nowhere": {"x": ("", [("en", "X", "local", "cldr")])}}, POLICY, {})
+            Source(src), names=({"nowhere": {"x": ("", [("en", "X", "local", "cldr")])}}, POLICY, {})
         ).convert()
 
 
@@ -148,7 +148,7 @@ def test_keyed_tables_run_by_fid_with_fences():
 
 def _index(tmp_path, world_pw):
     entry, _ = __import__("packbuild.pack3.index", fromlist=["entry"]).entry(world_pw)
-    doc = {"schema": 3, "version": "2026.11", "packs": {"world": entry}}
+    doc = {"schema": 3, "version": "2026.12", "packs": {"world": entry}}
     path = tmp_path / "index-v3.json"
     path.write_text(json.dumps(doc))
     return path
@@ -157,7 +157,7 @@ def _index(tmp_path, world_pw):
 @pytest.fixture
 def world_pw(tmp_path):
     src = _pack(tmp_path / "built", "world")
-    out = tmp_path / "pw" / "world-2026.11.pw"
+    out = tmp_path / "pw" / "world-2026.12.pw"
     out.parent.mkdir()
     convert(src, out)
     return out
@@ -178,7 +178,7 @@ def test_units_are_measured_per_target_language_and_country(tmp_path, world_pw):
 def test_names_packs_are_written_from_the_plan(tmp_path, world_pw):
     path = _table(tmp_path / "names.tsv.gz", ROWS, {"world": {"0053": "proposed"}})
     plan = {
-        "version": "2026.11",
+        "version": "2026.12",
         "packs": {
             "world": {"class": "location", "units": ["world"]},
             "world-names-misc": {
@@ -192,7 +192,7 @@ def test_names_packs_are_written_from_the_plan(tmp_path, world_pw):
     plan_path = tmp_path / "plan.json"
     plan_path.write_text(json.dumps(plan))
     (out,) = names_packs.write_packs(path, plan_path, _index(tmp_path, world_pw), tmp_path / "out")
-    assert out.name == "world-names-misc-2026.11.pw"
+    assert out.name == "world-names-misc-2026.12.pw"
     pack = _core.Pack(str(out))
     m = json.loads(pack.manifest)
     assert (m["kind"], m["requires"], m["targets"], m["layers"]) == (
@@ -224,7 +224,7 @@ def test_release_refuses_names_citing_an_unapproved_decision(tmp_path, monkeypat
     register.write_text(json.dumps({"schema_version": decisions.SCHEMA, "decisions": [entry]}))
     monkeypatch.setenv(decisions.ENV_DECISIONS, str(register))
     manifest = {"kind": "names", "names": {"decisions": {"0053": "proposed"}}}
-    problems = decisions.check_names({tmp_path / "world-names-he-2026.11.pw": manifest}, [])
+    problems = decisions.check_names({tmp_path / "world-names-he-2026.12.pw": manifest}, [])
     assert len(problems) == 1 and "0053" in problems[0] and "proposed" in problems[0]
     assert decisions.check_names({tmp_path / "x.pw": {"names": {"decisions": {}}}}, []) == []
     entry["recorded_status"] = entry["status"] = "approved"
@@ -236,10 +236,10 @@ def test_release_refuses_names_citing_an_unapproved_decision(tmp_path, monkeypat
 
 
 def test_release_takes_a_names_pack_without_a_schema_2_form(tmp_path, world_pw, monkeypatch):
-    src = world_pw.parent.parent / "built" / "world-2026.11"
+    src = world_pw.parent.parent / "built" / "world-2026.12"
     path = _table(tmp_path / "names.tsv.gz", ROWS, {"world": {}})
     plan = {
-        "version": "2026.11",
+        "version": "2026.12",
         "packs": {
             "world-names-de": {
                 "class": "names",
