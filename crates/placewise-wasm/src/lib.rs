@@ -3,6 +3,8 @@
 //!
 //! - [`session`]: the engine (`placewise-engine`) and search (`placewise-search`) over a set of
 //!   packs, answering as JSON. Platform-neutral: no filesystem, threads or network.
+//! - [`tiles`]: vector tiles (MVT) of the packs' layers and their labels, which the Sandbox's map
+//!   draws (docs/sandbox-rendering.md).
 //! - [`canon`]: the canonical corpus and its hash (#13), which the `placewise-canon` binary
 //!   computes natively and under wasmtime, and the browser build under Node.
 //! - `js` (wasm32-unknown-unknown only): the wasm-bindgen bindings the `placewise` npm package
@@ -13,8 +15,10 @@
 //! `libm`.
 
 pub mod canon;
+mod mvt;
 mod parks;
 pub mod session;
+pub mod tiles;
 
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod js;

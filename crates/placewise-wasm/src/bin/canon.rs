@@ -5,6 +5,7 @@
 //! ```text
 //! placewise-canon hash PACKS_DIR [--uniform N] [--out FILE] [--country-names FILE]
 //! placewise-canon answer PACKS_DIR QUERIES.jsonl [--country-names FILE]   # a line per query
+//! placewise-canon tiles PACKS_DIR [--zoom Z] [--write DIR]   # the Sandbox's vector tiles: sizes and times
 //! ```
 //!
 //! PACKS_DIR holds `<name>-<version>` pack directories or `<name>-<version>.pw` files (schema 3,
@@ -88,6 +89,7 @@ fn pack_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
     }
     let world = newest
         .remove("world")
+        .or_else(|| newest.remove("world-admin"))
         .ok_or_else(|| format!("no world pack in {}", root.display()))?;
     Ok(std::iter::once(world.1)
         .chain(newest.into_values().map(|(_, p)| p))
@@ -203,6 +205,59 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 writeln!(out, "{line}").map_err(|e| e.to_string())?;
             }
             out.flush().map_err(|e| e.to_string())
+        }
+        "tiles" => {
+            // every tile of one zoom over the whole world (zoom 0 to 3), or 64 tiles around
+            // central Europe above: bytes and milliseconds per tile, geometry and labels apart
+            let z: u8 = flag("--zoom")
+                .map_or(Ok(2), |v| v.parse())
+                .map_err(|_| "--zoom")?;
+            let state = placewise_wasm::tiles::TileState::default();
+            let started = std::time::Instant::now();
+            let layers = state.catalog(&session, true)?;
+            let catalog_ms = started.elapsed().as_secs_f64() * 1e3;
+            let n = 1u32 << z;
+            let (xs, ys) = if z <= 3 {
+                (0..n, 0..n)
+            } else {
+                let (cx, cy) = (n * 140 / 256, n * 88 / 256);
+                (
+                    cx.saturating_sub(4)..(cx + 4).min(n),
+                    cy.saturating_sub(4)..(cy + 4).min(n),
+                )
+            };
+            let mut rows = Vec::new();
+            for (what, geometry, labels) in [("geometry", true, false), ("labels", false, true)] {
+                let opt = placewise_wasm::tiles::TileOptions {
+                    geometry,
+                    labels,
+                    ..Default::default()
+                };
+                let (mut bytes, mut ms, mut worst, mut count) = (0usize, 0.0f64, 0.0f64, 0);
+                for x in xs.clone() {
+                    for y in ys.clone() {
+                        let t = std::time::Instant::now();
+                        let tile = state.tile(&session, z, x, y, &opt)?;
+                        bytes += tile.len();
+                        if let Some(dir) = flag("--write") {
+                            let p = format!("{dir}/{what}-{z}-{x}-{y}.pbf");
+                            std::fs::write(&p, &tile).map_err(|e| format!("{p}: {e}"))?;
+                        }
+                        let took = t.elapsed().as_secs_f64() * 1e3;
+                        ms += took;
+                        worst = worst.max(took);
+                        count += 1;
+                    }
+                }
+                rows.push(serde_json::json!({"what": what, "tiles": count, "bytes": bytes,
+                    "ms_total": ms.round(), "ms_mean": (ms / f64::from(count)).round(), "ms_max": worst.round()}));
+            }
+            println!(
+                "{}",
+                serde_json::json!({"zoom": z, "layers": layers.as_array().map(|l| l.iter().map(|d| format!("{} z{}/{}", d["key"].as_str().unwrap_or(""), d["minzoom"], d["label_minzoom"])).collect::<Vec<_>>()),
+                    "catalog_ms": catalog_ms.round(), "runs": rows})
+            );
+            Ok(())
         }
         _ => Err(usage.into()),
     }

@@ -411,6 +411,7 @@ name = "placewise-wasm"
 version = "0.1.0-alpha.2"
 dependencies = [
  "js-sys",
+ "libm",
  "placewise-engine",
  "placewise-pack",
  "placewise-search",
