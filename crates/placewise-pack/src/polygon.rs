@@ -4,7 +4,7 @@
 use std::borrow::Cow;
 use std::sync::OnceLock;
 
-use crate::container::ContainerExt;
+use crate::container::{ContainerExt, Frames};
 use crate::edges::EdgeTree;
 use crate::error::Error;
 use crate::geometry::{Bands, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
@@ -71,8 +71,15 @@ enum Verts<'a> {
         lon: Cow<'a, [i32]>,
     },
     /// a compressed schema-3 pack's sections, each feature's vertices read when it is asked
-    /// about, through the pack's bounded frame cache (docs/pack-format.md, "Installed form")
-    Framed { lat: String, lon: String },
+    /// about, through the pack's bounded frame cache (docs/pack-format.md, "Installed form");
+    /// either axis may be stored raw (the writer picks each section's codec) and read in place
+    Framed { lat: Axis<'a>, lon: Axis<'a> },
+}
+
+/// One coordinate axis of a layer with framed vertices.
+enum Axis<'a> {
+    Whole(Cow<'a, [i32]>),
+    Framed(String),
 }
 
 /// One feature of a layer read by range, decoded: its vertices `base..base + lat.len()`, and
@@ -162,9 +169,16 @@ impl<'a> PolygonLayer<'a> {
             )));
         }
         let verts = if c.framed(&lat_path)? || c.framed(&lon_path)? {
+            let axis = |path: String| -> Result<Axis<'_>, Error> {
+                Ok(if c.framed(&path)? {
+                    Axis::Framed(path)
+                } else {
+                    Axis::Whole(c.vector(&path, Some(vertices))?)
+                })
+            };
             Verts::Framed {
-                lat: lat_path,
-                lon: lon_path,
+                lat: axis(lat_path)?,
+                lon: axis(lon_path)?,
             }
         } else {
             Verts::Whole {
@@ -244,24 +258,30 @@ impl<'a> PolygonLayer<'a> {
                     return Some(body(&rings));
                 }
                 let vs = rings.vertices(f);
-                let read = |path: &str| {
-                    self.layer
+                let read = |axis: &Axis<'_>| match axis {
+                    Axis::Whole(_) => Ok(None),
+                    Axis::Framed(path) => self
+                        .layer
                         .c
                         .array_frames(path, vs.start as u64, vs.end as u64)?
                         .ok_or_else(|| Error::Format(format!("{path}: no frames")))
+                        .map(Some),
                 };
-                match read(lat).and_then(|a| Ok((a, read(lon)?))) {
-                    Ok((a, b)) => {
-                        rings.lat = Coord::Frames {
+                fn coord<'r>(axis: &'r Axis<'_>, frames: &'r Option<Frames>) -> Coord<'r> {
+                    match (axis, frames) {
+                        (_, Some(a)) => Coord::Frames {
                             frames: &a.frames,
                             per: a.per,
                             first: a.first,
-                        };
-                        rings.lon = Coord::Frames {
-                            frames: &b.frames,
-                            per: b.per,
-                            first: b.first,
-                        };
+                        },
+                        (Axis::Whole(whole), None) => Coord::Slice(whole),
+                        (Axis::Framed(_), None) => Coord::Slice(&[]),
+                    }
+                }
+                match read(lat).and_then(|a| Ok((a, read(lon)?))) {
+                    Ok((a, b)) => {
+                        rings.lat = coord(lat, &a);
+                        rings.lon = coord(lon, &b);
                         Some(body(&rings))
                     }
                     Err(e) => {

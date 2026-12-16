@@ -517,3 +517,73 @@ fn a_pack_compiled_into_the_program_reads_in_place() {
     assert_eq!(la.query(&ys, &xs, true), lb.query(&ys, &xs, true));
     assert!(a.take_read_error().is_none());
 }
+
+/// A pack whose `areas/geom/lon` reads as raw: what the writer does when zstd doesn't pay on
+/// one axis (it picks each section's codec), with the other axis framed.
+struct LonRaw<C>(C);
+
+impl<C: Container> Container for LonRaw<C> {
+    fn schema(&self) -> u32 {
+        self.0.schema()
+    }
+    fn json(&self, name: &str) -> Result<Option<serde_json::Value>, placewise_pack::Error> {
+        self.0.json(name)
+    }
+    fn array(&self, name: &str) -> Result<Option<placewise_pack::RawArray<'_>>, placewise_pack::Error> {
+        self.0.array(name)
+    }
+    fn blob(&self, name: &str) -> Result<Option<Cow<'_, [u8]>>, placewise_pack::Error> {
+        self.0.blob(name)
+    }
+    fn verify(&self) -> Result<(), placewise_pack::Error> {
+        self.0.verify()
+    }
+    fn framed(&self, name: &str) -> Result<bool, placewise_pack::Error> {
+        Ok(name != "areas/geom/lon" && self.0.framed(name)?)
+    }
+    fn array_frames(
+        &self,
+        name: &str,
+        start: u64,
+        end: u64,
+    ) -> Result<Option<placewise_pack::Frames>, placewise_pack::Error> {
+        if name == "areas/geom/lon" {
+            return Ok(None); // as for a raw section
+        }
+        self.0.array_frames(name, start, end)
+    }
+    fn array_info(&self, name: &str) -> Result<Option<placewise_pack::ArrayInfo>, placewise_pack::Error> {
+        self.0.array_info(name)
+    }
+}
+
+#[test]
+fn one_axis_raw_and_the_other_framed_answer_as_inflated() {
+    let (manifest, inputs) = polygons(120);
+    let mut file = Vec::new();
+    write(&manifest, inputs, &small(), &mut file).unwrap();
+    let pw = LonRaw(Pw::open(file.as_slice()).unwrap());
+    assert_eq!(
+        (
+            pw.framed("areas/geom/lat").unwrap(),
+            pw.framed("areas/geom/lon").unwrap()
+        ),
+        (true, false)
+    );
+    let mut raw = Vec::new();
+    pw.0.inflate(None, &mut raw).unwrap();
+    let (a, b) = (
+        Pack::open(pw).unwrap(),
+        Pack::open(Pw::open(raw.as_slice()).unwrap()).unwrap(),
+    );
+    let (la, lb) = (
+        a.polygon_layer("areas").unwrap(),
+        b.polygon_layer("areas").unwrap(),
+    );
+    let ys: Vec<f64> = (0..1000).map(|i| 5.0 + (i % 97) as f64 * 0.12).collect();
+    let xs: Vec<f64> = (0..1000).map(|i| 0.03 + (i % 211) as f64 * 0.0573).collect();
+    let found = la.query(&ys, &xs, true);
+    assert_eq!(found, lb.query(&ys, &xs, true));
+    assert!(found.iter().any(|&f| f >= 0), "points fall in features");
+    assert!(a.take_read_error().is_none());
+}
