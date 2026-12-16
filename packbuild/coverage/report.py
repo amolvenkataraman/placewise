@@ -47,8 +47,8 @@ def _r(x, nd=6):
     return None if x is None else round(float(x), nd)
 
 
-def document(cov, data_version, inputs, block, generator):
-    """The report as a JSON-ready dict (see the module docstring)."""
+def document(cov, data_version, inputs, block, generator, computed=None):
+    """The report as a JSON-ready dict (see the module docstring); `computed` is the run's ISO date."""
     keys = [layers.key_name(*k) for k in cov.keys]
     views = {}
     base = None
@@ -67,6 +67,7 @@ def document(cov, data_version, inputs, block, generator):
         "schema": SCHEMA,
         "data_version": data_version,
         "generator": generator,
+        **({} if computed is None else {"computed": computed}),
         "packs": {p.name: p.version for p in cov.packs},
         "inputs": inputs,
         "grid": {

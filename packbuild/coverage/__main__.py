@@ -10,6 +10,7 @@ instead. Nothing is uploaded.
 """
 
 import argparse
+import datetime as dt
 import logging
 import sys
 from pathlib import Path
@@ -40,6 +41,9 @@ def main(argv=None):
         "--block", type=int, default=BLOCK, help=f"cell size in grid cells (km); default {BLOCK}"
     )
     parser.add_argument("--population", type=Path, help="a GHS-POP .zip or .tif instead of the registry's")
+    parser.add_argument(
+        "--date", default=dt.date.today().isoformat(), help="the run's date in the report (default: today)"
+    )
     parser.add_argument("--views", help="comma-separated worldviews (default: every view the world pack has)")
     parser.add_argument("--seed-manual", action="store_true", help="also (re)seed coverage/manual.csv")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE, help="download cache")
@@ -79,7 +83,12 @@ def main(argv=None):
     cov = Coverage(packs, views=views, policy=policy)
     cov.run(grid.blocks(grid.open_grid(path), args.block))
     doc = report.document(
-        cov, version, inputs, args.block, f"python -m packbuild.coverage (placewise {__version__})"
+        cov,
+        version,
+        inputs,
+        args.block,
+        f"python -m packbuild.coverage (placewise {__version__})",
+        computed=args.date,
     )
 
     out = data / "coverage" / "computed"
