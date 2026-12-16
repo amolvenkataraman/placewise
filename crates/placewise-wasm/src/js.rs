@@ -1,0 +1,321 @@
+//! The wasm-bindgen bindings (wasm32-unknown-unknown): what the `placewise` npm package
+//! (`web/core`) wraps. Answers cross as JSON text, which the wrapper parses.
+//!
+//! A pack is added either as bytes (every file of its directory, by path) or as ranged reads: its
+//! `pack.json` and a synchronous callback `read(path, offset, length) -> Uint8Array` (in a
+//! browser, synchronous XMLHttpRequest Range requests; in Node, file reads). See [`Ranged`].
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::sync::Arc;
+
+use js_sys::{Function, Uint8Array};
+use placewise_pack::{ByteSource, Error, PackFiles, RangeFetch, RangeSource, ReadError, safe_path};
+use wasm_bindgen::prelude::*;
+
+use crate::session::{FindOptions, LookupOptions, Session};
+
+/// One file read through the JavaScript callback.
+pub struct JsFetch {
+    read: Function,
+    path: String,
+    size: u64,
+}
+
+impl RangeFetch for JsFetch {
+    fn size(&self) -> u64 {
+        self.size
+    }
+
+    fn fetch(&self, offset: u64, len: usize) -> Result<Vec<u8>, String> {
+        let got = self
+            .read
+            .call3(
+                &JsValue::NULL,
+                &JsValue::from_str(&self.path),
+                &JsValue::from_f64(offset as f64),
+                &JsValue::from_f64(len as f64),
+            )
+            .map_err(|e| format!("{}: {}", self.path, describe(&e)))?;
+        let bytes: Uint8Array = got
+            .dyn_into()
+            .map_err(|_| format!("{}: read() must return a Uint8Array", self.path))?;
+        Ok(bytes.to_vec())
+    }
+}
+
+fn describe(e: &JsValue) -> String {
+    e.as_string()
+        .or_else(|| e.dyn_ref::<js_sys::Error>().map(|x| String::from(x.message())))
+        .unwrap_or_else(|| format!("{e:?}"))
+}
+
+/// A file read in ranges: small reads (an array's header) in 16 KiB blocks, and the whole file,
+/// fetched once and kept, from the first read of 64 KiB or more. Schema 2's reader takes every
+/// array whole and again on each use, which a block cache would copy each time; whole files are
+/// borrowed instead.
+pub struct Ranged {
+    file: JsFetch,
+    blocks: RangeSource<JsFetch>,
+    whole: std::sync::OnceLock<Box<[u8]>>,
+}
+
+impl Ranged {
+    /// Reads this long or longer fetch the whole file.
+    const WHOLE: usize = 64 * 1024;
+
+    fn new(fetch: JsFetch) -> Self {
+        Self {
+            file: JsFetch {
+                read: fetch.read.clone(),
+                path: fetch.path.clone(),
+                size: fetch.size,
+            },
+            blocks: RangeSource::new(fetch),
+            whole: std::sync::OnceLock::new(),
+        }
+    }
+
+    fn whole(&self) -> Result<&[u8], ReadError> {
+        if let Some(w) = self.whole.get() {
+            return Ok(w);
+        }
+        let size =
+            usize::try_from(self.blocks.size()).map_err(|_| ReadError::Fetch("file too large".into()))?;
+        let all = self.file.fetch(0, size).map_err(ReadError::Fetch)?;
+        if all.len() != size {
+            return Err(ReadError::Fetch(format!("{}: short read", self.file.path)));
+        }
+        let all = all.into_boxed_slice();
+        Ok(self.whole.get_or_init(|| all))
+    }
+}
+
+/// A file of a pack: held in memory, or read in ranges.
+pub enum JsFile {
+    Mem(Arc<[u8]>),
+    Range(Box<Ranged>),
+}
+
+impl ByteSource for JsFile {
+    fn size(&self) -> u64 {
+        match self {
+            Self::Mem(b) => b.size(),
+            Self::Range(r) => r.blocks.size(),
+        }
+    }
+
+    fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
+        match self {
+            Self::Mem(b) => (**b).bytes(offset, len),
+            Self::Range(r) => {
+                if r.whole.get().is_some() || len >= Ranged::WHOLE || r.blocks.size() <= Ranged::WHOLE as u64
+                {
+                    r.whole()?.bytes(offset, len)
+                } else {
+                    r.blocks.bytes(offset, len)
+                }
+            }
+        }
+    }
+}
+
+/// One pack's files.
+pub enum JsFiles {
+    Mem(BTreeMap<String, Arc<[u8]>>),
+    Range {
+        pack_json: Arc<[u8]>,
+        sizes: BTreeMap<String, u64>,
+        read: Function,
+    },
+}
+
+impl PackFiles for JsFiles {
+    type File = JsFile;
+
+    fn open(&self, path: &str) -> Result<Option<JsFile>, Error> {
+        if !safe_path(path) {
+            return Err(Error::Integrity(format!("{path}: path escapes the pack")));
+        }
+        Ok(match self {
+            Self::Mem(files) => files.get(path).cloned().map(JsFile::Mem),
+            Self::Range {
+                pack_json,
+                sizes,
+                read,
+            } => {
+                if path == "pack.json" {
+                    return Ok(Some(JsFile::Mem(pack_json.clone())));
+                }
+                sizes.get(path).map(|&size| {
+                    JsFile::Range(Box::new(Ranged::new(JsFetch {
+                        read: read.clone(),
+                        path: path.to_string(),
+                        size,
+                    })))
+                })
+            }
+        })
+    }
+}
+
+/// The packs an engine will read, added in order (the world pack first).
+#[wasm_bindgen]
+#[derive(Default)]
+pub struct PackSet {
+    packs: Vec<JsFiles>,
+}
+
+#[wasm_bindgen]
+impl PackSet {
+    #[wasm_bindgen(constructor)]
+    pub fn new() -> Self {
+        Self::default()
+    }
+
+    /// Add a pack held in memory: `paths[i]`'s bytes are `files[i]` (`pack.json` among them).
+    #[wasm_bindgen(js_name = addBytes)]
+    pub fn add_bytes(&mut self, paths: Vec<String>, files: Vec<Uint8Array>) -> Result<(), JsError> {
+        if paths.len() != files.len() {
+            return Err(JsError::new("one byte array per path"));
+        }
+        let map = paths
+            .into_iter()
+            .zip(files)
+            .map(|(p, f)| (p, Arc::from(f.to_vec())))
+            .collect();
+        self.packs.push(JsFiles::Mem(map));
+        Ok(())
+    }
+
+    /// Add a pack read in ranges: its `pack.json` bytes, and `read(path, offset, length)`, which
+    /// returns exactly those bytes of the file at `path` (relative to the pack) as a Uint8Array.
+    #[wasm_bindgen(js_name = addRanged)]
+    pub fn add_ranged(&mut self, pack_json: Uint8Array, read: Function) -> Result<(), JsError> {
+        let bytes = pack_json.to_vec();
+        let parsed: serde_json::Value =
+            serde_json::from_slice(&bytes).map_err(|e| JsError::new(&format!("pack.json: {e}")))?;
+        let sizes = parsed["files"]
+            .as_object()
+            .ok_or_else(|| JsError::new("pack.json: missing 'files'"))?
+            .iter()
+            .filter_map(|(k, v)| v["size"].as_u64().map(|s| (k.clone(), s)))
+            .collect();
+        self.packs.push(JsFiles::Range {
+            pack_json: Arc::from(bytes),
+            sizes,
+            read,
+        });
+        Ok(())
+    }
+
+    /// Open the engine over the packs added; `country_names`: the countries layer's names per
+    /// row (empty: the layer's own).
+    pub fn open(self, country_names: Vec<String>) -> Result<Engine, JsError> {
+        let session = Session::open(self.packs, country_names).map_err(|e| JsError::new(&e))?;
+        Ok(Engine { session })
+    }
+}
+
+/// Lookups and searches over a [`PackSet`].
+#[wasm_bindgen]
+pub struct Engine {
+    session: Session<JsFiles>,
+}
+
+fn options<T>(json: &str, read: impl FnOnce(&serde_json::Value, &mut T), mut base: T) -> Result<T, JsError> {
+    if json.is_empty() {
+        return Ok(base);
+    }
+    let v: serde_json::Value =
+        serde_json::from_str(json).map_err(|e| JsError::new(&format!("options: {e}")))?;
+    read(&v, &mut base);
+    Ok(base)
+}
+
+#[wasm_bindgen]
+impl Engine {
+    /// The packs, as JSON: `[{"name", "version", "layers"}]`.
+    pub fn packs(&self) -> String {
+        self.session.packs().to_string()
+    }
+
+    /// "world-2026.11.1+usa-2026.11.1".
+    #[wasm_bindgen(js_name = dataVersion)]
+    pub fn data_version(&self) -> String {
+        self.session.data_version()
+    }
+
+    /// The Result of each point, as a JSON array. `options`: JSON `{"worldview": [..], "near":
+    /// bool}` (or "").
+    pub fn lookup(&self, lat: Vec<f64>, lon: Vec<f64>, options: &str) -> Result<String, JsError> {
+        let opt = self::options(
+            options,
+            |v, o: &mut LookupOptions| {
+                if let Some(wv) = v["worldview"].as_array() {
+                    o.worldview = wv.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+                }
+                if let Some(n) = v["near"].as_bool() {
+                    o.near = n;
+                }
+            },
+            LookupOptions::default(),
+        )?;
+        let found = self
+            .session
+            .lookup(&lat, &lon, &opt)
+            .map_err(|e| JsError::new(&e))?;
+        Ok(serde_json::Value::Array(found).to_string())
+    }
+
+    /// Places `text` names, best first, as a JSON array. `options`: JSON `{"limit", "prefix",
+    /// "countries": [..], "near": [lat, lon], "strict"}` (or "").
+    pub fn find(&self, text: &str, options: &str) -> Result<String, JsError> {
+        let opt = self::options(
+            options,
+            |v, o: &mut FindOptions| {
+                if let Some(n) = v["limit"].as_u64() {
+                    o.limit = n as usize;
+                }
+                if let Some(p) = v["prefix"].as_bool() {
+                    o.prefix = p;
+                }
+                if let Some(s) = v["strict"].as_bool() {
+                    o.strict = s;
+                }
+                if let Some(c) = v["countries"].as_array() {
+                    o.countries = c.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+                }
+                if let (Some(la), Some(lo)) = (v["near"][0].as_f64(), v["near"][1].as_f64()) {
+                    o.near = Some((la, lo));
+                }
+            },
+            FindOptions::default(),
+        )?;
+        let found = self.session.find(text, &opt).map_err(|e| JsError::new(&e))?;
+        Ok(found.to_string())
+    }
+
+    /// The canonical corpus (#13, docs/determinism.md) with `uniform` uniform points, answered
+    /// here: JSON `{"canon", "data_version", "lines", "uniform", "sha256", "target"}`, as
+    /// `placewise-canon hash` prints it on every other platform.
+    pub fn canon(&self, uniform: usize) -> String {
+        let queries = crate::canon::queries(uniform, crate::canon::SEED);
+        let (lines, hash) = crate::canon::run(&self.session, &queries, |_| {});
+        serde_json::json!({
+            "canon": crate::canon::FORMAT,
+            "data_version": self.session.data_version(),
+            "lines": lines,
+            "uniform": uniform,
+            "sha256": hash,
+            "target": "wasm32-unknown-unknown",
+        })
+        .to_string()
+    }
+
+    /// The place with placewise id `ident`, as a JSON array of none or one.
+    pub fn get(&self, ident: &str) -> Result<String, JsError> {
+        let found = self.session.get(ident).map_err(|e| JsError::new(&e))?;
+        Ok(found.to_string())
+    }
+}
