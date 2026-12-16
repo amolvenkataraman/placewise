@@ -3,20 +3,20 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.1.0-alpha.2"
+version = "0.2.0"
 edition = "2024"
 rust-version = "1.85"
 license = "Apache-2.0 OR MIT"
 authors = ["Amol Venkataraman"]
 repository = "https://github.com/amolvenkataraman/placewise"
-# nothing is published before 0.2.0 (#9)
-publish = false
+# the core crates go to crates.io; placewise-py (the Python extension) is published as the wheel
+publish = true
 
 [workspace.dependencies]
-placewise-pack = { path = "crates/placewise-pack" }
-placewise-engine = { path = "crates/placewise-engine" }
-placewise-search = { path = "crates/placewise-search" }
-placewise-store = { path = "crates/placewise-store" }
+placewise-pack = { path = "crates/placewise-pack", version = "0.2.0" }
+placewise-engine = { path = "crates/placewise-engine", version = "0.2.0" }
+placewise-search = { path = "crates/placewise-search", version = "0.2.0" }
+placewise-store = { path = "crates/placewise-store", version = "0.2.0" }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 numpy = "0.30"
 

@@ -245,7 +245,7 @@ checksum = "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50"
 
 [[package]]
 name = "placewise-engine"
-version = "0.1.0-alpha.2"
+version = "0.2.0"
 dependencies = [
  "libm",
  "placewise-pack",
@@ -254,7 +254,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-pack"
-version = "0.1.0-alpha.2"
+version = "0.2.0"
 dependencies = [
  "bytemuck",
  "geocoordinates",
@@ -265,7 +265,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-py"
-version = "0.1.0-alpha.2"
+version = "0.2.0"
 dependencies = [
  "memmap2",
  "numpy",
@@ -279,7 +279,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-search"
-version = "0.1.0-alpha.2"
+version = "0.2.0"
 dependencies = [
  "libm",
  "placewise-engine",
@@ -291,7 +291,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-store"
-version = "0.1.0-alpha.2"
+version = "0.2.0"
 dependencies = [
  "lzma-rust2",
  "serde_json",
