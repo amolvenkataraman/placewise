@@ -126,7 +126,7 @@ Schema 3 was measured in both storage modes (docs/pack-format.md, "The storage p
 | | ≥ 50,000 pts/s per core, every field | 5,700 | 9,000 | | **fail** |
 | | ≥ 500,000 pts/s per core, `near=False` | 7,300 | 12,800 | | **fail** |
 | | ≤ 2 GB resident (4 processes, PSS) | 5.7 GB | 4.9 GB | | **fail** |
-| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.75 MB | | | pass |
+| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.76 MB | | | pass |
 | | resident ≤ 100 MB | 89 MB x86; 94 MB arm64 in the 100 MB cgroup (CI) | | | pass |
 | | first lookup ≤ 150 ms | 66–71 ms x86; 91 ms arm64, two CPUs (CI) | | | pass |
 | | regional install ≤ 150 MB | 48 MB | | | pass |

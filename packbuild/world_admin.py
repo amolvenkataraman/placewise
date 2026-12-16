@@ -125,9 +125,11 @@ def _triangle(lat, lon):
 
 
 def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEFAULT_QUANTUM_E7, level=19,
-          threads=1):  # fmt: skip
+          threads=1, worldviews=None):  # fmt: skip
     """Write `world-admin-<version>.pw` from the world pack at `world_dir` into `out_dir`; returns
-    (path, the writer's report, overview coordinate bytes per band)."""
+    (path, the writer's report, overview coordinate bytes per band). `worldviews`: the worldview
+    tables (packbuild.worldviews.tables.Tables) the world pack's conversion gets, so every view
+    answers as there."""
     from placewise import _core
 
     src = _subset(Source(world_dir))
@@ -136,7 +138,7 @@ def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEF
     full = {n: tuple(src.files[f"{n}/geom/{k}"] for k in geom) for n in OVERVIEW}
     tol = simplify(src, tolerance_m, quantum_e7)
     src.pack.update(name=NAME, kind="admin", covers=["*"], requires=[], fallback=[])
-    converter = Converter(src)
+    converter = Converter(src, worldviews)
     manifest, sections = converter.convert()
     for name in SIMPLIFIED:
         manifest["layers"][name]["outline"] = {"from": world, "tolerance_e7": round(tol, 1)}
@@ -162,8 +164,10 @@ TERRITORIAL_KM = 12 * 1.852  # placewise-engine's TERRITORIAL_KM: the sea a coun
 
 
 def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform"), uniform=1_000_000,
-          borders=70_000, disputed=1000, out=print):  # fmt: skip
-    """The golden check: the corpus's lookups through `world` alone and through `admin`, under the
+          borders=70_000, disputed=1000, reference=None, out=print):  # fmt: skip
+    """The golden check: the corpus's lookups through `reference` (the world pack converted with
+    the same worldview tables; default `world`, the schema-2 directory whose outlines and corpus
+    it uses) and through `admin`, under the
     corpus's worldviews, compared on country and admin1 ids. A difference is *within bound* when
     the point lies within the pack's outline tolerance T of an outline (or of the territorial-sea
     line) of a feature either answer names, or (at sea, where the nearest unit answers) the two
@@ -179,7 +183,7 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
     tol_km = max(meta[n]["outline"]["tolerance_e7"] for n in SIMPLIFIED) / 1e7 * 111.32
     plan = golden_plan.build([world], Path("tests/e2e"), sets=sets, uniform=uniform, borders=borders,
                              disputed=disputed)  # fmt: skip
-    a, b = Geocoder(packs=[str(world)]), Geocoder(packs=[str(admin)])
+    a, b = Geocoder(packs=[str(reference or world)]), Geocoder(packs=[str(admin)])
     outlines = _Outlines(world)
     report = {"queries": 0, "same": 0, "within_bound": 0, "faults": 0, "by_set": {}, "examples": []}
     for op, label, params, items in plan:
@@ -280,17 +284,35 @@ def main(argv=None):
     parser.add_argument("--threads", type=int, default=1)
     parser.add_argument("--check", action="store_true", help="then the golden check against the world pack")
     parser.add_argument("--uniform", type=int, default=1_000_000)
+    parser.add_argument(
+        "--reference",
+        type=Path,
+        help="--check against this pack (the world pack converted with the same worldview tables)",
+    )
+    w = parser.add_mutually_exclusive_group()
+    w.add_argument("--worldviews", type=Path, help="the datasets folder to compile the worldview tables from")
+    w.add_argument("--no-worldviews", action="store_true", help="write no worldview tables")
     args = parser.parse_args(argv)
     started = time.monotonic()
+    tables = None
+    if not args.no_worldviews:  # as python -m packbuild.pack3 convert does
+        from packbuild import worldviews
+        from packbuild.worldviews.tables import compile_tables
+
+        if not worldviews.path("areas", args.worldviews).is_file():
+            sys.exit(f"no worldview dataset at {worldviews.path('areas', args.worldviews).parent}: check out "
+                     "placewise-data beside placewise, set $PACKBUILD_DATASETS or pass --worldviews DIR "
+                     "(--no-worldviews: none)")  # fmt: skip
+        tables = compile_tables(worldviews.load(args.worldviews))
     out, report, bands = build(args.world, args.out, tolerance_m=args.tolerance_m, quantum_e7=args.quantum_e7,
-                               level=args.level, threads=args.threads)  # fmt: skip
+                               level=args.level, threads=args.threads, worldviews=tables)  # fmt: skip
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     summary = {"file": str(out), "bytes": report["file_bytes"], "sha256": digest,
                "overview_coords_bytes": bands, "seconds": round(time.monotonic() - started, 1)}  # fmt: skip
     print(json.dumps(summary))
     (out.with_suffix(".report.json")).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     if args.check:
-        result = check(args.world, out, uniform=args.uniform)
+        result = check(args.world, out, uniform=args.uniform, reference=args.reference)
         out.with_suffix(".check.json").write_text(json.dumps(result, indent=1) + "\n", encoding="utf-8")
         if result["faults"]:
             print(f"{result['faults']} differences beyond the outline tolerance", file=sys.stderr)

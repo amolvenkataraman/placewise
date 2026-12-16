@@ -481,10 +481,12 @@ between two units about equally near) gets exactly the world pack's country and 
 it may get the neighbour. `--check` asks the golden corpus through both packs and counts any
 other difference as a fault.
 
-2026.11.1: 4,751,360 bytes (bands 0 and 1: 1.43 MB of it; band 2 would add 2.4 MB). Golden
-corpus (e2e, edges, borders, disputed under every view, 1M uniform): 1,219,049 lookups,
-1,199,983 identical, 19,066 within bound (mostly the borders and disputed sets, sampled on and
-111 m off outlines), 0 faults.
+2026.11.1: 4,758,144 bytes with the worldview tables, which it gets as `packbuild.pack3
+convert` gives them to `world` (`--worldviews`). Bands 0 and 1 take 1.43 MB of that; band 2
+would add 2.4 MB. Golden corpus (e2e, edges, borders, disputed under every view, 1M uniform),
+before the worldview tables: 1,219,049 lookups, 1,199,983 identical, 19,066 within bound (mostly
+the borders and disputed sets, sampled on and 111 m off outlines), 0 faults. With them, against
+`world` converted the same way (100k uniform): 320,849 lookups, 16,592 within bound, 0 faults.
 
 ### Stable feature ids
 

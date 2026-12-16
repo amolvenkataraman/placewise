@@ -87,7 +87,7 @@ postcode outline. `near=False` skips it when only the containing places are need
 
 | Use case | Measured | Budget |
 |---|---|---|
-| Phone: bundled `world-admin` pack | 4.75 MB | ≤ 5 MB |
+| Phone: bundled `world-admin` pack | 4.76 MB | ≤ 5 MB |
 | Phone: `world-admin` + a country pack, resident / first lookup | 89 MB / 70 ms | ≤ 100 MB / 150 ms |
 | Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |
 | Service, all packs: cold start | 2.9 s (1.8 s inflated) | ≤ 1 s, not met yet |

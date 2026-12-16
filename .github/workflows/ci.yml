@@ -301,8 +301,13 @@ jobs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
+      PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets # the worldview tables
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: amolvenkataraman/placewise-data
+          path: .placewise-data
       - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
         with:
           python-version: "3.13"
@@ -317,7 +322,8 @@ jobs:
           can=$(ls -d "$PACKS_DIR"/can-2* | sort | tail -1)
           mkdir -p "$RUNNER_TEMP/pw"
           uv run python -m packbuild.pack3 convert "$world" "$can" --out "$RUNNER_TEMP/pw" --threads 4
-          uv run python -m packbuild.world_admin "$world" --out "$RUNNER_TEMP/pw" --threads 4 --check --uniform 100000
+          uv run python -m packbuild.world_admin "$world" --out "$RUNNER_TEMP/pw" --threads 4 --check --uniform 100000 \
+            --reference "$RUNNER_TEMP"/pw/world-2*.pw
           ls -l "$RUNNER_TEMP/pw"
       - name: UC1 and UC3 (reported)
         run: |
