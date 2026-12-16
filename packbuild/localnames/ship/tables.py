@@ -28,8 +28,9 @@ Per feature:
    then in the proposed ranking's order (analysis.RANK_ADMIN for countries and admin-1,
    RANK_PLACE for the rest; unlisted sources after, by name), ties in the candidates' order; then
    the other kinds. A (tag, text) pair appears once, from its best-ranked candidate.
-7. **Region** (`names/region`): the feature's first-level region when the language policy has an
-   entry for it, else its country, else "".
+7. **Region** (`names/region`): a country's own code; an admin-1 unit's own ISO 3166-2 code when
+   the language policy has an entry for it; for other features the first-level region their point
+   lies in when the policy has an entry for it; else the country, else "".
 8. **Where**: `location` when the tag's language is one of the region's local languages
    (analysis.Local), English, or `und`; else `names` (a names pack).
 
@@ -222,7 +223,16 @@ class Builder:
         self.cited = defaultdict(dict)  # pack -> {decision: status}
         self.pack = ""  # the pack of the feature being built (whose decisions are recorded)
 
-    def region(self, country, admin1):
+    def region(self, country, admin1, group="", ident=""):
+        """A country's region is its own code; an admin-1 unit's its own ISO 3166-2 code when the
+        policy lists it; any other feature's the first-level region its point lies in when the
+        policy lists that, else its country ("" for none). Never a country's or a unit's point:
+        Canada's box centre lies in Nunavut."""
+        if group == feat.COUNTRY:
+            return country or ""
+        if group == feat.ADMIN1 and ident.startswith("iso:"):
+            own = ident.removeprefix("iso:")
+            return own if own in self.local else (country or "")
         if admin1 and admin1 in self.local:
             return admin1
         return country or ""
@@ -242,7 +252,7 @@ class Builder:
     def entries(self, ident, group, country, admin1, rows):
         """(region, [(tag, text, kind, source, where)]) of a feature from its candidates `rows`
         [(tag, name, kind, source)]."""
-        region = self.region(country, admin1)
+        region = self.region(country, admin1, group, ident)
         cands = []  # (tag, text, kind, source, mul)
         for tag, name, kind, source in rows:
             mul = False

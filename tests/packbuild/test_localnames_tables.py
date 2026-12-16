@@ -186,6 +186,14 @@ def test_where_each_entry_goes_and_the_region():
     assert _builder().region("", "") == ""
 
 
+def test_a_country_or_admin1_unit_takes_its_own_region_not_its_points():
+    b = _builder()
+    # Canada's box centre lies in Nunavut, India's in Odisha: the unit's own code wins
+    assert b.region("CA", "CA-NU", "country", "iso:CA") == "CA"
+    assert b.region("CA", "CA-ON", "admin1", "iso:CA-QC") == "CA-QC"
+    assert b.region("CA", "CA-QC", "admin1", "iso:CA-ON") == "CA"  # no policy entry: the country's
+
+
 def test_the_table_file_round_trips(tmp_path):
     path = tmp_path / "names.tsv.gz"
     with gzip.open(path, "wt", encoding="utf-8") as f:
