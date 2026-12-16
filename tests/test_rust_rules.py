@@ -16,10 +16,12 @@ ALLOWED = {
     "placewise-engine": {"placewise-pack"},
     "placewise-search": {"placewise-pack", "placewise-engine"},
     "placewise-store": set(),
-    "placewise-py": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store"},
+    # the schema-3 writer: build side only (it links C zstd), never on the wasm path
+    "placewise-packwrite": {"placewise-pack"},
+    "placewise-py": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store", "placewise-packwrite"},
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
-OWN_CLIPPY = ("placewise-store", "placewise-py")
+OWN_CLIPPY = ("placewise-store", "placewise-py", "placewise-packwrite")
 CORE_ONLY = ("std::fs::", "std::thread::")
 
 

@@ -181,6 +181,11 @@ impl<F: RangeFetch> RangeSource<F> {
         }
     }
 
+    /// The fetcher it reads through.
+    pub fn fetcher(&self) -> &F {
+        &self.fetch
+    }
+
     /// Bytes fetched so far.
     pub fn fetched_bytes(&self) -> u64 {
         self.blocks

@@ -404,13 +404,15 @@ impl EdgeTree {
     }
 
     /// Every feature with a border within `within(angle)` of p, each at its nearest angle,
-    /// in feature order. `reach` bounds the angles `within` accepts.
+    /// in feature order (by `rank` when given: a schema-3 layer's priority). `reach` bounds the
+    /// angles `within` accepts.
     pub fn near(
         &self,
         rings: &Rings<'_>,
         p: Vec3,
         reach: f64,
         within: impl Fn(f64) -> bool,
+        rank: Option<&[u32]>,
     ) -> Vec<(usize, f64)> {
         let mut found: Vec<(usize, f64)> = Vec::new();
         self.search(
@@ -425,20 +427,23 @@ impl EdgeTree {
                 }
             },
         );
-        found.sort_by(|x, y| x.0.cmp(&y.0).then(x.1.total_cmp(&y.1)));
+        let r = |f: usize| rank.map_or(f as u64, |r| u64::from(r[f]));
+        found.sort_by(|x, y| r(x.0).cmp(&r(y.0)).then(x.0.cmp(&y.0)).then(x.1.total_cmp(&y.1)));
         found.dedup_by_key(|x| x.0);
         found
     }
 
-    /// The border nearest p within `limit` radians, ties to the lower feature.
-    pub fn nearest(&self, rings: &Rings<'_>, p: Vec3, limit: f64) -> Option<Nearest> {
+    /// The border nearest p within `limit` radians, ties to the lower feature (the lower
+    /// `rank` when given).
+    pub fn nearest(&self, rings: &Rings<'_>, p: Vec3, limit: f64, rank: Option<&[u32]>) -> Option<Nearest> {
+        let r = |f: usize| rank.map_or(f as u64, |r| u64::from(r[f]));
         let best: core::cell::Cell<Option<Nearest>> = core::cell::Cell::new(None);
         let bound = || best.get().map_or(limit, |b| b.angle);
         self.search(rings, p, None, bound, |f, t, leaf| {
             for near in t.nearest_in(p, leaf) {
                 let better = match best.get() {
                     None => near.angle <= limit,
-                    Some(b) => near.angle < b.angle || (near.angle == b.angle && f < b.feature),
+                    Some(b) => near.angle < b.angle || (near.angle == b.angle && r(f) < r(b.feature)),
                 };
                 if better {
                     best.set(Some(Nearest {
@@ -584,7 +589,7 @@ mod tests {
             }
             let mut by = all.clone();
             by.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-            let got = tree.nearest(&rings, p, f64::INFINITY).unwrap();
+            let got = tree.nearest(&rings, p, f64::INFINITY, None).unwrap();
             assert_eq!((got.feature, got.angle, got.at), by[0]);
             for km in [0.0, 50.0, 600.0, 3000.0] {
                 let want: Vec<(usize, f64)> = all
@@ -593,18 +598,18 @@ mod tests {
                     .map(|b| (b.0, b.1))
                     .collect();
                 let reach = km / crate::sphere::MEAN_RADIUS_KM * (1.0 + 1e-9) + 1e-12;
-                assert_eq!(tree.near(&rings, p, reach, |a| angle_to_km(a) <= km), want);
+                assert_eq!(tree.near(&rings, p, reach, |a| angle_to_km(a) <= km, None), want);
                 let limited = tree
-                    .nearest(&rings, p, reach)
+                    .nearest(&rings, p, reach, None)
                     .filter(|n| angle_to_km(n.angle) <= km);
                 assert_eq!(limited.map(|n| n.feature), want.first().map(|_| by[0].0));
             }
         }
         // on the shared edge: both at 0, the lower feature nearest; the cut is no border
         let p = unit(15.0, 170.0);
-        assert_eq!(tree.nearest(&rings, p, 1.0).unwrap().feature, count - 2);
+        assert_eq!(tree.nearest(&rings, p, 1.0, None).unwrap().feature, count - 2);
         assert!(angle_to_km(tree.feature_angle(&rings, unit(15.0, 179.99), count - 2)) > 500.0);
-        let (at_lat, at_lon) = lat_lon(tree.nearest(&rings, unit(15.0, 175.0), 1.0).unwrap().at);
+        let (at_lat, at_lon) = lat_lon(tree.nearest(&rings, unit(15.0, 175.0), 1.0, None).unwrap().at);
         assert!((at_lat - 15.0).abs() < 0.5 && (at_lon - 170.0).abs() < 1e-9);
     }
 }
