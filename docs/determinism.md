@@ -74,7 +74,9 @@ wasmtime run -W max-memory-size=4294967296 --dir "$PACKS::/packs" \
 
 On data 2026.11.1 (all 14 packs, 21,089 lines), three platforms gave
 `560e44320b877d1a4768606b74574fc087de0f27cd0381afa548824192b9218e`: native Linux x86_64,
-wasm32-wasip1 under wasmtime, and the browser build under Node. CI adds aarch64 Linux, macOS and
+wasm32-wasip1 under wasmtime, and the browser build under Node. Since the worldview tables (#20)
+the same packs give `6088fe0336e06c965eb2056948e11d06ef01e7ec32a9d1cbc5115be59a94b5b7` (native Linux
+x86_64 and Node). CI adds aarch64 Linux, macOS and
 Windows.
 
 ## What keeps it identical

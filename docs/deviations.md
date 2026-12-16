@@ -179,6 +179,43 @@ schema 2 broke by row order (first match among overlapping polygons, equal dista
 nearest borders, the order of every-match answers) is broken by each layer's `priority`, the old
 row order ([pack-format.md](pack-format.md#spatial-order)).
 
+## Worldview 2.0 (#20)
+
+0.3.0 answers worldviews from the worldview tables, compiled from placewise-data's worldview
+dataset, instead of Natural Earth's columns and the curated tables of
+`placewise.constants.worldviews` ([worldviews.md](worldviews.md)). The answers change where the
+register's (proposed) decisions differ from Natural Earth and from 0.2's tables, and every
+contested answer now names its decision. These are deliberate changes, not regressions; each is
+approved in `golden/approved-deviations.json` by field class, narrowed to the decisions governing
+the answers (`"decisions"`) and the views queried (`"views"`), or, where no decision is traced, by
+point or search text.
+
+- **Corpus.** The 1,326,979 queries of data 2026.11.1 (as for schema 3), answered at 9a640a5 and
+  at this change over the 14 schema-2 packs (the built-in tables): **118,127 records differ**, all
+  approved. The same queries over `.pw` world and world-water packs carrying their own tables
+  differ from the schema-2 answers in **0 records**. CI's corpus (72,179 queries): 19,814 differ, all
+  approved.
+- **Per class** (records; a record may fall in several):
+
+| Class | Records | Decisions |
+|---|---|---|
+| Trace only: `sources["worldview"]` added, nothing else changes | 45,008 | every one; most 0051 (whole-country view claims: mainland China under TW) |
+| Newly flagged `disputed` (every Natural Earth disputed area, India's included, 0003; the occupied oblasts) | 34,505 | 0003 with 0007, 0012, 0014, 0019, 0023, 0025, 0026, 0049 ... |
+| `disputed.views` / `claimants` / `administered_by` from the tables | 17,207 / 1,109 / 1,177 | 0015, 0016, 0017, 0021, 0028, 0032, 0049 |
+| `disputed.name`: the dataset's names (Falkland Islands, Southern Kuril Islands, Senkaku Islands ...), per view (Malvinas Islands, Diaoyu Islands, Takeshima ...); the subdivision deciding (Sevastopol, Kinmen); IN: Azad Kashmir | 14,630 | 0004, 0009, 0014, 0024, 0029-0032 |
+| `admin1`: per view from the tables (Hong Kong, Macau, Taiwan under CN; Kosovo-Metohija; Fujian for Kinmen; none where a view gives a claimant no admin-1), Natural Earth's placeholder admin-1 of pseudo-units dropped | 14,517 | 0004-0019, 0021, 0024, 0026-0032, 0049-0051 |
+| Water names: dual by default (Sea of Japan (East Sea), Persian Gulf (Arabian Gulf)), per view (East Sea, Gulf of America, Lake America) | 2,388 | 0033-0036 |
+| `near` only: the same names nearby; pseudo-units nearby now their holder (Scarborough Shoal: China; Serranilla, Bajo Nuevo: Colombia) | 1,580 | 0032, 0033-0036, 0049 |
+| `country` | 1,438 | 0049 (Guantánamo, Baikonur, Serranilla, Bajo Nuevo, Southern Patagonian Ice Field), 0017 (US: Western Sahara Morocco), 0026 (Bir Tawil: none), 0032 (Spratly Islands: none; Scarborough Shoal: China), 0016, 0021, 0014, 0028, 0015 |
+| `admin2`: the demoted admin-1 (Hong Kong's district under CN, Kinmen under the views giving China) | 25 | 0004, 0005 |
+| Search: Scarborough Shoal's results carry China | 13 | 0032 |
+
+- **Not changed by design.** A point in Hong Kong keeps Hong Kong's cities: the countries a view
+  gives a unit count as its own for choosing the city only for Natural Earth's pseudo-units
+  (Northern Cyprus's cities are filed under CY), not for countries with their own code.
+- **Decision.** Accepted, pending the register: every decision the tables apply is proposed, and
+  the release gate refuses to publish them until approved ([worldviews.md](worldviews.md#the-release-gate)).
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
