@@ -70,3 +70,106 @@ impl PackFiles for DirFiles {
 fn io_error(path: &std::path::Path, e: &std::io::Error) -> Error {
     Error::Read(ReadError::Fetch(format!("{}: {e}", path.display())))
 }
+
+/// A whole file memory-mapped (a schema-3 pack).
+pub fn map_file(path: &std::path::Path) -> Result<Mapped, Error> {
+    let file = File::open(path).map_err(|e| io_error(path, &e))?;
+    let len = file.metadata().map_err(|e| io_error(path, &e))?.len();
+    if len == 0 {
+        return Ok(Mapped::Empty);
+    }
+    // SAFETY: as for DirFiles::open: an installed pack file is never written to in place (the
+    // store renames a verified file into place, and replaces rather than rewrites it).
+    let map = unsafe { Mmap::map(&file) }.map_err(|e| io_error(path, &e))?;
+    Ok(Mapped::Map(map))
+}
+
+/// A range fetcher the Python host supplies: a callable `fetch(offset, length) -> bytes` (HTTP
+/// Range, a file read, anything), counted.
+pub struct PyFetch {
+    fetch: pyo3::Py<pyo3::PyAny>,
+    size: u64,
+    requests: std::sync::atomic::AtomicU64,
+    bytes: std::sync::atomic::AtomicU64,
+}
+
+impl PyFetch {
+    pub fn new(fetch: pyo3::Py<pyo3::PyAny>, size: u64) -> Self {
+        Self {
+            fetch,
+            size,
+            requests: 0.into(),
+            bytes: 0.into(),
+        }
+    }
+
+    /// (requests, bytes) fetched so far.
+    pub fn counts(&self) -> (u64, u64) {
+        use std::sync::atomic::Ordering::Relaxed;
+        (self.requests.load(Relaxed), self.bytes.load(Relaxed))
+    }
+}
+
+impl placewise_pack::RangeFetch for PyFetch {
+    fn size(&self) -> u64 {
+        self.size
+    }
+
+    fn fetch(&self, offset: u64, len: usize) -> Result<Vec<u8>, String> {
+        use pyo3::prelude::*;
+        use std::sync::atomic::Ordering::Relaxed;
+        self.requests.fetch_add(1, Relaxed);
+        self.bytes.fetch_add(len as u64, Relaxed);
+        Python::attach(|py| {
+            let got = self.fetch.call1(py, (offset, len)).map_err(|e| e.to_string())?;
+            let bytes = got
+                .cast_bound::<pyo3::types::PyBytes>(py)
+                .map_err(|e| format!("fetch must return bytes: {e}"))?;
+            Ok(bytes.as_bytes().to_vec())
+        })
+    }
+}
+
+/// The containers Python opens: a schema-1/2 directory, a schema-3 file (memory-mapped), or a
+/// schema-3 file read by range through a host fetcher.
+pub enum AnyContainer {
+    Dir(placewise_pack::DirContainer<DirFiles>),
+    File(placewise_pack::pw::Pw<Mapped>),
+    Remote(placewise_pack::pw::Pw<placewise_pack::RangeSource<PyFetch>>),
+}
+
+macro_rules! each {
+    ($self:ident, $c:ident => $e:expr) => {
+        match $self {
+            AnyContainer::Dir($c) => $e,
+            AnyContainer::File($c) => $e,
+            AnyContainer::Remote($c) => $e,
+        }
+    };
+}
+
+impl placewise_pack::Container for AnyContainer {
+    fn schema(&self) -> u32 {
+        each!(self, c => c.schema())
+    }
+
+    fn json(&self, name: &str) -> Result<Option<serde_json::Value>, Error> {
+        each!(self, c => c.json(name))
+    }
+
+    fn array(&self, name: &str) -> Result<Option<placewise_pack::RawArray<'_>>, Error> {
+        each!(self, c => c.array(name))
+    }
+
+    fn blob(&self, name: &str) -> Result<Option<Cow<'_, [u8]>>, Error> {
+        each!(self, c => c.blob(name))
+    }
+
+    fn verify(&self) -> Result<(), Error> {
+        each!(self, c => c.verify())
+    }
+
+    fn strings(&self, layer: &str) -> Result<Option<placewise_pack::StringTable<'_>>, Error> {
+        each!(self, c => c.strings(layer))
+    }
+}

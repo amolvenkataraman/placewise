@@ -7,16 +7,14 @@ use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::answer::{Admin as AdminAnswer, Rule};
 use placewise_engine::naming::Tables as NamingTables;
 use placewise_engine::worldview::{Curated, Order};
-use placewise_pack::DirContainer;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 
-use crate::files::DirFiles;
 use crate::pack::{Pack, py_err, same_length, values};
 use crate::results;
 
-pub(crate) type Inner = placewise_engine::Engine<DirContainer<DirFiles>>;
+pub(crate) type Inner = placewise_engine::Engine<crate::files::AnyContainer>;
 type I64s<'py> = PyReadonlyArray1<'py, i64>;
 type F64s<'py> = PyReadonlyArray1<'py, f64>;
 

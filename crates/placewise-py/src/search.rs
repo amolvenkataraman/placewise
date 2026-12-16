@@ -111,10 +111,7 @@ impl Search {
         &self,
         py: Python<'_>,
         host: &Bound<'_, PyAny>,
-        f: impl FnOnce(
-            &search::Search<'_, placewise_pack::DirContainer<crate::files::DirFiles>>,
-        ) -> Result<T, Error>
-        + Send,
+        f: impl FnOnce(&search::Search<'_, crate::files::AnyContainer>) -> Result<T, Error> + Send,
     ) -> PyResult<T> {
         let host = PyHost {
             host: host.clone().unbind(),
@@ -288,9 +285,7 @@ impl NameIndex {
     fn with<T: Send>(
         &self,
         py: Python<'_>,
-        f: impl FnOnce(
-            &search::PackIndex<'_, placewise_pack::DirContainer<crate::files::DirFiles>>,
-        ) -> Result<T, placewise_pack::Error>
+        f: impl FnOnce(&search::PackIndex<'_, crate::files::AnyContainer>) -> Result<T, placewise_pack::Error>
         + Send,
     ) -> PyResult<T> {
         py.detach(|| {
