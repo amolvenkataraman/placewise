@@ -202,6 +202,24 @@ pub enum Make {
 }
 
 impl Make {
+    /// The Make a [`Make::code`] names; None for an unknown one.
+    pub fn parse(code: &str) -> Option<Self> {
+        Some(match code {
+            "" => Make::Own,
+            "sublocality" => Make::Sublocality,
+            "borough" => Make::Borough,
+            "office" => Make::OfficeArea,
+            "admin2" => Make::Admin2,
+            _ => {
+                if let Some(k) = code.strip_prefix("unit:") {
+                    Make::Unit(k.parse().ok()?)
+                } else {
+                    Make::Named(code.strip_prefix("name:")?.parse().ok()?)
+                }
+            }
+        })
+    }
+
     /// How Python and JavaScript are told: "" (the layer's own), "sublocality", "borough",
     /// "office", "admin2", "unit:<k>", "name:<k>".
     pub fn code(self) -> std::borrow::Cow<'static, str> {

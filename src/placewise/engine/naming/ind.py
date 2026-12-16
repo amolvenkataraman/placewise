@@ -26,18 +26,14 @@ view decided the country.
 """
 
 from placewise.constants import naming as const
-from placewise.model import Place, PlaceKind
-
-from . import _common as common
-from . import rules
-from ._points import point_maker
 
 NAMES = const.IND_LAYERS
 
 
 class Ind:
-    """The ind pack's layers and how their Places are made; the rules run in the compiled engine
-    (crates/placewise-engine, naming/ind.rs)."""
+    """The ind pack's layers, registered; the rules run in the compiled engine (crates/placewise-
+    engine, naming/ind.rs), which makes their Places too (results/makers.rs: a PIN area named by
+    its code, its post office as the neighbourhood it names)."""
 
     country = "IN"
 
@@ -47,34 +43,9 @@ class Ind:
 
     def __init__(self, pack, layers):
         self.layers = layers
-        # a PIN area is named by its code; its `name` is its head post office
-        maker = common.area_maker(
-            PlaceKind.POSTAL_CODE, "district", "state_code", name=const.IND_PINCODE_NAME
-        )
-        self.pin = layers.add(pack, NAMES["postal"], maker)
-
-        def optional(role, make):
-            return layers.add(pack, NAMES[role], make) if NAMES[role] in pack else None
-
-        optional("state", common.area_maker(PlaceKind.ADMIN1, "iso", "lgd"))
-        optional(
-            "district",
-            common.area_maker(PlaceKind.ADMIN2, "state_code", "lgd", type_of=lambda get: const.DISTRICT),
-        )
-        optional("city", common.area_maker(PlaceKind.LOCALITY, "state_code", "lgd", "type"))
-        optional("neighbourhood", point_maker(PlaceKind.SUBLOCALITY))
+        self.pin = layers.add(pack, NAMES["postal"])
+        for role in ("state", "district", "city", "neighbourhood"):
+            if NAMES[role] in pack:
+                layers.add(pack, NAMES[role])
         if const.REGIONS in pack:
-            layers.add(pack, const.REGIONS, common.region_place)
-
-    def office(self, key, row):
-        """The neighbourhood a PIN area's post office names, as a sublocality (made once)."""
-        cache = self.layers.cache(f"{key}#area")
-        if row not in cache:
-            postal = self.layers.place(key, row)
-            office = self.layers.value(key, "name", row)
-            name = rules.office_area_name(office)
-            cache[row] = Place(
-                f"indiapost:{postal.name}:{office}", name, PlaceKind.SUBLOCALITY, bbox=postal.bbox,
-                source=postal.source,
-            )  # fmt: skip
-        return cache[row]
+            layers.add(pack, const.REGIONS)
