@@ -2,6 +2,7 @@
  "Srinagar (Kashmir, Indian-held)": {
   "de_facto": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-JK",
    "admin2": null,
    "disputed": [
@@ -13,16 +14,19 @@
   },
   "PK": {
    "country": "iso:PK",
+   "country_name": "Pakistan",
    "admin1": null
   },
   "TR": {
    "country": "iso:PK",
+   "country_name": "Pakistan",
    "admin1": null
   }
  },
  "Muzaffarabad (Kashmir, Pakistani-held)": {
   "de_facto": {
    "country": "iso:PK",
+   "country_name": "Pakistan",
    "admin1": "iso:PK-JK",
    "admin2": null,
    "disputed": [
@@ -34,20 +38,24 @@
   },
   "IN": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-JK"
   },
   "NP": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-JK"
   },
   "RU": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-JK"
   }
  },
  "Gilgit (Kashmir, Pakistani-held)": {
   "de_facto": {
    "country": "iso:PK",
+   "country_name": "Pakistan",
    "admin1": "iso:PK-GB",
    "admin2": null,
    "disputed": [
@@ -59,20 +67,24 @@
   },
   "IN": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-LA"
   },
   "NP": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-LA"
   },
   "RU": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-LA"
   }
  },
  "Aksai Chin": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-XJ",
    "admin2": null,
    "disputed": [
@@ -84,16 +96,18 @@
   },
   "IN": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-LA"
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "country_name": "People's Republic of China",
+   "decision": "0051"
   }
  },
  "Shaksgam Valley": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-XJ",
    "admin2": null,
    "disputed": [
@@ -105,16 +119,18 @@
   },
   "IN": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-LA"
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "country_name": "People's Republic of China",
+   "decision": "0051"
   }
  },
  "Siachen Glacier": {
   "de_facto": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-LA",
    "admin2": null,
    "disputed": [
@@ -126,16 +142,19 @@
   },
   "PK": {
    "country": "iso:PK",
+   "country_name": "Pakistan",
    "admin1": "iso:PK-GB"
   },
   "TR": {
    "country": "iso:PK",
+   "country_name": "Pakistan",
    "admin1": "iso:PK-GB"
   }
  },
  "Tawang (Arunachal Pradesh)": {
   "de_facto": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-AR",
    "admin2": null,
    "disputed": [
@@ -147,6 +166,7 @@
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-XZ",
    "disputed": [
     "Zangnan",
@@ -154,13 +174,13 @@
    ]
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "decision": "0051"
   }
  },
  "Kalapani": {
   "de_facto": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-UT",
    "admin2": null,
    "disputed": [
@@ -172,12 +192,14 @@
   },
   "NP": {
    "country": "iso:NP",
+   "country_name": "Nepal",
    "admin1": "iso:NP-P7"
   }
  },
  "Lipulekh Pass": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-XZ",
    "admin2": null,
    "disputed": null,
@@ -185,13 +207,13 @@
    "decision": "0051"
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "country_name": "People's Republic of China"
   }
  },
  "Doklam": {
   "de_facto": {
    "country": "iso:BT",
+   "country_name": "Bhutan",
    "admin1": "iso:BT-13",
    "admin2": null,
    "disputed": null,
@@ -202,6 +224,7 @@
  "New Delhi (India PIN/LGD)": {
   "de_facto": {
    "country": "iso:IN",
+   "country_name": "India",
    "admin1": "iso:IN-DL",
    "admin2": null,
    "disputed": null,
@@ -212,6 +235,7 @@
  "Shenzhen": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-GD",
    "admin2": null,
    "disputed": null,
@@ -219,13 +243,13 @@
    "decision": "0051"
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "country_name": "People's Republic of China"
   }
  },
  "Hong Kong": {
   "de_facto": {
    "country": "iso:HK",
+   "country_name": "Hong Kong",
    "admin1": "ne:HKG-5153",
    "admin2": null,
    "disputed": null,
@@ -234,6 +258,7 @@
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-HK",
    "admin2": "ne:HKG-5153"
   }
@@ -241,6 +266,7 @@
  "Zhuhai": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-GD",
    "admin2": null,
    "disputed": null,
@@ -248,13 +274,13 @@
    "decision": "0051"
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "country_name": "People's Republic of China"
   }
  },
  "Macau": {
   "de_facto": {
    "country": "iso:MO",
+   "country_name": "Macao",
    "admin1": "iso:MO-M",
    "admin2": null,
    "disputed": null,
@@ -263,12 +289,14 @@
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-MO"
   }
  },
  "Taipei": {
   "de_facto": {
    "country": "iso:TW",
+   "country_name": "Taiwan",
    "admin1": "iso:TW-TPE",
    "admin2": null,
    "disputed": [
@@ -280,40 +308,49 @@
   },
   "BD": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "EG": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "ID": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "MA": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "NP": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "PK": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   },
   "RU": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW"
   }
  },
  "Kinmen": {
   "de_facto": {
    "country": "iso:TW",
+   "country_name": "Taiwan",
    "admin1": "iso:TW-KIN",
    "admin2": null,
    "disputed": [
@@ -325,41 +362,49 @@
   },
   "BD": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "EG": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "ID": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "MA": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "NP": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "PK": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   },
   "RU": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": "iso:TW-KIN"
   }
@@ -420,6 +465,7 @@
  "Matsu (Nangan) (world without iso:TW-LIE)": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-FJ",
    "admin2": null,
    "disputed": null,
@@ -427,13 +473,13 @@
    "decision": "0051"
   },
   "TW": {
-   "country": "iso:TW",
-   "admin1": null
+   "country_name": "People's Republic of China"
   }
  },
  "Spratly Islands (Itu Aba)": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": [
@@ -445,6 +491,7 @@
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-HI",
    "disputed": [
     "Nansha Islands",
@@ -453,6 +500,7 @@
   },
   "TW": {
    "country": "iso:TW",
+   "country_name": "Taiwan",
    "admin1": "iso:TW-KHH",
    "disputed": [
     "Nansha Islands",
@@ -461,6 +509,7 @@
   },
   "VN": {
    "country": "iso:VN",
+   "country_name": "Vietnam",
    "admin1": "iso:VN-34",
    "disputed": [
     "Truong Sa Islands",
@@ -471,6 +520,7 @@
  "Paracel Islands (Woody Island)": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-HI",
    "admin2": null,
    "disputed": [
@@ -488,6 +538,7 @@
   },
   "TW": {
    "country": "iso:TW",
+   "country_name": "Taiwan",
    "admin1": "iso:TW-KHH",
    "disputed": [
     "Xisha Islands",
@@ -496,6 +547,7 @@
   },
   "VN": {
    "country": "iso:VN",
+   "country_name": "Vietnam",
    "admin1": "iso:VN-DN",
    "disputed": [
     "Hoang Sa Islands",
@@ -506,6 +558,7 @@
  "Scarborough Shoal": {
   "de_facto": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-HI",
    "admin2": null,
    "disputed": [
@@ -520,11 +573,15 @@
     "Huangyan Island",
     "0032"
    ]
+  },
+  "TW": {
+   "country_name": "People's Republic of China"
   }
  },
  "Senkaku / Diaoyu Islands": {
   "de_facto": {
    "country": "iso:JP",
+   "country_name": "Japan",
    "admin1": "iso:JP-47",
    "admin2": null,
    "disputed": [
@@ -536,6 +593,7 @@
   },
   "CN": {
    "country": "iso:CN",
+   "country_name": "China",
    "admin1": "iso:CN-TW",
    "disputed": [
     "Diaoyu Islands",
@@ -544,6 +602,7 @@
   },
   "TW": {
    "country": "iso:TW",
+   "country_name": "Taiwan",
    "admin1": "iso:TW-ILA",
    "disputed": [
     "Diaoyutai Islands",
@@ -554,6 +613,7 @@
  "Dokdo / Takeshima": {
   "de_facto": {
    "country": "iso:KR",
+   "country_name": "South Korea",
    "admin1": "iso:KR-47",
    "admin2": null,
    "disputed": [
@@ -565,6 +625,7 @@
   },
   "JP": {
    "country": "iso:JP",
+   "country_name": "Japan",
    "admin1": "iso:JP-32",
    "disputed": [
     "Takeshima",
@@ -575,6 +636,7 @@
  "Kuril Islands (Iturup)": {
   "de_facto": {
    "country": "iso:RU",
+   "country_name": "Russia",
    "admin1": "iso:RU-SAK",
    "admin2": null,
    "disputed": [
@@ -586,10 +648,12 @@
   },
   "CN": {
    "country": "iso:JP",
+   "country_name": "Japan",
    "admin1": "iso:JP-01"
   },
   "JP": {
    "country": "iso:JP",
+   "country_name": "Japan",
    "admin1": "iso:JP-01",
    "disputed": [
     "Northern Territories",
@@ -597,13 +661,13 @@
    ]
   },
   "TW": {
-   "country": "iso:JP",
-   "admin1": "iso:JP-01"
+   "decision": "0051"
   }
  },
  "Sea of Japan / East Sea": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": null,
@@ -620,6 +684,7 @@
  "Simferopol (Crimea)": {
   "de_facto": {
    "country": "iso:RU",
+   "country_name": "Russia",
    "admin1": "iso:UA-43",
    "admin2": null,
    "disputed": [
@@ -630,99 +695,126 @@
    "decision": "0014"
   },
   "AR": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "BD": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "BR": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "CN": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "DE": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "EG": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "ES": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "FR": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "GB": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "GR": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "ID": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "IL": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "IN": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "IT": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "JP": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "KO": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "MA": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "NL": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "NP": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "PK": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "PL": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "PS": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "PT": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "SA": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "SE": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "TR": {
-   "country": "iso:UA"
-  },
-  "TW": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "UA": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "US": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   },
   "VN": {
-   "country": "iso:UA"
+   "country": "iso:UA",
+   "country_name": "Ukraine"
   }
  },
  "Donetsk (occupied Ukraine)": {
   "de_facto": {
    "country": "iso:UA",
+   "country_name": "Ukraine",
    "admin1": "iso:UA-14",
    "admin2": null,
    "disputed": [
@@ -734,12 +826,14 @@
   },
   "RU": {
    "country": "iso:RU",
+   "country_name": "Russia",
    "admin1": null
   }
  },
  "Mariupol (occupied Ukraine)": {
   "de_facto": {
    "country": "iso:UA",
+   "country_name": "Ukraine",
    "admin1": "iso:UA-14",
    "admin2": null,
    "disputed": [
@@ -751,12 +845,14 @@
   },
   "RU": {
    "country": "iso:RU",
+   "country_name": "Russia",
    "admin1": null
   }
  },
  "Pristina (Kosovo)": {
   "de_facto": {
    "country": "iso:XK",
+   "country_name": "Kosovo",
    "admin1": "ne:KOS-5902",
    "admin2": null,
    "disputed": [
@@ -768,56 +864,69 @@
   },
   "AR": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "CN": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "ES": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "GR": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "ID": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "IN": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "MA": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "NP": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "PS": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "RU": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "UA": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   },
   "VN": {
    "country": "iso:RS",
+   "country_name": "Serbia",
    "admin1": "iso:RS-KM"
   }
  },
  "Kyrenia (Northern Cyprus)": {
   "de_facto": {
    "country": "ne:CYN",
+   "country_name": "Turkish Republic of Northern Cyprus",
    "admin1": "ne:CYN+00?",
    "admin2": null,
    "disputed": [
@@ -829,128 +938,157 @@
   },
   "AR": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "BD": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "BR": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "CN": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "DE": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "EG": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "ES": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "FR": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "GB": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "GR": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "ID": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "IL": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "IN": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "IT": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "JP": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "KO": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "MA": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "NL": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "NP": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "PK": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "PL": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "PS": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "PT": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "RU": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "SA": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "SE": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "TW": {
-   "country": "iso:CY",
-   "admin1": null
+   "decision": "0051"
   },
   "UA": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "US": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   },
   "VN": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": null
   }
  },
  "Cyprus Green Line (UN buffer zone)": {
   "de_facto": {
    "country": "iso:CY",
+   "country_name": "Cyprus",
    "admin1": "iso:CY-01",
    "admin2": null,
    "disputed": [
@@ -964,6 +1102,7 @@
  "Tiraspol (Transnistria)": {
   "de_facto": {
    "country": "iso:MD",
+   "country_name": "Moldova",
    "admin1": "iso:MD-BD",
    "admin2": null,
    "disputed": [
@@ -977,6 +1116,7 @@
  "Sukhumi (Abkhazia)": {
   "de_facto": {
    "country": "iso:GE",
+   "country_name": "Georgia",
    "admin1": "iso:GE-AB",
    "admin2": null,
    "disputed": [
@@ -990,6 +1130,7 @@
  "Tskhinvali (South Ossetia)": {
   "de_facto": {
    "country": "iso:GE",
+   "country_name": "Georgia",
    "admin1": "iso:GE-SK",
    "admin2": null,
    "disputed": [
@@ -1003,6 +1144,7 @@
  "Katzrin (Golan Heights)": {
   "de_facto": {
    "country": "iso:IL",
+   "country_name": "Israel",
    "admin1": "iso:IL-Z",
    "admin2": null,
    "disputed": [
@@ -1014,72 +1156,87 @@
   },
   "AR": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "BD": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "CN": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "EG": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "ID": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "IN": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "KO": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "MA": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "NP": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "PK": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "PS": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "RU": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "SA": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "TR": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   },
   "TW": {
-   "country": "iso:SY",
-   "admin1": "iso:SY-QU"
+   "decision": "0051"
   },
   "VN": {
    "country": "iso:SY",
+   "country_name": "Syria",
    "admin1": "iso:SY-QU"
   }
  },
  "Ramallah (West Bank)": {
   "de_facto": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": "iso:PS-WBK",
    "admin2": null,
    "disputed": [
@@ -1093,6 +1250,7 @@
  "East Jerusalem (Old City)": {
   "de_facto": {
    "country": "iso:IL",
+   "country_name": "Israel",
    "admin1": "iso:IL-JM",
    "admin2": null,
    "disputed": [
@@ -1104,28 +1262,34 @@
   },
   "BD": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": null
   },
   "ID": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": null
   },
   "PK": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": null
   },
   "PS": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": null
   },
   "SA": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": null
   }
  },
  "Gaza": {
   "de_facto": {
    "country": "iso:PS",
+   "country_name": "Palestine",
    "admin1": "iso:PS-GZZ",
    "admin2": null,
    "disputed": [
@@ -1139,6 +1303,7 @@
  "Laayoune (Western Sahara)": {
   "de_facto": {
    "country": "iso:MA",
+   "country_name": "Morocco",
    "admin1": "iso:MA-15",
    "admin2": null,
    "disputed": [
@@ -1149,72 +1314,93 @@
    "decision": "0017"
   },
   "AR": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "BD": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "BR": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "CN": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "DE": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "EG": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "ES": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "GB": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "GR": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "IL": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "IT": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "JP": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "KO": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "NP": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "PK": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "PT": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "RU": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "SE": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "TW": {
-   "country": "iso:EH"
+   "decision": "0051"
   },
   "UA": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   },
   "VN": {
-   "country": "iso:EH"
+   "country": "iso:EH",
+   "country_name": "Western Sahara"
   }
  },
  "Hargeisa (Somaliland)": {
   "de_facto": {
    "country": "ne:SOL",
+   "country_name": "Somaliland",
    "admin1": "ne:SOL+00?",
    "admin2": null,
    "disputed": [
@@ -1226,124 +1412,154 @@
   },
   "AR": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "BD": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "BR": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "CN": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "DE": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "EG": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "ES": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "FR": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "GB": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "GR": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "ID": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "IN": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "IT": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "JP": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "KO": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "MA": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "NL": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "NP": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "PK": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "PL": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "PS": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "PT": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "RU": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "SA": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "SE": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "TR": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "UA": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "US": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   },
   "VN": {
    "country": "iso:SO",
+   "country_name": "Somalia",
    "admin1": null
   }
  },
  "Hala'ib Triangle": {
   "de_facto": {
    "country": "iso:EG",
+   "country_name": "Egypt",
    "admin1": "iso:EG-BA",
    "admin2": null,
    "disputed": [
@@ -1357,6 +1573,7 @@
  "Bir Tawil": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": [
@@ -1370,6 +1587,7 @@
  "Abyei": {
   "de_facto": {
    "country": "iso:SD",
+   "country_name": "Sudan",
    "admin1": null,
    "admin2": null,
    "disputed": [
@@ -1383,6 +1601,7 @@
  "Ilemi Triangle": {
   "de_facto": {
    "country": "iso:KE",
+   "country_name": "Kenya",
    "admin1": "iso:KE-700",
    "admin2": null,
    "disputed": [
@@ -1394,24 +1613,27 @@
   },
   "CN": {
    "country": "iso:SS",
+   "country_name": "South Sudan",
    "admin1": null
   },
   "ES": {
    "country": "iso:SS",
+   "country_name": "South Sudan",
    "admin1": null
   },
   "RU": {
    "country": "iso:SS",
+   "country_name": "South Sudan",
    "admin1": null
   },
   "TW": {
-   "country": "iso:SS",
-   "admin1": null
+   "decision": "0051"
   }
  },
  "Persian / Arabian Gulf": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": null,
@@ -1434,6 +1656,7 @@
  "Stanley (Falklands / Malvinas)": {
   "de_facto": {
    "country": "iso:FK",
+   "country_name": "Falkland Islands",
    "admin1": "ne:FLK-5152",
    "admin2": null,
    "disputed": [
@@ -1445,6 +1668,7 @@
   },
   "AR": {
    "country": "iso:AR",
+   "country_name": "Argentina",
    "admin1": "iso:AR-V",
    "disputed": [
     "Malvinas Islands",
@@ -1455,6 +1679,7 @@
  "Essequibo": {
   "de_facto": {
    "country": "iso:GY",
+   "country_name": "Guyana",
    "admin1": "iso:GY-PM",
    "admin2": null,
    "disputed": [
@@ -1468,6 +1693,7 @@
  "Point Roberts": {
   "de_facto": {
    "country": "iso:US",
+   "country_name": "United States",
    "admin1": "iso:US-WA",
    "admin2": null,
    "disputed": null,
@@ -1478,6 +1704,7 @@
  "Northwest Angle": {
   "de_facto": {
    "country": "iso:US",
+   "country_name": "United States",
    "admin1": "iso:US-MN",
    "admin2": null,
    "disputed": null,
@@ -1488,6 +1715,7 @@
  "Baarle": {
   "de_facto": {
    "country": "iso:NL",
+   "country_name": "Netherlands",
    "admin1": "iso:NL-NB",
    "admin2": null,
    "disputed": null,
@@ -1498,6 +1726,7 @@
  "Taveuni (antimeridian, Fiji)": {
   "de_facto": {
    "country": "iso:FJ",
+   "country_name": "Fiji",
    "admin1": "iso:FJ-N",
    "admin2": null,
    "disputed": null,
@@ -1508,6 +1737,7 @@
  "Kiritimati (antimeridian, Kiribati)": {
   "de_facto": {
    "country": "iso:KI",
+   "country_name": "Kiribati",
    "admin1": "ne:KIR+00?",
    "admin2": null,
    "disputed": null,
@@ -1518,6 +1748,7 @@
  "North Pole": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": null,
@@ -1528,6 +1759,7 @@
  "South Pole": {
   "de_facto": {
    "country": "iso:AQ",
+   "country_name": "Antarctica",
    "admin1": "ne:ATA+00?",
    "admin2": null,
    "disputed": null,
@@ -1538,6 +1770,7 @@
  "Nautical time zones (central Pacific)": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": null,
@@ -1548,6 +1781,7 @@
  "San Francisco (US ZIP and metro)": {
   "de_facto": {
    "country": "iso:US",
+   "country_name": "United States",
    "admin1": "iso:US-CA",
    "admin2": null,
    "disputed": null,
@@ -1558,6 +1792,7 @@
  "Toronto (Canada CMA)": {
   "de_facto": {
    "country": "iso:CA",
+   "country_name": "Canada",
    "admin1": "iso:CA-ON",
    "admin2": null,
    "disputed": null,
@@ -1568,6 +1803,7 @@
  "Gulf of Mexico / America": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": null,
@@ -1581,6 +1817,7 @@
  "Lake Ontario (US side)": {
   "de_facto": {
    "country": "iso:US",
+   "country_name": "United States",
    "admin1": "iso:US-NY",
    "admin2": null,
    "disputed": null,
@@ -1594,6 +1831,7 @@
  "Lake Ontario (Canadian side)": {
   "de_facto": {
    "country": "iso:CA",
+   "country_name": "Canada",
    "admin1": "iso:CA-ON",
    "admin2": null,
    "disputed": null,
@@ -1607,6 +1845,7 @@
  "Salish Sea": {
   "de_facto": {
    "country": "iso:US",
+   "country_name": "United States",
    "admin1": "iso:US-WA",
    "admin2": null,
    "disputed": null,
@@ -1617,6 +1856,7 @@
  "Gulf of Maine": {
   "de_facto": {
    "country": null,
+   "country_name": null,
    "admin1": null,
    "admin2": null,
    "disputed": null,

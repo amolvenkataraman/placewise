@@ -220,9 +220,9 @@ def test_views_the_pack_lacks_fall_through(geo):
     with pytest.warns(UserWarning, match="'ZZ' is not in this pack"):
         r = geo.lookup(2.25, -139.75, worldview=("ZZ", "de_facto"))  # no ZZ column
     assert r.country.id == "iso:XC" and r.disputed.applied_view == "de_facto"
-    # a view that names no unit for the ground (UN is all -99) answers it as de facto
-    r = geo.lookup(2.25, -139.75, worldview=("UN", "de_facto"))
-    assert r.country.id == "iso:XC" and r.disputed.applied_view == "UN"
+    # a view that names no unit for the ground (XU is all -99) answers it as de facto
+    r = geo.lookup(2.25, -139.75, worldview=("XU", "de_facto"))
+    assert r.country.id == "iso:XC" and r.disputed.applied_view == "XU"
 
 
 def test_undisputed_ground_is_the_same_in_every_view(geo):

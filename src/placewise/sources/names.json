@@ -25,9 +25,10 @@
         "credit": "Wikidata (wikidata.org), CC0",
         "used_in": [],
         "downloads": {
-          "names_labels": "https://qlever.dev/api/wikidata"
+          "names_labels": "https://qlever.dev/api/wikidata",
+          "entity_q148": "https://www.wikidata.org/wiki/Special:EntityData/Q148.json"
         },
-        "notes": "Names: labels, aliases, official names (P1448), native labels (P1705) and short names (P1813) in every language of the Wikidata items the packs reference (by QID where a layer stores one; through GeoNames' 'wkdt' links, Natural Earth's WIKIDATAID or the notable layer's IATA and ICAO codes otherwise). Asked from QLever's Wikidata endpoint by POST in batches of item ids (VALUES), one TSV answer per batch: an input of kind 'pages' whose folder holds page-NNNN.tsv and ids.txt, the item ids asked (packbuild.localnames.sources.wikidata)."
+        "notes": "Names: labels, aliases, official names (P1448), native labels (P1705) and short names (P1813) in every language of the Wikidata items the packs reference (by QID where a layer stores one; through GeoNames' 'wkdt' links, Natural Earth's WIKIDATAID or the notable layer's IATA and ICAO codes otherwise). Asked from QLever's Wikidata endpoint by POST in batches of item ids (VALUES), one TSV answer per batch: an input of kind 'pages' whose folder holds page-NNNN.tsv and ids.txt, the item ids asked (packbuild.localnames.sources.wikidata). entity_q148: the People's Republic of China's item (Q148) as JSON, read by hand for its official names (P1448) in each language, which the TW view names it by (placewise-data decision 0051, datasets/worldviews/names.json); not read by the build."
       },
       {
         "id": "naturalearth",

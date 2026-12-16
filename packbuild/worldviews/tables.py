@@ -13,7 +13,7 @@ tables"): what the engine answers per view, every entry naming its decision.
 - `subdivisions.json` `view_only`: admin-1 units only a view has (Hong Kong under CN), in the
   manifest's `worldview_units` with their names; an `admin1` row targets one by its id's fid.
 - `names.json`: per feature the default name (view `de_facto`) and each view's name, language
-  `en`.
+  `en`, and each view's names in other languages (`languages`: China under TW), tagged.
 
 Targets are pack ids: a dataset country `CN` is the countries row `iso:CN`, `ne:SOL` stays. A
 target of None is written as fid 0 ("none at that level"). `disputed` targets 1 (flagged) or 0.
@@ -74,10 +74,10 @@ class Tables:
             self.views.append(view)
         self.assign.append((key, view, role, target, decision))
 
-    def name(self, key, view, text, decision):
+    def name(self, key, view, text, decision, tag=TAG):
         if view not in self.views:
             self.views.append(view)
-        self.names.append((key, view, TAG, text, decision))
+        self.names.append((key, view, tag, text, decision))
 
     def decisions(self):
         """Every decision id an entry names, sorted."""
@@ -103,6 +103,9 @@ class Tables:
         view_at = {DE_FACTO: 0, **{v: i + 1 for i, v in enumerate(views)}}  # 0: de facto
         dec_at = {d: i for i, d in enumerate(decisions)}
         role_at = {r: i for i, r in enumerate(ROLES)}
+        # `en` first (an engine reading no tags reads every name as English: it takes the first)
+        tags = [TAG, *sorted({r[2] for r in names} - {TAG})]
+        tag_at = {g: i for i, g in enumerate(tags)}
 
         def target(role, value):
             if role == DISPUTED:
@@ -123,13 +126,13 @@ class Tables:
         if names:
             blob, at = bytearray(b"\0"), {"": 0}
             entries = []
-            for k, v, _tag, text, d in names:  # every name is English (worldview_tags)
+            for k, v, tag, text, d in names:
                 if text not in at:
                     if "\0" in text:
                         raise ValueError(f"worldview name {text!r} holds NUL")
                     at[text] = len(blob)
                     blob.extend(text.encode("utf-8") + b"\0")
-                entries.append((fid(k), view_at[v], 0, at[text], dec_at[d]))
+                entries.append((fid(k), view_at[v], tag_at[tag], at[text], dec_at[d]))
             entries.sort()
             n = np.array(entries, dtype=np.uint64).reshape(-1, 5)
             sections["worldview/names/key"] = n[:, 0].astype("<u8")
@@ -141,7 +144,7 @@ class Tables:
         manifest = {
             "worldviews": views,
             "worldview_roles": list(ROLES),
-            "worldview_tags": [TAG],
+            "worldview_tags": tags,
             "decisions": decisions,
         }
         if units:
@@ -196,6 +199,9 @@ def compile_tables(docs):
         t.name(key, DE_FACTO, e["default"], e["decision"])
         for view, text in e.get("views", {}).items():
             t.name(key, view, text, e["decision"])
+        for view, by_tag in e.get("languages", {}).items():
+            for tag, text in by_tag.items():
+                t.name(key, view, text, e["decision"], tag)
     return t
 
 

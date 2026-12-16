@@ -4,10 +4,11 @@ from dataclasses import dataclass, field
 
 from placewise.constants import defaults
 from placewise.constants import store as store_const
+from placewise.constants.worldviews import DROPPED_VIEWS
 
 from ._base import Model, set_field
 
-_SPECIAL_VIEWS = {"de_facto", "UN", "disputed"}
+_SPECIAL_VIEWS = {"de_facto", "disputed"}
 
 
 def _check_choice(name, value, choices):
@@ -32,6 +33,11 @@ class WorldviewSettings(Model):
         if not self.order:
             raise ValueError("worldview order can't be empty")
         for view in self.order:
+            if view in DROPPED_VIEWS:
+                raise ValueError(
+                    f"worldview {view!r} is not offered: Natural Earth's UN and WB columns are empty "
+                    "(docs/worldviews.md); use de_facto"
+                )
             if view not in _SPECIAL_VIEWS and not (len(view) == 2 and _is_country_code(view)):
                 raise ValueError(
                     f"worldview entries are ISO country codes or one of {sorted(_SPECIAL_VIEWS)}: {view!r}"

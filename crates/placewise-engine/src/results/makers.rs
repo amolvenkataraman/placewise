@@ -310,12 +310,26 @@ impl<C: Container> Facts<'_, C> {
                 out.source = Some(WORLDVIEWS_SOURCE.into());
                 return Ok(out);
             }
-            Make::Named(_) => {
+            Make::Named(k) => {
                 let mut base = self.made(own)?;
                 let name = self.name(p)?.to_string();
                 let mut aliases = vec![std::mem::take(&mut base.name)];
                 aliases.append(&mut base.aliases);
                 aliases.retain(|a| *a != name);
+                if let Some(names) = self.view_names(p, k)? {
+                    // a country a view names (China under TW): its names in every language
+                    base.name_en = names.name_en;
+                    base.names = names
+                        .names
+                        .into_iter()
+                        .map(|(text, tag, kind, source)| Name {
+                            text,
+                            tag,
+                            kind,
+                            source: (!source.is_empty()).then_some(source),
+                        })
+                        .collect();
+                }
                 return Ok(Place {
                     name,
                     aliases,
