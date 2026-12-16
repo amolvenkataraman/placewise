@@ -15,8 +15,8 @@
  * lookup: only the frames a lookup needs are fetched, each checked against the pack's hashes.
  *
  * The answers are what the core computes: the same on every platform, and the same as the Python
- * package's for the label, time zone, sources, matches and every place's id and name. Not here:
- * Place kinds and codes, and the Python package's override rules (docs/wasm.md).
+ * package's for the label, time zone, sources, matches and every Place (kind, codes, aliases ...).
+ * Not here: the Python package's override rules (docs/wasm.md).
  */
 
 import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_wasm.js";
@@ -43,11 +43,24 @@ export interface FindOptions {
   limit?: number;
   /** Type-ahead: the last word of the query may be unfinished. */
   prefix?: boolean;
-  /** ISO alpha-2 codes the results are in (strict) or favoured in. */
-  countries?: string[];
+  /** Countries the results are in (strict) or favoured in: codes (alpha-2, alpha-3, numeric),
+   * names or aliases ("CA", "Canada", "U.S."), read as the Python package reads `country=`. */
+  countries?: string | string[];
   /** Favour places near this [lat, lon]. */
   near?: [number, number];
   strict?: boolean;
+  /** States, provinces or regions ("TX", "Ontario", "US-TX"), as `admin1=`. */
+  admin1?: string | string[];
+  /** Another name for `admin1`. */
+  state?: string | string[];
+  /** Kinds of place ("city", "park", "water" ...), as `kinds=`. */
+  kinds?: string | string[];
+  /** Only places within this many km of `near`. */
+  radius_km?: number;
+  /** [south, west, north, east]. */
+  bbox?: [number, number, number, number];
+  /** A place id or name the results lie in ("GTA", "iso:CA-ON"). */
+  within?: string;
   /** The languages wanted, `local` or BCP-47 tags in order (default `local`): places matched
    * only by a name in another language come after the rest (docs/search.md, "Every name"). */
   languages?: string[];
@@ -87,6 +100,18 @@ export type PackSource =
   | { files: Record<string, Uint8Array> }
   | { packJson: Uint8Array; read: ReadRange };
 
+/** Override rules (docs/overrides.md): one overrides document (`{rename: [...], hide: [...]}`, the
+ * app layer, cited as "app"), or documents by layer, each cited by `origin` (default its layer). */
+export type OverrideDocuments =
+  | Record<string, unknown[]>
+  | { layer: "repo" | "app" | "local"; rules: Record<string, unknown[]>; origin?: string }[];
+
+export interface OverrideOptions {
+  overrides?: OverrideDocuments;
+  /** The GeoJSON of each `geojson` area the rules name, by the path they name it with. */
+  geojson?: Record<string, unknown>;
+}
+
 export interface Engine {
   readonly kind: "wasm";
   packs(): Promise<PackInfo[]>;
@@ -101,6 +126,10 @@ export interface Engine {
   /** The canonical corpus's hash over these packs (docs/determinism.md): the same on every
    * platform. `uniform`: its uniform points (default 20,000). */
   canonicalHash(uniform?: number): { sha256: string; lines: number; data_version: string; target: string };
+  /** Apply these override rules from now on (replacing any given before); an empty list removes them. */
+  setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void;
+  /** Every override rule in the order it applies. */
+  explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[];
 }
 
 /** What `init` loads the module from: its bytes, a compiled module, or a URL (default: beside this file). */
@@ -115,10 +144,10 @@ export function init(source?: WasmSource): Promise<unknown> {
 }
 
 /** Open an engine over `packs`, in order (the world pack first). `countryNames`: the countries
- * layer's name per row (default: the layer's own names). */
+ * layer's name per row (default: the engine's, the ISO short names the Python package has). */
 export async function openPacks(
   packs: PackSource[],
-  options: { countryNames?: string[]; served?: PackInfo[] } = {},
+  options: { countryNames?: string[]; served?: PackInfo[] } & OverrideOptions = {},
 ): Promise<Engine> {
   await init();
   const set = new PackSet();
@@ -137,7 +166,9 @@ export async function openPacks(
       set.addRanged(pack.packJson, pack.read);
     }
   }
-  return new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  const engine = new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
+  return engine;
 }
 
 /** A synchronous HTTP Range reader of the files under `baseUrl` (a pack's URL prefix). Synchronous
@@ -171,11 +202,11 @@ function readUrlRange(url: string, offset: number, length: number): Uint8Array {
   return out;
 }
 
-export interface ConnectOptions {
+export interface ConnectOptions extends OverrideOptions {
   /** Base URL of a `placewise sandbox` server (its /packs/index.json); default: the page's origin. */
   baseUrl?: string;
-  /** The countries layer's names per row; default: the index's `country_names` (the Python
-   * package's ISO short names), else the layer's own. */
+  /** The countries layer's names per row; default: the index's `country_names`, else the
+   * engine's own (the same ISO short names). */
   countryNames?: string[];
 }
 
@@ -200,7 +231,12 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
       return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };
     }),
   );
-  return openPacks(packs, { countryNames: options.countryNames ?? index.country_names, served: ordered });
+  return openPacks(packs, {
+    countryNames: options.countryNames ?? index.country_names,
+    served: ordered,
+    overrides: options.overrides,
+    geojson: options.geojson,
+  });
 }
 
 class LocalEngine implements Engine {
@@ -246,5 +282,13 @@ class LocalEngine implements Engine {
   async get(id: string): Promise<Entity | null> {
     const found = JSON.parse(this.inner.get(id)) as Entity[];
     return found[0] ?? null;
+  }
+
+  setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void {
+    this.inner.setOverrides(JSON.stringify(overrides), geojson === undefined ? "" : JSON.stringify(geojson));
+  }
+
+  explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[] {
+    return JSON.parse(this.inner.explainOverrides());
   }
 }

@@ -35,9 +35,11 @@ TAG_PATTERN = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*"  # BCP-47 (private use "-x-..
 # GitHub's per-asset limit is 2 GiB; a pack must stay under it
 MAX_ASSET_BYTES = 2 * 1024 * MIB - 1
 # every release asset that is not a schema-3 pack (docs/pack-format.md, "index-v3.json"). No
-# index.json and no schema-2 archive: index.json is frozen at data 2026.11.1 (packbuild.frozen)
+# schema-2 archive: index.json is frozen at data 2026.11.1, and every release carries the same
+# pointer to it (packbuild.frozen)
 EXTRA_ASSETS = (
     "index-v3.json",
+    "index.json",
     "SHA256SUMS",
     "build-manifest.json",
     "build-manifest.sigstore.json",

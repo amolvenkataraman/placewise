@@ -8,7 +8,8 @@
 //!
 //! The JSON follows `placewise.model.Result.to_dict()` where the core knows the answer (label,
 //! time zone, every field's place id and name, sources, matches, nearby entries, disputed); what
-//! the Python package adds on top (Place kinds and codes, override rules) is not here.
+//! the Python package adds on top (override rules) is not here. Places are the engine's makers'
+//! (`Place.to_dict()`), with the layer row each is made from.
 
 #![forbid(unsafe_code)]
 
@@ -16,18 +17,21 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 
 use placewise_engine::Engine;
-use placewise_engine::consts::{ADMIN1, CITIES, COUNTRIES, DE_FACTO, DISPUTED};
-use placewise_engine::naming::{Make, Tables};
+use placewise_engine::consts::{ADMIN1, CITIES, DE_FACTO, DISPUTED};
+use placewise_engine::naming::Tables;
 use placewise_engine::results::label::{Label, PLACE_FIELDS};
-use placewise_engine::results::places::{Areas, Facts, PlaceRef};
+use placewise_engine::results::places::{Facts, PlaceRef};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
 use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Container, DirContainer, Error, Pack, PackFiles};
+use placewise_search::args::{self, Arg};
 use placewise_search::{Answer, CitiesLayer, Context, Found, Host, Search, SearchData, Where};
 use serde_json::{Map, Value, json};
 
 use crate::parks::ParkNames;
+
+mod overrides;
 
 /// The Python package's lookup defaults (placewise.constants.defaults), which the Geocoder hands
 /// its engine: label by locality with parks, near 25 km (notable_rural), at most 5 near, the
@@ -96,6 +100,17 @@ pub struct FindOptions {
     /// Favour places near this point.
     pub near: Option<(f64, f64)>,
     pub strict: bool,
+    /// States, provinces or regions ("TX", "Ontario", "US-TX"), read as the Python package reads
+    /// `admin1=` / `state=`.
+    pub admin1: Vec<String>,
+    /// Kinds of place ("city", "park", "water" ...), as `kinds=`.
+    pub kinds: Vec<String>,
+    /// Only places within this many km of `near`.
+    pub radius_km: Option<f64>,
+    /// (south, west, north, east).
+    pub bbox: Option<[f64; 4]>,
+    /// A place id or name results must lie in ("GTA", "iso:CA-ON").
+    pub within: Option<String>,
     /// The languages the query wants names in (`local` or BCP-47 tags; empty: `local`): names
     /// in other languages rank below the places' own (docs/search.md, "Every name").
     pub languages: Vec<String>,
@@ -109,8 +124,78 @@ impl Default for FindOptions {
             countries: Vec::new(),
             near: None,
             strict: true,
+            admin1: Vec::new(),
+            kinds: Vec::new(),
+            radius_km: None,
+            bbox: None,
+            within: None,
             languages: Vec::new(),
         }
+    }
+}
+
+impl FindOptions {
+    /// Options from JSON as the bindings and `placewise-canon` take them: `{"limit", "prefix",
+    /// "strict", "near": [lat, lon], "countries" (or "country"), "admin1" (or "state"), "kinds",
+    /// "radius_km", "bbox": [s, w, n, e], "within"}`, the Python package's `find` keywords; a
+    /// lone string stands for a list of one. Keys absent keep `self`'s values.
+    pub fn read(mut self, v: &Value) -> Self {
+        if let Some(n) = v["limit"].as_u64() {
+            self.limit = usize::try_from(n).unwrap_or(usize::MAX);
+        }
+        if let Some(p) = v["prefix"].as_bool() {
+            self.prefix = p;
+        }
+        if let Some(s) = v["strict"].as_bool() {
+            self.strict = s;
+        }
+        if let (Some(la), Some(lo)) = (v["near"][0].as_f64(), v["near"][1].as_f64()) {
+            self.near = Some((la, lo));
+        }
+        let either = |a: &str, b: &str| {
+            if v[a].is_null() {
+                strings(&v[b])
+            } else {
+                strings(&v[a])
+            }
+        };
+        if !(v["countries"].is_null() && v["country"].is_null()) {
+            self.countries = either("countries", "country");
+        }
+        if !(v["admin1"].is_null() && v["state"].is_null()) {
+            self.admin1 = either("admin1", "state");
+        }
+        if !v["kinds"].is_null() {
+            self.kinds = strings(&v["kinds"]);
+        }
+        if let Some(r) = v["radius_km"].as_f64() {
+            self.radius_km = Some(r);
+        }
+        if let Some([s, w, n, e]) = v["bbox"].as_array().map(Vec::as_slice)
+            && let (Some(s), Some(w), Some(n), Some(e)) = (s.as_f64(), w.as_f64(), n.as_f64(), e.as_f64())
+        {
+            self.bbox = Some([s, w, n, e]);
+        }
+        if let Some(w) = v["within"].as_str() {
+            self.within = Some(w.to_string());
+        }
+        if !v["languages"].is_null() {
+            self.languages = strings(&v["languages"]);
+        }
+        self
+    }
+}
+
+/// A JSON string, or list of strings, as a list (numbers as their text: `country=124`).
+fn strings(v: &Value) -> Vec<String> {
+    let one = |x: &Value| match x {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    };
+    match v {
+        Value::Array(a) => a.iter().filter_map(one).collect(),
+        other => one(other).into_iter().collect(),
     }
 }
 
@@ -184,7 +269,8 @@ pub struct Session<C: Container> {
     settings: Settings,
     park_names: OnceLock<Option<ParkNames>>,
     search: SearchData,
-    areas: Areas,
+    /// Override rules (docs/overrides.md), applied to every answer and read by search.
+    overrides: Option<placewise_engine::overrides::Overrides>,
 }
 
 /// A failure, as text (the bindings hand it to JavaScript as an Error).
@@ -207,8 +293,8 @@ impl<F: PackFiles> Session<DirContainer<F>> {
 }
 
 impl<C: Container> Session<C> {
-    /// Open `packs`. `country_names`: the countries layer's Place names per row (the Python
-    /// package passes ISO short names); empty: the layer's own names.
+    /// Open `packs`. `country_names`: the countries layer's Place names per row; empty: the
+    /// engine's own (the ISO short names, as the Python package has them).
     pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Failure> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
@@ -234,7 +320,7 @@ impl<C: Container> Session<C> {
             settings: default_settings(),
             park_names: OnceLock::new(),
             search,
-            areas: Areas::default(),
+            overrides: None,
         })
     }
 
@@ -342,24 +428,13 @@ impl<C: Container> Session<C> {
                 .results(&order, la, lo, None, &s, names.as_ref(), &prefs)
                 .map_err(fail)?;
             self.read_error()?;
-            let mut facts = self.facts().with_names(&self.engine.names, &prefs);
+            let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
             for (i, p) in points.into_iter().enumerate() {
-                out.push(self.result(&mut facts, la[i], lo[i], p).map_err(fail)?);
+                let answer = self.result(&mut facts, la[i], lo[i], p).map_err(fail)?;
+                out.push(self.overridden(answer, la[i], lo[i])?);
             }
         }
         Ok(out)
-    }
-
-    fn facts(&self) -> Facts<'_, C> {
-        let cat = &self.engine.catalog;
-        Facts::new(
-            cat,
-            &self.engine.tables,
-            cat.first(COUNTRIES),
-            &self.engine.country_names,
-            &self.areas,
-        )
-        .with_views(self.engine.admin.worldviews.as_ref().map(|w| &w.tables))
     }
 
     fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
@@ -414,52 +489,18 @@ impl<C: Container> Session<C> {
         Ok(Value::Object(r))
     }
 
-    /// A Place: its id and name as the Python package's makers give them, the layer row it is
-    /// made from, its point and box.
+    /// A Place as the Python package's `Place.to_dict()` has it (the engine's makers), plus the
+    /// layer row it is made from (`layer`, `row`) and how (`make`, when not the layer's own).
     fn place(&self, facts: &mut Facts<'_, C>, pr: PlaceRef) -> Result<Value, Error> {
-        let cat = &self.engine.catalog;
-        let views = self.engine.admin.worldviews.as_ref().map(|w| &w.tables);
-        let unit = match pr.make {
-            Make::Unit(k) => views.and_then(|v| v.units.get(k as usize)),
-            _ => None,
-        };
-        let id = if let Some(u) = unit {
-            u.id.clone()
-        } else if pr.make == Make::OfficeArea {
-            // naming.ind: "indiapost:<PIN>:<post office>"
-            let pin = facts.name(PlaceRef::own(pr.layer, pr.row))?;
-            let office = cat.strs_or_empty(pr.layer, "name")?;
-            format!("indiapost:{pin}:{}", office.get(pr.row))
-        } else {
-            let park = if cat.has_field(pr.layer, "park") {
-                cat.strs_or_empty(pr.layer, "park")?.get(pr.row).to_string()
-            } else {
-                String::new()
-            };
-            if park.is_empty() {
-                cat.strs_or_empty(pr.layer, "id")?.get(pr.row).to_string()
-            } else {
-                park
+        let mut v = facts.place(pr)?.to_json();
+        if let Value::Object(m) = &mut v {
+            m.insert("layer".into(), json!(self.engine.catalog.key(pr.layer)));
+            m.insert("row".into(), json!(pr.row));
+            if !pr.make.code().is_empty() {
+                m.insert("make".into(), json!(pr.make.code()));
             }
-        };
-        let mut m = Map::new();
-        m.insert("id".into(), json!(id));
-        m.insert("name".into(), json!(&*facts.name(pr)?));
-        m.insert("layer".into(), json!(cat.key(pr.layer)));
-        m.insert("row".into(), json!(pr.row));
-        if !pr.make.code().is_empty() {
-            m.insert("make".into(), json!(pr.make.code()));
         }
-        if let Some((la, lo)) = facts.point(pr)? {
-            m.insert("point".into(), json!({"lat": la, "lon": lo}));
-        }
-        if let Some([s, w, n, e]) = facts.bbox(pr)? {
-            m.insert(
-                "bbox".into(),
-                json!({"south": s, "west": w, "north": n, "east": e}),
-            );
-        }
-        Ok(Value::Object(m))
+        Ok(v)
     }
 
     fn nearby(&self, facts: &mut Facts<'_, C>, n: &Nearby) -> Result<Value, Error> {
@@ -521,18 +562,13 @@ impl<C: Container> Session<C> {
     /// Places `text` names, best first: `[{"id", "name", "kind", "layer", "row", "point",
     /// "radius_km", "score"}]`; text written as coordinates answers that point.
     pub fn find(&self, text: &str, opt: &FindOptions) -> Result<Value, Failure> {
-        let ctx = Context {
-            countries: opt.countries.iter().map(|c| c.to_uppercase()).collect(),
-            near: opt.near,
-            strict: opt.strict,
-            languages: opt.languages.clone(),
-            ..Context::default()
-        };
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
+        let ctx = find_context(&search, opt)?;
         let answer = search.find(text, &ctx, opt.limit, opt.prefix).map_err(fail)?;
         let found = self.entities(&search, answer, opt.limit)?;
+        let found = self.with_override_entities(found, text, &ctx, opt.limit);
         self.read_error()?;
         Ok(found)
     }
@@ -589,31 +625,55 @@ impl<C: Container> Session<C> {
     }
 }
 
+/// The caller's context of a find, checked and normalised as the Python package's
+/// `Search.context` does it (`placewise_search::args`), with its messages.
+fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Result<Context, Failure> {
+    let texts = |items: &[String]| items.iter().map(|t| Arg::text(t)).collect::<Vec<_>>();
+    let countries = args::countries_of(&texts(&opt.countries))?;
+    let admin1 = args::admin1_of(&texts(&opt.admin1), &countries)?;
+    let kinds = if opt.kinds.is_empty() {
+        None
+    } else {
+        Some(args::kinds_of(&texts(&opt.kinds))?)
+    };
+    if opt.radius_km.is_some_and(|r| opt.near.is_none() || r < 0.0) {
+        return Err("radius_km needs near=(lat, lon) and can't be negative".into());
+    }
+    if let Some((lat, lon)) = opt.near {
+        placewise_search::coords::validate(lat, lon)?;
+    }
+    if let Some([s, w, n, e]) = opt.bbox {
+        placewise_search::coords::validate(s, w)?;
+        placewise_search::coords::validate(n, e)?;
+        if s > n {
+            return Err(format!("bbox south ({s}) is north of its north ({n})"));
+        }
+    }
+    let within = match &opt.within {
+        Some(w) => Some(search.within(w).map_err(fail)?),
+        None => None,
+    };
+    Ok(Context {
+        countries,
+        admin1,
+        near: opt.near,
+        radius_km: opt.radius_km,
+        bbox: opt.bbox,
+        within,
+        kinds,
+        strict: opt.strict,
+        languages: opt.languages.clone(),
+    })
+}
+
 /// What search asks of the application, answered by the session's own engine: where points are
-/// (de facto country and admin1) and coordinates typed as text. The Python package's reference
-/// tables (country and region readings, city aliases, curated regions) and override rules are
-/// not in the core, so those answer nothing.
+/// (de facto country and admin1). What a text names comes from the core's reference tables (the
+/// trait's defaults); override rules are not in the core yet, so they answer nothing.
 struct EngineHost<'s, C: Container> {
     s: &'s Session<C>,
 }
 
 impl<C: Container> Host for EngineHost<'_, C> {
-    fn readings(&self, _: &str) -> Result<Vec<(String, Option<String>)>, placewise_search::Error> {
-        Ok(Vec::new())
-    }
-
-    fn city_alias(&self, _: &str) -> Result<Option<placewise_search::CityAlias>, placewise_search::Error> {
-        Ok(None)
-    }
-
-    fn region_id(&self, _: &str) -> Result<Option<String>, placewise_search::Error> {
-        Ok(None)
-    }
-
-    fn coordinates(&self, text: &str) -> Result<Option<(f64, f64)>, placewise_search::Error> {
-        Ok(coordinates(text))
-    }
-
     fn locate(&self, lat: &[f64], lon: &[f64]) -> Result<Vec<Where>, placewise_search::Error> {
         let e = &self.s.engine;
         if e.admin.worldviews.is_none() || lat.is_empty() {
@@ -640,48 +700,21 @@ impl<C: Container> Host for EngineHost<'_, C> {
 
     fn override_ids(
         &self,
-        _: &str,
-        _: Option<&str>,
-        _: Option<(f64, f64)>,
+        raw: &str,
+        country: Option<&str>,
+        near: Option<(f64, f64)>,
     ) -> Result<Vec<String>, placewise_search::Error> {
-        Ok(Vec::new())
+        Ok(self
+            .s
+            .overrides
+            .as_ref()
+            .map_or_else(Vec::new, |o| o.resolve_name(raw, country, near)))
     }
-
-    fn generic_park(&self, name: &str) -> Result<bool, placewise_search::Error> {
-        Ok(crate::parks::generic_name(name))
-    }
-}
-
-/// "48.8566, 2.3522" (or separated by spaces): a latitude and longitude in range.
-fn coordinates(text: &str) -> Option<(f64, f64)> {
-    let parts: Vec<&str> = text
-        .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|p| !p.is_empty())
-        .collect();
-    let [a, b] = parts.as_slice() else {
-        return None;
-    };
-    let number = |s: &str| {
-        let ok = s
-            .chars()
-            .all(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | '+'));
-        if ok { s.parse::<f64>().ok() } else { None }
-    };
-    let (lat, lon) = (number(a)?, number(b)?);
-    (lat.abs() <= 90.0 && lon.abs() <= 180.0).then_some((lat, lon))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn coordinates_are_read() {
-        assert_eq!(coordinates("48.85, 2.35"), Some((48.85, 2.35)));
-        assert_eq!(coordinates("-33.9 151.2"), Some((-33.9, 151.2)));
-        assert_eq!(coordinates("Paris"), None);
-        assert_eq!(coordinates("91, 0"), None);
-    }
 
     #[test]
     fn defaults_follow_the_python_package() {

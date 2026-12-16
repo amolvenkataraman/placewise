@@ -1,6 +1,7 @@
 //! `placewise._core.Search`: forward search (`placewise-search`) over compiled packs, for
-//! `placewise.search`. The host (what a text names, where points are, override rules) is a
-//! Python object the call passes in; its exceptions come back out unchanged.
+//! `placewise.search`. What a text names comes from the core's reference tables; where points
+//! are and the override rules from a Python host object the call passes in, whose exceptions
+//! come back out unchanged.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::{Arc, Mutex};
@@ -53,23 +54,9 @@ fn search_err(e: Error) -> PyErr {
     }
 }
 
+/// What a text names comes from the core's tables (the trait's defaults); where points are and
+/// the override rules from the Python object.
 impl Host for PyHost {
-    fn readings(&self, text: &str) -> Result<Vec<(String, Option<String>)>, Error> {
-        self.call(|_, h| h.call_method1("readings", (text,))?.extract())
-    }
-
-    fn city_alias(&self, name: &str) -> Result<Option<search::CityAlias>, Error> {
-        self.call(|_, h| h.call_method1("city_alias", (name,))?.extract())
-    }
-
-    fn region_id(&self, name: &str) -> Result<Option<String>, Error> {
-        self.call(|_, h| h.call_method1("region_id", (name,))?.extract())
-    }
-
-    fn coordinates(&self, text: &str) -> Result<Option<(f64, f64)>, Error> {
-        self.call(|_, h| h.call_method1("coordinates", (text,))?.extract())
-    }
-
     fn locate(&self, lat: &[f64], lon: &[f64]) -> Result<Vec<Where>, Error> {
         self.call(|py, h| {
             let lat = PyArray1::from_slice(py, lat);
@@ -85,10 +72,6 @@ impl Host for PyHost {
         near: Option<(f64, f64)>,
     ) -> Result<Vec<String>, Error> {
         self.call(|_, h| h.call_method1("override_ids", (raw, country, near))?.extract())
-    }
-
-    fn generic_park(&self, name: &str) -> Result<bool, Error> {
-        self.call(|_, h| h.call_method1("generic_park", (name,))?.extract())
     }
 }
 
@@ -379,14 +362,10 @@ impl NameIndex {
     }
 }
 
-/// The query `text` read (placewise.search.parse_query's fields).
+/// The query `text` read (placewise.search.parse_query's fields), by the core's tables.
 #[pyfunction]
-fn read_query<'py>(py: Python<'py>, text: &str, host: &Bound<'py, PyAny>) -> PyResult<Bound<'py, PyDict>> {
-    let h = PyHost {
-        host: host.clone().unbind(),
-        failed: Mutex::new(None),
-    };
-    let q = Query::read(text, &h).map_err(|e| h.reraise(e))?;
+fn read_query<'py>(py: Python<'py>, text: &str) -> PyResult<Bound<'py, PyDict>> {
+    let q = Query::read(text, &search::TablesHost).map_err(search_err)?;
     query_dict(py, &q)
 }
 

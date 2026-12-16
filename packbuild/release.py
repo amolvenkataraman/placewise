@@ -6,18 +6,22 @@
 
 `--packs` are the built pack directories, which every check below reads; `--pw` their schema-3
 conversions (packbuild.pack3), one per pack at the same name and version: these are what a release
-publishes. Into --out it writes the `.pw` packs, `index-v3.json` (packbuild.pack3.index),
-`ATTRIBUTION.md` (only the sources these packs use, after the disclaimer), a copy of the repo's
-`DISCLAIMER.md`, `build-manifest.json` (packbuild.build_manifest: the code and lockfile commits and
-the sha256 of every input and output), `SHA256SUMS`, and `release-notes.md` (the release
-description, not an asset). The directory is a complete mirror. It then prints the
-`gh release create` command it would run. `--publish` runs it, and is refused unless
-PLACEWISE_ALLOW_PUBLISH=1 is set as well.
+publishes. Into --out it writes the `.pw` packs, `index-v3.json` (packbuild.pack3.index), the
+frozen `index.json` pointer (below), `ATTRIBUTION.md` (only the sources these packs use, after
+the disclaimer), a copy of the repo's `DISCLAIMER.md`, `build-manifest.json`
+(packbuild.build_manifest: the code and lockfile commits and the sha256 of every input and
+output), `SHA256SUMS`, and `release-notes.md` (the release description, not an asset). The
+directory is a complete mirror. It then prints the `gh release create` command it would run.
+`--publish` runs it, and is refused unless PLACEWISE_ALLOW_PUBLISH=1 is set as well.
 
 **index.json is frozen at data 2026.11.1** (packbuild.frozen; maintainer decision 2026-12-16).
-placewise 0.1.x and 0.2.x stay on that release, which stays published as it is. No release writes
-an `index.json` or a schema-2 `.tar.xz` again, and `publish` refuses any tag or asset that would
-touch the 2026.11.1 release (and, before uploading, checks it is still exactly as pinned).
+placewise 0.1.x and 0.2.x stay on that release, which stays published as it is. They fetch
+`releases/latest/download/index.json`, so every release uploads the same `index.json`, byte for
+byte: the pointer (packbuild/frozen-index.json), 2026.11.1's index with absolute URLs at that
+release. No release writes another `index.json` or a schema-2 `.tar.xz`, and `publish` refuses a
+release without the pointer, any other bytes under its name, and any tag or asset that would touch
+the 2026.11.1 release (and, before uploading, checks it is still exactly as pinned). After
+publishing, `python -m packbuild.frozen check` confirms the latest release serves the pointer.
 
 Every output is byte-for-byte reproducible: preparing the same packs twice gives the same files.
 
@@ -72,8 +76,9 @@ SUMS_FILE = "SHA256SUMS"
 NOTES_FILE = "release-notes.md"
 _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
-# index-v3.json, ATTRIBUTION.md, DISCLAIMER.md, build-manifest.json, SHA256SUMS
-_OTHER_ASSETS = 5
+# index-v3.json, index.json (the frozen pointer), ATTRIBUTION.md, DISCLAIMER.md, build-manifest.json,
+# SHA256SUMS
+_OTHER_ASSETS = 6
 
 
 @dataclass(frozen=True)
@@ -85,6 +90,7 @@ class ReleasePlan:
     packs: tuple[str, ...]  # pack names, in the order given
     pw: tuple[Path, ...]  # the schema-3 packs, in the order given
     index_v3: Path
+    index: Path  # the frozen index.json pointer (packbuild.frozen), the same bytes in every release
     attribution: Path
     disclaimer: Path
     manifest: Path
@@ -94,7 +100,9 @@ class ReleasePlan:
     @property
     def assets(self) -> tuple[Path, ...]:
         """The files a release uploads, the index first."""
-        return (self.index_v3, self.attribution, self.disclaimer, self.manifest, self.sums, *self.pw)
+        return (
+            self.index_v3, self.index, self.attribution, self.disclaimer, self.manifest, self.sums, *self.pw
+        )  # fmt: skip
 
 
 def prepare_release(
@@ -170,7 +178,8 @@ def prepare_release(
             f"a release is one version (lockstep); these packs are at {', '.join(sorted(versions))}"
         )
     version = versions.pop()
-    other = (pack3_index.INDEX_V3_JSON, ATTRIBUTION_FILE, DISCLAIMER_FILE, build_manifest.NAME, SUMS_FILE)
+    other = (pack3_index.INDEX_V3_JSON, frozen.FROZEN_INDEX, ATTRIBUTION_FILE, DISCLAIMER_FILE)
+    other += (build_manifest.NAME, SUMS_FILE)
     blocked = frozen.asset_problems(version, [*other, *given])
     blocked += [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
     blocked += decisions.check_release(pack_dirs, entries, pw=pw)
@@ -184,20 +193,22 @@ def prepare_release(
     out_dir.mkdir(parents=True, exist_ok=True)
     pw_out = tuple(_copy_into(p, out_dir) for p in pw)
     index_v3 = pack3_index.write_doc(out_dir, index_doc)
+    index = out_dir / frozen.FROZEN_INDEX
+    shutil.copyfile(frozen.POINTER, index)
     attr = out_dir / ATTRIBUTION_FILE
     used = dict.fromkeys(s for m in manifests for s in m["sources"])
     attr.write_text(attribution.render_markdown(only=used), encoding="utf-8")
     disclaimer = out_dir / DISCLAIMER_FILE
     shutil.copyfile(DISCLAIMER, disclaimer)
-    outputs = build_manifest.outputs((index_v3, attr, disclaimer, *pw_out))
+    outputs = build_manifest.outputs((index_v3, index, attr, disclaimer, *pw_out))
     manifest = build_manifest.write(out_dir, build_manifest.build(version, prov, input_rows, outputs))
     sums = out_dir / SUMS_FILE
-    listed = sorted((index_v3, attr, disclaimer, manifest, *pw_out), key=lambda p: p.name)
+    listed = sorted((index_v3, index, attr, disclaimer, manifest, *pw_out), key=lambda p: p.name)
     sums.write_text("".join(f"{build_manifest.sha256(p)}  {p.name}\n" for p in listed), encoding="utf-8")
     notes = out_dir / NOTES_FILE
     notes.write_text(_notes(names, version, index_doc["packs"]), encoding="utf-8")
     return ReleasePlan(
-        out_dir, version, tuple(names), pw_out, index_v3, attr, disclaimer, manifest, sums, notes
+        out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes
     )
 
 
@@ -212,7 +223,10 @@ def publish(plan, repo=DATA_REPO, tag=None, dry_run=True):
         raise ValueError(f"tag {tag!r} must be a CalVer data version like 2026.11 or 2026.11.1")
     if not re.fullmatch(_REPO_PATTERN, repo):
         raise ValueError(f"repo {repo!r} must be a GitHub owner/name")
-    if problems := frozen.asset_problems(tag, [p.name for p in plan.assets]):
+    problems = frozen.asset_problems(tag, [p.name for p in plan.assets])
+    if plan.index.is_file():
+        problems += frozen.pointer_problems(plan.index)
+    if problems:
         raise ValueError("refusing to publish:\n" + "\n".join(f"- {p}" for p in problems))
     cmd = [
         "gh", "release", "create", tag,
@@ -268,7 +282,8 @@ def _notes(names, version, entries):
         "Data packs for placewise 0.3 and later. Install with `placewise data install <pack>`; in auto",
         "mode (the default) country packs also install when a lookup first needs them.",
         "",
-        f"placewise 0.1.x and 0.2.x stay on data {frozen.FROZEN_TAG} (its index.json is frozen).",
+        f"placewise 0.1.x and 0.2.x stay on data {frozen.FROZEN_TAG}: this release's index.json is the",
+        f"frozen one, whose packs download from the {frozen.FROZEN_TAG} release.",
         "",
     ]
     lines += ["| Pack | Kind | Version | Download | Installed | Sources |", "|---|---|---|---|---|---|"]

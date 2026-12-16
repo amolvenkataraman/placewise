@@ -27,8 +27,10 @@
 
 #![forbid(unsafe_code)]
 
+pub mod args;
 pub mod consts;
 mod context;
+pub mod coords;
 pub mod dedupe;
 mod gather;
 mod hanfold;
@@ -38,12 +40,13 @@ pub mod keys;
 mod languages;
 mod query;
 pub mod rank;
+pub mod reading;
 mod search;
 pub mod text;
 mod trigram;
 
 pub use context::{Context, text_context};
-pub use host::{CityAlias, Host, NoHost, Where};
+pub use host::{CityAlias, Host, NoHost, TablesHost, Where};
 pub use index::{Cand, IndexCache, PackIndex};
 pub use keys::KeyForm;
 pub use languages::Languages;

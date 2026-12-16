@@ -43,9 +43,10 @@ pub type Areas = Mutex<BTreeMap<(LayerId, usize), f64>>;
 pub struct Facts<'e, C> {
     cat: &'e Catalog<C>,
     tables: &'e Tables,
-    views: Option<&'e ViewTables>,
+    pub(super) views: Option<&'e ViewTables>,
     countries: Option<LayerId>,
     country_names: &'e [String],
+    pub(super) makers: Option<&'e super::makers::Makers>,
     areas: &'e Areas,
     strs: BTreeMap<(LayerId, &'static str), Option<Arc<Strs>>>,
     names: BTreeMap<PlaceRef, Arc<str>>,
@@ -69,6 +70,7 @@ impl<'e, C: Container> Facts<'e, C> {
             views: None,
             countries,
             country_names,
+            makers: None,
             areas,
             strs: BTreeMap::new(),
             names: BTreeMap::new(),
@@ -88,12 +90,18 @@ impl<'e, C: Container> Facts<'e, C> {
         self
     }
 
+    /// The layers' Place makers ([`Facts::place`] needs them).
+    pub fn with_makers(mut self, makers: &'e super::makers::Makers) -> Self {
+        self.makers = Some(makers);
+        self
+    }
+
     pub fn cat(&self) -> &'e Catalog<C> {
         self.cat
     }
 
     /// A string column ("" for every row when the layer lacks it).
-    fn column(&mut self, layer: LayerId, field: &'static str) -> Result<Arc<Strs>, Error> {
+    pub(super) fn column(&mut self, layer: LayerId, field: &'static str) -> Result<Arc<Strs>, Error> {
         if let Some(Some(s)) = self.strs.get(&(layer, field)) {
             return Ok(s.clone());
         }
@@ -134,26 +142,54 @@ impl<'e, C: Container> Facts<'e, C> {
             Make::Own | Make::Sublocality | Make::Admin2 => {
                 if let Some(n) = self.resolved(p)? {
                     n.into()
-                } else if Some(p.layer) == self.countries && p.row < self.country_names.len() {
-                    self.country_names[p.row].as_str().into()
                 } else {
-                    let field = if self.cat.name(p.layer) == IND_PINCODES
-                        && is_ind_pack(self.cat, self.cat.pack_of(p.layer))
-                    {
-                        IND_PINCODE_NAME
-                    } else {
-                        "name"
-                    };
-                    let named = self.column(p.layer, field)?;
-                    match named.get(p.row) {
-                        "" => self.column(p.layer, "id")?.get(p.row).into(),
-                        n => n.into(),
-                    }
+                    self.stored_name(PlaceRef::own(p.layer, p.row))?
                 }
             }
         };
         self.names.insert(p, name.clone());
         Ok(name)
+    }
+
+    /// The name a row's Place has before the names tables: the countries' ISO short names (or
+    /// the names the caller gave), a PIN area's code, else the row's name, else its id.
+    pub(super) fn stored_name(&mut self, p: PlaceRef) -> Result<Arc<str>, Error> {
+        if Some(p.layer) == self.countries {
+            if p.row < self.country_names.len() {
+                return Ok(self.country_names[p.row].as_str().into());
+            }
+            let stored = self.layer_name(p.layer, p.row)?;
+            let iso2 = self.column(p.layer, "iso2")?;
+            return Ok(match super::makers::iso_country_name(&stored, iso2.get(p.row)) {
+                Some(iso) => iso.into(),
+                None => stored.into(),
+            });
+        }
+        Ok(self.layer_name(p.layer, p.row)?.into())
+    }
+
+    /// The row's own name field (a PIN area's code), else its id.
+    pub(super) fn layer_name(&mut self, layer: LayerId, row: usize) -> Result<String, Error> {
+        let field = if self.cat.name(layer) == IND_PINCODES && is_ind_pack(self.cat, self.cat.pack_of(layer))
+        {
+            IND_PINCODE_NAME
+        } else {
+            "name"
+        };
+        let named = self.column(layer, field)?;
+        Ok(match named.get(row) {
+            "" => self.column(layer, "id")?.get(row).to_string(),
+            n => n.to_string(),
+        })
+    }
+
+    /// A row's names from the names tables (None without tables for its layer, or without
+    /// names to resolve).
+    pub(super) fn place_names(&self, p: PlaceRef) -> Result<Option<crate::names::PlaceNames>, Error> {
+        match self.resolve {
+            Some((names, prefs)) => names.place(self.cat, p.layer, p.row, prefs),
+            None => Ok(None),
+        }
     }
 
     /// The Place's name from the names tables, None when they don't answer.

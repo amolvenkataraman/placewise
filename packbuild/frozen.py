@@ -1,9 +1,20 @@
 """The frozen schema-2 release: index.json stays at data 2026.11.1 (maintainer decision, 2026-12-16).
 
-placewise 0.1.x and 0.2.x read only `index.json` and `.tar.xz` archives. They stay on data
-2026.11.1, whose release stays published as it is. New data releases publish only `index-v3.json`
-and `.pw` packs (packbuild.release): no schema-2 archive and no `index.json` is ever written or
-uploaded again, and nothing may replace or add to the 2026.11.1 release.
+placewise 0.1.x and 0.2.x read only `index.json` and `.tar.xz` archives, from
+`https://github.com/amolvenkataraman/placewise-data/releases/latest/download/index.json`, and
+resolve each pack's URL against that URL. They stay on data 2026.11.1, whose release stays
+published as it is. New data releases publish `index-v3.json` and `.pw` packs (packbuild.release):
+no schema-2 archive is ever written or uploaded again, and nothing may replace or add to the
+2026.11.1 release.
+
+**The pointer.** So that `releases/latest/download/index.json` keeps answering once a newer
+release is "latest", every new release also uploads `index.json`: the same bytes every time,
+POINTER (`packbuild/frozen-index.json`, sha256 POINTER_SHA256). It is 2026.11.1's index.json with
+each pack's URL made absolute, at the 2026.11.1 release (`pointer_bytes` derives it), so an old
+client still installs exactly the 2026.11.1 archives it always did (their size and sha256 are
+unchanged). `pointer_problems` is what packbuild.release refuses, and placewise-data's attest workflow
+checks the same digest (tests/packbuild/test_frozen.py keeps the two equal);
+`latest_problems` (`python -m packbuild.frozen check`) checks the live "latest" release.
 
 FROZEN_ASSETS pins every asset of that release (name -> (size, sha256)), as GitHub reported them
 (`gh release view 2026.11.1 --repo amolvenkataraman/placewise-data --json assets`, read-only).
@@ -11,13 +22,24 @@ FROZEN_ASSETS pins every asset of that release (name -> (size, sha256)), as GitH
 compares a live `gh release view` with the pins, so a publish stops if the frozen release changed.
 """
 
+import argparse
+import hashlib
 import json
 import subprocess
+import sys
+from pathlib import Path
 
 from placewise.constants import packs as consts
+from placewise.constants.store import DEFAULT_INDEX_URL
+
+from .build_manifest import DATA_REPO
 
 FROZEN_TAG = "2026.11.1"
 FROZEN_INDEX = "index.json"
+# the frozen release's downloads, beside the latest release's index that 0.1.x and 0.2.x read
+FROZEN_DOWNLOAD = DEFAULT_INDEX_URL.replace("/latest/download/index.json", f"/download/{FROZEN_TAG}/")
+POINTER = Path(__file__).with_name("frozen-index.json")
+POINTER_SHA256 = "988ed50e5ad3e222d67a4526bf2dd27150bc21acb0f51fbc9e4d536ca49d8342"
 FROZEN_ASSETS = {
     "ATTRIBUTION.md": (43334, "556a026aafe9e4e9d4f11fa122a14d95388807cb062ad654f6855d11615a222f"),
     "DISCLAIMER.md": (1855, "a32addab4d83e6ed1674b21182be3588b0d5efb950d8508c04b8dbd715fb497e"),
@@ -72,23 +94,69 @@ FROZEN_ASSETS = {
 
 def asset_problems(tag, names):
     """Why a release `tag` with assets `names` would touch the frozen schema-2 release ([] if it
-    would not): the frozen tag itself, an `index.json`, a schema-2 archive, or a name of one of the
-    frozen release's packs."""
+    would not): the frozen tag itself, a schema-2 archive, a name of one of the frozen release's
+    packs, or no `index.json` (every release carries the pointer; its bytes: pointer_problems)."""
     problems = []
     if tag == FROZEN_TAG:
         problems.append(f"tag {tag} is the frozen schema-2 release; it is never modified or replaced")
     frozen_packs = {n for n in FROZEN_ASSETS if n.endswith(consts.ARCHIVE_SUFFIX)}
     for name in names:
         if name == FROZEN_INDEX:
-            problems.append(
-                f"{name}: index.json is frozen at data {FROZEN_TAG}; new releases publish index-v3.json"
-            )
-        elif name in frozen_packs:
+            continue
+        if name in frozen_packs:
             problems.append(f"{name}: an asset of the frozen {FROZEN_TAG} release")
         elif name.endswith(consts.ARCHIVE_SUFFIX):
             problems.append(f"{name}: no schema-2 archive is published after {FROZEN_TAG}")
         elif FROZEN_TAG in name:
             problems.append(f"{name}: names the frozen {FROZEN_TAG} release's version")
+    if FROZEN_INDEX not in names:
+        problems.append(
+            f"no {FROZEN_INDEX}: every release carries the frozen pointer ({POINTER.name}), or placewise "
+            f"0.1.x and 0.2.x find none at releases/latest/download/{FROZEN_INDEX}"
+        )
+    return problems
+
+
+def pointer_bytes(original):
+    """The pointer from the frozen release's own index.json bytes: every pack's relative URL made
+    absolute at the frozen release, nothing else changed (same layout: two-space indent, newline)."""
+    doc = json.loads(original)
+    for entry in doc["packs"].values():
+        if "://" not in entry["url"]:
+            entry["url"] = FROZEN_DOWNLOAD + entry["url"]
+    return (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode()
+
+
+def pointer_problems(path):
+    """Why the file at `path` is not the pointer, byte for byte ([] if it is)."""
+    path = Path(path)
+    if not path.is_file():
+        return [f"{path.name}: missing (every release carries the frozen pointer, {POINTER.name})"]
+    digest = hashlib.sha256(path.read_bytes()).hexdigest()
+    if digest != POINTER_SHA256:
+        return [
+            f"{path.name}: sha256 {digest}, not the frozen pointer's {POINTER_SHA256} "
+            f"(copy {POINTER} as it is)"
+        ]
+    return []
+
+
+def check_pointer(data):
+    """Problems with the pointer document `data` (bytes) against the pins ([] if none): each pack
+    must be a frozen archive, at its absolute URL in the frozen release, with its pinned size and
+    sha256, and every frozen archive must be listed."""
+    doc = json.loads(data)
+    problems = []
+    archives = {n: pin for n, pin in FROZEN_ASSETS.items() if n.endswith(consts.ARCHIVE_SUFFIX)}
+    listed = set()
+    for name, entry in doc.get("packs", {}).items():
+        file = f"{name}-{entry.get('version')}{consts.ARCHIVE_SUFFIX}"
+        listed.add(file)
+        if entry.get("url") != FROZEN_DOWNLOAD + file:
+            problems.append(f"{name}: url {entry.get('url')!r}, not {FROZEN_DOWNLOAD + file}")
+        if (entry.get("size_bytes"), entry.get("sha256")) != archives.get(file):
+            problems.append(f"{name}: not the frozen {file}")
+    problems += [f"{n}: not listed" for n in sorted(set(archives) - listed)]
     return problems
 
 
@@ -117,3 +185,43 @@ def view(repo):
     cmd = ["gh", "release", "view", FROZEN_TAG, "--repo", repo, "--json", "tagName,assets"]
     done = subprocess.run(cmd, check=True, capture_output=True, text=True)
     return json.loads(done.stdout)
+
+
+def latest_problems(doc):
+    """Why the "latest" release, as `gh release view --json tagName,assets` reports it, would leave
+    placewise 0.1.x and 0.2.x without data 2026.11.1 ([] if it would not): its index.json must be
+    the frozen release's own or the pointer."""
+    tag = doc.get("tagName")
+    digests = {a["name"]: str(a.get("digest") or "").removeprefix("sha256:") for a in doc.get("assets", [])}
+    expected = FROZEN_ASSETS[FROZEN_INDEX][1] if tag == FROZEN_TAG else POINTER_SHA256
+    if FROZEN_INDEX not in digests:
+        return [f"latest release {tag}: no {FROZEN_INDEX}; placewise 0.1.x and 0.2.x would get a 404"]
+    if digests[FROZEN_INDEX] != expected:
+        return [f"latest release {tag}: {FROZEN_INDEX} has sha256 {digests[FROZEN_INDEX]}, not {expected}"]
+    return []
+
+
+def latest(repo):
+    """The latest release as `gh release view` reports it (read-only)."""
+    cmd = ["gh", "release", "view", "--repo", repo, "--json", "tagName,assets"]
+    done = subprocess.run(cmd, check=True, capture_output=True, text=True)
+    return json.loads(done.stdout)
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(prog="python -m packbuild.frozen", description=__doc__.split("\n")[0])
+    sub = parser.add_subparsers(dest="command", required=True)
+    check = sub.add_parser("check", help="the latest release still serves data 2026.11.1 to 0.1.x and 0.2.x")
+    check.add_argument("--repo", default=DATA_REPO, help=f"GitHub owner/name (default {DATA_REPO})")
+    args = parser.parse_args(argv)
+    problems = check_pointer(POINTER.read_bytes()) + latest_problems(latest(args.repo))
+    problems += view_problems(view(args.repo))
+    for p in problems:
+        print(p, file=sys.stderr)
+    if not problems:
+        print(f"ok: {args.repo} latest serves the frozen {FROZEN_INDEX} ({FROZEN_TAG})")
+    return 1 if problems else 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

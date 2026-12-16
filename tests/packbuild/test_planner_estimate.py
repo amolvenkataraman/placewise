@@ -100,7 +100,7 @@ def test_the_command_line_writes_the_plan_and_fails_over_budget(tmp_path, capsys
     )
     assert main(["plan", str(measurements), "--out", str(tmp_path / "out")]) == 0
     plan = json.loads((tmp_path / "out" / "plan-2026.11.1.json").read_text())
-    assert "schema2_archives" not in plan["assets"] and "index.json" not in plan["assets"]["other"]
+    assert "schema2_archives" not in plan["assets"] and "index.json" in plan["assets"]["other"]
     assert {"world", "usa", "usa-zip", "world-admin"} <= set(plan["packs"])
     assert "release assets" in (tmp_path / "out" / "plan-2026.11.1.md").read_text()
     doc = json.loads(measurements.read_text())

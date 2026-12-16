@@ -15,8 +15,10 @@ There are two layouts:
 - **schema 2**, a directory of `.npy` and JSON files, published as `.tar.xz` and listed in
   `index.json` ([Schema 2](#schema-2)). Released clients (0.1.x, 0.2.x) read only this.
   **`index.json` is frozen at data 2026.11.1** (maintainer decision, 2026-12-16): 0.1.x and 0.2.x
-  stay on that release, which stays published unchanged, and no later release publishes an
-  `index.json` or a schema-2 archive. packbuild still builds schema-2 directories; they are what
+  stay on that release, which stays published unchanged, and no later release publishes a
+  schema-2 archive. Every later release does upload an `index.json`: the same bytes each time, a
+  pointer to 2026.11.1 ([Compatibility and migration](#compatibility-and-migration)). packbuild
+  still builds schema-2 directories; they are what
   `packbuild.pack3` converts and what the release checks read.
 
 Readers open both, and answer the same from both: the golden diff over every 2026.11.1 pack in
@@ -713,9 +715,10 @@ manifest to code written for directories: `pack.json` with `layers` as a list, e
 
 Released clients read `index.json` and refuse a pack schema they don't know, so schema-3 packs
 are listed in a separate **`index-v3.json`** (placewise-data#3). `index.json` is frozen at data
-2026.11.1: every release after it publishes `index-v3.json` and `.pw` packs only, and
-`packbuild.release` refuses an `index.json`, a `.tar.xz`, or the 2026.11.1 tag
-(`packbuild.frozen`, which pins the 18 assets of that release by size and sha256).
+2026.11.1: every release after it publishes `index-v3.json` and `.pw` packs, with the frozen
+`index.json` pointer beside them, and `packbuild.release` refuses any other `index.json`, a
+`.tar.xz`, or the 2026.11.1 tag (`packbuild.frozen`, which pins the 18 assets of that release by
+size and sha256).
 
 ```json
 {
@@ -776,10 +779,17 @@ At the top level:
 ### Compatibility and migration
 
 - `index.json` and the schema-2 archives are frozen at data 2026.11.1, which stays published
-  unchanged; placewise 0.1.x and 0.2.x install from it
-  (`https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/index.json`).
-  Later releases have no `index.json`, so a 0.1.x or 0.2.x client must be pointed at that URL
-  (`--index-url`, `data.index_url`) once a newer release is the latest. `packbuild.release`
+  unchanged; placewise 0.1.x and 0.2.x install from it. They fetch
+  `https://github.com/amolvenkataraman/placewise-data/releases/latest/download/index.json` and
+  resolve each pack's URL against it, so every later release uploads **the frozen pointer** as its
+  `index.json`: byte for byte the same file in every release (`packbuild/frozen-index.json`,
+  sha256 `988ed50e…8342`), 2026.11.1's index with each pack's URL made absolute at the 2026.11.1
+  release (`https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/<file>`).
+  An old client reading the latest release's `index.json` gets exactly the 2026.11.1 packs, sizes
+  and hashes, and downloads them from 2026.11.1; it needs no setting. `packbuild.release` copies
+  the pointer into every release and refuses one without it or with other bytes under its name;
+  the attest workflow checks the published copy, and `python -m packbuild.frozen check` checks
+  that the live latest release serves it. `packbuild.release`
   (`--packs DIR... --pw FILE...`) writes `index-v3.json`, the `.pw` packs and
   `build-manifest.json`, and refuses anything that would touch the frozen release
   (`packbuild.frozen`); a store refuses a schema-3 entry in an `index.json` and anything but
