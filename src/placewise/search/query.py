@@ -5,8 +5,6 @@ names location search knows for it (city aliases such as Bangalore, metros such 
 import re
 from dataclasses import dataclass
 
-from .host import TEXT
-
 _QID = re.compile(r"[Qq]\d+")
 
 
@@ -46,10 +44,10 @@ class Query:
 
 def parse_query(text):
     """The Query for `text`; ValueError when it is empty. Read by the compiled search
-    (crates/placewise-search, query.rs) over placewise.text's tables."""
+    (crates/placewise-search, query.rs) over the core's reference tables."""
     from placewise import _core
 
-    return _query(_core.read_query(str(text), TEXT))
+    return _query(_core.read_query(str(text)))
 
 
 def _query(d):
