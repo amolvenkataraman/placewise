@@ -1,0 +1,196 @@
+"""world-admin (#16): shared-arc simplification (packbuild.pack3.topology), overview bands
+(packbuild.pack3.overview) and the pack built from a world pack (packbuild.world_admin)."""
+
+import json
+import math
+
+import numpy as np
+import pytest
+from pack_kit import blob_features, blob_ring, polygon_layer
+
+from packbuild import world_admin
+from packbuild.pack3 import overview, topology
+from placewise import _core
+from placewise.model import Feature, Outline
+from placewise.packs import open_pack, write_pack
+
+CREATED = "2026-11-17T00:00:00Z"
+
+
+def _jagged(n, south, north, lon, amp, rng):
+    """A north-south border at `lon` of n vertices, wiggling by up to `amp` degrees."""
+    lats = np.linspace(south, north, n)
+    lons = lon + rng.uniform(-amp, amp, n)
+    lons[0] = lons[-1] = lon
+    return [(round(float(a), 7), round(float(b), 7)) for a, b in zip(lats, lons, strict=True)]
+
+
+def _neighbours(rng, n=400, amp=0.001):
+    """Two boxes sharing a jagged border (west and east of it), and one box around both."""
+    border = _jagged(n, 0.0, 4.0, 2.0, amp, rng)
+    west = [(0.0, 0.0), *border, (4.0, 0.0)]  # up the border, back along the north and west sides
+    east = [(4.0, 4.0), *border[::-1], (0.0, 4.0)]
+    whole = [(0.0, 0.0), (0.0, 4.0), (4.0, 4.0), (4.0, 0.0)]
+    return west, east, whole
+
+
+def _rings(*rings):
+    lat = np.concatenate([[round(a * 1e7) for a, _ in r] for r in rings]).astype(np.int64)
+    lon = np.concatenate([[round(b * 1e7) for _, b in r] for r in rings]).astype(np.int64)
+    ring = np.concatenate([[0], np.cumsum([len(r) for r in rings])])
+    return topology.Rings(lat, lon, ring)
+
+
+def _pairs(v, vlat, vlon):
+    return list(zip(vlat[v].tolist(), vlon[v].tolist(), strict=True))
+
+
+def test_neighbours_keep_one_border_and_original_vertices():
+    west, east, whole = _neighbours(np.random.default_rng(1))
+    layers = [_rings(west, east), _rings(whole)]
+    out, vlat, vlon = topology.simplify(layers, 0.002 * 1e7)  # 220 m in e7 degrees, wider than the wiggle
+    a, b = (_pairs(v, vlat, vlon) for v in out[0])
+    assert len(a) < len(west) / 2 and len(b) < len(east) / 2  # it did simplify
+    on_border = {(round(la * 1e7), round(lo * 1e7)) for la, lo in west[1:-1]}
+    shared_a = [p for p in a if p in on_border]
+    shared_b = [p for p in b if p in on_border]
+    assert shared_a == shared_b[::-1]  # the same vertices, walked the other way: no gap, no sliver
+    originals = {(round(la * 1e7), round(lo * 1e7)) for la, lo in west + east + whole}
+    assert set(a) | set(b) <= originals
+
+
+def test_tolerance_zero_changes_nothing():
+    rng = np.random.default_rng(2)
+    west, east, whole = _neighbours(rng, n=50)
+    layers = [_rings(west, east), _rings(whole)]
+    out, vlat, vlon = topology.simplify(layers, 0.0)
+    for layer, rings in zip(layers, out, strict=True):
+        for k, v in enumerate(rings):
+            want = list(zip(layer.lat[layer.ring[k] : layer.ring[k + 1]].tolist(),
+                            layer.lon[layer.ring[k] : layer.ring[k + 1]].tolist(), strict=True))  # fmt: skip
+            got = _pairs(v, vlat, vlon)
+            start = got.index(want[0])
+            assert got[start:] + got[:start] == want
+
+
+def test_an_island_smaller_than_the_tolerance_collapses():
+    island = [(1.0 + 0.0001 * math.sin(t), 1.0 + 0.0001 * math.cos(t)) for t in np.linspace(0, 6, 12)]
+    island = [(round(a, 7), round(b, 7)) for a, b in island]
+    (rings,), vlat, vlon = topology.simplify([_rings(island)], 0.01 * 1e7)
+    assert len(set(_pairs(rings[0], vlat, vlon))) < 3  # callers drop it (or, world_admin, keep a triangle)
+
+
+def _layer_arrays(features):
+    lat, lon, ring, part, feature = [], [], [0], [0], [0]
+    for f in features:
+        for o in f.outlines:
+            for r in o.rings:
+                lat += [round(a * 1e7) for a, _ in r]
+                lon += [round(b * 1e7) for _, b in r]
+                ring.append(len(lat))
+            part.append(len(ring) - 1)
+        feature.append(len(part) - 1)
+    return tuple(np.asarray(x, dtype=np.int64) for x in (lat, lon, ring, part, feature))
+
+
+def test_an_overview_band_is_row_aligned_and_crosses_nothing_within_a_layer():
+    rng = np.random.default_rng(3)
+    centres = [(lat, lon) for lat in range(-60, 61, 12) for lon in range(-170, 171, 40)]  # apart
+    features = [
+        Feature(outlines=(Outline((blob_ring(a, b, 3.0, 300, rng, wiggle=0.05),)),)) for a, b in centres
+    ]
+    arrays = _layer_arrays(features)
+    made = overview.band({"areas": arrays}, overview.BANDS[1][1])["areas"]
+    feature, part, ring, lat, lon = made
+    assert len(feature) == len(features) + 1 and feature[-1] == len(part) - 1 and part[-1] == len(ring) - 1
+    assert ring[-1] == len(lat) < len(arrays[0]) / 2
+    originals = set(zip(arrays[0].tolist(), arrays[1].tolist(), strict=True))
+    assert set(zip(lat.tolist(), lon.tolist(), strict=True)) <= originals
+    ids = np.arange(len(lat))
+    rings = [ids[ring[k] : ring[k + 1]] for k in range(len(ring) - 1)]
+    assert not overview.crossing_edges(rings, lat.astype(np.int64), lon.astype(np.int64))
+
+
+def test_permuted_bands_follow_the_rows():
+    features = blob_features(6, np.random.default_rng(4), vertices=(20, 40))
+    made = overview.band({"areas": _layer_arrays(features)}, overview.BANDS[0][1])["areas"]
+    perm = np.array([5, 3, 1, 0, 2, 4])
+    feature, part, ring, lat, _ = overview.permute(made, perm)
+    for row, src in enumerate(perm.tolist()):
+        f0, f1 = made[0][src], made[0][src + 1]
+        v0, v1 = made[2][made[1][f0]], made[2][made[1][f1]]
+        g0, g1 = feature[row], feature[row + 1]
+        assert lat[ring[part[g0]] : ring[part[g1]]].tolist() == made[3][v0:v1].tolist()
+
+
+# -- the pack -------------------------------------------------------------------------------------------
+
+
+def _world(tmp_path):
+    """A world pack: countries AA and BB west and east of a wiggling border at 2°E, each split at
+    2°N into admin1 units that share the border's vertices exactly, a disputed strip across the
+    border, and a country_facts layer (world_admin keeps the four)."""
+    from pack_kit import point_layer
+
+    border = _jagged(301, 0.0, 4.0, 2.0, 0.002, np.random.default_rng(5))  # border[150] is at 2°N
+    west, east = [(0.0, 0.0), *border, (4.0, 0.0)], [(4.0, 4.0), *border[::-1], (0.0, 4.0)]
+    lat_mid = border[150][0]
+    units = {
+        "AA-S": [(0.0, 0.0), *border[:151], (lat_mid, 0.0)],
+        "AA-N": [(lat_mid, 0.0), *border[150:], (4.0, 0.0)],
+        "BB-S": [(lat_mid, 4.0), *border[150::-1], (0.0, 4.0)],
+        "BB-N": [(4.0, 4.0), *border[:149:-1], (lat_mid, 4.0)],
+    }
+
+    def feature(ring, fid):
+        return Feature(outlines=(Outline((tuple(ring),)),), id=fid)
+
+    strip = [(1.0, 1.9), (1.0, 2.1), (1.5, 2.1), (1.5, 1.9)]
+    layers = [
+        polygon_layer([feature(west, "iso:AA"), feature(east, "iso:BB")], name="countries", cell_deg=0.5),
+        polygon_layer([feature(r, f"iso:{k}") for k, r in units.items()], name="admin1", cell_deg=0.5),
+        polygon_layer([feature(strip, "area:Strip")], name="worldviews", cell_deg=0.5),
+        point_layer([1.0, 1.0], [1.0, 3.0], name="country_facts"),
+    ]
+    return write_pack(tmp_path / "packs", "world", "2026.11", layers, created=CREATED)
+
+
+@pytest.fixture(scope="module")
+def built(tmp_path_factory):
+    tmp = tmp_path_factory.mktemp("wa")
+    world = _world(tmp)
+    path, report, bands = world_admin.build(world, tmp / "out", tolerance_m=100, quantum_e7=256)
+    return world, path, report, bands
+
+
+def test_world_admin_is_one_pw_with_the_admin_layers_and_overviews(built):
+    _, path, report, bands = built
+    assert path.name == "world-admin-2026.11.pw" and report["file_bytes"] == path.stat().st_size
+    manifest = json.loads(_core.Pack(str(path)).manifest)
+    assert manifest["name"] == "world-admin" and manifest["kind"] == "admin"
+    assert manifest["requires"] == manifest["fallback"] == []
+    assert manifest["derived_from"] == "world-2026.11"
+    assert list(manifest["layers"]) == list(world_admin.LAYERS)
+    outline = manifest["layers"]["countries"]["outline"]
+    assert outline["from"] == "world-2026.11"
+    assert outline["tolerance_e7"] == pytest.approx(100 * 1e7 / 111_320 + 192, abs=0.1)
+    for name in world_admin.OVERVIEW:
+        assert [b["zmax"] for b in manifest["layers"][name]["overview"]] == [1, 3]
+    assert set(bands) == {0, 1}
+
+
+def test_far_from_every_outline_it_answers_as_the_world_pack(built):
+    world, path, _, _ = built
+    a, b = open_pack(world), open_pack(path)
+    rng = np.random.default_rng(6)
+    lats, lons = rng.uniform(-0.5, 4.5, 20_000), rng.uniform(-0.5, 4.5, 20_000)
+    tol = 100 / 111_320 + 192e-7  # the manifest's tolerance, in degrees
+    edges = [np.abs(lons - 2.0) - 0.002, np.abs(lats - 2.0), np.abs(lats), np.abs(lats - 4), np.abs(lons),
+             np.abs(lons - 4)]  # fmt: skip
+    near = np.minimum.reduce(edges) < tol
+    for name in ("countries", "admin1"):
+        fa = [None if r < 0 else a[name].feature(int(r)).id for r in a[name].query(lats, lons)]
+        fb = [None if r < 0 else b[name].feature(int(r)).id for r in b[name].query(lats, lons)]
+        differ = np.array([x != y for x, y in zip(fa, fb, strict=True)])
+        assert not (differ & ~near).any()  # a difference only within the tolerance of an outline
+        assert (~near).sum() > 15_000

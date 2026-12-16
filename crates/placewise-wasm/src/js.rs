@@ -1,19 +1,25 @@
 //! The wasm-bindgen bindings (wasm32-unknown-unknown): what the `placewise` npm package
 //! (`web/core`) wraps. Answers cross as JSON text, which the wrapper parses.
 //!
-//! A pack is added either as bytes (every file of its directory, by path) or as ranged reads: its
-//! `pack.json` and a synchronous callback `read(path, offset, length) -> Uint8Array` (in a
-//! browser, synchronous XMLHttpRequest Range requests; in Node, file reads). See [`Ranged`].
+//! A schema-2 pack is added either as bytes (every file of its directory, by path) or as ranged
+//! reads: its `pack.json` and a synchronous callback `read(path, offset, length) -> Uint8Array`
+//! (in a browser, synchronous XMLHttpRequest Range requests; in Node, file reads). See [`Ranged`].
+//!
+//! A schema-3 pack (one `.pw` file, docs/pack-format.md) is added as its bytes, or as its size
+//! and a callback `read(offset, length) -> Uint8Array`: opening it reads its head (one request
+//! of `head_bytes`, which the index gives), and a lookup then fetches only the frames it needs,
+//! each checked against the directory's hashes.
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::sync::Arc;
 
 use js_sys::{Function, Uint8Array};
+use placewise_pack::pw::{Options as PwOptions, Pw};
 use placewise_pack::{ByteSource, Error, PackFiles, RangeFetch, RangeSource, ReadError, safe_path};
 use wasm_bindgen::prelude::*;
 
-use crate::session::{FindOptions, LookupOptions, Session};
+use crate::session::{AnyPack, FindOptions, LookupOptions, Session};
 
 /// One file read through the JavaScript callback.
 pub struct JsFetch {
@@ -159,11 +165,70 @@ impl PackFiles for JsFiles {
     }
 }
 
+/// A schema-3 file's bytes read through the JavaScript callback `read(offset, length)`.
+pub struct JsPwFetch {
+    read: Function,
+    size: u64,
+}
+
+impl RangeFetch for JsPwFetch {
+    fn size(&self) -> u64 {
+        self.size
+    }
+
+    fn fetch(&self, offset: u64, len: usize) -> Result<Vec<u8>, String> {
+        let got = self
+            .read
+            .call2(
+                &JsValue::NULL,
+                &JsValue::from_f64(offset as f64),
+                &JsValue::from_f64(len as f64),
+            )
+            .map_err(|e| describe(&e))?;
+        let bytes: Uint8Array = got
+            .dyn_into()
+            .map_err(|_| "read() must return a Uint8Array".to_string())?;
+        Ok(bytes.to_vec())
+    }
+}
+
+/// A schema-3 file: held in memory, or read in ranges.
+pub enum PwBytes {
+    Mem(Vec<u8>),
+    Range(RangeSource<JsPwFetch>),
+}
+
+impl ByteSource for PwBytes {
+    fn size(&self) -> u64 {
+        match self {
+            Self::Mem(b) => b.size(),
+            Self::Range(r) => r.size(),
+        }
+    }
+
+    fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
+        match self {
+            Self::Mem(b) => b.bytes(offset, len),
+            Self::Range(r) => r.bytes(offset, len),
+        }
+    }
+
+    fn prefetch(&self, ranges: &[(u64, usize)]) -> Result<(), ReadError> {
+        match self {
+            Self::Mem(_) => Ok(()),
+            Self::Range(r) => r.prefetch(ranges),
+        }
+    }
+}
+
+/// A pack as the browser hands it over.
+pub type JsPack = AnyPack<JsFiles, PwBytes>;
+
 /// The packs an engine will read, added in order (the world pack first).
 #[wasm_bindgen]
 #[derive(Default)]
 pub struct PackSet {
-    packs: Vec<JsFiles>,
+    packs: Vec<JsPack>,
 }
 
 #[wasm_bindgen]
@@ -184,7 +249,48 @@ impl PackSet {
             .zip(files)
             .map(|(p, f)| (p, Arc::from(f.to_vec())))
             .collect();
-        self.packs.push(JsFiles::Mem(map));
+        self.packs.push(JsPack::Dir(
+            placewise_pack::DirContainer::open(JsFiles::Mem(map))
+                .map_err(|e| JsError::new(&e.to_string()))?,
+        ));
+        Ok(())
+    }
+
+    /// Add a schema-3 pack held in memory: the `.pw` file's bytes.
+    #[wasm_bindgen(js_name = addPwBytes)]
+    pub fn add_pw_bytes(&mut self, bytes: Uint8Array) -> Result<(), JsError> {
+        let pw = Pw::open(PwBytes::Mem(bytes.to_vec())).map_err(|e| JsError::new(&e.to_string()))?;
+        self.packs.push(JsPack::Pw(pw));
+        Ok(())
+    }
+
+    /// Add a schema-3 pack read in ranges: the file's `size`, `read(offset, length)`, which
+    /// returns exactly those bytes as a Uint8Array, and `head_bytes` from the index (0: unknown,
+    /// read 64 KiB first). Every frame read is checked against the pack's directory, and decoded
+    /// frames are kept up to `frame_cache_bytes` (0: 32 MiB).
+    #[wasm_bindgen(js_name = addPwRanged)]
+    pub fn add_pw_ranged(
+        &mut self,
+        size: f64,
+        read: Function,
+        head_bytes: f64,
+        frame_cache_bytes: f64,
+    ) -> Result<(), JsError> {
+        let src = RangeSource::new(JsPwFetch {
+            read,
+            size: size as u64,
+        });
+        let options = PwOptions {
+            verify_frames: true,
+            head_bytes: (head_bytes > 0.0).then_some(head_bytes as u64),
+            frame_cache_bytes: if frame_cache_bytes > 0.0 {
+                frame_cache_bytes as usize
+            } else {
+                placewise_pack::pw::DEFAULT_FRAME_CACHE
+            },
+        };
+        let pw = Pw::open_with(PwBytes::Range(src), options).map_err(|e| JsError::new(&e.to_string()))?;
+        self.packs.push(JsPack::Pw(pw));
         Ok(())
     }
 
@@ -201,11 +307,14 @@ impl PackSet {
             .iter()
             .filter_map(|(k, v)| v["size"].as_u64().map(|s| (k.clone(), s)))
             .collect();
-        self.packs.push(JsFiles::Range {
+        let files = JsFiles::Range {
             pack_json: Arc::from(bytes),
             sizes,
             read,
-        });
+        };
+        self.packs.push(JsPack::Dir(
+            placewise_pack::DirContainer::open(files).map_err(|e| JsError::new(&e.to_string()))?,
+        ));
         Ok(())
     }
 
@@ -220,7 +329,7 @@ impl PackSet {
 /// Lookups and searches over a [`PackSet`].
 #[wasm_bindgen]
 pub struct Engine {
-    session: Session<JsFiles>,
+    session: Session<JsPack>,
 }
 
 fn options<T>(json: &str, read: impl FnOnce(&serde_json::Value, &mut T), mut base: T) -> Result<T, JsError> {

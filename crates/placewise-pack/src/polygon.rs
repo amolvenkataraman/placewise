@@ -4,10 +4,10 @@
 use std::borrow::Cow;
 use std::sync::OnceLock;
 
-use crate::container::ContainerExt;
+use crate::container::{ContainerExt, Frames};
 use crate::edges::EdgeTree;
 use crate::error::Error;
-use crate::geometry::{Bands, Rings, SCAN_EDGES, e7_point};
+use crate::geometry::{Bands, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
 use crate::layer::Layer;
 use crate::manifest::{GridMeta, Kind};
 use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
@@ -63,11 +63,53 @@ impl Grid<'_> {
     }
 }
 
+/// Where a polygon layer's vertices are read from.
+enum Verts<'a> {
+    /// whole arrays: mapped in place, or decoded once
+    Whole {
+        lat: Cow<'a, [i32]>,
+        lon: Cow<'a, [i32]>,
+    },
+    /// a compressed schema-3 pack's sections, each feature's vertices read when it is asked
+    /// about, through the pack's bounded frame cache (docs/pack-format.md, "Installed form");
+    /// either axis may be stored raw (the writer picks each section's codec) and read in place
+    Framed { lat: Axis<'a>, lon: Axis<'a> },
+}
+
+/// One coordinate axis of a layer with framed vertices.
+enum Axis<'a> {
+    Whole(Cow<'a, [i32]>),
+    Framed(String),
+}
+
+/// One feature of a layer read by range, decoded: its vertices `base..base + lat.len()`, and
+/// its bands when it has more than [`SCAN_EDGES`] edges.
+pub(crate) struct Shape {
+    base: usize,
+    lat: Box<[i32]>,
+    lon: Box<[i32]>,
+    bands: Option<Bands>,
+}
+
+impl Shape {
+    fn fill<'s>(&'s self, rings: &mut Rings<'s>) {
+        rings.lat = Coord::Part {
+            data: &self.lat,
+            base: self.base,
+        };
+        rings.lon = Coord::Part {
+            data: &self.lon,
+            base: self.base,
+        };
+    }
+}
+
 /// A polygon layer of an open pack.
 pub struct PolygonLayer<'a> {
     layer: Layer<'a>,
-    lat: Cow<'a, [i32]>,
-    lon: Cow<'a, [i32]>,
+    verts: Verts<'a>,
+    /// number of vertices
+    vertices: usize,
     ring: Cow<'a, [i64]>,
     part: Cow<'a, [i64]>,
     feature: Cow<'a, [i64]>,
@@ -108,9 +150,45 @@ impl<'a> PolygonLayer<'a> {
         };
         let cells = meta.rows * meta.cols;
         let grid_path = |f: &str| layer.path(&format!("grid/{f}"));
+        let (lat_path, lon_path) = (geom("lat"), geom("lon"));
+        let length = |path: &str| -> Result<u64, Error> {
+            match c.array_info(path)? {
+                Some(info) if info.dtype == crate::Dtype::I4 && info.shape.len() == 1 => Ok(info.shape[0]),
+                Some(info) => Err(Error::Format(format!(
+                    "{path}: {:?} {:?}, expected (n,) i4",
+                    info.dtype, info.shape
+                ))),
+                None => Err(Error::Format(format!("{path}: missing"))),
+            }
+        };
+        let vertices = length(&lat_path)?;
+        if length(&lon_path)? != vertices {
+            return Err(Error::Format(format!(
+                "{}: geom/lat and geom/lon differ in length",
+                layer.name()
+            )));
+        }
+        let verts = if c.framed(&lat_path)? || c.framed(&lon_path)? {
+            let axis = |path: String| -> Result<Axis<'_>, Error> {
+                Ok(if c.framed(&path)? {
+                    Axis::Framed(path)
+                } else {
+                    Axis::Whole(c.vector(&path, Some(vertices))?)
+                })
+            };
+            Verts::Framed {
+                lat: axis(lat_path)?,
+                lon: axis(lon_path)?,
+            }
+        } else {
+            Verts::Whole {
+                lat: c.vector(&lat_path, Some(vertices))?,
+                lon: c.vector(&lon_path, Some(vertices))?,
+            }
+        };
         let out = Self {
-            lat: c.vector(&geom("lat"), None)?,
-            lon: c.vector(&geom("lon"), None)?,
+            verts,
+            vertices: vertices as usize,
             ring: c.vector(&geom("ring"), None)?,
             part: c.vector(&geom("part"), None)?,
             feature: c.vector(&geom("feature"), Some(n + 1))?,
@@ -133,8 +211,8 @@ impl<'a> PolygonLayer<'a> {
     /// once per layer, so no query can index out of bounds.
     fn check(&self) -> Result<(), String> {
         let name = self.layer.name();
-        self.rings()
-            .check(self.count())
+        Rings::flat(&[], &[], &self.ring, &self.part, &self.feature)
+            .check(self.count(), self.vertices)
             .map_err(|e| format!("layer {name:?}: {e}"))?;
         let (n, items) = (self.count() as i64, self.grid.items.len() as i64);
         let cell = &self.grid.cell;
@@ -164,14 +242,105 @@ impl<'a> PolygonLayer<'a> {
         self.grid.meta
     }
 
-    fn rings(&self) -> Rings<'_> {
-        Rings {
-            lat: &self.lat,
-            lon: &self.lon,
-            ring: &self.ring,
-            part: &self.part,
-            feature: &self.feature,
+    /// Call `body` with rings holding feature f's vertices (all of them when they are whole);
+    /// None when they can't be read, the error kept for [`crate::Pack::take_read_error`].
+    fn with_rings<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>) -> R) -> Option<R> {
+        let mut rings = Rings::flat(&[], &[], &self.ring, &self.part, &self.feature);
+        match &self.verts {
+            Verts::Whole { lat, lon } => {
+                rings.lat = Coord::Slice(lat);
+                rings.lon = Coord::Slice(lon);
+                Some(body(&rings))
+            }
+            Verts::Framed { lat, lon } => {
+                if let Some(shape) = self.shapes().get(f).and_then(OnceLock::get) {
+                    shape.fill(&mut rings);
+                    return Some(body(&rings));
+                }
+                let vs = rings.vertices(f);
+                let read = |axis: &Axis<'_>| match axis {
+                    Axis::Whole(_) => Ok(None),
+                    Axis::Framed(path) => self
+                        .layer
+                        .c
+                        .array_frames(path, vs.start as u64, vs.end as u64)?
+                        .ok_or_else(|| Error::Format(format!("{path}: no frames")))
+                        .map(Some),
+                };
+                fn coord<'r>(axis: &'r Axis<'_>, frames: &'r Option<Frames>) -> Coord<'r> {
+                    match (axis, frames) {
+                        (_, Some(a)) => Coord::Frames {
+                            frames: &a.frames,
+                            per: a.per,
+                            first: a.first,
+                        },
+                        (Axis::Whole(whole), None) => Coord::Slice(whole),
+                        (Axis::Framed(_), None) => Coord::Slice(&[]),
+                    }
+                }
+                match read(lat).and_then(|a| Ok((a, read(lon)?))) {
+                    Ok((a, b)) => {
+                        rings.lat = coord(lat, &a);
+                        rings.lon = coord(lon, &b);
+                        Some(body(&rings))
+                    }
+                    Err(e) => {
+                        self.layer.cache.note_error(e);
+                        None
+                    }
+                }
+            }
         }
+    }
+
+    fn shapes(&self) -> &[OnceLock<Shape>] {
+        self.layer
+            .cache
+            .shapes
+            .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect())
+    }
+
+    /// Call `body` with rings holding feature f's vertices and, for a feature of more than
+    /// [`SCAN_EDGES`] edges, its bands; both kept for the layer's life (a layer read by range keeps
+    /// a decoded copy of the vertices of each feature it has tested, so a test never decodes
+    /// twice). None when its vertices can't be read.
+    fn with_shape<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>, Option<&Bands>) -> R) -> Option<R> {
+        let [south, _, north, _] = self.bbox(f);
+        let banded =
+            |rings: &Rings<'_>| rings.edge_count(f) > SCAN_EDGES && self.vertices <= u32::MAX as usize;
+        if let Verts::Whole { .. } = self.verts {
+            return self.with_rings(f, |rings| {
+                if !banded(rings) {
+                    return body(rings, None);
+                }
+                let all = self
+                    .layer
+                    .cache
+                    .bands
+                    .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect());
+                body(
+                    rings,
+                    Some(all[f].get_or_init(|| Bands::build(rings, f, south, north))),
+                )
+            });
+        }
+        let slot = &self.shapes()[f];
+        if slot.get().is_none() {
+            let made = self.with_rings(f, |rings| {
+                let vs = rings.vertices(f);
+                Shape {
+                    base: vs.start,
+                    lat: vs.clone().map(|i| rings.lat.get(i)).collect(),
+                    lon: vs.map(|i| rings.lon.get(i)).collect(),
+                    bands: banded(rings).then(|| Bands::build(rings, f, south, north)),
+                }
+            })?;
+            let _ = slot.set(made);
+        }
+        let shape = slot.get().expect("just set");
+        let mut rings = Rings::flat(&[], &[], &self.ring, &self.part, &self.feature);
+        shape.fill(&mut rings);
+        Some(body(&rings, shape.bands.as_ref()))
     }
 
     /// Feature f's bbox (south, west, north, east) in e7.
@@ -195,19 +364,11 @@ impl<'a> PolygonLayer<'a> {
         if !self.in_bbox(f, p) {
             return false;
         }
-        let rings = self.rings();
-        if rings.edge_count(f) <= SCAN_EDGES || self.lat.len() > u32::MAX as usize {
-            return rings.contains_scan(f, p);
-        }
-        let all = self
-            .layer
-            .cache
-            .bands
-            .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect());
-        let [south, _, north, _] = self.bbox(f);
-        all[f]
-            .get_or_init(|| Bands::build(&rings, f, south, north))
-            .contains(&rings, p)
+        self.with_shape(f, |rings, bands| match bands {
+            Some(b) => b.contains(rings, p),
+            None => rings.contains_scan(f, p),
+        })
+        .unwrap_or(false)
     }
 
     fn first(&self, p: Option<(i32, i32)>, use_inside: bool) -> i64 {
@@ -285,19 +446,21 @@ impl PolygonLayer<'_> {
     /// holes, each ring's exact spherical excess (Van Oosterom and Strackee, a fan of triangles
     /// from its first vertex; placewise.geo.shapes.area), summed over the parts.
     pub fn area_km2(&self, f: usize, radius_km: f64) -> f64 {
-        let r = self.rings();
-        let (p0, p1) = (r.feature[f] as usize, r.feature[f + 1] as usize);
-        let mut total = 0.0;
-        for p in p0..p1 {
-            let (r0, r1) = (r.part[p] as usize, r.part[p + 1] as usize);
-            let mut excess = 0.0;
-            for ring in r0..r1 {
-                let e = ring_excess(&r, ring).abs();
-                excess += if ring == r0 { e } else { -e };
+        self.with_rings(f, |r| {
+            let (p0, p1) = (r.feature[f] as usize, r.feature[f + 1] as usize);
+            let mut total = 0.0;
+            for p in p0..p1 {
+                let (r0, r1) = (r.part[p] as usize, r.part[p + 1] as usize);
+                let mut excess = 0.0;
+                for ring in r0..r1 {
+                    let e = ring_excess(r, ring).abs();
+                    excess += if ring == r0 { e } else { -e };
+                }
+                total += excess * radius_km * radius_km;
             }
-            total += excess * radius_km * radius_km;
-        }
-        total
+            total
+        })
+        .unwrap_or(f64::NAN)
     }
 }
 
@@ -346,14 +509,14 @@ impl<'a> PolygonLayer<'a> {
             )));
         }
         let tree = self.edge_tree();
-        let rings = self.rings();
+        let rings: &dyn RingsOf = self;
         Ok(lat
             .iter()
             .zip(lon)
             .zip(features)
             .map(|((&y, &x), &f)| {
                 if y.is_finite() && x.is_finite() {
-                    angle_to_km(tree.feature_angle(&rings, unit(y, x), f as usize))
+                    angle_to_km(tree.feature_angle(rings, unit(y, x), f as usize))
                 } else {
                     f64::INFINITY
                 }
@@ -369,14 +532,14 @@ impl<'a> PolygonLayer<'a> {
             return (points, features, km);
         }
         let tree = self.edge_tree();
-        let rings = self.rings();
+        let rings: &dyn RingsOf = self;
         let reach = km_to_angle(radius_km) * (1.0 + 1e-9) + 1e-12;
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
             for (f, a) in tree.near(
-                &rings,
+                rings,
                 unit(y, x),
                 reach,
                 |a| angle_to_km(a) <= radius_km,
@@ -406,13 +569,13 @@ impl<'a> PolygonLayer<'a> {
             return out;
         }
         let tree = self.edge_tree();
-        let rings = self.rings();
+        let rings: &dyn RingsOf = self;
         let limit = km_to_angle(cap) * (1.0 + 1e-9) + 1e-12;
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            let Some(near) = tree.nearest(&rings, unit(y, x), limit, self.priority.as_deref()) else {
+            let Some(near) = tree.nearest(rings, unit(y, x), limit, self.priority.as_deref()) else {
                 continue;
             };
             let km = angle_to_km(near.angle);
@@ -425,6 +588,12 @@ impl<'a> PolygonLayer<'a> {
             }
         }
         out
+    }
+}
+
+impl RingsOf for PolygonLayer<'_> {
+    fn with_feature(&self, f: usize, body: &mut dyn FnMut(&Rings<'_>)) {
+        self.with_rings(f, body);
     }
 }
 

@@ -17,6 +17,16 @@ use crate::layer::StringTable;
 /// An array's dtype and shape, and its data bytes (little-endian).
 pub type RawArray<'a> = (ArrayInfo, Cow<'a, [u8]>);
 
+/// Some elements of an array, as the decoded frames that hold them (schema 3's framed sections,
+/// docs/pack-format.md, "Codecs"): element i is element `i % per` of frame `i / per`, and
+/// `frames[0]` is frame `first`. The frames are shared with the reader's frame cache.
+#[derive(Clone, Debug, Default)]
+pub struct Frames {
+    pub per: usize,
+    pub first: usize,
+    pub frames: Vec<std::sync::Arc<[u8]>>,
+}
+
 /// The documents, arrays and blobs of one pack.
 pub trait Container {
     /// The pack's schema (`pack.json` `schema`).
@@ -34,6 +44,28 @@ pub trait Container {
     /// Re-check every byte against the checksums the pack records; the error names the first
     /// part that fails.
     fn verify(&self) -> Result<(), Error>;
+
+    /// Whether reading array `name` whole would decode it (a compressed schema-3 section not
+    /// decoded yet): a caller that needs only parts of it reads them with
+    /// [`Container::array_frames`], so memory holds only the frames in use. False for arrays read
+    /// in place (a directory's files, raw sections) and for those already decoded.
+    fn framed(&self, name: &str) -> Result<bool, Error> {
+        let _ = name;
+        Ok(false)
+    }
+
+    /// Elements `start..end` of one-dimensional array `name` as the frames holding them, read
+    /// through the reader's bounded frame cache; None when the container has no frames to give
+    /// ([`Container::framed`] is false), when the caller reads the array whole instead.
+    fn array_frames(&self, name: &str, start: u64, end: u64) -> Result<Option<Frames>, Error> {
+        let _ = (name, start, end);
+        Ok(None)
+    }
+
+    /// An array's dtype and shape without reading it, None when the pack has none of that name.
+    fn array_info(&self, name: &str) -> Result<Option<ArrayInfo>, Error> {
+        Ok(self.array(name)?.map(|(info, _)| info))
+    }
 
     /// A layer's string table, None when it has none. Schemas 1 and 2: `<layer>/strings.bin`
     /// and `<layer>/strings.idx.npy`.

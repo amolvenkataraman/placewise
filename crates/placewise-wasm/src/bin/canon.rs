@@ -7,8 +7,9 @@
 //! placewise-canon answer PACKS_DIR QUERIES.jsonl [--country-names FILE]   # a line per query
 //! ```
 //!
-//! PACKS_DIR holds `<name>-<version>` pack directories; the newest of each name is read, the
-//! world pack first and the rest by name (the order the Python golden corpus uses).
+//! PACKS_DIR holds `<name>-<version>` pack directories or `<name>-<version>.pw` files (schema 3,
+//! read whole into memory); the newest of each name is read, the world pack first and the rest by
+//! name (the order the Python golden corpus uses).
 //! QUERIES.jsonl: `{"lat", "lon", "worldview"?: [..], "near"?: bool}` per line.
 
 // this binary opens files: it is the caller that hands the core its bytes
@@ -20,9 +21,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Error, PackFiles, ReadError, safe_path};
 use placewise_wasm::canon;
-use placewise_wasm::session::{LookupOptions, Session};
+use placewise_wasm::session::{AnyPack, LookupOptions, Session};
 
 /// A pack directory, each file read whole on first use (no memory map, so wasi runs it too).
 struct FsFiles(PathBuf);
@@ -69,12 +71,14 @@ fn pack_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
     let mut names: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
     names.sort();
     for path in names {
-        let Some(dir) = path.file_name().and_then(|n| n.to_str()).map(String::from) else {
+        let Some(file) = path.file_name().and_then(|n| n.to_str()).map(String::from) else {
             continue;
         };
-        if !path.join("pack.json").is_file() {
-            continue;
-        }
+        let dir = match file.strip_suffix(".pw") {
+            Some(stem) if path.is_file() => stem.to_string(),
+            _ if path.join("pack.json").is_file() => file,
+            _ => continue,
+        };
         if let Some((name, _)) = parse(&dir) {
             let replace = newest.get(name).is_none_or(|(d, _)| dir > *d);
             if replace {
@@ -91,7 +95,7 @@ fn pack_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
 }
 
 /// `country_names`: a JSON list of the countries layer's names per row (the Python package's).
-fn open(root: &Path, country_names: Option<String>) -> Result<Session<FsFiles>, String> {
+fn open(root: &Path, country_names: Option<String>) -> Result<Session<AnyPack<FsFiles, Bytes>>, String> {
     let dirs = pack_dirs(root)?;
     let names = match country_names {
         Some(p) => {
@@ -100,7 +104,22 @@ fn open(root: &Path, country_names: Option<String>) -> Result<Session<FsFiles>, 
         }
         None => Vec::new(),
     };
-    Session::open(dirs.into_iter().map(FsFiles).collect(), names)
+    let packs = dirs
+        .into_iter()
+        .map(|p| {
+            if p.is_file() {
+                let bytes = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+                Pw::open(Bytes(bytes))
+                    .map(AnyPack::Pw)
+                    .map_err(|e| format!("{}: {e}", p.display()))
+            } else {
+                placewise_pack::DirContainer::open(FsFiles(p))
+                    .map(AnyPack::Dir)
+                    .map_err(|e| e.to_string())
+            }
+        })
+        .collect::<Result<_, String>>()?;
+    Session::open(packs, names)
 }
 
 fn main() -> ExitCode {

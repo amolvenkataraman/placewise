@@ -15,7 +15,7 @@ for the Python package.
 ## Use
 
 ```ts
-import { connect, openPacks, rangeReader } from "placewise";
+import { connect, fileRangeReader, openPacks, rangeReader } from "placewise";
 
 // the packs a `placewise sandbox` serves, read with HTTP Range requests
 const engine = await connect({ baseUrl: "http://127.0.0.1:8771" });
@@ -24,8 +24,11 @@ const places = await engine.find("Toronto", { limit: 5 });
 const typed = await engine.suggest("San Fr");
 const place = await engine.get("iso:FR");
 
-// any other host: give each pack's files, or its pack.json and a reader
+// any other host: a schema-3 .pw by range (or its bytes), or a schema-2 pack's files
+const url = "https://example.org/packs/world-admin-2026.11.1.pw";
 const other = await openPacks([
+  { pwSize, readPw: fileRangeReader(url), headBytes /* index-v3.json's head_bytes */ },
+  { pw: pwBytes },
   { files: { "pack.json": bytes, "countries/col/name.npy": moreBytes /* ... */ } },
   { packJson, read: rangeReader("https://example.org/packs/world-2026.11.1/") },
 ]);
@@ -41,14 +44,23 @@ import { init, openPacks } from "placewise";
 await init(readFileSync(createRequire(import.meta.url).resolve("placewise/placewise_wasm_bg.wasm")));
 ```
 
-**Reading packs.** A pack comes in one of two ways:
+**Reading packs.** A schema-3 pack (one `.pw` file) comes in one of two ways:
+
+- **Ranged** (`{pwSize, readPw, headBytes?, frameCacheBytes?}`): opening reads `headBytes` from
+  offset 0 in one request (the header, directory and manifest), and each lookup then fetches only
+  the frames it needs, coalesced into few requests. Every frame is checked against the directory's
+  hash. Decoded frames are kept in a cache bounded at `frameCacheBytes` (32 MiB by default).
+  `connect()` does this for every `.pw` the Sandbox serves.
+- **Bytes** (`{pw}`): the whole file in memory, frames decoded as touched.
+
+A schema-2 pack also comes in one of two ways:
 
 - **Bytes.** Every file of the pack directory, keyed by path.
 - **Ranged.** The pack's `pack.json` plus a synchronous `read(path, offset, length)` that returns
   exactly those bytes. `pack.json` lists every file's size. A ranged file serves small reads, such
   as an array's header, from 16 KiB blocks. On its first read of 64 KiB or more it fetches the
   whole file once and keeps it. The schema 2 reader takes every array whole, so that is what it
-  needs. Schema 3 (#10) will read seekable frames instead.
+  needs.
 
 `rangeReader` makes its requests with synchronous XMLHttpRequest, because the engine is
 synchronous. A page's synchronous request can't ask for an ArrayBuffer, so the bytes arrive as
@@ -105,29 +117,30 @@ reading the packs through the range callback.
 
 ## Budgets (UC4, docs/use-cases.md)
 
-Measured 2026-12-15 on data 2026.11.1, with the module as `pnpm build:wasm` makes it:
+Measured 2026-12-15 on data 2026.11.1, with the module as `pnpm build:wasm` makes it, against
+`placewise sandbox --packs world-admin-2026.11.1.pw` (schema 3, read by range):
 
 | Budget | Target | Measured |
 |---|---|---|
-| wasm module | ≤ 1.5 MB gzip | **418 KB gzip** (1.23 MB raw, 333 KB brotli) |
-| first lookup after load | ≤ 300 ms | Node, world pack from local files: **~200 ms** (open 25 ms). Chromium over HTTP from `placewise sandbox`: **0.8–1.2 s**; later lookups 2–4 ms |
-| tab memory | ≤ 250 MB | Chromium renderer **~226 MB PSS** with the Sandbox's map; Node **153 MB RSS** with the world pack |
-| data before first paint | ≤ 10 MB | the first lookup reads **33 MB** of the world pack |
+| wasm module | ≤ 1.5 MB gzip | **465 KB gzip** (1.36 MB raw) |
+| first lookup after load | ≤ 300 ms | Chromium over HTTP: **55–88 ms**; later lookups 4–23 ms |
+| data before first paint | ≤ 10 MB | **0.57 MB** of the pack; 7.2 MB in all with the page, the module and the interim map's gzipped GeoJSON |
+| tab memory | ≤ 250 MB | renderer PSS **114–118 MB** for the page and engine; **360–390 MB** with the Sandbox's interim map |
 
-The module meets its budget, and the `wasm` CI job fails if it grows past it. The browser's first
-lookup does not meet its budget yet. Schema 2 makes the first lookup read whole arrays: 33 MB of
-the world pack's countries, admin1, cities and time zones, decoded byte by byte from synchronous
-XHR text. Schema 3's range-readable frames (#10) and the bundled `world-admin` pack (#16) are what
-bring it under 300 ms and 10 MB. With all 14 packs of 2026.11.1 open, the first lookup in Node takes
-about 5 s, because it builds every index; the UC4 budgets count `world-admin` plus range reads
-only.
+The engine meets every UC4 budget. The Sandbox's interim map does not meet the tab budget. It
+tiles countries and admin1 from GeoJSON in the page, and it stays that way until the map draws
+world-admin's overview bands (docs/sandbox-rendering.md). With all 14 packs of 2026.11.1 read by
+range in Node, every lookup still matches native and Python (the `wasm-golden` test over `.pw`
+files). The first lookup there takes about 14 s, because it builds every layer's indexes. The UC4
+budgets count `world-admin` only.
 
 Reproduce:
 
 - the module: `pnpm build:wasm` in `web/core` prints `src/wasm/size.json`;
 - Node: the `wasm-golden` test prints open and first-lookup times;
-- the browser: `placewise sandbox --port 8779 --packs <world pack>`, then `pnpm uc4` in
-  `web/sandbox` (Playwright, Chromium headless).
+- the browser: `placewise sandbox --port 8779 --packs world-admin-<version>.pw`, then `pnpm uc4`
+  in `web/sandbox` (Playwright, Chromium headless; `UC4_NO_INTERIM=1` leaves out the interim
+  map).
 
 ## Build
 
