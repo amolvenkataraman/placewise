@@ -13,6 +13,7 @@ import pytest
 from test_release import _pack, lock  # noqa: F401 - lock: an autouse fixture
 
 from packbuild import decisions, release
+from packbuild.localnames.ship import measure as names_measure
 from packbuild.localnames.ship import packs as names_packs
 from packbuild.localnames.ship.tables import COLUMNS
 from packbuild.pack3 import names as nm
@@ -166,7 +167,7 @@ def world_pw(tmp_path):
 def test_units_are_measured_per_target_language_and_country(tmp_path, world_pw):
     path = _table(tmp_path / "names.tsv.gz", ROWS, {"world": {}})
     units_path = tmp_path / "units.json"
-    assert names_packs.write_units(path, _index(tmp_path, world_pw), units_path, threads=2) == 2
+    assert names_measure.write_units(path, _index(tmp_path, world_pw), units_path, threads=2) == 2
     units = {u["id"]: u for u in json.loads(units_path.read_text())}
     assert set(units) == {"names/world/ja/CA", "names/world/de/JP"}
     de = units["names/world/de/JP"]
