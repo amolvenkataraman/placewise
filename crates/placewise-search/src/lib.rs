@@ -30,6 +30,7 @@
 pub mod consts;
 mod context;
 pub mod dedupe;
+pub mod entities;
 mod gather;
 mod hanfold;
 mod host;
@@ -42,6 +43,7 @@ pub mod text;
 mod trigram;
 
 pub use context::{Context, text_context};
+pub use entities::{Builder, Contexts, EngineLookups, Entity, Lookups, Pick, Rename, Seen, Whereabouts};
 pub use host::{CityAlias, Host, NoHost, Where};
 pub use index::{Cand, IndexCache, PackIndex};
 pub use keys::KeyForm;
