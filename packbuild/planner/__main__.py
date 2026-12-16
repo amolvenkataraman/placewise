@@ -1,4 +1,5 @@
-"""python -m packbuild.planner plan MEASUREMENTS --out DIR | estimate --index … --coverage … --out FILE"""
+"""python -m packbuild.planner plan MEASUREMENTS --out DIR | estimate --index … --coverage … --out FILE
+| compare PLAN WRITTEN_DIR [--tolerance 0.05] [--class names]"""
 
 import argparse
 import json
@@ -25,7 +26,17 @@ def main(argv=None):
     e.add_argument("--measured", type=Path, nargs="*", default=(), help="built units replacing placeholders")
     e.add_argument("--drop", nargs="*", default=(), help="placeholder unit ids nothing will build")
     e.add_argument("--out", type=Path, required=True)
+    c = sub.add_parser("compare", help="planned against written sizes; fails beyond the tolerance")
+    c.add_argument("plan", type=Path, help="plan-<version>.json")
+    c.add_argument("written", type=Path, help="the folder of the written .pw packs")
+    c.add_argument("--tolerance", type=float, default=0.05, help="the largest error allowed (default 0.05)")
+    c.add_argument("--class", dest="classes", nargs="*", help="only packs of these classes (names ...)")
     args = parser.parse_args(argv)
+    if args.command == "compare":
+        doc = json.loads(args.plan.read_text(encoding="utf-8"))
+        rows, failures = report.compare(doc, args.written, args.tolerance, args.classes)
+        print(report.comparison(rows, failures, args.tolerance), end="")
+        return 1 if failures or not rows else 0
     if args.command == "estimate":
         doc = estimate.estimate(args.index, args.coverage, args.names, measured=args.measured, drop=args.drop)
         args.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")

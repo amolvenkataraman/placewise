@@ -106,3 +106,35 @@ def summary(plan):
             f"| {', '.join(p.fallback)} | {len(p.units)} |"
         )
     return "\n".join(lines) + "\n"
+
+
+def compare(plan_doc, written_dir, tolerance=0.05, classes=None):
+    """Planned against written sizes: (rows, failures). `rows`, per planned pack written as
+    `<name>-<version>.pw` in `written_dir`, are (name, class, planned bytes, written bytes, error);
+    `failures` the packs whose error (written / planned - 1) is beyond `tolerance` either way. A
+    planned pack not written, or not of `classes` (None: any), is left out."""
+    version, rows = plan_doc["version"], []
+    for name, p in plan_doc["packs"].items():
+        path = written_dir / f"{name}-{version}.pw"
+        if path.exists() and (classes is None or p["class"] in classes):
+            planned, written = p["size_bytes"], path.stat().st_size
+            rows.append((name, p["class"], planned, written, written / planned - 1 if planned else 0.0))
+    return rows, [r for r in rows if abs(r[4]) > tolerance]
+
+
+def comparison(rows, failures, tolerance):
+    """Markdown of `compare`'s answer: totals per class, then each pack beyond the tolerance."""
+    lines = [
+        f"| Class | Packs | Planned MB | Written MB | Total error | Largest error | Beyond {tolerance:.0%} |",
+        "|---|---:|---:|---:|---:|---:|---:|",
+    ]
+    for cls in sorted({r[1] for r in rows}):
+        rs = [r for r in rows if r[1] == cls]
+        planned, written = sum(r[2] for r in rs), sum(r[3] for r in rs)
+        worst = max(rs, key=lambda r: abs(r[4]))
+        lines.append(
+            f"| {cls} | {len(rs)} | {planned / MB:,.1f} | {written / MB:,.1f} | {written / planned - 1:+.1%} "
+            f"| {worst[4]:+.1%} ({worst[0]}) | {sum(r in failures for r in rs)} |"
+        )
+    lines += ["", *(f"- {n}: planned {p:,}, written {w:,} ({e:+.1%})" for n, _, p, w, e in failures)]
+    return "\n".join(lines).rstrip() + "\n"

@@ -15,7 +15,8 @@
  * lookup: only the frames a lookup needs are fetched, each checked against the pack's hashes.
  *
  * The answers are what the core computes: the same on every platform, and the same as the Python
- * package's for the label, time zone, sources, matches and every Place (kind, codes, aliases ...).
+ * package's for the label, time zone, sources, matches, every Place (kind, codes, aliases ...) and
+ * search's Entities (place, context, context_matches, context_certain).
  * Not here: the Python package's override rules (docs/wasm.md).
  */
 
@@ -24,8 +25,20 @@ import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_w
 /** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources). */
 export type Result = Record<string, unknown>;
 
-/** A forward-search answer: id, name, kind, layer, row, point, radius_km, score. */
+/** A forward-search answer, as the Python package's `Entity.to_dict()`: place, point, bbox,
+ * radius_km, (with `geometry`) outline, city, region, country, score, alternates,
+ * context_matches, context_certain. */
 export type Entity = Record<string, unknown>;
+
+/** How a search's Entities are made: the worldview their city, region and country are looked up
+ * under, how places are named (as LookupOptions), and whether they carry their outlines. */
+export interface EntityOptions {
+  worldview?: string[];
+  languages?: string[];
+  regions?: Record<string, string[]>;
+  /** Each place's outline (`outline.rings`, [lat, lon] pairs), as `find(geometry=True)`. */
+  geometry?: boolean;
+}
 
 export interface LookupOptions {
   /** Worldviews in order of preference, e.g. ["IN", "de_facto"]. */
@@ -61,7 +74,13 @@ export interface FindOptions {
   bbox?: [number, number, number, number];
   /** A place id or name the results lie in ("GTA", "iso:CA-ON"). */
   within?: string;
+  /** The languages wanted, `local` or BCP-47 tags in order (default `local`): places matched
+   * only by a name in another language come after the rest (docs/search.md, "Every name"). */
+  languages?: string[];
 }
+
+/** A search's options and how its Entities are made. */
+export type FindEntityOptions = FindOptions & EntityOptions;
 
 /** A pack the engine reads: name, version, layers, and (served packs) where its files are. */
 export interface PackInfo {
@@ -107,6 +126,10 @@ export interface OverrideOptions {
   overrides?: OverrideDocuments;
   /** The GeoJSON of each `geojson` area the rules name, by the path they name it with. */
   geojson?: Record<string, unknown>;
+  /** Start the rules with the repo layer: the rules the Python package ships
+   * (src/placewise/overrides/repo, cited "repo:aliases.toml#n"), embedded in the engine. Default
+   * true; false: only the rules given apply (as the Python package with an empty `repo_dir`). */
+  repoLayer?: boolean;
 }
 
 export interface Engine {
@@ -116,15 +139,18 @@ export interface Engine {
   dataVersion(): string;
   lookup(lat: number, lon: number, options?: LookupOptions): Promise<Result>;
   lookupMany(lats: ArrayLike<number>, lons: ArrayLike<number>, options?: LookupOptions): Promise<Result[]>;
-  find(query: string, options?: FindOptions): Promise<Entity[]>;
-  suggest(query: string, options?: Omit<FindOptions, "prefix">): Promise<Entity[]>;
+  find(query: string, options?: FindEntityOptions): Promise<Entity[]>;
+  suggest(query: string, options?: Omit<FindEntityOptions, "prefix">): Promise<Entity[]>;
   /** The place with this placewise id, or null. */
-  get(id: string): Promise<Entity | null>;
+  get(id: string, options?: EntityOptions): Promise<Entity | null>;
   /** The canonical corpus's hash over these packs (docs/determinism.md): the same on every
    * platform. `uniform`: its uniform points (default 20,000). */
   canonicalHash(uniform?: number): { sha256: string; lines: number; data_version: string; target: string };
-  /** Apply these override rules from now on (replacing any given before); an empty list removes them. */
+  /** Apply these override rules from now on, after the repo layer's while it's on (replacing any
+   * given before); an empty list removes them. */
   setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void;
+  /** Turn the repo layer (`OverrideOptions.repoLayer`, on when the engine opens) on or off. */
+  setRepoLayer(on: boolean): void;
   /** Every override rule in the order it applies. */
   explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[];
 }
@@ -164,6 +190,7 @@ export async function openPacks(
     }
   }
   const engine = new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  if (options.repoLayer === false) engine.setRepoLayer(false);
   if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
   return engine;
 }
@@ -233,6 +260,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
     served: ordered,
     overrides: options.overrides,
     geojson: options.geojson,
+    repoLayer: options.repoLayer,
   });
 }
 
@@ -264,11 +292,11 @@ class LocalEngine implements Engine {
     return JSON.parse(json) as Result[];
   }
 
-  async find(query: string, options: FindOptions = {}): Promise<Entity[]> {
+  async find(query: string, options: FindEntityOptions = {}): Promise<Entity[]> {
     return JSON.parse(this.inner.find(query, JSON.stringify(options))) as Entity[];
   }
 
-  async suggest(query: string, options: Omit<FindOptions, "prefix"> = {}): Promise<Entity[]> {
+  async suggest(query: string, options: Omit<FindEntityOptions, "prefix"> = {}): Promise<Entity[]> {
     return this.find(query, { ...options, prefix: true });
   }
 
@@ -276,13 +304,17 @@ class LocalEngine implements Engine {
     return JSON.parse(this.inner.canon(uniform));
   }
 
-  async get(id: string): Promise<Entity | null> {
-    const found = JSON.parse(this.inner.get(id)) as Entity[];
+  async get(id: string, options: EntityOptions = {}): Promise<Entity | null> {
+    const found = JSON.parse(this.inner.get(id, JSON.stringify(options))) as Entity[];
     return found[0] ?? null;
   }
 
   setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void {
     this.inner.setOverrides(JSON.stringify(overrides), geojson === undefined ? "" : JSON.stringify(geojson));
+  }
+
+  setRepoLayer(on: boolean): void {
+    this.inner.setRepoLayer(on);
   }
 
   explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[] {

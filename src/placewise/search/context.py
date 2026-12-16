@@ -4,9 +4,8 @@ written in the text ("Paris, TX"), arguments winning when the two disagree, and 
 (with strict=False they only push a place down).
 
 `Where` answers, for many points at once, the country (alpha-2) and admin1 code and name each is
-in, by reverse lookup's country and admin1 rules on the de facto view, and how each was found
-(Result.matches). `near_border` says which points are close enough to another country's or
-region's coarse outline that the answer may be wrong."""
+in, by reverse lookup's country and admin1 rules on the de facto view (the compiled core does the
+same for Entities' context, crates/placewise-search/src/entities.rs)."""
 
 from dataclasses import dataclass
 
@@ -14,8 +13,6 @@ import numpy as np
 
 from placewise import _core
 from placewise.constants import lookup as lookup_const
-from placewise.constants import search as const
-from placewise.engine._results.matches import matches as field_matches
 
 
 @dataclass(frozen=True, slots=True)
@@ -96,37 +93,5 @@ class Where:
     def pairs(self):
         return zip(self.country, self.admin1, strict=True)
 
-    def matches(self, i):
-        """{"country": Match, "region": Match} for point i, as Result.matches has its country and
-        admin1 (within the polygon, or offshore / nearest with the km to it); {} for no country."""
-        a = self._a
-        if a is None or self.country[i] is None:
-            return {}
-        layers, fields, sources = self.admin.layers, {}, {}
-        for field, role, row, mode in (
-            ("country", lookup_const.COUNTRIES, a["cidx"][i], a["cmode"][i]),
-            ("admin1", lookup_const.ADMIN1, a["aidx"][i], a["amode"][i]),
-        ):
-            if row >= 0 and (field == "country" or self.admin1[i] is not None):
-                fields[field], sources[field] = layers.place(role, int(row)), layers.source(role, mode)
-        found = field_matches(fields, sources, float(self.lat[i]), float(self.lon[i]))
-        return {_FIELD.get(f, f): m for f, m in found.items()}
-
-
-def near_border(admin, lat, lon, km=const.CONTEXT_BORDER_KM):
-    """(country, admin1) bool arrays: whether the outlines of two or more countries (admin1 units)
-    of the world pack come within km of each point, so a coarse border may put it on the wrong
-    side. A coast with nothing across it isn't a border: only one outline is near."""
-    lat, lon = np.asarray(lat, dtype=np.float64), np.asarray(lon, dtype=np.float64)
-    out = []
-    for layer in (admin.countries, admin.admin1):
-        if layer is None or not len(lat):
-            out.append(np.zeros(len(lat), dtype=bool))
-            continue
-        q, _, _ = layer.near_boundary(lat, lon, km)  # one row per (point, feature) pair
-        out.append(np.bincount(q, minlength=len(lat)) >= 2)
-    return out[0], out[1]
-
 
 _DE_FACTO = (lookup_const.DE_FACTO,)
-_FIELD = {"admin1": "region"}  # Result field -> Entity field

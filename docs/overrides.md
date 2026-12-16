@@ -197,3 +197,14 @@ uv run python -c "import json, tomllib, pathlib; [p.with_suffix('.json').write_t
 ```
 
 A test fails if a twin is missing or out of date.
+
+The Rust core embeds the same documents (`crates/placewise-engine/data/repo_overrides.json`, each
+cited as Python cites it, `repo:aliases.toml#1`), so the wasm build and the npm package apply the
+repo layer without the files (docs/wasm.md, "Override rules"). Regenerate it too:
+
+```
+uv run python -m placewise.tools.repo_layer
+```
+
+`tests/tools/test_repo_layer.py` fails if it is out of date, or if the core reads its rules
+otherwise than `load_overrides`.

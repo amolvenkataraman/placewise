@@ -315,6 +315,66 @@ before; packs built with names answer in the local language unless `languages` s
 - **Decision.** Accepted. Curated names cite decisions that are all proposed, so packs built with
   names are local builds until they are approved ([naming.md](naming.md)).
 
+### Search languages (#14 follow-up)
+
+Search ranks a place matched only by a name in a language outside the query's (the per-query
+`languages`, else the setting, else `local`) after every other match ([search.md](search.md#ranking),
+languages). Measured over the 2,930 search and type-ahead records of the golden corpus, against
+master at b6ab4c6:
+
+- **Packs without names packs** (the 14 packs of 2026.11.1) and **with the admin 2 packs** of #25
+  (`new2`: the 14 as schema 3 plus 22 admin 2 packs): **0 records differ**. The admin 2 packs'
+  18 type-ahead answers stay as above, and "Gan" with them (GAN, the airport, then its city:
+  Gansu's second row, an admin 2 pack's provinces, pushes the town of Gan out of the 64
+  candidates compared for namesakes). Comparing every place found by the whole text beyond the 64
+  changed 11 answers over the 14 packs (PAR, Paris's code, after Par in Cornwall: "Par" gave
+  Paraguay), and counting each (kind, name) once 42, so the cutoff stays.
+- **With every names pack open** (the 156 packs of `work14/s3`, `languages = ["local"]`):
+  **720** of 2,930 records differ; no `find` changes its first answer.
+
+| Class | Records | Examples |
+|---|---|---|
+| First answer: a foreign name's place gives way to a place by its own name or code | 27 (suggest) | "Poo" Pune, not the United States (Vai); "Koram" Koramangala, not Colombia (Kaingang); "Itha" Ithaca, not Italy; "Pear" Pearland, not Peru; "Kit" near Vancouver Kitsilano, not the United States |
+| Lower in the list: foreign matches after the rest | 620 (561 suggest, 59 find) | "Ber", "Aust", "Kit" keep their first three |
+| Same places, other fields (`score`, `alternates`) | 73 (55 suggest, 18 find) | Anchorage, Mumbai, Winnipeg |
+- **Search-quality floors** (364 cases, `tests/e2e/test_e2e_search_quality.py`'s cases over every
+  pack in the folder):
+
+| Packs | top-1 | top-3 |
+|---|---|---|
+| 14 packs, no names | 0.997 | 1.000 |
+| every names pack open, before | 0.992 | 0.995 |
+| every names pack open, after | 0.992 | 0.995 |
+
+  The three misses with names are the same before and after: "Manali", "San Fransisco" and
+  "Monteal".
+- **Decision.** Accepted: what changes is what the rule says.
+
+### Names reach the national packs' places
+
+A national pack's municipality or locality now takes the links of the world city it is, and the
+province or state the pack states stands in where the feature's point finds no unit of its country
+([naming.md](naming.md#where-names-come-from)). Measured over the 2,930 search records and the
+9,612 e2e lookups, with every pack and names pack rebuilt from the new names table, against the
+#14 build (`work14/s3`). 4,009 of 12,542 records differ, and every difference adds a name:
+
+| Class | Records | Examples |
+|---|---|---|
+| Lookup: `name_en` added | 1,728 | Toronto, Vancouver, Montréal (`statcan:` subdivisions) |
+| Lookup: the local name, in another script | 1,112 | Bengaluru to ಬೆಂಗಳೂರು, Lucknow to लखनऊ, Srinagar to سری نگر |
+| Lookup: a sublocality's or admin 2's name only | 111 | Halifax's sublocality, Greater Mumbai |
+| Search: the top answer's local name | 184 | "Delhi", "Ahmedabad", "Kochi", "Iqaluit" |
+| Search: the top answer is the national record of the same place | 18 | "Quebec City" gives `statcan:2423027`, "Torono" `statcan:3520005` |
+| Search: the top 3 change | 38 | "Pittsburgh", "Saskatoon" |
+| Search: lower ranks change | 110 | "New York", "Chicago": a Census place and its GeoNames twin merge |
+| Search: the same places, other fields | 708 | `name_en`, alternates, boxes |
+
+With the location packs alone, Montréal is "Montréal" (local) and "Montreal" (`languages=["en"]`,
+`name_en`), Bengaluru ಬೆಂಗಳೂರು and Lucknow लखनऊ. Linking added 8 names packs (150, 133.2 MB of
+names sections, from 142 and 123.8 MB): `can-names-misc` and `usa-names-*`. Natural Earth's link
+then corrects GeoNames' where both name the place ("Delhi" was Old Delhi, `पुरानी दिल्ली`); see
+naming.md. Decision: accepted.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
