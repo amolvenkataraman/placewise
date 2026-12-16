@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 
 use placewise_pack::{Container, Error, Kind};
 
-use super::place::{Place, kind};
+use super::place::{Name, Place, kind};
 use super::places::{Facts, PlaceRef};
 use crate::catalog::LayerId;
 use crate::consts::*;
