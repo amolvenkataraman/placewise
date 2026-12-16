@@ -275,7 +275,8 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
             cov = NamesCoverage(packs, shipped, local)
             cov.run(grid.blocks(grid.open_grid(pop_path), block))
             weighted = cov_report.document(cov, version, {}, block, doc["generator"])
-            doc["shipped"]["population_coverage"] = {k: weighted[k] for k in ("definitions", "keys")}
+            kept = ("definitions", "keys", "worldviews")
+            doc["shipped"]["population_coverage"] = {k: weighted[k] for k in kept}
         doc["status"] = (
             "the candidates are research numbers for placewise#14; `shipped` measures the names "
             "tables built into the packs (local builds; their curated rows cite proposed decisions)"
