@@ -10,6 +10,7 @@ page with geojson-vt (option 1 of the spike): heavier than engine MVT, but it ne
 the packs.
 """
 
+import gzip
 import json
 import threading
 
@@ -30,6 +31,7 @@ class InterimLayers:
     def __init__(self, pack_paths):
         self._paths = list(pack_paths)
         self._made = {}
+        self._zipped = {}
         self._packs = None
         self._lock = threading.Lock()
 
@@ -49,10 +51,20 @@ class InterimLayers:
                 self._made[name] = _feature_collection(pack[name], INTERIM_LAYERS[name]) if held else None
             return self._made[name]
 
+    def gzipped(self, name):
+        """`body(name)` gzipped (made once), or None as body."""
+        body = self.body(name)
+        if body is None:
+            return None
+        with self._lock:
+            if name not in self._zipped:
+                self._zipped[name] = gzip.compress(body, compresslevel=6, mtime=0)
+            return self._zipped[name]
+
     def warm(self):
         """Make every available layer now (the CLI does it in a thread, before the first page)."""
         for name in self.available():
-            self.body(name)
+            self.gzipped(name)
 
     def _held(self):
         if self._packs is not None:

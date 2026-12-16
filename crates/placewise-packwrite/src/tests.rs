@@ -360,3 +360,230 @@ fn refuses_bad_inputs() {
         .is_err()
     );
 }
+
+/// A polygon layer large enough to be framed: `n` 96-gons, one per 1° cell of a 20-wide block.
+fn polygons(n: usize) -> (serde_json::Value, Vec<Input>) {
+    let manifest = json!({
+        "schema": 3, "name": "p", "version": "2026.12", "sources": ["x"],
+        "layers": {
+            "areas": {"kind": "polygon", "count": n, "sources": ["x"], "coords": "e7",
+                      "fields": {"id": {"type": "str"}},
+                      "grid": {"cell_deg": 1.0, "rows": 180, "cols": 360, "row0": 0, "col0": 0}}
+        }
+    });
+    let (mut lat, mut lon, mut ring, mut bbox) = (Vec::new(), Vec::new(), vec![0i64], Vec::new());
+    let mut strings = vec![0u8];
+    let mut ids = Vec::new();
+    let mut items_of = vec![Vec::new(); 180 * 360];
+    for k in 0..n {
+        let (cy, cx) = (5.5 + (k / 20) as f64, 0.5 + (k % 20) as f64);
+        let r = 0.3 + 0.1 * ((k % 7) as f64 / 7.0);
+        for v in 0..96 {
+            // round a square, counter-clockwise, each vertex pulled in a little
+            let t = (v % 24) as f64 / 24.0 * 2.0 - 1.0;
+            let (dy, dx) = match v / 24 {
+                0 => (-1.0, t),
+                1 => (t, 1.0),
+                2 => (1.0, -t),
+                _ => (-t, -1.0),
+            };
+            let pull = 1.0 - 0.05 * ((v * 7 + k) % 5) as f64 / 5.0;
+            lat.push(((cy + r * pull * dy) * 1e7).round() as i32);
+            lon.push(((cx + r * pull * dx) * 1e7).round() as i32);
+        }
+        ring.push(lat.len() as i64);
+        let (ys, xs) = (&lat[lat.len() - 96..], &lon[lon.len() - 96..]);
+        bbox.extend([
+            *ys.iter().min().unwrap(),
+            *xs.iter().min().unwrap(),
+            *ys.iter().max().unwrap(),
+            *xs.iter().max().unwrap(),
+        ]);
+        items_of[(cy as usize + 90) * 360 + (cx as usize + 180)].push(k as i32);
+        ids.push(strings.len() as u32);
+        strings.extend_from_slice(format!("f{k}").as_bytes());
+        strings.push(0);
+    }
+    let offsets: Vec<i64> = (0..=n as i64).collect();
+    let mut cell = vec![0i64];
+    let mut items = Vec::new();
+    for c in items_of {
+        items.extend(c);
+        cell.push(items.len() as i64);
+    }
+    let inputs = vec![
+        input("areas/geom/lat", Dtype::I4, bytes_of(&lat)),
+        input("areas/geom/lon", Dtype::I4, bytes_of(&lon)),
+        input("areas/geom/ring", Dtype::I8, bytes_of(&ring)),
+        input("areas/geom/part", Dtype::I8, bytes_of(&offsets)),
+        input("areas/geom/feature", Dtype::I8, bytes_of(&offsets)),
+        Input {
+            name: "areas/geom/bbox".into(),
+            ty: SectionType::Array(Dtype::I4),
+            shape: vec![n as u64, 4],
+            data: bytes_of(&bbox),
+        },
+        input("areas/col/id", Dtype::U4, bytes_of(&ids)),
+        Input {
+            name: "areas/strings".into(),
+            ty: SectionType::Utf8,
+            shape: vec![strings.len() as u64],
+            data: strings,
+        },
+        input("areas/grid/cell", Dtype::I8, bytes_of(&cell)),
+        input("areas/grid/items", Dtype::I4, bytes_of(&items)),
+        input("areas/grid/inside", Dtype::I4, bytes_of(&vec![-1i32; 180 * 360])),
+    ];
+    (manifest, inputs)
+}
+
+#[test]
+fn compressed_polygons_answer_as_inflated_without_decoding_whole() {
+    let (manifest, inputs) = polygons(300);
+    let mut file = Vec::new();
+    write(&manifest, inputs, &small(), &mut file).unwrap();
+    let cache = 4096;
+    let pw = Pw::open_with(
+        file.as_slice(),
+        ReadOptions {
+            frame_cache_bytes: cache,
+            ..ReadOptions::default()
+        },
+    )
+    .unwrap();
+    assert!(pw.framed("areas/geom/lat").unwrap(), "coordinates are framed");
+    let mut raw = Vec::new();
+    pw.inflate(None, &mut raw).unwrap();
+    let (a, b) = (
+        Pack::open(pw).unwrap(),
+        Pack::open(Pw::open(raw.as_slice()).unwrap()).unwrap(),
+    );
+    let (la, lb) = (
+        a.polygon_layer("areas").unwrap(),
+        b.polygon_layer("areas").unwrap(),
+    );
+    let mut ys = Vec::new();
+    let mut xs = Vec::new();
+    for i in 0..2000 {
+        ys.push(5.0 + (i % 97) as f64 * 0.16);
+        xs.push(0.03 + (i % 211) as f64 * 0.0973);
+    }
+    assert_eq!(la.query(&ys, &xs, true), lb.query(&ys, &xs, true));
+    assert_eq!(la.query_every(&ys, &xs), lb.query_every(&ys, &xs));
+    let (na, nb) = (
+        la.nearest_boundary(&ys, &xs, Some(80.0)),
+        lb.nearest_boundary(&ys, &xs, Some(80.0)),
+    );
+    assert_eq!((na.feature, na.km), (nb.feature, nb.km));
+    assert_eq!(la.near_boundary(&ys, &xs, 15.0), lb.near_boundary(&ys, &xs, 15.0));
+    let fs: Vec<i64> = (0..2000).map(|i| (i % 300) as i64).collect();
+    assert_eq!(
+        la.nearest_edge_km(&ys, &xs, &fs).unwrap(),
+        lb.nearest_edge_km(&ys, &xs, &fs).unwrap()
+    );
+    assert_eq!(la.area_km2(17, 6371.0), lb.area_km2(17, 6371.0));
+    // nothing decoded whole, the frame cache within its bound, no read failed
+    let c = a.container();
+    assert!(c.framed("areas/geom/lat").unwrap() && c.framed("areas/geom/lon").unwrap());
+    assert!(
+        c.frame_cache_bytes() <= cache.max(64 * 1024),
+        "{}",
+        c.frame_cache_bytes()
+    );
+    assert!(a.take_read_error().is_none());
+}
+
+#[test]
+fn a_pack_compiled_into_the_program_reads_in_place() {
+    let (manifest, inputs) = polygons(50);
+    let mut file = Vec::new();
+    write(&manifest, inputs, &small(), &mut file).unwrap();
+    // as include_pw! leaves it: 'static and 64-byte aligned
+    let store: &'static mut [u8] = Vec::leak(vec![0u8; file.len() + 64]);
+    let skip = store.as_ptr().align_offset(64);
+    let bytes: &'static mut [u8] = &mut store[skip..skip + file.len()];
+    bytes.copy_from_slice(&file);
+    let bytes: &'static [u8] = bytes;
+    let (a, b) = (
+        Pack::open(Pw::open_static(bytes).unwrap()).unwrap(),
+        Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap(),
+    );
+    let (la, lb) = (
+        a.polygon_layer("areas").unwrap(),
+        b.polygon_layer("areas").unwrap(),
+    );
+    let ys: Vec<f64> = (0..500).map(|i| 5.0 + (i % 23) as f64 * 0.31).collect();
+    let xs: Vec<f64> = (0..500).map(|i| 0.03 + (i % 41) as f64 * 0.17).collect();
+    assert_eq!(la.query(&ys, &xs, true), lb.query(&ys, &xs, true));
+    assert!(a.take_read_error().is_none());
+}
+
+/// A pack whose `areas/geom/lon` reads as raw: what the writer does when zstd doesn't pay on
+/// one axis (it picks each section's codec), with the other axis framed.
+struct LonRaw<C>(C);
+
+impl<C: Container> Container for LonRaw<C> {
+    fn schema(&self) -> u32 {
+        self.0.schema()
+    }
+    fn json(&self, name: &str) -> Result<Option<serde_json::Value>, placewise_pack::Error> {
+        self.0.json(name)
+    }
+    fn array(&self, name: &str) -> Result<Option<placewise_pack::RawArray<'_>>, placewise_pack::Error> {
+        self.0.array(name)
+    }
+    fn blob(&self, name: &str) -> Result<Option<Cow<'_, [u8]>>, placewise_pack::Error> {
+        self.0.blob(name)
+    }
+    fn verify(&self) -> Result<(), placewise_pack::Error> {
+        self.0.verify()
+    }
+    fn framed(&self, name: &str) -> Result<bool, placewise_pack::Error> {
+        Ok(name != "areas/geom/lon" && self.0.framed(name)?)
+    }
+    fn array_frames(
+        &self,
+        name: &str,
+        start: u64,
+        end: u64,
+    ) -> Result<Option<placewise_pack::Frames>, placewise_pack::Error> {
+        if name == "areas/geom/lon" {
+            return Ok(None); // as for a raw section
+        }
+        self.0.array_frames(name, start, end)
+    }
+    fn array_info(&self, name: &str) -> Result<Option<placewise_pack::ArrayInfo>, placewise_pack::Error> {
+        self.0.array_info(name)
+    }
+}
+
+#[test]
+fn one_axis_raw_and_the_other_framed_answer_as_inflated() {
+    let (manifest, inputs) = polygons(120);
+    let mut file = Vec::new();
+    write(&manifest, inputs, &small(), &mut file).unwrap();
+    let pw = LonRaw(Pw::open(file.as_slice()).unwrap());
+    assert_eq!(
+        (
+            pw.framed("areas/geom/lat").unwrap(),
+            pw.framed("areas/geom/lon").unwrap()
+        ),
+        (true, false)
+    );
+    let mut raw = Vec::new();
+    pw.0.inflate(None, &mut raw).unwrap();
+    let (a, b) = (
+        Pack::open(pw).unwrap(),
+        Pack::open(Pw::open(raw.as_slice()).unwrap()).unwrap(),
+    );
+    let (la, lb) = (
+        a.polygon_layer("areas").unwrap(),
+        b.polygon_layer("areas").unwrap(),
+    );
+    let ys: Vec<f64> = (0..1000).map(|i| 5.0 + (i % 97) as f64 * 0.12).collect();
+    let xs: Vec<f64> = (0..1000).map(|i| 0.03 + (i % 211) as f64 * 0.0573).collect();
+    let found = la.query(&ys, &xs, true);
+    assert_eq!(found, lb.query(&ys, &xs, true));
+    assert!(found.iter().any(|&f| f >= 0), "points fall in features");
+    assert!(a.take_read_error().is_none());
+}

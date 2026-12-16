@@ -8,8 +8,11 @@
  * const result = await engine.lookup(48.8566, 2.3522, { worldview: ["de_facto"] });
  * ```
  *
- * Any other host works the same with `openPacks`: hand it each pack's files, or its `pack.json`
- * and a `read(path, offset, length)` callback (`rangeReader` makes one over HTTP).
+ * Any other host works the same with `openPacks`: hand it a schema-3 `.pw` file (its bytes, or
+ * its size and a `read(offset, length)` callback; `fileRangeReader` makes one over HTTP), or a
+ * schema-2 pack's files, or its `pack.json` and a `read(path, offset, length)` callback
+ * (`rangeReader`). A `.pw` read by range costs one request to open and a few small ones per
+ * lookup: only the frames a lookup needs are fetched, each checked against the pack's hashes.
  *
  * The answers are what the core computes: the same on every platform, and the same as the Python
  * package's for the label, time zone, sources, matches and every place's id and name. Not here:
@@ -49,13 +52,30 @@ export interface PackInfo {
   layers: string[];
   /** URL prefix of the pack's files, when served. */
   url?: string;
+  /** Schema 3: the `.pw` file under `url`, its size, and the bytes that open it. */
+  file?: string;
+  size?: number;
+  head_bytes?: number;
 }
 
 /** Reads exactly `length` bytes at `offset` of the pack file at `path`, synchronously. */
 export type ReadRange = (path: string, offset: number, length: number) => Uint8Array;
 
-/** A pack: every file of its directory by path, or its pack.json and a range reader. */
+/** Reads exactly `length` bytes at `offset` of one file, synchronously. */
+export type ReadFileRange = (offset: number, length: number) => Uint8Array;
+
+/** A pack: a schema-3 `.pw` file (its bytes, or its size and a range reader), or a schema-2
+ * pack (every file of its directory by path, or its pack.json and a range reader). */
 export type PackSource =
+  | { pw: Uint8Array }
+  | {
+      pwSize: number;
+      readPw: ReadFileRange;
+      /** What opening reads (the index's `head_bytes`); default: 64 KiB, then more if needed. */
+      headBytes?: number;
+      /** Bound on decoded frames kept, in bytes (default 32 MiB). */
+      frameCacheBytes?: number;
+    }
   | { files: Record<string, Uint8Array> }
   | { packJson: Uint8Array; read: ReadRange };
 
@@ -95,7 +115,11 @@ export async function openPacks(
   await init();
   const set = new PackSet();
   for (const pack of packs) {
-    if ("files" in pack) {
+    if ("pw" in pack) {
+      set.addPwBytes(pack.pw);
+    } else if ("readPw" in pack) {
+      set.addPwRanged(pack.pwSize, pack.readPw, pack.headBytes ?? 0, pack.frameCacheBytes ?? 0);
+    } else if ("files" in pack) {
       const paths = Object.keys(pack.files);
       set.addBytes(
         paths,
@@ -112,23 +136,31 @@ export async function openPacks(
  * XMLHttpRequest blocks its thread while it fetches: run the engine in a Worker for a smooth page. */
 export function rangeReader(baseUrl: string): ReadRange {
   const base = baseUrl.endsWith("/") ? baseUrl : `${baseUrl}/`;
-  return (path, offset, length) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("GET", base + path, false);
-    xhr.setRequestHeader("Range", `bytes=${offset}-${offset + length - 1}`);
-    // a page's synchronous request can't ask for an ArrayBuffer: bytes come as one char each
-    xhr.overrideMimeType("text/plain; charset=x-user-defined");
-    xhr.send();
-    if (xhr.status !== 206 && !(xhr.status === 200 && offset === 0)) {
-      throw new Error(`placewise: ${path} answered ${xhr.status} to a range request`);
-    }
-    const text = xhr.responseText;
-    const start = xhr.status === 200 ? offset : 0;
-    if (text.length < start + length) throw new Error(`placewise: ${path}: short read`);
-    const out = new Uint8Array(length);
-    for (let i = 0; i < length; i++) out[i] = text.charCodeAt(start + i) & 0xff;
-    return out;
-  };
+  return (path, offset, length) => readUrlRange(base + path, offset, length);
+}
+
+/** A synchronous HTTP Range reader of one file (a `.pw` pack), as `rangeReader`. */
+export function fileRangeReader(url: string): ReadFileRange {
+  return (offset, length) => readUrlRange(url, offset, length);
+}
+
+function readUrlRange(url: string, offset: number, length: number): Uint8Array {
+  const xhr = new XMLHttpRequest();
+  xhr.open("GET", url, false);
+  xhr.setRequestHeader("Range", `bytes=${offset}-${offset + length - 1}`);
+  // a page's synchronous request can't ask for an ArrayBuffer: bytes come as one char each
+  xhr.overrideMimeType("text/plain; charset=x-user-defined");
+  xhr.send();
+  const name = url.slice(url.lastIndexOf("/") + 1);
+  if (xhr.status !== 206 && !(xhr.status === 200 && offset === 0)) {
+    throw new Error(`placewise: ${name} answered ${xhr.status} to a range request`);
+  }
+  const text = xhr.responseText;
+  const start = xhr.status === 200 ? offset : 0;
+  if (text.length < start + length) throw new Error(`placewise: ${name}: short read`);
+  const out = new Uint8Array(length);
+  for (let i = 0; i < length; i++) out[i] = text.charCodeAt(start + i) & 0xff;
+  return out;
 }
 
 export interface ConnectOptions {
@@ -139,7 +171,8 @@ export interface ConnectOptions {
   countryNames?: string[];
 }
 
-/** An engine over the packs a `placewise sandbox` serves, read with HTTP Range requests. */
+/** An engine over the packs a `placewise sandbox` serves, read with HTTP Range requests (a
+ * schema-3 pack is opened with one request, and each lookup fetches only the frames it needs). */
 export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   const origin = typeof location === "undefined" ? "" : location.origin;
   const base = (options.baseUrl ?? origin).replace(/\/$/, "");
@@ -149,8 +182,11 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   const served = index.packs;
   const ordered = [...served.filter((p) => p.name === "world"), ...served.filter((p) => p.name !== "world")];
   const packs = await Promise.all(
-    ordered.map(async (p) => {
+    ordered.map(async (p): Promise<PackSource> => {
       const url = new URL(p.url ?? `/packs/${p.name}/`, `${base}/`).href;
+      if (p.file && p.size !== undefined) {
+        return { pwSize: p.size, readPw: fileRangeReader(url + p.file), headBytes: p.head_bytes };
+      }
       const json = await fetch(`${url}pack.json`);
       if (!json.ok) throw new Error(`placewise: ${p.name}/pack.json answered ${json.status}`);
       return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };

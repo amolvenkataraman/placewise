@@ -82,6 +82,17 @@ took 6.7 s for the first lookup with every pack, 5.6 ms per lookup, and peaked a
 installed most of the time goes to `near`: distances to the nearest park, lake, landmark and
 postcode outline. `near=False` skips it when only the containing places are needed.
 
+**Budgets** (`benchmarks/budgets.py`, data 2026.11.1, schema-3 packs; `docs/use-cases.md`,
+"Where the budgets stand", has the rest):
+
+| Use case | Measured | Budget |
+|---|---|---|
+| Phone: bundled `world-admin` pack | 4.76 MB | ≤ 5 MB |
+| Phone: `world-admin` + a country pack, resident / first lookup | 89 MB / 70 ms | ≤ 100 MB / 150 ms |
+| Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |
+| Service, all packs: cold start | 2.9 s (1.8 s inflated) | ≤ 1 s, not met yet |
+| Browser: first lookup over HTTP ranges, `world-admin` | 55–88 ms, 0.6 MB fetched | ≤ 300 ms |
+
 **Accuracy** (`tests/e2e`, real packs, public places only)
 
 - Search: **99.7% top-1, 100% top-3** on 364 queries: cities, airports by code, parks, landmarks,

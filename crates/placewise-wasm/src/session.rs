@@ -2,8 +2,9 @@
 //!
 //! It is what the browser build exposes (`js`), and what the canonical corpus (`canon`) runs on
 //! every platform, so the two can't drift. It needs no filesystem, threads or network: packs come
-//! through [`PackFiles`] (bytes in memory, ranged reads through a callback, or files a native
-//! caller opens).
+//! as any [`Container`]: a schema-2 directory's files ([`PackFiles`]: bytes in memory, ranged
+//! reads through a callback, files a native caller opens) or a schema-3 `.pw` file over a
+//! [`placewise_pack::ByteSource`] (a buffer, or range reads), as [`AnyPack`].
 //!
 //! The JSON follows `placewise.model.Result.to_dict()` where the core knows the answer (label,
 //! time zone, every field's place id and name, sources, matches, nearby entries, disputed); what
@@ -21,7 +22,8 @@ use placewise_engine::results::label::{Label, PLACE_FIELDS};
 use placewise_engine::results::places::{Areas, Facts, PlaceRef};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
-use placewise_pack::{DirContainer, Error, Pack, PackFiles};
+use placewise_pack::pw::Pw;
+use placewise_pack::{ByteSource, Container, DirContainer, Error, Pack, PackFiles};
 use placewise_search::{Answer, CitiesLayer, Context, Found, Host, Search, SearchData, Where};
 use serde_json::{Map, Value, json};
 
@@ -102,13 +104,73 @@ impl Default for FindOptions {
     }
 }
 
-type Packs<F> = Vec<Arc<Pack<DirContainer<F>>>>;
+type Packs<C> = Vec<Arc<Pack<C>>>;
+
+/// A pack as a session reads it: a schema-1/2 directory's files, or a schema-3 file.
+// one per pack, held for the session: the size difference costs nothing
+#[allow(clippy::large_enum_variant)]
+pub enum AnyPack<F: PackFiles, S: ByteSource> {
+    Dir(DirContainer<F>),
+    Pw(Pw<S>),
+}
+
+macro_rules! each {
+    ($self:ident, $c:ident => $e:expr) => {
+        match $self {
+            AnyPack::Dir($c) => $e,
+            AnyPack::Pw($c) => $e,
+        }
+    };
+}
+
+impl<F: PackFiles, S: ByteSource> Container for AnyPack<F, S> {
+    fn schema(&self) -> u32 {
+        each!(self, c => c.schema())
+    }
+
+    fn json(&self, name: &str) -> Result<Option<Value>, Error> {
+        each!(self, c => c.json(name))
+    }
+
+    fn array(&self, name: &str) -> Result<Option<placewise_pack::RawArray<'_>>, Error> {
+        each!(self, c => c.array(name))
+    }
+
+    fn blob(&self, name: &str) -> Result<Option<std::borrow::Cow<'_, [u8]>>, Error> {
+        each!(self, c => c.blob(name))
+    }
+
+    fn verify(&self) -> Result<(), Error> {
+        each!(self, c => c.verify())
+    }
+
+    fn strings(&self, layer: &str) -> Result<Option<placewise_pack::StringTable<'_>>, Error> {
+        each!(self, c => c.strings(layer))
+    }
+
+    fn framed(&self, name: &str) -> Result<bool, Error> {
+        each!(self, c => c.framed(name))
+    }
+
+    fn array_frames(
+        &self,
+        name: &str,
+        start: u64,
+        end: u64,
+    ) -> Result<Option<placewise_pack::Frames>, Error> {
+        each!(self, c => c.array_frames(name, start, end))
+    }
+
+    fn array_info(&self, name: &str) -> Result<Option<placewise_pack::ArrayInfo>, Error> {
+        each!(self, c => c.array_info(name))
+    }
+}
 
 /// The engine and search over a set of packs, in the order given (the world pack first, as the
 /// Geocoder reads them).
-pub struct Session<F: PackFiles> {
-    packs: Packs<F>,
-    engine: Engine<DirContainer<F>>,
+pub struct Session<C: Container> {
+    packs: Packs<C>,
+    engine: Engine<C>,
     settings: Settings,
     park_names: OnceLock<Option<ParkNames>>,
     search: SearchData,
@@ -122,16 +184,28 @@ fn fail(e: impl core::fmt::Display) -> Failure {
     e.to_string()
 }
 
-impl<F: PackFiles> Session<F> {
-    /// Open `packs` (each one pack's files). `country_names`: the countries layer's Place names
-    /// per row (the Python package passes ISO short names); empty: the layer's own names.
-    pub fn open(packs: Vec<F>, country_names: Vec<String>) -> Result<Self, Failure> {
+impl<F: PackFiles> Session<DirContainer<F>> {
+    /// Open schema-1/2 pack directories (each one pack's files), as [`Session::open`].
+    pub fn open_dirs(packs: Vec<F>, country_names: Vec<String>) -> Result<Self, Failure> {
+        let dirs = packs
+            .into_iter()
+            .map(DirContainer::open)
+            .collect::<Result<_, Error>>()
+            .map_err(fail)?;
+        Self::open(dirs, country_names)
+    }
+}
+
+impl<C: Container> Session<C> {
+    /// Open `packs`. `country_names`: the countries layer's Place names per row (the Python
+    /// package passes ISO short names); empty: the layer's own names.
+    pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Failure> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
         }
-        let packs: Packs<F> = packs
+        let packs: Packs<C> = packs
             .into_iter()
-            .map(|files| Ok(Arc::new(Pack::open(DirContainer::open(files)?)?)))
+            .map(|c| Ok(Arc::new(Pack::open(c)?)))
             .collect::<Result<_, Error>>()
             .map_err(fail)?;
         let mut engine = Engine::new(packs.clone(), Tables::default()).map_err(fail)?;
@@ -211,6 +285,15 @@ impl<F: PackFiles> Session<F> {
         Ok(Order::new(&out))
     }
 
+    /// The first read that failed inside a query (a range read whose fetch failed), as a failure:
+    /// the answers of that query can't be trusted.
+    fn read_error(&self) -> Result<(), Failure> {
+        match self.packs.iter().find_map(|p| p.take_read_error()) {
+            Some(e) => Err(fail(e)),
+            None => Ok(()),
+        }
+    }
+
     fn park_names(&self) -> Result<Option<&ParkNames>, Failure> {
         if let Some(n) = self.park_names.get() {
             return Ok(n.as_ref());
@@ -247,6 +330,7 @@ impl<F: PackFiles> Session<F> {
                 .engine
                 .results(&order, la, lo, None, &s, names.as_ref())
                 .map_err(fail)?;
+            self.read_error()?;
             let mut facts = self.facts();
             for (i, p) in points.into_iter().enumerate() {
                 out.push(self.result(&mut facts, la[i], lo[i], p).map_err(fail)?);
@@ -255,7 +339,7 @@ impl<F: PackFiles> Session<F> {
         Ok(out)
     }
 
-    fn facts(&self) -> Facts<'_, DirContainer<F>> {
+    fn facts(&self) -> Facts<'_, C> {
         let cat = &self.engine.catalog;
         Facts::new(
             cat,
@@ -267,13 +351,7 @@ impl<F: PackFiles> Session<F> {
         .with_views(self.engine.admin.worldviews.as_ref().map(|w| &w.tables))
     }
 
-    fn result(
-        &self,
-        facts: &mut Facts<'_, DirContainer<F>>,
-        lat: f64,
-        lon: f64,
-        p: Point,
-    ) -> Result<Value, Error> {
+    fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
         let mut r = Map::new();
         r.insert("lat".into(), json!(lat));
         r.insert("lon".into(), json!(lon));
@@ -327,7 +405,7 @@ impl<F: PackFiles> Session<F> {
 
     /// A Place: its id and name as the Python package's makers give them, the layer row it is
     /// made from, its point and box.
-    fn place(&self, facts: &mut Facts<'_, DirContainer<F>>, pr: PlaceRef) -> Result<Value, Error> {
+    fn place(&self, facts: &mut Facts<'_, C>, pr: PlaceRef) -> Result<Value, Error> {
         let cat = &self.engine.catalog;
         let views = self.engine.admin.worldviews.as_ref().map(|w| &w.tables);
         let unit = match pr.make {
@@ -373,7 +451,7 @@ impl<F: PackFiles> Session<F> {
         Ok(Value::Object(m))
     }
 
-    fn nearby(&self, facts: &mut Facts<'_, DirContainer<F>>, n: &Nearby) -> Result<Value, Error> {
+    fn nearby(&self, facts: &mut Facts<'_, C>, n: &Nearby) -> Result<Value, Error> {
         let mut m = Map::new();
         if let Some(b) = n.bearing {
             m.insert("bearing_deg".into(), json!(b));
@@ -387,7 +465,7 @@ impl<F: PackFiles> Session<F> {
         Ok(Value::Object(m))
     }
 
-    fn disputed(&self, facts: &mut Facts<'_, DirContainer<F>>, p: &Point) -> Result<Value, Error> {
+    fn disputed(&self, facts: &mut Facts<'_, C>, p: &Point) -> Result<Value, Error> {
         let Some(d) = &p.disputed else {
             return Ok(Value::Null);
         };
@@ -439,27 +517,24 @@ impl<F: PackFiles> Session<F> {
             ..Context::default()
         };
         let host = EngineHost { s: self };
-        let packs: Vec<&Pack<DirContainer<F>>> = self.packs.iter().map(|p| &**p).collect();
+        let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
         let answer = search.find(text, &ctx, opt.limit, opt.prefix).map_err(fail)?;
-        self.entities(&search, answer, opt.limit)
+        let found = self.entities(&search, answer, opt.limit)?;
+        self.read_error()?;
+        Ok(found)
     }
 
     /// The place with placewise id `ident` (`[]` when no pack has it).
     pub fn get(&self, ident: &str) -> Result<Value, Failure> {
         let host = EngineHost { s: self };
-        let packs: Vec<&Pack<DirContainer<F>>> = self.packs.iter().map(|p| &**p).collect();
+        let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
         let (_, answer) = search.get(ident).map_err(fail)?;
         self.entities(&search, answer, 1)
     }
 
-    fn entities(
-        &self,
-        search: &Search<'_, DirContainer<F>>,
-        answer: Answer,
-        limit: usize,
-    ) -> Result<Value, Failure> {
+    fn entities(&self, search: &Search<'_, C>, answer: Answer, limit: usize) -> Result<Value, Failure> {
         let found: Found = match answer {
             Answer::Point(lat, lon) => {
                 return Ok(json!([{
@@ -506,11 +581,11 @@ impl<F: PackFiles> Session<F> {
 /// (de facto country and admin1) and coordinates typed as text. The Python package's reference
 /// tables (country and region readings, city aliases, curated regions) and override rules are
 /// not in the core, so those answer nothing.
-struct EngineHost<'s, F: PackFiles> {
-    s: &'s Session<F>,
+struct EngineHost<'s, C: Container> {
+    s: &'s Session<C>,
 }
 
-impl<F: PackFiles> Host for EngineHost<'_, F> {
+impl<C: Container> Host for EngineHost<'_, C> {
     fn readings(&self, _: &str) -> Result<Vec<(String, Option<String>)>, placewise_search::Error> {
         Ok(Vec::new())
     }
