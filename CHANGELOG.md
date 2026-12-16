@@ -2,6 +2,20 @@
 
 ## Unreleased (0.3.0)
 
+### Static mirrors (#18)
+
+- **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,
+  `placewise data install|update|list --mirror URL_OR_DIR`, Rust `InstallOptions::extra_mirrors`),
+  then `data.mirrors` / `PLACEWISE_DATA_MIRRORS`, then the index's own URL, then the index's
+  `mirrors` (before: the index's URL, its mirrors, then `data.mirrors`). The index is still read
+  from `data.index_url` first. Every copy is checked against the index's size and SHA-256; when
+  all fail, one error names each place tried.
+- **Plain directories** are mirrors (turned into `file://` URLs), and a mirror may be given by its
+  `index.json`. `placewise-store` adds `FileFetcher` (reads `file://` copies, hands other URLs to
+  the application's fetcher) and `mirror_url`.
+- Docs: [docs/self-hosting.md](docs/self-hosting.md#hosting-a-mirror), "Hosting a mirror";
+  [docs/pack-format.md](docs/pack-format.md#mirrors-and-the-order-copies-are-tried).
+
 ### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
 
 - **Answers from data** ([docs/worldviews.md](docs/worldviews.md)): each view's country, admin-1

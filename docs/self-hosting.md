@@ -212,6 +212,33 @@ lock = true                # requests can't change the worldview; each response 
 conflict = "ignore"        # or "reject": a request for another worldview gets 403 worldview_locked
 ```
 
+## Hosting a mirror
+
+Packs are published as release assets of `amolvenkataraman/placewise-data`, and that stays the
+official copy. Anyone can host another (#18): a mirror is a static directory with the release's
+files, served by any web server, object store or CDN that serves files as they are, or just a
+directory on disk.
+
+1. Download a release's files (`gh release download 2027.01 --repo amolvenkataraman/placewise-data`,
+   or the assets from the release page): `index.json`, `index-v3.json`, the `.pw` and `.tar.xz`
+   packs and `SHA256SUMS`. Keep the names; check them with `sha256sum -c SHA256SUMS`.
+2. Put them in one directory, unchanged, and serve it (`https://mirror.example.org/placewise/2027.01/`)
+   or leave it on disk (`/srv/placewise/2027.01`). Supporting HTTP `Range` requests (any static file
+   server does) lets range readers use the mirror too.
+3. Point clients at it, ahead of the official host: `placewise data install world --mirror
+   https://mirror.example.org/placewise/2027.01/`, `data.mirrors = ["/srv/placewise/2027.01"]` in
+   `placewise.toml`, `PLACEWISE_DATA_MIRRORS=url1,url2`, or `Store(mirrors=[...])`. Rust
+   applications pass them in `InstallOptions::extra_mirrors`, and can read local copies with
+   `FileFetcher`.
+
+A client tries its own mirrors first, then the index's URL for each pack, then the index's
+`mirrors` ([docs/pack-format.md](pack-format.md#mirrors-and-the-order-copies-are-tried)). The
+index is still read from the official URL when it can be, so a stale mirror can't hold anyone on
+an old release; when the official host is unreachable it comes from the first mirror that has it.
+Nothing about a mirror is trusted: every file is checked against the index's size and SHA-256, and
+a missing, damaged or altered file is passed over for the next copy. For a machine with no access
+to the official host at all, set `data.index_url` to the mirror as well.
+
 ## What the server does for you
 
 - **Logs:** each request is logged as method, path (without the query string), status and
