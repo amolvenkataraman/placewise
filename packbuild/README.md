@@ -128,11 +128,19 @@ multi-country file). Builds and coverage still read it; releases never carry it.
 `write_pack` (`packbuild.layer`) writes `.inputs/<name>-<version>.json` in the output folder: every input
 the process read, with its SHA-256 and, where a builder called `lockfile.narrow`, the countries it
 took. `packbuild.release` refuses a pack with no such record, one built from bytes the lockfile no
-longer accepts, and one that meets a block. Today COD-AB's CHN file and the CHN, CUB, MAR and TJK
-parts of its global admin 2 are blocked (FAO GAUL provenance unclear), and so are LGD's six reports
+longer accepts, and one that meets a block. Today LGD's six reports are blocked
 (lgdirectory.gov.in's own terms are refused; placewise-data `research/sources/lgd-directory.md`),
-which keeps the `ind` pack out of releases until they are replaced. A block stays until the
-maintainer signs off by removing it.
+which keeps the `ind` pack out of releases until they are replaced, and so is geoBoundaries' China
+ADM2 (`geoboundaries-chn`, measured only). A block stays until the maintainer signs off by
+removing it, as they did on 2026-12-16 for COD-AB's CHN file and the CHN, CUB, MAR and TJK parts of
+its global admin 2 (FAO GAUL provenance; shipped with a provenance caveat, below).
+
+**Caveats.** A registry source may carry a `caveat` users must see (`placewise.model.Source`):
+ATTRIBUTION.md prints it under the source, and a pack holding the data it concerns carries it in
+its manifest, `"caveats": {"<source id>": "<text>"}`, which `index-v3.json` repeats. Today only
+`ocha-cod-ab` has one: CHN, CUB, MAR and TJK name no national upstream and ship on OCHA's CC BY 3.0
+IGO licence (placewise-data `research/sources/ocha-cod-ab.md`); `packbuild.admin2.candidates.caveats`
+adds it to the `chn` pack and to every admin 2 pack holding CUB, MAR or TJK.
 
 **Decision gate.** placewise-data's decision register (`decisions/`, Pkl records; its README)
 pins, for every contested call, the lockfile entries and dataset files it rests on, and an approval
@@ -618,7 +626,8 @@ uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<nam
 | | `admin2`: townships, districts and cities (`nlsc:<TOWNCODE>`, `county`) | 368 | | |
 | | `villages` (`nlsc:<VILLCODE>`, `township`) | 7,781 | | |
 | `hkg` | `districts` (Natural Earth's admin 1 ids, `ne:HKG-51xx`) | 18 | Natural Earth (public domain); names: placewise-names `names/hkg.json` (CC BY 4.0) | 13 KB |
-| `chn` | `provinces`, with `name_zh_Hans` from Natural Earth's `name_zh` | 32 | Natural Earth | 0.3 MB |
+| `chn` | `provinces`, with `name_zh_Hans` from Natural Earth's `name_zh` | 32 | Natural Earth | 0.96 MB |
+| | `admin2`: the prefecture level (`codab:CHN.001.001`), English names | 358 | OCHA COD-AB global admin 2 (`ocha-cod-ab`), CC BY 3.0 IGO, with a provenance caveat | |
 | `mac` | none: no source but OpenStreetMap has Macao's parishes | | | |
 
 - **Names.** `name` is NLSC's official English (`Xinyi District`, `Wushun Vil.`), and
@@ -634,11 +643,15 @@ uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<nam
   - The 206 village polygons with no code or name (unassigned ground, `未編定村里`) are left out.
 - **Planner.** The planner may pool `hkg` and `chn` with small countries' admin 2. The 2026.12 plan
   pools them into `asia`, and `packbuild.admin2.packs assemble` builds them there.
+- **Prefectures.** COD-AB's CHN is FAO's contribution and names no national upstream. The
+  maintainer signed it off on 2026-12-16 on OCHA's CC BY 3.0 IGO licence, so the pack carries
+  COD-AB's caveat in its manifest (`caveats`) and ATTRIBUTION.md prints it. Only CHN is read from
+  the global file (`lockfile.narrow`). GAUL's disputed units in that file (`XAC` Aksai Chin, `XAP`
+  Arunachal Pradesh, `XPI`, `XSI`, `XSK`, `XSR`, `XXX`) have their own `adm0_pcode` at level 0, so
+  they are never read as China's (the build checks every unit is a `CHN.` P-code); the worldview
+  tables answer that ground per view. Local names (`name_zh_Hans`) wait for the names work
+  (placewise#14); COD-AB gives English only.
 - **Not shipped, measured only.**
-  - `--with-blocked` adds `chn`'s prefecture level (`admin2`, 358 units) from COD-AB CHN. That
-    input is publish-blocked until the maintainer signs off on its FAO provenance, and
-    `packbuild.release` refuses the pack (`lockfile.narrow` records CHN as the part used). The pack
-    grows to 0.96 MB.
   - `--with-osm <osm-study>/2026.12` builds `chn-sa` (OSM prefectures as `admin2` (374) and
     counties as `admin3` (2,820), 20.9 MB) and `mac-sa` (8 parishes, 13 KB). Both are share-alike
     and wait for the OSM `-sa` decision.
@@ -652,7 +665,7 @@ admin 2, from the source `packbuild.admin2`'s study chose (placewise-data
 | Source | Countries |
 |---|---:|
 | national portals (JPN N03, DEU VG250 Kreise, FRA départements, GBR ONS LADs, AUS ABS LGAs) | 5 |
-| OCHA COD-AB global admin 2, national, IGO or NGO upstream | 149 |
+| OCHA COD-AB global admin 2, national, IGO or NGO upstream, or FAO's contribution signed off with a caveat (CUB, MAR, TJK; 2026-12-16) | 152 |
 | geoBoundaries gbOpen (GHA and others), `-igo` (EGY, UZB, CPV) and `-pd` (BEN, PRI, GUM, MNP) | 11 |
 
 Steps (each one's output is kept in `--work`):
@@ -686,16 +699,24 @@ uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<v
     CN view keeps Taiwan's townships, but the IN view gives Kashmir no Pakistani unit.
   - Country packs' own rules (usa, can, ind) come first.
 - **2026.12 plan.**
-  - 165 countries, 48,323 units.
-  - 21 packs: `world-country` (35 small countries), 13 subregional pools, and `aus`, `bra`, `chl`,
-    `col`, `idn`, `jpn`, `mex`, `tha` and `vnm` alone.
-  - 76.5 MB in total; the largest are `bra` (6.4 MB) and `southern-europe` (5.2 MB).
+  - 168 countries, 48,625 units, and `chn`'s 358 prefectures.
+  - 21 packs: `world-country` (37 small countries, CU and MA among them), 13 subregional pools
+    (`asia` takes TJ and `chn`), and `aus`, `bra`, `chl`, `col`, `idn`, `jpn`, `mex`, `tha` and
+    `vnm` alone.
+  - 77.7 MB in total; the largest are `bra` (6.4 MB), `world-country` (5.2 MB) and
+    `southern-europe` (5.2 MB); `asia` is 4.6 MB.
   - With the rest of the release, 147 of the 800 release assets.
-- **Coverage.** The packs answer admin 2 for 75.8% of the world's people (72.4% of land) in the
-  default worldview. The study's expectation was 75.7%.
-- **Switches** (measured, never released): `--with-blocked` (COD-AB's FAO contributions for CUB,
-  MAR and TJK; CHN is in `packbuild.china`) and `--with-osm STUDY_DIR` (OSM for countries with no
-  attribution-only source, as `-sa` packs). Use another `--work` folder for each.
+- **Coverage.** The packs answer admin 2 for 94.5% of the world's people (79.7% of land) in the
+  default worldview; 75.8% (72.4%) before COD-AB's FAO contributions for CHN, CUB, MAR and TJK were
+  signed off on 2026-12-16.
+- **Disputed ground.** GAUL's own units for disputed areas in the global file (`XAC`, `XAP`,
+  `XPI`, `XSI`, `XSK`, `XSR`, `XXX`, `XJK`) have no ISO code and are never read. Where a country's
+  units reach into a Natural Earth disputed area (Hotan and Ngari into Aksai Chin, Kashi into the
+  Shaksgam valley, border slivers of Tan-Tan and Assa-Zag in Western Sahara), the engine answers
+  them only as the worldview tables allow, with the area flagged and its decision traced; the IN
+  view answers Ladakh's districts there.
+- **Switch** (measured, never released): `--with-osm STUDY_DIR` (OSM for countries with no
+  attribution-only source, as `-sa` packs). Use another `--work` folder.
 
 ## Regions layer (US, Canada and India packs)
 

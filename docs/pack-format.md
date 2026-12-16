@@ -640,6 +640,11 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
 
 `files` is gone (the directory replaces it). `build` carries the code and lockfile commits of the
 reproducible build (#15); a converted pack carries `converted_from` (`{"schema": 2}`) instead.
+`caveats` (optional, also in a schema-2 `pack.json`) maps a source id of `sources` to a caveat users
+must see about the data this pack holds from it, the registry source's `caveat` that ATTRIBUTION.md
+prints too: COD-AB's packs holding China, Cuba, Morocco or Tajikistan carry
+`{"ocha-cod-ab": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO
+…"}`.
 Readers ignore keys they don't know, as before. The reader presents a schema-2 view of the
 manifest to code written for directories: `pack.json` with `layers` as a list, each layer's
 `layer.json` and `grid/meta.json`, and `names/names.json` from `search`.
@@ -685,7 +690,7 @@ Per pack, what the resolver (#21) needs without opening anything:
 - `covers`: ISO 3166-1 alpha-2 codes, ISO 3166-2 codes where a pack covers part of a country, or
   `["*"]`; `bbox` (south, west, north, east) for bbox regions;
 - `languages`: BCP-47 tag → entry count; `worldviews`: the views it carries data for;
-- `requires`, `fallback`, `targets`: as in the manifest;
+- `requires`, `fallback`, `targets`, `caveats`: as in the manifest;
 - sizes: `size_bytes` (the download), `installed_bytes` (inflated), `head_bytes` (what a range
   reader fetches to open it), so `placewise data plan` shows the cost of a set before fetching;
 - integrity: `sha256` of the file and `dir_sha256` of its directory.

@@ -23,7 +23,7 @@ from placewise.model import Source
 
 SOURCES_DIR = Path(__file__).with_name("sources")
 # what identifies a source; every entry for it must agree on these
-_IDENTITY = ("name", "url", "licence", "credit", "derived_database")
+_IDENTITY = ("name", "url", "licence", "credit", "derived_database", "caveat")
 
 
 def load_registry(folder=None):
@@ -171,6 +171,8 @@ def render_markdown(sources=None, registry=None, gaps=None, only=None, subject=N
             lines.append("- Share-alike: shipped only in the separate share-alike pack.")
         if s.derived_database:
             lines.append(f"- Derived database offered at: {s.derived_database}")
+        if s.caveat:
+            lines.append(f"- Caveat: {s.caveat}")
         if s.notes:
             lines += ["", s.notes]
     return "\n".join(lines) + "\n"

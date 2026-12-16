@@ -21,6 +21,9 @@ class Source(Model):
     derived_database: str | None = None  # ODbL: where the derived data and recipe are offered
     downloads: dict[str, str] = field(default_factory=dict)  # name -> URL the build fetches
     notes: str | None = None  # terms worth knowing, quirks, why it was chosen
+    # a provenance or licence caveat users must see: ATTRIBUTION.md prints it, and the manifest of
+    # every pack holding the data it concerns carries it (`caveats`, keyed by source id)
+    caveat: str | None = None
 
     def __post_init__(self):
         if not all((self.id, self.name, self.url, self.credit)):

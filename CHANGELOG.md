@@ -46,16 +46,26 @@
   credible, and geoBoundaries (gbOpen, `-igo`, `-pd`).
   - The planner groups them into 21 packs (76.5 MB), with 147 of 800 release assets in all.
   - The packs answer admin 2 for 75.8% of the world's people.
-  - `--with-blocked` and `--with-osm` measure COD-AB's publish-blocked FAO contributions and
-    OpenStreetMap locally. Neither is released.
+  - `--with-osm` measures OpenStreetMap locally; it is not released.
 - **`packbuild.china`** builds three packs:
   - `twn`: NLSC's counties, townships and villages, with official English and Chinese names and
     Sanhe village's exclave joined; 2.9 MB.
   - `hkg`: the 18 districts, with Cap. 547 names.
   - `chn`: the provinces.
 
-  `mac` has no source but OpenStreetMap (`mac-sa` with `--with-osm`). Mainland prefectures (COD-AB
-  CHN, blocked) and counties (OSM) wait for the maintainer's decisions.
+  `mac` has no source but OpenStreetMap (`mac-sa` with `--with-osm`). Mainland counties (OSM) wait
+  for the maintainer's decision.
+- **COD-AB's FAO contributions signed off (2026-12-16).** The maintainer chose to ship CHN, CUB,
+  MAR and TJK on OCHA's CC BY 3.0 IGO licence with a provenance caveat; placewise-data lifted their
+  publish blocks.
+  - `chn` gains `admin2`, the 358 prefecture-level units (English names; 0.96 MB alone), and the
+    admin 2 packs gain CUB, MAR and TJK (`world-country` 5.2 MB, `asia` 4.6 MB; 77.7 MB in all,
+    still 147 of 800 release assets). Admin 2 answers 94.5% of the world's people (was 75.8%).
+  - **Caveats**: a registry source's `caveat` is printed in ATTRIBUTION.md and carried in the
+    manifest (`caveats`, {source id: text}) and index-v3 entry of every pack holding the data it
+    concerns. COD-AB's: "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA
+    or FAO ...".
+  - `--with-blocked` is gone from `packbuild.admin2.packs` and `packbuild.china`.
 - `packbuild.planner estimate --measured/--drop` replaces placeholders with built units, and
   `packbuild.coverage` counts `admin2`, `admin3` and `villages` layers in any pack by their tagged
   names.

@@ -53,7 +53,7 @@ def entry(path):
         "fallback": list(manifest.get("fallback", [])),
         "sources": list(manifest.get("sources", [])),
     }
-    for key in ("bbox", "targets"):
+    for key in ("bbox", "targets", "caveats"):  # caveats: {source id: text} users must see
         if key in manifest:
             out[key] = manifest[key]
     return out, manifest
