@@ -235,3 +235,60 @@ test("wasm lookups match the native engine and the Python golden answers", {
   const unexplained = [...classes.keys()].filter((k) => !k.includes("Python only"));
   assert.deepEqual(unexplained, [], "wasm answers differ from the Python golden corpus");
 });
+
+/** The golden corpus's searches: [{q, r}], errors left out. */
+function goldenSearches() {
+  const lines = gunzipSync(readFileSync(process.env.PLACEWISE_GOLDEN)).toString("utf8").split("\n");
+  const out = [];
+  for (const line of lines.slice(1)) {
+    if (!line) continue;
+    const rec = JSON.parse(line);
+    if ((rec.q.op === "find" || rec.q.op === "suggest") && !rec.r.error) out.push(rec);
+  }
+  return out;
+}
+
+/** An Entity as the golden corpus keeps it: places without their `names` lists. */
+const entityOf = (v) =>
+  Array.isArray(v)
+    ? v.map(entityOf)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().filter((k) => k !== "names").map((k) => [k, entityOf(v[k])]))
+      : v;
+
+test("wasm searches build the Python package's Entities", {
+  skip: skip || (process.env.PLACEWISE_GOLDEN ? false : "PLACEWISE_GOLDEN is not set"),
+}, async () => {
+  const e = await open();
+  const records = goldenSearches();
+  // what the ranking decides, with the Python package's host (readings, city aliases, curated
+  // regions) and override rules: its score and the other records merged into it
+  const ranking = new Set(["score", "alternates"]);
+  const classes = new Map();
+  let compared = 0;
+  let whole = 0;
+  const examples = [];
+  for (const rec of records) {
+    const { country, ...rest } = rec.q.options ?? {};
+    const options = { limit: 10, prefix: rec.q.op === "suggest", ...rest, ...(country ? { countries: [country].flat() } : {}) };
+    const found = await e.find(rec.q.text, options);
+    const py = new Map(rec.r.map((x) => [x.place.id, entityOf(x)]));
+    for (const x of found.map(entityOf)) {
+      const p = py.get(x.place.id);
+      if (!p || JSON.stringify(x.place) !== JSON.stringify(p.place)) continue; // ranked differently
+      compared++;
+      const keys = [...new Set([...Object.keys(x), ...Object.keys(p)])].filter((k) => JSON.stringify(x[k]) !== JSON.stringify(p[k]));
+      if (!keys.length) whole++;
+      for (const k of keys) {
+        const c = ranking.has(k) ? `${k} (ranking: the Python host and rules)` : k;
+        classes.set(c, (classes.get(c) ?? 0) + 1);
+        if (!ranking.has(k) && examples.length < 20) examples.push(`${rec.q.text} ${x.place.id} ${k}: ${JSON.stringify(x[k])} vs ${JSON.stringify(p[k])}`);
+      }
+    }
+  }
+  console.log(`searches: ${records.length}; ${compared} Entities of the same place compared, ${whole} whole;`, Object.fromEntries(classes));
+  for (const x of examples) console.log("  ", x);
+  assert.ok(compared > 0, "no Entity of the same place to compare");
+  const unexplained = [...classes.keys()].filter((k) => !k.includes("ranking"));
+  assert.deepEqual(unexplained, [], "wasm Entities differ from the Python golden corpus");
+});
