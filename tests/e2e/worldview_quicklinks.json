@@ -1,0 +1,1627 @@
+{
+ "Srinagar (Kashmir, Indian-held)": {
+  "de_facto": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-JK",
+   "admin2": null,
+   "disputed": [
+    "Jammu and Kashmir",
+    "0007"
+   ],
+   "water": null,
+   "decision": "0007"
+  },
+  "PK": {
+   "country": "iso:PK",
+   "admin1": null
+  },
+  "TR": {
+   "country": "iso:PK",
+   "admin1": null
+  }
+ },
+ "Muzaffarabad (Kashmir, Pakistani-held)": {
+  "de_facto": {
+   "country": "iso:PK",
+   "admin1": "iso:PK-JK",
+   "admin2": null,
+   "disputed": [
+    "Azad Kashmir",
+    "0009"
+   ],
+   "water": null,
+   "decision": "0009"
+  },
+  "IN": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-JK"
+  },
+  "NP": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-JK"
+  },
+  "RU": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-JK"
+  }
+ },
+ "Gilgit (Kashmir, Pakistani-held)": {
+  "de_facto": {
+   "country": "iso:PK",
+   "admin1": "iso:PK-GB",
+   "admin2": null,
+   "disputed": [
+    "Gilgit-Baltistan",
+    "0008"
+   ],
+   "water": null,
+   "decision": "0008"
+  },
+  "IN": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-LA"
+  },
+  "NP": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-LA"
+  },
+  "RU": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-LA"
+  }
+ },
+ "Aksai Chin": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-XJ",
+   "admin2": null,
+   "disputed": [
+    "Aksai Chin",
+    "0010"
+   ],
+   "water": null,
+   "decision": "0010"
+  },
+  "IN": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-LA"
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Shaksgam Valley": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-XJ",
+   "admin2": null,
+   "disputed": [
+    "Shaksgam Valley",
+    "0010"
+   ],
+   "water": null,
+   "decision": "0010"
+  },
+  "IN": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-LA"
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Siachen Glacier": {
+  "de_facto": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-LA",
+   "admin2": null,
+   "disputed": [
+    "Siachen Glacier",
+    "0011"
+   ],
+   "water": null,
+   "decision": "0011"
+  },
+  "PK": {
+   "country": "iso:PK",
+   "admin1": "iso:PK-GB"
+  },
+  "TR": {
+   "country": "iso:PK",
+   "admin1": "iso:PK-GB"
+  }
+ },
+ "Tawang (Arunachal Pradesh)": {
+  "de_facto": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-AR",
+   "admin2": null,
+   "disputed": [
+    "Arunachal Pradesh",
+    "0012"
+   ],
+   "water": null,
+   "decision": "0012"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-XZ",
+   "disputed": [
+    "Zangnan",
+    "0012"
+   ]
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Kalapani": {
+  "de_facto": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-UT",
+   "admin2": null,
+   "disputed": [
+    "Near Om Parvat",
+    "0013"
+   ],
+   "water": null,
+   "decision": "0013"
+  },
+  "NP": {
+   "country": "iso:NP",
+   "admin1": "iso:NP-P7"
+  }
+ },
+ "Lipulekh Pass": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-XZ",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": "0051"
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Doklam": {
+  "de_facto": {
+   "country": "iso:BT",
+   "admin1": "iso:BT-13",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "New Delhi (India PIN/LGD)": {
+  "de_facto": {
+   "country": "iso:IN",
+   "admin1": "iso:IN-DL",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Shenzhen": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-GD",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": "0051"
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Hong Kong": {
+  "de_facto": {
+   "country": "iso:HK",
+   "admin1": "ne:HKG-5153",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": "0005"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-HK",
+   "admin2": "ne:HKG-5153"
+  }
+ },
+ "Zhuhai": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-GD",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": "0051"
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Macau": {
+  "de_facto": {
+   "country": "iso:MO",
+   "admin1": "iso:MO-M",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": "0006"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-MO"
+  }
+ },
+ "Taipei": {
+  "de_facto": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-TPE",
+   "admin2": null,
+   "disputed": [
+    "Taiwan",
+    "0004"
+   ],
+   "water": null,
+   "decision": "0004"
+  },
+  "BD": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "EG": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "ID": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "MA": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "NP": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "PK": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  },
+  "RU": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW"
+  }
+ },
+ "Kinmen": {
+  "de_facto": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-KIN",
+   "admin2": null,
+   "disputed": [
+    "Kinmen",
+    "0004"
+   ],
+   "water": null,
+   "decision": "0004"
+  },
+  "BD": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "EG": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "ID": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "MA": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "NP": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "PK": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  },
+  "RU": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-KIN"
+  }
+ },
+ "Matsu (Nangan)": {
+  "de_facto": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-LIE",
+   "admin2": null,
+   "disputed": [
+    "Lienchiang",
+    "0004"
+   ],
+   "water": null,
+   "decision": "0004"
+  },
+  "BD": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "EG": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "ID": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "MA": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "NP": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "PK": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  },
+  "RU": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": "iso:TW-LIE"
+  }
+ },
+ "Matsu (Nangan) (world without iso:TW-LIE)": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-FJ",
+   "admin2": null,
+   "disputed": null,
+   "water": "East China Sea",
+   "decision": "0051"
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": null
+  }
+ },
+ "Spratly Islands (Itu Aba)": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": [
+    "Spratly Islands",
+    "0032"
+   ],
+   "water": null,
+   "decision": "0032"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-HI",
+   "disputed": [
+    "Nansha Islands",
+    "0032"
+   ]
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-KHH",
+   "disputed": [
+    "Nansha Islands",
+    "0032"
+   ]
+  },
+  "VN": {
+   "country": "iso:VN",
+   "admin1": "iso:VN-34",
+   "disputed": [
+    "Truong Sa Islands",
+    "0032"
+   ]
+  }
+ },
+ "Paracel Islands (Woody Island)": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-HI",
+   "admin2": null,
+   "disputed": [
+    "Paracel Islands",
+    "0032"
+   ],
+   "water": null,
+   "decision": "0032"
+  },
+  "CN": {
+   "disputed": [
+    "Xisha Islands",
+    "0032"
+   ]
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-KHH",
+   "disputed": [
+    "Xisha Islands",
+    "0032"
+   ]
+  },
+  "VN": {
+   "country": "iso:VN",
+   "admin1": "iso:VN-DN",
+   "disputed": [
+    "Hoang Sa Islands",
+    "0032"
+   ]
+  }
+ },
+ "Scarborough Shoal": {
+  "de_facto": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-HI",
+   "admin2": null,
+   "disputed": [
+    "Scarborough Shoal",
+    "0032"
+   ],
+   "water": null,
+   "decision": "0032"
+  },
+  "CN": {
+   "disputed": [
+    "Huangyan Island",
+    "0032"
+   ]
+  }
+ },
+ "Senkaku / Diaoyu Islands": {
+  "de_facto": {
+   "country": "iso:JP",
+   "admin1": "iso:JP-47",
+   "admin2": null,
+   "disputed": [
+    "Senkaku Islands",
+    "0029"
+   ],
+   "water": "East China Sea",
+   "decision": "0029"
+  },
+  "CN": {
+   "country": "iso:CN",
+   "admin1": "iso:CN-TW",
+   "disputed": [
+    "Diaoyu Islands",
+    "0029"
+   ]
+  },
+  "TW": {
+   "country": "iso:TW",
+   "admin1": "iso:TW-ILA",
+   "disputed": [
+    "Diaoyutai Islands",
+    "0029"
+   ]
+  }
+ },
+ "Dokdo / Takeshima": {
+  "de_facto": {
+   "country": "iso:KR",
+   "admin1": "iso:KR-47",
+   "admin2": null,
+   "disputed": [
+    "Dokdo",
+    "0030"
+   ],
+   "water": null,
+   "decision": "0030"
+  },
+  "JP": {
+   "country": "iso:JP",
+   "admin1": "iso:JP-32",
+   "disputed": [
+    "Takeshima",
+    "0030"
+   ]
+  }
+ },
+ "Kuril Islands (Iturup)": {
+  "de_facto": {
+   "country": "iso:RU",
+   "admin1": "iso:RU-SAK",
+   "admin2": null,
+   "disputed": [
+    "Southern Kuril Islands",
+    "0031"
+   ],
+   "water": "Sea of Okhotsk",
+   "decision": "0031"
+  },
+  "CN": {
+   "country": "iso:JP",
+   "admin1": "iso:JP-01"
+  },
+  "JP": {
+   "country": "iso:JP",
+   "admin1": "iso:JP-01",
+   "disputed": [
+    "Northern Territories",
+    "0031"
+   ]
+  },
+  "TW": {
+   "country": "iso:JP",
+   "admin1": "iso:JP-01"
+  }
+ },
+ "Sea of Japan / East Sea": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": null,
+   "water": "Sea of Japan (East Sea)",
+   "decision": "0033"
+  },
+  "JP": {
+   "water": "Sea of Japan"
+  },
+  "KO": {
+   "water": "East Sea"
+  }
+ },
+ "Simferopol (Crimea)": {
+  "de_facto": {
+   "country": "iso:RU",
+   "admin1": "iso:UA-43",
+   "admin2": null,
+   "disputed": [
+    "Crimea",
+    "0014"
+   ],
+   "water": null,
+   "decision": "0014"
+  },
+  "AR": {
+   "country": "iso:UA"
+  },
+  "BD": {
+   "country": "iso:UA"
+  },
+  "BR": {
+   "country": "iso:UA"
+  },
+  "CN": {
+   "country": "iso:UA"
+  },
+  "DE": {
+   "country": "iso:UA"
+  },
+  "EG": {
+   "country": "iso:UA"
+  },
+  "ES": {
+   "country": "iso:UA"
+  },
+  "FR": {
+   "country": "iso:UA"
+  },
+  "GB": {
+   "country": "iso:UA"
+  },
+  "GR": {
+   "country": "iso:UA"
+  },
+  "ID": {
+   "country": "iso:UA"
+  },
+  "IL": {
+   "country": "iso:UA"
+  },
+  "IN": {
+   "country": "iso:UA"
+  },
+  "IT": {
+   "country": "iso:UA"
+  },
+  "JP": {
+   "country": "iso:UA"
+  },
+  "KO": {
+   "country": "iso:UA"
+  },
+  "MA": {
+   "country": "iso:UA"
+  },
+  "NL": {
+   "country": "iso:UA"
+  },
+  "NP": {
+   "country": "iso:UA"
+  },
+  "PK": {
+   "country": "iso:UA"
+  },
+  "PL": {
+   "country": "iso:UA"
+  },
+  "PS": {
+   "country": "iso:UA"
+  },
+  "PT": {
+   "country": "iso:UA"
+  },
+  "SA": {
+   "country": "iso:UA"
+  },
+  "SE": {
+   "country": "iso:UA"
+  },
+  "TR": {
+   "country": "iso:UA"
+  },
+  "TW": {
+   "country": "iso:UA"
+  },
+  "UA": {
+   "country": "iso:UA"
+  },
+  "US": {
+   "country": "iso:UA"
+  },
+  "VN": {
+   "country": "iso:UA"
+  }
+ },
+ "Donetsk (occupied Ukraine)": {
+  "de_facto": {
+   "country": "iso:UA",
+   "admin1": "iso:UA-14",
+   "admin2": null,
+   "disputed": [
+    "Donets'k",
+    "0014"
+   ],
+   "water": null,
+   "decision": "0014"
+  },
+  "RU": {
+   "country": "iso:RU",
+   "admin1": null
+  }
+ },
+ "Mariupol (occupied Ukraine)": {
+  "de_facto": {
+   "country": "iso:UA",
+   "admin1": "iso:UA-14",
+   "admin2": null,
+   "disputed": [
+    "Donets'k",
+    "0014"
+   ],
+   "water": null,
+   "decision": "0014"
+  },
+  "RU": {
+   "country": "iso:RU",
+   "admin1": null
+  }
+ },
+ "Pristina (Kosovo)": {
+  "de_facto": {
+   "country": "iso:XK",
+   "admin1": "ne:KOS-5902",
+   "admin2": null,
+   "disputed": [
+    "Kosovo",
+    "0015"
+   ],
+   "water": null,
+   "decision": "0015"
+  },
+  "AR": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "CN": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "ES": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "GR": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "ID": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "IN": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "MA": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "NP": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "PS": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "RU": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "UA": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  },
+  "VN": {
+   "country": "iso:RS",
+   "admin1": "iso:RS-KM"
+  }
+ },
+ "Kyrenia (Northern Cyprus)": {
+  "de_facto": {
+   "country": "ne:CYN",
+   "admin1": "ne:CYN+00?",
+   "admin2": null,
+   "disputed": [
+    "N. Cyprus",
+    "0016"
+   ],
+   "water": null,
+   "decision": "0016"
+  },
+  "AR": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "BD": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "BR": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "CN": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "DE": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "EG": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "ES": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "FR": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "GB": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "GR": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "ID": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "IL": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "IN": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "IT": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "JP": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "KO": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "MA": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "NL": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "NP": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "PK": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "PL": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "PS": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "PT": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "RU": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "SA": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "SE": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "TW": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "UA": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "US": {
+   "country": "iso:CY",
+   "admin1": null
+  },
+  "VN": {
+   "country": "iso:CY",
+   "admin1": null
+  }
+ },
+ "Cyprus Green Line (UN buffer zone)": {
+  "de_facto": {
+   "country": "iso:CY",
+   "admin1": "iso:CY-01",
+   "admin2": null,
+   "disputed": [
+    "Cyprus U.N. Buffer Zone",
+    "0016"
+   ],
+   "water": null,
+   "decision": "0016"
+  }
+ },
+ "Tiraspol (Transnistria)": {
+  "de_facto": {
+   "country": "iso:MD",
+   "admin1": "iso:MD-BD",
+   "admin2": null,
+   "disputed": [
+    "Transnistria",
+    "0022"
+   ],
+   "water": null,
+   "decision": "0022"
+  }
+ },
+ "Sukhumi (Abkhazia)": {
+  "de_facto": {
+   "country": "iso:GE",
+   "admin1": "iso:GE-AB",
+   "admin2": null,
+   "disputed": [
+    "Abkhazia",
+    "0023"
+   ],
+   "water": null,
+   "decision": "0023"
+  }
+ },
+ "Tskhinvali (South Ossetia)": {
+  "de_facto": {
+   "country": "iso:GE",
+   "admin1": "iso:GE-SK",
+   "admin2": null,
+   "disputed": [
+    "South Ossetia",
+    "0023"
+   ],
+   "water": null,
+   "decision": "0023"
+  }
+ },
+ "Katzrin (Golan Heights)": {
+  "de_facto": {
+   "country": "iso:IL",
+   "admin1": "iso:IL-Z",
+   "admin2": null,
+   "disputed": [
+    "Golan Heights",
+    "0018"
+   ],
+   "water": null,
+   "decision": "0018"
+  },
+  "AR": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "BD": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "CN": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "EG": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "ID": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "IN": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "KO": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "MA": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "NP": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "PK": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "PS": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "RU": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "SA": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "TR": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "TW": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  },
+  "VN": {
+   "country": "iso:SY",
+   "admin1": "iso:SY-QU"
+  }
+ },
+ "Ramallah (West Bank)": {
+  "de_facto": {
+   "country": "iso:PS",
+   "admin1": "iso:PS-WBK",
+   "admin2": null,
+   "disputed": [
+    "West Bank",
+    "0019"
+   ],
+   "water": null,
+   "decision": "0019"
+  }
+ },
+ "East Jerusalem (Old City)": {
+  "de_facto": {
+   "country": "iso:IL",
+   "admin1": "iso:IL-JM",
+   "admin2": null,
+   "disputed": [
+    "East Jerusalem",
+    "0019"
+   ],
+   "water": null,
+   "decision": "0019"
+  },
+  "BD": {
+   "country": "iso:PS",
+   "admin1": null
+  },
+  "ID": {
+   "country": "iso:PS",
+   "admin1": null
+  },
+  "PK": {
+   "country": "iso:PS",
+   "admin1": null
+  },
+  "PS": {
+   "country": "iso:PS",
+   "admin1": null
+  },
+  "SA": {
+   "country": "iso:PS",
+   "admin1": null
+  }
+ },
+ "Gaza": {
+  "de_facto": {
+   "country": "iso:PS",
+   "admin1": "iso:PS-GZZ",
+   "admin2": null,
+   "disputed": [
+    "Gaza",
+    "0019"
+   ],
+   "water": null,
+   "decision": "0019"
+  }
+ },
+ "Laayoune (Western Sahara)": {
+  "de_facto": {
+   "country": "iso:MA",
+   "admin1": "iso:MA-15",
+   "admin2": null,
+   "disputed": [
+    "W. Sahara",
+    "0017"
+   ],
+   "water": null,
+   "decision": "0017"
+  },
+  "AR": {
+   "country": "iso:EH"
+  },
+  "BD": {
+   "country": "iso:EH"
+  },
+  "BR": {
+   "country": "iso:EH"
+  },
+  "CN": {
+   "country": "iso:EH"
+  },
+  "DE": {
+   "country": "iso:EH"
+  },
+  "EG": {
+   "country": "iso:EH"
+  },
+  "ES": {
+   "country": "iso:EH"
+  },
+  "GB": {
+   "country": "iso:EH"
+  },
+  "GR": {
+   "country": "iso:EH"
+  },
+  "IL": {
+   "country": "iso:EH"
+  },
+  "IT": {
+   "country": "iso:EH"
+  },
+  "JP": {
+   "country": "iso:EH"
+  },
+  "KO": {
+   "country": "iso:EH"
+  },
+  "NP": {
+   "country": "iso:EH"
+  },
+  "PK": {
+   "country": "iso:EH"
+  },
+  "PT": {
+   "country": "iso:EH"
+  },
+  "RU": {
+   "country": "iso:EH"
+  },
+  "SE": {
+   "country": "iso:EH"
+  },
+  "TW": {
+   "country": "iso:EH"
+  },
+  "UA": {
+   "country": "iso:EH"
+  },
+  "VN": {
+   "country": "iso:EH"
+  }
+ },
+ "Hargeisa (Somaliland)": {
+  "de_facto": {
+   "country": "ne:SOL",
+   "admin1": "ne:SOL+00?",
+   "admin2": null,
+   "disputed": [
+    "Somaliland",
+    "0021"
+   ],
+   "water": null,
+   "decision": "0021"
+  },
+  "AR": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "BD": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "BR": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "CN": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "DE": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "EG": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "ES": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "FR": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "GB": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "GR": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "ID": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "IN": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "IT": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "JP": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "KO": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "MA": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "NL": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "NP": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "PK": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "PL": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "PS": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "PT": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "RU": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "SA": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "SE": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "TR": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "UA": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "US": {
+   "country": "iso:SO",
+   "admin1": null
+  },
+  "VN": {
+   "country": "iso:SO",
+   "admin1": null
+  }
+ },
+ "Hala'ib Triangle": {
+  "de_facto": {
+   "country": "iso:EG",
+   "admin1": "iso:EG-BA",
+   "admin2": null,
+   "disputed": [
+    "Halayib Triangle",
+    "0026"
+   ],
+   "water": null,
+   "decision": "0026"
+  }
+ },
+ "Bir Tawil": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": [
+    "Bir Tawil",
+    "0026"
+   ],
+   "water": null,
+   "decision": "0026"
+  }
+ },
+ "Abyei": {
+  "de_facto": {
+   "country": "iso:SD",
+   "admin1": null,
+   "admin2": null,
+   "disputed": [
+    "Abyei",
+    "0027"
+   ],
+   "water": null,
+   "decision": "0027"
+  }
+ },
+ "Ilemi Triangle": {
+  "de_facto": {
+   "country": "iso:KE",
+   "admin1": "iso:KE-700",
+   "admin2": null,
+   "disputed": [
+    "Ilemi Triangle",
+    "0028"
+   ],
+   "water": null,
+   "decision": "0028"
+  },
+  "CN": {
+   "country": "iso:SS",
+   "admin1": null
+  },
+  "ES": {
+   "country": "iso:SS",
+   "admin1": null
+  },
+  "RU": {
+   "country": "iso:SS",
+   "admin1": null
+  },
+  "TW": {
+   "country": "iso:SS",
+   "admin1": null
+  }
+ },
+ "Persian / Arabian Gulf": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": null,
+   "water": "Persian Gulf (Arabian Gulf)",
+   "decision": "0034"
+  },
+  "EG": {
+   "water": "Arabian Gulf"
+  },
+  "MA": {
+   "water": "Arabian Gulf"
+  },
+  "PS": {
+   "water": "Arabian Gulf"
+  },
+  "SA": {
+   "water": "Arabian Gulf"
+  }
+ },
+ "Stanley (Falklands / Malvinas)": {
+  "de_facto": {
+   "country": "iso:FK",
+   "admin1": "ne:FLK-5152",
+   "admin2": null,
+   "disputed": [
+    "Falkland Islands",
+    "0024"
+   ],
+   "water": null,
+   "decision": "0024"
+  },
+  "AR": {
+   "country": "iso:AR",
+   "admin1": "iso:AR-V",
+   "disputed": [
+    "Malvinas Islands",
+    "0024"
+   ]
+  }
+ },
+ "Essequibo": {
+  "de_facto": {
+   "country": "iso:GY",
+   "admin1": "iso:GY-PM",
+   "admin2": null,
+   "disputed": [
+    "West of Essequibo River",
+    "0025"
+   ],
+   "water": null,
+   "decision": "0025"
+  }
+ },
+ "Point Roberts": {
+  "de_facto": {
+   "country": "iso:US",
+   "admin1": "iso:US-WA",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Northwest Angle": {
+  "de_facto": {
+   "country": "iso:US",
+   "admin1": "iso:US-MN",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Baarle": {
+  "de_facto": {
+   "country": "iso:NL",
+   "admin1": "iso:NL-NB",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Taveuni (antimeridian, Fiji)": {
+  "de_facto": {
+   "country": "iso:FJ",
+   "admin1": "iso:FJ-N",
+   "admin2": null,
+   "disputed": null,
+   "water": "South Pacific Ocean",
+   "decision": null
+  }
+ },
+ "Kiritimati (antimeridian, Kiribati)": {
+  "de_facto": {
+   "country": "iso:KI",
+   "admin1": "ne:KIR+00?",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "North Pole": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": null,
+   "water": "Arctic Ocean",
+   "decision": null
+  }
+ },
+ "South Pole": {
+  "de_facto": {
+   "country": "iso:AQ",
+   "admin1": "ne:ATA+00?",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Nautical time zones (central Pacific)": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": null,
+   "water": "South Pacific Ocean",
+   "decision": null
+  }
+ },
+ "San Francisco (US ZIP and metro)": {
+  "de_facto": {
+   "country": "iso:US",
+   "admin1": "iso:US-CA",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Toronto (Canada CMA)": {
+  "de_facto": {
+   "country": "iso:CA",
+   "admin1": "iso:CA-ON",
+   "admin2": null,
+   "disputed": null,
+   "water": null,
+   "decision": null
+  }
+ },
+ "Gulf of Mexico / America": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": null,
+   "water": "Gulf of Mexico",
+   "decision": "0035"
+  },
+  "US": {
+   "water": "Gulf of America"
+  }
+ },
+ "Lake Ontario (US side)": {
+  "de_facto": {
+   "country": "iso:US",
+   "admin1": "iso:US-NY",
+   "admin2": null,
+   "disputed": null,
+   "water": "Lake Ontario",
+   "decision": "0036"
+  },
+  "US": {
+   "water": "Lake America"
+  }
+ },
+ "Lake Ontario (Canadian side)": {
+  "de_facto": {
+   "country": "iso:CA",
+   "admin1": "iso:CA-ON",
+   "admin2": null,
+   "disputed": null,
+   "water": "Lake Ontario",
+   "decision": "0036"
+  },
+  "US": {
+   "water": "Lake America"
+  }
+ },
+ "Salish Sea": {
+  "de_facto": {
+   "country": "iso:US",
+   "admin1": "iso:US-WA",
+   "admin2": null,
+   "disputed": null,
+   "water": "Salish Sea",
+   "decision": null
+  }
+ },
+ "Gulf of Maine": {
+  "de_facto": {
+   "country": null,
+   "admin1": null,
+   "admin2": null,
+   "disputed": null,
+   "water": "Gulf of Maine",
+   "decision": null
+  }
+ }
+}

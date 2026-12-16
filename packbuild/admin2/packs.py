@@ -3,7 +3,12 @@
 Every country without a country pack of its own gets its admin 2 from its chosen source
 (packbuild.admin2.units; placewise-data research/admin2-sources.md): a national portal (Japan,
 Germany, France, the UK, Australia), OCHA COD-AB's global admin 2 where its upstream is national,
-an IGO or an NGO, or geoBoundaries (gbOpen, IGO and public-domain files). The steps, each kept in
+an IGO or an NGO, or FAO's contribution the maintainer signed off (CUB, MAR, TJK; and CHN in
+packbuild.china's `chn`), or geoBoundaries (gbOpen, IGO and public-domain files). A pack holding a
+signed-off FAO contribution carries COD-AB's provenance caveat in its manifest (`caveats`, {source
+id: text}; packbuild.admin2.candidates.caveats). GAUL's disputed units in the global file (`XAC`,
+`XAP`, `XPI`, `XSI`, `XSK`, `XSR`, `XXX`, and `XJK`'s units) have no ISO code and are never taken:
+the worldview tables answer that ground. The steps, each kept in
 `--work` so a later step reruns alone:
 
 1. `prepare`: read each country, simplify its outlines (`--tolerance-m`, in metres on World
@@ -16,9 +21,8 @@ an IGO or an NGO, or geoBoundaries (gbOpen, IGO and public-domain files). The st
 4. `assemble`: each planned pack holding admin 2 units as a schema-2 pack (one `admin2` layer, its
    name index and its own inputs record), then converted to `<name>-<version>.pw`.
 
-Classes a build may switch on (`--with-blocked`, `--with-osm STUDY_DIR`) go into their own output
-folders and are measured, never released: COD-AB's publish-blocked FAO contributions (packbuild.release
-refuses them) and OpenStreetMap (share-alike: `-sa` packs only).
+OpenStreetMap (`--with-osm STUDY_DIR`) goes into its own output folders and is measured, never
+released in these packs (share-alike: `-sa` packs only).
 
 The `admin2` layer (the engine answers it for points the world pack places in the feature's
 `country`, on undisputed ground; crates/placewise-engine naming/admin2.rs):
@@ -114,6 +118,14 @@ def name_spec(layer, kind="admin2"):
     return LayerNames(layer.name, kind, aliases=others, rank=RANK)
 
 
+def caveats(countries):
+    """{source id: caveat} of the read.Country objects a pack holds (candidates.caveats)."""
+    out = {}
+    for c in countries:
+        out.update(cand.caveats(c.source, [c.alpha3]))
+    return out
+
+
 def write(out_dir, name, version, layers, inputs, about, specs=None):
     """write_pack with a name index (`specs`, default name_spec of every layer), then the pack's own
     inputs record."""
@@ -203,7 +215,10 @@ def step_measure(work):
         src = s2 / f"{name}-{VERSION}"
         if not src.exists():
             layer = layer_data([c], prepared=[(c, fs)])
-            write(s2, name, VERSION, [layer], c.inputs, {"kind": "country", "covers": [c.alpha2]})
+            about = {"kind": "country", "covers": [c.alpha2]}
+            if found := caveats([c]):
+                about["caveats"] = found
+            write(s2, name, VERSION, [layer], c.inputs, about)
         _, size = convert(src, s3)
         installed = sum(f.stat().st_size for f in src.rglob("*") if f.is_file())
         bbox = _bbox(fs)
@@ -249,7 +264,7 @@ def _china(uid, cache_dir):
         return china.twn(cache_dir)
     if uid == "hkg":
         return china.hkg(cache_dir)
-    return china.chn(cache_dir, read.Inputs())
+    return china.chn(cache_dir)
 
 
 def merge_layers(layers):
@@ -289,7 +304,7 @@ def step_assemble(work, plan_path, out, cache_dir, version=VERSION):
             continue
         if other := sorted(set(ids) - set(ours)):
             raise ValueError(f"{name}: admin 2 units pooled with data this step doesn't build: {other}")
-        layers, specs, inputs, covers = [], [], [], []
+        layers, specs, inputs, covers, notes = [], [], [], [], {}
         members = []
         for uid in sorted(u for u in ids if u.startswith("admin2/")):
             code = uid.split("/")[1]
@@ -299,6 +314,7 @@ def step_assemble(work, plan_path, out, cache_dir, version=VERSION):
             layers.append(layer_data([c for c, _ in members], prepared=members))
             inputs += [r for c, _ in members for r in c.inputs]
             covers += [c.alpha2 for c, _ in members]
+            notes.update(caveats([c for c, _ in members]))
         for uid in sorted(u for u in ids if u in CHINA_UNITS):
             lockfile.reset()
             got, got_specs, about = _china(uid, cache_dir)
@@ -306,10 +322,13 @@ def step_assemble(work, plan_path, out, cache_dir, version=VERSION):
             specs += got_specs
             inputs += lockfile.read()
             covers += about["covers"]
+            notes.update(about.get("caveats", {}))
         layers = merge_layers(layers)
         specs = [s for s in specs if s.layer != LAYER]
         specs += [name_spec(layer) for layer in layers if layer.name == LAYER]
         about = {"kind": "country", "covers": sorted(set(covers)), "fallback": ["world"]}
+        if notes:
+            about["caveats"] = dict(sorted(notes.items()))
         src = Path(out) / f"{name}-{version}"
         if not src.exists():
             write(out, name, version, layers, inputs, about, specs)
@@ -331,17 +350,12 @@ def main(argv=None):
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE)
     parser.add_argument("--tolerance-m", type=float, default=TOLERANCE_M)
     parser.add_argument("--only", nargs="*", help="ISO 3166-1 alpha-3 codes (prepare)")
-    parser.add_argument(
-        "--with-blocked",
-        action="store_true",
-        help="also COD-AB's publish-blocked FAO contributions (local measurement only)",
-    )
     osm_help = "also OpenStreetMap from packbuild.osm's <alpha3>-sa packs (-sa only)"
     parser.add_argument("--with-osm", type=Path, metavar="STUDY_DIR", help=osm_help)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     started = time.monotonic()
-    inputs = read.Inputs(blocked=args.with_blocked, osm=args.with_osm)
+    inputs = read.Inputs(osm=args.with_osm)
     if args.step in ("prepare", "all"):
         step_prepare(args.work, args.cache_dir, inputs, args.tolerance_m, set(args.only or ()))
     if args.step in ("measure", "all"):

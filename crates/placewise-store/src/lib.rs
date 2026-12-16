@@ -5,8 +5,8 @@
 //! store does everything else (docs/pack-format.md, "Distribution"):
 //!
 //! - [`Index`]: parse and validate `index.json`, with what each pack covers ([`Coverage`]) and the
-//!   ordered list of places to fetch it from ([`Index::candidates`]: the index's URL, then its
-//!   `mirrors`, then any the caller adds);
+//!   ordered list of places to fetch it from ([`Index::candidates`]: the mirrors the caller adds,
+//!   then the index's URL, then its `mirrors`; #18);
 //! - [`resolve`]: which packs serve a set of countries and kinds, and the packs they require;
 //! - [`Store`]: a data directory. Installing streams a pack from the first candidate that sends
 //!   the bytes the index names (size and SHA-256), unpacks it safely (no absolute paths, `..` or
@@ -58,14 +58,14 @@ mod verify;
 pub use archive::safe_parts;
 pub use coverage::Coverage;
 pub use error::Error;
-pub use fetch::{FetchError, Fetcher};
+pub use fetch::{FetchError, Fetcher, FileFetcher};
 pub use fsx::write_atomic;
 pub use index::{Entry, Index};
 pub use lock::{DirLock, LockOptions};
 pub use names::{check_name, check_version, parse_pack_dir, version_key};
 pub use pwfile::{Form, StoragePolicy};
 pub use store::{InstallOptions, Layout, Store};
-pub use url::resolve as resolve_url;
+pub use url::{file_path, location as mirror_url, resolve as resolve_url};
 pub use verify::check_pack_dir;
 
 #[cfg(test)]

@@ -22,7 +22,7 @@ MEMBERSHIP = {
     cand.NATIONAL: {"JPN": "mlit-ksj-n03"},
     cand.CODAB: {"KEN": "ocha-cod-ab", "JPN": "ocha-cod-ab"},
     cand.GEOBOUNDARIES: {"GHA": "geoboundaries"},
-    cand.BLOCKED: {"CHN": "ocha-cod-ab", "MAR": "ocha-cod-ab"},
+    cand.BLOCKED: {"UZB": "ocha-cod-ab"},
     cand.REFUSED: {"CHN": "geoboundaries-chn"},
 }
 
@@ -31,14 +31,25 @@ def test_the_attribution_classes_are_always_on_and_the_others_only_when_asked():
     plain = units.Inputs()
     assert units.choose("JPN", MEMBERSHIP, plain) == (cand.NATIONAL, "mlit-ksj-n03")
     assert units.choose("KEN", MEMBERSHIP, plain) == (cand.CODAB, "ocha-cod-ab")
-    assert units.choose("MAR", MEMBERSHIP, plain) == (None, None)
-    assert units.choose("MAR", MEMBERSHIP, units.Inputs(blocked=True)) == (cand.BLOCKED, "ocha-cod-ab")
+    # FAO's contributions nobody signed off are never chosen
+    assert units.choose("UZB", MEMBERSHIP, plain) == (None, None)
     assert units.choose("RUS", MEMBERSHIP, plain, {"RUS": "x"}) == (None, None)
     with_osm = units.Inputs(osm="/somewhere")
     assert units.choose("RUS", MEMBERSHIP, with_osm, {"RUS": "x"}) == (units.OSM, "openstreetmap")
     # a licensable source always wins over OpenStreetMap; a refused one never counts
     assert units.choose("KEN", MEMBERSHIP, with_osm, {"KEN": "x"})[0] == cand.CODAB
     assert units.choose("CHN", MEMBERSHIP, with_osm, {})[0] is None
+
+
+def test_a_pack_holding_a_signed_off_country_carries_codab_s_caveat():
+    caveat = cand.caveats("ocha-cod-ab", ["MAR"])["ocha-cod-ab"]
+    assert caveat.startswith("CHN, CUB, MAR and TJK: the upstream national source is not named")
+    mar = units.Country("MA", "MAR", cand.CODAB, "ocha-cod-ab", [])
+    ken = units.Country("KE", "KEN", cand.CODAB, "ocha-cod-ab", [])
+    gha = units.Country("GH", "GHA", cand.GEOBOUNDARIES, "geoboundaries", [])
+    assert packs.caveats([ken, mar, gha]) == {"ocha-cod-ab": caveat}
+    assert packs.caveats([ken, gha]) == {}
+    assert cand.caveats("geoboundaries", ["MAR"]) == {}
 
 
 def test_codab_language_tags():

@@ -15,8 +15,9 @@ IN_VIEW = [
     # name, (lat, lon), admin1 id, Disputed.name in the IN view (None: not a disputed area)
     ("Gilgit", (35.9208, 74.3089), "iso:IN-LA", "Gilgit-Baltistan"),
     ("Skardu", (35.2971, 75.6333), "iso:IN-LA", "Gilgit-Baltistan"),
-    ("Muzaffarabad", (34.3700, 73.4711), "iso:IN-JK", "Pakistan-occupied Kashmir"),
-    ("Mirpur", (33.1478, 73.7518), "iso:IN-JK", "Pakistan-occupied Kashmir"),
+    # 0009: no view-specific name (the characterising term is not used)
+    ("Muzaffarabad", (34.3700, 73.4711), "iso:IN-JK", "Azad Kashmir"),
+    ("Mirpur", (33.1478, 73.7518), "iso:IN-JK", "Azad Kashmir"),
     ("Aksai Chin", (35.2, 79.4), "iso:IN-LA", "Aksai Chin"),
     ("Shaksgam", (36.05, 76.6), "iso:IN-LA", "Shaksgam Valley"),
     ("Siachen", (35.42, 77.11), "iso:IN-LA", None),
@@ -29,6 +30,14 @@ IN_VIEW = [
 SIACHEN, TAWANG, KALAPANI, DEMCHOK = (35.42, 77.11), (27.5860, 91.8594), (30.2167, 80.9900), (32.70, 79.45)
 TAIPEI, HONG_KONG, MACAU = (25.0330, 121.5654), (22.2793, 114.1628), (22.1987, 113.5439)
 BEIJING = (39.9042, 116.4074)
+# 0004: Kinmen (Jincheng; Wuqiu, which Natural Earth does not draw) and Matsu (Nangan, Dongyin)
+KINMEN_MATSU = [
+    ("Jincheng", (24.4300, 118.3200), "iso:TW-KIN"),
+    ("Wuqiu", (24.9900, 119.4500), "iso:TW-KIN"),
+    ("Nangan", (26.1597, 119.9497), "iso:TW-LIE"),
+    ("Dongyin", (26.3667, 120.4833), "iso:TW-LIE"),
+]
+CHINA_VIEWS = ("CN", "RU", "NP", "PK", "EG", "MA", "ID", "BD")
 
 
 @cache
@@ -76,13 +85,16 @@ def test_india_view_is_one_answer_for_many_points():
 def test_siachen_is_india_by_default_never_a_pseudo_country(packs):
     r = _geo(*packs).lookup(*SIACHEN)
     assert r.cc == "IN" and r.admin1.id == "iso:IN-LA"
-    text = repr(r.to_dict())
-    assert "KAS" not in text and "Siachen Glacier" not in text
+    assert "KAS" not in repr(r.to_dict())
+    assert r.disputed.name == "Siachen Glacier"  # the area, never the pseudo-country
 
 
 @pytest.mark.parametrize("point", [TAWANG, KALAPANI, DEMCHOK], ids=["Tawang", "Kalapani", "Demchok"])
 def test_india_held_areas_are_india_by_default(point):
-    assert _geo("world").lookup(*point).cc == "IN"
+    r = _geo("world").lookup(*point)
+    assert r.cc == "IN"
+    # 0003: flagged like every disputed area, with the decision governing the answer
+    assert r.disputed is not None and r.disputed.administered_by == "IN" and r.disputed.decision
 
 
 def test_taiwan_hong_kong_and_macau_are_countries_by_default():
@@ -101,6 +113,39 @@ def test_a_whole_country_claim_is_no_dispute():
 def test_china_view(point):
     r = _geo("world").lookup(*point, worldview="CN")
     assert r.cc == "CN" and r.label.endswith("China")
+
+
+def _draws_matsu():
+    [world] = require_packs("world")
+    if "iso:TW-LIE" not in set(open_pack(world)["admin1"].column("id")):
+        pytest.skip("the world pack predates Matsu: rebuild it with --twn-pack (packbuild.offshore_islands)")
+
+
+@pytest.mark.parametrize(("name", "point", "county"), KINMEN_MATSU, ids=[p[0] for p in KINMEN_MATSU])
+def test_kinmen_and_matsu_are_taiwan_and_fujian_under_the_views_giving_china(name, point, county):
+    """0004: de facto Taiwan / the county; under every view giving China, China / Fujian with the
+    county as the admin-2, as Kinmen."""
+    geo = _geo("world")
+    _draws_matsu()
+    r = geo.lookup(*point)
+    assert (r.cc, r.admin1.id, r.disputed.decision) == ("TW", county, "0004")
+    for view in CHINA_VIEWS:
+        r = geo.lookup(*point, worldview=view)
+        assert (r.cc, r.admin1.id, r.admin2.id) == ("CN", "iso:CN-FJ", county), view
+        assert r.sources["worldview"].endswith(":0004") and r.disputed.decision == "0004"
+
+
+@pytest.mark.parametrize(("name", "point", "county"), KINMEN_MATSU, ids=[p[0] for p in KINMEN_MATSU])
+def test_under_cn_the_county_is_the_admin2_before_a_township(name, point, county):
+    """With the twn pack's townships (or an admin-2 layer) installed, the township is the admin-2 de
+    facto; under CN the county Fujian holds is, not a Taiwanese township."""
+    geo = _geo("world", "twn")
+    _draws_matsu()
+    r = geo.lookup(*point)
+    assert r.admin1.id == county and r.admin2.id.startswith("nlsc:")
+    r = geo.lookup(*point, worldview="CN")
+    assert (r.admin1.id, r.admin2.id, r.admin2.name) == ("iso:CN-FJ", county, r.admin2.name)
+    assert r.sources["admin2"] == "world/admin1:worldview"
 
 
 def test_the_lock_holds_for_the_india_view():

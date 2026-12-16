@@ -105,6 +105,30 @@ def test_an_approval_within_a_bound_lets_only_smaller_differences_through(tmp_pa
     assert lines[0].endswith("[approved: last bits]") and "approved" not in lines[1]
 
 
+def test_an_approval_by_decision_covers_only_answers_that_decision_governs(tmp_path):
+    path = tmp_path / "approved.json"
+    entry = {"field": "country.name", "decisions": ["0014"], "reason": "decided"}
+    path.write_text(json.dumps({"deviations": [entry]}))
+    deviations = golden_diff.load_deviations(path)
+    traced = answer() | {"sources": {"worldview": "world/worldview:0014"}}
+    a = [(P1, answer()), (P2, answer())]
+    b = [(P1, traced | {"country": {"id": "iso:XA", "name": "X"}}), (P2, answer(name="X"))]
+    report, lines = run_diff(tmp_path, a, b, deviations)
+    # the new sources.worldview field is not covered: only the decided field
+    assert report.counts == {"country.name": [2, 1], "sources.worldview": [1, 0]}
+    assert any(line.endswith("[approved: decided]") and "10.5, -149.5" in line for line in lines)
+
+
+def test_an_approval_by_view_covers_only_queries_under_that_view(tmp_path):
+    path = tmp_path / "approved.json"
+    path.write_text(json.dumps({"deviations": [{"field": "country.name", "views": ["XB"], "reason": "XB"}]}))
+    deviations = golden_diff.load_deviations(path)
+    a = [(P1 | {"worldview": "XB"}, answer()), (P2, answer())]
+    b = [(P1 | {"worldview": "XB"}, answer(name="X")), (P2, answer(name="X"))]
+    report, _ = run_diff(tmp_path, a, b, deviations)
+    assert report.counts == {"country.name": [2, 1]}
+
+
 @pytest.mark.parametrize(
     "entry",
     [
@@ -113,6 +137,8 @@ def test_an_approval_within_a_bound_lets_only_smaller_differences_through(tmp_pa
         {"field": "x", "reason": "r", "bad": 1},
         {"field": "x", "reason": "r", "within": "1"},
         {"field": "x", "reason": "r", "within": -1},
+        {"field": "x", "reason": "r", "decisions": "0014"},
+        {"field": "x", "reason": "r", "views": [1]},
     ],
 )
 def test_malformed_approvals_are_refused(tmp_path, entry):

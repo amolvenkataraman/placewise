@@ -74,7 +74,9 @@ wasmtime run -W max-memory-size=4294967296 --dir "$PACKS::/packs" \
 
 On data 2026.11.1 (all 14 packs, 21,089 lines), three platforms gave
 `560e44320b877d1a4768606b74574fc087de0f27cd0381afa548824192b9218e`: native Linux x86_64,
-wasm32-wasip1 under wasmtime, and the browser build under Node. CI adds aarch64 Linux, macOS and
+wasm32-wasip1 under wasmtime, and the browser build under Node. Since the worldview tables (#20)
+the same packs give `6088fe0336e06c965eb2056948e11d06ef01e7ec32a9d1cbc5115be59a94b5b7` (native Linux
+x86_64 and Node). CI adds aarch64 Linux, macOS and
 Windows.
 
 ## What keeps it identical
@@ -94,3 +96,99 @@ covers search.
 `Result`. Its distances, bearings and labels are the engine's, passed through unchanged; the
 Python package only builds Place objects. The golden corpus diff (#2) covers the Python layer, and
 the `wasm-golden` job compares the browser build with it field by field.
+
+## Reproducible releases
+
+The packs themselves are reproducible too (#15): rebuilding a pack from the same
+`sources.lock.json` (placewise-data) and the same raw archive gives the same bytes, and preparing a
+release from the same packs gives the same release files.
+
+**What keeps it identical.**
+
+- Every input is read through `packbuild.lockfile.verify`, so a build reads only the bytes the
+  lockfile accepts; the archive (`$PACKBUILD_ARCHIVE`) holds them.
+- `pack.json`'s `created` comes from `$SOURCE_DATE_EPOCH` when set, else the first day of the
+  pack's version (`2026.12` → `2026-12-01T00:00:00Z`), never the clock (`packbuild.layer`).
+- The pack writer sorts its files, and every JSON it writes has a fixed key order.
+- The `.pw` writer (`crates/placewise-packwrite`) gives the same bytes whatever `--threads` is
+  (its test `deterministic_whatever_the_threads`); zstd frames carry no timestamps.
+- `index-v3.json`, `SHA256SUMS` and `build-manifest.json` hold no timestamps or absolute paths,
+  and list packs and files in a fixed order. The `.tar.xz` archives of the frozen 2026.11.1
+  release were already reproducible (`placewise.packs.archive`: sorted entries, zero times and
+  owners).
+
+**Checked by building twice.** On 2026-12-16, `world` and `twn` were built twice into fresh
+folders `$A` and `$B` (each with its own download cache, from the same archive and the lockfile at
+placewise-data `db61084`) and converted to `.pw`:
+
+```sh
+uv run python -m packbuild.world --version 2026.12 --cache-dir $A/cache --out $A/out
+uv run python -m packbuild.pack3 convert $A/out/world-2026.12 --out $A/pw
+uv run --group osm python -m packbuild.china twn --version 2026.12 --cache-dir $A/cache --out $A/china --pw
+# the same into $B, then
+diff <(cd $A && find out pw china -type f | sort | xargs sha256sum) \
+     <(cd $B && find out pw china -type f | sort | xargs sha256sum)
+```
+
+(The world build now also reads the built `twn` pack for Matsu, `--twn-pack`; its input is that
+pack's `.pw`, itself rebuilt byte for byte, so the world pack stays reproducible.)
+
+All 420 files were identical: both schema-2 directories with their inputs records, both `.pw` files
+and the writer's reports. `packbuild.release` over each build's `world` and `twn` (its decision
+gate stubbed, since the register's worldview decisions were still proposed) gave identical release
+folders too:
+
+| File | sha256 (both builds) |
+|---|---|
+| `world-2026.12.pw` | `e528a9e5198b8a9ecc9c37e7b2ef21965abefed5fbe74cb6ded38428a04261ca` |
+| `twn-2026.12.pw` | `9b743338b4ca2a5687f0b5729cf51019b8eae17f4b85ba5e2ecc7a5eb82c5a57` |
+| `index-v3.json` | `e6e846fe552d83cc3e1896caef4e07de05c018277410b38366c75302cfb3e434` |
+
+(The world build used a copy of `datasets/` whose `airports/served.json` names UKK's city
+"Öskemen", GeoNames' new name for geonames:1520316; with the checkout's "Ust-Kamenogorsk" the world
+build stops at that check.)
+
+Before the `created` fix the only difference was `pack.json`'s build time, which the `.pw`
+manifest carries. Each build took under a minute (world 26 to 30 s, its `.pw` 5 to 7 s, twn
+about 6 s).
+
+### build-manifest.json
+
+Each release carries `build-manifest.json` (`packbuild.build_manifest`): the placewise commit that
+built it, the placewise-data commit holding `sources.lock.json`, `datasets/` and the decision
+register (with the lockfile's sha256), every raw input (source, file, URL, sha256, size, retrieval
+date, licence, and the packs built from it), and the sha256 and size of every other asset. It is
+itself deterministic. `packbuild.release` refuses to publish one whose checkouts were not clean git
+commits. Checking a downloaded release folder against it:
+
+```sh
+uv run python -m packbuild.build_manifest check build-manifest.json   # or, without placewise:
+jq -r '.outputs[] | "\(.sha256)  \(.name)"' build-manifest.json | sha256sum --check
+```
+
+To rebuild a pack: check out placewise at `code.commit` and placewise-data at `data.commit`, fill
+the archive from the lockfile (`python -m packbuild.sources fetch --all`, or keep your own), and
+run the builder with the release's version; the output's sha256 is the manifest's.
+
+### Attestations
+
+`.github/workflows/attest.yml` (run by hand with the data release tag, or on a published release
+whose tag is a data version) downloads the release's assets from placewise-data, checks each
+against `build-manifest.json` and `SHA256SUMS` (and that the release has no other file, no
+`index.json` and no `.tar.xz`), and attests the `.pw` packs, `index-v3.json`,
+`build-manifest.json`, `SHA256SUMS`, `ATTRIBUTION.md` and `DISCLAIMER.md` with
+`actions/attest-build-provenance` (Sigstore; no one holds a key). It rebuilds nothing and fetches
+no raw data: an attestation says these bytes were published under this manifest, at this time, as
+checked by this workflow. It does not claim CI built them.
+
+Verifying any downloaded file:
+
+```sh
+gh attestation verify world-2026.12.pw --repo amolvenkataraman/placewise
+# stricter: only attestations made by this workflow
+gh attestation verify world-2026.12.pw --repo amolvenkataraman/placewise \
+  --signer-workflow amolvenkataraman/placewise/.github/workflows/attest.yml
+```
+
+then check it against the manifest (above): the manifest is attested too, so a verified manifest
+vouches for the hash of every input and output it lists.

@@ -13,7 +13,7 @@ use serde_json::{Map, Value, json};
 
 use crate::consts::{INDEX_SCHEMA, INDEX_V3_SCHEMA, PACK_FILE_SCHEMA};
 use crate::coverage::{Coverage, strings};
-use crate::url::{as_directory, resolve};
+use crate::url::{as_directory, location, resolve};
 use crate::{Error, check_name, check_version};
 
 /// One pack the index offers.
@@ -129,21 +129,28 @@ impl Index {
         self.by_name.keys().map(String::as_str)
     }
 
-    /// Where to fetch pack `name`, in order: its URL (resolved against the index), then the same
-    /// file on each of the index's mirrors, then on each of `extra` (base URLs the caller or its
-    /// settings add). Duplicates are dropped. Empty for a pack the index doesn't offer.
+    /// Where to fetch pack `name`, in order (#18): the same file on each of `extra` (base URLs or
+    /// local directories the caller or its settings add), then its URL (resolved against the
+    /// index), then the same file on each of the index's mirrors. Duplicates are dropped. Empty
+    /// for a pack the index doesn't offer.
+    ///
+    /// The caller's mirrors come first because they are a choice the person running it made (a
+    /// local copy, a cache near them, a host that isn't throttled), and trying a slow or blocked
+    /// primary first would cost every pack a failed request; the index's mirrors are the
+    /// publisher's fallbacks for its own URL, so they follow it. Which host sends the bytes never
+    /// matters to integrity: every candidate is checked against the index's size and SHA-256.
     pub fn candidates(&self, name: &str, extra: &[String]) -> Vec<String> {
         let Some(entry) = self.get(name) else {
             return Vec::new();
         };
-        let mut out = vec![entry.url.clone()];
-        let bases = self
-            .mirrors
+        let on = |base: &str| resolve(base, &entry.href);
+        let mut out: Vec<String> = Vec::new();
+        let urls = extra
             .iter()
-            .cloned()
-            .chain(extra.iter().map(|m| as_directory(m)));
-        for base in bases {
-            let url = resolve(&base, &entry.href);
+            .map(|m| on(&as_directory(&location(m))))
+            .chain(std::iter::once(entry.url.clone()))
+            .chain(self.mirrors.iter().map(|base| on(base)));
+        for url in urls {
             if !out.contains(&url) {
                 out.push(url);
             }

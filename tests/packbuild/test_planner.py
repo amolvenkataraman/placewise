@@ -7,7 +7,7 @@ import pytest
 from packbuild.planner import BudgetError, PlanError, Policy, Thresholds, Unit, plan
 from packbuild.planner.place import Item, bins
 from packbuild.planner.report import summary, to_dict
-from packbuild.planner.units import parse
+from packbuild.planner.units import EXTRA_ASSETS, parse, policy_from_dict
 
 # small numbers keep the arithmetic visible: own 1,000 bytes, pools of at most 5,000
 SMALL = Thresholds(own=1_000, pool=5_000)
@@ -205,10 +205,13 @@ def test_over_budget_fails_and_says_how_much_scaling_would_fit():
     assert plan("2027.01", units, policy, check_budget=False).assets == 9
 
 
-def test_legacy_archives_count_against_the_budget():
-    units = [WORLD]
-    with pytest.raises(BudgetError):
-        plan("2027.01", units, Policy(budget=10, extra_assets=("a",) * 2, legacy_assets=8))
+def test_no_schema_2_archives_count_against_the_budget():
+    # index.json is frozen at 2026.11.1: a release publishes no schema-2 archive, and plans none
+    assert "index.json" not in EXTRA_ASSETS and "index-v3.json" in EXTRA_ASSETS
+    assert plan("2027.01", [WORLD], Policy(budget=3, extra_assets=("a",) * 2)).assets == 3
+    with pytest.raises(PlanError, match="schema-2 archives"):
+        policy_from_dict({"legacy_assets": 14})
+    assert policy_from_dict({"legacy_assets": 0}) == Policy()
 
 
 def test_a_unit_over_githubs_asset_limit_is_refused():
@@ -272,7 +275,6 @@ def test_the_report_counts_assets_and_lists_every_pack():
         "budget": 800,
         "packs": 2,
         "other": ["index-v3.json"],
-        "schema2_archives": 0,
     }
     assert doc["packs"]["usa"]["fallback"] == ["world"] and doc["packs"]["usa"]["units"] == ["usa"]
     assert "**3 release assets** of a budget of 800" in summary(result)

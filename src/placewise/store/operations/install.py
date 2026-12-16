@@ -31,8 +31,9 @@ class InstallMixin:
         counts during the download.
 
         placewise-store does the work: under the data directory's lock it streams the archive from
-        the first of the index's URL, its mirrors and data.mirrors that sends the bytes the index
-        names, unpacks it safely, checks every file and renames the directory into place. A
+        the first of `mirrors` (the caller's, then data.mirrors), the index's URL and the index's
+        mirrors that sends the bytes the index names (a copy that fails or sends other bytes is
+        passed over), unpacks it safely, checks every file and renames the directory into place. A
         schema-3 pack (index-v3.json) is one file, hashed whole and kept compressed or inflated as
         data.storage and data.storage_packs say."""
         check_name(name)
@@ -41,7 +42,7 @@ class InstallMixin:
             if self._intact(name, version):
                 return self.layout.pack(name, version)
         index = self._get_index()
-        mirrors = [net.mirror_base(m) for m in self.settings.mirrors]
+        mirrors = [net.mirror_base(m) for m in self.mirrors]
         try:
             path = self._packs().install(
                 index.core,

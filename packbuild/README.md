@@ -4,7 +4,7 @@ Turns public datasets into pack layers (see `docs/pack-format.md`). Build-time o
 the wheel. Tests live in `tests/packbuild/` and never touch the network.
 
 ```
-uv run python -m packbuild.world --version 2026.11     # writes ~/.placewise/packbuild/out/world-2026.11/
+uv run python -m packbuild.world --version 2026.11 --twn-pack <twn .pw>  # writes ~/.placewise/packbuild/out/world-2026.11/; Matsu from the twn pack
 ```
 
 **Curated datasets** (country groups, regions, names and aliases, airports' cities) live in the
@@ -128,11 +128,19 @@ multi-country file). Builds and coverage still read it; releases never carry it.
 `write_pack` (`packbuild.layer`) writes `.inputs/<name>-<version>.json` in the output folder: every input
 the process read, with its SHA-256 and, where a builder called `lockfile.narrow`, the countries it
 took. `packbuild.release` refuses a pack with no such record, one built from bytes the lockfile no
-longer accepts, and one that meets a block. Today COD-AB's CHN file and the CHN, CUB, MAR and TJK
-parts of its global admin 2 are blocked (FAO GAUL provenance unclear), and so are LGD's six reports
+longer accepts, and one that meets a block. Today LGD's six reports are blocked
 (lgdirectory.gov.in's own terms are refused; placewise-data `research/sources/lgd-directory.md`),
-which keeps the `ind` pack out of releases until they are replaced. A block stays until the
-maintainer signs off by removing it.
+which keeps the `ind` pack out of releases until they are replaced, and so is geoBoundaries' China
+ADM2 (`geoboundaries-chn`, measured only). A block stays until the maintainer signs off by
+removing it, as they did on 2026-12-16 for COD-AB's CHN file and the CHN, CUB, MAR and TJK parts of
+its global admin 2 (FAO GAUL provenance; shipped with a provenance caveat, below).
+
+**Caveats.** A registry source may carry a `caveat` users must see (`placewise.model.Source`):
+ATTRIBUTION.md prints it under the source, and a pack holding the data it concerns carries it in
+its manifest, `"caveats": {"<source id>": "<text>"}`, which `index-v3.json` repeats. Today only
+`ocha-cod-ab` has one: CHN, CUB, MAR and TJK name no national upstream and ship on OCHA's CC BY 3.0
+IGO licence (placewise-data `research/sources/ocha-cod-ab.md`); `packbuild.admin2.candidates.caveats`
+adds it to the `chn` pack and to every admin 2 pack holding CUB, MAR or TJK.
 
 **Decision gate.** placewise-data's decision register (`decisions/`, Pkl records; its README)
 pins, for every contested call, the lockfile entries and dataset files it rests on, and an approval
@@ -618,7 +626,8 @@ uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<nam
 | | `admin2`: townships, districts and cities (`nlsc:<TOWNCODE>`, `county`) | 368 | | |
 | | `villages` (`nlsc:<VILLCODE>`, `township`) | 7,781 | | |
 | `hkg` | `districts` (Natural Earth's admin 1 ids, `ne:HKG-51xx`) | 18 | Natural Earth (public domain); names: placewise-names `names/hkg.json` (CC BY 4.0) | 13 KB |
-| `chn` | `provinces`, with `name_zh_Hans` from Natural Earth's `name_zh` | 32 | Natural Earth | 0.3 MB |
+| `chn` | `provinces`, with `name_zh_Hans` from Natural Earth's `name_zh` | 32 | Natural Earth | 0.96 MB |
+| | `admin2`: the prefecture level (`codab:CHN.001.001`), English names | 358 | OCHA COD-AB global admin 2 (`ocha-cod-ab`), CC BY 3.0 IGO, with a provenance caveat | |
 | `mac` | none: no source but OpenStreetMap has Macao's parishes | | | |
 
 - **Names.** `name` is NLSC's official English (`Xinyi District`, `Wushun Vil.`), and
@@ -634,11 +643,15 @@ uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<nam
   - The 206 village polygons with no code or name (unassigned ground, `未編定村里`) are left out.
 - **Planner.** The planner may pool `hkg` and `chn` with small countries' admin 2. The 2026.12 plan
   pools them into `asia`, and `packbuild.admin2.packs assemble` builds them there.
+- **Prefectures.** COD-AB's CHN is FAO's contribution and names no national upstream. The
+  maintainer signed it off on 2026-12-16 on OCHA's CC BY 3.0 IGO licence, so the pack carries
+  COD-AB's caveat in its manifest (`caveats`) and ATTRIBUTION.md prints it. Only CHN is read from
+  the global file (`lockfile.narrow`). GAUL's disputed units in that file (`XAC` Aksai Chin, `XAP`
+  Arunachal Pradesh, `XPI`, `XSI`, `XSK`, `XSR`, `XXX`) have their own `adm0_pcode` at level 0, so
+  they are never read as China's (the build checks every unit is a `CHN.` P-code); the worldview
+  tables answer that ground per view. Local names (`name_zh_Hans`) wait for the names work
+  (placewise#14); COD-AB gives English only.
 - **Not shipped, measured only.**
-  - `--with-blocked` adds `chn`'s prefecture level (`admin2`, 358 units) from COD-AB CHN. That
-    input is publish-blocked until the maintainer signs off on its FAO provenance, and
-    `packbuild.release` refuses the pack (`lockfile.narrow` records CHN as the part used). The pack
-    grows to 0.96 MB.
   - `--with-osm <osm-study>/2026.12` builds `chn-sa` (OSM prefectures as `admin2` (374) and
     counties as `admin3` (2,820), 20.9 MB) and `mac-sa` (8 parishes, 13 KB). Both are share-alike
     and wait for the OSM `-sa` decision.
@@ -652,7 +665,7 @@ admin 2, from the source `packbuild.admin2`'s study chose (placewise-data
 | Source | Countries |
 |---|---:|
 | national portals (JPN N03, DEU VG250 Kreise, FRA départements, GBR ONS LADs, AUS ABS LGAs) | 5 |
-| OCHA COD-AB global admin 2, national, IGO or NGO upstream | 149 |
+| OCHA COD-AB global admin 2, national, IGO or NGO upstream, or FAO's contribution signed off with a caveat (CUB, MAR, TJK; 2026-12-16) | 152 |
 | geoBoundaries gbOpen (GHA and others), `-igo` (EGY, UZB, CPV) and `-pd` (BEN, PRI, GUM, MNP) | 11 |
 
 Steps (each one's output is kept in `--work`):
@@ -664,7 +677,7 @@ uv run python -m packbuild.admin2.packs measure --work $W     # measurements-adm
 uv run python -m packbuild.china twn hkg chn --out <china> --pw   # measurements-china.json
 uv run python -m packbuild.planner estimate --index <index-v3.json> --coverage <coverage.json> \
     --measured $W/measurements-admin2.json <china>/measurements-china.json --drop mac --out m.json
-uv run python -m packbuild.planner plan m.json --out <plan> --legacy-assets 14
+uv run python -m packbuild.planner plan m.json --out <plan>
 uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<version>.json --out <out>
 ```
 
@@ -686,16 +699,24 @@ uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<v
     CN view keeps Taiwan's townships, but the IN view gives Kashmir no Pakistani unit.
   - Country packs' own rules (usa, can, ind) come first.
 - **2026.12 plan.**
-  - 165 countries, 48,323 units.
-  - 21 packs: `world-country` (35 small countries), 13 subregional pools, and `aus`, `bra`, `chl`,
-    `col`, `idn`, `jpn`, `mex`, `tha` and `vnm` alone.
-  - 76.5 MB in total; the largest are `bra` (6.4 MB) and `southern-europe` (5.2 MB).
-  - With the rest of the release, 147 of the 800 release assets.
-- **Coverage.** The packs answer admin 2 for 75.8% of the world's people (72.4% of land) in the
-  default worldview. The study's expectation was 75.7%.
-- **Switches** (measured, never released): `--with-blocked` (COD-AB's FAO contributions for CUB,
-  MAR and TJK; CHN is in `packbuild.china`) and `--with-osm STUDY_DIR` (OSM for countries with no
-  attribution-only source, as `-sa` packs). Use another `--work` folder for each.
+  - 168 countries, 48,625 units, and `chn`'s 358 prefectures.
+  - 21 packs: `world-country` (37 small countries, CU and MA among them), 13 subregional pools
+    (`asia` takes TJ and `chn`), and `aus`, `bra`, `chl`, `col`, `idn`, `jpn`, `mex`, `tha` and
+    `vnm` alone.
+  - 77.7 MB in total; the largest are `bra` (6.4 MB), `world-country` (5.2 MB) and
+    `southern-europe` (5.2 MB); `asia` is 4.6 MB.
+  - With the rest of the release, 132 of the 800 release assets (147 before the index.json freeze).
+- **Coverage.** The packs answer admin 2 for 94.5% of the world's people (79.7% of land) in the
+  default worldview; 75.8% (72.4%) before COD-AB's FAO contributions for CHN, CUB, MAR and TJK were
+  signed off on 2026-12-16.
+- **Disputed ground.** GAUL's own units for disputed areas in the global file (`XAC`, `XAP`,
+  `XPI`, `XSI`, `XSK`, `XSR`, `XXX`, `XJK`) have no ISO code and are never read. Where a country's
+  units reach into a Natural Earth disputed area (Hotan and Ngari into Aksai Chin, Kashi into the
+  Shaksgam valley, border slivers of Tan-Tan and Assa-Zag in Western Sahara), the engine answers
+  them only as the worldview tables allow, with the area flagged and its decision traced; the IN
+  view answers Ladakh's districts there.
+- **Switch** (measured, never released): `--with-osm STUDY_DIR` (OSM for countries with no
+  attribution-only source, as `-sa` packs). Use another `--work` folder.
 
 ## Regions layer (US, Canada and India packs)
 
@@ -1014,6 +1035,41 @@ uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --see
   country; status (none, partial, good from 90% of the people; never `verified`), sources and notes
   seeded from the report, review "seeded, unreviewed". Re-seeding keeps every row a reviewer has
   touched (any other review value).
+- **`--date`** is the run's date, recorded in the report as `computed` (default today).
+
+### README map and targeted release (`python -m packbuild.coverage map`)
+
+placewise-data's README opens with the release it is being updated for and a world map of data
+quality. Both come from placewise-data's `release.json` (`data_version`, `placewise_version`,
+`status`: in progress, frozen or published) and its newest `coverage/computed/<data version>.json`
+(CalVer order):
+
+```
+uv run python -m packbuild.coverage map            # rewrite coverage/map.svg and the README blocks
+uv run python -m packbuild.coverage map --check    # write nothing; exit 1 if any is stale (CI)
+uv run python -m packbuild.coverage map --redraw   # also redraw the outline from Natural Earth
+```
+
+- **Level** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, what a
+  lookup answers for 90% of its people, on six steps, the first rule that holds winning: no data
+  (not measured, or admin 1 under 90%), region only (a city under 90%), approximate (a city, with
+  the limits the README lists: the nearest GeoNames point, Natural Earth state lines, India's
+  PIN-built states), accurate (official states or provinces, `usa/states` and `can/provinces`, and
+  city boundaries, `usa/places`, `can/csd` and `ind/cities`), some extras (accurate and 3 to 5 of
+  the 9 extras: counties and districts, postcodes, metro areas, curated regions, park outlines,
+  city and county parks, lakes and rivers, landmarks, airports) and most extras (6 or more).
+- **Details** (`coverage/map.md`, written with the map): the levels' rules, admin depth, names in a
+  local language per level, and a row per country with its extras.
+- **Map** (`packbuild/coverage/worldmap.py`): Natural Earth 1:10m admin-0 (de facto, the locked
+  bytes), Equal Earth, Douglas-Peucker to 0.8 px, rings under 3.5 px² dropped (a dot where a whole
+  country vanishes), integer coordinates; about 120 KB. One colour per level, worst to best: red,
+  orange, yellow, blue, light green, dark green, each labelled under its swatch with its countries
+  and share of people; each country is a `<path>` with a `<title>` (name, level, why, the extras it
+  has and lacks) shown on hover when the SVG is opened. Natural Earth's wrong NAME_EN for `ne:PGA`
+  is drawn as the Spratly Islands. The same inputs give the same bytes.
+- **Outline reuse.** Without `--redraw` the outline is read back from the existing `map.svg`, so
+  regenerating and `--check` need neither raw data nor any dependency: the `map` command and its
+  modules are stdlib only, and placewise-data's CI runs `--check` from a placewise checkout.
 
 The reports credit GHS-POP and state the change, as CC BY 4.0 asks (placewise-data
 `research/licences/CC-BY-4.0.md`).
@@ -1159,54 +1215,74 @@ in `tests/e2e/test_e2e_languages.py`. Method and curation rules: placewise-data
 ## Releasing data
 
 Packs are published as GitHub release assets of `amolvenkataraman/placewise-data` (no data in its
-git history; see its README). placewise's default index URL is that repository's
-`releases/latest/download/index.json`, so **every release must list every pack**: an unchanged
-pack is released again under the new tag.
+git history; see its README). placewise 0.3 reads that repository's
+`releases/latest/download/index-v3.json` (beside its default `index.json` URL), so **every release
+must list every pack**: an unchanged
+pack is released again under the new tag (lockstep: one version for every pack).
+
+**index.json is frozen at data 2026.11.1** (`packbuild/frozen.py`; maintainer decision
+2026-12-16). placewise 0.1.x and 0.2.x stay on that release, which stays published unchanged. A
+release publishes `index-v3.json` and `.pw` packs only: `packbuild.release` writes no `index.json`
+and no `.tar.xz`, and refuses the 2026.11.1 tag, an asset named `index.json`, any `.tar.xz`, or a
+name of the frozen release's assets. `frozen.FROZEN_ASSETS` pins those 18 assets (size and
+sha256, from `gh release view 2026.11.1 --json assets`); before uploading for real, `publish` reads
+the live release (read-only) and stops if it no longer matches.
 
 ```
-# 1. build the packs (each writes ~/.placewise/packbuild/out/<name>-<version>/)
-uv run python -m packbuild.world --version 2026.11
-uv run python -m packbuild.us --version 2026.11
+# 1. build the packs (each writes <out>/<name>-<version>/), then convert them to .pw
+uv run --group osm python -m packbuild.china twn --version 2026.12 --out $OUT --pw   # Matsu's outline
+uv run python -m packbuild.world --version 2026.12 --out $OUT --twn-pack $OUT/pw/twn-2026.12.pw
+uv run python -m packbuild.us --version 2026.12 --out $OUT
+uv run python -m packbuild.pack3 convert $OUT/world-2026.12 $OUT/usa-2026.12 --out $PW
 
-# 2. prepare: verify, archive, index (nothing is uploaded; prints the gh command it would run)
+# 2. prepare: verify, index, manifest (nothing is uploaded; prints the gh command it would run)
 uv run python -m packbuild.release \
-    --packs ~/.placewise/packbuild/out/world-2026.11 ~/.placewise/packbuild/out/usa-2026.11 \
-    --out ~/.placewise/packbuild/release/2026.11
+    --packs $OUT/world-2026.12 $OUT/usa-2026.12 \
+    --pw $PW/world-2026.12.pw $PW/usa-2026.12.pw --out $RELEASE
 
 # 3. test the release directory as placewise would use it
-uv run placewise --data-dir /tmp/pw-test \
-    --index-url file://$HOME/.placewise/packbuild/release/2026.11/index.json data install world
-uv run placewise --data-dir /tmp/pw-test \
-    --index-url file://$HOME/.placewise/packbuild/release/2026.11/index.json data verify
+uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.json data install world
+uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.json data verify
 
 # 4. publish (needs both the flag and the environment switch; uses gh's login)
-PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release \
-    --packs ~/.placewise/packbuild/out/world-2026.11 ~/.placewise/packbuild/out/usa-2026.11 \
-    --out ~/.placewise/packbuild/release/2026.11 --publish [--tag 2026.11]
+PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish [--tag 2026.12]
+
+# 5. attest: run the "Attest data release" workflow (.github/workflows/attest.yml) with the tag
 ```
 
-`packbuild.release.prepare_release(pack_dirs, out_dir)` re-hashes every pack (`open_pack(verify=True)`)
-and refuses a pack name given twice, a pack schema other than the index's, a directory not named
-`<name>-<version>`, a source id missing from the registry, a share-alike source
+(The store looks for `index-v3.json` beside the URL it is given, so `--index-url
+file://$RELEASE/index.json` finds the release's `index-v3.json` though no `index.json` exists.)
+
+`packbuild.release.prepare_release(pack_dirs, out_dir, pw=...)` re-hashes every pack
+(`open_pack(verify=True)`) and refuses a pack name given twice, a pack schema other than 2, a
+directory not named `<name>-<version>`, packs of more than one version, a pack without its `.pw`
+(or a `.pw` without its pack), a source id missing from the registry, a share-alike source
 (`placewise.constants.licences.SHARE_ALIKE`) in any pack whose name doesn't end in `-sa`
-(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs, and
-a pack whose inputs record is missing, names bytes `sources.lock.json` does not accept, or meets a
-publish block (above). It writes into `--out`:
+(`placewise.constants.packs.SHARE_ALIKE_SUFFIX`): share-alike data ships only in its own packs, a
+pack whose inputs record is missing, names bytes `sources.lock.json` does not accept, or meets a
+publish block (above), a pack or `.pw` the decision register holds back, anything touching the
+frozen release, and more than 800 assets. Everything is checked before anything is written. It
+writes into `--out`:
 
 | File | |
 |---|---|
-| `<name>-<version>.tar.xz` | `placewise.packs.archive`: byte-for-byte reproducible from the pack's contents |
-| `index.json` | `write_index`: relative URLs, so the directory is a complete mirror |
+| `<name>-<version>.pw` | copies of the `--pw` files |
+| `index-v3.json` | `packbuild.pack3.index`: relative URLs, so the directory is a complete mirror |
 | `ATTRIBUTION.md` | `attribution.render_markdown(only=...)`: the disclaimer, then just the sources these packs use |
 | `DISCLAIMER.md` | a copy of the repository's, which `ATTRIBUTION.md` links to |
+| `build-manifest.json` | `packbuild.build_manifest`: code and lockfile commits, sha256 and size of every input and output |
 | `SHA256SUMS` | for `sha256sum -c` (every asset above) |
 | `release-notes.md` | the release description (`--notes-file`), not an asset |
 
+Every file is byte-for-byte reproducible from the same packs, and the packs from the same lockfile
+and raw archive ([docs/determinism.md](../docs/determinism.md#reproducible-releases)).
+
 `publish(plan, repo=..., tag=None, dry_run=True)` builds `gh release create <tag> --repo <repo>
 --title "placewise data <tag>" --notes-file release-notes.md --latest <assets>`; the tag defaults to
-the newest pack version. It only prints the command unless `dry_run=False` and
-`PLACEWISE_ALLOW_PUBLISH=1`.
+the packs' version. It only prints the command unless `dry_run=False` and
+`PLACEWISE_ALLOW_PUBLISH=1`; for real it also refuses a manifest whose code or placewise-data
+checkout was not a clean git commit (or whose datasets folder was elsewhere), and, on
+placewise-data, a frozen release that no longer matches its pins.
 
-Before the first real release: placewise downloads anonymously, so the data repository must be
-public (assets of a private repository's releases need a token). GitHub caps each release asset
-at 2 GiB.
+placewise downloads anonymously, so the data repository must be public (assets of a private
+repository's releases need a token). GitHub caps each release asset at 2 GiB.

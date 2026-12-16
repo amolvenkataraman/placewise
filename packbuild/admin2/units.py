@@ -1,10 +1,11 @@
 """Each country's admin 2 units from its chosen source (placewise#25), read from the archive.
 
 A country's source is packbuild.admin2.candidates' choice among the classes a build switches on
-(`Inputs`): the attribution-only ones are always on; COD-AB's publish-blocked FAO contributions
-(`blocked`) and OpenStreetMap (`osm`, share-alike, from packbuild.osm's study packs) only when a
-build asks, and then only for local measurement (packbuild.release refuses blocked inputs, and
-share-alike data goes only in `-sa` packs).
+(`Inputs`): the attribution-only ones are always on (COD-AB's FAO contributions for CHN, CUB, MAR
+and TJK among them since the maintainer's sign-off of 2026-12-16, `candidates.SIGNED_OFF`), and
+OpenStreetMap (`osm`, share-alike, from packbuild.osm's study packs) only when a build asks
+(share-alike data goes only in `-sa` packs). COD-AB's FAO contributions nobody signed off (GHA,
+JPN, UZB: `candidates.BLOCKED`) are never chosen; each of them has another source.
 
 A unit is (id, names by BCP-47 tag, polygons, country, type). Ids are the source's own code under
 a prefix per source, so they stay put while the source does:
@@ -42,13 +43,10 @@ OSM = "osm"  # the share-alike class: packbuild.osm's `<alpha3>-sa` study packs
 class Inputs:
     """Which source classes a build may use. Attribution-only classes are always on."""
 
-    blocked: bool = False  # COD-AB's FAO contributions (CHN, CUB, MAR, TJK): local builds only
     osm: Path | None = None  # a folder of packbuild.osm `<alpha3>-sa` study packs: `-sa` packs only
 
     def classes(self):
         out = [cand.NATIONAL, cand.CODAB, cand.GEOBOUNDARIES]
-        if self.blocked:
-            out.append(cand.BLOCKED)
         if self.osm is not None:
             out.append(OSM)
         return tuple(out)
@@ -284,7 +282,7 @@ def read(alpha3s, cache_dir, inputs, membership, codab_cls):
             out[a] = geoboundaries(a, cache_dir)
         elif cls == OSM:
             out[a] = osm(a, osm_packs[a])
-    from_codab = [a for a, (cls, _) in chosen.items() if cls in (cand.CODAB, cand.BLOCKED)]
+    from_codab = [a for a, (cls, _) in chosen.items() if cls == cand.CODAB]
     out.update(codab(from_codab, cache_dir, codab_cls))
     return out
 

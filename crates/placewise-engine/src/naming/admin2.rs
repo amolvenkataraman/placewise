@@ -89,7 +89,7 @@ impl Admin2 {
             return Ok(());
         };
         // the de facto country of each point (its holder's code for a unit that is nobody's
-        // country: curated de_facto_units), where the reported country agrees with it
+        // country: the worldview tables), where the reported country agrees with it
         let whole = |i: usize, holder: i64| {
             let view = order.label(a.applied[i]).to_ascii_lowercase();
             a.view[i] == holder

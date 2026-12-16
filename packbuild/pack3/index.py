@@ -53,7 +53,7 @@ def entry(path):
         "fallback": list(manifest.get("fallback", [])),
         "sources": list(manifest.get("sources", [])),
     }
-    for key in ("bbox", "targets"):
+    for key in ("bbox", "targets", "caveats"):  # caveats: {source id: text} users must see
         if key in manifest:
             out[key] = manifest[key]
     return out, manifest
@@ -89,8 +89,13 @@ def build(paths, *, budget, assets, mirrors=(), created=None):
 
 def write(out_dir, paths, **kw):
     """Write `<out_dir>/index-v3.json` (see build) and return its path."""
+    return write_doc(out_dir, build(paths, **kw))
+
+
+def write_doc(out_dir, doc):
+    """Write the index-v3 document `doc` (build) as `<out_dir>/index-v3.json`; returns its path."""
     target = Path(out_dir) / INDEX_V3_JSON
-    data = (json.dumps(build(paths, **kw), indent=2, ensure_ascii=False) + "\n").encode()
+    data = (json.dumps(doc, indent=2, ensure_ascii=False) + "\n").encode()
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_bytes(data)
     os.replace(tmp, target)

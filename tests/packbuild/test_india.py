@@ -21,6 +21,7 @@ from india_fixtures import (
 from regions_kit import IN_REGIONS, use_regions
 
 from packbuild import india
+from packbuild.ind import defacto
 from packbuild.ind import names as ind_names
 from packbuild.layer import LayerData
 from packbuild.sources import SOURCES
@@ -106,6 +107,7 @@ def offline(downloads, monkeypatch):
     monkeypatch.setattr(india, "fetch", fake_fetch)
     monkeypatch.setattr(india, "_countries", lambda cache_dir, refresh: countries())
     monkeypatch.setattr(ind_names, "DATASET", write_names(downloads["pincode.csv"].parent / "ind.json"))
+    monkeypatch.setattr(defacto, "indian_units", lambda: frozenset({"ne:KAS"}))  # the worldview dataset's
     use_regions(monkeypatch, IN_REGIONS)
     return requested
 

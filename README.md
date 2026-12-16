@@ -82,6 +82,17 @@ took 6.7 s for the first lookup with every pack, 5.6 ms per lookup, and peaked a
 installed most of the time goes to `near`: distances to the nearest park, lake, landmark and
 postcode outline. `near=False` skips it when only the containing places are needed.
 
+**Budgets** (`benchmarks/budgets.py`, data 2026.11.1, schema-3 packs; `docs/use-cases.md`,
+"Where the budgets stand", has the rest):
+
+| Use case | Measured | Budget |
+|---|---|---|
+| Phone: bundled `world-admin` pack | 4.76 MB | ≤ 5 MB |
+| Phone: `world-admin` + a country pack, resident / first lookup | 89 MB / 70 ms | ≤ 100 MB / 150 ms |
+| Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |
+| Service, all packs: cold start | 2.9 s (1.8 s inflated) | ≤ 1 s, not met yet |
+| Browser: first lookup over HTTP ranges, `world-admin` | 55–88 ms, 0.6 MB fetched | ≤ 300 ms |
+
 **Accuracy** (`tests/e2e`, real packs, public places only)
 
 - Search: **99.7% top-1, 100% top-3** on 364 queries: cities, airports by code, parks, landmarks,
@@ -389,19 +400,31 @@ Packs are memory-mapped and checksummed (format: `docs/pack-format.md`). Data so
 airports ...) giving the sources used in each region, and `ATTRIBUTION.md` is generated from them,
 so an app that ships placewise data can link to that one file.
 
-Packs are published as release assets of `amolvenkataraman/placewise-data` (`index.json` plus one
-`.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `data.mirrors`):
-a pack is installed from the first copy that sends the bytes the index names.
+Packs are published as release assets of `amolvenkataraman/placewise-data` (`index-v3.json` plus
+one `.pw` per pack; `index.json` and its `.tar.xz` archives stay frozen at data 2026.11.1); any copy
+of a release's files works as a mirror (`--index-url`, `--mirror`, `data.mirrors` or
+`PLACEWISE_DATA_MIRRORS`; a URL or a local directory): a pack is installed from the first copy that
+sends the bytes the index names, trying your mirrors before the official host
+(`docs/self-hosting.md`, "Hosting a mirror").
 
-From 0.3.0, a release also lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
+From 0.3.0, a release lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
 per pack, 1.3× the `.tar.xz` but installed as downloaded (about half a schema-2 directory) and
 readable by HTTP range requests without installing (`docs/pack-format.md`, "Schema 3"). placewise
 uses `index-v3.json` when a release has one. `data.storage` keeps installed `.pw` packs
 `compressed` (the default) or `inflated` (every section raw: about twice the disk, less memory
 with every pack in use), and `data.storage_packs = ["world:inflated"]` sets it per pack.
-**Deprecation window:** `index.json` and the `.tar.xz` archives keep being published, unchanged,
-for every data release until 0.3.0 has been out for six months, so placewise 0.1.x and 0.2.x keep
-installing; they never see the `.pw` files.
+**`index.json` is frozen at data 2026.11.1** (decided 2026-12-16; this replaces the six-month
+deprecation window announced before). placewise 0.1.x and 0.2.x read only `index.json` and `.tar.xz`
+archives: they stay on data 2026.11.1, which stays published unchanged, and no later release
+publishes an `index.json` or a `.tar.xz`. Those versions look for the latest release's
+`index.json`, so once a newer data release is the latest, point them at the frozen one:
+`PLACEWISE_INDEX_URL=https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/index.json`
+(or `data.index_url`, or `--index-url`).
+
+Every release from 0.3.0 on also carries `build-manifest.json` (the code and lockfile commits it
+was built from and the sha256 of every input and output) and Sigstore attestations of its files;
+a rebuild from the same lockfile and raw archive gives the same bytes. Checking a download:
+`gh attestation verify <file> --repo amolvenkataraman/placewise` ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
 
 ## Settings
 

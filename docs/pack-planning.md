@@ -97,10 +97,11 @@ Two thresholds per class, plus the budget:
   wants one small unit downloads for its pool-mates. For location data that is a fifth of UC2's
   150 MB regional install. For names it is small, because names packs come in addition to a
   location pack.
-- **`budget`**: 800 release assets. Everything published counts: each schema-3 pack, both
-  indexes, `SHA256SUMS`, the build manifest and its attestation bundle, `ATTRIBUTION.md`,
-  `DISCLAIMER.md`, the plan file (`extra_assets`), and the schema-2 archives still published in
-  the deprecation window (`legacy_assets`).
+- **`budget`**: 800 release assets. Everything published counts: each schema-3 pack,
+  `index-v3.json`, `SHA256SUMS`, the build manifest and its attestation bundle, `ATTRIBUTION.md`,
+  `DISCLAIMER.md` and the plan file (`extra_assets`). No `index.json` and no schema-2 archive:
+  `index.json` is frozen at data 2026.11.1 (`packbuild.frozen`), so a measurements policy that
+  still asks for `legacy_assets` is refused.
 - **`max_asset_bytes`**: GitHub's 2 GiB per asset. A unit past it fails the plan.
 
 The thresholds are build settings. A data release may override them in `policy`. They are tuned
@@ -186,7 +187,7 @@ Per family:
 
 ### Budget
 
-The asset count is packs + `extra_assets` + `legacy_assets`. Over `budget`, the plan **fails**
+The asset count is packs + `extra_assets`. Over `budget`, the plan **fails**
 (`BudgetError`, and `python -m packbuild.planner plan` exits 1). It never trims data to fit. The
 message names the families with the most packs and the smallest threshold scaling (2×, 4×, … 64×)
 that would fit. Raising the thresholds is a reviewed policy change in the measurements, never
@@ -211,7 +212,7 @@ planned ones in the index.
 ```
 uv run python -m packbuild.planner estimate --index …/2026.11.1/index.json \
     --coverage ../placewise-data/coverage/computed/2026.11.1.json --out measurements.json
-uv run python -m packbuild.planner plan measurements.json --out out/ --legacy-assets 14
+uv run python -m packbuild.planner plan measurements.json --out out/
 ```
 
 ### The 2026.11.1 plan
@@ -230,7 +231,8 @@ The 2026.11.1 measurements combine three inputs:
   name 2%; country packs are named in the major languages at 20%, plus their own languages. An
   entry is estimated at 14 bytes. The measured names below replace all of it.
 
-Result, with the 14 schema-2 archives still published:
+Result, when the 14 schema-2 archives were still to be published (the freeze dropped them, and
+`index.json` from the other files):
 
 | | |
 |---|---|
@@ -269,7 +271,8 @@ placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `
 - Admin 2 becomes 21 country packs of 2.3 to 6.4 MB: 9 countries alone, 11 subregional pools and
   a `world-country` pool of 35 small countries. `twn` stands alone at 2.9 MB, and `chn` and `hkg`
   pool into `asia`.
-- The plan has **147 release assets of 800**: 125 packs, 8 other files and 14 schema-2 archives.
+- The plan has **132 release assets of 800**: 125 packs and 7 other files (147 before the freeze
+  dropped the 14 schema-2 archives and `index.json`).
 - Downloading every pack takes 427.7 MB (932 MB inflated), of which 387.4 MB is measured.
 - With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB. The OSM `-sa`
   packs for the remaining gaps would add 11.3 MB for 13 countries (8.3 MB of it Russia), plus

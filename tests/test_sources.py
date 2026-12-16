@@ -39,6 +39,7 @@ def test_each_file_is_one_purpose_listing_sources_per_region():
         "geoboundaries-pd",
         "geoboundaries-chn",
         "lsib",
+        "placewise-worldviews",
     ]
     assert [s.id for s in registry["airports"]["world"]] == ["ourairports"]
     # a source serves several purposes but only lists that purpose's downloads in each file
@@ -115,6 +116,23 @@ def test_a_source_must_be_credited_the_same_way_everywhere(tmp_path):
     _write(tmp_path, "places", {"usa": [{**ENTRY, "credit": "Something else"}]})
     with pytest.raises(ValueError, match=r"demo.*credit"):
         attribution.load_sources(tmp_path)
+
+
+def test_a_source_carries_the_same_caveat_everywhere(tmp_path):
+    _write(tmp_path, "boundaries", {"world": [{**ENTRY, "caveat": "Upstream not named"}]})
+    _write(tmp_path, "places", {"usa": [ENTRY]})
+    with pytest.raises(ValueError, match=r"demo.*caveat"):
+        attribution.load_sources(tmp_path)
+
+
+def test_a_caveat_is_printed_under_its_source():
+    # COD-AB's FAO contributions, signed off on 2026-12-16 with a provenance caveat
+    # (placewise-data research/sources/ocha-cod-ab.md)
+    codab = attribution.source("ocha-cod-ab")
+    assert codab.caveat.startswith("CHN, CUB, MAR and TJK: the upstream national source is not named")
+    assert "licensed by OCHA under CC BY 3.0 IGO" in codab.caveat
+    assert f"- Caveat: {codab.caveat}" in attribution.render_markdown(only=["ocha-cod-ab"])
+    assert "- Caveat:" not in attribution.render_markdown(only=["naturalearth"])
 
 
 def test_a_download_name_means_one_url(tmp_path):

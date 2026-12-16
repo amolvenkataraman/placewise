@@ -341,6 +341,7 @@ version = "0.1.0-alpha.2"
 dependencies = [
  "libm",
  "placewise-pack",
+ "serde_json",
  "unicode-normalization",
 ]
 

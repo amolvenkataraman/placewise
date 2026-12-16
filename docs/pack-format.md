@@ -13,8 +13,11 @@ There are two layouts:
   `index-v3.json` ([Schema 3](#schema-3)). The design record, with the spike that chose its
   parameters and the decisions taken at Gate G1, is [pack-format-v3.md](pack-format-v3.md);
 - **schema 2**, a directory of `.npy` and JSON files, published as `.tar.xz` and listed in
-  `index.json` ([Schema 2](#schema-2)). Released clients (0.1.x, 0.2.x) read only this, so
-  releases keep publishing it during the deprecation window.
+  `index.json` ([Schema 2](#schema-2)). Released clients (0.1.x, 0.2.x) read only this.
+  **`index.json` is frozen at data 2026.11.1** (maintainer decision, 2026-12-16): 0.1.x and 0.2.x
+  stay on that release, which stays published unchanged, and no later release publishes an
+  `index.json` or a schema-2 archive. packbuild still builds schema-2 directories; they are what
+  `packbuild.pack3` converts and what the release checks read.
 
 Readers open both, and answer the same from both: the golden diff over every 2026.11.1 pack in
 both forms is empty.
@@ -282,9 +285,13 @@ crates). Four sources, one code path:
   are needed, so the same code runs on `wasm32-unknown-unknown`.
 - **Cache.** A per-pack LRU of decoded frames, bounded in bytes (default 32 MiB,
   `Options::frame_cache_bytes`), so a long session on a phone or in a tab stays inside its memory
-  budget. A section the engine reads whole (a column it indexes, a polygon layer's coordinates)
-  is decoded once and kept for the pack's life, which is why the compressed form costs more
-  memory than the inflated one when every layer is used ([Measurements](#measurements)).
+  budget. An installed (memory-mapped) pack's cache is 8 MiB (`INSTALLED_FRAME_CACHE`). Its
+  frames are only passed through, and the map drops the pages of frames it has decoded. A
+  section the engine reads whole (a column it indexes) is decoded once and kept for the pack's
+  life. A polygon layer's coordinates are not read whole: each feature's vertices are read from
+  the frames that hold them, and only the features a query tests keep a decoded copy. With all
+  14 packs of 2026.11.1 open (one lookup and one search, cold), peak resident memory is 610 MB
+  compressed, 611 MB inflated and 528 MB for schema 2. Before this it was 971 MB compressed.
 
 ### Sections
 
@@ -392,8 +399,8 @@ in Hilbert order and the curve is nested, the points of every level-L cell (an a
 
 ### Overview geometry
 
-Reserved: the sections and manifest keys below are part of schema 3, and nothing writes them yet
-(schema-2 packs have no overviews to convert). The first writer is the Sandbox's tiles work.
+The first writer is `world-admin` (`packbuild.pack3.overview`, bands 0 and 1); the converter
+from schema 2 writes none yet.
 
 A polygon layer may carry **overview geometry**: its features simplified for a few zoom bands.
 Lookups never read it, because first match always uses the full geometry. It is there for
@@ -446,6 +453,10 @@ shared boundaries once:
    back to a finer band, but wrong for a map ([sandbox-rendering.md](sandbox-rendering.md),
    known gaps).
 
+The writer checks crossings within each layer only: `countries` and `admin1` come from sources
+that cross each other at full detail. An edge that still crosses at half the tolerance gets its
+original vertices back, rather than its whole arc (one arc can be a whole coastline).
+
 Edges that two sources digitise differently share no vertices, so they are simplified
 separately, as are features in different packs (`world` and `world-water`). The writer reports
 how many such edges lie within one tolerance of each other.
@@ -457,6 +468,28 @@ disputed areas in `world`, plus marine areas and lakes in `world-water`. That is
 z0–z3 overview, which bands 0 and 1 cover. Band 2 and admin2 (N6) have not been measured; admin2
 is the next size test. The coarsest band is read whole at world zoom, so each of its sections is
 one frame. The finer bands use 64 KiB frames.
+
+### world-admin
+
+`world-admin` (#16) is the base an app bundles (UC2, UC4): the `world` pack's `countries`,
+`admin1`, `worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview
+answers as there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`.
+To fit 5 MB, `countries` and `admin1` are simplified together (shared arcs, as above) to 400 m in
+e7 degrees and snapped to multiples of 4,096 e7 units; a ring smaller than that becomes a
+triangle of its own corners, so small islands keep their territorial sea. Grid and bboxes are the
+world pack's. Each simplified layer's manifest entry records `"outline": {"from":
+"world-<version>", "tolerance_e7": T}`: its outlines lie within T of the world pack's. So a point
+farther than T from every outline (and from the 12 nmi territorial-sea line, and not at sea
+between two units about equally near) gets exactly the world pack's country and admin1; nearer,
+it may get the neighbour. `--check` asks the golden corpus through both packs and counts any
+other difference as a fault.
+
+2026.11.1: 4,758,144 bytes with the worldview tables, which it gets as `packbuild.pack3
+convert` gives them to `world` (`--worldviews`). Bands 0 and 1 take 1.43 MB of that; band 2
+would add 2.4 MB. Golden corpus (e2e, edges, borders, disputed under every view, 1M uniform),
+before the worldview tables: 1,219,049 lookups, 1,199,983 identical, 19,066 within bound (mostly
+the borders and disputed sets, sampled on and 111 m off outlines), 0 faults. With them, against
+`world` converted the same way (100k uniform): 320,849 lookups, 16,592 within bound, 0 faults.
 
 ### Stable feature ids
 
@@ -591,39 +624,44 @@ names tables shows. The names table is additional.
 
 ### Worldview tables
 
-Reserved, as overview geometry: the worldview dataset (#20) fills them. Until then the schema-2
-`adm0_a3_xx` columns carry worldviews in both forms.
-
-Worldview data (#20) is sparse: per view, a few hundred features answer differently. Schema 3
-stores the differences, not a copy per view, so a per-request worldview costs a lookup in a small
-sorted table and no memory per view (UC3). In the pack that holds the features (the `world` pack,
-`world-admin`, a country pack for its admin units):
+The worldview dataset (placewise-data `datasets/worldviews`, #20) compiled
+(`packbuild.worldviews.tables`). Worldview data is sparse: per view, a few hundred features answer
+differently. Schema 3 stores the differences, not a copy per view, so a per-request worldview costs
+a lookup in a small sorted table and no memory per view (UC3). The `world` pack carries the entries
+about its countries, disputed areas (`worldviews` layer) and admin-1 rows; `world-water` those
+about its water bodies.
 
 | Section | dtype, shape | Meaning |
 |---|---|---|
 | `worldview/assign/key` | u8, (A,) | `fid` of the feature the entry is about, ascending |
-| `worldview/assign/view` | u1, (A,) | index into the manifest's `worldviews` |
-| `worldview/assign/role` | u1, (A,) | what the view says, an index into the manifest's `worldview_roles`: `country`, `admin1`, `admin2`, `suppress` (the view gives no unit at that level) |
-| `worldview/assign/target` | u8, (A,) | `fid` of the unit the view assigns (0 for `suppress`) |
-| `worldview/assign/decision` | u2, (A,) | index into the manifest's `decisions` (placewise-data `decisions/` entry ids) |
-| `worldview/names/key`, `view`, `tag`, `text`, `decision` | u8, u1, u2, u4, u2 | names per view: the feature, the view, the language, the name (into `worldview/names/strings`) |
-| `worldview/names/strings` | utf8 | NUL-terminated strings |
+| `worldview/assign/view` | u1, (A,) | 0 de facto, k the manifest's `worldviews[k - 1]` |
+| `worldview/assign/role` | u1, (A,) | an index into the manifest's `worldview_roles` |
+| `worldview/assign/target` | u8, (A,) | per role: the `fid` of a feature, 0 for none, or a flag |
+| `worldview/assign/decision` | u2, (A,) | index into the manifest's `decisions` (placewise-data `decisions/` ids) |
+| `worldview/names/key`, `view`, `tag`, `text`, `decision` | u8, u1, u2, u4, u2 | names per view (view 0: the default): the feature, the view, the language (into `worldview_tags`), the name (into `worldview/names/strings`), the decision |
+| `worldview/names/strings` | utf8 | NUL-terminated strings, offset 0 the empty string |
 
-- Maritime areas and disputed islands are ordinary polygon layers (`maritime`, `islands`) with
-  their own geometry, assigned per view through `worldview/assign` like land.
-- The schema-2 `adm0_a3_xx` columns become `assign` entries where the view differs from de facto;
-  the `worldviews` layer (Natural Earth's disputed areas) stays a polygon layer.
-- Official-boundary views are separate packs whose layers replace the base's under their view;
-  they `require` the base pack.
-- Every entry names its approved decision, so the build test "every contested string traces to a
-  decision" (#20) reads the pack alone.
-- Names follow the decision register's rules (placewise-data `decisions/`). A view may carry an
-  official name that its government uses for a place. It never carries a characterising term.
-  The writer accepts a `worldview/names` string only when an approved decision gives it.
+Roles (`worldview_roles`, in this order): `country` (target: a countries row's fid), `admin1` (an
+admin-1 row's fid, a unit of `worldview_units`, or 0 for none), `admin2`, `suppress` (no country),
+`demote` (the admin-1 polygon is the admin-2), `disputed` (de facto view; target 1 flagged, 0
+not), `claimant` (de facto view; a countries row's fid). A new role is appended; a reader skips an
+entry whose role it doesn't know and answers as de facto.
 
-The roles and the per-entry decision reference are accepted. The worldview dataset
-(placewise-data#8) fills the tables under #20. A new role is appended to the manifest's
-`worldview_roles`. A reader skips an entry whose role it doesn't know and answers as de facto.
+Manifest keys: `worldviews` (the view codes, sorted, without `de_facto`), `worldview_roles`,
+`worldview_tags` (`["en"]`), `decisions`, and `worldview_units` when an entry names a unit no pack
+draws: `[{"id": "iso:CN-HK", "name": "Hong Kong", "country": "iso:CN", "decision": "0005"}]`.
+The engine's built-in copy is a pack with no layers, `kind` `"worldviews"`, whose manifest also
+records `datasets`, the SHA-256 of each dataset file it was compiled from (the release gate
+compares them with the register's checkout).
+
+- The schema-2 `adm0_a3_xx` columns stay in the layers; the engine reads them only for a world
+  the tables don't know.
+- Every entry names its decision, so "every contested string traces to a decision" reads the pack
+  alone, and the release gate refuses tables naming one that is not approved.
+- Names follow the decision register's rules: a view may carry an official name its government
+  uses for a place, never a characterising term.
+- Maritime areas and disputed islands with their own geometry (`maritime`, `islands` layers) and
+  official-boundary view packs are not built yet.
 
 ### Manifest
 
@@ -644,8 +682,8 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
   "languages": {"hi": 812, "en": 21003, "ta": 230},
   "names": {"format": 1, "tags": ["en", "hi", "ta"], "…": "…"},
   "worldviews": ["IN"],
-  "worldview_roles": ["country", "admin1", "admin2", "suppress"],
-  "decisions": ["0007-kashmir-admin1-in-view"],
+  "worldview_roles": ["country", "admin1", "admin2", "suppress", "demote", "disputed", "claimant"],
+  "decisions": ["0007"],
   "build": {"commit": "…", "lock": "…"},
   "layers": {
     "districts": {
@@ -662,6 +700,11 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
 
 `files` is gone (the directory replaces it). `build` carries the code and lockfile commits of the
 reproducible build (#15); a converted pack carries `converted_from` (`{"schema": 2}`) instead.
+`caveats` (optional, also in a schema-2 `pack.json`) maps a source id of `sources` to a caveat users
+must see about the data this pack holds from it, the registry source's `caveat` that ATTRIBUTION.md
+prints too: COD-AB's packs holding China, Cuba, Morocco or Tajikistan carry
+`{"ocha-cod-ab": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO
+…"}`.
 Readers ignore keys they don't know, as before. The reader presents a schema-2 view of the
 manifest to code written for directories: `pack.json` with `layers` as a list, each layer's
 `layer.json` and `grid/meta.json`, and `names/names.json` from `search`.
@@ -669,9 +712,10 @@ manifest to code written for directories: `pack.json` with `layers` as a list, e
 ### index-v3.json
 
 Released clients read `index.json` and refuse a pack schema they don't know, so schema-3 packs
-are listed in a separate **`index-v3.json`** in the same release (placewise-data#3). `index.json`
-keeps listing the schema-2 archives during the deprecation window, and the release check fails
-if any schema-3 entry leaks into it.
+are listed in a separate **`index-v3.json`** (placewise-data#3). `index.json` is frozen at data
+2026.11.1: every release after it publishes `index-v3.json` and `.pw` packs only, and
+`packbuild.release` refuses an `index.json`, a `.tar.xz`, or the 2026.11.1 tag
+(`packbuild.frozen`, which pins the 18 assets of that release by size and sha256).
 
 ```json
 {
@@ -707,7 +751,7 @@ Per pack, what the resolver (#21) needs without opening anything:
 - `covers`: ISO 3166-1 alpha-2 codes, ISO 3166-2 codes where a pack covers part of a country, or
   `["*"]`; `bbox` (south, west, north, east) for bbox regions;
 - `languages`: BCP-47 tag → entry count; `worldviews`: the views it carries data for;
-- `requires`, `fallback`, `targets`: as in the manifest;
+- `requires`, `fallback`, `targets`, `caveats`: as in the manifest;
 - sizes: `size_bytes` (the download), `installed_bytes` (inflated), `head_bytes` (what a range
   reader fetches to open it), so `placewise data plan` shows the cost of a set before fetching;
 - integrity: `sha256` of the file and `dir_sha256` of its directory.
@@ -718,25 +762,28 @@ At the top level:
   version of their own.
 - `mirrors` (optional, #18): an ordered list of base URLs. A pack's location on a mirror is the
   base URL joined with its `url`, so any static copy of the release's files, `file://` included,
-  is a mirror. Clients try the index's own location first, then the mirrors, then any the caller
-  or settings add; integrity comes from the hashes, never the host.
-- `assets`: the **release asset budget hook**. `count` is every asset of the release (both
-  indexes, each schema-3 pack, the schema-2 archives still published, SHA256SUMS, the build
-  manifest and attestation bundle, ATTRIBUTION and DISCLAIMER); `budget` is 800. The pack planner
-  (#21) groups small countries and thin languages so `count ≤ budget`, and the release tooling
-  fails when it isn't. The schema-2 archives count while they are published, which is a reason to
-  keep the deprecation window short.
+  is a mirror. Clients try the mirrors the caller or settings add first, then the index's own
+  location, then these, in order ("Mirrors and the order copies are tried"); integrity comes from
+  the hashes, never the host.
+- `assets`: the **release asset budget hook**. `count` is every asset of the release
+  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION and
+  DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack
+  planner (#21) groups small countries and thin languages so `count ≤ budget`, and the release
+  tooling fails when it isn't.
 - `schema` is the layout of this index (3, matching the packs it lists; accepted: index and pack
   schema move together from here on).
 
 ### Compatibility and migration
 
-- `index.json` and schema-2 archives keep being published, unchanged, during a deprecation window
-  stated in the README; placewise 0.1.x and 0.2.x keep installing from them. `packbuild.release`
-  (`--pw FILE...`) writes `index-v3.json` beside `index.json` and fails if `index.json` would list
-  a schema-3 pack; a store refuses a schema-3 entry in an `index.json` and anything but schema 3
-  in an `index-v3.json`. The 0.2.0 wheel, built from `release-0.2.0`, installs and answers from
-  such a release (it reads `index.json` and never sees the `.pw` files).
+- `index.json` and the schema-2 archives are frozen at data 2026.11.1, which stays published
+  unchanged; placewise 0.1.x and 0.2.x install from it
+  (`https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/index.json`).
+  Later releases have no `index.json`, so a 0.1.x or 0.2.x client must be pointed at that URL
+  (`--index-url`, `data.index_url`) once a newer release is the latest. `packbuild.release`
+  (`--packs DIR... --pw FILE...`) writes `index-v3.json`, the `.pw` packs and
+  `build-manifest.json`, and refuses anything that would touch the frozen release
+  (`packbuild.frozen`); a store refuses a schema-3 entry in an `index.json` and anything but
+  schema 3 in an `index-v3.json`.
 - `packbuild.pack3` converts a schema-2 directory into a schema-3 file
   (`python -m packbuild.pack3 convert DIR... --out OUT`): Hilbert order with the old order as
   `priority`, every row reference remapped, NUL-terminated strings, `fid`, `pcell/start`, and the
@@ -1085,9 +1132,10 @@ arrays and any xz decoder reads) and one `index.json` for all packs:
 
 Relative `url`s resolve against the index's own URL, so a mirror is a copy of the directory. An
 optional top-level `mirrors` list names base URLs of such copies (#18). For each pack the store tries,
-in order, its `url`, the same relative `url` on each index mirror, then on each mirror the caller adds
-(`data.mirrors`), and installs from the first that sends the bytes the index names; a copy that
-fails or sends other bytes is passed over. Integrity comes from the hashes, never the host. Each
+in order, the same relative `url` on each mirror the caller adds, then its own `url`, then the same
+relative `url` on each index mirror, and installs from the first that sends the bytes the index
+names; a copy that fails or sends other bytes is passed over (below, "Mirrors and the order copies
+are tried"). Integrity comes from the hashes, never the host. Each
 entry is `PackInfo.to_dict()` minus `name` (it's the key), plus `url`, plus what the pack covers,
 which tells the store which pack serves which point (auto mode, `placewise data status`):
 
@@ -1125,6 +1173,38 @@ a byte stream out), and Python's `placewise.store` hands it urllib. Changes to t
 happen under its lock, a `.lock` file created exclusively (stale after 5 minutes untouched); on
 Windows, where a file another handle has open can't be replaced or renamed for a moment, renames
 are retried briefly and a lock file still being deleted counts as held.
+
+#### Mirrors and the order copies are tried
+
+A mirror is any static copy of a release's files: an HTTP(S) base URL, a `file://` URL or, where a
+person configures one, a plain local directory (turned into a `file://` URL). A pack's path on a
+mirror is the mirror's base joined with the index's relative `url` (`<name>-<version>.pw`, or
+`.tar.xz` for schema 2), exactly as on the primary, so copying the release directory makes a
+mirror. A mirror named by its index (`…/index.json`) has its packs beside it. The same holds for
+`index-v3.json` and its `mirrors`.
+
+Where the mirrors come from, in the order a pack is tried:
+
+1. the caller's: `Store(mirrors=[...])` in Python, `--mirror` on `placewise data install`, `update`
+   and `list`, `InstallOptions::extra_mirrors` in Rust;
+2. the settings': `data.mirrors` in `placewise.toml`, or `PLACEWISE_DATA_MIRRORS` (comma-separated);
+3. the index's own `url` for the pack (the primary, GitHub Releases for official data);
+4. the index's `mirrors`, in order.
+
+Mirrors someone chose come first: they are a decision of the person running placewise (a local
+copy, a cache near them, a host that isn't throttled), and trying a slow or blocked primary first
+would cost every pack a failed request. The index's `mirrors` are the publisher's fallbacks for its
+own URL, so they follow it. The index itself is read from `data.index_url` first and from the
+caller's and settings' mirrors (1 and 2) only when that fails, because the index says which release
+is current and carries the hashes everything else is checked against.
+
+Every download, from any host, is checked against the index's `size_bytes` and `sha256` (a stream
+is cut off a little past the size). A network error, an HTTP error, a missing file or a size or
+hash mismatch moves on to the next copy; the install fails only once every copy has failed, with
+one error naming each place tried and why. A range reader (`placewise.packs.reader.open_remote`,
+the wasm build's fetch callback) reads from whichever copy its fetch function names: a mirror that
+answers HTTP `Range` requests, or a `file://` copy, serves it as well as the primary, and every
+frame is checked against the directory, the directory against `dir_sha256`.
 
 ### Compatibility
 

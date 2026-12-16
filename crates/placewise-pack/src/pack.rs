@@ -121,6 +121,14 @@ impl<C: Container> Pack<C> {
         NamesTable::open(&self.container, &meta, layer, rows)
     }
 
+    /// The first read that failed inside a query since the last call, if any. Queries that read
+    /// a feature's geometry on demand (a compressed schema-3 pack, a range source) can't return
+    /// an error, so a feature they couldn't read counts as containing nothing and having no
+    /// borders, and the error waits here: a caller reading by range checks it after each query.
+    pub fn take_read_error(&self) -> Option<Error> {
+        self.caches.iter().find_map(LayerCache::take_error)
+    }
+
     /// Re-check every byte against the pack's checksums; the error names the first bad part.
     pub fn verify(&self) -> Result<(), Error> {
         self.container.verify()

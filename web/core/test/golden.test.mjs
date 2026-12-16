@@ -1,6 +1,7 @@
 // The wasm engine against the native one and the Python golden corpus (#17, #13), over real packs.
 //
-//   PLACEWISE_PACKS        directory of <name>-<version> packs (required; without it every test skips)
+//   PLACEWISE_PACKS        directory of <name>-<version> packs, schema-2 directories or schema-3
+//                          <name>-<version>.pw files (required; without it every test skips)
 //   PLACEWISE_GOLDEN       a golden corpus (python -m placewise.tools.golden run) whose lookups are
 //                          asked again here; at least 10,000 of them
 //   PLACEWISE_CANON_BIN    the native placewise-canon binary: answers the same lookups natively
@@ -12,7 +13,7 @@
 // The packs are read through the range callback (the path a browser takes), from files.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, fstatSync, mkdtempSync, openSync, readFileSync, readSync, readdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -30,8 +31,8 @@ const FIELDS = ["country", "admin1", "admin2", "city", "locality", "sublocality"
 function packDirs(root) {
   const newest = new Map();
   for (const dir of readdirSync(root).sort()) {
-    const m = /^(.+?)-(\d.*)$/.exec(dir);
-    if (!m || !existsSync(join(root, dir, "pack.json"))) continue;
+    const m = /^(.+?)-(\d.*?)(\.pw)?$/.exec(dir);
+    if (!m || !(m[3] || existsSync(join(root, dir, "pack.json")))) continue;
     if (!newest.has(m[1]) || dir > newest.get(m[1])) newest.set(m[1], dir);
   }
   assert.ok(newest.has("world"), `no world pack in ${root}`);
@@ -41,6 +42,24 @@ function packDirs(root) {
 
 /** A pack read in ranges from its files, as a browser reads it over HTTP. */
 function rangedPack(dir) {
+  if (dir.endsWith(".pw")) {
+    const fd = openSync(dir, "r");
+    const pwSize = fstatSync(fd).size;
+    return {
+      pwSize,
+      readPw(offset, length) {
+        const out = new Uint8Array(length);
+        let done = 0;
+        while (done < length) {
+          const n = readSync(fd, out, done, length - done, offset + done);
+          if (n === 0) throw new Error(`${dir}: short read`);
+          done += n;
+        }
+        return out;
+      },
+      close: () => closeSync(fd),
+    };
+  }
   const fds = new Map();
   return {
     packJson: readFileSync(join(dir, "pack.json")),
@@ -132,7 +151,7 @@ function differences(w, py) {
   }
   const rel = (m) => JSON.stringify(Object.entries(m ?? {}).map(([k, v]) => [k, v.relation]).sort());
   if (rel(w.matches) !== rel(py.matches)) out.push("matches");
-  const d = (x) => (x ? [x.name, x.applied_view, x.administered_by, [...x.claimants].sort()] : null);
+  const d = (x) => (x ? [x.name, x.applied_view, x.administered_by ?? null, [...(x.claimants ?? [])].sort(), x.decision ?? null] : null);
   if (JSON.stringify(d(w.disputed)) !== JSON.stringify(d(py.disputed))) out.push("disputed");
   if (JSON.stringify((w.within ?? []).map(idOf)) !== JSON.stringify((py.within ?? []).map(idOf))) out.push("within");
   return out;

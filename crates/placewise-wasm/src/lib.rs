@@ -20,4 +20,4 @@ pub mod session;
 mod js;
 
 pub use parks::{fold, generic_name};
-pub use session::{FindOptions, LookupOptions, Session};
+pub use session::{AnyPack, FindOptions, LookupOptions, Session};

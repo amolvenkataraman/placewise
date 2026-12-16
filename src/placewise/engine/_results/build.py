@@ -66,8 +66,13 @@ def _places(geo, spec, prefs):
     names.fill(named, prefs)
     out = []
     for key, row, make in spec:
-        p = place(key, row) if not make else geo.naming.place(key, row, make)
-        if make in ("", "sublocality"):
+        if not make:
+            p = place(key, row)
+        elif make == "admin2" or make.startswith(("unit:", "name:")):
+            p = geo.admin.view_place(key, row, make)
+        else:
+            p = geo.naming.place(key, row, make)
+        if make in ("", "sublocality", "admin2"):
             p = names.place(p, key, row, prefs)
         out.append(p)
     return out

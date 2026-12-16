@@ -293,6 +293,68 @@ jobs:
       # tests/e2e skips itself here (no packs); the e2e job runs it
       - run: uv run pytest -q
 
+  # The use cases' budgets (#11, docs/use-cases.md) on the latest data release: world-admin is
+  # built from its world pack and must fit 5 MB and pass its golden check (no difference beyond its
+  # outline tolerance); UC1 and UC3 are measured on schema-3 packs converted from the release and
+  # reported (benchmarks/budgets.py; not enforced: see docs/use-cases.md for where they stand).
+  budgets:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets # the worldview tables
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: amolvenkataraman/placewise-data
+          path: .placewise-data
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - uses: ./.github/actions/packs
+        with:
+          token: ${{ github.token }}
+      - name: Schema-3 packs, and world-admin with its golden check
+        run: |
+          set -euo pipefail
+          world=$(ls -d "$PACKS_DIR"/world-2* | sort | tail -1)
+          can=$(ls -d "$PACKS_DIR"/can-2* | sort | tail -1)
+          mkdir -p "$RUNNER_TEMP/pw"
+          uv run python -m packbuild.pack3 convert "$world" "$can" --out "$RUNNER_TEMP/pw" --threads 4
+          uv run python -m packbuild.world_admin "$world" --out "$RUNNER_TEMP/pw" --threads 4 --check --uniform 100000 \
+            --reference "$RUNNER_TEMP"/pw/world-2*.pw
+          ls -l "$RUNNER_TEMP/pw"
+      - name: UC1 and UC3 (reported)
+        run: |
+          uv run python benchmarks/budgets.py uc3 --packs "$RUNNER_TEMP"/pw/world-2*.pw "$RUNNER_TEMP"/pw/can-2*.pw
+          uv run python benchmarks/budgets.py uc1 --packs "$RUNNER_TEMP"/pw/world-2*.pw --processes 1,4 --points 20000
+      - uses: actions/upload-artifact@v7
+        with:
+          name: uc2-packs
+          path: |
+            ${{ runner.temp }}/pw/world-admin-*.pw
+            ${{ runner.temp }}/pw/world-admin-*.check.json
+            ${{ runner.temp }}/pw/can-*.pw
+
+  # UC2 on arm64 Linux in a cgroup capped like a phone (benchmarks/uc2-cgroup.sh): world-admin plus
+  # one country pack within 100 MB resident, the first lookup within 150 ms, the install within
+  # 150 MB. Enforced.
+  uc2-arm64:
+    needs: budgets
+    runs-on: ubuntu-24.04-arm
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - uses: actions/download-artifact@v8
+        with:
+          name: uc2-packs
+          path: ${{ runner.temp }}/pw
+      - run: benchmarks/uc2-cgroup.sh "$RUNNER_TEMP"/pw/world-admin-*.pw "$RUNNER_TEMP"/pw/can-*.pw
+
   # The Sandbox: the web workspace typechecks and builds (with the wasm job's module), then the
   # decision-review smoke test runs in Chromium against `placewise sandbox` over a synthetic pack
   # and the test register, the page's wasm engine answering. Locally, SANDBOX_URL runs it against

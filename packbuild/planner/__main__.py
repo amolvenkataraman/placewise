@@ -16,7 +16,6 @@ def main(argv=None):
     p = sub.add_parser("plan", help="plan packs from a measurements file; fails over the asset budget")
     p.add_argument("measurements", type=Path)
     p.add_argument("--out", type=Path, required=True, help="writes plan-<version>.json and plan-<version>.md")
-    p.add_argument("--legacy-assets", type=int, help="schema-2 archives published alongside")
     e = sub.add_parser(
         "estimate", help="measurements from an index.json or index-v3.json and a coverage report"
     )
@@ -33,8 +32,6 @@ def main(argv=None):
         print(f"{len(doc['units'])} units -> {args.out}")
         return 0
     version, units, policy = load(args.measurements)
-    if args.legacy_assets is not None:
-        policy = type(policy)(**{**policy.__dict__, "legacy_assets": args.legacy_assets})
     try:
         result = plan(version, units, policy)
     except PlanError as exc:

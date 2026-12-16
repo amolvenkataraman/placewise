@@ -23,17 +23,18 @@ class _Index:
 
 
 class IndexMixin:
-    """Store methods for the index. Needs `settings`, `layout`, `index_url` and `_index`."""
+    """Store methods for the index. Needs `settings`, `layout`, `index_url`, `mirrors` and
+    `_index`."""
 
     def fetch_index(self) -> dict[str, PackInfo]:
-        """Download the index from index_url, then each mirror in turn, and cache it: at each,
-        index-v3.json (schema-3 packs) when the release has one, else index.json. Offline, the
-        cache is the only source."""
+        """Download the index from index_url, then each of `mirrors` in turn, and cache it: at
+        each, index-v3.json (schema-3 packs) when the release has one, else index.json. Offline,
+        the cache is the only source."""
         if self.settings.locked:
             self._index = self._cached_index()
             return dict(self._index.packs)
         failures = []
-        urls = [v for u in (self.index_url, *self.settings.mirrors) for v in net.index_locations(u)]
+        urls = [v for u in (self.index_url, *self.mirrors) for v in net.index_locations(u)]
         for url in dict.fromkeys(urls):
             try:
                 index = parse_index(net.fetch_bytes(url, const.INDEX_MAX_BYTES), url)
@@ -43,11 +44,12 @@ class IndexMixin:
             self._write_cache(index)
             self._index = index
             return dict(index.packs)
-        message = "couldn't fetch the pack index: " + "; ".join(failures)
+        message = "couldn't fetch the pack index from any of: " + "; ".join(failures)
         if self.index_url == const.DEFAULT_INDEX_URL:
             message += (
                 ". To use another release (a mirror or a local build), set data.index_url in"
-                " placewise.toml, PLACEWISE_INDEX_URL, or --index-url"
+                " placewise.toml, PLACEWISE_INDEX_URL, or --index-url; to add copies of it,"
+                " data.mirrors, PLACEWISE_DATA_MIRRORS or --mirror"
             )
         raise DownloadError(message)
 

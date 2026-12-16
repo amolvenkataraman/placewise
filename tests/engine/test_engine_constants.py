@@ -1,5 +1,5 @@
 """The compiled engine's fixed values (crates/placewise-engine, consts.rs) equal placewise.constants,
-and its default curated and naming tables equal those placewise hands it."""
+and its default naming tables equal those placewise hands it."""
 
 import importlib
 
@@ -23,12 +23,6 @@ def test_engine_constant_matches_python(name):
     elif isinstance(expected, tuple):
         expected = list(expected)
     assert got == expected
-
-
-def test_engine_default_tables_match_python():
-    from placewise.engine._worldview import curated
-
-    assert _core.engine_curated_defaults() == curated()
 
 
 def test_engine_default_naming_tables_match_python():

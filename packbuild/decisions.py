@@ -20,6 +20,14 @@ approved, expired; not rejected or superseded) depending on its inputs is approv
 A schema-3 pack's names tables cite their curated rows' decisions (the manifest's
 `names.decisions`, docs/pack-format.md "Names tables"): `names_problems` refuses a pack citing one
 that is not approved now. Local builds are not checked.
+
+Worldview tables (docs/pack-format.md) name, in their manifest's `decisions`, every record an entry
+of theirs applies. `table_problems` refuses tables naming a record that is not approved (or is
+expired, or unknown to the register), and tables compiled from other dataset files than the
+register's checkout (the manifest's `datasets` hashes, which the built-in tables record): a
+schema-3 pack's in a pack release (`check_release`, `pw`), and the copy compiled into the engine
+(crates/placewise-engine/data/worldviews.pw) in a package release (`check_builtin`, run by
+`python -m packbuild.worldviews gate` before the wheels are published).
 """
 
 import hashlib
@@ -150,21 +158,85 @@ def release_problems(pack_dir, doc, computed):
     return problems
 
 
-def check_release(pack_dirs, lock_entries, path=None):
-    """Every problem the register raises against releasing `pack_dirs`: no register, a stale one,
-    or a pack carrying strings of a record that is not approved (or expired)."""
+def table_problems(name, manifest, doc, computed, data_root):
+    """Why the worldview tables of `manifest` (a schema-3 pack's, or the built-in tables', called
+    `name`) may not be released under the register `doc`: a record they apply that is not
+    approved, and dataset files they were compiled from that differ from `data_root`'s."""
+    titles = {e["id"]: e["title"] for e in doc["decisions"]}
+    problems = []
+    for id_ in manifest.get("decisions", []):
+        if id_ not in computed:
+            problems.append(f"{name}: its worldview tables apply decision {id_}, which the register lacks")
+            continue
+        status, reasons = computed[id_]
+        if status != "approved":
+            why = f" ({'; '.join(reasons)})" if reasons else ""
+            problems.append(
+                f"{name}: its worldview tables apply decision {id_} ({titles[id_]}), which is {status}{why}. "
+                "A release needs it approved in placewise-data (decisions/README.md)"
+            )
+    for ref, sha in sorted(manifest.get("datasets", {}).items()):
+        path = Path(data_root) / ref
+        now = _sha256(path) if path.is_file() else None
+        if now != sha:
+            problems.append(
+                f"{name}: its worldview tables were compiled from another {ref} than the register's "
+                f"checkout ({sha[:12]}, now {now[:12] if now else 'missing'}): regenerate them"
+            )
+    return problems
+
+
+def _register(path, lock_entries):
+    """(doc, computed, problems) of the register at `path` (default: default_path())."""
     path = Path(path) if path is not None else default_path()
     if not path.is_file():
-        return [
-            f"no decision register at {path}: a release checks every pack's contested strings against "
-            f"it; check out placewise-data beside placewise or set ${ENV_DECISIONS}"
-        ]
+        return (
+            None,
+            None,
+            [
+                f"no decision register at {path}: a release checks every pack's contested strings against "
+                f"it; check out placewise-data beside placewise or set ${ENV_DECISIONS}"
+            ],
+        )
     doc = load(path)
     computed, stale = statuses(doc, lock_entries, path.parent.parent)
     if stale:
         rebuild = "run python3 scripts/decisions.py build in placewise-data"
-        return [f"{path} is stale ({rebuild}): {s}" for s in stale]
-    return [p for pack in pack_dirs for p in release_problems(pack, doc, computed)]
+        return doc, computed, [f"{path} is stale ({rebuild}): {s}" for s in stale]
+    return doc, computed, []
+
+
+def check_release(pack_dirs, lock_entries, path=None, pw=()):
+    """Every problem the register raises against releasing `pack_dirs` (and the schema-3 packs
+    `pw`): no register, a stale one, a pack carrying strings of a record that is not approved (or
+    expired), or worldview tables applying one."""
+    doc, computed, problems = _register(path, lock_entries)
+    if problems:
+        return problems
+    root = (Path(path) if path is not None else default_path()).parent.parent
+    out = [p for pack in pack_dirs for p in release_problems(pack, doc, computed)]
+    for p in pw:
+        out += table_problems(Path(p).name, _pw_manifest(p), doc, computed, root)
+    return out
+
+
+def check_builtin(lock_entries, path=None, builtin=None):
+    """Every problem the register raises against releasing placewise with its built-in worldview
+    tables (`builtin`, default crates/placewise-engine/data/worldviews.pw)."""
+    from .worldviews.tables import BUILTIN
+
+    doc, computed, problems = _register(path, lock_entries)
+    if problems:
+        return problems
+    root = (Path(path) if path is not None else default_path()).parent.parent
+    builtin = Path(builtin) if builtin is not None else datasets.REPO / BUILTIN
+    return table_problems("the built-in worldview tables", _pw_manifest(builtin), doc, computed, root)
+
+
+def _pw_manifest(path):
+    from placewise import _core
+
+    return json.loads(_core.Pack(str(path)).manifest)
 
 
 def names_problems(name, manifest, computed):
@@ -193,3 +265,4 @@ def check_names(pw_manifests, lock_entries, path=None):
         return [f"no decision register at {path}: names tables cite decisions (set ${ENV_DECISIONS})"]
     computed, _ = statuses(load(path), lock_entries, path.parent.parent)
     return [p for pw, m in cited.items() for p in names_problems(Path(pw).name, m, computed)]
+

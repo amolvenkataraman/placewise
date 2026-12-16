@@ -27,6 +27,7 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "world-admin2/admin2"
         ],
@@ -34,7 +35,7 @@
           "global_admin2": "https://data.humdata.org/dataset/70f1cb54-a30c-43b2-a751-44e77d8f5ade/resource/ccb21eb7-0a2e-4518-beee-e131317a3b47/download/global_admin2.gdb.zip",
           "global_metadata": "https://data.humdata.org/dataset/70f1cb54-a30c-43b2-a751-44e77d8f5ade/resource/6f58b11a-89f3-4ebe-b352-5e08b728d34f/download/global_admin_boundaries_metadata_latest.csv"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       },
       {
         "id": "geoboundaries",
@@ -112,6 +113,21 @@
           "lsib": "https://data.geodata.state.gov/LSIB.zip"
         },
         "notes": "A work of the US federal government (17 U.S.C. 105; metadata use limitation 'other-pd'). LSIB lines 'reflect U.S. Government policy and thus not necessarily de facto control' and are 'the only international boundary lines approved for U.S. Government use': the official-boundary view of the United States, at a larger scale than Natural Earth 1:10m. Coastlines are not part of the LSIB lines. The metadata warns that copyrighted material incorporated in US Government works keeps its copyright; none is identified for LSIB."
+      },
+      {
+        "id": "placewise-worldviews",
+        "name": "placewise curated datasets: worldviews (datasets/worldviews)",
+        "url": "https://github.com/amolvenkataraman/placewise-data/tree/main/datasets",
+        "licence": "CC-BY-4.0",
+        "credit": "placewise curated datasets, CC BY 4.0",
+        "used_in": [
+          "world/countries",
+          "world/admin1",
+          "world/worldviews",
+          "world-water/marine",
+          "world-water/lakes"
+        ],
+        "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per worldview, the country, admin-1 and names of contested places (Natural Earth's disputed areas, units a view merges or moves, subdivisions, contested water bodies) and the admin-1 units only a view has, each entry naming the decision of placewise-data's register that governs it. The packs carry them as worldview tables (docs/pack-format.md); the engine has a built-in copy for packs without them."
       }
     ],
     "usa": [
@@ -237,13 +253,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "world-views/disputed"
         ],
         "downloads": {
           "ind": "https://data.humdata.org/dataset/f056c011-ae18-446f-a4be-a119a2777081/resource/f9ebbe45-1e17-41a9-aea7-9c75657caa7e/download/ind_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "chn": [
@@ -264,13 +281,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "chn/admin2"
         ],
         "downloads": {
           "chn": "https://data.humdata.org/dataset/17a2aaa2-dea9-4a2e-8b3f-92d1bdfb850c/resource/b16998ac-24e3-48d4-aec6-6f1359a38889/download/chn_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "kor": [
@@ -280,13 +298,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "kor/sigungu"
         ],
         "downloads": {
           "kor": "https://data.humdata.org/dataset/c2d8b373-fd65-4a80-a1f5-1863250f548e/resource/694572d1-bc9b-4be6-a3f7-30ad9dd0e4ce/download/kor_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "bra": [
@@ -296,13 +315,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "bra/municipios"
         ],
         "downloads": {
           "bra": "https://data.humdata.org/dataset/f5f0648e-f085-4c85-8242-26bf6c942f40/resource/76247631-d6a2-430c-8971-0b2c0c33f8da/download/bra_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "mex": [
@@ -312,13 +332,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "mex/municipios"
         ],
         "downloads": {
           "mex": "https://data.humdata.org/dataset/9721eaf0-5663-4137-b3a2-c21dc8fac15a/resource/7ab95a85-3177-47cd-9c3d-23b262a52d53/download/mex_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "idn": [
@@ -328,13 +349,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "idn/kabupaten"
         ],
         "downloads": {
           "idn": "https://data.humdata.org/dataset/84a1d98a-790b-4d66-9d14-bbfa48500802/resource/eb804811-ee11-46d3-8a6e-a243f7fd0af5/download/idn_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "ukr": [
@@ -344,13 +366,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "ukr/raions"
         ],
         "downloads": {
           "ukr": "https://data.humdata.org/dataset/d23f529f-31e4-4021-a65b-13987e5cfb42/resource/843fc363-34d2-421b-968d-78058df203e8/download/ukr_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "pak": [
@@ -360,13 +383,14 @@
         "url": "https://data.humdata.org/dataset/cod-ab-global",
         "licence": "CC-BY-3.0-IGO",
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
+        "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
           "pak/districts"
         ],
         "downloads": {
           "pak": "https://data.humdata.org/dataset/a64d1ff2-7158-48c7-887d-6af69ce21906/resource/44a7f391-d6ab-4db9-9249-e6bcd112ce30/download/pak_admin_boundaries.shp.zip"
         },
-        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)' (provenance flagged for the maintainer). global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+        "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
       }
     ],
     "jpn": [

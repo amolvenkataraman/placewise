@@ -14,8 +14,8 @@
   routes and the CLI's `--languages` (`local` and BCP-47 tags, in order). The settings
   `names.languages` (default `["local"]`) and `names.regions` (operator overrides such as
   `{"IN-TN": ["ta", "en"]}`; `PLACEWISE_NAMES_LANGUAGES`, `PLACEWISE_NAMES_REGIONS`). The Rust
-  engine resolves (`placewise_engine::names`); Python and the server pass the settings. wasm
-  reads schema 2 only, so names change nothing there yet.
+  engine resolves (`placewise_engine::names`); Python and the server pass the settings; the
+  npm package's lookups take `languages` too, over `.pw` packs.
 - **Breaking, with packs built with names**: `name` and the label are local by default ("北京市,
   中国", "Москва, Россия"). Pass `languages=["en"]`, or set `names.languages = ["en"]`, for
   English. docs/deviations.md, "Names in local languages (#14)", counts the changes.
@@ -43,6 +43,68 @@
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
 
+### Static mirrors (#18)
+
+- **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,
+  `placewise data install|update|list --mirror URL_OR_DIR`, Rust `InstallOptions::extra_mirrors`),
+  then `data.mirrors` / `PLACEWISE_DATA_MIRRORS`, then the index's own URL, then the index's
+  `mirrors` (before: the index's URL, its mirrors, then `data.mirrors`). The index is still read
+  from `data.index_url` first. Every copy is checked against the index's size and SHA-256; when
+  all fail, one error names each place tried.
+- **Plain directories** are mirrors (turned into `file://` URLs), and a mirror may be given by its
+  `index.json`. `placewise-store` adds `FileFetcher` (reads `file://` copies, hands other URLs to
+  the application's fetcher) and `mirror_url`.
+- Docs: [docs/self-hosting.md](docs/self-hosting.md#hosting-a-mirror), "Hosting a mirror";
+  [docs/pack-format.md](docs/pack-format.md#mirrors-and-the-order-copies-are-tried).
+
+### index.json frozen at data 2026.11.1; reproducible, traceable data releases (#15)
+
+- **index.json frozen** (maintainer decision, 2026-12-16; replaces the six-month deprecation
+  window): placewise 0.1.x and 0.2.x stay on data 2026.11.1, which stays published unchanged. New
+  data releases publish `index-v3.json`, `.pw` packs, `build-manifest.json`, `SHA256SUMS`,
+  `ATTRIBUTION.md` and `DISCLAIMER.md` only. `packbuild.release` takes `--packs DIR... --pw
+  FILE...` (a `.pw` per pack, required), writes no `index.json` or `.tar.xz`, and refuses the
+  2026.11.1 tag or any asset that would touch it (`packbuild.frozen` pins its 18 assets and is
+  checked against the live release before uploading). 0.1.x/0.2.x users point
+  `PLACEWISE_INDEX_URL` at `releases/download/2026.11.1/index.json` once a newer release is latest.
+- **Planner**: no schema-2 archives or `index.json` in the asset count; `--legacy-assets` removed.
+- **Reproducible packs**: `pack.json`'s `created` is `$SOURCE_DATE_EPOCH` or the version's first
+  day, never the build time; `world` and `twn` rebuilt twice give identical bytes
+  ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
+- **build-manifest.json** per release (`packbuild.build_manifest`): code and lockfile commits, the
+  sha256 and size of every input and output; publishing refuses a dirty checkout.
+- **Attestations**: `.github/workflows/attest.yml` checks a published release against its manifest
+  and attests its files with `actions/attest-build-provenance`; verify with
+  `gh attestation verify <file> --repo amolvenkataraman/placewise`.
+
+### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
+
+- **Answers from data** ([docs/worldviews.md](docs/worldviews.md)): each view's country, admin-1
+  (an admin-1 row, a unit only the view has such as `iso:CN-HK`, or none), admin-2, `disputed` flag,
+  claimants and names come from the worldview tables, compiled from placewise-data's worldview
+  dataset. Schema-3 world packs carry them (`packbuild.pack3 convert`, `--no-worldviews`); the
+  engine has a built-in copy for packs without them (`crates/placewise-engine/data/worldviews.pw`,
+  `python -m packbuild.worldviews builtin`). A world they don't know answers from its Natural
+  Earth columns as before.
+- **Traced**: `Result.sources["worldview"]` (`"world/worldview:0005"`) names the decision of
+  placewise-data's register behind a contested answer; `Disputed` gains `decision` and `names`
+  (each view's name); `Disputed.administered_by` is `None` where nobody holds the area.
+- **Changed answers** (the register's proposed calls; [docs/deviations.md](docs/deviations.md#worldview-20-20)):
+  every Natural Earth disputed area is flagged, India's too; the IN view no longer calls Azad
+  Kashmir "Pakistan-occupied Kashmir"; under CN Hong Kong and Macau are China's admin-1 units (Hong
+  Kong's districts the admin-2) and Kinmen is Fujian with Kinmen the admin-2; Russian-occupied
+  oblasts stay Ukraine, flagged; Crimea stays Russia de facto, flagged; contested water bodies are
+  dual-named by default ("Sea of Japan (East Sea)") and named per view ("Gulf of America" under
+  US); Natural Earth's pseudo-units answer as who holds the ground.
+- **Views**: Natural Earth's `UN` and `WB` columns are no longer views (the register's 31 are).
+- **Removed**: `placewise.constants.worldviews.DE_FACTO_UNITS`, `UNFLAGGED_HOLDERS`, `VIEW_UNITS`,
+  `VIEW_ADMIN1`, `VIEW_AREA_NAMES` (now data); `_core.engine_curated_defaults`;
+  `packbuild.worldviews.constants_drift` and the `drift` command.
+- **Release gate**: `packbuild.release` refuses `.pw` packs whose tables apply a decision that is
+  not approved; `python -m packbuild.worldviews gate`, which the wheels workflow's `publish` job
+  needs, refuses a package whose built-in tables do. `placewise-worldviews` joins the source
+  registry (CC BY 4.0).
+- **Golden tool**: approved deviations may be narrowed by `"decisions"` and `"views"`.
 ### Admin 2 worldwide (#25) and the China family's packs (#24)
 
 - **`Result.admin2` for 165 more countries.**
@@ -59,16 +121,26 @@
   credible, and geoBoundaries (gbOpen, `-igo`, `-pd`).
   - The planner groups them into 21 packs (76.5 MB), with 147 of 800 release assets in all.
   - The packs answer admin 2 for 75.8% of the world's people.
-  - `--with-blocked` and `--with-osm` measure COD-AB's publish-blocked FAO contributions and
-    OpenStreetMap locally. Neither is released.
+  - `--with-osm` measures OpenStreetMap locally; it is not released.
 - **`packbuild.china`** builds three packs:
   - `twn`: NLSC's counties, townships and villages, with official English and Chinese names and
     Sanhe village's exclave joined; 2.9 MB.
   - `hkg`: the 18 districts, with Cap. 547 names.
   - `chn`: the provinces.
 
-  `mac` has no source but OpenStreetMap (`mac-sa` with `--with-osm`). Mainland prefectures (COD-AB
-  CHN, blocked) and counties (OSM) wait for the maintainer's decisions.
+  `mac` has no source but OpenStreetMap (`mac-sa` with `--with-osm`). Mainland counties (OSM) wait
+  for the maintainer's decision.
+- **COD-AB's FAO contributions signed off (2026-12-16).** The maintainer chose to ship CHN, CUB,
+  MAR and TJK on OCHA's CC BY 3.0 IGO licence with a provenance caveat; placewise-data lifted their
+  publish blocks.
+  - `chn` gains `admin2`, the 358 prefecture-level units (English names; 0.96 MB alone), and the
+    admin 2 packs gain CUB, MAR and TJK (`world-country` 5.2 MB, `asia` 4.6 MB; 77.7 MB in all,
+    still 147 of 800 release assets). Admin 2 answers 94.5% of the world's people (was 75.8%).
+  - **Caveats**: a registry source's `caveat` is printed in ATTRIBUTION.md and carried in the
+    manifest (`caveats`, {source id: text}) and index-v3 entry of every pack holding the data it
+    concerns. COD-AB's: "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA
+    or FAO ...".
+  - `--with-blocked` is gone from `packbuild.admin2.packs` and `packbuild.china`.
 - `packbuild.planner estimate --measured/--drop` replaces placeholders with built units, and
   `packbuild.coverage` counts `admin2`, `admin3` and `villages` layers in any pack by their tagged
   names.
