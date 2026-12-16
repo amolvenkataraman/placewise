@@ -48,8 +48,24 @@ of installing them whole. Memory, disk, first-lookup latency and battery are all
 | First lookup after opening | ≤ 150 ms |
 | A regional install (country + its names) | ≤ 150 MB on disk |
 
-CI measures these on GitHub's arm64 Linux runner with memory limited by cgroups and a throttled
-CPU profile. A documented recipe repeats the measurement on a real device.
+CI measures these on GitHub's arm64 Linux runner (`uc2-arm64`): `benchmarks/uc2-cgroup.sh` runs
+`benchmarks/budgets.py uc2 --enforce` in a systemd scope capped at 100 MB of memory with no swap
+and two CPUs, so a process that outgrows the cap is killed and the job fails.
+
+**On a device.** The same measurement on a phone (Termux on Android, or any arm64 Linux board),
+without CI's cgroup:
+
+1. Install Python and `placewise` (`pip install --pre placewise`), and copy
+   `world-admin-<version>.pw` and one country pack's `.pw` to the device (the `budgets` CI job
+   uploads both as the `uc2-packs` artifact; `python -m packbuild.world_admin` builds world-admin).
+2. Reboot, or drop the page cache (`echo 3 > /proc/sys/vm/drop_caches` as root) for a cold read.
+3. Run `python benchmarks/budgets.py uc2 --packs world-admin-<version>.pw <country>-<version>.pw`.
+   The JSON line gives each budget's number, and stderr says pass or fail. Where cgroups are
+   available (`systemd-run --user --scope -p MemoryMax=100M -p MemorySwapMax=0 -p CPUQuota=200%`
+   in front of the command), the cap is the CI job's.
+
+The engine on the device is the same compiled core as on a desktop, so answers are the same
+(#13). Only the numbers differ, and those are what the budgets check.
 
 Technical challenges:
 
@@ -97,6 +113,42 @@ Technical challenges:
 - no threads, filesystem or C dependencies on the wasm path;
 - in-memory and range-read pack access;
 - switching worldview and language without refetching geometry.
+
+## Where the budgets stand
+
+Measured 2026-12-15 with `benchmarks/budgets.py` on data 2026.11.1 (a shared x86-64 desktop
+under heavy load, so the timings are noisy; UC2's are also what the `uc2-arm64` job enforces).
+Schema 3 was measured in both storage modes (docs/pack-format.md, "The storage policy").
+
+| Use case | Budget | Compressed | Inflated | Schema 2 | |
+|---|---|---|---|---|---|
+| UC1, all 14 packs | scaling across 4 processes ≥ 0.8× | 0.98 | 1.02 | | pass |
+| | ≥ 50,000 pts/s per core, every field | 5,700 | 9,000 | | **fail** |
+| | ≥ 500,000 pts/s per core, `near=False` | 7,300 | 12,800 | | **fail** |
+| | ≤ 2 GB resident (4 processes, PSS) | 5.7 GB | 4.9 GB | | **fail** |
+| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.75 MB | | | pass |
+| | resident ≤ 100 MB | 89 MB | | | pass |
+| | first lookup ≤ 150 ms | 66–71 ms | | | pass |
+| | regional install ≤ 150 MB | 48 MB | | | pass |
+| UC3, all 14 packs | cold start ≤ 1 s | 2.9 s | 1.8 s | 1.6 s | **fail** |
+| | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.47 / 1.3 ms | 0.49 / 1.0 ms | 0.49 / 1.0 ms | pass |
+| | resident ≤ 1 GB | 619 MB | 667 MB | 589 MB | pass |
+| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | | | pass |
+| | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | | | pass |
+| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | | | see below |
+
+- UC1 and UC3's cold start fail for the same reason: the engine builds its indexes at runtime
+  (distance trees over every polygon layer, k-d trees over point layers), and the batch path
+  computes `near` for every point. Meeting them needs the prebuilt indexes UC2's list already
+  names. The per-process memory is those indexes too: the packs' own pages are shared between
+  processes (PSS), but each process builds its own trees.
+- UC4's tab: the engine and its pack stay at 114–118 MB. The Sandbox's interim map takes the rest
+  (countries and admin1 as GeoJSON, tiled in the page), until the map draws world-admin's
+  overview bands instead (docs/sandbox-rendering.md). `pnpm uc4` with `UC4_NO_INTERIM=1`
+  measures the engine alone.
+- Compressed is slower than inflated, because frames are decoded on demand. Since frames are
+  read a feature at a time, its peak memory is that of inflated packs, and about 30 MB above
+  schema 2.
 
 ## What every use case shares
 
