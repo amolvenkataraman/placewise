@@ -38,6 +38,8 @@ placewise = "placewise.cli:main"
 # Karney's ellipsoidal geodesics are built in (geocoordinates, in the compiled module); the extra
 # stays, empty, so `pip install placewise[geodesic]` keeps working.
 geodesic = []
+# `placewise data verify --provenance` checks Sigstore attestations with it (or with the GitHub CLI)
+provenance = ["sigstore>=4"]
 
 [dependency-groups]
 browser = [

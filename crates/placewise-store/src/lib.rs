@@ -8,6 +8,9 @@
 //!   ordered list of places to fetch it from ([`Index::candidates`]: the mirrors the caller adds,
 //!   then the index's URL, then its `mirrors`; #18);
 //! - [`resolve`]: which packs serve a set of countries and kinds, and the packs they require;
+//! - [`PackDigest`], [`Pins`]: the digest each pack's published file has, from the index or an
+//!   installed pack ([`Store::published_sha256`]), and checks against `SHA256SUMS` or
+//!   `build-manifest.json` pinned at build time (#15);
 //! - [`Store`]: a data directory. Installing streams a pack from the first candidate that sends
 //!   the bytes the index names (size and SHA-256), unpacks it safely (no absolute paths, `..` or
 //!   links), checks every file against its `pack.json` and renames the directory into place, so a
@@ -43,6 +46,7 @@ mod archive;
 pub mod consts;
 mod countries;
 mod coverage;
+mod digest;
 mod error;
 mod fetch;
 mod fsx;
@@ -57,6 +61,7 @@ mod verify;
 
 pub use archive::safe_parts;
 pub use coverage::Coverage;
+pub use digest::{PackDigest, Pins};
 pub use error::Error;
 pub use fetch::{FetchError, Fetcher, FileFetcher};
 pub use fsx::write_atomic;

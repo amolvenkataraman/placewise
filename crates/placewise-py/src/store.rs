@@ -309,6 +309,13 @@ impl PackStore {
         py.detach(|| self.inner.verify(name)).map_err(|e| py_err(py, e))
     }
 
+    /// The SHA-256 of the file the release published for installed `name` `version` (None for
+    /// a directory pack), placewise-store's `Store::published_sha256`.
+    fn published_sha256(&self, py: Python<'_>, name: &str, version: &str) -> PyResult<Option<String>> {
+        py.detach(|| self.inner.published_sha256(name, version))
+            .map_err(|e| py_err(py, e))
+    }
+
     /// Install `name` (and what it requires) from `index`, fetching with `fetch`. A schema-3
     /// pack is kept in the form `storage` names ("compressed" or "inflated"), or the one
     /// `storage_packs` gives for it by name.
