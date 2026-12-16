@@ -1,0 +1,198 @@
+//! placewise-canon: the canonical corpus over a directory of packs, and its hash (#13,
+//! docs/determinism.md). The same code runs natively (Linux, macOS, Windows) and as
+//! wasm32-wasip1 under wasmtime; every platform must print the same hash.
+//!
+//! ```text
+//! placewise-canon hash PACKS_DIR [--uniform N] [--out FILE] [--country-names FILE]
+//! placewise-canon answer PACKS_DIR QUERIES.jsonl [--country-names FILE]   # a line per query
+//! ```
+//!
+//! PACKS_DIR holds `<name>-<version>` pack directories; the newest of each name is read, the
+//! world pack first and the rest by name (the order the Python golden corpus uses).
+//! QUERIES.jsonl: `{"lat", "lon", "worldview"?: [..], "near"?: bool}` per line.
+
+// this binary opens files: it is the caller that hands the core its bytes
+#![allow(clippy::disallowed_methods)]
+
+use std::borrow::Cow;
+use std::collections::BTreeMap;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+use std::process::ExitCode;
+
+use placewise_pack::{ByteSource, Error, PackFiles, ReadError, safe_path};
+use placewise_wasm::canon;
+use placewise_wasm::session::{LookupOptions, Session};
+
+/// A pack directory, each file read whole on first use (no memory map, so wasi runs it too).
+struct FsFiles(PathBuf);
+
+struct Bytes(Vec<u8>);
+
+impl ByteSource for Bytes {
+    fn size(&self) -> u64 {
+        self.0.len() as u64
+    }
+
+    fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
+        self.0.as_slice().bytes(offset, len)
+    }
+}
+
+impl PackFiles for FsFiles {
+    type File = Bytes;
+
+    fn open(&self, path: &str) -> Result<Option<Bytes>, Error> {
+        if !safe_path(path) {
+            return Err(Error::Integrity(format!("{path}: path escapes the pack")));
+        }
+        let full = self.0.join(path);
+        match std::fs::read(&full) {
+            Ok(b) => Ok(Some(Bytes(b))),
+            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(None),
+            Err(e) => Err(Error::Read(ReadError::Fetch(format!("{}: {e}", full.display())))),
+        }
+    }
+}
+
+/// `<name>-<version>` with a version starting with a digit.
+fn parse(dir: &str) -> Option<(&str, &str)> {
+    let at = dir
+        .match_indices('-')
+        .find(|(i, _)| dir[i + 1..].chars().next().is_some_and(|c| c.is_ascii_digit()))?;
+    Some((&dir[..at.0], &dir[at.0 + 1..]))
+}
+
+fn pack_dirs(root: &Path) -> Result<Vec<PathBuf>, String> {
+    let mut newest: BTreeMap<String, (String, PathBuf)> = BTreeMap::new();
+    let entries = std::fs::read_dir(root).map_err(|e| format!("{}: {e}", root.display()))?;
+    let mut names: Vec<PathBuf> = entries.filter_map(|e| e.ok().map(|e| e.path())).collect();
+    names.sort();
+    for path in names {
+        let Some(dir) = path.file_name().and_then(|n| n.to_str()).map(String::from) else {
+            continue;
+        };
+        if !path.join("pack.json").is_file() {
+            continue;
+        }
+        if let Some((name, _)) = parse(&dir) {
+            let replace = newest.get(name).is_none_or(|(d, _)| dir > *d);
+            if replace {
+                newest.insert(name.to_string(), (dir.clone(), path.clone()));
+            }
+        }
+    }
+    let world = newest
+        .remove("world")
+        .ok_or_else(|| format!("no world pack in {}", root.display()))?;
+    Ok(std::iter::once(world.1)
+        .chain(newest.into_values().map(|(_, p)| p))
+        .collect())
+}
+
+/// `country_names`: a JSON list of the countries layer's names per row (the Python package's).
+fn open(root: &Path, country_names: Option<String>) -> Result<Session<FsFiles>, String> {
+    let dirs = pack_dirs(root)?;
+    let names = match country_names {
+        Some(p) => {
+            let text = std::fs::read_to_string(&p).map_err(|e| format!("{p}: {e}"))?;
+            serde_json::from_str(&text).map_err(|e| format!("{p}: {e}"))?
+        }
+        None => Vec::new(),
+    };
+    Session::open(dirs.into_iter().map(FsFiles).collect(), names)
+}
+
+fn main() -> ExitCode {
+    match run(std::env::args().skip(1).collect()) {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(e) => {
+            eprintln!("placewise-canon: {e}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn run(args: Vec<String>) -> Result<(), String> {
+    let usage = "usage: placewise-canon hash PACKS_DIR [--uniform N] [--out FILE] | answer PACKS_DIR QUERIES; either with [--country-names FILE]";
+    let (cmd, root) = match args.as_slice() {
+        [c, r, ..] => (c.as_str(), PathBuf::from(r)),
+        _ => return Err(usage.into()),
+    };
+    let flag = |name: &str| {
+        args.iter()
+            .position(|a| a == name)
+            .and_then(|i| args.get(i + 1))
+            .cloned()
+    };
+    let session = open(&root, flag("--country-names"))?;
+    match cmd {
+        "hash" => {
+            let n = match flag("--uniform") {
+                Some(v) => v.parse().map_err(|_| format!("--uniform {v}"))?,
+                None => canon::UNIFORM,
+            };
+            let mut file = match flag("--out") {
+                Some(p) => Some(std::io::BufWriter::new(
+                    std::fs::File::create(&p).map_err(|e| format!("{p}: {e}"))?,
+                )),
+                None => None,
+            };
+            let queries = canon::queries(n, canon::SEED);
+            let (lines, hash) = canon::run(&session, &queries, |line| {
+                if let Some(f) = file.as_mut() {
+                    let _ = writeln!(f, "{line}");
+                }
+            });
+            if let Some(mut f) = file {
+                f.flush().map_err(|e| e.to_string())?;
+            }
+            println!(
+                "{}",
+                serde_json::json!({
+                    "canon": canon::FORMAT,
+                    "data_version": session.data_version(),
+                    "lines": lines,
+                    "uniform": n,
+                    "sha256": hash,
+                    "target": target(),
+                })
+            );
+            Ok(())
+        }
+        "answer" => {
+            let path = args.get(2).ok_or(usage)?;
+            let text = std::fs::read_to_string(path).map_err(|e| format!("{path}: {e}"))?;
+            let stdout = std::io::stdout();
+            let mut out = std::io::BufWriter::new(stdout.lock());
+            for line in text.lines().filter(|l| !l.trim().is_empty()) {
+                let q: serde_json::Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+                let lat = q["lat"].as_f64().ok_or("a query needs lat")?;
+                let lon = q["lon"].as_f64().ok_or("a query needs lon")?;
+                let mut opt = LookupOptions::default();
+                if let Some(wv) = q["worldview"].as_array() {
+                    opt.worldview = wv.iter().filter_map(|v| v.as_str().map(String::from)).collect();
+                }
+                if let Some(near) = q["near"].as_bool() {
+                    opt.near = near;
+                }
+                let r = match session.lookup(&[lat], &[lon], &opt) {
+                    Ok(mut v) => v.remove(0),
+                    Err(e) => serde_json::json!({"error": e}),
+                };
+                let line = canon::lookup_line(lat, lon, &opt.worldview, opt.near, r);
+                writeln!(out, "{line}").map_err(|e| e.to_string())?;
+            }
+            out.flush().map_err(|e| e.to_string())
+        }
+        _ => Err(usage.into()),
+    }
+}
+
+/// The platform answering: "x86_64-linux", "aarch64-macos", "wasm32-wasip1".
+fn target() -> String {
+    if cfg!(target_os = "wasi") {
+        return format!("{}-wasip1", std::env::consts::ARCH);
+    }
+    format!("{}-{}", std::env::consts::ARCH, std::env::consts::OS)
+}

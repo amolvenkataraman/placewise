@@ -151,6 +151,7 @@ pub fn engine_naming_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         d.set_item(k, v)?;
     }
     d.set_item("nyc_boroughs", t.nyc_boroughs)?;
+    d.set_item("ind_aliases", t.ind_aliases)?;
     d.set_item("towns_pack", t.towns_pack)?;
     d.set_item("towns_layer", t.towns_layer)?;
     Ok(d)

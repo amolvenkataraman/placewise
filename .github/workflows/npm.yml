@@ -1,0 +1,106 @@
+name: npm
+
+# The `placewise` npm package (web/core: the Rust core built for wasm32 and its TypeScript
+# wrapper), built and tested, then published by npm trusted publishing (OIDC; no token). A v* tag
+# publishes; workflow_dispatch is a dry run (`npm publish --dry-run`) unless its `publish` input is
+# true. npm staged publishing is on for the package: a publish from here creates a staged release
+# that a maintainer approves on npmjs.com before it is installable (docs/wasm.md, "Releasing"), so
+# nothing here waits for the registry to serve it.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish for real (default: npm publish --dry-run)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: npm-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: npm-wasm
+      - uses: ./.github/actions/wasm-tools
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+        env:
+          COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+      - working-directory: web
+        run: pnpm install --frozen-lockfile
+      - working-directory: web/core
+        run: pnpm build:wasm && pnpm build
+      - name: The version is the tag's
+        if: github.event_name == 'push'
+        working-directory: web/core
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [ "v$version" = "$GITHUB_REF_NAME" ] || { echo "::error::package.json has $version, the tag is $GITHUB_REF_NAME"; exit 1; }
+      # the package as npm would publish it, installed into a clean project and loaded in Node
+      - name: Pack and smoke-test the tarball
+        working-directory: web/core
+        run: |
+          npm pack --pack-destination "$RUNNER_TEMP"
+          mkdir "$RUNNER_TEMP/try" && cd "$RUNNER_TEMP/try"
+          npm init -y > /dev/null
+          npm install "$RUNNER_TEMP"/placewise-*.tgz
+          node --input-type=module -e "
+            import { readFileSync } from 'node:fs';
+            import { createRequire } from 'node:module';
+            import { init } from 'placewise';
+            const require = createRequire(import.meta.url);
+            await init(readFileSync(require.resolve('placewise/placewise_wasm_bg.wasm')));
+            console.log('placewise loads');"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-package
+          path: web/core/dist
+          if-no-files-found: error
+
+  # Mirrors wheels.yml's publish job: the `npm` environment, OIDC, no token. npm's trusted
+  # publisher for `placewise` names this workflow file (npm.yml) and that environment.
+  publish:
+    needs: package
+    runs-on: ubuntu-latest
+    environment: npm
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+          registry-url: https://registry.npmjs.org
+      - name: npm ≥ 11.5.1 (trusted publishing)
+        run: npm install -g "npm@>=11.5.1" && npm --version
+      - uses: actions/download-artifact@v8
+        with:
+          name: npm-package
+          path: web/core/dist
+      - name: Publish (a v* tag, or a dispatch with publish=true)
+        if: github.event_name == 'push' || inputs.publish
+        working-directory: web/core
+        run: |
+          version=$(node -p "require('./package.json').version")
+          [ "$version" != 0.0.0 ] || { echo "::error::package.json's version is the 0.0.0 placeholder"; exit 1; }
+          npm publish --provenance --access public
+      - name: Dry run
+        if: github.event_name != 'push' && !inputs.publish
+        working-directory: web/core
+        run: npm publish --provenance --access public --dry-run

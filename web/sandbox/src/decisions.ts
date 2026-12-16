@@ -6,7 +6,9 @@
 // from the register's own data (`view_codes`, each record's `places`). Read-only: approving a
 // record is a git edit in placewise-data (`scripts/decisions.py approve`).
 
-import type { Engine, Result } from "@placewise/core";
+import type { Result } from "placewise";
+
+import type { PageEngine as Engine } from "./engine";
 
 import { escapeHtml, renderMarkdown } from "./markdown";
 import { DE_FACTO } from "./route";

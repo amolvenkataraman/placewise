@@ -1,15 +1,18 @@
 """The Sandbox server: the built web app, the packs' files with HTTP Range, and the /v1 API.
 
     GET /                        the Sandbox (web/sandbox's Vite build)
-    GET /packs/index.json        the served packs: [{"name", "version", "url", "layers"}]
+    GET /packs/index.json        the served packs: {"packs": [{"name", "version", "url", "layers"}],
+                                 "country_names": [...]}, the second the world pack's countries'
+                                 names per row as this package's Places have them (ISO short
+                                 names), which the wasm engine's labels use
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
     GET /interim/geojson/...     countries, admin1 and disputed areas as GeoJSON (interim.py)
-    /v1/...                      the HTTP JSON API (routes.py), the interim lookup adapter
+    /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
 
-The /v1 API is the interim engine: until the wasm build of the core (#17) answers in the page,
-@placewise/core forwards lookups and searches to it. The pack files are already served the way
-the wasm engine will read them, one byte range at a time.
+The page answers lookups itself with the wasm build of the core (#17, the `placewise` npm
+package), reading the pack files one byte range at a time; the /v1 API (the Python engine) is its
+fallback, and what `?engine=http` asks.
 
 The server binds loopback addresses only and answers only requests addressed to localhost (the
 API's Host check, against DNS rebinding); it serves no directory listings and nothing outside its
@@ -37,9 +40,10 @@ from .interim import INTERIM_PREFIX, InterimLayers
 
 PACKS_PREFIX = "/packs/"
 PACKS_INDEX = "/packs/index.json"
+# 'wasm-unsafe-eval': the engine is WebAssembly, compiled in the page (no JavaScript eval).
 # MapLibre runs its workers from blob: URLs and draws images from data: and blob: URLs
 PAGE_CSP = (
-    "default-src 'self'; script-src 'self'; worker-src 'self' blob:; child-src blob:; "
+    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; child-src blob:; "
     "img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
     "frame-ancestors 'none'"
 )
@@ -122,7 +126,9 @@ class SandboxHandler(Handler):
         if self.command not in ("GET", "HEAD"):
             raise ApiError(405, "method_not_allowed", "use GET or HEAD", {"Allow": "GET, HEAD"})
         if path == PACKS_INDEX:
-            return self._write_json(200, {"packs": self.server.pack_index()})
+            return self._write_json(
+                200, {"packs": self.server.pack_index(), "country_names": self.server.country_names()}
+            )
         if path.startswith(INTERIM_PREFIX):
             return self._interim(path[len(INTERIM_PREFIX) :])
         found = self.server.resolve(unquote(path))
@@ -206,6 +212,7 @@ class SandboxServer(PlacewiseHTTPServer):
         self.decisions = None if decisions is None else Path(decisions)
         self.interim = InterimLayers(path for path, _, _ in self.packs.values())
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
+        self._country_names = None
         super().__init__(address, **app)
 
     def handle_error(self, request, client_address):
@@ -219,6 +226,16 @@ class SandboxServer(PlacewiseHTTPServer):
             {"name": name, "version": version, "url": f"{PACKS_PREFIX}{name}/", "layers": layers}
             for name, (_, version, layers) in sorted(self.packs.items())
         ]
+
+    def country_names(self):
+        """The world pack's countries' names per row, as the Python Places have them (made once;
+        [] without a world pack with countries)."""
+        if self._country_names is None:
+            from placewise.engine._layers import Layers
+
+            world = self.packs.get("world")
+            self._country_names = Layers([open_pack(world[0])]).country_names() if world else []
+        return self._country_names
 
     def resolve(self, url_path):
         """The file a URL path names inside a mount, or None (outside every mount, a directory

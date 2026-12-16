@@ -149,7 +149,19 @@ impl Default for Tables {
             .iter()
             .map(|&(k, v)| (k.to_string(), v.to_string()))
             .collect(),
-            ind_aliases: BTreeMap::new(),
+            // India's state codes the packs also write another way (constants.countries.ind;
+            // Python's naming tables keep the ones with aliases): what the wasm engine, which has
+            // no Python, needs to match ind/states to world admin1
+            ind_aliases: [
+                ("CG", &["CT"][..]),
+                ("DH", &["DN", "DD"][..]),
+                ("OD", &["OR"][..]),
+                ("TS", &["TG"][..]),
+                ("UK", &["UT"][..]),
+            ]
+            .into_iter()
+            .map(|(k, v)| (k.to_string(), strings(v)))
+            .collect(),
             towns_pack: "world-towns".into(),
             towns_layer: "towns".into(),
             towns_left_out: strings(&["CA", "IN", "US"]),

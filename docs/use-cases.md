@@ -80,7 +80,8 @@ Technical challenges:
 
 ## UC4: Browser and wasm
 
-A web page runs lookups locally through `@placewise/core` (the wasm build, #17). The Sandbox is
+A web page runs lookups locally through the npm package `placewise` (the wasm build, #17;
+docs/wasm.md, with the budgets as measured). The Sandbox is
 built on it. Download size and tab memory are what limit it, and packs are read over HTTP range
 requests.
 

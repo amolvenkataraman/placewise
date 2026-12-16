@@ -1,8 +1,9 @@
 // The placewise Sandbox: a MapLibre map of the installed packs, with a click inspector and the
 // decision register's review panel (#26).
 //
-// Lookups go through @placewise/core, which forwards them to the interim HTTP adapter until the
-// wasm engine lands (#17). Geometry comes from one of these paths, chosen with ?render=:
+// Lookups run in the page on the wasm engine (the `placewise` package, #17) over the served packs,
+// read with HTTP Range requests; ?engine=http asks the server's /v1 API instead (engine.ts).
+// Geometry comes from one of these paths, chosen with ?render=:
 //   interim  (default) GeoJSON of countries, admin1 and disputed areas that `placewise sandbox`
 //            makes from the served packs (/interim/geojson/), tiled in the page by geojson-vt
 //   geojson  the spike's per-layer GeoJSON under ?data= (default /spike/)
@@ -17,12 +18,12 @@
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
 
-import { connect } from "@placewise/core";
 import * as maplibregl from "maplibre-gl";
 import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
 import type { LayerSpecification, SourceSpecification, StyleSpecification } from "maplibre-gl";
 import { Protocol } from "pmtiles";
 
+import { pageEngine } from "./engine";
 import { type Register, fullName, loadRegister, renderEntry, renderList } from "./decisions";
 import { LAYERS, VIEWS, hatchImages, layerStyles, paintWorldview } from "./layers";
 import { DE_FACTO, type Route, formatHash, parseHash } from "./route";
@@ -35,7 +36,7 @@ maplibregl.setWorkerUrl(workerUrl);
 const params = new URLSearchParams(location.search);
 const render = (params.get("render") ?? "interim") as Render;
 const dataBase = `${location.origin}${params.get("data") ?? (render === "interim" ? "/interim/" : "/spike/")}`;
-const engine = connect();
+const engine = pageEngine(params.get("engine"));
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const status = $<HTMLParagraphElement>("#status");
 const inspector = $<HTMLPreElement>("#inspector");

@@ -31,3 +31,12 @@ disallowed_types = "deny"
 [profile.release]
 lto = "thin"
 codegen-units = 1
+
+# The wasm build (crates/placewise-wasm, `cargo build --profile wasm`): smallest code, whole
+# program, no unwinding. wasm-opt then shrinks it further (web/core/scripts/build-wasm.sh).
+[profile.wasm]
+inherits = "release"
+opt-level = "z"
+lto = "fat"
+codegen-units = 1
+panic = "abort"

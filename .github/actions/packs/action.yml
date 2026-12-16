@@ -1,0 +1,41 @@
+name: packs
+description: >-
+  The latest placewise-data release's packs, checked against its SHA256SUMS and extracted into
+  ~/packs (cached per release and runner OS). Sets PACKS_DIR. Any OS (bash; Windows has Git Bash's
+  tar and xz).
+inputs:
+  token:
+    description: a token gh may read the public release with
+    required: true
+outputs:
+  tag:
+    description: the data release
+    value: ${{ steps.data.outputs.tag }}
+runs:
+  using: composite
+  steps:
+    - id: data
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+      run: |
+        echo "tag=$(gh release view --repo amolvenkataraman/placewise-data --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+        echo "PACKS_DIR=$HOME/packs" >> "$GITHUB_ENV"
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/packs
+        key: packs-${{ steps.data.outputs.tag }}
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ steps.data.outputs.tag }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$PACKS_DIR" "$RUNNER_TEMP/dl"
+        cd "$RUNNER_TEMP/dl"
+        gh release download "$TAG" --repo amolvenkataraman/placewise-data --pattern '*.tar.xz' --pattern SHA256SUMS
+        grep '\.tar\.xz$' SHA256SUMS | sha256sum -c -
+        for f in *.tar.xz; do tar -xJf "$f" -C "$PACKS_DIR"; done
+        ls "$PACKS_DIR"

@@ -375,7 +375,7 @@ reader each find their cost there. The storage policy picks the form.
 
 `placewise data plan --languages … --regions … --worldviews … --kinds …` prints the `Resolution`:
 packs, sizes, reasons, optional fallbacks and gaps. `placewise data install` with the same options
-installs `packs` in order. `@placewise/core` (#17) exposes the same call. All three use the Rust
+installs `packs` in order. The npm package `placewise` (#17) is to expose the same call. All three use the Rust
 port once it exists. The Python reference stays as the test oracle.
 
 ### Acceptance (#21)
