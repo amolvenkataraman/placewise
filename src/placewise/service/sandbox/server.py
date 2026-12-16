@@ -34,6 +34,7 @@ from placewise.packs import open_pack
 from placewise.service.server.routes import Handler
 from placewise.service.server.servers import PlacewiseHTTPServer
 from placewise.service.server.validation import ApiError
+from placewise.store.share_alike import pack_is_share_alike
 
 from .decisions import DECISIONS_PREFIX, served_name
 from .interim import INTERIM_PREFIX, InterimLayers
@@ -73,12 +74,15 @@ def check_loopback(host):
     raise SandboxError(f"the Sandbox only listens on loopback (127.0.0.1 or ::1), not {host!r}")
 
 
-def pack_mounts(pack_paths):
+def pack_mounts(pack_paths, share_alike=False):
     """{"<name>": (Path, version, layers)} for packs: directories (schemas 1 and 2) or `.pw` files
-    (schema 3). A later duplicate name is skipped."""
+    (schema 3). A later duplicate name is skipped, and so is a share-alike (`-sa`) pack unless
+    `share_alike` (data.share_alike: the browser's engine would answer from it)."""
     mounts = {}
     for path in map(Path, pack_paths):
         pack = open_pack(path)
+        if not share_alike and pack_is_share_alike(pack):
+            continue
         mounts.setdefault(pack.name, (path, pack.version, list(pack.layers)))
     return mounts
 
@@ -315,7 +319,7 @@ def make_sandbox_server(
     return SandboxServer(
         (host, port),
         web=web,
-        packs=pack_mounts(packs),
+        packs=pack_mounts(packs, getattr(getattr(settings, "data", None), "share_alike", False)),
         decisions=decisions,
         extra=extra,
         geocoder=geocoder,

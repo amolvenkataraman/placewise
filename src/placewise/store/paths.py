@@ -6,6 +6,7 @@ from pathlib import Path
 
 from placewise.constants import store as const
 from placewise.constants.lookup import DEFAULT_PACK
+from placewise.constants.packs import SHARE_ALIKE_SUFFIX
 
 _NAME = re.compile(const.PACK_NAME_PATTERN)
 _VERSION = re.compile(const.PACK_VERSION_PATTERN)
@@ -55,11 +56,12 @@ def parse_pack_path(path):
     return parse_pack_dir(path.name) if (path / const.PACK_MANIFEST).is_file() else None
 
 
-def pack_dirs(paths):
+def pack_dirs(paths, share_alike=True):
     """The packs `paths` name: a pack (a directory with a pack.json, or a `.pw` file) is itself; a
     folder of `<name>-<version>` packs gives the newest version of each, in name order (a `.pw`
-    file over a directory of the same version); the world pack comes first. A path that is
-    neither is a ValueError."""
+    file over a directory of the same version), leaving out share-alike (`-sa`) packs unless
+    `share_alike` (data.share_alike); the world pack comes first. A path that is neither is a
+    ValueError."""
     out = []
     for path in map(Path, paths):
         if (path / const.PACK_MANIFEST).is_file() or (
@@ -74,7 +76,7 @@ def pack_dirs(paths):
             else ()
         ):
             parsed = parse_pack_path(child)
-            if parsed:
+            if parsed and (share_alike or not parsed[0].endswith(SHARE_ALIKE_SUFFIX)):
                 name, version = parsed
                 if name not in newest or version_key(version) >= version_key(newest[name][0]):
                     newest[name] = (version, child)

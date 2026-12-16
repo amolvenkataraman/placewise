@@ -9,7 +9,7 @@ from collections import defaultdict
 from dataclasses import dataclass
 
 from .errors import MixedVersionError, ResolveError
-from .index import COVERS_WORLD, NAMES, WORLDVIEW, parse_index
+from .index import COVERS_WORLD, NAMES, WORLDVIEW, Index, parse_index
 from .preferences import DE_FACTO, LOCAL, Preferences, code_overlap, describe, tag_matches, touches
 
 DOWNLOAD, KEEP, REPLACE = "download", "keep", "replace"
@@ -59,6 +59,8 @@ def resolve(index, preferences=None, installed=None, allow_replace=True):
     versions is refused with MixedVersionError instead of planning replacements."""
     idx = parse_index(index)
     prefs = preferences or Preferences.make()
+    if not prefs.share_alike:  # share-alike packs are opt-in: without it, as if not listed
+        idx = Index(idx.version, {n: p for n, p in idx.packs.items() if not p.share_alike})
     installed = dict(installed or {})
     why = defaultdict(set)
     gaps = []
