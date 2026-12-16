@@ -211,6 +211,10 @@ def _title(country, g):
     return text
 
 
+def _who(library):
+    return f"{grading.LIBRARY} (modelled)" if library else "a placewise lookup"
+
+
 def _class(g):
     return f"v{g.level}" + (f" h{g.hatch[0]}" if g.hatch else "")
 
@@ -248,10 +252,13 @@ def _stat(n, share):
     return f"{n} {'country' if n == 1 else 'countries'} · {100 * share:.1f}% of people"
 
 
-def render(countries, doc, release):
+def render(countries, doc, release, library=False):
     """The SVG text of the map: `countries` ([Country]), the coverage report `doc`, `release`
-    (release.json)."""
+    (release.json). `library`: the map of what a nearest-point library answers instead
+    (grade.library), modelled from the same report."""
     grades = grading.grades(doc)
+    if library:
+        grades = {c: grading.library(g) for c, g in grades.items()}
     x0, y0, x1, y1 = _bounds(countries)
     x0, y0, x1 = x0 - MARGIN, y0 - MARGIN, x1 + MARGIN
     top = y0 - 96  # the heading above the map
@@ -262,17 +269,20 @@ def render(countries, doc, release):
     when = doc.get("computed")
     run = f"data {doc['data_version']}" + (f", computed {when}" if when else "")
     pct = round(100 * grading.THRESHOLD)
-    heading = "What placewise answers, by country"
+    heading = f"What {'a nearest-point library' if library else 'placewise'} answers, by country"
     target = (
         f"Targeted release: data {release['data_version']} for placewise {release['placewise_version']}"
         f" ({release['status']})"
     )
     sub = f"For at least {pct}% of each country's people · {run} · {target}"
+    if library:
+        sub = f"{grading.LIBRARY}, the nearest GeoNames point: modelled from the same report, not measured"
+        sub += f" · {run}"
     out = [
         f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0} {top} {width} {height}" '
         f'width="{width // 2}" height="{height // 2}" role="img" aria-labelledby="map-title map-desc">',
         f'<title id="map-title">{html.escape(heading)} ({html.escape(run)})</title>',
-        f'<desc id="map-desc">Each country is coloured by what a placewise lookup answers there for at '
+        f'<desc id="map-desc">Each country is coloured by what {_who(library)} answers there for at '
         f"least {pct}% of its people, on seven levels: "
         + ", ".join(grading.LABELS[lv].lower() for lv in grading.LEVELS)
         + ", from red to dark green; green stripes mark the extras of a country below the greens. "
@@ -288,7 +298,7 @@ def render(countries, doc, release):
         "</style>",
         "<defs>",
         *(_pattern(f"p{lv}{h[0]}", FILLS[lv], HATCH[h]) for lv, h in hatches),
-        *(_pattern(f"k{h[0]}", "#fff", HATCH[h]) for h in HATCH),
+        *(_pattern(f"k{h[0]}", "#fff", HATCH[h]) for h in ({} if library else HATCH)),
         "</defs>",
         f'<rect x="{x0}" y="{top}" width="{width}" height="{height}" fill="#fff"/>',
         f'<text x="{x0 + MARGIN}" y="{top + 44}" font-size="34" font-weight="700">'
@@ -315,6 +325,13 @@ def render(countries, doc, release):
         stat = _stat(n[lv], share[lv]).split(" · ")
         for k, line in enumerate(stat):
             out.append(f'<text class="s" x="{x}" y="{82 + 24 * k}" font-size="18">{line}</text>')
+    if library:
+        out.append(
+            '<text class="s" x="0" y="152" font-size="19">No extras: the library answers only the nearest '
+            "point&#x27;s name, admin 1, admin 2 and country code</text>"
+        )
+        out += ["</g>", "</svg>"]
+        return "\n".join(out) + "\n"
     x = 0
     for h, text in (("some", "2 or 3 extras"), ("most", "4 or more extras")):
         k = sum(1 for g in on_map if g.hatch == h)

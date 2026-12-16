@@ -150,6 +150,22 @@ def grade(doc, code):
     return Grade(2, have, missing, "the city is the nearest GeoNames point, not a municipal boundary")
 
 
+LIBRARY = "reverse_geocoder"  # the nearest-point library the README map compares placewise with
+NEAREST = (
+    "the city, state and country are those of the nearest GeoNames point; near a border it can name "
+    "the wrong country"
+)
+
+
+def library(g):
+    """What a nearest-point library (reverse_geocoder and the like: GeoNames points in a k-d tree)
+    answers where placewise has Grade `g`: at best Approximate, and no extras. Modelled from
+    placewise's report (the same GeoNames points), not measured."""
+    if g.level >= 2:
+        return Grade(2, why=NEAREST)
+    return Grade(g.level, why=f"as for placewise, whose GeoNames points are the library's too: {g.why}")
+
+
 def grades(doc):
     """{country code: Grade} over a coverage report's de facto countries ("-", the cells no
     country claims, left out)."""

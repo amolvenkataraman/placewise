@@ -1074,6 +1074,10 @@ uv run python -m packbuild.coverage map --redraw   # also redraw the outline fro
   area); each country is a `<path>` with a `<title>` (name, level, why, the extras it has and
   lacks) shown on hover when the SVG is opened. Natural Earth's wrong NAME_EN for `ne:PGA`
   is drawn as the Spratly Islands. The same inputs give the same bytes.
+- **Library map** (`coverage/map-library.svg`, `grade.library`): the same map for a nearest-point
+  library (reverse_geocoder and the like, the nearest GeoNames point in a k-d tree), modelled from
+  the same report rather than measured: placewise's level capped at approximate, no extras. The
+  README shows it under the main map with a table of both.
 - **Outline reuse.** Without `--redraw` the outline is read back from the existing `map.svg`, so
   regenerating and `--check` need neither raw data nor any dependency: the `map` command and its
   modules are stdlib only, and placewise-data's CI runs `--check` from a placewise checkout.
