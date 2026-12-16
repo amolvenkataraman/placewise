@@ -6,7 +6,10 @@ Methods, most direct first:
 - `qid`, `gn`, `iso2`, `iso2_sub`: the feature stores the key itself;
 - `qid<-gn`: GeoNames' "wkdt" alternate name of the feature's GeoNames id;
 - `qid<-ne`: Natural Earth's WIKIDATAID of the unit with the feature's ISO code (countries, admin1),
-  or of the populated place with the feature's GeoNames id;
+  or of the populated place with the feature's GeoNames id. Where GeoNames' own link names another
+  item, Natural Earth's wins when its place lies within NE_KM of the feature (so its GeoNames id
+  is right) and its item's names are archived (`prefer_ne`): GeoNames links Delhi to Old Delhi,
+  Manchester to its city centre and Arlon to the Roman Orolaunum;
 - `qid<-iata`, `qid<-icao`: the notable layer's airport item with the same code;
 - `qid<-P1566`: the Wikidata item whose GeoNames id (P1566) is the feature's;
 - `qid<-P882`, `qid<-P12746` ...: the item with the feature's national code (wikidata.CODE_PROPERTIES);
@@ -27,6 +30,7 @@ from .sources import readers
 
 QID = re.compile(r"Q\d+")
 NEAR_KM = 25.0
+NE_KM = 10.0  # a Natural Earth place this close to a feature with its GeoNames id is that place
 # a national pack's own places that are the world packs' cities and towns under another id
 SAME_PLACE_GROUPS = frozenset({feat.ADMIN3, feat.CITY, feat.TOWN, feat.LOCALITY})
 ANCHOR_LAYERS = frozenset({"world/cities", "world-towns/towns"})
@@ -48,10 +52,15 @@ class Links:
         return {v for v, _ in self.qid.values()}
 
 
-def build(feats, gn_wkdt, ne_countries, ne_admin1, ne_places, country_gn, gn_items=None, codes=None):
+def build(
+    feats, gn_wkdt, ne_countries, ne_admin1, ne_places, country_gn, gn_items=None, codes=None,
+    ne_points=None, labelled=None,
+):  # fmt: skip
     """Links of every feature. `gn_wkdt` {gn: qid}; `ne_countries` {iso2: qid}; `ne_admin1`
     {iso 3166-2: qid}; `ne_places` {gn: qid}; `country_gn` {iso2: gn}; `gn_items` {gn: qid} (the
-    Wikidata items whose P1566 is the id); `codes` {"<property> <code>": qid}."""
+    Wikidata items whose P1566 is the id); `codes` {"<property> <code>": qid}; `ne_points` {gn:
+    (lat, lon)} of Natural Earth's places; `labelled` the items whose names are archived (None:
+    any)."""
     from .sources.wikidata import CODE_PROPERTIES
 
     gn_items, codes = gn_items or {}, codes or {}
@@ -62,12 +71,24 @@ def build(feats, gn_wkdt, ne_countries, ne_admin1, ne_places, country_gn, gn_ite
             for code in ("iata", "icao"):
                 if keys.get(code):
                     airports.setdefault((code, keys[code]), keys["qid"])
-    for fid, group, keys in zip(feats.fid, feats.group, feats.keys, strict=True):
+    from .candidates import _km
+
+    ne_points = ne_points or {}
+    for r, (fid, group, keys) in enumerate(zip(feats.fid, feats.group, feats.keys, strict=True)):
         if keys.get("qid") and QID.fullmatch(keys["qid"]):
             lnk.set("qid", fid, keys["qid"], "qid")
         gn = keys.get("gn")
         if gn:
             lnk.set("gn", fid, gn, "gn")
+            ne, point = ne_places.get(gn), ne_points.get(gn)
+            if (
+                ne
+                and gn_wkdt.get(gn, ne) != ne
+                and point is not None
+                and _km(feats.lat[r], feats.lon[r], *point) <= NE_KM
+                and (labelled is None or ne in labelled)
+            ):
+                lnk.set("qid", fid, ne, "qid<-ne")
             lnk.set("qid", fid, gn_wkdt.get(gn), "qid<-gn")
             lnk.set("qid", fid, ne_places.get(gn), "qid<-ne")
             lnk.set("qid", fid, gn_items.get(gn), "qid<-P1566")
@@ -154,6 +175,20 @@ def natural_earth_qids(countries_zip, admin1_zip, places_zip):
         if gn and q and QID.fullmatch(q):
             places.setdefault(gn, q)
     return countries, admin1, places
+
+
+def natural_earth_points(places_zip):
+    """{gn: (lat, lon)} of Natural Earth's populated places."""
+    out = {}
+    for r in readers.dbf_rows(places_zip):
+        gn = readers.ne_text(r, "GEONAMESID")
+        try:
+            point = (float(readers.ne_text(r, "LATITUDE")), float(readers.ne_text(r, "LONGITUDE")))
+        except (TypeError, ValueError):
+            continue
+        if gn:
+            out.setdefault(gn, point)
+    return out
 
 
 def country_geonames(country_info_path):

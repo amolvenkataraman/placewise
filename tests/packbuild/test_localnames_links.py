@@ -61,3 +61,21 @@ def test_far_ambiguous_or_already_linked_places_are_left_alone():
                 "can/populated_places/cgndb:B", "can/cd/statcan:2466"):  # fmt: skip
         assert fid not in lnk.qid and fid not in lnk.gn
     assert lnk.gn["ind/cities/lgd:ulb:1"] == ("999", "gn")
+
+
+def test_natural_earths_item_wins_where_its_place_is_the_feature_and_its_names_are_archived():
+    feats = _features([
+        ("world/cities/geonames:1273294", "city", "IN", 28.6519, 77.2315, {"gn": "1273294"}, "Delhi"),
+        # Natural Earth's GeoNames id is another place's (Prague, Oklahoma is not Prague)
+        ("world/cities/geonames:4548393", "city", "US", 35.4876, -96.6850, {"gn": "4548393"}, "Prague"),
+        ("world/cities/geonames:2643123", "city", "GB", 53.4809, -2.2374, {"gn": "2643123"}, "Manchester"),
+    ])  # fmt: skip
+    gn_wkdt = {"1273294": "Q3242297", "4548393": "Q1953283", "2643123": "Q2166304"}
+    ne_places = {"1273294": "Q1353", "4548393": "Q1085", "2643123": "Q18125"}
+    ne_points = {"1273294": (28.67, 77.23), "4548393": (50.08, 14.43), "2643123": (53.50, -2.25)}
+    lnk = links.build(feats, gn_wkdt, {}, {}, ne_places, {}, ne_points=ne_points,
+                      labelled={"Q1353", "Q1085", "Q3242297", "Q1953283", "Q2166304"})  # fmt: skip
+    assert lnk.qid["world/cities/geonames:1273294"] == ("Q1353", "qid<-ne")  # Delhi, not Old Delhi
+    assert lnk.qid["world/cities/geonames:4548393"] == ("Q1953283", "qid<-gn")  # 7,500 km away
+    # Natural Earth's item has no archived names: GeoNames' link stays
+    assert lnk.qid["world/cities/geonames:2643123"] == ("Q2166304", "qid<-gn")
