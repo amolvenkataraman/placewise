@@ -48,9 +48,10 @@ class Spec:
     keys: tuple = ()  # (key kind, field, prefix to strip)
     country: str | None = None  # field holding the ISO alpha-2 country, else found by position
     extra: tuple = ()  # (field, tag or "script", kind): more stored names
-    # (field, prefix): the first-level unit the pack states (ISO 3166-2 once prefixed), which
-    # wins over the unit the feature's point lies in: a box's centre may lie in a river, at sea or
-    # across a border (Montréal's subdivision's lies in no province)
+    # (field, prefix): the first-level unit the pack states (ISO 3166-2 once prefixed), taken when
+    # the feature's point lies in no unit of its country: a box's centre may lie in a river, at sea
+    # or across a border (Montréal's subdivision's lies in no province). Only then: India's pack
+    # states codes ISO 3166-2 has since changed (IN-OR for IN-OD)
     admin1: tuple | None = None
 
 
@@ -240,8 +241,10 @@ def _add_layer(out, pname, lname, layer, spec, countries, admin1, iso_of_country
         out.group.append(spec.group)
         out.layer.append(f"{pname}/{lname}")
         out.country.append(country)
-        own = f"{spec.admin1[1]}{stated_admin1[i]}" if stated_admin1 and stated_admin1[i] else ""
-        out.admin1.append(own or found_admin1[i] or (keys.get("iso2_sub") if spec.group == ADMIN1 else ""))
+        found = found_admin1[i] if found_admin1[i].startswith(f"{country}-") else ""
+        if not found and stated_admin1 and stated_admin1[i]:
+            found = f"{spec.admin1[1]}{stated_admin1[i]}"
+        out.admin1.append(found or found_admin1[i] or (keys.get("iso2_sub") if spec.group == ADMIN1 else ""))
         out.lat.append(float(lat[i]))
         out.lon.append(float(lon[i]))
         p = int(pop[i]) if pop is not None else 0
