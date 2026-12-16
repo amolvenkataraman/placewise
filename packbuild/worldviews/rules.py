@@ -14,8 +14,6 @@ RE_DECISION = re.compile(r"^\d{4}$")
 RE_NE = re.compile(r"^([A-Z0-9]{3}|-99)$")
 RE_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RE_NAME_ID = re.compile(r"^(iso:[A-Z]{2}(-[A-Z0-9]{1,3})?|ne:.+|wikidata:Q\d+|hydrolakes:\d+)$")
-# a default-name override may also name a city or town (GeoNames, or GHS towns by their GeoNames id)
-RE_OVERRIDE_ID = re.compile(RE_NAME_ID.pattern[:-2] + r"|geonames:\d+|ghs:[A-Z]{2}:\d+)$")
 RE_RULE = re.compile(r"^\d[a-z]?$")
 
 HEAD = {"_comment", "schema", "sources"}
