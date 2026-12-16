@@ -14,11 +14,29 @@ use crate::manifest::{FieldType, GridMeta, LayerMeta};
 pub(crate) struct LayerCache {
     pub(crate) grid: OnceLock<GridMeta>,
     pub(crate) bands: OnceLock<Box<[OnceLock<crate::geometry::Bands>]>>,
+    /// a polygon layer read by range: each tested feature's vertices (and bands), decoded once
+    pub(crate) shapes: OnceLock<Box<[OnceLock<crate::polygon::Shape>]>>,
     pub(crate) occurrences: OnceLock<Vec<u32>>,
     /// a polygon layer's geometry and grid, checked
     pub(crate) checked: OnceLock<Result<(), String>>,
     /// a polygon layer's borders, for distances
     pub(crate) edges: OnceLock<crate::edges::EdgeTree>,
+    /// the first read that failed during a query (a range source's fetch), until taken
+    pub(crate) error: std::sync::Mutex<Option<Error>>,
+}
+
+impl LayerCache {
+    /// Keep a read error a query could not return (the first, until taken).
+    pub(crate) fn note_error(&self, e: Error) {
+        let mut slot = self.error.lock().unwrap_or_else(|p| p.into_inner());
+        if slot.is_none() {
+            *slot = Some(e);
+        }
+    }
+
+    pub(crate) fn take_error(&self) -> Option<Error> {
+        self.error.lock().unwrap_or_else(|p| p.into_inner()).take()
+    }
 }
 
 /// A layer's string table (docs/pack-format.md, "Columns"): string k is

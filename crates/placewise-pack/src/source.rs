@@ -77,6 +77,13 @@ pub trait ByteSource {
         let _ = ranges;
         Ok(())
     }
+
+    /// A hint that these `(offset, len)` ranges won't be read again soon (compressed frames the
+    /// reader has decoded and keeps decoded), so a memory map can drop their pages from the
+    /// process's resident set. Sources that own their bytes ignore it.
+    fn release(&self, ranges: &[(u64, usize)]) {
+        let _ = ranges;
+    }
 }
 
 fn slice_range(size: u64, offset: u64, len: usize) -> Result<core::ops::Range<usize>, OutOfRange> {
@@ -112,6 +119,10 @@ impl<T: ByteSource + ?Sized> ByteSource for &T {
     fn prefetch(&self, ranges: &[(u64, usize)]) -> Result<(), ReadError> {
         (**self).prefetch(ranges)
     }
+
+    fn release(&self, ranges: &[(u64, usize)]) {
+        (**self).release(ranges);
+    }
 }
 
 impl<T: ByteSource + ?Sized> ByteSource for Box<T> {
@@ -125,6 +136,10 @@ impl<T: ByteSource + ?Sized> ByteSource for Box<T> {
 
     fn prefetch(&self, ranges: &[(u64, usize)]) -> Result<(), ReadError> {
         (**self).prefetch(ranges)
+    }
+
+    fn release(&self, ranges: &[(u64, usize)]) {
+        (**self).release(ranges);
     }
 }
 

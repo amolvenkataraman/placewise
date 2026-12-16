@@ -40,6 +40,32 @@ impl ByteSource for Mapped {
             Self::Empty => [].bytes(offset, len),
         }
     }
+
+    /// Drop the pages wholly inside these ranges from the resident set (compressed frames the
+    /// reader has decoded); they stay in the page cache and fault back in if read again.
+    fn release(&self, ranges: &[(u64, usize)]) {
+        #[cfg(unix)]
+        if let Self::Map(m) = self {
+            const PAGE: u64 = 4096;
+            for &(offset, len) in ranges {
+                let (start, end) = (offset.div_ceil(PAGE) * PAGE, (offset + len as u64) / PAGE * PAGE);
+                if end > start && end <= m.len() as u64 {
+                    // SAFETY: the map is a read-only private map of a file never written in
+                    // place (map_file); MADV_DONTNEED drops its pages, and any read after
+                    // refaults the same bytes from the file, so no borrowed slice sees a change.
+                    let _ = unsafe {
+                        m.unchecked_advise_range(
+                            memmap2::UncheckedAdvice::DontNeed,
+                            start as usize,
+                            (end - start) as usize,
+                        )
+                    };
+                }
+            }
+        }
+        #[cfg(not(unix))]
+        let _ = ranges;
+    }
 }
 
 impl PackFiles for DirFiles {
@@ -171,5 +197,22 @@ impl placewise_pack::Container for AnyContainer {
 
     fn strings(&self, layer: &str) -> Result<Option<placewise_pack::StringTable<'_>>, Error> {
         each!(self, c => c.strings(layer))
+    }
+
+    fn framed(&self, name: &str) -> Result<bool, Error> {
+        each!(self, c => c.framed(name))
+    }
+
+    fn array_frames(
+        &self,
+        name: &str,
+        start: u64,
+        end: u64,
+    ) -> Result<Option<placewise_pack::Frames>, Error> {
+        each!(self, c => c.array_frames(name, start, end))
+    }
+
+    fn array_info(&self, name: &str) -> Result<Option<placewise_pack::ArrayInfo>, Error> {
+        each!(self, c => c.array_info(name))
     }
 }

@@ -2,6 +2,7 @@
 the folder; the records' text comes in index.json) and its interim map geometry (/interim/geojson/,
 GeoJSON made from the served packs)."""
 
+import gzip
 import json
 import shutil
 from pathlib import Path
@@ -164,6 +165,13 @@ def test_a_layer_as_geojson_with_every_view(sandbox):
     assert feature["geometry"]["type"] == "Polygon"
     lons = [p[0] for p in feature["geometry"]["coordinates"][0]]
     assert min(lons) == pytest.approx(33.2) and max(lons) == pytest.approx(35.2)
+
+
+def test_a_layer_is_gzipped_for_a_browser_that_takes_it(sandbox):
+    plain = call(sandbox, "GET", "/interim/geojson/worldviews.json").body
+    reply = call(sandbox, "GET", "/interim/geojson/worldviews.json", headers={"Accept-Encoding": "gzip, br"})
+    assert reply.headers["Content-Encoding"] == "gzip" and reply.headers["Vary"] == "Accept-Encoding"
+    assert gzip.decompress(reply.body) == plain
 
 
 @pytest.mark.parametrize("name", ["admin1", "spots", "nope", "countries", "../countries"])

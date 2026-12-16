@@ -5,6 +5,8 @@ import numpy as np
 import pytest
 from server_kit import CN_TOWER, call, running
 
+from packbuild.pack3.convert import convert
+from placewise import _core
 from placewise.packs import LayerData, write_pack
 from placewise.service.sandbox import SandboxError, byte_range, check_loopback, make_sandbox_server
 from placewise.service.server.validation import ApiError
@@ -115,6 +117,21 @@ def test_the_pack_index(sandbox):
     expected = {"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"]}
     assert index["packs"] == [expected]
     assert index["country_names"] == []  # no world pack: the wasm engine's labels use the layer's names
+
+
+def test_a_schema_3_pack_is_one_file_with_what_opening_it_needs(fake, web, pack):
+    pw = pack.parent / "test-2026.11.pw"
+    convert(pack, pw, threads=1)
+    server = make_sandbox_server(fake, fake.settings, web=web, packs=[pw], port=0)
+    with running(server):
+        entry = call(server, "GET", "/packs/index.json").json["packs"][0]
+        head = _core.Pack(str(pw)).head_bytes
+        assert entry == {"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"],
+                         "file": pw.name, "size": pw.stat().st_size, "head_bytes": head}  # fmt: skip
+        reply = call(server, "GET", f"/packs/test/{pw.name}", headers={"Range": f"bytes=0-{head - 1}"})
+        assert reply.status == 206 and reply.body == pw.read_bytes()[:head]
+        assert call(server, "GET", "/packs/test/pack.json").status == 404
+        assert call(server, "GET", "/packs/test/other.pw").status == 404
 
 
 def test_the_page_may_compile_webassembly(sandbox):

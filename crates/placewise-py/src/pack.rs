@@ -118,7 +118,11 @@ impl Pack {
     fn new(py: Python<'_>, path: PathBuf) -> PyResult<Self> {
         let inner = py.detach(|| -> Result<DirPack, Error> {
             if path.is_file() {
-                let pw = Pw::open(map_file(&path)?)?;
+                let options = PwOptions {
+                    frame_cache_bytes: placewise_pack::pw::INSTALLED_FRAME_CACHE,
+                    ..PwOptions::default()
+                };
+                let pw = Pw::open_with(map_file(&path)?, options)?;
                 DirPack::open(AnyContainer::File(pw))
             } else {
                 DirPack::open(AnyContainer::Dir(DirContainer::open(DirFiles::new(path))?))
