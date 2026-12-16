@@ -11,7 +11,9 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 
+use crate::names::NamePrefs;
 use crate::pack::{Pack, py_err, same_length, values};
+use placewise_engine::names::Prefs;
 use crate::results;
 
 pub(crate) type Inner = placewise_engine::Engine<crate::files::AnyContainer>;
@@ -416,8 +418,8 @@ impl Engine {
     /// `disputed` (cidx, area, aidx, foreign, applied) on land, else None; `sources` a dict;
     /// `labels` a str; `matches` a tuple of (field, relation, km or None). `altitude`: metres
     /// above mean sea level per point (NaN: unknown); `park_names` (named, key_rows, key_ids) as
-    /// `parks` takes them, needed for parks.
-    #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, park_names=None))]
+    /// `parks` takes them, needed for parks; `names`: how Places are named (None: `local`).
+    #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, park_names=None, names=None))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn results<'py>(
         &self,
@@ -431,7 +433,10 @@ impl Engine {
         parks: bool,
         settings: PyRef<'py, results::LookupSettings>,
         park_names: Option<(Vec<PyReadonlyArray1<'py, bool>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
+        names: Option<PyRef<'py, NamePrefs>>,
     ) -> PyResult<Bound<'py, PyTuple>> {
+        let default = Prefs::default();
+        let prefs = names.as_ref().map_or(&default, |n| &n.inner);
         results::results(
             py,
             &self.inner,
@@ -444,7 +449,53 @@ impl Engine {
             parks,
             &settings,
             park_names,
+            prefs,
         )
+    }
+
+    /// Whether any pack has names tables (#14).
+    fn has_names(&self) -> bool {
+        self.inner.names.any()
+    }
+
+    /// The names of rows of layer `layer_key` ("<pack>/<layer>") resolved with `prefs`: per row
+    /// (name or None for the stored name, name_en or None, [(text, tag, kind, source)]); None
+    /// when the layer has no names table or no such layer is open.
+    #[pyo3(signature = (layer_key, rows, prefs=None))]
+    #[allow(clippy::type_complexity)]
+    fn place_names(
+        &self,
+        py: Python<'_>,
+        layer_key: &str,
+        rows: Vec<usize>,
+        prefs: Option<PyRef<'_, NamePrefs>>,
+    ) -> PyResult<Option<Vec<(Option<String>, Option<String>, Vec<(String, String, String, String)>)>>> {
+        let default = Prefs::default();
+        let prefs = prefs.as_ref().map_or(&default, |n| &n.inner);
+        let e = &self.inner;
+        let Some(id) = e.catalog.by_key(layer_key) else {
+            return Ok(None);
+        };
+        py.detach(|| {
+            if !e.names.has(&e.catalog, id)? {
+                return Ok(None);
+            }
+            let count = e.catalog.count(id);
+            let mut out = Vec::with_capacity(rows.len());
+            for r in rows {
+                if r >= count {
+                    return Err(placewise_pack::Error::NotFound(format!("{layer_key}: no row {r}")));
+                }
+                let n = e.place_names(id, r, prefs)?.unwrap_or(placewise_engine::names::PlaceNames {
+                    name: None,
+                    name_en: None,
+                    names: Vec::new(),
+                });
+                out.push((n.name, n.name_en, n.names));
+            }
+            Ok(Some(out))
+        })
+        .map_err(py_err)
     }
 
     /// Whether any country pack's units can correct the country (crates/placewise-engine,

@@ -212,6 +212,7 @@ impl<C: Container> Engine<C> {
         altitude: Option<&[f64]>,
         s: &Settings,
         park_names: Option<&crate::parks::Names<'_>>,
+        prefs: &crate::names::Prefs,
     ) -> Result<Vec<Point>, Error> {
         let cat = &self.catalog;
         let n = lat.len();
@@ -272,7 +273,8 @@ impl<C: Container> Engine<C> {
             .naming()?
             .and_then(|nm| nm.towns.as_ref())
             .map(|t| source(key(t.key), Rule::Polygon));
-        let mut facts = Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas);
+        let mut facts = Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas)
+            .with_names(&self.names, prefs);
         let mut out = Vec::with_capacity(n);
         for i in 0..n {
             let at = (lat[i], lon[i]);

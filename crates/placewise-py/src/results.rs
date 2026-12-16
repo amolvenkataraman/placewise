@@ -303,6 +303,7 @@ pub fn results<'py>(
     parks: bool,
     settings: &LookupSettings,
     park_names: Option<(Vec<Bools<'py>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
+    prefs: &placewise_engine::names::Prefs,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let (lat, lon) = (values(&lat), values(&lon));
     same_length(lat.len(), lon.len())?;
@@ -325,7 +326,7 @@ pub fn results<'py>(
     let points = py
         .detach(|| {
             let names = names.as_ref().map(ParkNames::names);
-            e.results(&order, &lat, &lon, altitude.as_deref(), &s, names.as_ref())
+            e.results(&order, &lat, &lon, altitude.as_deref(), &s, names.as_ref(), prefs)
         })
         .map_err(py_err)?;
     answer(py, e, points)
