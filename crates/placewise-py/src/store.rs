@@ -235,7 +235,7 @@ impl StoreIndex {
             .collect()
     }
 
-    /// Where to fetch pack `name`, in order (the index's URL, its mirrors, then `extra`).
+    /// Where to fetch pack `name`, in order (`extra`, then the index's URL, then its mirrors).
     #[pyo3(signature = (name, extra=Vec::new()))]
     fn candidates(&self, name: &str, extra: Vec<String>) -> Vec<String> {
         self.inner.candidates(name, &extra)

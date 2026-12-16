@@ -80,7 +80,8 @@ impl Layout {
 pub struct InstallOptions<'a> {
     /// False to refuse any download (an offline or locked mode): a pack must already be intact.
     pub allow_download: bool,
-    /// Base URLs tried after the index's own URL and mirrors.
+    /// Base URLs (or local directories) of copies of the release, tried in order before the
+    /// index's own URL and its mirrors ([`Index::candidates`]).
     pub extra_mirrors: Vec<String>,
     /// Called with (bytes received, bytes expected) as a download proceeds.
     pub progress: Option<&'a mut dyn FnMut(u64, u64)>,
@@ -590,9 +591,14 @@ fn download_one(
 /// of the kind the last one had.
 fn all_failed(top: &str, mut failures: Vec<(String, Error)>) -> Error {
     if failures.len() == 1
-        && let Some((_, e)) = failures.pop()
+        && let Some((url, e)) = failures.pop()
     {
-        return e;
+        // the one place tried, named unless the error already does
+        return match e {
+            Error::Download(m) if !m.contains(&url) => Error::Download(format!("{url}: {m}")),
+            Error::Integrity(m) if !m.contains(&url) => Error::Integrity(format!("{m} (from {url})")),
+            e => e,
+        };
     }
     match failures.len() {
         0 => Error::Download(format!("{top}: no URL to fetch it from")),

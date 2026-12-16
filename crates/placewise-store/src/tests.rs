@@ -13,7 +13,7 @@ use sha2::{Digest, Sha256};
 
 use crate::resolve::{Want, plan, with_requires};
 use crate::verify::hex;
-use crate::{DirLock, Error, FetchError, Fetcher, Index, InstallOptions, LockOptions, Store};
+use crate::{DirLock, Error, FetchError, Fetcher, FileFetcher, Index, InstallOptions, LockOptions, Store};
 
 fn sha(data: &[u8]) -> String {
     hex(&Sha256::digest(data))
@@ -286,14 +286,20 @@ fn a_bad_mirror_is_passed_over_for_the_next() {
         "https://mirror-b.invalid/r/".into(),
     ];
     let index = release.index();
-    let extra = vec!["file:///srv/copy/".to_owned()];
+    // the caller's mirrors first, then the index's URL, then the index's mirrors (#18)
+    let extra = vec![
+        "file:///srv/copy/".to_owned(),
+        "https://cache.invalid/r/index.json".to_owned(),
+        format!("{BASE}index.json"),
+    ];
     assert_eq!(
         index.candidates("world", &extra),
         [
+            "file:///srv/copy/world-2026.11.tar.xz".into(),
+            "https://cache.invalid/r/world-2026.11.tar.xz".into(),
             format!("{BASE}world-2026.11.tar.xz"),
             "https://mirror-a.invalid/r/world-2026.11.tar.xz".into(),
             "https://mirror-b.invalid/r/world-2026.11.tar.xz".into(),
-            "file:///srv/copy/world-2026.11.tar.xz".into(),
         ]
     );
     let good = release.files.values().next().unwrap().clone();
@@ -316,6 +322,71 @@ fn a_bad_mirror_is_passed_over_for_the_next() {
     assert!(install(&store, &index, "world", &f).unwrap().is_dir());
     assert_eq!(f.asked.borrow().len(), 3);
     assert_eq!(leftovers(&store), Vec::<String>::new());
+    fs::remove_dir_all(root).unwrap();
+}
+
+/// A static copy of the release's files in a local directory: a mirror (#18).
+fn copy_to(release: &Release, dir: &Path) {
+    fs::create_dir_all(dir).unwrap();
+    for (url, data) in &release.files {
+        fs::write(dir.join(url.strip_prefix(BASE).unwrap()), data).unwrap();
+    }
+}
+
+fn corrupt(path: &Path) {
+    let mut data = fs::read(path).unwrap();
+    let mid = data.len() / 2;
+    data[mid] ^= 0x55;
+    fs::write(path, data).unwrap();
+}
+
+#[test]
+fn local_mirrors_serve_when_the_primary_fails_and_a_corrupt_copy_is_passed_over() {
+    let root = scratch("local-mirrors");
+    let mut release = Release::new();
+    release.pack("world", "2026.11");
+    let (a, b) = (root.join("copy a"), root.join("copy-b"));
+    copy_to(&release, &a);
+    copy_to(&release, &b);
+    corrupt(&a.join("world-2026.11.tar.xz"));
+    // the primary (BASE) is unreachable: the network fetcher has nothing and answers 404
+    let network = MemoryFetcher::default();
+    let files = FileFetcher {
+        network: Some(&network),
+    };
+    let store = Store::new(root.join("data"));
+    let mut options = InstallOptions {
+        // a file:// URL and a plain directory
+        extra_mirrors: vec![
+            crate::mirror_url(&a.display().to_string()),
+            b.display().to_string(),
+        ],
+        ..InstallOptions::default()
+    };
+    let index = release.index();
+    let path = store
+        .install(&index, "world", None, &files, &mut options)
+        .unwrap();
+    assert!(path.is_dir());
+    assert!(store.verify(Some("world")).unwrap().is_empty());
+    // the corrupt copy was read and refused before the good one; the primary was never asked
+    assert!(network.asked.borrow().is_empty());
+    assert_eq!(leftovers(&store), Vec::<String>::new());
+
+    // every copy bad and the primary down: refused, naming each place tried
+    corrupt(&b.join("world-2026.11.tar.xz"));
+    let store = Store::new(root.join("data2"));
+    let err = store
+        .install(&index, "world", None, &files, &mut options)
+        .unwrap_err();
+    let msg = err.to_string();
+    assert!(matches!(err, Error::Download(_)), "{msg}");
+    assert!(msg.contains("none of 3 locations"), "{msg}");
+    assert!(msg.contains("copy%20a/world-2026.11.tar.xz"), "{msg}");
+    assert!(msg.contains("copy-b/world-2026.11.tar.xz"), "{msg}");
+    assert!(msg.contains(BASE) && msg.contains("404"), "{msg}");
+    assert!(msg.contains("sha256"), "{msg}");
+    assert_nothing_installed(&store);
     fs::remove_dir_all(root).unwrap();
 }
 
