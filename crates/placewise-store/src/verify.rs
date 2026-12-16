@@ -11,7 +11,7 @@ use serde_json::{Map, Value};
 use sha2::{Digest, Sha256};
 
 use crate::archive::safe_parts;
-use crate::consts::{CHUNK_BYTES, HASH_THREADS, PACK_MANIFEST, PACK_SCHEMAS};
+use crate::consts::{CHUNK_BYTES, DIR_SCHEMAS, HASH_THREADS, PACK_MANIFEST};
 
 /// Problems with the pack directory `root`, one line each; empty if it's intact. `pack.json` must
 /// name pack `name` at `version` (`expected_from` says who claims so, for the message) and a
@@ -39,11 +39,11 @@ pub fn check_pack_dir(
     let schema = manifest.get("schema");
     if !schema
         .and_then(Value::as_u64)
-        .is_some_and(|s| PACK_SCHEMAS.contains(&s))
+        .is_some_and(|s| DIR_SCHEMAS.contains(&s))
     {
         // a different schema may lay files out differently, so nothing else can be judged
         return Ok(vec![format!(
-            "{PACK_MANIFEST} has schema {}; this placewise reads schemas {PACK_SCHEMAS:?}",
+            "{PACK_MANIFEST} has schema {}; a pack directory has schema {DIR_SCHEMAS:?}",
             py_repr(schema)
         )]);
     }

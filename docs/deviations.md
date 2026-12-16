@@ -169,6 +169,16 @@ The fields that differ most, out of 1,326,079 records:
 - **Why.** The Rust crates do that work now.
 - **Decision.** Accepted. The public changes are in the changelog.
 
+## Pack schema 3 (#10): none
+
+Schema 3 changes the pack layout, not the answers. The same corpus (1,326,079 queries, data
+2026.11.1, code of #10) was answered over the 14 packs as schema-2 directories and as the `.pw`
+files `packbuild.pack3` converts them to: **0 differences**, with no approved deviations. The same
+holds over `world` 2026.11.1 with `ind-2026.12`. Rows are reordered in schema 3, so every tie
+schema 2 broke by row order (first match among overlapping polygons, equal distances to points,
+nearest borders, the order of every-match answers) is broken by each layer's `priority`, the old
+row order ([pack-format.md](pack-format.md#spatial-order)).
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

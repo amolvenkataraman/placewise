@@ -15,10 +15,6 @@ use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
 /// The cut grid of a polygon layer, with the world grid it is cut from.
 struct Grid<'a> {
     meta: GridMeta,
-    world_rows: i64,
-    world_cols: i64,
-    /// cell size in e7 when it is a whole number of them (every grid packbuild writes)
-    cell_e7: Option<i64>,
     cell: Cow<'a, [i64]>,
     items: Cow<'a, [i32]>,
     inside: Cow<'a, [i32]>,
@@ -33,24 +29,33 @@ fn world_shape(cell_deg: f64) -> (i64, i64) {
     )
 }
 
+/// The stored cell of e7 point p in a cut grid, None off the grid (docs/pack-format.md, "Grid
+/// index").
+pub(crate) fn grid_cell(meta: &GridMeta, (lat, lon): (i32, i32)) -> Option<usize> {
+    let (world_rows, world_cols) = world_shape(meta.cell_deg);
+    let e7 = meta.cell_deg * 1e7;
+    let cell_e7 = ((e7 - e7.round()).abs() < 1e-6 && e7 >= 1.0).then(|| e7.round() as i64);
+    let (row, col) = match cell_e7 {
+        Some(c) => (
+            (i64::from(lat) + 900_000_000) / c,
+            (i64::from(lon) + 1_800_000_000) / c,
+        ),
+        None => {
+            let deg = meta.cell_deg;
+            let at = |v: i32, base: f64| ((f64::from(v) / 1e7 + base) / deg).floor() as i64;
+            (at(lat, 90.0), at(lon, 180.0))
+        }
+    };
+    let row = row.clamp(0, world_rows - 1) - meta.row0 as i64;
+    let col = (col.clamp(0, world_cols - 1) - meta.col0 as i64).rem_euclid(world_cols);
+    let (rows, cols) = (meta.rows as i64, meta.cols as i64);
+    (row >= 0 && row < rows && col < cols).then(|| (row * cols + col) as usize)
+}
+
 impl Grid<'_> {
     /// The stored cell of a point, None off the grid.
-    fn cell(&self, (lat, lon): (i32, i32)) -> Option<usize> {
-        let (row, col) = match self.cell_e7 {
-            Some(c) => (
-                (i64::from(lat) + 900_000_000) / c,
-                (i64::from(lon) + 1_800_000_000) / c,
-            ),
-            None => {
-                let deg = self.meta.cell_deg;
-                let at = |v: i32, base: f64| ((f64::from(v) / 1e7 + base) / deg).floor() as i64;
-                (at(lat, 90.0), at(lon, 180.0))
-            }
-        };
-        let row = row.clamp(0, self.world_rows - 1) - self.meta.row0 as i64;
-        let col = (col.clamp(0, self.world_cols - 1) - self.meta.col0 as i64).rem_euclid(self.world_cols);
-        let (rows, cols) = (self.meta.rows as i64, self.meta.cols as i64);
-        (row >= 0 && row < rows && col < cols).then(|| (row * cols + col) as usize)
+    fn cell(&self, p: (i32, i32)) -> Option<usize> {
+        grid_cell(&self.meta, p)
     }
 
     fn candidates(&self, cell: usize) -> &[i32] {
@@ -68,6 +73,8 @@ pub struct PolygonLayer<'a> {
     feature: Cow<'a, [i64]>,
     bbox: Cow<'a, [i32]>,
     grid: Grid<'a>,
+    /// schema 3: each row's rank where the lower row used to win
+    priority: Option<Cow<'a, [u32]>>,
 }
 
 impl<'a> PolygonLayer<'a> {
@@ -99,10 +106,8 @@ impl<'a> PolygonLayer<'a> {
                 *layer.cache.grid.get_or_init(|| parsed)
             }
         };
-        let (world_rows, world_cols) = world_shape(meta.cell_deg);
         let cells = meta.rows * meta.cols;
         let grid_path = |f: &str| layer.path(&format!("grid/{f}"));
-        let e7 = meta.cell_deg * 1e7;
         let out = Self {
             lat: c.vector(&geom("lat"), None)?,
             lon: c.vector(&geom("lon"), None)?,
@@ -112,13 +117,11 @@ impl<'a> PolygonLayer<'a> {
             bbox,
             grid: Grid {
                 meta,
-                world_rows,
-                world_cols,
-                cell_e7: ((e7 - e7.round()).abs() < 1e-6 && e7 >= 1.0).then(|| e7.round() as i64),
                 cell: c.vector(&grid_path("cell"), Some(cells + 1))?,
                 items: c.vector(&grid_path("items"), None)?,
                 inside: c.vector(&grid_path("inside"), Some(cells))?,
             },
+            priority: layer.priority()?,
             layer,
         };
         let checked = out.layer.cache.checked.get_or_init(|| out.check());
@@ -372,7 +375,13 @@ impl<'a> PolygonLayer<'a> {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            for (f, a) in tree.near(&rings, unit(y, x), reach, |a| angle_to_km(a) <= radius_km) {
+            for (f, a) in tree.near(
+                &rings,
+                unit(y, x),
+                reach,
+                |a| angle_to_km(a) <= radius_km,
+                self.priority.as_deref(),
+            ) {
                 points.push(i as i64);
                 features.push(f as i64);
                 km.push(angle_to_km(a));
@@ -403,7 +412,7 @@ impl<'a> PolygonLayer<'a> {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            let Some(near) = tree.nearest(&rings, unit(y, x), limit) else {
+            let Some(near) = tree.nearest(&rings, unit(y, x), limit, self.priority.as_deref()) else {
                 continue;
             };
             let km = angle_to_km(near.angle);

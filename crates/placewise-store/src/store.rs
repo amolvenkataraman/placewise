@@ -1,11 +1,11 @@
-//! A data directory: `packs/<name>-<version>/` for each installed pack, the cached index and the
-//! lock. Installing follows docs/pack-format.md, "Distribution": a pack is either fully in place
+//! A data directory: `packs/<name>-<version>/` (schemas 1 and 2) or `packs/<name>-<version>.pw`
+//! (schema 3) for each installed pack, the cached index and the lock. Installing follows docs/pack-format.md, "Distribution": a pack is either fully in place
 //! and verified, or not there at all.
 //!
 //! The install pipeline is fetch → check the download's size and SHA-256 → unpack → check every
-//! file → rename into place. The schema 3 storage policy (docs/pack-format-v3.md, "Installed form
-//! and the storage policy") slots in between the download check and the rename: a `.pw` asset
-//! is kept as published or inflated, instead of unpacked from a tar.xz.
+//! file → rename into place. A schema-3 pack is one `.pw` file: fetch → check size and SHA-256 →
+//! check every section → keep it as published or inflate it, as the [`StoragePolicy`] says →
+//! rename into place (docs/pack-format.md, "The storage policy").
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
@@ -17,10 +17,12 @@ use sha2::{Digest, Sha256};
 
 use crate::archive::{safe_extract, unpack_limit};
 use crate::consts::{
-    CHUNK_BYTES, DOWNLOAD_SLACK_BYTES, INDEX_CACHE, LOCK_FILE, PACK_SCHEMAS, PACKS_DIR, TEMP_PREFIX,
+    CHUNK_BYTES, DOWNLOAD_SLACK_BYTES, INDEX_CACHE, INDEX_V3_SCHEMA, LOCK_FILE, PACK_FILE_SCHEMA,
+    PACK_FILE_SUFFIX, PACK_SCHEMAS, PACKS_DIR, TEMP_PREFIX,
 };
 use crate::fetch::is_fatal;
 use crate::fsx::{TempTree, rename, temp_dir};
+use crate::pwfile::{Form, StoragePolicy, check_pw, inflate};
 use crate::verify::hex;
 use crate::{
     DirLock, Entry, Error, Fetcher, Index, LockOptions, check_name, check_pack_dir, check_version,
@@ -47,10 +49,30 @@ impl Layout {
         self.root.join(LOCK_FILE)
     }
 
+    /// A pack directory (schemas 1 and 2).
     pub fn pack(&self, name: &str, version: &str) -> Result<PathBuf, Error> {
         Ok(self
             .packs()
             .join(format!("{}-{}", check_name(name)?, check_version(version)?)))
+    }
+
+    /// A schema-3 pack file.
+    pub fn pack_file(&self, name: &str, version: &str) -> Result<PathBuf, Error> {
+        Ok(self.packs().join(format!(
+            "{}-{}{PACK_FILE_SUFFIX}",
+            check_name(name)?,
+            check_version(version)?
+        )))
+    }
+
+    /// Where `name` `version` is installed: its `.pw` file when there is one, else its
+    /// directory (which may not exist).
+    pub fn installed_path(&self, name: &str, version: &str) -> Result<PathBuf, Error> {
+        let file = self.pack_file(name, version)?;
+        if fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
+            return Ok(file);
+        }
+        self.pack(name, version)
     }
 }
 
@@ -62,6 +84,8 @@ pub struct InstallOptions<'a> {
     pub extra_mirrors: Vec<String>,
     /// Called with (bytes received, bytes expected) as a download proceeds.
     pub progress: Option<&'a mut dyn FnMut(u64, u64)>,
+    /// How schema-3 packs are kept (compressed as published, or inflated).
+    pub storage: StoragePolicy,
 }
 
 impl Default for InstallOptions<'_> {
@@ -70,6 +94,7 @@ impl Default for InstallOptions<'_> {
             allow_download: true,
             extra_mirrors: Vec::new(),
             progress: None,
+            storage: StoragePolicy::default(),
         }
     }
 }
@@ -107,21 +132,38 @@ impl Store {
             let entry = entry.map_err(|e| Error::io(packs.display(), e))?;
             let name = entry.file_name().to_string_lossy().into_owned();
             // temp dirs start with a dot; a symlink isn't something install created
-            if name.starts_with('.') || !entry.file_type().is_ok_and(|t| t.is_dir()) {
+            let Ok(kind) = entry.file_type() else {
+                continue;
+            };
+            if name.starts_with('.') {
                 continue;
             }
-            if let Some((pack, version)) = parse_pack_dir(&name) {
+            let stem = match name.strip_suffix(PACK_FILE_SUFFIX) {
+                Some(stem) if kind.is_file() => stem,
+                None if kind.is_dir() => &name,
+                _ => continue,
+            };
+            if let Some((pack, version)) = parse_pack_dir(stem) {
                 found.entry(pack.to_owned()).or_default().push(version.to_owned());
             }
         }
         for versions in found.values_mut() {
             versions.sort_by_key(|v| version_key(v));
+            versions.dedup(); // a .pw beside a directory of the same version
         }
         Ok(found)
     }
 
-    /// Whether `name` `version` is installed and matches its `pack.json` byte for byte.
+    /// Whether `name` `version` is installed and matches its `pack.json` byte for byte (a
+    /// directory), or opens as that pack (a `.pw`: header, directory and manifest; its sections
+    /// were hashed at install, and `verify` hashes them again).
     pub fn intact(&self, name: &str, version: &str) -> Result<bool, Error> {
+        let file = self.layout.pack_file(name, version)?;
+        if fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
+            let problems = check_pw(&file, name, version, "its file name", false)
+                .map_err(|e| Error::io(file.display(), e))?;
+            return Ok(problems.is_empty());
+        }
         let path = self.layout.pack(name, version)?;
         if !fs::symlink_metadata(&path).is_ok_and(|m| m.is_dir()) {
             return Ok(false);
@@ -146,10 +188,17 @@ impl Store {
         let mut problems = Vec::new();
         for (pack, versions) in &installed {
             for version in versions {
-                let path = self.layout.pack(pack, version)?;
-                let dir = format!("{pack}-{version}");
-                let found = check_pack_dir(&path, pack, version, "its directory name")
-                    .map_err(|e| Error::io(path.display(), e))?;
+                let path = self.layout.installed_path(pack, version)?;
+                let found = if path.is_file() {
+                    check_pw(&path, pack, version, "its file name", true)
+                } else {
+                    check_pack_dir(&path, pack, version, "its directory name")
+                }
+                .map_err(|e| Error::io(path.display(), e))?;
+                let dir = path.file_name().map_or_else(
+                    || format!("{pack}-{version}"),
+                    |n| n.to_string_lossy().into_owned(),
+                );
                 problems.extend(found.into_iter().map(|p| format!("{dir}: {p}")));
             }
         }
@@ -158,7 +207,7 @@ impl Store {
 
     /// Install pack `name` from `index` (its version, or `version`, which must be the one the
     /// index offers), after the packs it requires that aren't installed yet. A version already
-    /// installed and intact is left alone. Returns the pack's directory.
+    /// installed and intact is left alone. Returns the pack's directory or `.pw` file.
     pub fn install(
         &self,
         index: &Index,
@@ -183,7 +232,7 @@ impl Store {
         if let Some(v) = version {
             check_version(v)?;
             if self.intact(name, v)? {
-                return self.layout.pack(name, v);
+                return self.layout.installed_path(name, v);
             }
         }
         let entry = index.get(name).ok_or_else(|| {
@@ -212,6 +261,15 @@ impl Store {
                 entry.version, entry.schema
             )));
         }
+        if (entry.schema == PACK_FILE_SCHEMA) != (index.schema == INDEX_V3_SCHEMA) {
+            // a schema-3 pack in index.json would reach released clients; a release lists them in
+            // index-v3.json only, and that lists nothing else
+            return Err(Error::Unsupported(format!(
+                "{name} {} uses pack schema {}, which index schema {} doesn't list \
+                 (schema-3 packs come from index-v3.json, others from index.json)",
+                entry.version, entry.schema, index.schema
+            )));
+        }
         let mut chain = requiring.to_vec();
         chain.push(name);
         for required in &entry.coverage.requires {
@@ -222,7 +280,7 @@ impl Store {
         let lock = self.lock()?;
         if self.intact(name, &entry.version)? {
             // another process may have just installed it
-            return self.layout.pack(name, &entry.version);
+            return self.layout.installed_path(name, &entry.version);
         }
         if !options.allow_download {
             return Err(Error::Offline(format!(
@@ -237,11 +295,12 @@ impl Store {
             Some(p) => &mut **p,
             None => &mut quiet,
         };
-        self.install_locked(entry, &candidates, fetcher, progress, &lock)
+        let form = options.storage.form(name);
+        self.install_locked_as(entry, &candidates, fetcher, progress, &lock, form)
     }
 
     /// Fetch `entry` from the first of `candidates` that sends the right bytes, verify, unpack,
-    /// check and rename into place. The caller holds `lock`.
+    /// check and rename into place. The caller holds `lock`. A schema-3 pack is kept compressed.
     pub fn install_locked(
         &self,
         entry: &Entry,
@@ -250,12 +309,26 @@ impl Store {
         progress: &mut dyn FnMut(u64, u64),
         lock: &DirLock,
     ) -> Result<PathBuf, Error> {
+        self.install_locked_as(entry, candidates, fetcher, progress, lock, Form::default())
+    }
+
+    /// [`Store::install_locked`], keeping a schema-3 pack in `form`.
+    pub fn install_locked_as(
+        &self,
+        entry: &Entry,
+        candidates: &[String],
+        fetcher: &dyn Fetcher,
+        progress: &mut dyn FnMut(u64, u64),
+        lock: &DirLock,
+        form: Form,
+    ) -> Result<PathBuf, Error> {
         let top = format!("{}-{}", entry.name, entry.version);
         let packs = self.layout.packs();
         fs::create_dir_all(&packs).map_err(|e| Error::io(packs.display(), e))?;
         // inside packs/ so the final rename stays on one filesystem and is atomic
         let work = TempTree(temp_dir(&packs).map_err(|e| Error::io(packs.display(), e))?);
-        let download = work.0.join("download.tar.xz");
+        let file = entry.schema == PACK_FILE_SCHEMA;
+        let download = work.0.join(if file { "download.pw" } else { "download.tar.xz" });
         let mut failures: Vec<(String, Error)> = Vec::new();
         let mut fetched = false;
         for url in candidates {
@@ -275,6 +348,9 @@ impl Store {
         }
         if !fetched {
             return Err(all_failed(&top, failures));
+        }
+        if file {
+            return self.place_file(entry, &top, &download, &work.0, form);
         }
         let unpacked = work.0.join("unpacked");
         fs::create_dir(&unpacked).map_err(|e| Error::io(unpacked.display(), e))?;
@@ -303,6 +379,38 @@ impl Store {
         if fs::symlink_metadata(&target).is_ok() {
             // a damaged copy: set it aside, it's deleted with `work`
             rename(&target, &work.0.join("damaged")).map_err(|e| Error::io(target.display(), e))?;
+        }
+        rename(&staged, &target).map_err(|e| Error::io(target.display(), e))?;
+        Ok(target)
+    }
+
+    /// Check a downloaded `.pw` whole, keep it in `form`, and rename it into place.
+    fn place_file(
+        &self,
+        entry: &Entry,
+        top: &str,
+        download: &Path,
+        work: &Path,
+        form: Form,
+    ) -> Result<PathBuf, Error> {
+        let problems = check_pw(download, &entry.name, &entry.version, "the index", true)
+            .map_err(|e| Error::io(download.display(), e))?;
+        if !problems.is_empty() {
+            return Err(Error::Integrity(format!("{top}: {}", problems.join("; "))));
+        }
+        let staged = match form {
+            Form::Compressed => download.to_path_buf(),
+            Form::Inflated => {
+                let inflated = work.join("inflated.pw");
+                inflate(download, &inflated, &entry.sha256)
+                    .map_err(|e| Error::Integrity(format!("{top}: inflating: {e}")))?;
+                let _ = fs::remove_file(download);
+                inflated
+            }
+        };
+        let target = self.layout.pack_file(&entry.name, &entry.version)?;
+        if fs::symlink_metadata(&target).is_ok() {
+            rename(&target, &work.join("damaged")).map_err(|e| Error::io(target.display(), e))?;
         }
         rename(&staged, &target).map_err(|e| Error::io(target.display(), e))?;
         Ok(target)
@@ -359,6 +467,16 @@ impl Store {
     /// installed. On Windows a pack another process has open can't be renamed: that's an error
     /// naming the directory, and the pack stays whole.
     fn delete(&self, name: &str, version: &str) -> Result<(), Error> {
+        let file = self.layout.pack_file(name, version)?;
+        if fs::symlink_metadata(&file).is_ok_and(|m| m.is_file()) {
+            let packs = self.layout.packs();
+            let doomed = TempTree(temp_dir(&packs).map_err(|e| Error::io(packs.display(), e))?);
+            rename(&file, &doomed.0.join("doomed")).map_err(|e| Error::io(file.display(), e))?;
+            drop(doomed);
+            if fs::symlink_metadata(self.layout.pack(name, version)?).is_err() {
+                return Ok(());
+            }
+        }
         let path = self.layout.pack(name, version)?;
         let packs = self.layout.packs();
         let packs_real = fs::canonicalize(&packs).map_err(|e| Error::io(packs.display(), e))?;

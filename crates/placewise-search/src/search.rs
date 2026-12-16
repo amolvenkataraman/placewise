@@ -524,10 +524,11 @@ impl<'a, C: Container> Search<'a, C> {
         } else {
             String::new()
         };
+        let rank = cities.priority()?.map(|r| r.into_owned());
         let points = self.data.cities_index.get_or_init(|| {
             let lat = clat.iter().map(|&v| f64::from(v) / 1e7).collect();
             let lon = clon.iter().map(|&v| f64::from(v) / 1e7).collect();
-            PointIndex::new(lat, lon).ok()
+            PointIndex::ranked(lat, lon, rank).ok()
         });
         let Some(points) = points else {
             return Ok(None);

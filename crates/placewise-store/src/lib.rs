@@ -14,7 +14,9 @@
 //!   pack is either fully installed and verified or not there at all. Pruning, removal and
 //!   verification; every change happens under the data directory's [`DirLock`].
 //!
-//! It stands alone, depending on no other placewise crate.
+//! Schema-3 packs (one `.pw` file each) are installed as files, checked by placewise-pack's
+//! reader, and kept compressed or inflated as the [`StoragePolicy`] says; that reader is the one
+//! placewise crate it depends on.
 //!
 //! ```no_run
 //! use placewise_store::{Fetcher, FetchError, Index, InstallOptions, Store};
@@ -47,6 +49,7 @@ mod fsx;
 mod index;
 mod lock;
 mod names;
+mod pwfile;
 pub mod resolve;
 mod store;
 mod url;
@@ -60,6 +63,7 @@ pub use fsx::write_atomic;
 pub use index::{Entry, Index};
 pub use lock::{DirLock, LockOptions};
 pub use names::{check_name, check_version, parse_pack_dir, version_key};
+pub use pwfile::{Form, StoragePolicy};
 pub use store::{InstallOptions, Layout, Store};
 pub use url::resolve as resolve_url;
 pub use verify::check_pack_dir;

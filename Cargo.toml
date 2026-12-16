@@ -5,7 +5,7 @@ members = ["crates/*"]
 [workspace.package]
 version = "0.1.0-alpha.2"
 edition = "2024"
-rust-version = "1.85"
+rust-version = "1.87"
 license = "Apache-2.0 OR MIT"
 authors = ["Amol Venkataraman"]
 repository = "https://github.com/amolvenkataraman/placewise"
@@ -17,6 +17,7 @@ placewise-pack = { path = "crates/placewise-pack" }
 placewise-engine = { path = "crates/placewise-engine" }
 placewise-search = { path = "crates/placewise-search" }
 placewise-store = { path = "crates/placewise-store" }
+placewise-packwrite = { path = "crates/placewise-packwrite" }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 numpy = "0.30"
 

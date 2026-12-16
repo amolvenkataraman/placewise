@@ -1,4 +1,4 @@
-"""index-v3.json as the resolver reads it (docs/pack-format-v3.md, "index-v3.json"): per pack, what
+"""index-v3.json as the resolver reads it (docs/pack-format.md, "index-v3.json"): per pack, what
 it covers and needs, without opening anything. Parsing checks the index is one release (lockstep
 versions) and that every `requires` and `fallback` names a pack it lists."""
 

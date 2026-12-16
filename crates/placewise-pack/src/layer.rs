@@ -22,10 +22,32 @@ pub(crate) struct LayerCache {
 }
 
 /// A layer's string table (docs/pack-format.md, "Columns"): string k is
-/// `blob[idx[k]..idx[k + 1]]`, string 0 the empty string.
+/// `blob[idx[k]..idx[k + 1]]`, string 0 the empty string. Schema 3 keeps every string followed by
+/// a NUL byte, so there string k ends one byte before `idx[k + 1]`.
 pub struct StringTable<'a> {
     blob: Cow<'a, [u8]>,
     idx: Cow<'a, [i64]>,
+    terminated: bool,
+}
+
+impl<'a> StringTable<'a> {
+    /// Schema 1 and 2's table: `strings.bin` and `strings.idx.npy`.
+    pub fn new(blob: Cow<'a, [u8]>, idx: Cow<'a, [i64]>) -> Self {
+        Self {
+            blob,
+            idx,
+            terminated: false,
+        }
+    }
+
+    /// Schema 3's: NUL-terminated strings, `starts` where each begins, then the blob's end.
+    pub fn terminated(blob: Cow<'a, [u8]>, starts: Cow<'a, [i64]>) -> Self {
+        Self {
+            blob,
+            idx: starts,
+            terminated: true,
+        }
+    }
 }
 
 impl StringTable<'_> {
@@ -46,6 +68,7 @@ impl StringTable<'_> {
             *self.idx.get(k).ok_or_else(bad)?,
             *self.idx.get(k + 1).ok_or_else(bad)?,
         );
+        let b = if self.terminated { b - 1 } else { b };
         let bytes = usize::try_from(a)
             .ok()
             .zip(usize::try_from(b).ok())
@@ -133,12 +156,21 @@ impl<'a> Layer<'a> {
 
     /// The layer's string table.
     pub fn strings(&self) -> Result<StringTable<'a>, Error> {
-        let blob = self
-            .c
-            .blob(&self.path("strings"))?
-            .ok_or_else(|| Error::Format(format!("{}: missing", self.path("strings.bin"))))?;
-        let idx = self.c.vector::<i64>(&self.path("strings.idx"), None)?;
-        Ok(StringTable { blob, idx })
+        self.c
+            .strings(&self.meta.name)?
+            .ok_or_else(|| Error::Format(format!("{}: missing", self.path("strings.bin"))))
+    }
+
+    /// Each row's rank where the lower row used to win (first match, ties between equal
+    /// distances, the order of every-match answers): the stored `priority` section of a schema-3
+    /// layer, whose rows are in spatial order; None when rows are in that order already (every
+    /// schema-2 layer).
+    pub fn priority(&self) -> Result<Option<Cow<'a, [u32]>>, Error> {
+        let name = self.path("priority");
+        if self.c.array(&name)?.is_none() {
+            return Ok(None);
+        }
+        self.c.vector::<u32>(&name, Some(self.meta.count)).map(Some)
     }
 
     /// Row `row`'s value of string field `field` ("" for null), ids derived or stored.

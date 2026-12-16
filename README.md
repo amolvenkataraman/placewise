@@ -385,6 +385,16 @@ Packs are published as release assets of `amolvenkataraman/placewise-data` (`ind
 `.tar.xz` per pack); any copy of a release's files works as a mirror (`--index-url`, `data.mirrors`):
 a pack is installed from the first copy that sends the bytes the index names.
 
+From 0.3.0, a release also lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
+per pack, 1.3× the `.tar.xz` but installed as downloaded (about half a schema-2 directory) and
+readable by HTTP range requests without installing (`docs/pack-format.md`, "Schema 3"). placewise
+uses `index-v3.json` when a release has one. `data.storage` keeps installed `.pw` packs
+`compressed` (the default) or `inflated` (every section raw: about twice the disk, less memory
+with every pack in use), and `data.storage_packs = ["world:inflated"]` sets it per pack.
+**Deprecation window:** `index.json` and the `.tar.xz` archives keep being published, unchanged,
+for every data release until 0.3.0 has been out for six months, so placewise 0.1.x and 0.2.x keep
+installing; they never see the `.pw` files.
+
 ## Settings
 
 Settings come from shipped defaults, then `placewise.toml` (`./placewise.toml`, else the user

@@ -4,7 +4,7 @@
 //! without its suffix: `pack.json`, `countries/layer.json`, `countries/grid/meta.json` (JSON);
 //! `countries/geom/lat`, `countries/col/name` (arrays); `countries/strings`, `names/name_keys`
 //! (blobs). A schema-1/2 pack directory ([`crate::DirContainer`]) maps them onto its files
-//! (`.npy`, `.bin`, the JSON files). Schema 3 (docs/pack-format-v3.md) maps the same names onto
+//! (`.npy`, `.bin`, the JSON files). Schema 3 (docs/pack-format.md) maps the same names onto
 //! the sections of one file and its merged manifest, behind this same trait, so the layer code
 //! reads both.
 
@@ -12,6 +12,7 @@ use std::borrow::Cow;
 
 use crate::array::{ArrayInfo, Element, cast};
 use crate::error::Error;
+use crate::layer::StringTable;
 
 /// An array's dtype and shape, and its data bytes (little-endian).
 pub type RawArray<'a> = (ArrayInfo, Cow<'a, [u8]>);
@@ -33,6 +34,16 @@ pub trait Container {
     /// Re-check every byte against the checksums the pack records; the error names the first
     /// part that fails.
     fn verify(&self) -> Result<(), Error>;
+
+    /// A layer's string table, None when it has none. Schemas 1 and 2: `<layer>/strings.bin`
+    /// and `<layer>/strings.idx.npy`.
+    fn strings(&self, layer: &str) -> Result<Option<StringTable<'_>>, Error> {
+        let Some(blob) = self.blob(&format!("{layer}/strings"))? else {
+            return Ok(None);
+        };
+        let idx = self.vector::<i64>(&format!("{layer}/strings.idx"), None)?;
+        Ok(Some(StringTable::new(blob, idx)))
+    }
 }
 
 /// Typed access to a container's arrays.

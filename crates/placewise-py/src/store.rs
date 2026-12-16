@@ -15,7 +15,8 @@ use std::time::Duration;
 
 use placewise_store::resolve::{Want, plan};
 use placewise_store::{
-    Coverage, DirLock, Error, FetchError, Fetcher, Index, InstallOptions, LockOptions, Store,
+    Coverage, DirLock, Error, FetchError, Fetcher, Form, Index, InstallOptions, LockOptions, StoragePolicy,
+    Store,
 };
 use pyo3::exceptions::{PyException, PyValueError};
 use pyo3::prelude::*;
@@ -308,8 +309,10 @@ impl PackStore {
         py.detach(|| self.inner.verify(name)).map_err(|e| py_err(py, e))
     }
 
-    /// Install `name` (and what it requires) from `index`, fetching with `fetch`.
-    #[pyo3(signature = (index, name, version, fetch, allow_download, extra_mirrors, progress=None))]
+    /// Install `name` (and what it requires) from `index`, fetching with `fetch`. A schema-3
+    /// pack is kept in the form `storage` names ("compressed" or "inflated"), or the one
+    /// `storage_packs` gives for it by name.
+    #[pyo3(signature = (index, name, version, fetch, allow_download, extra_mirrors, progress=None, storage="compressed", storage_packs=Vec::new()))]
     #[allow(clippy::too_many_arguments)]
     fn install(
         &self,
@@ -321,7 +324,23 @@ impl PackStore {
         allow_download: bool,
         extra_mirrors: Vec<String>,
         progress: Option<Py<PyAny>>,
+        storage: &str,
+        storage_packs: Vec<(String, String)>,
     ) -> PyResult<PathBuf> {
+        let form = |text: &str| {
+            Form::parse(text).ok_or_else(|| {
+                PyValueError::new_err(format!(
+                    "storage form {text:?} must be \"compressed\" or \"inflated\""
+                ))
+            })
+        };
+        let mut policy = StoragePolicy {
+            default: form(storage)?,
+            ..StoragePolicy::default()
+        };
+        for (pack, text) in &storage_packs {
+            policy.packs.insert(pack.clone(), form(text)?);
+        }
         let stash: Stash = Arc::default();
         let fetcher = PyFetcher {
             fetch,
@@ -342,6 +361,7 @@ impl PackStore {
                 allow_download,
                 extra_mirrors,
                 progress: Some(&mut report),
+                storage: policy,
             };
             self.inner.install(&index, name, version, &fetcher, &mut options)
         });

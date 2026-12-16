@@ -6,14 +6,15 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
-use placewise_pack::{DirContainer, Error};
+use placewise_pack::pw::{Options as PwOptions, Pw};
+use placewise_pack::{Container, DirContainer, Error};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyIndexError, PyKeyError, PyOSError, PyValueError};
 use pyo3::prelude::*;
 
-use crate::files::DirFiles;
+use crate::files::{AnyContainer, DirFiles, PyFetch, map_file};
 
-pub(crate) type DirPack = placewise_pack::Pack<DirContainer<DirFiles>>;
+pub(crate) type DirPack = placewise_pack::Pack<crate::files::AnyContainer>;
 
 create_exception!(
     placewise._core,
@@ -55,20 +56,276 @@ pub(crate) fn same_length(a: usize, b: usize) -> PyResult<()> {
     Ok(())
 }
 
-/// A pack directory (schema 1 or 2), memory-mapped.
+/// A pack: a directory (schema 1 or 2) or a `.pw` file (schema 3), memory-mapped, or a `.pw`
+/// read by range through a fetcher the host supplies.
 #[pyclass(frozen, module = "placewise._core")]
 pub struct Pack {
     pub(crate) inner: Arc<DirPack>,
+}
+
+fn pw_of(pack: &DirPack) -> PyResult<PwRef<'_>> {
+    match pack.container() {
+        AnyContainer::File(p) => Ok(PwRef::File(p)),
+        AnyContainer::Remote(p) => Ok(PwRef::Remote(p)),
+        AnyContainer::Dir(_) => Err(PyValueError::new_err("not a schema-3 pack")),
+    }
+}
+
+enum PwRef<'a> {
+    File(&'a Pw<crate::files::Mapped>),
+    Remote(&'a Pw<placewise_pack::RangeSource<PyFetch>>),
+}
+
+macro_rules! with_pw {
+    ($pack:expr, $p:ident => $e:expr) => {
+        match pw_of($pack)? {
+            PwRef::File($p) => $e,
+            PwRef::Remote($p) => $e,
+        }
+    };
+}
+
+/// (dtype descr, shape, offset of bytes mapped in place, or the bytes).
+type ArraySpec<'py> = (
+    &'static str,
+    Vec<u64>,
+    Option<u64>,
+    Option<Bound<'py, pyo3::types::PyBytes>>,
+);
+/// (name, dtype code, codec code, shape, raw bytes, stored bytes, frames).
+type SectionRow = (String, u8, u8, Vec<u64>, u64, u64, usize);
+
+fn dtype_descr(d: placewise_pack::Dtype) -> &'static str {
+    use placewise_pack::Dtype as D;
+    match d {
+        D::U1 => "|u1",
+        D::I1 => "|i1",
+        D::U2 => "<u2",
+        D::I2 => "<i2",
+        D::U4 => "<u4",
+        D::I4 => "<i4",
+        D::U8 => "<u8",
+        D::I8 => "<i8",
+        D::F4 => "<f4",
+        D::F8 => "<f8",
+        D::Bool => "|b1",
+    }
 }
 
 #[pymethods]
 impl Pack {
     #[new]
     fn new(py: Python<'_>, path: PathBuf) -> PyResult<Self> {
-        let inner = py.detach(|| DirContainer::open(DirFiles::new(path)).and_then(DirPack::open));
+        let inner = py.detach(|| -> Result<DirPack, Error> {
+            if path.is_file() {
+                let pw = Pw::open(map_file(&path)?)?;
+                DirPack::open(AnyContainer::File(pw))
+            } else {
+                DirPack::open(AnyContainer::Dir(DirContainer::open(DirFiles::new(path))?))
+            }
+        });
         Ok(Self {
             inner: Arc::new(inner.map_err(py_err)?),
         })
+    }
+
+    /// A schema-3 pack read by range: `fetch(offset, length) -> bytes` reads the file (HTTP
+    /// Range, say), `size` is its length. Reads are rounded to `block` bytes and kept; decoded
+    /// frames are kept up to `frame_cache_bytes`; every frame is checked against its hash.
+    #[staticmethod]
+    #[pyo3(signature = (fetch, size, head_bytes=None, block=4096, frame_cache_bytes=32 << 20))]
+    fn remote(
+        py: Python<'_>,
+        fetch: Py<PyAny>,
+        size: u64,
+        head_bytes: Option<u64>,
+        block: usize,
+        frame_cache_bytes: usize,
+    ) -> PyResult<Self> {
+        let src = placewise_pack::RangeSource::with_block(PyFetch::new(fetch, size), block);
+        let options = PwOptions {
+            verify_frames: true,
+            frame_cache_bytes,
+            head_bytes,
+        };
+        let inner =
+            py.detach(|| Pw::open_with(src, options).and_then(|p| DirPack::open(AnyContainer::Remote(p))));
+        Ok(Self {
+            inner: Arc::new(inner.map_err(py_err)?),
+        })
+    }
+
+    /// A JSON document by logical name (`pack.json`, `<layer>/layer.json`, ...), as text.
+    fn json(&self, name: &str) -> PyResult<Option<String>> {
+        let doc = self.inner.container().json(name).map_err(py_err)?;
+        Ok(doc.map(|d| d.to_string()))
+    }
+
+    /// An array by logical name (schema 2's path without `.npy`): (dtype descr, shape, offset,
+    /// data). `offset` is where its bytes start in a schema-3 file when they can be mapped in
+    /// place (a raw section), and then `data` is None; else `data` is the bytes.
+    fn array<'py>(&self, py: Python<'py>, name: &str) -> PyResult<Option<ArraySpec<'py>>> {
+        let c = self.inner.container();
+        if let AnyContainer::File(pw) = c {
+            let logical = if let Some(rest) = name.strip_prefix("names/") {
+                format!("search/{rest}")
+            } else {
+                name.to_string()
+            };
+            if let Some(s) = pw.section(&logical) {
+                let translated = c.array(name).map_err(py_err)?.is_some_and(|(info, _)| {
+                    !matches!(s.ty, placewise_pack::pw::format::SectionType::Array(d) if d == info.dtype)
+                });
+                if s.codec == placewise_pack::pw::format::Codec::Raw && !translated {
+                    if let placewise_pack::pw::format::SectionType::Array(d) = s.ty {
+                        return Ok(Some((dtype_descr(d), s.shape.clone(), Some(s.offset), None)));
+                    }
+                }
+            }
+        }
+        let Some((info, bytes)) = c.array(name).map_err(py_err)? else {
+            return Ok(None);
+        };
+        Ok(Some((
+            dtype_descr(info.dtype),
+            info.shape,
+            None,
+            Some(pyo3::types::PyBytes::new(py, &bytes)),
+        )))
+    }
+
+    /// Whether the pack holds an array or blob of this logical name.
+    fn has(&self, name: &str) -> PyResult<bool> {
+        let c = self.inner.container();
+        if c.json(name).map_err(py_err)?.is_some() {
+            return Ok(true);
+        }
+        match c {
+            AnyContainer::Dir(_) => {
+                Ok(c.array(name).map_err(py_err)?.is_some() || c.blob(name).map_err(py_err)?.is_some())
+            }
+            AnyContainer::File(p) => Ok(p.section(&name.replacen("names/", "search/", 1)).is_some()),
+            AnyContainer::Remote(p) => Ok(p.section(&name.replacen("names/", "search/", 1)).is_some()),
+        }
+    }
+
+    /// Schema 3: every section as (name, dtype code, codec code, shape, raw bytes, stored bytes,
+    /// frames).
+    fn sections(&self) -> PyResult<Vec<SectionRow>> {
+        with_pw!(&self.inner, p => Ok(p
+            .sections()
+            .iter()
+            .map(|s| (s.name.clone(), s.ty.code(), s.codec.code(), s.shape.clone(), s.raw_length, s.stored_length, s.frames.len()))
+            .collect()))
+    }
+
+    /// Schema 3: the manifest as stored (JSON text; `json("pack.json")` gives the schema-2 view).
+    #[getter]
+    fn manifest(&self) -> PyResult<String> {
+        with_pw!(&self.inner, p => Ok(p.manifest().to_string()))
+    }
+
+    /// Schema 3: what opening reads (header, directory, manifest), in bytes.
+    #[getter]
+    fn head_bytes(&self) -> PyResult<u64> {
+        with_pw!(&self.inner, p => Ok(p.head_bytes()))
+    }
+
+    /// Schema 3: the directory's SHA-256 (hex).
+    #[getter]
+    fn dir_sha256(&self) -> PyResult<String> {
+        with_pw!(&self.inner, p => Ok(p.dir_sha256().iter().map(|b| format!("{b:02x}")).collect()))
+    }
+
+    /// Schema 3: whether it is the inflated form (every section raw).
+    #[getter]
+    fn inflated(&self) -> PyResult<bool> {
+        with_pw!(&self.inner, p => Ok(p.inflated()))
+    }
+
+    /// Schema 3: the stored bytes of the index sections (what a range reader prefetches).
+    #[getter]
+    fn index_bytes(&self) -> PyResult<u64> {
+        with_pw!(&self.inner, p => Ok(p.index_bytes()))
+    }
+
+    /// Schema 3: write the inflated form to `out` (a new file), recording `published_sha256`;
+    /// returns its size.
+    #[pyo3(signature = (out, published_sha256=None))]
+    fn inflate(&self, py: Python<'_>, out: PathBuf, published_sha256: Option<String>) -> PyResult<u64> {
+        let file = std::fs::File::create_new(&out)
+            .map_err(|e| PyOSError::new_err(format!("{}: {e}", out.display())))?;
+        let mut w = std::io::BufWriter::new(file);
+        let n = py
+            .detach(|| with_pw!(&self.inner, p => Ok::<_, PyErr>(p.inflate(published_sha256.as_deref(), &mut w).map_err(py_err)?)))?;
+        use std::io::Write;
+        w.flush().map_err(|e| PyOSError::new_err(e.to_string()))?;
+        w.into_inner()
+            .map_err(|e| PyOSError::new_err(e.to_string()))?
+            .sync_all()
+            .map_err(|e| PyOSError::new_err(e.to_string()))?;
+        Ok(n)
+    }
+
+    /// A range reader's counts: (requests, bytes fetched, frames decoded, frame-cache bytes).
+    fn read_stats(&self) -> PyResult<(u64, u64, u64, usize)> {
+        match self.inner.container() {
+            AnyContainer::Remote(p) => {
+                let (req, bytes) = p.source().fetcher().counts();
+                Ok((req, bytes, p.stats().frames_decoded, p.frame_cache_bytes()))
+            }
+            AnyContainer::File(p) => Ok((0, 0, p.stats().frames_decoded, p.frame_cache_bytes())),
+            AnyContainer::Dir(_) => Ok((0, 0, 0, 0)),
+        }
+    }
+
+    /// Range reads: fetch the index sections in one request when they are at most `limit` bytes.
+    #[pyo3(signature = (limit=512 << 10))]
+    fn prefetch_index(&self, py: Python<'_>, limit: u64) -> PyResult<bool> {
+        py.detach(|| with_pw!(&self.inner, p => p.prefetch_index(limit).map_err(py_err)))
+    }
+
+    /// Range reads: the first feature of polygon layer `layer` containing (lat, lon), or -1.
+    fn first_match(&self, py: Python<'_>, layer: &str, lat: f64, lon: f64) -> PyResult<i64> {
+        py.detach(|| with_pw!(&self.inner, p => p.first_match(layer, lat, lon).map(|r| r.map_or(-1, |r| r as i64)).map_err(py_err)))
+    }
+
+    /// Range reads: the k nearest points of point layer `layer`: [(row, km)].
+    #[pyo3(signature = (layer, lat, lon, k=1, max_km=None))]
+    fn nearest_points(
+        &self,
+        py: Python<'_>,
+        layer: &str,
+        lat: f64,
+        lon: f64,
+        k: usize,
+        max_km: Option<f64>,
+    ) -> PyResult<Vec<(usize, f64)>> {
+        py.detach(|| {
+            with_pw!(&self.inner, p => p
+            .nearest_points(layer, lat, lon, k, max_km)
+            .map(|v| v.into_iter().map(|f| (f.index, f.km)).collect())
+            .map_err(py_err))
+        })
+    }
+
+    /// Range reads: row `row` of layer `layer`, every field, as JSON text (an object).
+    fn values(&self, py: Python<'_>, layer: &str, row: usize) -> PyResult<String> {
+        py.detach(|| {
+            with_pw!(&self.inner, p => p.values(layer, row).map(|v| {
+            serde_json::Value::Object(v.into_iter().collect()).to_string()
+        }).map_err(py_err))
+        })
+    }
+
+    /// Row `row`'s stable feature id, None when the layer has none (schema 3).
+    fn fid(&self, layer: &str, row: usize) -> PyResult<Option<u64>> {
+        with_pw!(&self.inner, p => p.fid(layer, row).map_err(py_err))
+    }
+
+    /// The row whose fid is `fid`, None when there is none (schema 3).
+    fn row_of_fid(&self, layer: &str, fid: u64) -> PyResult<Option<usize>> {
+        with_pw!(&self.inner, p => p.row_of_fid(layer, fid).map_err(py_err))
     }
 
     #[getter]

@@ -20,6 +20,26 @@
 - `placewise_engine::naming::Tables::default()` now holds the India state-code aliases
   (`ind_aliases`) the Python package passes, so engines built without Python match India's states.
 
+### Pack schema 3: one range-readable file per pack (#10, placewise-data#3)
+
+- **Format** (`docs/pack-format.md`, "Schema 3"): `<name>-<version>.pw`, a 64-byte header, a
+  hashed directory and the manifest at the head, then sections raw and 64-byte aligned or as
+  independent zstd frames; rows in Hilbert order, with the old order kept as each layer's
+  `priority`, stable 64-bit `fid`s, and `requires` and `fallback` in the manifest. Every answer
+  is the same as from the schema-2 directory (the golden diff over every 2026.11.1 pack is empty).
+- **Reading**: `open_pack`, `Geocoder(packs=[...])` and `--packs` take `.pw` files as well as
+  directories; `placewise.packs.reader.open_remote(fetch, size)` reads one by HTTP range through
+  a function you supply. Schema-2 directories still open.
+- **Installing**: the store reads `index-v3.json` beside `index.json` when a release has one and
+  installs `packs/<name>-<version>.pw`, hashed section by section, kept as `data.storage` says
+  (`compressed`, the default, or `inflated`; `data.storage_packs` per pack). `placewise data
+  verify`, `prune` and `remove` handle both kinds.
+- **Building**: `python -m packbuild.pack3 convert` turns schema-2 directories into `.pw` files
+  (the writer is the new `placewise-packwrite` crate, `placewise._core.write_pw`);
+  `python -m packbuild.release --pw ...` lists them in `index-v3.json` and checks `index.json`
+  lists none. Released clients keep installing from `index.json` (tested with the 0.2.0 wheel).
+- **MSRV** is Rust 1.87 (`ruzstd`'s dictionary decoding).
+
 ### Breaking: the India pack without the Local Government Directory (data 2026.12)
 
 The India pack (`ind`) no longer reads the Local Government Directory (LGD): the bytes it read are

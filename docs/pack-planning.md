@@ -3,7 +3,7 @@
 Status: **design for #21**. The planner is built (`packbuild/planner/`). The resolver exists as
 a Python reference (`placewise.store.resolve`). The Rust `placewise-store` port follows after #8,
 and is held to the reference's tests. The pack format, `requires`/`fallback`, lockstep versions,
-`index-v3.json` and the storage policy are specified in [pack-format-v3.md](pack-format-v3.md).
+`index-v3.json` and the storage policy are specified in [pack-format.md](pack-format.md#schema-3).
 This page decides **which data goes in which pack** (build side) and **which packs a caller needs**
 (store side).
 
@@ -13,7 +13,7 @@ Three components, each with one job:
 |---|---|---|
 | **Planner** (`packbuild.planner`) | pack boundaries, names, `requires`/`fallback`, the asset count | what a user installs |
 | **Resolver** (`placewise.store.resolve`, then `placewise-store`) | the ordered pack set for a caller's preferences | how a pack is kept on disk |
-| **Storage policy** (the store, pack-format-v3 "Installed form") | compressed or inflated, per pack | which packs |
+| **Storage policy** (the store, pack-format.md "Installed form") | compressed or inflated, per pack | which packs |
 
 There are no built-in profiles. The four use cases in [use-cases.md](use-cases.md) are examples of
 preferences. The resolver has no list of them, and the planner has no special case for any of them.

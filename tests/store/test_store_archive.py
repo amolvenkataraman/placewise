@@ -67,7 +67,7 @@ def test_large_and_empty_files_hash_right(tmp_path):
         (None, "pack.json is missing"),
         ("{not json", "pack.json is unreadable"),
         ("[]", "pack.json is not a JSON object"),
-        ('{"schema": 3}', "pack.json has schema 3; this placewise reads schemas [1, 2]"),
+        ('{"schema": 3}', "pack.json has schema 3; a pack directory has schema [1, 2]"),
         ('{"schema": 2, "name": "can", "version": "2026.11", "files": {}}', "pack.json says can 2026.11"),
         ('{"schema": 2, "name": "world", "version": "2026.11"}', "pack.json has no files table"),
         (

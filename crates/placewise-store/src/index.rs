@@ -1,16 +1,17 @@
 //! The published pack index, `index.json` (docs/pack-format.md, "Index"): what each pack is, where
 //! to fetch it and what it covers.
 //!
-//! Schema 1 is read today. Schema 3 (`index-v3.json`, docs/pack-format-v3.md) adds a release-wide
-//! `version`, per-pack `fallback`, `languages`, `worldviews` and the like; this type already
-//! carries the parts the store acts on (`mirrors`, `requires`, `fallback`), so reading schema 3
-//! is a second parser filling the same [`Entry`].
+//! Schema 1 (`index.json`, schema-1 and -2 archives) and schema 3 (`index-v3.json`, `.pw` packs,
+//! docs/pack-format.md) fill the same [`Entry`]. Schema 3 has one release-wide `version` (an
+//! entry may repeat it, never differ: lockstep), entries have no `schema` of their own (3), and
+//! add `fallback`, `head_bytes` and `dir_sha256`; `languages`, `worldviews` and the rest are the
+//! resolver's and ignored here.
 
 use std::collections::BTreeMap;
 
 use serde_json::{Map, Value, json};
 
-use crate::consts::INDEX_SCHEMA;
+use crate::consts::{INDEX_SCHEMA, INDEX_V3_SCHEMA, PACK_FILE_SCHEMA};
 use crate::coverage::{Coverage, strings};
 use crate::url::{as_directory, resolve};
 use crate::{Error, check_name, check_version};
@@ -34,12 +35,18 @@ pub struct Entry {
     pub coverage: Coverage,
     /// Packs consulted when this one has no answer (schema 3); optional for an install.
     pub fallback: Vec<String>,
+    /// Bytes a range reader fetches to open the pack (schema 3).
+    pub head_bytes: Option<u64>,
+    /// SHA-256 of the pack's directory, lowercase hex (schema 3).
+    pub dir_sha256: Option<String>,
 }
 
 /// A parsed, validated index.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Index {
     pub schema: u64,
+    /// The release's version (schema 3; every entry has it).
+    pub version: Option<String>,
     /// Where the index was read from; relative pack URLs resolve against it.
     pub source: String,
     /// Base URLs of copies of the release, tried in order after the pack's own URL (#18).
@@ -62,12 +69,25 @@ impl Index {
             return Err(index_error("index is not a JSON object"));
         };
         let schema = doc.get("schema");
-        if schema.and_then(Value::as_u64) != Some(INDEX_SCHEMA) || schema.is_some_and(Value::is_f64) {
+        let found = schema
+            .and_then(Value::as_u64)
+            .filter(|_| !schema.is_some_and(Value::is_f64));
+        let Some(schema) = found.filter(|s| [INDEX_SCHEMA, INDEX_V3_SCHEMA].contains(s)) else {
             let shown = schema.map_or("None".into(), Value::to_string);
             return Err(index_error(format!(
-                "index schema {shown} isn't supported (expected {INDEX_SCHEMA})"
+                "index schema {shown} isn't supported (expected {INDEX_SCHEMA} or {INDEX_V3_SCHEMA})"
             )));
-        }
+        };
+        let version = if schema == INDEX_V3_SCHEMA {
+            let v = doc
+                .get("version")
+                .and_then(Value::as_str)
+                .ok_or_else(|| index_error("index-v3 has no version"))?;
+            check_version(v)?;
+            Some(v.to_owned())
+        } else {
+            None
+        };
         let mirrors = strings(&doc, "mirrors")
             .map_err(|_| index_error("index mirrors must be a list of URLs"))?
             .unwrap_or_default()
@@ -80,13 +100,14 @@ impl Index {
         let mut packs = Vec::with_capacity(entries.len());
         let mut by_name = BTreeMap::new();
         for (name, entry) in entries {
-            let parsed = parse_entry(name, entry, source)
+            let parsed = parse_entry(name, entry, source, version.as_deref())
                 .map_err(|e| index_error(format!("index entry '{name}' is invalid: {e}")))?;
             by_name.insert(name.clone(), packs.len());
             packs.push(parsed);
         }
         Ok(Self {
-            schema: INDEX_SCHEMA,
+            schema,
+            version,
             source: source.to_owned(),
             mirrors,
             packs,
@@ -140,8 +161,14 @@ impl Index {
             let mut entry = Map::new();
             // sorted keys, as Python's json.dumps(sort_keys=True) wrote them
             entry.insert("covers".into(), json!(e.coverage.covers));
+            if let Some(d) = &e.dir_sha256 {
+                entry.insert("dir_sha256".into(), json!(d));
+            }
             if !e.fallback.is_empty() {
                 entry.insert("fallback".into(), json!(e.fallback));
+            }
+            if let Some(b) = e.head_bytes {
+                entry.insert("head_bytes".into(), json!(b));
             }
             if let Some(b) = e.coverage.installed_bytes {
                 entry.insert("installed_bytes".into(), json!(b));
@@ -163,11 +190,14 @@ impl Index {
         doc.insert("packs".into(), Value::Object(packs));
         doc.insert("schema".into(), json!(self.schema));
         doc.insert("source".into(), json!(self.source));
+        if let Some(v) = &self.version {
+            doc.insert("version".into(), json!(v));
+        }
         serde_json::to_vec_pretty(&Value::Object(doc)).unwrap_or_default()
     }
 }
 
-fn parse_entry(name: &str, entry: &Value, source: &str) -> Result<Entry, String> {
+fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -> Result<Entry, String> {
     check_name(name).map_err(|e| e.to_string())?;
     let Value::Object(entry) = entry else {
         return Err("not an object".into());
@@ -186,11 +216,44 @@ fn parse_entry(name: &str, entry: &Value, source: &str) -> Result<Entry, String>
             _ => Err(format!("{key} must be a int")),
         }
     };
-    let version = text("version")?;
+    let version = match (release, entry.get("version")) {
+        (Some(r), None) => r.to_owned(),
+        (Some(r), Some(v)) if v.as_str() == Some(r) => r.to_owned(),
+        (Some(r), Some(v)) => {
+            return Err(format!(
+                "version {v} differs from the release's {r}; a release is one version"
+            ));
+        }
+        (None, _) => text("version")?,
+    };
     check_version(&version).map_err(|e| e.to_string())?;
     let href = text("url")?;
     let sources = strings(entry, "sources")?.unwrap_or_default();
-    let schema = whole("schema")?;
+    let schema = match (release, entry.get("schema")) {
+        (Some(_), None) => PACK_FILE_SCHEMA as i64,
+        _ => whole("schema")?,
+    };
+    if release.is_some() && schema != PACK_FILE_SCHEMA as i64 {
+        return Err(format!("schema must be {PACK_FILE_SCHEMA} in index-v3"));
+    }
+    let optional_whole = |key: &str| match entry.get(key) {
+        None => Ok(None),
+        Some(v) => v
+            .as_u64()
+            .filter(|_| !v.is_f64())
+            .map(Some)
+            .ok_or_else(|| format!("{key} must be a whole number")),
+    };
+    let head_bytes = optional_whole("head_bytes")?;
+    let dir_sha256 = match entry.get("dir_sha256") {
+        None => None,
+        Some(v) => match v.as_str() {
+            Some(h) if h.len() == 64 && h.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) => {
+                Some(h.to_owned())
+            }
+            _ => return Err("dir_sha256 must be 64 lowercase hex characters".into()),
+        },
+    };
     let sha256 = text("sha256")?;
     let size = whole("size_bytes")?;
     if sha256.len() != 64 || !sha256.bytes().all(|b| matches!(b, b'0'..=b'9' | b'a'..=b'f')) {
@@ -215,5 +278,7 @@ fn parse_entry(name: &str, entry: &Value, source: &str) -> Result<Entry, String>
         href,
         coverage,
         fallback,
+        head_bytes,
+        dir_sha256,
     })
 }

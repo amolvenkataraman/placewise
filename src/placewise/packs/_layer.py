@@ -23,11 +23,35 @@ class PackFormatError(ValueError):
 
 
 class CorePack:
-    """One pack directory in the compiled reader (placewise._core.Pack, crates/placewise-pack),
-    opened on first use and shared by the pack's layers: each file is memory-mapped once."""
+    """One pack in the compiled reader (placewise._core.Pack, crates/placewise-pack), opened on
+    first use and shared by the pack's layers: a directory's files memory-mapped once each, or a
+    schema-3 file mapped once (`.pw`; or `pack`, a remote one read by range)."""
 
-    def __init__(self, path):
+    def __init__(self, path, pack=None):
         self.path = Path(path)
+        self.schema3 = pack is not None or self.path.is_file()
+        if pack is not None:
+            self.__dict__["pack"] = pack
+
+    def json(self, name):
+        """A JSON document by logical name (schema 3), None when there is none."""
+        text = self.pack.json(name)
+        return None if text is None else json.loads(text)
+
+    def array(self, name):
+        """An array by logical name (schema 3): mapped in place from the file where its section
+        is stored raw, else decoded (read-only either way)."""
+        found = self.pack.array(name)
+        if found is None:
+            raise FileNotFoundError(f"{self.path}: no {name}")
+        descr, shape, offset, data = found
+        shape = tuple(shape)
+        if offset is not None:
+            if int(np.prod(shape)) == 0:
+                return np.zeros(shape, dtype=descr)
+            return np.memmap(self.path, dtype=descr, mode="r", offset=offset, shape=shape)
+        out = np.frombuffer(data, dtype=descr).reshape(shape)
+        return out
 
     @once
     def pack(self):
@@ -151,7 +175,10 @@ class Layer:
 
     def _array(self, rel):
         if rel not in self._arrays:
-            self._arrays[rel] = np.load(self.path / rel, mmap_mode="r", allow_pickle=False)
+            if self._core.schema3:
+                self._arrays[rel] = self._core.array(f"{self.name}/{rel.removesuffix('.npy')}")
+            else:
+                self._arrays[rel] = np.load(self.path / rel, mmap_mode="r", allow_pickle=False)
         return self._arrays[rel]
 
     def _string(self, k):

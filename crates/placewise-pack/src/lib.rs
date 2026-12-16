@@ -6,8 +6,8 @@
 //! (`docs/code-structure.md`, "Rust crates").
 //!
 //! Layers read from a [`Container`] by logical name. Schemas 1 and 2 are directories of files,
-//! [`DirContainer`] over [`PackFiles`]; schema 3 (`docs/pack-format-v3.md`, one range-readable
-//! file) will be another `Container` over one [`ByteSource`], read by the same layer code.
+//! [`DirContainer`] over [`PackFiles`]; schema 3 (one range-readable file) is [`pw::Pw`] over one
+//! [`ByteSource`], read by the same layer code.
 //!
 //! ```
 //! # use placewise_pack::{DirContainer, MemFiles, Pack};
@@ -34,6 +34,7 @@ mod npy;
 mod pack;
 mod points;
 mod polygon;
+pub mod pw;
 mod source;
 pub mod sphere;
 #[cfg(test)]

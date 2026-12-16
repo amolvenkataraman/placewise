@@ -33,6 +33,8 @@ pub struct PointIndex {
     lon: Vec<f64>,
     /// each point's position in the input, in tree order
     order: Vec<u32>,
+    /// each point's rank for ties at equal distances (None: its position)
+    rank: Option<Vec<u32>>,
     nodes: Vec<Node>,
 }
 
@@ -43,8 +45,11 @@ pub struct Found {
     pub km: f64,
 }
 
-fn by_distance(a: &Found, b: &Found) -> Ordering {
-    a.km.total_cmp(&b.km).then(a.index.cmp(&b.index))
+fn by_distance(a: &Found, b: &Found, rank: Option<&[u32]>) -> Ordering {
+    let r = |f: &Found| rank.map_or(f.index as u64, |r| u64::from(r[f.index]));
+    a.km.total_cmp(&b.km)
+        .then(r(a).cmp(&r(b)))
+        .then(a.index.cmp(&b.index))
 }
 
 /// The chord (squared) between two points `km` apart on the mean sphere, widened by MARGIN.
@@ -57,7 +62,7 @@ fn chord2(km: f64) -> f64 {
 }
 
 /// A query point as the index takes it: None when it can find nothing.
-fn query_point(lat: f64, lon: f64) -> Option<(f64, f64)> {
+pub(crate) fn query_point(lat: f64, lon: f64) -> Option<(f64, f64)> {
     if !(lat.is_finite() && lon.is_finite() && lat.abs() <= 90.0) {
         return None;
     }
@@ -74,6 +79,16 @@ fn query_point(lat: f64, lon: f64) -> Option<(f64, f64)> {
 impl PointIndex {
     /// An index over points (lat[i], lon[i]); they must be finite, with |lat| <= 90.
     pub fn new(lat: Vec<f64>, lon: Vec<f64>) -> Result<Self, String> {
+        Self::ranked(lat, lon, None)
+    }
+
+    /// An index whose ties at equal distances go to the lower `rank` (a schema-3 layer's
+    /// `priority`: the rows' order before they were sorted spatially) rather than the lower
+    /// position; None: the lower position.
+    pub fn ranked(lat: Vec<f64>, lon: Vec<f64>, rank: Option<Vec<u32>>) -> Result<Self, String> {
+        if rank.as_ref().is_some_and(|r| r.len() != lat.len()) {
+            return Err("a rank per point is needed".into());
+        }
         if lat.len() != lon.len() {
             return Err(format!("{} latitudes but {} longitudes", lat.len(), lon.len()));
         }
@@ -96,6 +111,7 @@ impl PointIndex {
             lat,
             lon,
             order,
+            rank,
             nodes,
         })
     }
@@ -171,10 +187,13 @@ impl PointIndex {
                 if found.km.is_nan() || found.km > cap {
                     continue;
                 }
-                if best.len() == k && by_distance(&found, &best[k - 1]) != Ordering::Less {
+                if best.len() == k
+                    && by_distance(&found, &best[k - 1], self.rank.as_deref()) != Ordering::Less
+                {
                     continue;
                 }
-                let pos = best.partition_point(|b| by_distance(b, &found) == Ordering::Less);
+                let pos =
+                    best.partition_point(|b| by_distance(b, &found, self.rank.as_deref()) == Ordering::Less);
                 best.insert(pos, found);
                 best.truncate(k);
             }
@@ -200,7 +219,7 @@ impl PointIndex {
                     .filter(|f| f.km <= radius_km),
             );
         });
-        out.sort_by(by_distance);
+        out.sort_by(|a, b| by_distance(a, b, self.rank.as_deref()));
         out
     }
 }
@@ -264,7 +283,7 @@ mod tests {
                 km: haversine_km(q.0, q.1, lat[i], lon[i]),
             })
             .collect();
-        all.sort_by(by_distance);
+        all.sort_by(|a, b| by_distance(a, b, None));
         all
     }
 

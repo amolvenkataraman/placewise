@@ -84,6 +84,15 @@ def open_stream(url, expected_size, expected_sha256=None):
     return response
 
 
+def index_locations(url):
+    """Where to look for the index at `url`, in order: index-v3.json beside it (schema-3 packs),
+    then the index itself. A release with no index-v3.json falls through to index.json."""
+    first = index_location(url)
+    if urllib.parse.urlsplit(first).path.endswith("/" + const.INDEX_FILENAME):
+        return [urllib.parse.urljoin(first, const.INDEX_V3_FILENAME), first]
+    return [first]
+
+
 def index_location(url):
     """A mirror or index URL naming a directory gets index.json appended; one naming a file is kept."""
     if urllib.parse.urlsplit(url).path.endswith(".json"):
