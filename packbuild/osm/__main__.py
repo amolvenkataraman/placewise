@@ -139,6 +139,7 @@ def main(argv=None):
 
 def _write(folder, doc):
     doc["proposals"] = report.proposals(doc)
+    doc["decision"] = report.decision_summary(doc)
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "osm-sa-study.json").write_text(report.dumps(doc), encoding="utf-8")
     (folder / "osm-sa-study.md").write_text(report.markdown(doc), encoding="utf-8")
