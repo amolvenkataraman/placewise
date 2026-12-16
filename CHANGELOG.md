@@ -62,11 +62,16 @@
 - **index.json frozen** (maintainer decision, 2026-12-16; replaces the six-month deprecation
   window): placewise 0.1.x and 0.2.x stay on data 2026.11.1, which stays published unchanged. New
   data releases publish `index-v3.json`, `.pw` packs, `build-manifest.json`, `SHA256SUMS`,
-  `ATTRIBUTION.md` and `DISCLAIMER.md` only. `packbuild.release` takes `--packs DIR... --pw
-  FILE...` (a `.pw` per pack, required), writes no `index.json` or `.tar.xz`, and refuses the
+  `ATTRIBUTION.md`, `DISCLAIMER.md` and the frozen `index.json` pointer. `packbuild.release` takes
+  `--packs DIR... --pw FILE...` (a `.pw` per pack, required), writes no `.tar.xz`, and refuses the
   2026.11.1 tag or any asset that would touch it (`packbuild.frozen` pins its 18 assets and is
-  checked against the live release before uploading). 0.1.x/0.2.x users point
-  `PLACEWISE_INDEX_URL` at `releases/download/2026.11.1/index.json` once a newer release is latest.
+  checked against the live release before uploading).
+- **Old clients keep working**: 0.1.x and 0.2.x read `releases/latest/download/index.json`, so
+  every later release uploads the same `index.json` (`packbuild/frozen-index.json`): 2026.11.1's
+  index with absolute URLs at the 2026.11.1 release. They keep installing data 2026.11.1 with no
+  setting changed (checked with 0.1.0a2 and 0.2.0). `packbuild.release` refuses a release without
+  it or with other bytes under its name; `python -m packbuild.frozen check` checks the live latest
+  release.
 - **Planner**: no schema-2 archives or `index.json` in the asset count; `--legacy-assets` removed.
 - **Reproducible packs**: `pack.json`'s `created` is `$SOURCE_DATE_EPOCH` or the version's first
   day, never the build time; `world` and `twn` rebuilt twice give identical bytes

@@ -419,7 +419,8 @@ airports ...) giving the sources used in each region, and `ATTRIBUTION.md` is ge
 so an app that ships placewise data can link to that one file.
 
 Packs are published as release assets of `amolvenkataraman/placewise-data` (`index-v3.json` plus
-one `.pw` per pack; `index.json` and its `.tar.xz` archives stay frozen at data 2026.11.1); any copy
+one `.pw` per pack; `index.json` and its `.tar.xz` archives stay frozen at data 2026.11.1, and every
+release carries the same `index.json` pointing there); any copy
 of a release's files works as a mirror (`--index-url`, `--mirror`, `data.mirrors` or
 `PLACEWISE_DATA_MIRRORS`; a URL or a local directory): a pack is installed from the first copy that
 sends the bytes the index names, trying your mirrors before the official host
@@ -434,10 +435,10 @@ with every pack in use), and `data.storage_packs = ["world:inflated"]` sets it p
 **`index.json` is frozen at data 2026.11.1** (decided 2026-12-16; this replaces the six-month
 deprecation window announced before). placewise 0.1.x and 0.2.x read only `index.json` and `.tar.xz`
 archives: they stay on data 2026.11.1, which stays published unchanged, and no later release
-publishes an `index.json` or a `.tar.xz`. Those versions look for the latest release's
-`index.json`, so once a newer data release is the latest, point them at the frozen one:
-`PLACEWISE_INDEX_URL=https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/index.json`
-(or `data.index_url`, or `--index-url`).
+publishes a `.tar.xz`. Those versions read the latest release's `index.json`, so every later
+release carries the same frozen `index.json`, whose packs download from the 2026.11.1 release:
+they keep installing data 2026.11.1 with no setting changed (`docs/pack-format.md`,
+"Compatibility and migration").
 
 Every release from 0.3.0 on also carries `build-manifest.json` (the code and lockfile commits it
 was built from and the sha256 of every input and output) and Sigstore attestations of its files;
