@@ -9,6 +9,8 @@ import type { Entity, FindOptions, LookupOptions, PlaceNames, Result, TileLayer,
 export interface PageEngine {
   /** Which engine answers: "wasm", "http", or "starting". */
   readonly kind: string;
+  /** The worker's time on the last call of each op, in ms (the rest of a call's time is waiting). */
+  readonly lastMs: Record<string, number>;
   /** Resolves once the engine has started (or fallen back). */
   readonly started: Promise<string>;
   packs(): Promise<{ name: string; version: string; layers?: string[] }[]>;
@@ -45,7 +47,8 @@ const httpEngine = {
 export function pageEngine(mode: string | null): PageEngine {
   const state = { kind: "starting" };
   let next = 1;
-  const pending = new Map<number, { resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  const pending = new Map<number, { op: string; resolve: (v: unknown) => void; reject: (e: Error) => void }>();
+  const lastMs: Record<string, number> = {};
   let worker: Worker | null = null;
   const started = new Promise<string>((resolve) => {
     if (mode === "http") {
@@ -61,8 +64,8 @@ export function pageEngine(mode: string | null): PageEngine {
       resolve("http");
       return;
     }
-    worker.onmessage = (event: MessageEvent<{ id: number; result?: unknown; error?: string }>) => {
-      const { id, result, error } = event.data;
+    worker.onmessage = (event: MessageEvent<{ id: number; result?: unknown; error?: string; ms?: number }>) => {
+      const { id, result, error, ms } = event.data;
       if (id === 0) {
         state.kind = error ? "http" : "wasm";
         if (error) console.warn("placewise: the wasm engine didn't start; the server's /v1 answers instead:", error);
@@ -72,6 +75,7 @@ export function pageEngine(mode: string | null): PageEngine {
       const p = pending.get(id);
       if (!p) return;
       pending.delete(id);
+      if (ms !== undefined) lastMs[p.op] = ms;
       if (error !== undefined) p.reject(new Error(error));
       else p.resolve(result);
     };
@@ -84,7 +88,7 @@ export function pageEngine(mode: string | null): PageEngine {
   const call = <T>(op: string, args: unknown[], signal?: AbortSignal): Promise<T> =>
     new Promise<T>((resolve, reject) => {
       const id = next++;
-      pending.set(id, { resolve: resolve as (v: unknown) => void, reject });
+      pending.set(id, { op, resolve: resolve as (v: unknown) => void, reject });
       worker!.postMessage({ id, op, args });
       signal?.addEventListener("abort", () => worker!.postMessage({ id, op: "cancel" }), { once: true });
     });
@@ -94,6 +98,7 @@ export function pageEngine(mode: string | null): PageEngine {
       return state.kind;
     },
     started,
+    lastMs,
     packs: async () => ((await wasm()) ? call("packs", []) : httpEngine.packs()),
     lookup: async (lat, lon, options) => ((await wasm()) ? call("lookup", [lat, lon, options]) : httpEngine.lookup(lat, lon, options)),
     find: async (query, options) => ((await wasm()) ? call("find", [query, options]) : httpEngine.find(query, options)),

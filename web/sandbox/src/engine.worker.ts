@@ -32,15 +32,17 @@ function priority(op: Op, args: unknown[]): number {
 }
 
 async function run(job: Job) {
+  const started = performance.now();
   try {
     const engine = await ready;
     const call = (engine as unknown as Record<string, (...a: unknown[]) => unknown>)[job.op];
     const result = await call.apply(engine, job.args);
+    const ms = performance.now() - started; // how long the engine took, for the page's metrics
     if (result instanceof Uint8Array) {
       const copy = result.slice(); // its own buffer, handed over without a copy
-      (self as unknown as Worker).postMessage({ id: job.id, result: copy }, [copy.buffer]);
+      (self as unknown as Worker).postMessage({ id: job.id, result: copy, ms }, [copy.buffer]);
     } else {
-      (self as unknown as Worker).postMessage({ id: job.id, result });
+      (self as unknown as Worker).postMessage({ id: job.id, result, ms });
     }
   } catch (error) {
     (self as unknown as Worker).postMessage({ id: job.id, error: String(error instanceof Error ? error.message : error) });

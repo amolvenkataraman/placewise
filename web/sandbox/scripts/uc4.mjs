@@ -30,8 +30,9 @@ const inspectAt = async (dx) => {
   await page.mouse.click(box.x + box.width * 0.75 + dx, box.y + box.height / 2);
   await page.waitForFunction(() => document.querySelector("#inspector")?.dataset.state !== "pending" && document.querySelector("#answer-label"), null, { timeout: 60000 });
   const ms = Number(await page.locator("#inspector").getAttribute("data-first-ms"));
+  const engineMs = Number(await page.locator("#inspector").getAttribute("data-engine-ms"));
   await page.waitForFunction(() => document.querySelector("#inspector")?.dataset.state === "done", null, { timeout: 60000 });
-  return { ms, every_view_ms: Date.now() - t, label: await page.locator("#answer-label").textContent() };
+  return { ms, engineMs, every_view_ms: Date.now() - t, label: await page.locator("#answer-label").textContent() };
 };
 const first = await inspectAt(0);
 const second = await inspectAt(40);
@@ -48,8 +49,10 @@ console.log(JSON.stringify({
   first_paint_bytes_mb: +(all / 1e6).toFixed(2),
   first_paint_pack_bytes_mb: +(packBytes / 1e6).toFixed(2),
   first_lookup_ms: first.ms,
+  first_lookup_engine_ms: first.engineMs, // the engine's own time; the rest waits for a tile being made
   first_lookup_every_view_ms: first.every_view_ms,
   second_lookup_ms: second.ms,
+  second_lookup_engine_ms: second.engineMs,
   worldview_switch_ms: Math.round(metrics.switchMs[0]),
   tiles: metrics.tiles,
   label_tiles: metrics.labelTiles,

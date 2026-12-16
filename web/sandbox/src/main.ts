@@ -66,6 +66,8 @@ const metrics = {
   startedMs: performance.now(),
   firstIdleMs: -1,
   firstLookupMs: -1,
+  /** of which the engine's own time (the rest is the queue: tiles being made) */
+  firstLookupEngineMs: -1,
   tiles: 0,
   tileMs: 0,
   labelTiles: 0,
@@ -308,7 +310,10 @@ async function main() {
     showTab("inspect");
     const started = performance.now();
     await inspect(inspector, ctx, lat, lon, route.wv, lang(), title, () => call === inspecting);
-    if (metrics.firstLookupMs < 0 && inspector.dataset.firstMs) metrics.firstLookupMs = Number(inspector.dataset.firstMs);
+    if (metrics.firstLookupMs < 0 && inspector.dataset.firstMs) {
+      metrics.firstLookupMs = Number(inspector.dataset.firstMs);
+      metrics.firstLookupEngineMs = Number(inspector.dataset.engineMs);
+    }
     if (call === inspecting) inspector.dataset.totalMs = (performance.now() - started).toFixed(0);
   };
 

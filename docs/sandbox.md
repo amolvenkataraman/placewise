@@ -128,12 +128,16 @@ UC4's budgets ([use-cases.md](use-cases.md)) for the Sandbox over `world-admin`,
 
 | Budget | Target | Measured |
 |---|---|---|
-| first lookup after page load | ≤ 300 ms | **94–125 ms** once the map is up (304 ms once, on a cold disk cache) |
+| first lookup after page load | ≤ 300 ms | **94–125 ms** from the click to the answer, once the map is up; the engine's own share 13–22 ms |
 | data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of pack, the rest the page, MapLibre and the wasm module |
 | tab memory | ≤ 250 MB | renderer PSS **207–209 MB** after first paint, two lookups under all 32 views and a worldview switch |
 
+The rest of a lookup's time is the page: the message to and from the worker, and the frame the
+map draws for the marker. Headless Chromium draws in software, so on a busy machine (load 30–44
+on 16 cores) the same run measured 150–330 ms end to end, the engine still 1–22 ms.
+
 First paint (the map idle with every tile of the default layers drawn, 18 geometry and 12 label
-tiles) takes 1.1–2.4 s; the first lookup under all 32 views together 218–496 ms; a worldview switch
+tiles) takes 1.1–2.6 s; the first lookup under all 32 views together 218–496 ms; a worldview switch
 until the map is idle again 0.9–1.6 s.
 
 With every pack of 2026.11.1 (157 packs, names packs included) and four 2026.12 admin 2 and

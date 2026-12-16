@@ -256,6 +256,7 @@ export async function inspect(
     <details class="raw"><summary>The answer as JSON</summary><pre id="inspector-json">${escapeHtml(JSON.stringify(main, null, 2))}</pre></details>`;
   root.dataset.state = "answered";
   root.dataset.firstMs = firstMs.toFixed(0);
+  root.dataset.engineMs = (ctx.engine.lastMs.lookup ?? -1).toFixed(0); // the rest of firstMs is the queue
   const views = ["de_facto", ...VIEWS];
   const answers = new Map<string, ViewAnswer>();
   const names = new Map<string, string>();
