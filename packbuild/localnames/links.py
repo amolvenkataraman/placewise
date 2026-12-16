@@ -10,15 +10,26 @@ Methods, most direct first:
 - `qid<-iata`, `qid<-icao`: the notable layer's airport item with the same code;
 - `qid<-P1566`: the Wikidata item whose GeoNames id (P1566) is the feature's;
 - `qid<-P882`, `qid<-P12746` ...: the item with the feature's national code (wikidata.CODE_PROPERTIES);
-- `gn<-iso2`: GeoNames' countryInfo geonameid of the country.
+- `gn<-iso2`: GeoNames' countryInfo geonameid of the country;
+- `qid<-name+near`, `gn<-name+near`: a national pack's municipality or locality (StatCan's
+  subdivisions and CGNDB's places, India's cities, Census places) that stores no key of its own
+  takes the links of the one world city or town of the same name, in the same country, within
+  NEAR_KM (`same_places`). Without this, Montréal (statcan:2466023) had no English name and
+  Lucknow and Bengaluru (India's cities layer) no Hindi or Kannada one, although world/cities
+  has all three.
 """
 
 import re
+from collections import defaultdict
 
 from . import features as feat
 from .sources import readers
 
 QID = re.compile(r"Q\d+")
+NEAR_KM = 25.0
+# a national pack's own places that are the world packs' cities and towns under another id
+SAME_PLACE_GROUPS = frozenset({feat.ADMIN3, feat.CITY, feat.TOWN, feat.LOCALITY})
+ANCHOR_LAYERS = frozenset({"world/cities", "world-towns/towns"})
 
 
 class Links:
@@ -74,7 +85,55 @@ def build(feats, gn_wkdt, ne_countries, ne_admin1, ne_places, country_gn, gn_ite
             for code in ("iata", "icao"):
                 if keys.get(code):
                     lnk.set("qid", fid, airports.get((code, keys[code])), f"qid<-{code}")
+    same_places(feats, lnk)
     return lnk
+
+
+def same_places(feats, lnk):
+    """Link a national pack's unlinked municipalities and localities to the world city or town
+    they are: the same stored name (match key), the same country, within NEAR_KM, and one place
+    (GeoNames id, else Wikidata item) only. A world place several features of one layer would take
+    (a parish and a village of one name) is left to none of them. Returns the links added."""
+    from .candidates import _km, match_key
+
+    anchors = defaultdict(list)  # (country, key) -> [(row, identity)]
+    for r, (fid, layer) in enumerate(zip(feats.fid, feats.layer, strict=True)):
+        if layer not in ANCHOR_LAYERS or not feats.country[r]:
+            continue
+        got = lnk.gn.get(fid) or lnk.qid.get(fid)
+        if got is None:
+            continue
+        for _, name, _ in feats.stored[r]:
+            anchors[(feats.country[r], match_key(name))].append((r, got[0]))
+    claims = defaultdict(list)  # (target layer, identity) -> [(target row, anchor row)]
+    for r, (fid, layer, group) in enumerate(zip(feats.fid, feats.layer, feats.group, strict=True)):
+        if (
+            group not in SAME_PLACE_GROUPS
+            or layer.split("/")[0] not in feat.NATIONAL_PACKS
+            or fid in lnk.qid
+            or fid in lnk.gn
+        ):
+            continue
+        found = {}
+        for _, name, _ in feats.stored[r]:
+            for a, ident in anchors.get((feats.country[r], match_key(name)), ()):
+                if _km(feats.lat[r], feats.lon[r], feats.lat[a], feats.lon[a]) <= NEAR_KM:
+                    found.setdefault(ident, a)
+        if len(found) == 1:
+            ((ident, a),) = found.items()
+            claims[(layer, ident)].append((r, a))
+    added = 0
+    for pairs in claims.values():
+        if len(pairs) != 1:
+            continue
+        ((r, a),) = pairs
+        fid, anchor = feats.fid[r], feats.fid[a]
+        for kind in ("gn", "qid"):
+            got = getattr(lnk, kind).get(anchor)
+            if got is not None:
+                lnk.set(kind, fid, got[0], f"{kind}<-name+near")
+        added += 1
+    return added
 
 
 def natural_earth_qids(countries_zip, admin1_zip, places_zip):
