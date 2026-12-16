@@ -145,15 +145,19 @@ GeoNames id to another item, Natural Earth's wins when all of these hold:
 
 - its place is in the feature's country, within 10 km;
 - its place is named as the feature, accents aside;
-- one of the item's archived labels is the feature's name.
+- its item is the feature's place too. The archived Wikidata labels carry no country (P17) or
+  coordinates (P625), so the item is placed by the GeoNames places that name it (their `wkdt`
+  name, or the item's GeoNames id, P1566): one of them must lie in the feature's country within
+  10 km. Where no GeoNames place in `cities1000` locates the item, one of its labels in the
+  feature's local languages must be a name GeoNames gives the feature in that language.
 
 Natural Earth also gives some places a neighbour's GeoNames id (East Providence for Providence,
-Prague, Oklahoma for Prague), and those checks keep GeoNames' link there. Of the 373 world
-features where the two disagree, 15 change. Delhi's local name is दिल्ली again, not पुरानी दिल्ली,
-for `world/cities` and India's city alike. One error remains: Natural Earth gives the Ugandan
-town of Busia the item of Busia, Kenya, within 2 km and in Uganda by its own code. The other 358
-need the names of Natural Earth's items, which aren't archived yet (a new Wikidata fetch, locked
-in `sources.lock.json`).
+Prague, Oklahoma for Prague) or a neighbour's item (Busia, Uganda carries Busia, Kenya's, whose
+GeoNames place is 2 km away across the border), and those checks keep GeoNames' link there. Of
+the 373 world features where the two disagree, 14 change. Delhi's local name is दिल्ली again, not
+पुरानी दिल्ली, for `world/cities` and India's city alike; Busia keeps its own item and names. The
+other 359 keep GeoNames' link, most because Natural Earth's items have no archived labels (a new
+Wikidata fetch, locked in `sources.lock.json`, would let them be judged).
 
 English display names of countries are CLDR `en`'s default, with " & " as " and " and a leading
 "St. " as "Saint " (decision 0001), unless an override replaces them. Excluded aliases

@@ -66,9 +66,11 @@
   states stands in, so Montréal's local name is French again ("Montréal"; `name_en` "Montreal").
   755 features change region.
 - **Natural Earth's Wikidata link over GeoNames'** when Natural Earth's place is the feature (in
-  its country, within 10 km, named alike, and its item labelled so): Delhi is दिल्ली, not Old
-  Delhi's पुरानी दिल्ली; Manchester and Arlon are themselves, not their city centre or a Roman
-  town. 15 world features change. docs/deviations.md, "Names reach the national packs' places",
+  its country, within 10 km, named alike) and so is its item (a GeoNames place naming it lies in
+  the feature's country within 10 km, or else a label in a local language is the feature's
+  name): Delhi is दिल्ली, not Old Delhi's पुरानी दिल्ली; Manchester and Arlon are themselves, not
+  their city centre or a Roman town; Busia, Uganda keeps its item, not Busia, Kenya's. 14 world
+  features change. docs/deviations.md, "Names reach the national packs' places",
   counts the answers that change.
 
 ### Every client answers alike: Places made in the Rust core
