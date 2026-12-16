@@ -23,6 +23,25 @@ pub(crate) struct LayerCache {
     pub(crate) edges: OnceLock<crate::edges::EdgeTree>,
     /// the first read that failed during a query (a range source's fetch), until taken
     pub(crate) error: std::sync::Mutex<Option<Error>>,
+    /// how the layer's prebuilt index (docs/pack-format.md, "Prebuilt indexes") is read, once
+    /// checked
+    pub(crate) stored: OnceLock<Stored>,
+    /// a point layer's prebuilt k-d tree, copied: its pack hands out copies, not its bytes
+    pub(crate) kd: OnceLock<crate::points::PointIndex<'static>>,
+}
+
+/// An array with its shape.
+pub(crate) type Shaped<'a, T> = (Vec<u64>, Cow<'a, [T]>);
+
+/// How a layer's prebuilt index is read.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum Stored {
+    /// none: the pack has none, or not a valid one, so it is built as before
+    Absent,
+    /// in place, from the pack's bytes (checked once)
+    InPlace,
+    /// copied once into the layer's cache
+    Copied,
 }
 
 impl LayerCache {
@@ -127,6 +146,16 @@ impl<'a> Layer<'a> {
 
     pub(crate) fn path(&self, rel: &str) -> String {
         format!("{}/{rel}", self.meta.name)
+    }
+
+    /// A prebuilt index section of the layer (`<layer>/<rel>`) as `[T]` with its shape, None when
+    /// the pack has no such section; an error when it has another dtype.
+    pub(crate) fn stored<T: Element>(&self, rel: &str) -> Result<Option<Shaped<'a, T>>, Error> {
+        let name = self.path(rel);
+        if self.c.array_info(&name)?.is_none() {
+            return Ok(None);
+        }
+        self.c.typed::<T>(&name).map(Some)
     }
 
     fn field_type(&self, field: &str) -> Result<&'a FieldType, Error> {

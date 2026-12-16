@@ -102,7 +102,7 @@ fn destination<'py>(
 /// Exact k-nearest and radius search over fixed points, haversine km.
 #[pyclass(frozen)]
 pub struct PointIndex {
-    index: placewise_pack::PointIndex,
+    index: placewise_pack::PointIndex<'static>,
 }
 
 #[pymethods]

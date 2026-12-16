@@ -7,7 +7,7 @@ use crate::catalog::Coords;
 /// A [`PointIndex`] over some rows of a point layer, answering in those rows.
 pub struct RowIndex {
     rows: Vec<usize>,
-    index: Option<PointIndex>,
+    index: Option<PointIndex<'static>>,
 }
 
 impl RowIndex {

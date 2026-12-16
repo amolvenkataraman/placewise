@@ -4,10 +4,11 @@ use std::borrow::Cow;
 
 use crate::container::{Container, ContainerExt};
 use crate::error::Error;
-use crate::layer::{Layer, LayerCache};
+use crate::layer::{Layer, LayerCache, Stored};
 use crate::manifest::{Kind, LayerMeta, PackManifest};
 use crate::names::NameIndex;
 use crate::nametables::{NamesMeta, NamesTable};
+use crate::points::PointIndex;
 use crate::polygon::PolygonLayer;
 
 /// A point layer's latitudes and longitudes, e7.
@@ -91,6 +92,65 @@ impl<C: Container> Pack<C> {
             c.vector(&format!("{name}/geom/lat"), n)?,
             c.vector(&format!("{name}/geom/lon"), n)?,
         ))
+    }
+
+    /// A point layer's prebuilt k-d tree (`<layer>/kd/*`, docs/pack-format.md, "Prebuilt
+    /// indexes"): read in place where the pack hands out its bytes, else copied once into the
+    /// layer's cache; None when the pack has none, or not a valid one, so the caller builds it
+    /// ([`PointIndex::ranked`] over the same points gives the same answers).
+    pub fn point_index(&self, name: &str) -> Result<Option<PointIndex<'_>>, Error> {
+        let layer = self.layer(name)?;
+        if layer.meta.kind != Kind::Point {
+            return Err(Error::Format(format!("layer {name:?} is not a point layer")));
+        }
+        type Parts<'p> = (
+            Coords<'p>,
+            Option<Cow<'p, [u32]>>,
+            Cow<'p, [u32]>,
+            Cow<'p, [f32]>,
+            Cow<'p, [u32]>,
+        );
+        let read = || -> Result<Option<Parts<'_>>, Error> {
+            let (Some((_, order)), Some((_, boxes)), Some((_, links))) = (
+                layer.stored::<u32>("kd/order")?,
+                layer.stored::<f32>("kd/box")?,
+                layer.stored::<u32>("kd/node")?,
+            ) else {
+                return Ok(None);
+            };
+            Ok(Some((self.points(name)?, layer.priority()?, order, boxes, links)))
+        };
+        let mut failed = None;
+        let state = *layer.cache.stored.get_or_init(|| {
+            let ((lat, lon), rank, order, boxes, links) = match read() {
+                Ok(Some(parts)) => parts,
+                Ok(None) => return Stored::Absent,
+                // a read that failed is the caller's error; a section not as expected is ignored
+                Err(e @ Error::Read(_)) => {
+                    failed = Some(e);
+                    return Stored::Absent;
+                }
+                Err(_) => return Stored::Absent,
+            };
+            match PointIndex::prebuilt(lat, lon, rank, order, boxes, links) {
+                Ok(index) if index.is_borrowed() => Stored::InPlace,
+                Ok(index) => {
+                    let _ = layer.cache.kd.set(index.into_owned());
+                    Stored::Copied
+                }
+                Err(_) => Stored::Absent,
+            }
+        });
+        if let Some(e) = failed {
+            return Err(e);
+        }
+        Ok(match state {
+            Stored::Absent => None,
+            Stored::Copied => layer.cache.kd.get().map(PointIndex::view),
+            Stored::InPlace => read()?.map(|((lat, lon), rank, order, boxes, links)| {
+                PointIndex::checked(lat, lon, rank, order, boxes, links)
+            }),
+        })
     }
 
     /// The pack's name index, None when it has none.

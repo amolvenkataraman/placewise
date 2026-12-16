@@ -82,15 +82,18 @@ took 6.7 s for the first lookup with every pack, 5.6 ms per lookup, and peaked a
 installed most of the time goes to `near`: distances to the nearest park, lake, landmark and
 postcode outline. `near=False` skips it when only the containing places are needed.
 
-**Budgets** (`benchmarks/budgets.py`, data 2026.11.1, schema-3 packs; `docs/use-cases.md`,
-"Where the budgets stand", has the rest):
+**Budgets** (`benchmarks/budgets.py`, data 2026.11.1, schema-3 packs with their prebuilt
+indexes; `docs/use-cases.md`, "Where the budgets stand", has the rest, and how the numbers were
+taken):
 
 | Use case | Measured | Budget |
 |---|---|---|
-| Phone: bundled `world-admin` pack | 4.76 MB | ≤ 5 MB |
-| Phone: `world-admin` + a country pack, resident / first lookup | 89 MB / 70 ms | ≤ 100 MB / 150 ms |
+| Bulk, all packs: points/s per core, every field / `near=False` | 15,000 / 16,500 | ≥ 50,000 / 500,000, not met |
+| Bulk, all packs: memory, 4 processes | 6.0 GB (5.0 GB inflated) | ≤ 2 GB, not met |
+| Phone: bundled `world-admin` pack | 4.75 MB | ≤ 5 MB |
+| Phone: `world-admin` + a country pack, resident / first lookup | 89–91 MB / 70 ms | ≤ 100 MB / 150 ms |
 | Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |
-| Service, all packs: cold start | 2.9 s (1.8 s inflated) | ≤ 1 s, not met yet |
+| Service, all packs: cold start | about 1.45 s (0.75 s inflated); 2.9 s (1.8 s) before prebuilt indexes | ≤ 1 s, met inflated |
 | Browser: first lookup over HTTP ranges, `world-admin` | 55–88 ms, 0.6 MB fetched | ≤ 300 ms |
 
 **Accuracy** (`tests/e2e`, real packs, public places only)

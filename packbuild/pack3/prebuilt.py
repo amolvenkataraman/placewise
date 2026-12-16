@@ -1,0 +1,32 @@
+"""Schema-3 packs with their prebuilt indexes (docs/pack-format.md, "Prebuilt indexes"): the k-d
+trees of point layers and the border trees of polygon layers, computed from a pack's own points
+and vertices by the reader's code (placewise._core.add_prebuilt) and stored raw; every other
+section keeps its bytes, so the answers are the same."""
+
+import json
+from pathlib import Path
+
+from .convert import convert
+
+
+def with_prebuilt(src, out_path, *, level=19, threads=1, compress=True, dictionaries=True):
+    """Write the schema-3 pack `src` again into `out_path` (a new file) with its prebuilt indexes.
+    Returns the writer's report (a dict)."""
+    from placewise import _core
+
+    report = _core.add_prebuilt(
+        str(src), str(out_path), level=level, compress=compress, dictionaries=dictionaries, threads=threads
+    )
+    return json.loads(report)
+
+
+def convert_prebuilt(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, **options):
+    """convert() (worldviews=, names=: `options`), then with_prebuilt, through an inflated first copy
+    beside `out_path` that is removed after. Returns the writer's report (a dict)."""
+    first = Path(out_path).with_name(Path(out_path).name + ".noindex")
+    try:
+        common = {"level": level, "threads": threads, "dictionaries": dictionaries}
+        convert(src_dir, first, compress=False, **common, **options)
+        return with_prebuilt(first, out_path, compress=compress, **common)
+    finally:
+        first.unlink(missing_ok=True)
