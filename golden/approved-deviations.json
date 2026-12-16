@@ -4380,6 +4380,150 @@
       "text": "Ta",
       "reason": "Worldview fixes (placewise-data 0004): Taiwan's outline includes Matsu and Wuqiu, so the Taiwan entity a type-ahead returns has a larger bounding box and radius.",
       "issue": "#20"
+    },
+    {
+      "field": "country.*",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. China under TW is named by its official long form, People's Republic of China (name, name_en; 0051, the forms cited in docs/worldviews.md), and places outside Taiwan that Natural Earth's TW column gave to Taiwan or to a third-party claimant answer as who holds them: mainland China, Aksai Chin and Shaksgam (China), Arunachal Pradesh and the valleys (India), Bhutan's northwest and Chumbi (Bhutan), Golan and Shebaa (Israel), Western Sahara (Morocco), Northern Cyprus, the Ilemi Triangle (Kenya), the southern Kurils and Crimea (Russia)",
+      "issue": "#19"
+    },
+    {
+      "field": "tz",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. The time zone of the country that now answers under TW: the zone's own polygon (Asia/Shanghai, Asia/Kolkata, Europe/Simferopol, ...) where the view's country used to borrow Taiwan's or the claimant's (world/timezones:worldview)",
+      "issue": "#19"
+    },
+    {
+      "field": "sources.*",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. The sources of the fields that follow the country now answering under TW (time zone, postal code, admin-2, sublocality, city)",
+      "issue": "#19"
+    },
+    {
+      "field": "admin2.*",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. India's districts, now answered under TW in Arunachal Pradesh and the valleys India holds (they were Taiwan's, with no admin-2)",
+      "issue": "#19"
+    },
+    {
+      "field": "sublocality.*",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. India's PIN-code localities, now answered under TW where India holds the ground",
+      "issue": "#19"
+    },
+    {
+      "field": "postal.*",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. The postal code of the country now answering under TW: India's PIN areas, Russia's in the Kurils, the nearest of Morocco's; none for Northern Cyprus, which has no postal codes of its own (Cyprus's were the nearest)",
+      "issue": "#19"
+    },
+    {
+      "field": "matches.*",
+      "decisions": [
+        "0010",
+        "0012",
+        "0014",
+        "0016",
+        "0017",
+        "0018",
+        "0031",
+        "0050",
+        "0051"
+      ],
+      "views": [
+        "TW"
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. How the fields that follow the country now answering under TW matched (relation, distance)",
+      "issue": "#19"
+    },
+    {
+      "field": "near[].*",
+      "points": [
+        [
+          26.3667,
+          120.4833
+        ]
+      ],
+      "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. The country nearest Matsu's e2e point (off Fuzhou) under TW is the mainland, now China rather than Taiwan; a nearby place is not traced to a decision, so it is approved by its point.",
+      "issue": "#19"
     }
   ]
 }

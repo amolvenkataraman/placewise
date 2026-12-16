@@ -122,6 +122,10 @@ def _clean(array):
 
 
 def worldview_codes(world_dir):
-    """The views the world pack's disputed-areas layer has a column for ("AR" ... "WB")."""
+    """The views the world pack's disputed-areas layer has a column for ("AR" ... "VN"), without
+    the UN and WB columns placewise does not offer (constants.worldviews.DROPPED_VIEWS)."""
+    from placewise.constants.worldviews import DROPPED_VIEWS
+
     meta = json.loads((Path(world_dir) / DISPUTED_LAYER[1] / "layer.json").read_text(encoding="utf-8"))
-    return sorted(f.removeprefix("adm0_a3_").upper() for f in meta["fields"] if f.startswith("adm0_a3_"))
+    views = (f.removeprefix("adm0_a3_").upper() for f in meta["fields"] if f.startswith("adm0_a3_"))
+    return sorted(v for v in views if v not in DROPPED_VIEWS)

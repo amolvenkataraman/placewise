@@ -19,7 +19,7 @@ from placewise.packs import LayerData, write_pack
 
 CREATED = "2026-11-17T00:00:00Z"
 
-VIEWS = ("xa", "xb", "un")
+VIEWS = ("xa", "xb", "xu")
 
 COUNTRIES = [
     # id, name, iso2, iso3, adm0_a3, sovereign, box, {view: adm0_a3}
