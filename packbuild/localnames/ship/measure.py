@@ -158,31 +158,39 @@ def write_units(names_path, index_path, out, threads=4, search_from=None, thin=N
             (tpack, _), uids = item
             return measure_family(uids, units, version, tmp, targets.get(tpack), ratios)
 
+        def run_all(work, ratios=None):
+            return pool.map(lambda item: run(item, ratios), work)
+
+        alone = _alone(fams, run_all)
+        ratios = {u: own for key, (_, own) in alone.items() for u in fams[key]}
         if plan is not None:
-            found = planned(plan, units, version, lambda work: pool.map(run, work))
+            found = planned(plan, units, version, lambda work: run_all(work, ratios))
         else:
-            found = _families(fams, thin, lambda work, ratios=None: pool.map(lambda i: run(i, ratios), work))
+            found = _pooled(alone, fams, thin, lambda work: run_all(work, ratios))
     measured = sorted((u for us, _ in found.values() for u in us), key=lambda u: u["id"])
     Path(out).write_text(json.dumps(measured, indent=0, ensure_ascii=False) + "\n", encoding="utf-8")
     return len(measured)
 
 
-def _families(fams, thin, run):
-    """{group: (units, ratios)}: each family measured alone, then the thin ones pooled per target."""
+def _alone(fams, run):
+    """{family: (units, ratios)}: each family measured as a pack of its own."""
     # big families first, so one doesn't finish alone at the end
     work = sorted(fams.items(), key=lambda kv: (-len(kv[1]), kv[0]))
-    found = dict(zip((k for k, _ in work), run(work), strict=True))
+    return dict(zip((k for k, _ in work), run(work), strict=True))
+
+
+def _pooled(alone, fams, thin, run):
+    """{group: (units, ratios)}: the families measured alone, the thin ones pooled per target."""
     # thin families share a pack with the other thin families of their target (the planner's
     # pools): measured apart, each would pay for framing and compression the pool shares, so they
     # are measured again together, each keeping its own compression ratios (Thai text compresses
     # to a quarter, a pool's to a third)
-    pools, ratios = defaultdict(list), {}
-    for (tpack, lang), (measured, own) in sorted(found.items()):
+    found, pools = dict(alone), defaultdict(list)
+    for (tpack, lang), (measured, _) in sorted(alone.items()):
         if sum(u["bytes"] for u in measured) < thin:
             pools[tpack] += fams[(tpack, lang)]
-            ratios.update(dict.fromkeys(fams[(tpack, lang)], own))
             del found[(tpack, lang)]
-    pooled = run([((t, None), us) for t, us in pools.items()], ratios)
+    pooled = run([((t, None), us) for t, us in pools.items()])
     for tpack, measured in zip(pools, pooled, strict=True):
         found[(tpack, None)] = measured
     return found
@@ -192,7 +200,7 @@ def planned(plan_path, units, version, run):
     """{pack: (units, ratios)}: every names pack of the plan at `plan_path` written as planned, its
     units its shares. A pool the planner filled from shares of a bigger pool can come out larger
     or smaller than planned; planned again from these units, every pack whose units stay together
-    is planned at the size it is written."""
+    is planned at the size it is written. Each unit keeps its family's compression ratios."""
     doc = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     if doc["version"] != version:
         raise ValueError(f"plan {doc['version']} and location packs {version} are not one release")
