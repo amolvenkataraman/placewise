@@ -70,23 +70,15 @@ Without a register, the map still works, and the Decisions panel says how to poi
 
 Links between entries open in the Sandbox. Other relative links go to placewise-data on GitHub.
 
-## The map (interim)
+## The map
 
-Until the wasm engine emits vector tiles (#17, [sandbox-rendering.md](sandbox-rendering.md)), the
-server makes GeoJSON of three layers from the served packs and serves it under `/interim/geojson/`:
-
-- countries, simplified to 1 km;
-- admin-1, simplified to 2 km;
-- the disputed areas (`worldviews`), simplified to 100 m.
-
-The first request takes about ten seconds, so `placewise sandbox` builds the layers in the
-background as it starts. There are no labels on the map yet (no bundled glyphs) and no water layers.
-
-Disputed areas are tinted, hatched and outlined with a dashed line. Under a worldview, an area is
-**green** when that view gives it to the same country as `de_facto`, and **red** when it gives it to
-another country. The colour comes from Natural Earth's `adm0_a3_<view>` columns in the pack. It is
-not the engine's answer, which the per-view table shows. Very small areas, such as the Spratly and
-Paracel reefs, show as coloured dots.
+The map is the Sandbox's own ([sandbox.md](sandbox.md)): engine-emitted vector tiles of every
+served pack. Disputed areas are tinted, hatched and outlined with a dashed line. Under a worldview,
+an area is **green** when that view gives it to the same country as `de_facto`, and **red** when
+it gives it to another country or admin 1; country and admin 1 borders a view moves are drawn red
+too. The colour comes from the pack's worldview tables, the same ones the engine answers from (each
+feature carries `differ`, the views that move it). The inspector's per-view table is the engine's
+answer itself.
 
 ## The smoke test
 

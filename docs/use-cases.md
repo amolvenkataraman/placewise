@@ -133,19 +133,18 @@ Schema 3 was measured in both storage modes (docs/pack-format.md, "The storage p
 | UC3, all 14 packs | cold start ≤ 1 s | 2.9 s | 1.8 s | 1.6 s | **fail** |
 | | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.47 / 1.3 ms | 0.49 / 1.0 ms | 0.49 / 1.0 ms | pass |
 | | resident ≤ 1 GB | 619 MB | 667 MB | 589 MB | pass |
-| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | | | pass |
-| | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | | | pass |
-| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | | | see below |
+| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 94–125 ms | | | pass |
+| | first-paint data ≤ 10 MB | 1.8 MB of pack; 5.9 MB in all | | | pass |
+| | tab ≤ 250 MB | 207–209 MB, map included | | | pass |
 
 - UC1 and UC3's cold start fail for the same reason: the engine builds its indexes at runtime
   (distance trees over every polygon layer, k-d trees over point layers), and the batch path
   computes `near` for every point. Meeting them needs the prebuilt indexes UC2's list already
   names. The per-process memory is those indexes too: the packs' own pages are shared between
   processes (PSS), but each process builds its own trees.
-- UC4's tab: the engine and its pack stay at 114–118 MB. The Sandbox's interim map takes the rest
-  (countries and admin1 as GeoJSON, tiled in the page), until the map draws world-admin's
-  overview bands instead (docs/sandbox-rendering.md). `pnpm uc4` with `UC4_NO_INTERIM=1`
-  measures the engine alone.
+- UC4's tab: the Sandbox draws the map from vector tiles the engine makes in the page, from
+  world-admin's overview bands (docs/sandbox.md, docs/sandbox-rendering.md). Page, map, engine
+  worker and two lookups under all 32 views stay at 207–209 MB.
 - Compressed is slower than inflated, because frames are decoded on demand. Since frames are
   read a feature at a time, its peak memory is that of inflated packs, and about 30 MB above
   schema 2.

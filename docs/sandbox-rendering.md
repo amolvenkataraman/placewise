@@ -184,7 +184,7 @@ placewise sandbox [--port 8771] [--packs DIR ...] [--decisions DIR] [--open]
 The Vite build is not committed (`.gitignore`). The wheel ships it when it is present
 (`artifacts` in `pyproject.toml`), so build the web workspace before building a wheel. Without
 the build, `placewise sandbox` stops and says how to make it. `pnpm dev` runs Vite on 127.0.0.1
-and proxies `/v1`, `/packs`, `/decisions`, `/coverage`, `/interim` and `/spike` to a running `placewise sandbox`.
+and proxies `/v1`, `/packs`, `/decisions`, `/coverage` and `/spike` to a running `placewise sandbox`.
 
 `placewise sandbox` listens only on a loopback address: 127.0.0.1 by default, or `::1`. It
 refuses any other address, host names included. It answers only requests addressed to localhost,
@@ -193,16 +193,26 @@ the same DNS-rebinding guard as the API. It serves:
 | Path | What |
 |---|---|
 | `/` | the built Sandbox |
-| `/packs/index.json` | the served packs (name, version, URL, layers) and the world pack's country names per row, which the wasm engine's labels use |
+| `/packs/index.json` | the served packs (name, version, URL, layers, each pack's and layer's source ids), the world pack's country names per row, which the wasm engine's labels use, and the source registry's entries for those ids (name, URL, licence, its family, credit), which the inspector shows |
 | `/packs/<name>/<file>` | a pack's files, with `Accept-Ranges: bytes`, single-range `206`, `416`, `ETag` and `If-Range` |
 | `/decisions/<file>` | the decision register, read-only: `index.json` and the markdown directly in the folder ([sandbox-decisions.md](sandbox-decisions.md)) |
 | `/coverage/report.json` | placewise-data's coverage report (`--coverage FILE`; default `$PLACEWISE_COVERAGE`, else the newest `../placewise-data/coverage/computed/<version>.json`), read-only, for the coverage overlay |
-| `/interim/geojson/<layer>.json` | countries, admin1 and disputed areas as GeoJSON made from the served packs: the map's interim geometry until #17 |
 | `/v1/...` | the HTTP JSON API (`docs/self-hosting.md`): the fallback engine |
 
-**Engine.** The page answers lookups itself: the wasm engine (`placewise`, #17) reads the served
-packs over `/packs/` with HTTP Range requests (`web/sandbox/src/engine.ts`). If it can't start,
-or with `?engine=http`, the Python engine behind `/v1` answers instead. The page's
-Content-Security-Policy allows `'wasm-unsafe-eval'`, which compiling WebAssembly needs; it does
-not allow JavaScript `eval`. The page has no search box yet; search runs on the same engine
-(`find`, `suggest`) once it has one.
+**Engine.** The page answers lookups, search and names itself, and makes the map's tiles: the wasm
+engine (`placewise`, #17) runs in a Web Worker (`web/sandbox/src/engine.worker.ts`) and reads the
+served packs over `/packs/` with HTTP Range requests (synchronous XHR, which a worker may use). Its
+jobs are queued by priority: the page's questions first, then label tiles, then geometry tiles,
+newest first, and a tile MapLibre no longer needs is cancelled before it is made. If it can't start,
+or with `?engine=http`, the Python engine behind `/v1` answers lookups instead and the map has no
+tiles. The page's Content-Security-Policy allows `'wasm-unsafe-eval'`, which compiling WebAssembly
+needs; it does not allow JavaScript `eval`.
+
+**Tiles.** `Engine.tileLayers()` lists the drawn layers (`<pack>/<layer>`, kind, count, the
+overview bands it has, the packs that hold the same layer, its first zoom), and
+`Engine.tile(z, x, y, options)` makes one MVT: geometry of the layers asked for, or the `labels`
+layer, named in `options.languages` under `options.worldview`. The page registers the `pw:`
+protocol: `pw://geo/<key>/{z}/{x}/{y}` is one layer's geometry, `pw://labels/{z}/{x}/{y}?wv=&lang=&layers=`
+the labels of the visible layers. `crates/placewise-wasm/src/tiles.rs` documents the choices
+(overview bands at the zooms they cover, duplicates drawn once, `differ` per feature, first zooms
+from density). `placewise-canon tiles PACKS_DIR [--zoom Z]` measures them natively.
