@@ -3,7 +3,8 @@ names tables' names (docs/search.md, "Every name").
 
     python -m packbuild.searchnames augment PACK_DIR --names FILE --out DIR
 
-copies a schema-2 pack directory (hard links, so it costs no space) and rewrites its search index,
+copies a schema-2 pack directory (hard links, so it costs no space) and, when the names table gives
+its features names, rewrites its search index,
 `names/`: the entries the pack's spec gives (packbuild/name_specs.py), plus every name the names
 table file gives the pack's own features (`where` == `location`; other names than display names at
 OTHER_NAME_RANK of the feature's rank), all keyed with the `nfkc1` form
@@ -69,6 +70,9 @@ def _searched(row, shown):
     return kind, OTHER_NAME_RANK
 
 
+NAME_COLUMNS = ("text", "layer", "row", "kind", "rank", "name_kind")  # NameData's per-entry fields
+
+
 def read_names(path, pack=None, where=None):
     """The rows of a names table file as dicts, only those of `pack` and `where` when given."""
     opener = gzip.open if str(path).endswith(".gz") else open
@@ -125,7 +129,15 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
         raise KeyError(f"no name index spec for pack {pack.name!r}")
     shims = {s.layer: _layer_shim(pack[s.layer], s.layer) for s in specs}
     base = index_names.build(shims.values(), specs)
-    rows = {c: list(getattr(base, c)) for c in ("text", "layer", "row", "kind", "rank", "name_kind")}
+    built = json.loads((Path(pack_dir) / nc.NAMES_DIR / "names.json").read_text(encoding="utf-8"))
+    if len(base.text) < built["entries"]:
+        # the build indexed columns the pack does not keep (world-postal's `codes`,
+        # packbuild.postal.INDEX_ONLY): rebuilt from the pack, the index would lose them
+        raise ValueError(
+            f"{pack.name}: its spec gives {len(base.text):,} entries from the pack's columns, its index "
+            f"has {built['entries']:,}: the build indexed columns the pack lacks"
+        )
+    rows = {c: list(getattr(base, c)) for c in NAME_COLUMNS}
     facts, ids = {}, {}
     for spec in specs:
         cols = shims[spec.layer].columns
@@ -181,7 +193,9 @@ def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):
     target = Path(out_dir) / pack_dir.name
     if target.exists():
         raise FileExistsError(f"{target} exists")
-    if not specs_for(open_pack(pack_dir).name):  # no search index (world-towns): linked as it is
+    name = open_pack(pack_dir).name
+    # no search index (world-towns), or no location names to add (world-postal): linked as it is
+    if not specs_for(name) or next(read_names(names_file, pack=name, where=LOCATION), None) is None:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(pack_dir, target, copy_function=os.link)
         return target

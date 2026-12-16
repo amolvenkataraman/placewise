@@ -360,8 +360,17 @@ impl<'a, C: Container> PackIndex<'a, C> {
         Err(Error::Format(format!("names: entry {e} out of range")))
     }
 
+    /// An entry's rank as candidates are ordered and pooled: an attached index's entry (a names
+    /// pack's translation) counts `TRANSLATION_FACTOR` of it, as it scores, so a place's own name
+    /// is its candidate unless a translation matches much better ("Aust" finds Austria by
+    /// "Austria", not by a translation's "Austri", a longer share of it typed but worth x0.7).
     fn rank_of(&self, e: i64) -> f32 {
-        self.fields(e).ok().flatten().map_or(f32::MIN, |f| f.3)
+        let factor = if e >= self.entries.row.len() as i64 {
+            consts::TRANSLATION_FACTOR as f32
+        } else {
+            1.0
+        };
+        self.fields(e).ok().flatten().map_or(f32::MIN, |f| f.3 * factor)
     }
 
     /// The pack.
