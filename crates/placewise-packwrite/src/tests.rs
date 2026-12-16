@@ -739,3 +739,135 @@ fn one_axis_raw_and_the_other_framed_answer_as_inflated() {
     assert!(found.iter().any(|&f| f >= 0), "points fall in features");
     assert!(a.take_read_error().is_none());
 }
+
+/// Polygons and points in one pack, with the prebuilt index sections placewise_pack::prebuilt
+/// computes from it added; and the same pack without them.
+fn with_prebuilt() -> (Vec<u8>, Vec<u8>) {
+    let (mut manifest, mut inputs) = polygons(300);
+    let (m2, posts) = sample(4000);
+    manifest["layers"]["posts"] = m2["layers"]["posts"].clone();
+    inputs.extend(posts.into_iter().filter(|i| i.name.starts_with("posts/")));
+    let mut plain = Vec::new();
+    write(&manifest, inputs.clone(), &small(), &mut plain).unwrap();
+    let pack = Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap();
+    let extra = placewise_pack::prebuilt::sections(&pack).unwrap();
+    let names: Vec<&str> = extra.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "areas/edges/cap",
+            "areas/edges/node",
+            "areas/edges/kids",
+            "posts/kd/order",
+            "posts/kd/box",
+            "posts/kd/node"
+        ]
+    );
+    inputs.extend(extra.into_iter().map(|s| Input {
+        name: s.name,
+        ty: SectionType::Array(s.dtype),
+        shape: s.shape,
+        data: s.data,
+    }));
+    let mut file = Vec::new();
+    write(&manifest, inputs, &small(), &mut file).unwrap();
+    (plain, file)
+}
+
+struct Fetch(Vec<u8>);
+
+impl placewise_pack::RangeFetch for Fetch {
+    fn size(&self) -> u64 {
+        self.0.len() as u64
+    }
+    fn fetch(&self, offset: u64, len: usize) -> Result<Vec<u8>, String> {
+        Ok(self.0[offset as usize..offset as usize + len].to_vec())
+    }
+}
+
+#[test]
+fn prebuilt_indexes_are_raw_and_answer_as_built() {
+    let (plain, file) = with_prebuilt();
+    let pw = Pw::open(file.as_slice()).unwrap();
+    for name in placewise_pack::prebuilt::section_names("areas")
+        .iter()
+        .chain(&placewise_pack::prebuilt::section_names("posts"))
+    {
+        if let Some(s) = pw.section(name) {
+            assert_eq!(s.codec, Codec::Raw, "{name}");
+            assert_eq!(s.offset % 64, 0, "{name}");
+            assert!(matches!(pw.bytes_of(name).unwrap(), Cow::Borrowed(_)), "{name}");
+        }
+    }
+    let ys: Vec<f64> = (0..1500).map(|i| 4.0 + (i % 97) as f64 * 0.19).collect();
+    let xs: Vec<f64> = (0..1500).map(|i| -2.0 + (i % 211) as f64 * 0.113).collect();
+    let built = Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap();
+    assert!(built.point_index("posts").unwrap().is_none());
+    let ranged = Pw::open(placewise_pack::RangeSource::with_block(Fetch(file.clone()), 512)).unwrap();
+    let (stored, ranged) = (Pack::open(pw).unwrap(), Pack::open(ranged).unwrap());
+    let (lb, ls, lr) = (
+        built.polygon_layer("areas").unwrap(),
+        stored.polygon_layer("areas").unwrap(),
+        ranged.polygon_layer("areas").unwrap(),
+    );
+    for km in [None, Some(40.0)] {
+        let want = lb.nearest_boundary(&ys, &xs, km);
+        let bits = |v: &[f64]| v.iter().map(|x| x.to_bits()).collect::<Vec<_>>();
+        for got in [
+            ls.nearest_boundary(&ys, &xs, km),
+            lr.nearest_boundary(&ys, &xs, km),
+        ] {
+            assert_eq!(got.feature, want.feature);
+            assert_eq!(bits(&got.km), bits(&want.km));
+            assert_eq!(
+                (bits(&got.lat), bits(&got.lon)),
+                (bits(&want.lat), bits(&want.lon))
+            );
+        }
+    }
+    let want = lb.near_boundary(&ys, &xs, 25.0);
+    assert_eq!(ls.near_boundary(&ys, &xs, 25.0), want);
+    assert_eq!(lr.near_boundary(&ys, &xs, 25.0), want);
+    // points: the stored tree, in place and copied from a range source, against one built
+    let (lat, lon) = built.points("posts").unwrap();
+    let deg = |v: &[i32]| v.iter().map(|&x| f64::from(x) / 1e7).collect::<Vec<_>>();
+    let rank = built
+        .layer("posts")
+        .unwrap()
+        .priority()
+        .unwrap()
+        .map(|r| r.into_owned());
+    let index = placewise_pack::PointIndex::ranked(deg(&lat), deg(&lon), rank).unwrap();
+    let (a, b) = (
+        stored.point_index("posts").unwrap().unwrap(),
+        ranged.point_index("posts").unwrap().unwrap(),
+    );
+    assert!(a.is_borrowed());
+    for (&y, &x) in ys.iter().zip(&xs).step_by(7) {
+        let want = index.nearest(y * 0.3, -x, 5, Some(900.0));
+        assert_eq!(a.nearest(y * 0.3, -x, 5, Some(900.0)), want);
+        assert_eq!(b.nearest(y * 0.3, -x, 5, Some(900.0)), want);
+        assert_eq!(a.within(y * 0.3, -x, 300.0), index.within(y * 0.3, -x, 300.0));
+    }
+    assert!(stored.take_read_error().is_none() && ranged.take_read_error().is_none());
+}
+
+#[test]
+fn a_bad_prebuilt_index_is_built_instead() {
+    let (plain, file) = with_prebuilt();
+    // the stored k-d tree's root claims itself as a child: the pack's tree is not used
+    let pw = Pw::open(file.as_slice()).unwrap();
+    let mut links: Vec<u32> = pw.read_rows("posts/kd/node", 0, 1).unwrap();
+    links[2] = 0;
+    let s = pw.section("posts/kd/node").unwrap();
+    let mut bad = file.clone();
+    let at = s.offset as usize;
+    for (k, v) in links.iter().enumerate() {
+        bad[at + 4 * k..at + 4 * k + 4].copy_from_slice(&v.to_le_bytes());
+    }
+    let pack = Pack::open(Pw::open(bad.as_slice()).unwrap()).unwrap();
+    // its hash no longer matches, and the tree is refused
+    assert!(pack.container().verify().is_err());
+    assert!(pack.point_index("posts").unwrap().is_none());
+    let _ = plain;
+}

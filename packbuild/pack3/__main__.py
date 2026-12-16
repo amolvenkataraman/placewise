@@ -1,5 +1,6 @@
 """python -m packbuild.pack3 convert <schema-2 pack dir>... --out <dir> [--worldviews | --no-worldviews]
-    [--names FILE]
+    [--names FILE] [--prebuilt]
+python -m packbuild.pack3 prebuilt <pack.pw>... --out <dir>
 
 Writes `<name>-<version>.pw` per pack into --out, and `<name>-<version>.report.json`, the writer's
 report (each section's role, codec, raw and stored bytes, and the sizes under every codec tried).
@@ -8,6 +9,10 @@ tables"), compiled from placewise-data's `datasets/worldviews` (packbuild.datase
 --worldviews DIR); --no-worldviews leaves them out.
 With --names (packbuild.localnames.ship.tables' names-<version>.tsv.gz), each pack's named layers carry
 their location names tables (docs/pack-format.md, "Names tables").
+With --prebuilt, and for every pack `prebuilt` is given, the packs carry their prebuilt indexes
+(docs/pack-format.md, "Prebuilt indexes"): k-d trees of point layers and the border trees of
+polygon layers, computed from the pack by the reader's own code; every other section keeps its
+bytes, so the answers are the same.
 """
 
 import argparse
@@ -17,7 +22,7 @@ import sys
 import time
 from pathlib import Path
 
-from .convert import convert
+from .convert import convert, with_prebuilt
 
 
 def main(argv=None):
@@ -34,7 +39,17 @@ def main(argv=None):
     w.add_argument("--worldviews", type=Path, help="the datasets folder to compile them from")
     w.add_argument("--no-worldviews", action="store_true", help="write no worldview tables")
     c.add_argument("--names", type=Path, help="a names table file (packbuild.localnames tables)")
+    c.add_argument("--prebuilt", action="store_true", help="add the prebuilt indexes")
+    p = sub.add_parser("prebuilt", help="write schema-3 packs again with their prebuilt indexes")
+    p.add_argument("packs", nargs="+", type=Path)
+    p.add_argument("--out", type=Path, required=True)
+    p.add_argument("--level", type=int, default=19, help="zstd level (default 19)")
+    p.add_argument("--threads", type=int, default=os.cpu_count() or 1)
+    p.add_argument("--inflated", action="store_true", help="write the inflated form (every section raw)")
+    p.add_argument("--no-dictionaries", action="store_true")
     args = parser.parse_args(argv)
+    if args.command == "prebuilt":
+        return _prebuilt(args)
     tables = None
     if not args.no_worldviews:
         from packbuild import worldviews
@@ -68,8 +83,24 @@ def main(argv=None):
         started = time.monotonic()
         report = convert(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
                          dictionaries=not args.no_dictionaries, worldviews=tables,
-                         names=names)  # fmt: skip
+                         names=names, prebuilt=args.prebuilt)  # fmt: skip
         (args.out / f"{stem}.report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+        print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
+              f"{time.monotonic() - started:.1f} s")  # fmt: skip
+    return 0
+
+
+def _prebuilt(args):
+    args.out.mkdir(parents=True, exist_ok=True)
+    for src in args.packs:
+        out = args.out / src.name
+        if out.exists() or out.resolve() == src.resolve():
+            sys.exit(f"{out} exists")
+        started = time.monotonic()
+        report = with_prebuilt(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
+                               dictionaries=not args.no_dictionaries)  # fmt: skip
+        report_path = args.out / f"{src.name.removesuffix('.pw')}.report.json"
+        report_path.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
               f"{time.monotonic() - started:.1f} s")  # fmt: skip
     return 0

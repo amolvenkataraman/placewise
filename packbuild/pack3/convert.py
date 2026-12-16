@@ -374,21 +374,52 @@ def section_list(sections):
 
 
 def convert(
-    src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None, names=None
+    src_dir,
+    out_path,
+    *,
+    level=19,
+    threads=1,
+    compress=True,
+    dictionaries=True,
+    worldviews=None,
+    names=None,
+    prebuilt=False,
 ):
     """Convert the schema-2 pack at `src_dir` into `out_path` (a new file); returns the writer's
     report (a dict). `worldviews`: the worldview tables (packbuild.worldviews.tables.Tables) whose
-    entries about the pack's features it carries, or None for none. `names`: as Converter's."""
+    entries about the pack's features it carries, or None for none. `names`: as Converter's.
+    `prebuilt`: with the prebuilt indexes (with_prebuilt), computed from an inflated first copy."""
     from placewise import _core
 
     manifest, sections = Converter(Source(src_dir), worldviews, names).convert()
+    first = Path(out_path).with_name(Path(out_path).name + ".noindex") if prebuilt else Path(out_path)
     report = _core.write_pw(
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
         section_list(sections),
-        str(out_path),
+        str(first),
         level=level,
         threads=threads,
-        compress=compress,
+        compress=compress and not prebuilt,
         dictionaries=dictionaries,
+    )
+    if not prebuilt:
+        return json.loads(report)
+    try:
+        return with_prebuilt(
+            first, out_path, level=level, threads=threads, compress=compress, dictionaries=dictionaries
+        )
+    finally:
+        first.unlink()
+
+
+def with_prebuilt(src, out_path, *, level=19, threads=1, compress=True, dictionaries=True):
+    """Write the schema-3 pack `src` again into `out_path` (a new file) with its prebuilt indexes
+    (docs/pack-format.md, "Prebuilt indexes"), computed from the pack's own points and vertices by
+    the reader's code (placewise._core.add_prebuilt); every other section keeps its bytes. Returns
+    the writer's report (a dict)."""
+    from placewise import _core
+
+    report = _core.add_prebuilt(
+        str(src), str(out_path), level=level, compress=compress, dictionaries=dictionaries, threads=threads
     )
     return json.loads(report)

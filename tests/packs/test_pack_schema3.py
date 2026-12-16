@@ -13,7 +13,7 @@ import pytest
 from pack_kit import blob_features, point_layer, polygon_layer
 
 from packbuild.pack3 import index as pack3_index
-from packbuild.pack3.convert import cell16, convert, hilbert
+from packbuild.pack3.convert import cell16, convert, hilbert, with_prebuilt
 from placewise import _core
 from placewise.engine import Geocoder
 from placewise.packs import open_pack, write_pack
@@ -140,6 +140,39 @@ def test_inflated_form_reads_the_same(packs, tmp_path):
     assert _ids(a.layers["areas"], a.layers["areas"].query(lats, lons)) == _ids(
         b.layers["areas"], b.layers["areas"].query(lats, lons)
     )
+
+
+def test_prebuilt_indexes_answer_the_same(packs, tmp_path):
+    """The prebuilt indexes (docs/pack-format.md, "Prebuilt indexes") are added raw, every other
+    section keeps its bytes, and distances and lookups answer as the pack without them."""
+    s2, pw, _ = packs
+    out = tmp_path / pw.name
+    with_prebuilt(pw, out, threads=2)
+    before = {r[0]: r for r in _core.Pack(str(pw)).sections()}
+    after = {r[0]: r for r in _core.Pack(str(out)).sections()}
+    added = sorted(set(after) - set(before))
+    assert added == [f"areas/edges/{n}" for n in ("cap", "kids", "node")] + [
+        f"spots/kd/{n}" for n in ("box", "node", "order")
+    ]
+    assert all(after[name][2] == 0 for name in added)  # codec raw
+    a, b = _core.Pack(str(pw)), _core.Pack(str(out))
+    lats, lons = _points(400, seed=13)
+    la, lb = a.polygon_layer("areas"), b.polygon_layer("areas")
+    for km in (None, 300.0):
+        for x, y in zip(la.nearest_boundary(lats, lons, km), lb.nearest_boundary(lats, lons, km), strict=True):
+            np.testing.assert_array_equal(x, y)
+    for x, y in zip(la.near_boundary(lats, lons, 150.0), lb.near_boundary(lats, lons, 150.0), strict=True):
+        np.testing.assert_array_equal(x, y)
+    ga, gb = Geocoder(packs=[s2]), Geocoder(packs=[out])
+    for lat, lon in zip(lats[:150], lons[:150], strict=True):
+        ra, rb = ga.lookup(lat, lon).to_dict(), gb.lookup(lat, lon).to_dict()
+        ra.pop("data_version", None), rb.pop("data_version", None)
+        assert ra == rb
+    # converting with them gives the same sections
+    again = tmp_path / "again" / pw.name
+    again.parent.mkdir()
+    convert(s2, again, threads=2, prebuilt=True)
+    assert {r[0]: r for r in _core.Pack(str(again)).sections()} == after
 
 
 def test_index_v3_lists_the_pack_and_the_resolver_reads_it(packs, tmp_path):
