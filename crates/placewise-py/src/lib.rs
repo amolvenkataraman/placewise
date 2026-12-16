@@ -34,7 +34,6 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     search::register(m)?;
     m.add_class::<engine::Engine>()?;
     m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
-    m.add_function(wrap_pyfunction!(engine::engine_curated_defaults, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_naming_defaults, m)?)?;
     results::register(m)?;
     store::register(m)?;

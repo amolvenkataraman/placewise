@@ -54,7 +54,6 @@ from ._nearby.postal import WorldPostal
 from ._nearby.water import Water
 from ._results.build import build as build_results
 from ._results.build import compose
-from ._worldview import curated
 from .naming import Naming
 from .naming import tables as naming_tables
 from .naming.towns import Towns
@@ -99,7 +98,7 @@ class Geocoder:
         # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once;
         # the labels read the countries' names as their Places have them
         self._engine = _core.Engine(
-            [p._core.pack for p in packs], curated(), naming_tables(), self.layers.country_names()
+            [p._core.pack for p in packs], naming_tables(), self.layers.country_names()
         )
         self.admin = Admin(self.layers, self._engine)
         self.data_version = "+".join(f"{p.name}-{p.version}" for p in packs)

@@ -189,15 +189,29 @@ pub enum Make {
     Borough,
     /// a PIN area's post office as the neighbourhood it names
     OfficeArea,
+    /// an admin-1 row as the admin-2 a view demotes it to (Hong Kong's districts under CN)
+    Admin2,
+    /// the view-only admin-1 unit k of the worldview tables (Hong Kong under CN), on the row of
+    /// the feature whose entries name it (its point and box)
+    Unit(u16),
+    /// the row's Place with the name of entry k of the worldview tables' names (the Gulf of
+    /// America under US, the Sea of Japan (East Sea) by default)
+    Named(u32),
 }
 
 impl Make {
-    pub fn as_str(self) -> &'static str {
+    /// How Python and JavaScript are told: "" (the layer's own), "sublocality", "borough",
+    /// "office", "admin2", "unit:<k>", "name:<k>".
+    pub fn code(self) -> std::borrow::Cow<'static, str> {
+        use std::borrow::Cow;
         match self {
-            Make::Own => "",
-            Make::Sublocality => "sublocality",
-            Make::Borough => "borough",
-            Make::OfficeArea => "office",
+            Make::Own => Cow::Borrowed(""),
+            Make::Sublocality => Cow::Borrowed("sublocality"),
+            Make::Borough => Cow::Borrowed("borough"),
+            Make::OfficeArea => Cow::Borrowed("office"),
+            Make::Admin2 => Cow::Borrowed("admin2"),
+            Make::Unit(k) => Cow::Owned(format!("unit:{k}")),
+            Make::Named(k) => Cow::Owned(format!("name:{k}")),
         }
     }
 }

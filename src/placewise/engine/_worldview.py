@@ -13,16 +13,21 @@ is read left to right, per point:
   country polygon in; if neither column has a usable value ("-99", a code that is no unit in the
   layer, or no column for that view: a warning lists the views the pack has), the next entry.
 
-If nothing decides, the polygon's own country. On top of Natural Earth, the curated tables in
-placewise.constants.worldviews apply (`curated` passes them to the engine): units that are
-nobody's country answer as the unit that holds them (Siachen Glacier: India), views that merge
-units Natural Earth keeps apart (CN: Hong Kong and Macau), admin1 per view for disputed areas, and
-per-view area names.
+If nothing decides, the polygon's own country.
 
-`disputed` is reported for points in a disputed area, not for a view's claim on a whole country
-(one view puts all of mainland China in Taiwan), and not for areas held by
-constants.worldviews.UNFLAGGED_HOLDERS. Packs without the worldviews layer fall back to whole
-polygons: a polygon is disputed when the views disagree about it.
+What each view answers comes from the worldview tables (crates/placewise-engine, viewtables.rs):
+the world pack's own (schema 3), else the copy compiled into the engine, both built from
+placewise-data's `datasets/worldviews`. Per feature (a countries row, a disputed area, an admin-1
+row) and per view they give the country, the admin-1 (an admin-1 row, a unit only the view has
+such as Hong Kong under CN, or none), whether the admin-1 polygon becomes the admin-2, whether the
+feature is flagged disputed and who claims it, and names that differ by view, each naming the
+decision of placewise-data's register that governs it (`Disputed.decision`, `Result.sources
+["worldview"]`). A feature without entries is itself in every view.
+
+`disputed` is reported for points in a disputed area (every one is flagged), or in an admin-1 the
+tables flag (Russian-occupied Ukraine), not for a view's claim on a whole country (one view puts
+all of mainland China in Taiwan). Packs without the worldviews layer fall back to whole polygons: a
+polygon is disputed when the views disagree about it.
 """
 
 import warnings
@@ -31,19 +36,6 @@ from functools import lru_cache
 import numpy as np
 
 from placewise.constants import lookup as const
-from placewise.constants import worldviews as wv_const
-
-
-def curated():
-    """The curated tables of placewise.constants.worldviews, as the engine takes them (read when
-    a Geocoder opens its packs)."""
-    return {
-        "de_facto_units": dict(wv_const.DE_FACTO_UNITS),
-        "unflagged_holders": sorted(wv_const.UNFLAGGED_HOLDERS),
-        "view_units": {k: dict(v) for k, v in wv_const.VIEW_UNITS.items()},
-        "view_admin1": {k: dict(v) for k, v in wv_const.VIEW_ADMIN1.items()},
-        "view_area_names": {k: dict(v) for k, v in wv_const.VIEW_AREA_NAMES.items()},
-    }
 
 
 class Worldviews:
@@ -95,10 +87,10 @@ class Worldviews:
                 )
         return tuple(out)
 
-    def answer(self, order, cidx, area):
-        """Per point (country polygon cidx, disputed area or -1): (row reported, -1 for none;
-        the order entry that decided, an object array)."""
-        rows, applied = self._engine.worldview_answer(list(order), cidx, area)
+    def answer(self, order, cidx, area, aidx=None):
+        """Per point (country polygon cidx, disputed area or -1, admin1 row or -1): (row
+        reported, -1 for none; the order entry that decided, an object array)."""
+        rows, applied = self._engine.worldview_answer(list(order), cidx, area, aidx)
         return rows, np.array(applied, dtype=object)
 
     @lru_cache(maxsize=32)  # noqa: B019 - one Worldviews per Geocoder, a handful of orders

@@ -6,7 +6,7 @@ use std::sync::Arc;
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::answer::{Admin as AdminAnswer, Rule};
 use placewise_engine::naming::Tables as NamingTables;
-use placewise_engine::worldview::{Curated, Order};
+use placewise_engine::worldview::Order;
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
@@ -37,31 +37,6 @@ fn pairs(obj: &Bound<'_, PyAny>) -> PyResult<Vec<(String, String)>> {
         .into_iter()
         .map(|(k, v)| Ok((k.extract()?, v.extract()?)))
         .collect()
-}
-
-type Tables = Vec<(String, Vec<(String, String)>)>;
-
-fn tables(obj: &Bound<'_, PyAny>) -> PyResult<Tables> {
-    items(obj)?
-        .into_iter()
-        .map(|(k, v)| Ok((k.extract()?, pairs(&v)?)))
-        .collect()
-}
-
-fn curated(obj: &Bound<'_, PyAny>) -> PyResult<Curated> {
-    let mut holders: Vec<String> = obj
-        .get_item("unflagged_holders")?
-        .try_iter()?
-        .map(|v| v?.extract())
-        .collect::<PyResult<_>>()?;
-    holders.sort();
-    Ok(Curated {
-        de_facto_units: pairs(&obj.get_item("de_facto_units")?)?,
-        unflagged_holders: holders,
-        view_units: tables(&obj.get_item("view_units")?)?,
-        view_admin1: tables(&obj.get_item("view_admin1")?)?,
-        view_area_names: tables(&obj.get_item("view_area_names")?)?,
-    })
 }
 
 fn strings(obj: &Bound<'_, PyAny>) -> PyResult<Vec<String>> {
@@ -302,53 +277,22 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     Ok(d)
 }
 
-/// `Curated::default()` as a dict of the shape the Engine takes.
-#[pyfunction]
-pub fn engine_curated_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
-    let c = Curated::default();
-    let d = PyDict::new(py);
-    let table = |t: &Tables| -> PyResult<Bound<'_, PyDict>> {
-        let out = PyDict::new(py);
-        for (k, v) in t {
-            let inner = PyDict::new(py);
-            for (a, b) in v {
-                inner.set_item(a, b)?;
-            }
-            out.set_item(k, inner)?;
-        }
-        Ok(out)
-    };
-    let units = PyDict::new(py);
-    for (a, b) in &c.de_facto_units {
-        units.set_item(a, b)?;
-    }
-    d.set_item("de_facto_units", units)?;
-    d.set_item("unflagged_holders", &c.unflagged_holders)?;
-    d.set_item("view_units", table(&c.view_units)?)?;
-    d.set_item("view_admin1", table(&c.view_admin1)?)?;
-    d.set_item("view_area_names", table(&c.view_area_names)?)?;
-    Ok(d)
-}
-
 #[pymethods]
 impl Engine {
     /// `country_names`: the countries layer's Place names per row (the Results' labels read
     /// them); None: the layer's own.
     #[new]
-    #[pyo3(signature = (packs, curated_tables, naming_tables=None, country_names=None))]
+    /// The worldviews come from the packs' worldview tables, else the built-in ones.
+    #[pyo3(signature = (packs, naming_tables=None, country_names=None))]
     fn new(
         py: Python<'_>,
         packs: Vec<PyRef<'_, Pack>>,
-        curated_tables: &Bound<'_, PyAny>,
         naming_tables: Option<&Bound<'_, PyAny>>,
         country_names: Option<Vec<String>>,
     ) -> PyResult<Self> {
         let packs = packs.iter().map(|p| Arc::clone(&p.inner)).collect();
-        let curated = curated(curated_tables)?;
         let tables = self::naming_tables(naming_tables)?;
-        let mut inner = py
-            .detach(|| Inner::new(packs, &curated, tables))
-            .map_err(py_err)?;
+        let mut inner = py.detach(|| Inner::new(packs, tables)).map_err(py_err)?;
         inner.country_names = country_names.unwrap_or_default();
         Ok(Self {
             inner: Arc::new(inner),
@@ -486,22 +430,38 @@ impl Engine {
     }
 
     #[allow(clippy::type_complexity)]
-    /// Per point (country polygon, disputed area or -1): the row the order reports it as (-1:
-    /// none) and the order entry that decided.
+    /// Per point (country polygon, disputed area or -1, admin1 row or -1): the row the order
+    /// reports it as (-1: none) and the order entry that decided.
+    #[pyo3(signature = (order, cidx, area, aidx=None))]
     fn worldview_answer<'py>(
         &self,
         py: Python<'py>,
         order: Vec<String>,
         cidx: I64s<'py>,
         area: I64s<'py>,
+        aidx: Option<I64s<'py>>,
     ) -> PyResult<Option<(Bound<'py, PyArray1<i64>>, Bound<'py, PyList>)>> {
-        let Some(wv) = self.inner.admin.worldviews.as_ref() else {
+        let admin = &self.inner.admin;
+        let Some(wv) = admin.worldviews.as_ref() else {
             return Ok(None);
         };
         let (cidx, area) = (values(&cidx), values(&area));
         same_length(cidx.len(), area.len())?;
+        let aidx: Vec<i64> = match &aidx {
+            Some(a) => values(a).to_vec(),
+            None => vec![-1; cidx.len()],
+        };
+        same_length(cidx.len(), aidx.len())?;
+        let subs: Vec<_> = aidx
+            .iter()
+            .map(|&a| {
+                usize::try_from(a)
+                    .ok()
+                    .and_then(|r| admin.subs.get(&r).map(|f| (r, f)))
+            })
+            .collect();
         let order = Order::new(&order);
-        let (rows, applied) = wv.answer(&order, &cidx, &area);
+        let (rows, applied) = wv.answer(&order, &cidx, &area, &subs);
         let applied: Vec<&str> = applied.iter().map(|&k| order.label(k)).collect();
         Ok(Some((arr(py, rows), PyList::new(py, applied)?)))
     }
@@ -553,27 +513,76 @@ impl Engine {
         Some(arr(py, wv.resolve(&Order::new(&order))))
     }
 
-    /// What a point's Disputed says: (name, claimants sorted, administered_by, [(view, code)]),
-    /// or None. `admin1_name` names admin1 `ai` when the dispute is an admin1's foreign code.
+    /// What a point's Disputed says: (name, claimants sorted, administered_by or "",
+    /// [(view, code)], [(view, name)], decision or None), or None. `sub`: the admin1 row whose
+    /// worldview entries decide (-1: none); `admin1_name` names it (else admin1 `ai` when the
+    /// dispute is an admin1's foreign code).
     #[allow(clippy::type_complexity)]
+    #[pyo3(signature = (ci, area, sub, foreign, applied, admin1_name))]
     fn disputed(
         &self,
         ci: i64,
         area: i64,
+        sub: i64,
         foreign: i64,
         applied: &str,
         admin1_name: String,
-    ) -> Option<(String, Vec<String>, String, Vec<(String, String)>)> {
+    ) -> Option<(
+        String,
+        Vec<String>,
+        String,
+        Vec<(String, String)>,
+        Vec<(String, String)>,
+        Option<String>,
+    )> {
         let d = self
             .inner
             .admin
-            .disputed(ci, area, foreign, applied, || admin1_name)?;
+            .disputed(ci, area, sub, foreign, applied, || admin1_name)?;
         Some((
             d.name,
             d.claimants.into_iter().collect(),
             d.administered_by,
             d.views,
+            d.names,
+            d.decision,
         ))
+    }
+
+    /// View-only admin-1 unit `k` of the worldview tables (a Place made "unit:<k>"): (id, name,
+    /// the countries row id of its country).
+    fn view_unit(&self, k: usize) -> Option<(String, String, String)> {
+        let wv = self.inner.admin.worldviews.as_ref()?;
+        let u = wv.tables.units.get(k)?;
+        Some((u.id.clone(), u.name.clone(), u.country.clone()))
+    }
+
+    /// Name entry `k` of the worldview tables (a Place made "name:<k>"): (text, view, decision).
+    fn view_name(&self, k: usize) -> Option<(String, String, String)> {
+        let wv = self.inner.admin.worldviews.as_ref()?;
+        let n = wv.tables.names.get(k)?;
+        let view = wv.tables.views.get(n.view as usize).cloned().unwrap_or_default();
+        Some((n.text.clone(), view, wv.tables.decision(n.decision).to_string()))
+    }
+
+    /// The worldview tables in force: {"builtin": bool, "views": [...], "decisions": [...],
+    /// "units": [(id, name, country)]}.
+    fn worldview_tables<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyDict>>> {
+        let Some(wv) = self.inner.admin.worldviews.as_ref() else {
+            return Ok(None);
+        };
+        let t = &wv.tables;
+        let d = PyDict::new(py);
+        d.set_item("builtin", t.builtin)?;
+        d.set_item("views", t.view_codes())?;
+        d.set_item("decisions", &t.decisions)?;
+        let units: Vec<(String, String, String)> = t
+            .units
+            .iter()
+            .map(|u| (u.id.clone(), u.name.clone(), u.country.clone()))
+            .collect();
+        d.set_item("units", units)?;
+        Ok(Some(d))
     }
 }
 
