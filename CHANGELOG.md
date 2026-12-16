@@ -2,6 +2,26 @@
 
 ## Unreleased (0.3.0)
 
+### index.json frozen at data 2026.11.1; reproducible, traceable data releases (#15)
+
+- **index.json frozen** (maintainer decision, 2026-12-16; replaces the six-month deprecation
+  window): placewise 0.1.x and 0.2.x stay on data 2026.11.1, which stays published unchanged. New
+  data releases publish `index-v3.json`, `.pw` packs, `build-manifest.json`, `SHA256SUMS`,
+  `ATTRIBUTION.md` and `DISCLAIMER.md` only. `packbuild.release` takes `--packs DIR... --pw
+  FILE...` (a `.pw` per pack, required), writes no `index.json` or `.tar.xz`, and refuses the
+  2026.11.1 tag or any asset that would touch it (`packbuild.frozen` pins its 18 assets and is
+  checked against the live release before uploading). 0.1.x/0.2.x users point
+  `PLACEWISE_INDEX_URL` at `releases/download/2026.11.1/index.json` once a newer release is latest.
+- **Planner**: no schema-2 archives or `index.json` in the asset count; `--legacy-assets` removed.
+- **Reproducible packs**: `pack.json`'s `created` is `$SOURCE_DATE_EPOCH` or the version's first
+  day, never the build time; `world` and `twn` rebuilt twice give identical bytes
+  ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
+- **build-manifest.json** per release (`packbuild.build_manifest`): code and lockfile commits, the
+  sha256 and size of every input and output; publishing refuses a dirty checkout.
+- **Attestations**: `.github/workflows/attest.yml` checks a published release against its manifest
+  and attests its files with `actions/attest-build-provenance`; verify with
+  `gh attestation verify <file> --repo amolvenkataraman/placewise`.
+
 ### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
 
 - **Answers from data** ([docs/worldviews.md](docs/worldviews.md)): each view's country, admin-1
