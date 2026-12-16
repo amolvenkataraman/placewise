@@ -1050,14 +1050,22 @@ uv run python -m packbuild.coverage map --check    # write nothing; exit 1 if an
 uv run python -m packbuild.coverage map --redraw   # also redraw the outline from Natural Earth
 ```
 
-- **Grade** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, the deepest
-  admin level L such that `admin1:*` to `admin<L>:*` each reach 90% of its people (0: country
-  only), hatched when `admin<L>:local` reaches 90% too; not measured when the report has no number.
+- **Level** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, what a
+  lookup answers for 90% of its people, on six steps, the first rule that holds winning: no data
+  (not measured, or admin 1 under 90%), region only (a city under 90%), city points (a city, but no
+  official city boundaries in a pack), city outlines (`usa/places`, `can/csd`, `ind/cities`), lots
+  of extras (city outlines and 6 of the 9 extras: counties and districts, postcodes, metro areas,
+  curated regions, park outlines, city and county parks, lakes and rivers, landmarks, airports) and
+  everything (all 9).
+- **Details** (`coverage/map.md`, written with the map): the levels' rules, admin depth, names in a
+  local language per level, and a row per country with its extras.
 - **Map** (`packbuild/coverage/worldmap.py`): Natural Earth 1:10m admin-0 (de facto, the locked
   bytes), Equal Earth, Douglas-Peucker to 0.8 px, rings under 3.5 px² dropped (a dot where a whole
-  country vanishes), integer coordinates; about 100 KB. Four sequential blues (one hue, monotone
-  lightness) and grey; each country is a `<path>` with a `<title>` (name, grade, shares) shown on
-  hover when the SVG is opened. The same inputs give the same bytes.
+  country vanishes), integer coordinates; about 120 KB. One colour per level, worst to best: red,
+  orange, yellow, blue, light green, dark green, each labelled under its swatch with its countries
+  and share of people; each country is a `<path>` with a `<title>` (name, level, why, the extras it
+  has and lacks) shown on hover when the SVG is opened. Natural Earth's wrong NAME_EN for `ne:PGA`
+  is drawn as the Spratly Islands. The same inputs give the same bytes.
 - **Outline reuse.** Without `--redraw` the outline is read back from the existing `map.svg`, so
   regenerating and `--check` need neither raw data nor any dependency: the `map` command and its
   modules are stdlib only, and placewise-data's CI runs `--check` from a placewise checkout.

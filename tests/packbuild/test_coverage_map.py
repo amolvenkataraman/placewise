@@ -1,5 +1,6 @@
 """placewise-data's README map: the grade (packbuild.coverage.grade), the map
-(packbuild.coverage.worldmap) and the banner, README blocks and --check (packbuild.coverage.readme)."""
+(packbuild.coverage.worldmap) and the banner, README blocks, coverage/map.md and --check
+(packbuild.coverage.readme)."""
 
 import json
 import math
@@ -8,42 +9,114 @@ import pytest
 
 from packbuild.coverage import __main__ as cli
 from packbuild.coverage import readme, worldmap
-from packbuild.coverage.grade import THRESHOLD, Grade, grade, grades
+from packbuild.coverage.grade import EXTRAS, THRESHOLD, Grade, grade, grades
+
+ALL_LAYERS = {
+    "usa/places": "locality",
+    "usa-parks/parks_state": "park",
+    "usa-parks-local/parks_local": "park",
+    "world-water/lakes": "water",
+    "world-notable/notable": "poi",
+    "world/airports": "poi",
+}
 
 
-def shares(a1=1.0, a2=0.0, a3=0.0, local=None, a0=1.0):
-    out = {"admin0:*": a0, "admin1:*": a1, "admin2:*": a2, "admin3:*": a3}
-    for level, value in (local or {}).items():
-        out[f"admin{level}:local"] = value
+def shares(a1=1.0, a2=0.0, city=0.0, postal=0.0, metro=0.0, region=0.0, a0=1.0, local=None):
+    out = {"admin0:*": a0, "admin1:*": a1, "admin2:*": a2, "admin3:*": 0.0, "locality:*": city}
+    out.update({"postal:*": postal, "metro:*": metro, "region:*": region})
+    for key, value in (local or {}).items():
+        out[f"{key}:local"] = value
     return out
 
 
+def features(per_country):
+    """The report's `features`: {layer: {"attributes": {"name:en": {country: [n, n, 1.0]}}}}."""
+    out = {}
+    for code, layers in per_country.items():
+        for layer in layers:
+            entry = out.setdefault(
+                layer, {"layer": ALL_LAYERS.get(layer, "x"), "attributes": {"name:en": {}}}
+            )
+            entry["attributes"]["name:en"][code] = [3, 3, 1.0]
+    return out
+
+
+def report_doc(countries, feats=None, version="2026.12", computed="2026-12-15", population=None):
+    doc = {
+        "data_version": version,
+        "computed": computed,
+        "grid": {"block": 5},
+        "features": features(feats or {}),
+        "worldviews": {
+            "de_facto": {
+                "countries": {
+                    c: (
+                        None
+                        if s is None
+                        else {"population": (population or {}).get(c, 100), "population_share": s}
+                    )
+                    for c, s in countries.items()
+                }
+            }
+        },
+    }
+    if population:
+        doc["grid"]["population"] = sum(population.values())
+    return doc
+
+
+FULL = shares(a2=1.0, city=1.0, postal=0.95, metro=0.9, region=0.3)
+
+
 @pytest.mark.parametrize(
-    ("population_share", "expected"),
+    ("share", "layers", "level"),
     [
-        (None, Grade(None)),
-        ({}, Grade(None)),
-        (shares(a0=None), Grade(None)),
-        (shares(a1=0.5), Grade(0)),
-        (shares(a1=0.0, a0=0.2), Grade(0)),  # the bottom grade holds whatever a country has
-        (shares(), Grade(1)),
-        (shares(a2=THRESHOLD), Grade(2)),  # the threshold itself counts
-        (shares(a2=0.8999), Grade(1)),
-        (shares(a2=1.0, a3=0.95), Grade(3)),
-        (shares(a1=0.5, a2=1.0, a3=1.0), Grade(0)),  # every level above must reach it too
-        (shares(a2=1.0, a3=None), Grade(2)),
-        (shares(a2=1.0, local={1: 1.0, 2: 0.5}), Grade(2, local=False)),  # local at the graded level
-        (shares(a2=1.0, local={2: 0.92}), Grade(2, local=True)),
-        (shares(a1=0.1, local={0: 1.0}), Grade(0, local=True)),
+        (None, [], 0),  # not measured
+        (shares(a0=None), [], 0),
+        (shares(a1=0.5, city=1.0), [], 0),  # nothing below the country for most people
+        (shares(city=0.5), [], 1),  # region only: too few people get a city
+        (shares(city=THRESHOLD), [], 2),  # the threshold itself counts
+        (shares(a2=1.0, city=0.99, postal=1.0), ["world/airports", "world-water/lakes"], 2),  # points only
+        (shares(city=1.0), ["usa/places"], 3),  # city outlines, no extras
+        (
+            shares(a2=1.0, city=1.0, postal=1.0),
+            [
+                "usa/places",
+                "world/airports",
+                "world-water/lakes",
+                "world-notable/notable",
+                "usa-parks/parks_state",
+            ],
+            4,
+        ),
+        (FULL, list(ALL_LAYERS), 5),
     ],
 )
-def test_grade(population_share, expected):
-    assert grade(population_share) == expected
+def test_grade_levels(share, layers, level):
+    doc = report_doc({"XX": share}, {"XX": layers})
+    assert grade(doc, "XX").level == level
+
+
+def test_grade_lists_extras_and_why():
+    doc = report_doc(
+        {"US": FULL, "FR": shares(a2=1.0, city=1.0)}, {"US": list(ALL_LAYERS), "FR": ["world/airports"]}
+    )
+    us, fr = grade(doc, "US"), grade(doc, "FR")
+    assert us.extras == EXTRAS and us.missing == () and us.label == "Everything"
+    assert fr.extras == ("counties and districts", "airports")
+    assert "postcodes" in fr.missing and "City points" == fr.label
+    assert "no official city boundaries" in fr.why
+    assert grade(doc, "VA") == Grade(0, why="not measured: no population cell falls in it")
+
+
+def test_other_countries_layers_do_not_count():
+    doc = report_doc({"US": shares(city=1.0), "MX": shares(city=1.0)}, {"US": ["usa/places"]})
+    assert grade(doc, "US").level == 3 and grade(doc, "MX").level == 2
 
 
 def test_grades_reads_de_facto_and_skips_unclaimed():
-    doc = report_doc({"FR": shares(), "-": shares(), "VA": None})
-    assert grades(doc) == {"FR": Grade(1), "VA": Grade(None)}
+    doc = report_doc({"FR": shares(city=1.0), "-": shares(), "VA": None})
+    assert {c: g.level for c, g in grades(doc).items()} == {"FR": 2, "VA": 0}
 
 
 def test_equal_earth():
@@ -82,23 +155,11 @@ COUNTRIES = [
     ),
 ]
 
-
-def report_doc(countries, version="2026.12", computed="2026-12-15"):
-    return {
-        "data_version": version,
-        "computed": computed,
-        "grid": {"block": 5},
-        "worldviews": {
-            "de_facto": {
-                "countries": {
-                    c: (None if s is None else {"population_share": s}) for c, s in countries.items()
-                }
-            }
-        },
-    }
-
-
-DOC = report_doc({"FR": shares(), "US": shares(a2=1.0, local={2: 0.99}), "VA": None})
+DOC = report_doc(
+    {"FR": shares(a2=1.0, city=1.0, local={"admin2": 0.97}), "US": FULL, "VA": None},
+    {"US": list(ALL_LAYERS), "FR": ["world/airports"]},
+    population={"FR": 68, "US": 332, "VA": 0},
+)
 
 
 def test_render_is_deterministic_and_reads_back():
@@ -106,16 +167,26 @@ def test_render_is_deterministic_and_reads_back():
     assert svg == worldmap.render(list(COUNTRIES), json.loads(json.dumps(DOC)), dict(RELEASE))
     assert worldmap.parse_outline(svg) == COUNTRIES
     assert worldmap.render(worldmap.parse_outline(svg), DOC, RELEASE) == svg
-    assert 'id="c-US" data-name="United States &lt;of America&gt;" class="g2 l"' in svg
-    assert 'id="c-FR" data-name="France" class="g1"' in svg
-    assert 'class="na"' in svg
-    assert "<title>France (FR): admin 1 (states, provinces). People covered: admin 1 100.0%" in svg
-    assert "data 2026.12, computed 2026-12-15, 5 km cells" in svg
+    assert 'id="c-US" data-name="United States &lt;of America&gt;" class="v5"' in svg
+    assert 'id="c-FR" data-name="France" class="v2"' in svg
+    assert 'id="c-VA" data-name="Vatican" class="v0"' in svg
+    assert "<title>France (FR): City points. Cities are points" in svg
+    assert "Missing: postcodes" in svg
+    assert "data 2026.12, computed 2026-12-15" in svg
     assert "Targeted release: data 2026.12 for placewise 0.3.0 (in progress)" in svg
+    for label in ("No data", "Region only", "City points", "City outlines", "Lots of extras", "Everything"):
+        assert f">{label}</text>" in svg
+    assert "1 country · 83.0% of people" in svg and "none yet" in svg
+
+
+def test_render_fixes_natural_earth_names():
+    pga = worldmap.Country("PGA", "Wake Island", COUNTRIES[2].d)
+    svg = worldmap.render([*COUNTRIES, pga], DOC, RELEASE)
+    assert 'id="c-PGA" data-name="Spratly Islands"' in svg
 
 
 def test_counts():
-    assert worldmap.counts(COUNTRIES, grades(DOC)) == {(1, False): 1, (2, True): 1, (None, False): 1}
+    assert worldmap.counts(COUNTRIES, grades(DOC)) == {0: 1, 1: 0, 2: 1, 3: 0, 4: 0, 5: 1}
 
 
 README = """<!-- release:begin -->
@@ -136,7 +207,7 @@ def data(tmp_path):
     (tmp_path / "release.json").write_text(json.dumps(RELEASE))
     computed = tmp_path / "coverage" / "computed"
     computed.mkdir(parents=True)
-    (computed / "2026.11.1.json").write_text(json.dumps(report_doc({"FR": None}, "2026.11.1")))
+    (computed / "2026.11.1.json").write_text(json.dumps(report_doc({"FR": None}, version="2026.11.1")))
     (computed / "2026.12.json").write_text(json.dumps(DOC))
     (computed / "admin2-sources.json").write_text("{}")
     (tmp_path / "README.md").write_text(README)
@@ -147,16 +218,17 @@ def data(tmp_path):
 
 
 def test_map_command_writes_then_checks(data, capsys):
-    assert cli.main(["map", "--data", str(data), "--check"]) == 1  # README blocks and map status stale
-    assert "stale: coverage/map.svg, README.md" in capsys.readouterr().err
+    assert cli.main(["map", "--data", str(data), "--check"]) == 1  # README blocks, map status, no map.md
+    assert "stale: coverage/map.svg, README.md, coverage/map.md" in capsys.readouterr().err
     assert cli.main(["map", "--data", str(data)]) == 0
     assert cli.main(["map", "--data", str(data), "--check"]) == 0
     text = (data / "README.md").read_text()
     assert text.startswith("<!-- release:begin (generated by `python -m packbuild.coverage map`")
     assert "**Targeted release: data 2026.12 for placewise 0.3.0** (in progress: not released yet)" in text
     assert "](coverage/map.svg)" in text and "coverage/computed/2026.12.json" in text
-    assert "| admin 2 (counties, districts) | 1 | 1 |" in text and text.endswith("old\n") is False
-    assert text.rstrip().endswith("Rest.")
+    assert "| Everything | city outlines and every extra placewise has | 1 | 83.0% |" in text
+    assert "[`coverage/map.md`](coverage/map.md)" in text
+    assert text.rstrip().endswith("Rest.") and "\nold\n" not in text
     svg = (data / "coverage" / "map.svg").read_text()
     assert worldmap.parse_outline(svg) == COUNTRIES
 
@@ -167,6 +239,22 @@ def test_map_command_writes_then_checks(data, capsys):
         json.dumps({**DOC, "data_version": "2026.12.1"})
     )
     assert cli.main(["map", "--data", str(data), "--check"]) == 1  # a newer report
+
+
+def test_details_markdown(data):
+    assert cli.main(["map", "--data", str(data)]) == 0
+    md = (data / "coverage" / "map.md").read_text()
+    assert md.startswith("# Coverage by country: details behind the map")
+    assert "(data 2026.12, computed 2026-12-15, from [`computed/2026.12.json`](computed/2026.12.json))" in md
+    assert "| admin 2 | 2 |" in md  # admin depth: France and the US
+    assert "| admin 2 | 1 | 17.0% |" in md  # France's admin 2 named in a local language
+    assert "| United States &lt;of America&gt; | US | Everything | admin 2 | 100% | – / – / – |" in md
+    assert (
+        "| France | FR | City points | admin 2 | 100% | – / 97% / – | counties and districts, airports |"
+        in md
+    )
+    assert "| Vatican | VA | No data | – | – | – | – |" in md
+    assert md.index("| United States") < md.index("| France") < md.index("| Vatican")  # best first
 
 
 def test_latest_report_is_calver_order(data):

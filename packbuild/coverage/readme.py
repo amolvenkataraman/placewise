@@ -8,20 +8,23 @@ which release it is being updated for. One source of truth, `release.json` at it
 (`status`: "in progress", "frozen" or "published"). From it and the newest coverage report
 (`coverage/computed/<data version>.json`, CalVer order) the command writes:
 
-- `coverage/map.svg` (packbuild.coverage.worldmap), each country shaded by its grade
+- `coverage/map.svg` (packbuild.coverage.worldmap), each country coloured by its level
   (packbuild.coverage.grade);
+- `coverage/map.md`, what the map leaves out: the levels' rules, admin depth, local-language names
+  and a row per country;
 - the README's `release` block (the banner) and `map` block (the map, its alt text, and the
-  grades explained with their counts), between `<!-- name:begin -->` and `<!-- name:end -->`.
+  levels with their counts), between `<!-- name:begin -->` and `<!-- name:end -->`.
 
 The outline is drawn from Natural Earth's admin-0 countries (the locked bytes, as packbuild's
 builders read them: $PACKBUILD_ARCHIVE or the download cache) with `--redraw`, else read back from
 the existing map, so regenerating and checking need no raw data. `--check` writes nothing and
-fails when the map or either block is not what the inputs give now (placewise-data's CI).
+fails when the map, map.md or either block is not what the inputs give now (placewise-data's CI).
 
 Stdlib only unless --redraw.
 """
 
 import argparse
+import html
 import json
 import re
 import sys
@@ -34,6 +37,7 @@ STATUSES = ("in progress", "frozen", "published")
 CALVER = re.compile(r"^(\d{4})\.(\d{2})(?:\.(\d+))?$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:[-.]?(?:a|b|rc|dev)\d*)?$")
 MAP = "coverage/map.svg"
+DETAILS = "coverage/map.md"
 COMMAND = "python -m packbuild.coverage map"
 
 
@@ -87,37 +91,155 @@ def banner(release):
 def map_block(doc, report_name, countries):
     grades = grading.grades(doc)
     n = worldmap.counts(countries, grades)
+    share = worldmap.people(doc, countries, grades)
     pct = round(100 * grading.THRESHOLD)
-    when = doc.get("computed")
-    run = f"data {doc['data_version']}" + (f", computed {when}" if when else "")
+    run = _run(doc)
     alt = (
-        f"World map of placewise's data quality by country for {run}: each country shaded from "
-        f"light to dark blue by the deepest administrative level the packs answer for at least "
-        f"{pct}% of its people (country only, admin 1, admin 2, admin 3), hatched where those "
-        f"names are in a local language, grey where not measured"
+        f"World map of what placewise answers by country for {run}, for at least {pct}% of each "
+        "country's people: red no data, orange region only, yellow city points, blue city outlines, "
+        "light green lots of extras, dark green everything"
     )
-    rows = []
-    for lv in (*grading.LEVELS, None):
-        total = n.get((lv, False), 0) + n.get((lv, True), 0)
-        rows.append(f"| {grading.LABELS[lv]} | {total} | {n.get((lv, True), 0)} |")
+    rows = [
+        f"| {grading.LABELS[lv]} | {grading.MEANINGS[lv]} | {n[lv]} | {100 * share[lv]:.1f}% |"
+        for lv in reversed(grading.LEVELS)
+    ]
     return "\n".join([
         f"[![{alt}]({MAP})]({MAP})",
         "",
-        f"*Data quality by country, from [`coverage/computed/{report_name}`](coverage/computed/{report_name})"
-        f" ({run}). Open the map for each country's numbers on hover.*",
+        f"*What placewise answers, by country, from "
+        f"[`coverage/computed/{report_name}`](coverage/computed/{report_name})"
+        f" ({run}). Open the map for each country's level and extras on hover.*",
         "",
-        f"A country's shade is the deepest admin level the packs answer (de facto) for at least {pct}% "
-        f"of its people, every level above it included (`admin1:*`, `admin2:*`, `admin3:*` in the "
-        f"report's `population_share`); hatched when that level is also named in a language of the "
-        f"place's local-use list for {pct}% of them (`admin<n>:local`); grey when the report has no "
-        f"number for it (no cell centre falls in it, or Natural Earth's unit is folded into another). "
-        f"The grade is placewise's "
-        f"`packbuild/coverage/grade.py`.",
+        f"A country's colour is what a lookup answers there (de facto) for at least {pct}% of its people. "
+        f"How each level is decided, admin depth, names in local languages and every country's row are in "
+        f"[`{DETAILS}`]({DETAILS}). The rules are placewise's `packbuild/coverage/grade.py`.",
         "",
-        "| Grade | Countries and areas | Of which local names |",
-        "|---|---|---|",
+        "| Level | What a lookup gives | Countries and areas | People |",
+        "|---|---|---|---|",
         *rows,
     ])  # fmt: skip
+
+
+def _run(doc):
+    when = doc.get("computed")
+    return f"data {doc['data_version']}" + (f", computed {when}" if when else "")
+
+
+def _md(text):
+    return html.escape(str(text), quote=False).replace("|", "\\|")
+
+
+def _share(value):
+    return "–" if value is None else f"{100 * value:.0f}%"
+
+
+ADMIN = {0: "country", 1: "admin 1", 2: "admin 2", 3: "admin 3"}
+LOCAL = (("admin 1", "admin1:local"), ("admin 2", "admin2:local"), ("city", "locality:local"))
+
+
+def details(doc, report_name, countries):
+    """coverage/map.md: what the map leaves out, for every country on it."""
+    grades = grading.grades(doc)
+    n = worldmap.counts(countries, grades)
+    share = worldmap.people(doc, countries, grades)
+    entries = doc["worldviews"]["de_facto"]["countries"]
+    shares = {c: (v or {}).get("population_share") for c, v in entries.items()}
+    pop = {c: (v or {}).get("population") or 0 for c, v in entries.items()}
+    world = doc.get("grid", {}).get("population") or sum(pop.values()) or 1
+    pct = round(100 * grading.THRESHOLD)
+    w = [
+        "# Coverage by country: details behind the map",
+        "",
+        f"The map in the README colours each country by what a placewise lookup answers there, for at "
+        f"least {pct}% of its people ({_run(doc)}, from [`computed/{report_name}`](computed/{report_name})). "
+        "This file holds what the map leaves out: how each level is decided, admin depth, names in local "
+        "languages, and every country's row.",
+        "",
+        "## The six levels",
+        "",
+        "| Level | Colour | What a lookup gives | Countries | People |",
+        "|---|---|---|---|---|",
+        *(
+            f"| {grading.LABELS[lv]} | `{worldmap.FILLS[lv]}` | {grading.MEANINGS[lv]} | {n[lv]} | "
+            f"{100 * share[lv]:.1f}% |"
+            for lv in reversed(grading.LEVELS)
+        ),
+        "",
+        "How a country's level is decided, in order (the first rule that holds wins):",
+        "",
+        f"1. **No data**: the report has no number for it (no population cell falls in it), or admin 1 "
+        f"answers for under {pct}% of its people.",
+        f"2. **Region only**: a city answers for under {pct}% of its people.",
+        f"3. **City points**: a city answers for {pct}% or more, but only as the nearest GeoNames point; no "
+        "pack holds the country's official city boundaries.",
+        "4. **City outlines**: a pack holds official city boundaries (`"
+        + "`, `".join(grading.CITY_OUTLINES)
+        + f"`), with fewer than {grading.LOTS} of the {len(grading.EXTRAS)} extras below.",
+        f"5. **Lots of extras**: city outlines and {grading.LOTS} to {len(grading.EXTRAS) - 1} of the "
+        "extras.",
+        "6. **Everything**: city outlines and every extra.",
+        "",
+        f"The extras: {', '.join(grading.EXTRAS)}. Counties and districts and postcodes count when they "
+        f"answer for {pct}% of people; the others when the packs hold any in the country.",
+        "",
+        "Not counted as city outlines: `world-towns`' built-up outlines (GHS-SMOD), which trace where "
+        "buildings are rather than a city's legal limit, and admin 2 units even where they are "
+        "municipalities, while the engine names the city from points there.",
+        "",
+    ]
+    measured = {c.code: shares.get(c.code) for c in countries if shares.get(c.code)}
+    depth = {}
+    for s in measured.values():
+        d = grading.admin_depth(s)
+        depth[d] = depth.get(d, 0) + 1
+    w += [
+        "## Admin depth",
+        "",
+        f"The deepest admin level placewise answers for {pct}% of a country's people, every level above "
+        "it included.",
+        "",
+        "| Deepest level | Countries |",
+        "|---|---|",
+        *(f"| {ADMIN[d]} | {depth.get(d, 0)} |" for d in (3, 2, 1, 0)),
+        "",
+        "## Names in a local language",
+        "",
+        f"A level counts when {pct}% of the country's people get its name in a language of the place's "
+        "local-use list in [`datasets/languages/`](../datasets/languages/), the region's legal standard. "
+        "placewise downloads English names by default; these are the local names it can give when asked.",
+        "",
+        "| Level named locally | Countries | People |",
+        "|---|---|---|",
+    ]
+    for label, key in LOCAL:
+        hit = [c for c, s in measured.items() if (s.get(key) or 0.0) >= grading.THRESHOLD]
+        w.append(f"| {label} | {len(hit)} | {100 * sum(pop.get(c, 0) for c in hit) / world:.1f}% |")
+    w += [
+        "",
+        "## Every country",
+        "",
+        "Best first. Local names: the share of people whose admin 1, admin 2 and city come with a "
+        "local-language name.",
+        "",
+        "| Country | Code | Level | Admin depth | City answered "
+        "| Local names (admin 1 / admin 2 / city) | Extras |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    names = {c.code: worldmap.NAME_FIXES.get(c.code, c.name) for c in countries}
+    order = sorted(names, key=lambda c: (-grades.get(c, grading.Grade(0)).level, names[c], c))
+    for code in order:
+        g, s = grades.get(code, grading.Grade(0)), measured.get(code)
+        if not s:
+            w.append(f"| {_md(names[code])} | {code} | {g.label} | – | – | – | – |")
+            continue
+        local = " / ".join(_share(s.get(key)) for _, key in LOCAL)
+        extras = ", ".join(g.extras) or "none"
+        w.append(
+            f"| {_md(names[code])} | {code} | {g.label} | {ADMIN[grading.admin_depth(s)]} | "
+            f"{_share(s.get('locality:*'))} | {local} | {extras} |"
+        )
+    w += ["", f"Generated by `{COMMAND}` with the map; do not edit by hand."]
+    return "\n".join(w) + "\n"
 
 
 def replace_block(text, name, body):
@@ -145,7 +267,7 @@ def generate(data, countries=None, report=None):
     readme = (data / "README.md").read_text(encoding="utf-8")
     readme = replace_block(readme, "release", banner(release))
     readme = replace_block(readme, "map", map_block(doc, report.name, countries))
-    return {MAP: svg, "README.md": readme}
+    return {MAP: svg, "README.md": readme, DETAILS: details(doc, report.name, countries)}
 
 
 def naturalearth_outline(cache_dir):
@@ -198,6 +320,6 @@ def main(argv=None):
         )
         return 1
     size = len(files[MAP].encode("utf-8"))
-    print(f"{'checked' if args.check else 'wrote'} {MAP} ({size:,} bytes) and README.md"
+    print(f"{'checked' if args.check else 'wrote'} {MAP} ({size:,} bytes), {DETAILS} and README.md"
           + (f"; updated {', '.join(stale)}" if stale and not args.check else ""))  # fmt: skip
     return 0
