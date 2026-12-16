@@ -2,6 +2,7 @@
 region with no download (#16; docs/pack-format.md, "world-admin").
 
     python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--tolerance-m 400] [--quantum-e7 4096] [--check]
+        [--populated-tolerance-m M [--population-threshold 10]] [--check [--weighted]]
 
 It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw`:
 
