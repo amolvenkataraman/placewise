@@ -173,10 +173,11 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
   trees.
 - **What CI enforces** (the `budgets` job, on a GitHub runner, over world, can and the packs with
   the largest trees: world-water, usa-parks-local, world-postal): UC3's p50, p99 and resident
-  memory; the cold start's CPU time with prebuilt indexes at most 0.75 of the time without; UC1's
-  four-process PSS no larger with them. Absolute cold start and throughput are reported, not
-  enforced: a shared runner's timings vary too much, and these are the reference numbers. UC2 is
-  enforced on arm64 (`uc2-arm64`).
+  memory; the cold start's CPU time with prebuilt indexes at most 0.85 of the time without; UC1's
+  four-process PSS no larger with them. The first run measured 0.69 and 0.97 there (a cold start
+  of 1.9 s over those five packs, 380 MB resident). Absolute cold start and throughput are
+  reported, not enforced: a shared runner's timings vary too much, and these are the reference
+  numbers. UC2 is enforced on arm64 (`uc2-arm64`).
 - UC4's tab: the engine and its pack stay at 90–121 MB. The Sandbox's interim map takes the rest
   (countries and admin1 as GeoJSON, tiled in the page), until the map draws world-admin's
   overview bands instead (docs/sandbox-rendering.md). `pnpm uc4` with `UC4_NO_INTERIM=1`
