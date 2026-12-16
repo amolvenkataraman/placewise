@@ -9,9 +9,9 @@ from dataclasses import dataclass
 NATIONAL, CODAB, GEOBOUNDARIES, BLOCKED, REFUSED = "national", "codab", "geoboundaries", "blocked", "refused"
 CLASSES = {
     NATIONAL: "national portal under an analysed attribution-only licence",
-    CODAB: "OCHA COD-AB global admin 2 (CC BY 3.0 IGO), national, IGO or NGO upstream",
+    CODAB: "OCHA COD-AB global admin 2 (CC BY 3.0 IGO), national, IGO or NGO upstream, or FAO's signed off",
     GEOBOUNDARIES: "geoBoundaries gbOpen ADM2 under an accepted licence with a credible upstream",
-    BLOCKED: "OCHA COD-AB contributed by FAO with no national source named (publish-blocked)",
+    BLOCKED: "OCHA COD-AB contributed by FAO with no national source named, not signed off",
     REFUSED: "OCHA COD-AB from GADM, UN SALB, OpenStreetMap or geoBoundaries; geoBoundaries CHN ADM2",
 }
 CHOICE = (NATIONAL, CODAB, GEOBOUNDARIES, BLOCKED)  # a country's source: the first class it has
@@ -29,21 +29,44 @@ REFUSED_UPSTREAM = re.compile(
     r"GADM|SALB|Second Administrative Level Boundaries|OpenStreetMap|geoBoundaries", re.I
 )
 FAO_UNATTESTED = "HDX COD-AB (OCHA)"
+# FAO's unattested contributions the maintainer signed off on 2026-12-16: they ship on OCHA's
+# CC BY 3.0 IGO licence with the provenance caveat of the `ocha-cod-ab` source record, which every
+# pack holding them carries in its manifest (`caveats`). GHA, JPN and UZB carry the same upstream
+# line but were not named, and stay BLOCKED (each has another source). placewise-data
+# research/sources/ocha-cod-ab.md.
+SIGNED_OFF = frozenset(("CHN", "CUB", "MAR", "TJK"))
 
 
-def codab_class(source):
-    """The class of a COD-AB country from its metadata `source`."""
+def codab_class(source, alpha3=None):
+    """The class of a COD-AB country from its metadata `source` (and its ISO alpha-3 code, which
+    decides whether FAO's unattested contribution was signed off)."""
     if REFUSED_UPSTREAM.search(source or ""):
         return REFUSED
     if (source or "").strip() == FAO_UNATTESTED:
-        return BLOCKED
+        return CODAB if alpha3 in SIGNED_OFF else BLOCKED
     return CODAB
 
 
 def codab_classes(metadata_csv):
     """{alpha3: (class, source)} from COD-AB's global metadata table."""
     with open(metadata_csv, encoding="utf-8-sig", newline="") as f:
-        return {r["country_iso3"]: (codab_class(r["source"]), r["source"]) for r in csv.DictReader(f)}
+        return {
+            r["country_iso3"]: (codab_class(r["source"], r["country_iso3"]), r["source"])
+            for r in csv.DictReader(f)
+        }
+
+
+def caveats(source, alpha3s):
+    """{source id: caveat} for a pack holding the countries `alpha3s` from `source`: the registry's
+    caveat of COD-AB where the pack holds one of the SIGNED_OFF countries, else {}."""
+    if source != "ocha-cod-ab" or not SIGNED_OFF & set(alpha3s):
+        return {}
+    from placewise import attribution
+
+    caveat = attribution.source(source).caveat
+    if not caveat:
+        raise ValueError(f"{source}: the registry has no caveat for its signed-off countries")
+    return {source: caveat}
 
 
 @dataclass(frozen=True)

@@ -9,14 +9,16 @@ research/china-family.md):
   named) from NLSC, MOI (`nlsc-taiwan-boundaries`, OGDL-Taiwan-1.0), with its official English;
 - `hkg`: `districts` (18), Natural Earth's admin 1 (public domain) with local names curated in
   placewise-data (`datasets/names/hkg.json`, CC BY 4.0);
-- `chn`: `provinces` (31 and the Paracel Islands), Natural Earth's admin 1 with its `name_zh`;
+- `chn`: `provinces` (31 and the Paracel Islands), Natural Earth's admin 1 with its `name_zh`, and
+  `admin2`, the prefecture level (358 units, English names), from OCHA COD-AB's global admin 2
+  (FAO's contribution, signed off by the maintainer on 2026-12-16 with the provenance caveat the
+  pack's manifest carries in `caveats`; GAUL's disputed units in that file have no ISO code and are
+  never taken: the worldview tables answer that ground);
 - `mac`: none; only OpenStreetMap has Macao's parishes (ODbL): `--with-osm` builds `mac-sa`.
 
-Switches for local measurement only: `--with-blocked` adds `chn`'s prefecture level (`admin2`) from
-COD-AB's CHN (FAO GAUL; publish-blocked until the maintainer signs off), and `--with-osm STUDY_DIR`
-builds `<name>-sa` packs from packbuild.osm's study packs (China's prefectures as `admin2` and
-counties as `admin3`, Macao's parishes as `admin2`), share-alike and so never in the attribution
-packs. Their outputs go in the folder given; packbuild.release refuses both.
+`--with-osm STUDY_DIR` builds `<name>-sa` packs from packbuild.osm's study packs (China's
+prefectures as `admin2` and counties as `admin3`, Macao's parishes as `admin2`), share-alike and so
+never in the attribution packs.
 """
 
 import argparse
@@ -208,7 +210,7 @@ def hkg(cache_dir):
     return [out], specs, {"covers": ["HK"]}
 
 
-def chn(cache_dir, inputs):
+def chn(cache_dir):
     layer, props, keep = _ne_admin1(cache_dir, "CN")
     columns = {
         "id": [layer.columns["id"][i] for i in keep],
@@ -221,20 +223,21 @@ def chn(cache_dir, inputs):
                           features=[layer.features[i] for i in keep])  # fmt: skip
     layers = [provinces]
     specs = [LayerNames("provinces", "admin1", aliases=(a2.tag_field(CN),), rank=ADMIN1_RANK)]
-    if inputs.blocked:
-        codab, _ = read.codab_membership(cache_dir)
-        got = read.codab(["CHN"], cache_dir, {a: c for a, (c, _) in codab.items()})["CHN"]
-        if got.cls != cand.BLOCKED:
-            raise ValueError(f"COD-AB CHN is {got.cls}, not {cand.BLOCKED}: check the lockfile's block")
-        for rec in got.inputs:  # only CHN from the global file: the record and release check say so
-            if rec.get("parts"):
-                lockfile.narrow(rec["source"], rec["file"], rec["parts"])
-        for u in got.units:  # COD-AB's CHN names are Simplified Chinese and English
-            u.names = {(CN if t == "zh" else t): v for t, v in u.names.items()}
-        layers.append(a2.layer_data([got], tolerance_m=TOLERANCE_M))
-        specs.append(a2.name_spec(layers[-1]))
-        log.info("chn: %d prefecture-level units from COD-AB CHN (blocked)", len(got.units))
-    return layers, specs, {"covers": ["CN"]}
+    codab, _ = read.codab_membership(cache_dir)
+    got = read.codab(["CHN"], cache_dir, {a: c for a, (c, _) in codab.items()})["CHN"]
+    if got.cls != cand.CODAB:
+        raise ValueError(f"COD-AB CHN is {got.cls}, not {cand.CODAB}: check candidates.SIGNED_OFF")
+    if odd := sorted(u.id for u in got.units if not u.id.startswith("codab:CHN")):
+        raise ValueError(f"COD-AB CHN: units outside China's P-codes (GAUL's disputed units?): {odd}")
+    for rec in got.inputs:  # only CHN from the global file: the record and release check say so
+        if rec.get("parts"):
+            lockfile.narrow(rec["source"], rec["file"], rec["parts"])
+    for u in got.units:  # COD-AB's CHN names are Simplified Chinese and English
+        u.names = {(CN if t == "zh" else t): v for t, v in u.names.items()}
+    layers.append(a2.layer_data([got], tolerance_m=TOLERANCE_M))
+    specs.append(a2.name_spec(layers[-1]))
+    log.info("chn: %d prefecture-level units from COD-AB CHN", len(got.units))
+    return layers, specs, {"covers": ["CN"], "caveats": cand.caveats(got.source, ["CHN"])}
 
 
 def osm_sa(alpha3, study_dir, levels=(2,)):
@@ -297,17 +300,11 @@ def main(argv=None):
     parser.add_argument(
         "--pw", action="store_true", help="also convert each pack to <out>/pw/<name>-<version>.pw"
     )
-    parser.add_argument(
-        "--with-blocked",
-        action="store_true",
-        help="chn: add COD-AB CHN's prefectures (publish-blocked; local measurement only)",
-    )
     osm_help = "also chn-sa and mac-sa from packbuild.osm's study packs (share-alike)"
     parser.add_argument("--with-osm", type=Path, metavar="STUDY_DIR", help=osm_help)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
     started = time.monotonic()
-    inputs = read.Inputs(blocked=args.with_blocked, osm=args.with_osm)
     built = []
     for name in args.packs:
         lockfile.reset()  # each pack's inputs record: what its own build read
@@ -316,7 +313,7 @@ def main(argv=None):
         elif name == "hkg":
             built.append(write(args.out, "hkg", args.version, hkg(args.cache_dir)))
         elif name == "chn":
-            built.append(write(args.out, "chn", args.version, chn(args.cache_dir, inputs)))
+            built.append(write(args.out, "chn", args.version, chn(args.cache_dir)))
         elif name == "mac":
             log.info("mac: no attribution-only source has Macao's parishes (placewise-data "
                      "research/china-family.md); it waits for the OpenStreetMap -sa decision")  # fmt: skip

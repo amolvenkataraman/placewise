@@ -15,6 +15,12 @@ def test_codab_upstreams_are_classed_by_the_licence_gate():
     assert cand.codab_class("OpenStreetMap") == cand.REFUSED
     assert cand.codab_class("geoBoundaries (OpenStreetMap contributors); OCHA ROMENA") == cand.REFUSED
     assert cand.codab_class("HDX COD-AB (OCHA)") == cand.BLOCKED
+    # FAO's unattested contributions: the four the maintainer signed off (2026-12-16) ship
+    for alpha3 in ("CHN", "CUB", "MAR", "TJK"):
+        assert cand.codab_class("HDX COD-AB (OCHA)", alpha3) == cand.CODAB
+    for alpha3 in ("GHA", "JPN", "UZB"):
+        assert cand.codab_class("HDX COD-AB (OCHA)", alpha3) == cand.BLOCKED
+    assert cand.codab_class("GADM", "CHN") == cand.REFUSED
     assert cand.codab_class("") == cand.CODAB
 
 
