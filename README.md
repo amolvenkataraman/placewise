@@ -51,7 +51,7 @@ placewise is the third option: the answer a person would give, computed on your 
 > Canada and India, terrain elevation, roads and trails, the `reverse`/`explain` CLI commands,
 > Docker.
 >
-> **Install:** `pip install --pre placewise` (alpha). Only the world pack installs on first use;
+> **Install:** `pip install placewise`. Only the world pack installs on first use;
 > add country packs with `placewise data install usa can ind`, or turn on auto mode
 > (`placewise data mode auto`) to fetch them when a lookup first needs them (see [Data](#data);
 > `placewise data status` shows them all).
