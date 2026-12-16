@@ -267,7 +267,10 @@ impl Engine {
                         .iter()
                         .map(|(k, l)| {
                             let tags = l.as_array().into_iter().flatten();
-                            (k.clone(), tags.filter_map(|x| x.as_str().map(String::from)).collect())
+                            (
+                                k.clone(),
+                                tags.filter_map(|x| x.as_str().map(String::from)).collect(),
+                            )
                         })
                         .collect();
                 }

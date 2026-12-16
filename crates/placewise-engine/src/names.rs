@@ -121,9 +121,7 @@ impl Prefs {
 /// A region and the country it is part of: "IN-TN" -> ["IN-TN", "IN"], "FR" -> ["FR"].
 fn region_keys(region: &str) -> impl Iterator<Item = &str> {
     let country = region.split_once('-').map(|(c, _)| c);
-    std::iter::once(region)
-        .chain(country)
-        .filter(|r| !r.is_empty())
+    std::iter::once(region).chain(country).filter(|r| !r.is_empty())
 }
 
 /// The policy's local-use languages of a region (subdivision first, then its country).

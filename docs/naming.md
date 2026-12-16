@@ -53,6 +53,11 @@ The name of a place is the first display name found along one list of languages:
 4. after the list, the local languages again (as if `local` ended every list), then
 5. the stored name.
 
+The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and
+`regions = {"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
+`PLACEWISE_NAMES_REGIONS="IN-TN=ta,en;IN-KA=kn,en"`. Tags are written canonically (`zh_hant_hk` is
+`zh-Hant-HK`); a list in a query may also be comma-separated text.
+
 A requested tag matches a display name of the same tag first, then of a more specific tag (`zh`
 finds `zh-Hans`, `pt` finds `pt-MO`), then of a less specific one (`zh-Hant-HK` finds `zh-Hant`);
 ties go to the table's order (location pack first, then names packs in opening order). `und`

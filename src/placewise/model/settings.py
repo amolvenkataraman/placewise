@@ -43,9 +43,9 @@ def _language_list(what, tags):
     """Tags as canonical BCP-47 (or `local`), checked by the compiled engine's rule."""
     from placewise import _core
 
-    tags = (tags,) if isinstance(tags, str) else tuple(tags)
+    tags = tags.split(",") if isinstance(tags, str) else tags
     try:
-        return tuple(_core.language_tag(str(t)) for t in tags)
+        return tuple(_core.language_tag(str(t)) for t in tags if str(t).strip())
     except ValueError as e:
         raise ValueError(f"{what}: {e}") from None
 

@@ -55,19 +55,96 @@ fn policy_cases_by_default_and_in_english() {
     let local = Prefs::default();
     let en = prefs(&["en"]);
     let cases: &[(&str, &[(&'static str, &'static str, &'static str)], &str, &str)] = &[
-        ("CN", &[("en", "Beijing", "local"), ("zh-Hans", "北京市", "local")], "北京市", "Beijing"),
-        ("HK", &[("en", "Hong Kong", "local"), ("zh-Hant-HK", "香港", "local")], "香港", "Hong Kong"),
-        ("MO", &[("en", "Macao", "local"), ("pt", "Macau", "official"), ("zh-Hant", "澳門", "local")], "澳門", "Macao"),
-        ("TW", &[("en", "Taipei", "local"), ("zh-Hant-TW", "臺北市", "official")], "臺北市", "Taipei"),
-        ("BE-BRU", &[("en", "Brussels", "local"), ("fr", "Bruxelles", "local"), ("nl", "Brussel", "local")], "Bruxelles", "Brussels"),
-        ("BE-VAN", &[("en", "Antwerp", "local"), ("nl", "Antwerpen", "local")], "Antwerpen", "Antwerp"),
-        ("CH-GR", &[("de", "Chur", "local"), ("it", "Coira", "local"), ("rm", "Cuira", "local")], "Chur", "Chur"),
-        ("CA-QC", &[("en", "Montreal", "local"), ("fr", "Montréal", "official")], "Montréal", "Montreal"),
-        ("IN-TN", &[("en", "Chennai", "local"), ("ta", "சென்னை", "local")], "சென்னை", "Chennai"),
-        ("JP", &[("en", "Tokyo", "local"), ("ja", "東京", "local")], "東京", "Tokyo"),
-        ("KR", &[("en", "Seoul", "local"), ("ko", "서울", "local")], "서울", "Seoul"),
-        ("RU", &[("en", "Moscow", "local"), ("ru", "Москва", "local")], "Москва", "Moscow"),
-        ("SA", &[("ar", "الرياض", "local"), ("en", "Riyadh", "local")], "الرياض", "Riyadh"),
+        (
+            "CN",
+            &[("en", "Beijing", "local"), ("zh-Hans", "北京市", "local")],
+            "北京市",
+            "Beijing",
+        ),
+        (
+            "HK",
+            &[("en", "Hong Kong", "local"), ("zh-Hant-HK", "香港", "local")],
+            "香港",
+            "Hong Kong",
+        ),
+        (
+            "MO",
+            &[
+                ("en", "Macao", "local"),
+                ("pt", "Macau", "official"),
+                ("zh-Hant", "澳門", "local"),
+            ],
+            "澳門",
+            "Macao",
+        ),
+        (
+            "TW",
+            &[("en", "Taipei", "local"), ("zh-Hant-TW", "臺北市", "official")],
+            "臺北市",
+            "Taipei",
+        ),
+        (
+            "BE-BRU",
+            &[
+                ("en", "Brussels", "local"),
+                ("fr", "Bruxelles", "local"),
+                ("nl", "Brussel", "local"),
+            ],
+            "Bruxelles",
+            "Brussels",
+        ),
+        (
+            "BE-VAN",
+            &[("en", "Antwerp", "local"), ("nl", "Antwerpen", "local")],
+            "Antwerpen",
+            "Antwerp",
+        ),
+        (
+            "CH-GR",
+            &[
+                ("de", "Chur", "local"),
+                ("it", "Coira", "local"),
+                ("rm", "Cuira", "local"),
+            ],
+            "Chur",
+            "Chur",
+        ),
+        (
+            "CA-QC",
+            &[("en", "Montreal", "local"), ("fr", "Montréal", "official")],
+            "Montréal",
+            "Montreal",
+        ),
+        (
+            "IN-TN",
+            &[("en", "Chennai", "local"), ("ta", "சென்னை", "local")],
+            "சென்னை",
+            "Chennai",
+        ),
+        (
+            "JP",
+            &[("en", "Tokyo", "local"), ("ja", "東京", "local")],
+            "東京",
+            "Tokyo",
+        ),
+        (
+            "KR",
+            &[("en", "Seoul", "local"), ("ko", "서울", "local")],
+            "서울",
+            "Seoul",
+        ),
+        (
+            "RU",
+            &[("en", "Moscow", "local"), ("ru", "Москва", "local")],
+            "Москва",
+            "Moscow",
+        ),
+        (
+            "SA",
+            &[("ar", "الرياض", "local"), ("en", "Riyadh", "local")],
+            "الرياض",
+            "Riyadh",
+        ),
     ];
     for (region, rows, want_local, want_en) in cases {
         let c = cands(rows);
@@ -81,7 +158,8 @@ fn policy_cases_by_default_and_in_english() {
 fn operator_overrides_come_before_the_policy() {
     let c = cands(&[("en", "Chennai", "local"), ("ta", "சென்னை", "local")]);
     let mut p = Prefs::default();
-    p.regions.insert("IN-TN".into(), vec![Token::Tag("en".into()), Token::Local]);
+    p.regions
+        .insert("IN-TN".into(), vec![Token::Tag("en".into()), Token::Local]);
     assert_eq!(name(&c, "IN-TN", &p), "Chennai");
     // a country-wide override applies to its subdivisions
     let mut p = Prefs::default();
@@ -89,19 +167,30 @@ fn operator_overrides_come_before_the_policy() {
     assert_eq!(name(&c, "IN-TN", &p), "Chennai");
     // `local` in an override is the policy's list
     assert_eq!(
-        local_languages("IN-TN", &policy(), &Prefs::parse(&[], &[("in-tn".into(), vec!["local".into(), "en".into()])]).unwrap()),
+        local_languages(
+            "IN-TN",
+            &policy(),
+            &Prefs::parse(&[], &[("in-tn".into(), vec!["local".into(), "en".into()])]).unwrap()
+        ),
         ["ta", "en"]
     );
 }
 
 #[test]
 fn local_anywhere_in_the_list_and_the_implicit_tail() {
-    let c = cands(&[("en", "Brussels", "local"), ("fr", "Bruxelles", "local"), ("nl", "Brussel", "local")]);
+    let c = cands(&[
+        ("en", "Brussels", "local"),
+        ("fr", "Bruxelles", "local"),
+        ("nl", "Brussel", "local"),
+    ]);
     // de is missing: local next
     assert_eq!(name(&c, "BE-BRU", &prefs(&["de", "local", "en"])), "Bruxelles");
     // a list without local still ends with the local languages
     assert_eq!(name(&c, "BE-BRU", &prefs(&["de"])), "Bruxelles");
-    assert_eq!(wanted("BE-BRU", &policy(), &prefs(&["nl", "local"])), ["nl", "fr"]);
+    assert_eq!(
+        wanted("BE-BRU", &policy(), &prefs(&["nl", "local"])),
+        ["nl", "fr"]
+    );
     // nothing at all: the stored name
     let none = cands(&[("und", "Bruxelles-Capitale", "local")]);
     assert_eq!(name(&none, "BE-BRU", &prefs(&["en"])), "<stored>");
@@ -119,10 +208,17 @@ fn tag_matching_levels() {
     assert_eq!(match_level("en", "eng"), None);
     assert_eq!(match_level("und", "und"), None);
     // an exact tag beats an earlier, looser one
-    let c = cands(&[("zh-Hant", "香港特別行政區", "local"), ("zh-Hant-HK", "香港", "local")]);
+    let c = cands(&[
+        ("zh-Hant", "香港特別行政區", "local"),
+        ("zh-Hant-HK", "香港", "local"),
+    ]);
     assert_eq!(c[best(&c, "zh-Hant-HK").unwrap()].entry.text, "香港");
     // a more specific one beats a less specific one
-    let c = cands(&[("zh", "香港", "local"), ("zh-Hans", "香港", "local"), ("zh-Hans-HK", "香港特区", "local")]);
+    let c = cands(&[
+        ("zh", "香港", "local"),
+        ("zh-Hans", "香港", "local"),
+        ("zh-Hans-HK", "香港特区", "local"),
+    ]);
     assert_eq!(c[best(&c, "zh-Hans").unwrap()].entry.tag, "zh-Hans");
 }
 
@@ -146,9 +242,15 @@ fn display_names_and_english() {
 #[test]
 fn tokens() {
     assert_eq!(Token::parse("LOCAL").unwrap(), Token::Local);
-    assert_eq!(Token::parse("zh_hant_hk").unwrap(), Token::Tag("zh-Hant-HK".into()));
+    assert_eq!(
+        Token::parse("zh_hant_hk").unwrap(),
+        Token::Tag("zh-Hant-HK".into())
+    );
     assert_eq!(Token::parse("sr-latn").unwrap(), Token::Tag("sr-Latn".into()));
-    assert_eq!(Token::parse("zh-Latn-pinyin").unwrap(), Token::Tag("zh-Latn-pinyin".into()));
+    assert_eq!(
+        Token::parse("zh-Latn-pinyin").unwrap(),
+        Token::Tag("zh-Latn-pinyin".into())
+    );
     assert!(Token::parse("").is_err());
     assert!(Token::parse("en--US").is_err());
     assert!(Token::parse("e1").is_err());

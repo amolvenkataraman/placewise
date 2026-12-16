@@ -25,7 +25,11 @@ impl NamePrefs {
     /// The languages, canonical (`local` or BCP-47 tags).
     #[getter]
     fn languages(&self) -> Vec<String> {
-        self.inner.languages.iter().map(|t| t.as_str().to_string()).collect()
+        self.inner
+            .languages
+            .iter()
+            .map(|t| t.as_str().to_string())
+            .collect()
     }
 
     /// The per-region overrides, canonical, sorted by region.
@@ -39,7 +43,11 @@ impl NamePrefs {
     }
 
     fn __repr__(&self) -> String {
-        format!("NamePrefs(languages={:?}, regions={:?})", self.languages(), self.regions())
+        format!(
+            "NamePrefs(languages={:?}, regions={:?})",
+            self.languages(),
+            self.regions()
+        )
     }
 }
 

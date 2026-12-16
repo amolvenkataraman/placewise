@@ -13,8 +13,8 @@ use pyo3::types::{PyDict, PyList, PyTuple};
 
 use crate::names::NamePrefs;
 use crate::pack::{Pack, py_err, same_length, values};
-use placewise_engine::names::Prefs;
 use crate::results;
+use placewise_engine::names::Prefs;
 
 pub(crate) type Inner = placewise_engine::Engine<crate::files::AnyContainer>;
 type I64s<'py> = PyReadonlyArray1<'py, i64>;
@@ -469,7 +469,15 @@ impl Engine {
         layer_key: &str,
         rows: Vec<usize>,
         prefs: Option<PyRef<'_, NamePrefs>>,
-    ) -> PyResult<Option<Vec<(Option<String>, Option<String>, Vec<(String, String, String, String)>)>>> {
+    ) -> PyResult<
+        Option<
+            Vec<(
+                Option<String>,
+                Option<String>,
+                Vec<(String, String, String, String)>,
+            )>,
+        >,
+    > {
         let default = Prefs::default();
         let prefs = prefs.as_ref().map_or(&default, |n| &n.inner);
         let e = &self.inner;
@@ -484,13 +492,17 @@ impl Engine {
             let mut out = Vec::with_capacity(rows.len());
             for r in rows {
                 if r >= count {
-                    return Err(placewise_pack::Error::NotFound(format!("{layer_key}: no row {r}")));
+                    return Err(placewise_pack::Error::NotFound(format!(
+                        "{layer_key}: no row {r}"
+                    )));
                 }
-                let n = e.place_names(id, r, prefs)?.unwrap_or(placewise_engine::names::PlaceNames {
-                    name: None,
-                    name_en: None,
-                    names: Vec::new(),
-                });
+                let n = e
+                    .place_names(id, r, prefs)?
+                    .unwrap_or(placewise_engine::names::PlaceNames {
+                        name: None,
+                        name_en: None,
+                        names: Vec::new(),
+                    });
                 out.push((n.name, n.name_en, n.names));
             }
             Ok(Some(out))

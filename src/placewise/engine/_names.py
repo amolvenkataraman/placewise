@@ -26,12 +26,13 @@ class Names:
         self._lock = threading.Lock()
 
     def prefs(self, languages=None):
-        """The NamePrefs for a query's `languages` (None: the setting's), canonical and cached."""
+        """The NamePrefs for a query's `languages` (a list, or comma-separated text; None: the
+        setting's), canonical and cached."""
         if languages is None:
             key = self._languages
         else:
-            listed = (languages,) if isinstance(languages, str) else tuple(languages)
-            key = tuple(_core.language_tag(str(t)) for t in listed) or ("local",)
+            listed = languages.split(",") if isinstance(languages, str) else languages
+            key = tuple(_core.language_tag(str(t)) for t in listed if str(t).strip()) or ("local",)
         found = self._prefs.get(key)
         if found is None:
             found = self._prefs[key] = _core.NamePrefs(list(key), self._regions)
