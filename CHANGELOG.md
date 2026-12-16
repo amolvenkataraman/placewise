@@ -42,7 +42,6 @@
   into the location packs. Over 2026.11.1 the planner gives 142 names packs (123.8 MB of names
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
-
 - **Names reach the national packs' places** (data gaps found by #14). A municipality or
   locality of a national pack that stores no GeoNames id or Wikidata item (StatCan's
   subdivisions, CGNDB's places, India's cities, Census places) takes the links of the one world
