@@ -39,6 +39,20 @@ impl<C: Container> Session<C> {
             shapes.insert((None, path.clone()), read_geojson(g).map(Arc::new));
         }
         let rules = Overrides::from_documents(&docs, shapes)?;
+        // a tune rule for a whole kind sets how far the engine looks (placewise.engine.Geocoder):
+        // near_km for localities, and every airport's reach
+        let mut settings = super::default_settings();
+        let kind_km = |kind: &str| {
+            rules.tuning(None, Some(kind)).into_iter().find(|(k, _)| *k == "near_km").and_then(|(_, v)| v.as_f64())
+        };
+        if let Some(km) = kind_km("locality") {
+            settings.near_km = km;
+        }
+        if let (Some(km), Some(a)) = (kind_km("airport"), settings.airports.as_mut()) {
+            a.reach_km = km;
+            a.large_km = km;
+        }
+        self.settings = settings;
         let hidden = rules.hidden_ids();
         self.search = SearchData::new(self.packs.len(), hidden, self.cities_layer());
         self.overrides = (!rules.entries().is_empty()).then_some(rules);
@@ -74,7 +88,14 @@ impl<C: Container> Session<C> {
             return Ok(answer);
         }
         let mut applied = rules.apply(&answer, lat, lon).map_err(fail)?;
-        applied.relabel(|r| compose_label(&self.settings.label, r));
+        applied.relabel(|r| {
+            // offshore labels name a reference place, not the answer's fields
+            if r["country"].is_null() && r["admin1"].is_null() {
+                r["label"].as_str().unwrap_or_default().to_string()
+            } else {
+                compose_label(&self.settings.label, r)
+            }
+        });
         Ok(applied.result)
     }
 
