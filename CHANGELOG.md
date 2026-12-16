@@ -43,6 +43,28 @@
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
 
+### Search: names in languages the query doesn't want rank last (#14 follow-up)
+
+- **A place matched only by a name in a language outside the query's** (the per-query
+  `languages`, else the setting `names.languages`, else `local`) ranks after every place matched
+  by its own names (local and English) or by a name in a wanted language, keeps x0.7 among such
+  matches and names no place for namesakes (docs/search.md, "Ranking", languages). Names in a
+  wanted language now count as the place's own, so `find("Londres", languages=["fr"])` gives
+  London; with `local`, Londres in Argentina comes first. However short the prefix, a long-tail
+  language's name no longer beats a place's own name or code.
+- **`languages` reaches search** from `find`/`suggest`, the server's `/v1/find`, the CLI's
+  `--languages` and the npm package's `find`/`suggest` (`languages` option, default `local`).
+- **Answers**: none change over packs without names packs, or with the admin 2 packs (the
+  2,930 search records of the golden corpus: 0 differ). With every names pack of 2026.11.1 open,
+  720 of the 2,930 differ: 27 type-ahead first answers ("Poo" is Pune, not the United States by
+  its Vai name; "Koram" Koramangala, not Colombia by its Kaingang one), 620 lists below the first
+  answer and 73 in scores only; no `find` changes its first answer (docs/deviations.md, "Search
+  languages"). Search-quality floors unchanged: top-1
+  0.997 / top-3 1.000 without names packs, 0.992 / 0.995 with every one.
+- **"Gan" and the 64 candidates compared for namesakes**: kept. Comparing every place found by
+  the whole text, or counting each name once, changed 11 and 42 type-ahead answers over the
+  2026.11.1 packs, several for the worse; "Gan" keeps the answer the admin 2 packs gave it.
+
 ### Static mirrors (#18)
 
 - **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,
