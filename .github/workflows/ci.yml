@@ -383,6 +383,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - working-directory: web
         run: pnpm build
+      - name: The coverage overlay's grades against grade.py's (web/sandbox/test)
+        working-directory: web/sandbox
+        run: pnpm test
       - working-directory: web/sandbox
         run: pnpm exec playwright install --with-deps chromium-headless-shell
       - working-directory: web

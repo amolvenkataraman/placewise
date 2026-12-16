@@ -184,7 +184,7 @@ placewise sandbox [--port 8771] [--packs DIR ...] [--decisions DIR] [--open]
 The Vite build is not committed (`.gitignore`). The wheel ships it when it is present
 (`artifacts` in `pyproject.toml`), so build the web workspace before building a wheel. Without
 the build, `placewise sandbox` stops and says how to make it. `pnpm dev` runs Vite on 127.0.0.1
-and proxies `/v1`, `/packs`, `/decisions`, `/interim` and `/spike` to a running `placewise sandbox`.
+and proxies `/v1`, `/packs`, `/decisions`, `/coverage`, `/interim` and `/spike` to a running `placewise sandbox`.
 
 `placewise sandbox` listens only on a loopback address: 127.0.0.1 by default, or `::1`. It
 refuses any other address, host names included. It answers only requests addressed to localhost,
@@ -196,6 +196,7 @@ the same DNS-rebinding guard as the API. It serves:
 | `/packs/index.json` | the served packs (name, version, URL, layers) and the world pack's country names per row, which the wasm engine's labels use |
 | `/packs/<name>/<file>` | a pack's files, with `Accept-Ranges: bytes`, single-range `206`, `416`, `ETag` and `If-Range` |
 | `/decisions/<file>` | the decision register, read-only: `index.json` and the markdown directly in the folder ([sandbox-decisions.md](sandbox-decisions.md)) |
+| `/coverage/report.json` | placewise-data's coverage report (`--coverage FILE`; default `$PLACEWISE_COVERAGE`, else the newest `../placewise-data/coverage/computed/<version>.json`), read-only, for the coverage overlay |
 | `/interim/geojson/<layer>.json` | countries, admin1 and disputed areas as GeoJSON made from the served packs: the map's interim geometry until #17 |
 | `/v1/...` | the HTTP JSON API (`docs/self-hosting.md`): the fallback engine |
 

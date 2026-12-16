@@ -8,6 +8,7 @@
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
     GET /interim/geojson/...     countries, admin1 and disputed areas as GeoJSON (interim.py)
+    GET /coverage/report.json    placewise-data's coverage report, when one is given (coverage.py)
     /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
 
 The page answers lookups itself with the wasm build of the core (#17, the `placewise` npm
@@ -35,6 +36,7 @@ from placewise.service.server.routes import Handler
 from placewise.service.server.servers import PlacewiseHTTPServer
 from placewise.service.server.validation import ApiError
 
+from .coverage import COVERAGE_REPORT, CoverageReport
 from .decisions import DECISIONS_PREFIX, served_name
 from .interim import INTERIM_PREFIX, InterimLayers
 
@@ -144,6 +146,8 @@ class SandboxHandler(Handler):
             )
         if path.startswith(INTERIM_PREFIX):
             return self._interim(path[len(INTERIM_PREFIX) :])
+        if path == COVERAGE_REPORT:
+            return self._coverage()
         found = self.server.resolve(unquote(path))
         if found is None:
             raise ApiError(404, "not_found", "no such file")
@@ -162,6 +166,29 @@ class SandboxHandler(Handler):
         self.send_response(200)
         self.send_header("Content-Type", "application/geo+json")
         if gzip:  # the countries and admin1 layers are 11 MB as text, about a quarter of it zipped
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-cache")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        if self.close_connection:
+            self.send_header("Connection", "close")
+        self.end_headers()
+        self._headers_sent = True
+        if self.command != "HEAD":
+            self.wfile.write(body)
+
+    def _coverage(self):
+        gzip = "gzip" in self.headers.get("Accept-Encoding", "")
+        body = self.server.coverage.body(zipped=gzip)
+        if body is None:
+            raise ApiError(
+                404, "not_found", "no coverage report is served (placewise sandbox --coverage FILE)"
+            )
+        self._settle_body()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        if gzip:  # 1.5 MB of JSON, a tenth of it zipped
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
@@ -219,16 +246,18 @@ class SandboxHandler(Handler):
 class SandboxServer(PlacewiseHTTPServer):
     """The API server with file mounts: `web` at /, each pack at /packs/<name>/ (a `.pw` pack as
     /packs/<name>/<name>-<version>.pw), the decision
-    register (a folder, or None) at /decisions/, interim GeoJSON of the packs' polygon layers at
+    register (a folder, or None) at /decisions/, a coverage report (a file, or None) at
+    /coverage/report.json, interim GeoJSON of the packs' polygon layers at
     /interim/geojson/, and `extra` URL prefixes ("/spike/") mapped to folders."""
 
     handler_class = SandboxHandler
 
-    def __init__(self, address, *, web, packs, decisions=None, extra=None, **app):
+    def __init__(self, address, *, web, packs, decisions=None, coverage=None, extra=None, **app):
         check_loopback(address[0])
         self.web = Path(web)
         self.packs = dict(packs)
         self.decisions = None if decisions is None else Path(decisions)
+        self.coverage = CoverageReport(coverage)
         self.interim = InterimLayers(path for path, _, _ in self.packs.values())
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         self._country_names = None
@@ -296,6 +325,7 @@ def make_sandbox_server(
     web,
     packs,
     decisions=None,
+    coverage=None,
     host="127.0.0.1",
     port=const.SANDBOX_PORT,
     extra=None,
@@ -303,7 +333,8 @@ def make_sandbox_server(
 ):
     """A bound Sandbox server on a loopback address. web: the built Sandbox (a folder holding
     index.html). packs: packs to serve (directories, or schema-3 `.pw` files). decisions:
-    placewise-data's decisions/ folder (served read-only), or None. extra: {"/prefix/": folder}
+    placewise-data's decisions/ folder (served read-only), or None. coverage: a placewise-data
+    coverage report (served read-only), or None. extra: {"/prefix/": folder}
     more mounts."""
     host = check_loopback(host)
     web = Path(web)
@@ -317,6 +348,7 @@ def make_sandbox_server(
         web=web,
         packs=pack_mounts(packs),
         decisions=decisions,
+        coverage=coverage,
         extra=extra,
         geocoder=geocoder,
         settings=settings,

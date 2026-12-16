@@ -17,6 +17,7 @@ export default defineConfig({
       "/v1": sandbox,
       "/packs": sandbox,
       "/decisions": sandbox,
+      "/coverage": sandbox,
       "/interim": sandbox,
       "/spike": sandbox,
     },
