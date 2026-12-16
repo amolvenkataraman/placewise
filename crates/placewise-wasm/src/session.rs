@@ -24,6 +24,7 @@ use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
 use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Container, DirContainer, Error, Pack, PackFiles};
+use placewise_search::args::{self, Arg};
 use placewise_search::{Answer, CitiesLayer, Context, Found, Host, Search, SearchData, Where};
 use serde_json::{Map, Value, json};
 
@@ -96,6 +97,17 @@ pub struct FindOptions {
     /// Favour places near this point.
     pub near: Option<(f64, f64)>,
     pub strict: bool,
+    /// States, provinces or regions ("TX", "Ontario", "US-TX"), read as the Python package reads
+    /// `admin1=` / `state=`.
+    pub admin1: Vec<String>,
+    /// Kinds of place ("city", "park", "water" ...), as `kinds=`.
+    pub kinds: Vec<String>,
+    /// Only places within this many km of `near`.
+    pub radius_km: Option<f64>,
+    /// (south, west, north, east).
+    pub bbox: Option<[f64; 4]>,
+    /// A place id or name results must lie in ("GTA", "iso:CA-ON").
+    pub within: Option<String>,
 }
 
 impl Default for FindOptions {
@@ -106,7 +118,74 @@ impl Default for FindOptions {
             countries: Vec::new(),
             near: None,
             strict: true,
+            admin1: Vec::new(),
+            kinds: Vec::new(),
+            radius_km: None,
+            bbox: None,
+            within: None,
         }
+    }
+}
+
+impl FindOptions {
+    /// Options from JSON as the bindings and `placewise-canon` take them: `{"limit", "prefix",
+    /// "strict", "near": [lat, lon], "countries" (or "country"), "admin1" (or "state"), "kinds",
+    /// "radius_km", "bbox": [s, w, n, e], "within"}`, the Python package's `find` keywords; a
+    /// lone string stands for a list of one. Keys absent keep `self`'s values.
+    pub fn read(mut self, v: &Value) -> Self {
+        if let Some(n) = v["limit"].as_u64() {
+            self.limit = usize::try_from(n).unwrap_or(usize::MAX);
+        }
+        if let Some(p) = v["prefix"].as_bool() {
+            self.prefix = p;
+        }
+        if let Some(s) = v["strict"].as_bool() {
+            self.strict = s;
+        }
+        if let (Some(la), Some(lo)) = (v["near"][0].as_f64(), v["near"][1].as_f64()) {
+            self.near = Some((la, lo));
+        }
+        let either = |a: &str, b: &str| {
+            if v[a].is_null() {
+                strings(&v[b])
+            } else {
+                strings(&v[a])
+            }
+        };
+        if !(v["countries"].is_null() && v["country"].is_null()) {
+            self.countries = either("countries", "country");
+        }
+        if !(v["admin1"].is_null() && v["state"].is_null()) {
+            self.admin1 = either("admin1", "state");
+        }
+        if !v["kinds"].is_null() {
+            self.kinds = strings(&v["kinds"]);
+        }
+        if let Some(r) = v["radius_km"].as_f64() {
+            self.radius_km = Some(r);
+        }
+        if let Some([s, w, n, e]) = v["bbox"].as_array().map(Vec::as_slice)
+            && let (Some(s), Some(w), Some(n), Some(e)) = (s.as_f64(), w.as_f64(), n.as_f64(), e.as_f64())
+        {
+            self.bbox = Some([s, w, n, e]);
+        }
+        if let Some(w) = v["within"].as_str() {
+            self.within = Some(w.to_string());
+        }
+        self
+    }
+}
+
+/// A JSON string, or list of strings, as a list (numbers as their text: `country=124`).
+fn strings(v: &Value) -> Vec<String> {
+    let one = |x: &Value| match x {
+        Value::String(s) => Some(s.clone()),
+        Value::Number(n) => Some(n.to_string()),
+        _ => None,
+    };
+    match v {
+        Value::Array(a) => a.iter().filter_map(one).collect(),
+        other => one(other).into_iter().collect(),
     }
 }
 
@@ -517,15 +596,10 @@ impl<C: Container> Session<C> {
     /// Places `text` names, best first: `[{"id", "name", "kind", "layer", "row", "point",
     /// "radius_km", "score"}]`; text written as coordinates answers that point.
     pub fn find(&self, text: &str, opt: &FindOptions) -> Result<Value, Failure> {
-        let ctx = Context {
-            countries: opt.countries.iter().map(|c| c.to_uppercase()).collect(),
-            near: opt.near,
-            strict: opt.strict,
-            ..Context::default()
-        };
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
+        let ctx = find_context(&search, opt)?;
         let answer = search.find(text, &ctx, opt.limit, opt.prefix).map_err(fail)?;
         let found = self.entities(&search, answer, opt.limit)?;
         self.read_error()?;
@@ -584,31 +658,54 @@ impl<C: Container> Session<C> {
     }
 }
 
+/// The caller's context of a find, checked and normalised as the Python package's
+/// `Search.context` does it (`placewise_search::args`), with its messages.
+fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Result<Context, Failure> {
+    let texts = |items: &[String]| items.iter().map(|t| Arg::text(t)).collect::<Vec<_>>();
+    let countries = args::countries_of(&texts(&opt.countries))?;
+    let admin1 = args::admin1_of(&texts(&opt.admin1), &countries)?;
+    let kinds = if opt.kinds.is_empty() {
+        None
+    } else {
+        Some(args::kinds_of(&texts(&opt.kinds))?)
+    };
+    if opt.radius_km.is_some_and(|r| opt.near.is_none() || r < 0.0) {
+        return Err("radius_km needs near=(lat, lon) and can't be negative".into());
+    }
+    if let Some((lat, lon)) = opt.near {
+        placewise_search::coords::validate(lat, lon)?;
+    }
+    if let Some([s, w, n, e]) = opt.bbox {
+        placewise_search::coords::validate(s, w)?;
+        placewise_search::coords::validate(n, e)?;
+        if s > n {
+            return Err(format!("bbox south ({s}) is north of its north ({n})"));
+        }
+    }
+    let within = match &opt.within {
+        Some(w) => Some(search.within(w).map_err(fail)?),
+        None => None,
+    };
+    Ok(Context {
+        countries,
+        admin1,
+        near: opt.near,
+        radius_km: opt.radius_km,
+        bbox: opt.bbox,
+        within,
+        kinds,
+        strict: opt.strict,
+    })
+}
+
 /// What search asks of the application, answered by the session's own engine: where points are
-/// (de facto country and admin1) and coordinates typed as text. The Python package's reference
-/// tables (country and region readings, city aliases, curated regions) and override rules are
-/// not in the core, so those answer nothing.
+/// (de facto country and admin1). What a text names comes from the core's reference tables (the
+/// trait's defaults); override rules are not in the core yet, so they answer nothing.
 struct EngineHost<'s, C: Container> {
     s: &'s Session<C>,
 }
 
 impl<C: Container> Host for EngineHost<'_, C> {
-    fn readings(&self, _: &str) -> Result<Vec<(String, Option<String>)>, placewise_search::Error> {
-        Ok(Vec::new())
-    }
-
-    fn city_alias(&self, _: &str) -> Result<Option<placewise_search::CityAlias>, placewise_search::Error> {
-        Ok(None)
-    }
-
-    fn region_id(&self, _: &str) -> Result<Option<String>, placewise_search::Error> {
-        Ok(None)
-    }
-
-    fn coordinates(&self, text: &str) -> Result<Option<(f64, f64)>, placewise_search::Error> {
-        Ok(coordinates(text))
-    }
-
     fn locate(&self, lat: &[f64], lon: &[f64]) -> Result<Vec<Where>, placewise_search::Error> {
         let e = &self.s.engine;
         if e.admin.worldviews.is_none() || lat.is_empty() {
@@ -641,42 +738,11 @@ impl<C: Container> Host for EngineHost<'_, C> {
     ) -> Result<Vec<String>, placewise_search::Error> {
         Ok(Vec::new())
     }
-
-    fn generic_park(&self, name: &str) -> Result<bool, placewise_search::Error> {
-        Ok(crate::parks::generic_name(name))
-    }
-}
-
-/// "48.8566, 2.3522" (or separated by spaces): a latitude and longitude in range.
-fn coordinates(text: &str) -> Option<(f64, f64)> {
-    let parts: Vec<&str> = text
-        .split(|c: char| c == ',' || c.is_whitespace())
-        .filter(|p| !p.is_empty())
-        .collect();
-    let [a, b] = parts.as_slice() else {
-        return None;
-    };
-    let number = |s: &str| {
-        let ok = s
-            .chars()
-            .all(|c| c.is_ascii_digit() || matches!(c, '.' | '-' | '+'));
-        if ok { s.parse::<f64>().ok() } else { None }
-    };
-    let (lat, lon) = (number(a)?, number(b)?);
-    (lat.abs() <= 90.0 && lon.abs() <= 180.0).then_some((lat, lon))
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn coordinates_are_read() {
-        assert_eq!(coordinates("48.85, 2.35"), Some((48.85, 2.35)));
-        assert_eq!(coordinates("-33.9 151.2"), Some((-33.9, 151.2)));
-        assert_eq!(coordinates("Paris"), None);
-        assert_eq!(coordinates("91, 0"), None);
-    }
 
     #[test]
     fn defaults_follow_the_python_package() {
