@@ -492,3 +492,28 @@ fn compressed_polygons_answer_as_inflated_without_decoding_whole() {
     );
     assert!(a.take_read_error().is_none());
 }
+
+#[test]
+fn a_pack_compiled_into_the_program_reads_in_place() {
+    let (manifest, inputs) = polygons(50);
+    let mut file = Vec::new();
+    write(&manifest, inputs, &small(), &mut file).unwrap();
+    // as include_pw! leaves it: 'static and 64-byte aligned
+    let store: &'static mut [u8] = Vec::leak(vec![0u8; file.len() + 64]);
+    let skip = store.as_ptr().align_offset(64);
+    let bytes: &'static mut [u8] = &mut store[skip..skip + file.len()];
+    bytes.copy_from_slice(&file);
+    let bytes: &'static [u8] = bytes;
+    let (a, b) = (
+        Pack::open(Pw::open_static(bytes).unwrap()).unwrap(),
+        Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap(),
+    );
+    let (la, lb) = (
+        a.polygon_layer("areas").unwrap(),
+        b.polygon_layer("areas").unwrap(),
+    );
+    let ys: Vec<f64> = (0..500).map(|i| 5.0 + (i % 23) as f64 * 0.31).collect();
+    let xs: Vec<f64> = (0..500).map(|i| 0.03 + (i % 41) as f64 * 0.17).collect();
+    assert_eq!(la.query(&ys, &xs, true), lb.query(&ys, &xs, true));
+    assert!(a.take_read_error().is_none());
+}
