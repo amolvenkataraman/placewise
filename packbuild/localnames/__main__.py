@@ -12,7 +12,7 @@
                                    where they go (names-<version>.tsv.gz, packbuild.localnames.ship.tables)
     units --names FILE --index INDEX_V3 --out FILE
                                    measured names units for the planner (packbuild.localnames.ship.packs)
-    packs --names FILE --plan PLAN --index INDEX_V3 --out DIR
+    packs --names FILE --plan PLAN --index INDEX_V3 --out DIR [--search-from SCHEMA2_DIR]
                                    the planned names packs, one .pw each
 
 Reads only archived, locked inputs ($PACKBUILD_ARCHIVE, sources.lock.json). Nothing is uploaded and
@@ -60,6 +60,9 @@ def main(argv=None):
     k.add_argument("--index", type=Path, required=True, help="index-v3.json of the location packs")
     k.add_argument("--out", type=Path, required=True)
     k.add_argument("--threads", type=int, default=4)
+    k.add_argument(
+        "--search-from", type=Path, help="the target packs as schema-2 directories: index names packs' names"
+    )
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
@@ -76,7 +79,14 @@ def main(argv=None):
             n = packs.write_units(args.names, args.index, args.out)
             print(f"{n} names units -> {args.out}")
         else:
-            for path in packs.write_packs(args.names, args.plan, args.index, args.out, threads=args.threads):
+            for path in packs.write_packs(
+                args.names,
+                args.plan,
+                args.index,
+                args.out,
+                threads=args.threads,
+                search_from=args.search_from,
+            ):
                 print(f"wrote {path}")
         return 0
     from . import pipeline

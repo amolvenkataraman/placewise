@@ -82,13 +82,24 @@ def _geom(pack_dir, layer):
     return {p.name: np.load(p, allow_pickle=False) for p in folder.glob("*.npy")}
 
 
+def specs_for(pack_name):
+    """The name index specs a pack was built with (packbuild.name_specs.SPECS): its own, or the
+    parks packs' shared ones (`usa-parks`, `can-parks-local` ...); () for a pack with no index."""
+    from .name_specs import SPECS
+
+    if pack_name in SPECS:
+        return SPECS[pack_name]
+    if pack_name.endswith(("-parks", "-parks-local")):
+        return SPECS["parks"]
+    return ()
+
+
 def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
     """(NameData, prepared layers) of pack_dir's search index with every location name of the
     names table added, keyed with `form`."""
-    from .name_specs import SPECS
 
     pack = open_pack(pack_dir)
-    specs = [s for s in SPECS.get(pack.name, ()) if s.layer in pack]
+    specs = [s for s in specs_for(pack.name) if s.layer in pack]
     if not specs:
         raise KeyError(f"no name index spec for pack {pack.name!r}")
     shims = {s.layer: _layer_shim(pack[s.layer], s.layer) for s in specs}
@@ -134,11 +145,15 @@ def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):
     """Write `<out_dir>/<pack dir name>/`: pack_dir with its search index rewritten (module
     docstring); returns its path."""
     pack_dir = Path(pack_dir)
-    data, prepared, _ = index_data(pack_dir, names_file, form)
-    plan = names_write.prepare(data, prepared)
     target = Path(out_dir) / pack_dir.name
     if target.exists():
         raise FileExistsError(f"{target} exists")
+    if not specs_for(open_pack(pack_dir).name):  # no search index (world-towns): linked as it is
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(pack_dir, target, copy_function=os.link)
+        return target
+    data, prepared, _ = index_data(pack_dir, names_file, form)
+    plan = names_write.prepare(data, prepared)
     target.parent.mkdir(parents=True, exist_ok=True)
     tmp = target.with_name(f".{target.name}.tmp")
     shutil.rmtree(tmp, ignore_errors=True)
@@ -171,10 +186,8 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI):
     packbuild.pack3 names a location pack's, for placewise._core.write_pw."""
     from placewise import _core
 
-    from .name_specs import SPECS
-
     target = open_pack(target_dir)
-    specs = {s.layer: s for s in SPECS.get(target.name, ()) if s.layer in target}
+    specs = {s.layer: s for s in specs_for(target.name) if s.layer in target}
     facts, ids = {}, {}
     entries = defaultdict(list)  # key -> [(layer, fid, kind, rank, name_kind)]
     for r in rows:

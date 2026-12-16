@@ -123,7 +123,8 @@ def _write(manifest, sections, out, threads=1):
 def measure(uid, unit, version, tmp):
     target, lang, country, layers = unit
     enc, sections = _sections(layers)
-    manifest = _manifest("unit", version, enc, covers=[country], requires=[], targets={}, decisions={})
+    targets = {layer: target.split("/")[0] for layer in layers}
+    manifest = _manifest("unit", version, enc, covers=[country], requires=[], targets=targets, decisions={})
     report = _write(manifest, sections, Path(tmp) / f"{abs(hash(uid))}.pw")
     stored = sum(s["stored_bytes"] for s in report["sections"] if s["name"] != "manifest")
     raw = sum(s["raw_bytes"] for s in report["sections"] if s["name"] != "manifest")
@@ -157,8 +158,11 @@ def write_units(names_path, index_path, out, threads=4):
     return len(measured)
 
 
-def write_packs(names_path, plan_path, index_path, out, threads=4):
-    """Write each names pack of the plan into `out` as <name>-<version>.pw; returns the paths."""
+def write_packs(names_path, plan_path, index_path, out, threads=4, search_from=None):
+    """Write each names pack of the plan into `out` as <name>-<version>.pw; returns the paths.
+    `search_from`: a folder of the target packs as schema-2 directories (`<name>-<version>`); each
+    names pack then carries a search index of its names (packbuild.searchnames.names_pack_sections,
+    docs/search.md "Names packs")."""
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     version, covers = _covers(index_path)
     if plan["version"] != version:
@@ -189,6 +193,10 @@ def write_packs(names_path, plan_path, index_path, out, threads=4):
         enc, sections = _sections(layers)
         target = targets.pop()
         decisions = nm.decisions(names_path, target)
+        search = None
+        if search_from is not None:
+            search, extra = _search(Path(search_from) / f"{target}-{version}", layers)
+            sections.update(extra)
         manifest = _manifest(
             name,
             version,
@@ -198,12 +206,27 @@ def write_packs(names_path, plan_path, index_path, out, threads=4):
             targets={layer: target for layer in sorted(layers)},
             decisions=decisions,
         )
+        if search is not None:
+            manifest["search"] = search
         path = out / f"{name}-{version}.pw"
         if path.exists():
             raise ValueError(f"{path} exists")
         _write(manifest, sections, path, threads)
         paths.append(path)
     return paths
+
+
+def _search(target_dir, layers):
+    """(manifest `search`, sections) of a names pack's search index over its names."""
+    from packbuild.searchnames import names_pack_sections
+
+    rows = (
+        {"layer": layer, "id": ident, "text": text, "kind": kind}
+        for layer, table in sorted(layers.items())
+        for ident, (_region, entries) in sorted(table.items())
+        for _tag, text, kind, _source in entries
+    )
+    return names_pack_sections(target_dir, rows)
 
 
 def _tag_order(entries):
