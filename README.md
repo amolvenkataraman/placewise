@@ -61,28 +61,26 @@ placewise is the third option: the answer a person would give, computed on your 
 What placewise is optimized for (bulk offline, mobile, self-hosted HTTP, browser) and the budget
 each use case is held to: `docs/use-cases.md`.
 
-Measured with [`benchmarks/bench.py`](https://github.com/amolvenkataraman/placewise/blob/master/benchmarks/bench.py) on a 2019 laptop (Intel i7-9750H, one
-thread, Python 3.14), placewise 0.1.0a2, data 2026.11.1. Run it on your own packs to compare.
+Measured with [`benchmarks/bench.py`](https://github.com/amolvenkataraman/placewise/blob/master/benchmarks/bench.py) on a shared desktop (AMD Ryzen 7 7800X3D,
+one thread, Python 3.12), placewise 0.2.0, data 2026.11.1. Run it on your own packs to compare.
 
 **Speed**
 
 | | World pack only | All 14 packs |
 |---|---|---|
-| First lookup in a fresh process | 0.25 s | 6.1 s (0.7 s with world + usa + can + ind) |
-| One lookup after that (median / p95) | 2.7 / 3.6 ms | 12 / 20 ms |
-| Batch, `lookup_many`, points near cities | 11,700 points/s | 1,400 points/s; 11,900 with `near=False` |
-| Batch, points anywhere on the globe | 15,400 points/s | 4,100 points/s; 15,300 with `near=False` |
-| Search, `find` (median / p95, 364 queries) | | 3.4 / 19 ms |
-| Type-ahead, `suggest` (median / p95) | | 9.8 / 37 ms |
-| Peak memory | 370 MB | 2.0 GB at first lookup; 6 GB during 100k-point batches |
+| First lookup in a fresh process | 0.06 s | 1.4 s (0.8 s with `near=False`) |
+| One lookup after that (median / p95) | 0.04 / 0.06 ms | 0.47 / 0.62 ms |
+| Batch, `lookup_many`, points near cities | 32,000 points/s | 9,700 points/s; 17,700 with `near=False` |
+| Batch, points anywhere on the globe | 42,000 points/s | 15,600 points/s; 22,300 with `near=False` |
+| Search, `find` (median / p95, 364 queries) | | 0.7 / 2.2 ms |
+| Type-ahead, `suggest` (median / p95) | | 1.7 / 3.7 ms |
+| Peak memory | 470 MB | 2.5 GB, after 100k-point batches |
 
-With every pack installed most of the time goes to `near`: distances to the nearest park, lake,
-landmark and postcode outline. `near=False` skips it when only the containing places are needed.
-First lookups are slower with the parks and water packs because their distance indexes are built
-on first use (making that lazy by region is planned). Batches now run in passes of 10,000 points
-(`docs/naming.md`, "Batches"): measured since the table above, a 100k-point batch peaks about 1 GB
-lower and runs faster. Search has since moved to Rust: on one server, `find` went from 1.0 / 5.9 ms
-to 0.7 / 3.2 ms and `suggest` from 3.4 / 7.2 ms to 1.4 / 4.6 ms (`docs/search.md`, "Speed").
+The engine is compiled Rust since 0.2.0. On the same machine 0.1.0a2, the last NumPy release,
+took 6.7 s for the first lookup with every pack, 5.6 ms per lookup, and peaked at 6.1 GB
+(`docs/deviations.md`, "Speed and memory", with the answers that changed and why). With every pack
+installed most of the time goes to `near`: distances to the nearest park, lake, landmark and
+postcode outline. `near=False` skips it when only the containing places are needed.
 
 **Accuracy** (`tests/e2e`, real packs, public places only)
 
@@ -94,7 +92,8 @@ to 0.7 / 3.2 ms and `suggest` from 3.4 / 7.2 ms to 1.4 / 4.6 ms (`docs/search.md
   Alcatraz, Mackinac): all correct.
 - India (2026.11.1's LGD-keyed layers): state lines agree with an independent reference for 99.7%
   of points, districts 85%.
-- 4,496 unit tests and 833 end-to-end checks.
+- 5,147 Python unit tests, the Rust crates' own tests, 904 end-to-end checks, and 1.3 million
+  golden-corpus answers compared on every engine change (`docs/deviations.md`).
 
 **Data** (1.74 million features in 14 packs: 650 MB on disk, 228 MB to download; the base is
 49 MB on disk, 14 MB to download)
@@ -108,7 +107,8 @@ to 0.7 / 3.2 ms and `suggest` from 3.4 / 7.2 ms to 1.4 / 4.6 ms (`docs/search.md
 | Town outlines (GHS-SMOD) | 39,220 | Lakes / named reservoirs | 4,659 / 1,222 |
 | Airports | 6,146 | Disputed areas (worldviews) | 99 |
 
-**Code**: about 35,000 lines of Python, NumPy the only runtime dependency, Python 3.10+.
+**Code**: about 30,000 lines of Python and 22,000 of Rust (the engine, search, pack reader and
+store, in `crates/`), NumPy the only runtime dependency, Python 3.10+; one abi3 wheel per platform.
 
 ## Coverage
 
