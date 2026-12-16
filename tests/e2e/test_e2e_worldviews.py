@@ -15,8 +15,9 @@ IN_VIEW = [
     # name, (lat, lon), admin1 id, Disputed.name in the IN view (None: not a disputed area)
     ("Gilgit", (35.9208, 74.3089), "iso:IN-LA", "Gilgit-Baltistan"),
     ("Skardu", (35.2971, 75.6333), "iso:IN-LA", "Gilgit-Baltistan"),
-    ("Muzaffarabad", (34.3700, 73.4711), "iso:IN-JK", "Pakistan-occupied Kashmir"),
-    ("Mirpur", (33.1478, 73.7518), "iso:IN-JK", "Pakistan-occupied Kashmir"),
+    # 0009: no view-specific name (the characterising term is not used)
+    ("Muzaffarabad", (34.3700, 73.4711), "iso:IN-JK", "Azad Kashmir"),
+    ("Mirpur", (33.1478, 73.7518), "iso:IN-JK", "Azad Kashmir"),
     ("Aksai Chin", (35.2, 79.4), "iso:IN-LA", "Aksai Chin"),
     ("Shaksgam", (36.05, 76.6), "iso:IN-LA", "Shaksgam Valley"),
     ("Siachen", (35.42, 77.11), "iso:IN-LA", None),
@@ -76,13 +77,16 @@ def test_india_view_is_one_answer_for_many_points():
 def test_siachen_is_india_by_default_never_a_pseudo_country(packs):
     r = _geo(*packs).lookup(*SIACHEN)
     assert r.cc == "IN" and r.admin1.id == "iso:IN-LA"
-    text = repr(r.to_dict())
-    assert "KAS" not in text and "Siachen Glacier" not in text
+    assert "KAS" not in repr(r.to_dict())
+    assert r.disputed.name == "Siachen Glacier"  # the area, never the pseudo-country
 
 
 @pytest.mark.parametrize("point", [TAWANG, KALAPANI, DEMCHOK], ids=["Tawang", "Kalapani", "Demchok"])
 def test_india_held_areas_are_india_by_default(point):
-    assert _geo("world").lookup(*point).cc == "IN"
+    r = _geo("world").lookup(*point)
+    assert r.cc == "IN"
+    # 0003: flagged like every disputed area, with the decision governing the answer
+    assert r.disputed is not None and r.disputed.administered_by == "IN" and r.disputed.decision
 
 
 def test_taiwan_hong_kong_and_macau_are_countries_by_default():
