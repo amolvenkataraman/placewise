@@ -9,7 +9,7 @@ from placewise.constants import lookup as lookup_const
 from placewise.constants import store as store_const
 from placewise.store import StoreError
 from placewise.store.operations.ondemand import human_size
-from placewise.store.share_alike import is_share_alike
+from placewise.store.resolve.share_alike import is_share_alike
 
 from ._common import add_mirror_option, one_line, open_store, subparser
 

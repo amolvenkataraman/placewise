@@ -34,7 +34,7 @@ from placewise.packs import open_pack
 from placewise.service.server.routes import Handler
 from placewise.service.server.servers import PlacewiseHTTPServer
 from placewise.service.server.validation import ApiError
-from placewise.store.share_alike import pack_is_share_alike
+from placewise.store.resolve.share_alike import pack_is_share_alike
 
 from .decisions import DECISIONS_PREFIX, served_name
 from .interim import INTERIM_PREFIX, InterimLayers

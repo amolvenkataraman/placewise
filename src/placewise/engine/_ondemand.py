@@ -12,7 +12,7 @@ import numpy as np
 from placewise.constants import lookup as const
 from placewise.constants.names import PLACE_KINDS
 from placewise.constants.store import COVERS_WORLD, SEARCH_KIND_PACKS
-from placewise.store.share_alike import is_share_alike
+from placewise.store.resolve.share_alike import is_share_alike
 
 from ._index import best_per_query
 

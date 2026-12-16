@@ -44,7 +44,7 @@ from placewise.constants import water as water_const
 from placewise.constants.overrides import SOURCE_PREFIX
 from placewise.model import CityRule, PlaceKind, Relation, Settings
 from placewise.packs import Pack, once, open_pack
-from placewise.store.share_alike import check_packs
+from placewise.store.resolve.share_alike import check_packs
 
 from . import _ondemand
 from ._admin import Admin

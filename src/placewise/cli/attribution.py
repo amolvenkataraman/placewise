@@ -58,7 +58,7 @@ def _installed_sources(args, attribution):
     the registry lacks are named on stderr. Share-alike (`-sa`) packs count only while
     data.share_alike is on: otherwise nothing answers from them."""
     from placewise.packs import open_pack
-    from placewise.store.share_alike import is_share_alike
+    from placewise.store.resolve.share_alike import is_share_alike
 
     store = open_store(args)
     names = [n for n in store.installed() if store.settings.share_alike or not is_share_alike(n)]

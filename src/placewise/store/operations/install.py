@@ -7,7 +7,7 @@ from pathlib import Path
 from .. import net
 from ..errors import OfflineError, PackNotInstalled, StoreError
 from ..paths import check_name, check_version, version_key
-from ..share_alike import is_share_alike, refusal
+from ..resolve.share_alike import is_share_alike, refusal
 
 
 class InstallMixin:

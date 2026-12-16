@@ -1,4 +1,4 @@
-"""placewise.store.share_alike and the store's opt-in: share-alike (`-sa`, ODbL) packs are never
+"""placewise.store.resolve.share_alike and the store's opt-in: share-alike (`-sa`, ODbL) packs are never
 installed or planned unless data.share_alike is set (docs/share-alike.md). No network: releases
 are file:// directories."""
 
@@ -8,7 +8,7 @@ import pytest
 from store_kit import make_store
 
 from placewise.store import StoreError
-from placewise.store.share_alike import check_packs, is_share_alike, pack_is_share_alike, refusal
+from placewise.store.resolve.share_alike import check_packs, is_share_alike, pack_is_share_alike, refusal
 
 
 def test_a_pack_is_share_alike_by_its_name_or_its_manifest():
