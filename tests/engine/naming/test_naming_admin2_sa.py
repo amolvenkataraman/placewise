@@ -18,7 +18,9 @@ from test_naming_ind_layers import GURUGRAM, STRIP, WHITEFIELD, _india, _world
 from placewise.attribution import credits
 from placewise.constants import naming as naming_const
 from placewise.engine import Geocoder
-from placewise.model import PlaceKind
+from placewise.model import DataSettings, PlaceKind, Settings
+
+ON = Settings(data=DataSettings(share_alike=True))  # the -sa packs are opt-in
 
 ABOUT = {
     "kind": "country",
@@ -69,7 +71,7 @@ def packs(tmp_path_factory):
 
 @pytest.fixture(scope="module")
 def geo(packs):
-    return Geocoder(packs=list(packs))
+    return Geocoder(packs=list(packs), settings=ON)
 
 
 def test_the_share_alike_district_replaces_the_country_packs(geo):
@@ -113,6 +115,6 @@ def test_credits_name_openstreetmap_once(geo):
 
 
 def test_without_the_share_alike_pack_nothing_changes(packs):
-    r = Geocoder(packs=list(packs[:2])).lookup(*WHITEFIELD)
+    r = Geocoder(packs=list(packs[:2]), settings=ON).lookup(*WHITEFIELD)
     assert r.admin2.id == "lgd:district:572" and r.admin3 is None
     assert "licence" not in r.sources and "admin3" not in r.to_dict()

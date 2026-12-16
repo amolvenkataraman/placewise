@@ -5,9 +5,11 @@ import pytest
 from search_kit import write_packs
 
 from placewise.engine import Geocoder
-from placewise.model import PlaceKind
+from placewise.model import DataSettings, PlaceKind, Settings
 from placewise.packs import LayerData, NameData, open_pack, write_pack
 from tests.engine.lookup_kit import CREATED, box_feature
+
+ON = Settings(data=DataSettings(share_alike=True))  # the -sa packs are opt-in
 
 BOX = (0.65, -139.7, 0.9, -139.3)  # round Alpha City
 
@@ -30,7 +32,7 @@ def geo(tmp_path_factory):
     )
     about = {"share_alike": True, "licence": "ODbL-1.0", "kind": "country", "covers": ["XA"]}
     sa = write_pack(out, "xa-sa", "2026.11", [layer], created=CREATED, names=names, about=about)
-    return Geocoder(packs=[*write_packs(out), open_pack(sa)])
+    return Geocoder(packs=[*write_packs(out), open_pack(sa)], settings=ON)
 
 
 def test_an_admin3_unit_is_found_by_its_kind(geo):
