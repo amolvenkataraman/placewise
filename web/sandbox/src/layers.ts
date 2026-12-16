@@ -7,10 +7,10 @@ import type { ExpressionSpecification, LayerSpecification } from "maplibre-gl";
 /** The pack layers the Sandbox draws, bottom to top. */
 export const LAYERS = ["marine", "lakes", "countries", "admin1", "worldviews"] as const;
 
-/** Natural Earth's points of view: the `adm0_a3_<view>` fields of countries and disputed areas. */
+/** The decision register's view codes: Natural Earth's points of view (the `adm0_a3_<view>` fields), without its empty UN and WB columns, which are not offered (docs/worldviews.md). */
 export const VIEWS = [
   "ar", "bd", "br", "cn", "de", "eg", "es", "fr", "gb", "gr", "id", "il", "in", "it", "jp", "ko",
-  "ma", "nl", "np", "pk", "pl", "ps", "pt", "ru", "sa", "se", "tr", "tw", "ua", "un", "us", "vn", "wb",
+  "ma", "nl", "np", "pk", "pl", "ps", "pt", "ru", "sa", "se", "tr", "tw", "ua", "us", "vn",
 ];
 
 const AGREE = "#3f8a4e";
