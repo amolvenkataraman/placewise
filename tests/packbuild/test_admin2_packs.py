@@ -1,0 +1,137 @@
+"""The admin 2 and China-family pack builders' pure parts (packbuild.admin2.packs, .units,
+packbuild.china, the planner's measured units, the coverage specs); the builds themselves read the
+archive and are checked by hand (packbuild/README.md)."""
+
+import numpy as np
+import pytest
+
+from packbuild import china
+from packbuild.admin2 import candidates as cand
+from packbuild.admin2 import packs, units
+from packbuild.coverage import layers as cov_layers
+from packbuild.planner import estimate
+from placewise.model import Feature, Outline
+from placewise.packs import LayerData
+
+
+def _square(x, y, size=0.1):
+    return [np.array([(x, y), (x + size, y), (x + size, y + size), (x, y + size), (x, y)])]
+
+
+MEMBERSHIP = {
+    cand.NATIONAL: {"JPN": "mlit-ksj-n03"},
+    cand.CODAB: {"KEN": "ocha-cod-ab", "JPN": "ocha-cod-ab"},
+    cand.GEOBOUNDARIES: {"GHA": "geoboundaries"},
+    cand.BLOCKED: {"CHN": "ocha-cod-ab", "MAR": "ocha-cod-ab"},
+    cand.REFUSED: {"CHN": "geoboundaries-chn"},
+}
+
+
+def test_the_attribution_classes_are_always_on_and_the_others_only_when_asked():
+    plain = units.Inputs()
+    assert units.choose("JPN", MEMBERSHIP, plain) == (cand.NATIONAL, "mlit-ksj-n03")
+    assert units.choose("KEN", MEMBERSHIP, plain) == (cand.CODAB, "ocha-cod-ab")
+    assert units.choose("MAR", MEMBERSHIP, plain) == (None, None)
+    assert units.choose("MAR", MEMBERSHIP, units.Inputs(blocked=True)) == (cand.BLOCKED, "ocha-cod-ab")
+    assert units.choose("RUS", MEMBERSHIP, plain, {"RUS": "x"}) == (None, None)
+    with_osm = units.Inputs(osm="/somewhere")
+    assert units.choose("RUS", MEMBERSHIP, with_osm, {"RUS": "x"}) == (units.OSM, "openstreetmap")
+    # a licensable source always wins over OpenStreetMap; a refused one never counts
+    assert units.choose("KEN", MEMBERSHIP, with_osm, {"KEN": "x"})[0] == cand.CODAB
+    assert units.choose("CHN", MEMBERSHIP, with_osm, {})[0] is None
+
+
+def test_codab_language_tags():
+    assert units._tag("EN") == "en" and units._tag("es-mx") == "es-MX"
+
+
+def test_name_columns_carry_the_bcp47_tag():
+    assert packs.tag_field("zh-Hant-TW") == "name_zh_Hant_TW"
+    assert packs.field_tag("name_zh_Hant_TW") == "zh-Hant-TW"
+
+
+def _country(alpha2, rows):
+    return units.Country(alpha2, alpha2 + "X", cand.CODAB, "ocha-cod-ab",
+                         [units.Unit(i, n, [_square(x, 0)], alpha2) for i, n, x in rows])  # fmt: skip
+
+
+def test_the_layer_orders_countries_names_in_english_where_given_and_ids_unique():
+    a = _country("KE", [("codab:1", {"en": "One", "sw": "Moja"}, 0), ("codab:1", {"sw": "Mbili"}, 1)])
+    b = _country("GH", [("gb:x", {"und": "Accra"}, 5)])
+    layer = packs.layer_data([a, b], tolerance_m=0)
+    assert layer.name == "admin2" and layer.columns["country"] == ["GH", "KE", "KE"]
+    assert layer.columns["id"] == ["gb:x", "codab:1", "codab:1#2"]
+    assert layer.columns["name"] == ["Accra", "One", "Mbili"]
+    assert layer.columns["name_sw"] == ["", "Moja", "Mbili"] and layer.columns["name_und"] == [
+        "Accra",
+        "",
+        "",
+    ]
+    assert layer.sources == ("ocha-cod-ab",) and "source" not in layer.columns  # one source
+    ghana = units.Country("GH", "GHA", cand.GEOBOUNDARIES, "geoboundaries", b.units)
+    mixed = packs.layer_data([a, ghana], tolerance_m=0)
+    assert mixed.columns["source"] == ["geoboundaries", "ocha-cod-ab", "ocha-cod-ab"]
+    spec = packs.name_spec(layer)
+    assert spec.kind == "admin2" and set(spec.aliases) == {"name_en", "name_sw", "name_und"}
+
+
+def test_layers_of_one_name_merge_with_the_union_of_their_columns():
+    f = Feature((Outline((((0, 0), (0, 1), (1, 1)),)),))
+    one = LayerData(
+        "admin2", "polygon", {"id": ["a"], "name": ["A"], "country": ["KE"]}, ("x",), features=[f]
+    )
+    two = LayerData("admin2", "polygon", {"id": ["b"], "name": ["B"], "county": ["c"]}, ("y",), features=[f])
+    other = LayerData("villages", "polygon", {"id": ["v"], "name": ["V"]}, ("y",), features=[f])
+    merged = packs.merge_layers([one, other, two])
+    assert [m.name for m in merged] == ["admin2", "villages"]
+    assert merged[0].columns == {
+        "id": ["a", "b"],
+        "name": ["A", "B"],
+        "country": ["KE", ""],
+        "county": ["", "c"],
+    }
+    assert merged[0].sources == ("x", "y") and len(merged[0].features) == 2
+
+
+def test_an_exclave_file_joins_its_unit_or_adds_one():
+    main = {"TOWNCODE": ["1", "2"], "TOWNNAME": ["a", "b"]}
+    polys = [["p1"], ["p2"]]
+    extra = {"TOWNCODE": ["2", "3"], "TOWNNAME": ["b", "c"]}
+    v, p = china._merge_exclave(main, polys, extra, [["x2"], ["x3"]], "TOWNCODE")
+    assert v["TOWNCODE"] == ["1", "2", "3"] and p == [["p1"], ["p2", "x2"], ["x3"]]
+
+
+def test_measured_units_replace_the_placeholders():
+    placeholder = {"provenance": estimate.PLACEHOLDER}
+    old = [
+        {"id": "admin2/KE", **placeholder},
+        {"id": "admin2/RU", **placeholder},
+        {"id": "mac", **placeholder},
+        {"id": "twn", **placeholder},
+        {"id": "usa", "provenance": "measured"},
+    ]
+    built = [{"id": "admin2/KE", "provenance": "measured"}, {"id": "twn", "provenance": "measured"}]
+    out = estimate.replace_placeholders(old, built, drop=["mac"])
+    assert [(u["id"], u["provenance"]) for u in out] == [
+        ("usa", "measured"),
+        ("admin2/KE", "measured"),
+        ("twn", "measured"),
+    ]
+
+
+@pytest.mark.parametrize(
+    ("name", "fields", "level", "names"),
+    [
+        ("admin2", {"id": "str", "name": "str", "name_en": "str", "name_zh_Hant_TW": "str"}, 2,
+         {"name_en": "en", "name_zh_Hant_TW": "zh-Hant-TW"}),
+        ("villages", {"id": "str", "name": "str"}, 3, {"name": "en"}),
+    ],
+)  # fmt: skip
+def test_admin_layers_count_by_name_in_any_pack(name, fields, level, names):
+    class Layer:
+        kind = "polygon"
+
+    layer = Layer()
+    layer.name, layer.fields = name, fields
+    spec = cov_layers.spec("western-europe", layer)
+    assert (spec.layer, spec.level, spec.names) == (cov_layers.ADMIN, level, names)
