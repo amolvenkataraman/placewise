@@ -4,6 +4,11 @@ import json
 from collections import defaultdict
 from pathlib import Path
 
+from .. import tags
+from ..candidates import ALIAS, LOCAL, OFFICIAL
+
+DISPLAY = frozenset({OFFICIAL, LOCAL})
+
 # decision 0001 rule 2a in every language: CLDR's default name of Hong Kong and Macao carries the
 # status descriptor ("中國香港特別行政區", "Hongkong SAS China"); CLDR's own alt-short form is the
 # name (the English overrides of 0005 and 0006 say so for `en`). Palestine is not here: its names
@@ -55,3 +60,30 @@ def _statuses(data_root):
         return {i: s for i, (s, _) in computed.items()}
     except (OSError, ValueError, KeyError):
         return {e["id"]: e.get("status", e.get("recorded_status", "proposed")) for e in doc["decisions"]}
+
+
+def status_short(cands):
+    """CLDR's alt-short form becomes the name and its default an alias (STATUS_SHORT): per tag
+    with one default and one alternative text, then for a default left with none in its tag
+    when its language has one alternative text, carried to that tag (in Hong Kong CLDR zh's
+    "中国香港特别行政区" is tagged zh-Hans by its script, its "香港" zh-Hant). Whether it applied."""
+    per_tag, alts_of, done = defaultdict(lambda: ([], [])), defaultdict(dict), False
+    for c in cands:
+        if c[3].split("~", 1)[0] == "cldr":
+            per_tag[c[0]][0 if c[2] in DISPLAY else 1].append(c)
+            if c[2] not in DISPLAY:
+                alts_of[tags.language(c[0])].setdefault(c[1], c)
+    for tag, (display, alts) in per_tag.items():
+        other = alts_of[tags.language(tag)]
+        if len({c[1] for c in display}) != 1 or len({c[1] for c in alts or other.values()}) != 1:
+            continue
+        if not alts:
+            _, text, _, source, mul = next(iter(other.values()))
+            alts.append([tag, text, ALIAS, source, mul])
+            cands.append(alts[-1])
+        for c in display:
+            c[2] = ALIAS
+        for c in alts:
+            c[2] = LOCAL
+        done = True
+    return done

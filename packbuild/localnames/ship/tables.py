@@ -52,7 +52,7 @@ from .. import features as feat
 from .. import tags
 from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_PLACE, Local, language_key
 from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read
-from .curated import STATUS_SHORT, Curated
+from .curated import STATUS_SHORT, Curated, status_short
 
 log = logging.getLogger("packbuild.localnames")
 
@@ -222,8 +222,8 @@ class Builder:
             if group == feat.COUNTRY and tags.language(tag) == "en" and source.startswith("cldr"):
                 name = normalise_en_country(name)
             cands.append([tag, name, kind, source, mul])
-        if group == feat.COUNTRY and ident in STATUS_SHORT:
-            self._status_short(ident, cands)
+        if group == feat.COUNTRY and ident in STATUS_SHORT and status_short(cands):
+            self._cite(STATUS_SHORT[ident])
         cands = self._curate(ident, cands)
         self._regional(group, cands)
         best = {}
@@ -240,30 +240,6 @@ class Builder:
             source = source.split("~", 1)[0]  # "cldr~provisional" ranks lower; its source is cldr
             out.append((tag, text, kind, source, self.where(tag, text, country, region)))
         return region, out
-
-    def _status_short(self, ident, cands):
-        """Per language where CLDR gives one default per tag and exactly one alternative form: the
-        alternative (CLDR's alt-short) becomes the name under each default's tag and the defaults
-        aliases (STATUS_SHORT). By language, not tag: in Hong Kong CLDR zh's "中国香港特别行政区"
-        is tagged zh-Hans by its script and its "香港" zh-Hant, as zh-Hant's own are."""
-        per_language = defaultdict(lambda: ([], []))
-        for c in cands:
-            if c[3].split("~", 1)[0] == "cldr":
-                per_language[tags.language(c[0])][0 if c[2] in DISPLAY else 1].append(c)
-        for display, alts in per_language.values():
-            by_tag = defaultdict(set)
-            for c in display:
-                by_tag[c[0]].add(c[1])
-            if not display or len({c[1] for c in alts}) != 1 or any(len(t) > 1 for t in by_tag.values()):
-                continue
-            for c in display:
-                c[2] = ALIAS
-            for c in alts:
-                c[2] = LOCAL
-            have = {c[0] for c in alts}
-            for tag in sorted(set(by_tag) - have):
-                cands.append([tag, alts[0][1], LOCAL, alts[0][3], alts[0][4]])
-            self._cite(STATUS_SHORT[ident])
 
     def _regional(self, group, cands):
         """A regional tag's display name that differs from its language key's ranked winner, and

@@ -24,7 +24,7 @@ LOCAL = {
     "CA-QC": ["fr"],
     "PS": ["ar"],
 }
-HAN = HanScripts.from_rules("台↔臺;\n湾↔灣;\n东↔東;\n# comment\n京↔京;\n国↔國;\n区↔區;\n")
+HAN = HanScripts.from_rules("台↔臺;\n湾↔灣;\n东↔東;\n# comment\n京↔京;\n国↔國;\n区↔區;\n门↔門;\n")
 
 
 def _builder(curated=None):
@@ -265,6 +265,19 @@ def test_hong_kong_takes_cldrs_short_form_in_every_language():
     hans = [(x, k, src) for t, x, k, src, *_ in entries if t == "zh-Hans"]
     assert hans[0] == ("香港", "local", "cldr")
     assert entries[0][1] in ("Hong Kong", "香港")  # display names first in their tag
+
+
+def test_macao_takes_cldrs_short_form_in_each_script():
+    rows = [
+        ("zh-Hant", "中國澳門特別行政區", "local", "cldr"),
+        ("zh-Hant", "澳門", "alias", "cldr"),
+        ("zh", "中国澳门特别行政区", "local", "cldr"),
+        ("zh", "澳门", "alias", "cldr"),
+    ]
+    _, entries = _builder().entries("iso:MO", "country", "MO", "", rows)
+    kinds = {(t, x): k for t, x, k, *_ in entries}
+    assert kinds[("zh-Hant", "澳門")] == "local" and kinds[("zh-Hant", "中國澳門特別行政區")] == "alias"
+    assert kinds[("zh-Hans", "澳门")] == "local" and kinds[("zh-Hans", "中国澳门特别行政区")] == "alias"
 
 
 def test_names_coverage_takes_what_coverage_passes_to_names_of():

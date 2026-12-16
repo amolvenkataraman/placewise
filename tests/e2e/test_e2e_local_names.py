@@ -87,7 +87,7 @@ CASES = [
     ("SA", RIYADH, "city", "الرياض", {("en",): "Riyadh"}, "Riyadh"),
     ("SA", RIYADH, "country", "المملكة العربية السعودية", {("en",): "Saudi Arabia"}, "Saudi Arabia"),
     ("EG", CAIRO, "city", "القاهرة", {("en",): "Cairo"}, "Cairo"),
-    ("AE", DUBAI, "city", "دبي", {("en",): "Dubai"}, "Dubai"),
+    ("AE", DUBAI, "admin1", "إمارة دبي", {("en",): "Dubai"}, "Dubai"),
     ("MA", CASABLANCA, "country", "المغرب", {("en",): "Morocco"}, "Morocco"),
 ]
 
