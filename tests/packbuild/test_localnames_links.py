@@ -69,13 +69,21 @@ def test_natural_earths_item_wins_where_its_place_is_the_feature_and_its_names_a
         # Natural Earth's GeoNames id is another place's (Prague, Oklahoma is not Prague)
         ("world/cities/geonames:4548393", "city", "US", 35.4876, -96.6850, {"gn": "4548393"}, "Prague"),
         ("world/cities/geonames:2643123", "city", "GB", 53.4809, -2.2374, {"gn": "2643123"}, "Manchester"),
+        # Natural Earth's Providence has its neighbour's GeoNames id: near, but not named so
+        ("world/cities/geonames:5221931", "city", "US", 41.81, -71.37, {"gn": "5221931"}, "East Providence"),
     ])  # fmt: skip
-    gn_wkdt = {"1273294": "Q3242297", "4548393": "Q1953283", "2643123": "Q2166304"}
-    ne_places = {"1273294": "Q1353", "4548393": "Q1085", "2643123": "Q18125"}
-    ne_points = {"1273294": (28.67, 77.23), "4548393": (50.08, 14.43), "2643123": (53.50, -2.25)}
+    gn_wkdt = {"1273294": "Q3242297", "4548393": "Q1953283", "2643123": "Q2166304", "5221931": "Q54268"}
+    ne_places = {"1273294": "Q1353", "4548393": "Q1085", "2643123": "Q18125", "5221931": "Q18383"}
+    ne_points = {
+        "1273294": (28.67, 77.23, ("Delhi",)),
+        "4548393": (50.08, 14.43, ("Prague", "Praha")),
+        "2643123": (53.50, -2.25, ("Manchester",)),
+        "5221931": (41.82, -71.41, ("Providence",)),
+    }
     lnk = links.build(feats, gn_wkdt, {}, {}, ne_places, {}, ne_points=ne_points,
-                      labelled={"Q1353", "Q1085", "Q3242297", "Q1953283", "Q2166304"})  # fmt: skip
+                      labelled={"Q1353", "Q1085", "Q3242297", "Q1953283", "Q2166304", "Q18383"})  # fmt: skip
     assert lnk.qid["world/cities/geonames:1273294"] == ("Q1353", "qid<-ne")  # Delhi, not Old Delhi
     assert lnk.qid["world/cities/geonames:4548393"] == ("Q1953283", "qid<-gn")  # 7,500 km away
+    assert lnk.qid["world/cities/geonames:5221931"] == ("Q54268", "qid<-gn")
     # Natural Earth's item has no archived names: GeoNames' link stays
     assert lnk.qid["world/cities/geonames:2643123"] == ("Q2166304", "qid<-gn")
