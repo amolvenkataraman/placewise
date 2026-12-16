@@ -43,6 +43,23 @@
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
 
+### Every client answers alike: Places made in the Rust core
+
+- **Places are made by the Rust engine** (`placewise_engine::results::makers`, the model in
+  `results::place`: `Place`, `Nearby`, `Disputed` and a point's `Record`, with
+  `Record::map_places` for rules that rewrite answers). Every layer's maker moved from Python
+  (`engine/_layers.py`, `naming/`, `_nearby/`, `Admin.view_place`), so Python, the server, the CLI
+  and the npm package give the same kind, codes, aliases, source, type and names. The golden
+  corpus: 0 of 1,329,643 records differ. `Layers.place` now asks `_core.Engine.places`;
+  `Layers.add`'s `maker` is ignored, and `Naming.place`, `Admin.view_place` and the Python makers
+  are gone (internal).
+- **Countries' ISO short names come from the core's reference tables** ("United States", Natural
+  Earth's "United States of America" an alias). `country_names` (`_core.Engine`, the npm
+  package's `countryNames`, `/packs/index.json`) is still accepted but no longer needed: without it
+  the wasm build's labels now say "United States" as Python's do.
+- **npm**: a lookup's places are `Place.to_dict()` (`kind`, `codes`, `aliases`, `source`, `tier`,
+  `type`, `name_en`, `names`), with `layer`, `row` and `make` beside them.
+
 ### Static mirrors (#18)
 
 - **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,
