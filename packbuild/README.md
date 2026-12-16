@@ -653,7 +653,7 @@ admin 2, from the source `packbuild.admin2`'s study chose (placewise-data
 |---|---:|
 | national portals (JPN N03, DEU VG250 Kreise, FRA départements, GBR ONS LADs, AUS ABS LGAs) | 5 |
 | OCHA COD-AB global admin 2, national, IGO or NGO upstream | 149 |
-| geoBoundaries gbOpen, `-igo` (EGY, UZB, CPV) and `-pd` (BEN, PRI, GUM, MNP) | 10 |
+| geoBoundaries gbOpen (GHA and others), `-igo` (EGY, UZB, CPV) and `-pd` (BEN, PRI, GUM, MNP) | 11 |
 
 Steps (each one's output is kept in `--work`):
 
