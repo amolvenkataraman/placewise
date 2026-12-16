@@ -28,9 +28,9 @@ Every `Place` has three name fields (#14):
 
 | Field | Meaning | Tokyo, default settings | Tokyo, `languages=["en"]` |
 |---|---|---|---|
-| `name` | the resolved name: by default the name people there use | 東京 | Tokyo |
+| `name` | the resolved name: by default the name people there use | 東京都 | Tokyo |
 | `name_en` | the English name, or None: best effort, and a Latin-script local name is not English | Tokyo | Tokyo |
-| `names` | every name the open packs have: `Name(tag, text, kind, source)`, display names first | (東京, ja, local, wikidata), (Tokyo, en, local, cldr), ... | the same |
+| `names` | every name the open packs have: `Name(text, tag, kind, source)`, display names first | (東京都, ja, local, …), (Tokyo, en, local, …), ... | the same |
 
 Names come from the packs' names tables ([pack-format.md](pack-format.md#names-tables)). A pack
 without them (every schema-2 pack, and schema-3 packs converted without names) gives the stored
@@ -66,27 +66,35 @@ country or subdivision it lies in, `names/region`), not the query point's, so a 
 name wherever it is seen from.
 
 The same resolution names the Places of a `Result` and its label: with default settings a point in
-Tokyo is labelled "新宿区, 東京都, 日本", with `languages=["en"]` "Shinjuku, Tokyo, Japan". It runs in
+Tokyo (35.69, 139.70) is labelled "東京都, 日本", with `languages=["en"]` "Tokyo, Japan". It runs in
 the Rust engine (`placewise_engine::names`); Python, the server and wasm pass the settings through.
 
 ### Policy cases
 
+Measured over the 2026.11.1 packs built with names (`world`, `can`, `ind` and their names packs),
+for the city at each point, then its admin 1 and country:
+
 | Region | Local languages (policy) | `name` by default | With `languages=["en"]` |
 |---|---|---|---|
-| CN | zh-Hans | 北京市 | Beijing |
-| HK | zh-Hant-HK, en | 香港 | Hong Kong |
-| MO | zh-Hant-MO, pt | 澳門 | Macao |
-| TW | zh-Hant-TW | 臺北市 | Taipei |
-| BE-VAN / BE-WNA / BE-BRU | nl / fr / fr, nl | Antwerpen / Namur / Bruxelles | Antwerp / Namur / Brussels |
-| CH-TI / CH-GR | it / de, rm, it | Lugano / Chur | Lugano / Chur |
-| CA-QC | fr | Montréal | Montreal |
-| IN-TN / IN-KA | ta, en / kn, en | சென்னை / ಬೆಂಗಳೂರು | Chennai / Bengaluru |
-| JP / KR / RU | ja / ko / ru | 東京 / 서울 / Москва | Tokyo / Seoul / Moscow |
-| SA / EG | ar | الرياض / القاهرة | Riyadh / Cairo |
+| CN | zh-Hans | 北京市, 中国 | Beijing, China |
+| CN-XZ | bo, zh-Hans | ལྷ་ས།, བོད་རང་སྐྱོང་ལྗོངས། | Lhasa, Tibet |
+| HK | zh-Hant-HK, en | Victoria, 中西區, 香港 | Victoria, Central and Western District, Hong Kong |
+| MO | zh-Hant-MO, pt | 澳門 | Macau (city), Macao |
+| TW | zh-Hant-TW | 臺北, 臺北市, 台灣 | Taipei, Taipei City, Taiwan |
+| BE-VAN / BE-WNA / BE-BRU | nl / fr / fr, nl | Antwerpen / Namur / Bruxelles, België | Antwerp / Namur / Brussels, Belgium |
+| CH-TI / CH-GR / CH-GE | it / de, rm, it / fr | Lugano, Canton Ticino / Chur, Kanton Graubünden / Genève, canton de Genève; Schweiz | Lugano, Ticino / Chur, Graubünden / Geneva; Switzerland |
+| CA-QC | fr | Montréal, Québec, Canada | Montréal, Quebec, Canada |
+| IN-TN / IN-KA | ta, en / kn, en | பெருநகர சென்னை மாநகராட்சி, தமிழ்நாடு / Bengaluru, ಕರ್ನಾಟಕ; भारत | Chennai, Tamil Nadu / Bengaluru, Karnataka; India |
+| JP / KR / RU | ja / ko / ru | 東京都, 日本 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Russia |
+| SA / EG / AE / MA | ar | الرياض / القاهرة / دبي / الدار البيضاء | Riyadh / Cairo / Dubai / Casablanca |
 
+Where a source has no name in the local language the stored one stays: Montréal has no English
+name in the Canada pack's tables, and Bengaluru and Lucknow no Kannada or Hindi one (their city rows
+come from GeoNames). India's country name in the IN default is Hindi, the first language of the
+policy's national list; Chennai's city row is the Greater Chennai Corporation of the India pack.
 `tests/e2e/test_e2e_local_names.py` holds the expected strings for each case, by default and with
-explicit lists; the exact strings depend on the sources' data and are reviewed when a data
-release changes them.
+explicit lists, and an operator override (`names.regions`); the exact strings depend on the
+sources' data and are reviewed when a data release changes them.
 
 ### Where names come from
 
