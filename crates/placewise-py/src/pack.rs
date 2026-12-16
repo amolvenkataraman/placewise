@@ -219,6 +219,12 @@ impl Pack {
             .collect()))
     }
 
+    /// Schema 3: the manifest as stored (JSON text; `json("pack.json")` gives the schema-2 view).
+    #[getter]
+    fn manifest(&self) -> PyResult<String> {
+        with_pw!(&self.inner, p => Ok(p.manifest().to_string()))
+    }
+
     /// Schema 3: what opening reads (header, directory, manifest), in bytes.
     #[getter]
     fn head_bytes(&self) -> PyResult<u64> {

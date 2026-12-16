@@ -53,9 +53,9 @@ def build(packs, e2e_dir, *, sets=SETS, uniform=1_000_000, seed=20261215, border
 
 
 def _pack_name(path):
-    from placewise.store.paths import parse_pack_dir
+    from placewise.store.paths import parse_pack_path
 
-    return parse_pack_dir(path.name)[0]
+    return parse_pack_path(path)[0]
 
 
 def prefixes(cases):

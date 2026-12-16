@@ -13,6 +13,7 @@ import time
 from pathlib import Path
 
 from placewise import __version__
+from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.tools.golden import corpus
 
 LOOKUP_CHUNK = 2000  # points per lookup_many call
@@ -24,20 +25,24 @@ _GEOCODER = None
 
 
 def pack_dirs(root):
-    """The newest `<name>-<version>` pack directory of each name in `root`, the world pack first and
-    the rest by name (the order a Geocoder reads them in)."""
-    from placewise.store.paths import parse_pack_dir
+    """The newest pack of each name in `root` (`<name>-<version>` directories or `.pw` files; a
+    `.pw` over a directory of the same version), the world pack first and the rest by name (the
+    order a Geocoder reads them in)."""
+    from placewise.store.paths import pack_dirs as newest
 
-    newest = {}
-    for path in sorted(Path(root).iterdir()):
-        parsed = parse_pack_dir(path.name) if (path / "pack.json").is_file() else None
-        if parsed:
-            name = parsed[0]
-            if name not in newest or path.name > newest[name].name:
-                newest[name] = path
-    if "world" not in newest:
+    try:
+        found = newest([root])
+    except ValueError:
+        found = []
+    if not found or "world" not in {_name(p) for p in found}:
         raise FileNotFoundError(f"no world pack in {root}")
-    return [newest["world"], *(newest[n] for n in sorted(newest) if n != "world")]
+    return found
+
+
+def _name(path):
+    from placewise.store.paths import parse_pack_path
+
+    return (parse_pack_path(path) or ("",))[0]
 
 
 def data_version(packs):
@@ -155,7 +160,9 @@ def header(packs, plan, args):
     return {
         "placewise": __version__,
         "data_version": data_version(packs),
-        "packs": [Path(p).name for p in packs],
+        "packs": [
+            Path(p).name.removesuffix(PACK_FILE_SUFFIX) for p in packs
+        ],  # one name per pack, either form
         "sets": sets,
         "queries": sum(sets.values()),
         "args": args,

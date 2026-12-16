@@ -186,7 +186,9 @@ class Converter:
         exception_rows, exception_ids = None, None
         if "template" in id_spec:
             columns = {
-                k: [self._string(name, c) for c in f[f"{name}/col/{k}"][perm]] for k in str_fields if k != "id"
+                k: [self._string(name, c) for c in f[f"{name}/col/{k}"][perm]]
+                for k in str_fields
+                if k != "id"
             }
             fitted = encode(f"layer {name}", IdTemplate(id_spec["template"]), ids, columns)
             if fitted is None:

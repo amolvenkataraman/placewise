@@ -34,7 +34,7 @@ def open_pack(path, verify=False):
         return _open_core(path, CorePack(path), verify)
     manifest = read_json(path / consts.PACK_JSON, consts.PACK_JSON)
     schema = manifest.get("schema")
-    if schema not in consts.READABLE_SCHEMAS:
+    if schema not in consts.DIRECTORY_SCHEMAS:
         raise PackFormatError(
             f"{path}: pack schema {schema} is not supported; this placewise reads schemas "
             f"{sorted(consts.READABLE_SCHEMAS)} "

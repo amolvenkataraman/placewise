@@ -1,7 +1,9 @@
 """Pack format, schema 2 (docs/pack-format.md): names, numbers and limits shared by writer and reader."""
 
 SCHEMA = 2  # the pack format version this code writes (2: grids cover only each layer's extent)
-READABLE_SCHEMAS = frozenset({1, 2})  # what this code reads; schema-1 packs have full-world grids
+READABLE_SCHEMAS = frozenset({1, 2, 3})  # what this code reads; schema-1 packs have full-world grids;
+# schema 3 is one file (`.pw`, docs/pack-format.md), read by placewise._core
+DIRECTORY_SCHEMAS = frozenset({1, 2})  # the schemas of pack directories (and of index.json entries)
 INDEX_SCHEMA = 1  # index.json layout, unchanged by pack schema 2
 E7 = 10_000_000  # coordinates are stored as int32 degrees x 10^7 (~1 cm)
 COORDS = "e7"
