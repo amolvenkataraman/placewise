@@ -13,6 +13,7 @@ mod geo;
 mod names;
 mod overrides;
 mod pack;
+mod places;
 mod results;
 mod search;
 mod store;

@@ -69,6 +69,7 @@ pub struct Engine<C> {
     /// names); empty: the layer's own ([`results`])
     pub country_names: Vec<String>,
     areas: results::places::Areas,
+    makers: OnceLock<results::makers::Makers>,
     /// the packs' names tables (#14)
     pub names: names::Names,
 }
@@ -151,8 +152,61 @@ impl<C: Container> Engine<C> {
             naming: OnceLock::new(),
             country_names: Vec::new(),
             areas: results::places::Areas::default(),
+            makers: OnceLock::new(),
             names,
         })
+    }
+
+    /// Every layer's Place maker, assigned on first use.
+    pub fn makers(&self) -> Result<&results::makers::Makers, Error> {
+        if let Some(m) = self.makers.get() {
+            return Ok(m);
+        }
+        Ok(self.makers.get_or_init(|| results::makers::Makers::new(self)))
+    }
+
+    /// The facts of a batch's Places, named with `prefs` (None: the stored names only), ready
+    /// to make Places ([`results::places::Facts::place`]).
+    pub fn facts<'e>(
+        &'e self,
+        prefs: Option<&'e names::Prefs>,
+    ) -> Result<results::places::Facts<'e, C>, Error> {
+        let cat = &self.catalog;
+        let facts = results::places::Facts::new(
+            cat,
+            &self.tables,
+            cat.first(consts::COUNTRIES),
+            &self.country_names,
+            &self.areas,
+        )
+        .with_views(self.admin.worldviews.as_ref().map(|w| &w.tables))
+        .with_makers(self.makers()?);
+        Ok(match prefs {
+            Some(p) => facts.with_names(&self.names, p),
+            None => facts,
+        })
+    }
+
+    /// The Places of layer rows made as `make` says, named with `prefs` (None: stored names).
+    pub fn places(
+        &self,
+        refs: &[results::places::PlaceRef],
+        prefs: Option<&names::Prefs>,
+    ) -> Result<Vec<results::place::Place>, Error> {
+        let mut facts = self.facts(prefs)?;
+        refs.iter().map(|&r| facts.place(r)).collect()
+    }
+
+    /// The countries layer's Place names per row (the ISO short names where Natural Earth's long
+    /// form is a name of the same country), as the labels have them; empty without the layer.
+    pub fn country_names(&self) -> Result<Vec<String>, Error> {
+        let Some(id) = self.catalog.first(consts::COUNTRIES) else {
+            return Ok(Vec::new());
+        };
+        let mut facts = self.facts(None)?;
+        (0..self.catalog.count(id))
+            .map(|r| Ok(facts.name(results::places::PlaceRef::own(id, r))?.to_string()))
+            .collect()
     }
 
     /// A layer row's names resolved with `prefs` (docs/naming.md, "Names in local languages");
