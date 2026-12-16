@@ -23,14 +23,13 @@ packbuild.us_zip), so the locality is the same either way.
 """
 
 from placewise.constants import naming as const
-from placewise.model import Place, PlaceKind
-
-from . import _common as common
 
 
 class Usa:
-    """The usa pack's layers and how their Places are made; the rules run in the compiled engine
-    (crates/placewise-engine, naming/usa.rs)."""
+    """The usa pack's layers, registered; the rules run in the compiled engine (crates/placewise-
+    engine, naming/usa.rs), which makes their Places too (results/makers.rs: counties as admin2
+    typed by their LSAD, places as localities, ZIP Code areas, the curated regions, CBSAs and CSAs;
+    a New York City county as its borough)."""
 
     country = "US"
 
@@ -41,38 +40,17 @@ class Usa:
     def __init__(self, pack, layers):
         names = const.USA_LAYERS
         self.layers = layers
-        self.county = layers.add(
-            pack, names["county"], common.area_maker(PlaceKind.ADMIN2, "state", type_of=_county_type)
-        )
-        self.place = layers.add(pack, names["place"], common.area_maker(PlaceKind.LOCALITY, "state", "class"))
+        self.county = layers.add(pack, names["county"])
+        self.place = layers.add(pack, names["place"])
         self.postal = None
         if names["postal"] in pack:  # packs built before the ZIP Code areas moved to usa-zip
-            self.postal = layers.add(pack, names["postal"], common.area_maker(PlaceKind.POSTAL_CODE))
-        if names["postal_cities"] in pack:
-            layers.add(pack, names["postal_cities"])
-        if const.REGIONS in pack:
-            layers.add(pack, const.REGIONS, common.region_place)
-        # the CBSA names the principal cities, whichever regions the Result lists
-        if names["cbsa"] in pack:
-            layers.add(pack, names["cbsa"], common.region_maker(lambda get: get("type")))
-        if names["csa"] in pack:
-            layers.add(pack, names["csa"], common.region_maker(lambda get: const.REGION_COMBINED))
+            self.postal = layers.add(pack, names["postal"])
+        for name in (names["postal_cities"], const.REGIONS, names["cbsa"], names["csa"]):
+            if name in pack:
+                layers.add(pack, name)
 
     def add_packs(self, packs):
         """The ZIP Code areas from the usa-zip pack, when it is open and the usa pack lacks them."""
         zips = next((p for p in packs if const.USA_LAYERS["postal"] in p), None)
         if self.postal is None and zips is not None:
-            self.postal = self.layers.add(
-                zips, const.USA_LAYERS["postal"], common.area_maker(PlaceKind.POSTAL_CODE)
-            )
-
-    def borough(self, key, row):
-        """A New York City county as its borough."""
-        base = self.layers.place(key, row)
-        name = const.NYC_BOROUGHS[base.id.rpartition(":")[2]]
-        return Place(base.id, name, PlaceKind.BOROUGH, bbox=base.bbox, source=base.source)
-
-
-def _county_type(get):
-    """A county's Place.type: its LSAD in lower case ("county", "parish", "census area")."""
-    return get("lsad").lower()
+            self.postal = self.layers.add(zips, const.USA_LAYERS["postal"])
