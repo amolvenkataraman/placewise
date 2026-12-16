@@ -1,0 +1,37 @@
+[package]
+name = "placewise-wasm"
+description = "placewise in the browser: the engine and search over packs given as bytes or range reads, as JSON (wasm-bindgen)"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+publish.workspace = true
+
+[lib]
+# cdylib: the wasm-bindgen module; rlib: the session and the canonical corpus, for the
+# placewise-canon binary and the tests
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+# the determinism check (#13): the canonical corpus and its hash, natively and under wasmtime
+name = "placewise-canon"
+path = "src/bin/canon.rs"
+
+[dependencies]
+placewise-pack.workspace = true
+placewise-engine.workspace = true
+placewise-search.workspace = true
+serde_json = { version = "1.0", features = ["preserve_order"] }
+sha2 = { version = "0.11", default-features = false }
+unicode-normalization = { version = "0.1.24", default-features = false }
+
+# the JavaScript bindings: only for the browser and Node (wasm32-unknown-unknown); the version is
+# pinned to the wasm-bindgen CLI that generates the glue (CI installs the same)
+[target.'cfg(all(target_arch = "wasm32", target_os = "unknown"))'.dependencies]
+wasm-bindgen = "=0.2.130"
+js-sys = "0.3.107"
+
+[lints]
+workspace = true

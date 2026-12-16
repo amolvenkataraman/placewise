@@ -17,6 +17,7 @@ ALLOWED = {
     "placewise-search": {"placewise-pack", "placewise-engine"},
     "placewise-store": set(),
     "placewise-py": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store"},
+    "placewise-wasm": {"placewise-pack", "placewise-engine", "placewise-search"},
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
 OWN_CLIPPY = ("placewise-store", "placewise-py")
