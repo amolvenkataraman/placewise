@@ -125,6 +125,23 @@ name by the proposed ranking (placewise-data `research/names-coverage.md`, pendi
 4. NGA GNS (registered, not archived: no names from it yet);
 5. Wikidata's formal names (P1448) are aliases only, never display names.
 
+Names from GeoNames and Wikidata reach a feature through its links: the GeoNames id or Wikidata
+item it stores, or one found from its codes (`packbuild.localnames.links`). The national packs'
+municipalities and localities mostly store neither: StatCan's subdivisions, CGNDB's places, India's
+cities and neighbourhoods, and the Census Bureau's places. Such a feature takes the links of the one
+world city or town (`world/cities`, `world-towns/towns`) that has its name, in the same country and
+within 25 km (`qid<-name+near`). A world place that two features of one layer would take, such as
+a parish and a village of one name, goes to neither. Without this step, the place a lookup answers
+had no names but its pack's own: Montréal (`statcan:2466023`) had no English name, and Lucknow and
+Bengaluru (India's cities layer) had no Hindi or Kannada name, although `world/cities` has all
+three. Over 2026.11.1 the step links 18,511 features. In the names tables, 2,191 of StatCan's and
+CGNDB's features gain an English name and 2,011 a French one. 207 Census places gain a local name
+(among them Puerto Rico's Spanish names), and 253 of India's cities and neighbourhoods gain theirs.
+No display name that a feature had before changes. Weighted by population, StatCan's subdivisions
+(admin 3) now name 72.0% of Canadians in a local language and 71.8% in English, up from 0%. The
+world's locality shares stay at 79.8% and 74.7%: they count a cell when any locality layer
+covering it has a name, so `world/cities` already counted Lucknow and Bengaluru.
+
 English display names of countries are CLDR `en`'s default, with " & " as " and " and a leading
 "St. " as "Saint " (decision 0001), unless an override replaces them. Excluded aliases
 (decision 0054: characterising epithets such as "Red China") are dropped, as is any alias matching

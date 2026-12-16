@@ -81,6 +81,13 @@
   into the location packs. Over 2026.11.1 the planner gives 142 names packs (123.8 MB of names
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
+- **Names reach the national packs' places** (data gaps found by #14). A municipality or
+  locality of a national pack that stores no GeoNames id or Wikidata item (StatCan's
+  subdivisions, CGNDB's places, India's cities, Census places) takes the links of the one world
+  city or town of its name within 25 km. Montréal gains its English name, and Lucknow and
+  Bengaluru their Hindi and Kannada names. Over 2026.11.1 this links 18,511 features: 2,191
+  Canadian places gain English, 2,011 gain French, and 460 other places gain a local name. No
+  existing display name changes (docs/naming.md, "Where names come from").
 
 ### Every client answers alike: Places made in the Rust core
 
