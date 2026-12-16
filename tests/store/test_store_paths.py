@@ -94,3 +94,7 @@ def test_pack_dirs_takes_packs_and_folders_of_packs(tmp_path):
         paths.pack_dirs([tmp_path / "loose" / "missing"])
     with pytest.raises(ValueError, match="no packs"):
         paths.pack_dirs([tmp_path / "packs" / "notes"])
+    # share-alike (-sa) packs in a folder are left out unless the caller opted in
+    sa = pack("rus-sa-2026.11")
+    assert sa in paths.pack_dirs([tmp_path / "packs"])
+    assert sa not in paths.pack_dirs([tmp_path / "packs"], share_alike=False)

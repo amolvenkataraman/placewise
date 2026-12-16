@@ -1,6 +1,7 @@
 """`placewise data ...`: list, install, update, verify, prune and remove downloaded data packs;
-`mode` chooses how packs arrive (auto, manual, locked) and `status` shows what's installed, its
-size on disk and what auto mode would fetch."""
+`mode` chooses how packs arrive (auto, manual, locked), `share-alike` opts in to the share-alike
+(`-sa`, ODbL) packs, and `status` shows what's installed, its size on disk and what auto mode
+would fetch."""
 
 import sys
 
@@ -8,6 +9,7 @@ from placewise.constants import lookup as lookup_const
 from placewise.constants import store as store_const
 from placewise.store import StoreError
 from placewise.store.operations.ondemand import human_size
+from placewise.store.share_alike import is_share_alike
 
 from ._common import add_mirror_option, one_line, open_store, subparser
 
@@ -39,9 +41,24 @@ def add_data(commands):
     )
     mode.set_defaults(handler=_cmd_mode)
 
+    sa = subparser(actions, "share-alike", "show or set whether share-alike (-sa, ODbL) packs are used")
+    sa.add_argument(
+        "state",
+        nargs="?",
+        choices=("on", "off"),
+        help="on: install, fetch and answer from the OpenStreetMap -sa packs (ODbL 1.0: credit "
+        "OpenStreetMap, docs/share-alike.md); off (the default): never",
+    )
+    sa.set_defaults(handler=_cmd_share_alike)
+
     install = subparser(actions, "install", "download and install packs")
     install.add_argument("names", nargs="+", metavar="name")
     install.add_argument("--version", dest="pack_version", help="a specific version (default: newest)")
+    install.add_argument(
+        "--share-alike",
+        action="store_true",
+        help=f"allow share-alike (-sa, ODbL) packs for this run ({_SA_HINT})",
+    )
     add_mirror_option(install)
     install.set_defaults(handler=_cmd_install)
 
@@ -89,8 +106,9 @@ def _list(store):
         versions = installed.get(name, [])
         current = pin if pin else (versions[-1] if versions else None)
         offered = available.get(name)
+        sa = ["share-alike"] if is_share_alike(name) else []
         for version in versions:
-            marks = ["installed"]
+            marks = ["installed", *sa]
             if version == current:
                 marks.append("current")
             if version == pin:
@@ -99,7 +117,7 @@ def _list(store):
                 marks.append("latest")
             rows.append((name, version, ", ".join(marks)))
         if offered and offered.version not in versions:
-            rows.append((name, offered.version, f"available ({_size(offered.size_bytes)})"))
+            rows.append((name, offered.version, ", ".join([f"available ({_size(offered.size_bytes)})", *sa])))
     if not rows:
         print("no packs installed or available")
         return
@@ -109,7 +127,7 @@ def _list(store):
 
 
 def _cmd_install(args):
-    store = open_store(args)
+    store = open_store(args, share_alike=True) if args.share_alike else open_store(args)
     progress = _progress_printer() if sys.stderr.isatty() else None
     for name in args.names:
         had = store.installed()
@@ -208,6 +226,7 @@ def _kinds(kinds):
 def _cmd_status(args):
     store = open_store(args)
     print(f"data mode: {store.mode}; auto mode fetches: {_kinds(store.settings.auto_packs)}")
+    print(f"share-alike (-sa, ODbL) packs: {_sa_state(store.settings.share_alike)}")
     if not store.settings.locked:
         try:
             store.fetch_index()
@@ -238,6 +257,33 @@ def _cmd_status(args):
     ]
     _table("opt-in (placewise data install <pack>, or data mode auto --kinds ...)",
            [_offer(n, available[n], coverage[n]) for n in opt_in])  # fmt: skip
+    shared = [
+        n
+        for n, cov in sorted(coverage.items())
+        if is_share_alike(n) and n not in installed and n not in fetch
+    ]
+    _table(f"share-alike (ODbL), opt-in: {_SA_HINT}", [_offer(n, available[n], coverage[n]) for n in shared])
+
+
+_SA_HINT = "placewise data share-alike on"
+
+
+def _sa_state(on):
+    return "on (answers from them credit OpenStreetMap; docs/share-alike.md)" if on else f"off ({_SA_HINT})"
+
+
+def _cmd_share_alike(args):
+    from placewise.config import explain_settings, set_setting, user_config_path
+
+    if args.state is not None:
+        path = user_config_path()
+        set_setting(path, "data", "share_alike", args.state == "on")
+        print(f"written to {path}")
+    value, origin = explain_settings()["data.share_alike"]
+    print(f"share-alike (-sa, ODbL) packs: {_sa_state(value)} ({_origin(origin)})")
+    if args.state is not None and origin.startswith("env:"):
+        print(f"placewise: warning: {origin.partition(':')[2]} sets data.share_alike = {value!r}, "
+              "which wins over the file", file=sys.stderr)  # fmt: skip
 
 
 def _coverage(store):

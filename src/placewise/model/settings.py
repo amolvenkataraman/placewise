@@ -124,7 +124,8 @@ class DataSettings(Model):
     """Where packs come from and how they arrive. mode: "auto" fetches the packs a lookup or search
     needs (of the kinds in auto_packs), "manual" only installs with `placewise data install` (the
     world pack still installs on first use), "locked" never downloads anything. offline = true is
-    the older spelling of mode = "locked" and wins over mode."""
+    the older spelling of mode = "locked" and wins over mode. share_alike = true opts in to the
+    share-alike (-sa, ODbL) packs: without it they are never installed, fetched or opened."""
 
     mode: str = defaults.DATA_MODE
     auto_packs: tuple[str, ...] = defaults.DATA_AUTO_PACKS  # pack kinds auto mode may fetch
@@ -139,6 +140,9 @@ class DataSettings(Model):
     # storage_packs overrides it per pack, as "name:form" entries
     storage: str = store_const.STORAGE_COMPRESSED
     storage_packs: tuple[str, ...] = ()
+    # share-alike (-sa) packs, OpenStreetMap under the ODbL (docs/share-alike.md): off by default,
+    # so nothing ODbL is installed, fetched or answered from unless the user opts in
+    share_alike: bool = False
 
     def __post_init__(self):
         _check_choice("data.auto_update", self.auto_update, {"never", "weekly"})

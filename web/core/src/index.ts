@@ -111,11 +111,19 @@ export function init(source?: WasmSource): Promise<unknown> {
   return ready;
 }
 
+/** A share-alike pack (`<name>-sa`): OpenStreetMap data under the ODbL 1.0, opt-in only
+ * (docs/share-alike.md). */
+export function isShareAlike(name: string): boolean {
+  return name.endsWith("-sa");
+}
+
 /** Open an engine over `packs`, in order (the world pack first). `countryNames`: the countries
- * layer's name per row (default: the layer's own names). */
+ * layer's name per row (default: the layer's own names). `shareAlike`: opt in to share-alike
+ * (`-sa`, ODbL) packs; without it, a `-sa` pack among `packs` is refused (an Error naming the
+ * option), as the Python package's `data.share_alike` does. */
 export async function openPacks(
   packs: PackSource[],
-  options: { countryNames?: string[]; served?: PackInfo[] } = {},
+  options: { countryNames?: string[]; served?: PackInfo[]; shareAlike?: boolean } = {},
 ): Promise<Engine> {
   await init();
   const set = new PackSet();
@@ -134,7 +142,18 @@ export async function openPacks(
       set.addRanged(pack.packJson, pack.read);
     }
   }
-  return new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  const inner = set.open(options.countryNames ?? []);
+  if (!options.shareAlike) {
+    const shared = (JSON.parse(inner.packs()) as PackInfo[]).filter((p) => isShareAlike(p.name));
+    if (shared.length > 0) {
+      inner.free();
+      throw new Error(
+        `placewise: ${shared.map((p) => p.name).join(", ")}: share-alike packs (OpenStreetMap, ODbL 1.0) are ` +
+          "opt-in: pass { shareAlike: true } to use them (docs/share-alike.md)",
+      );
+    }
+  }
+  return new LocalEngine(inner, options.served);
 }
 
 /** A synchronous HTTP Range reader of the files under `baseUrl` (a pack's URL prefix). Synchronous
@@ -174,6 +193,8 @@ export interface ConnectOptions {
   /** The countries layer's names per row; default: the index's `country_names` (the Python
    * package's ISO short names), else the layer's own. */
   countryNames?: string[];
+  /** Opt in to share-alike (`-sa`, ODbL) packs the server lists; without it they are skipped. */
+  shareAlike?: boolean;
 }
 
 /** An engine over the packs a `placewise sandbox` serves, read with HTTP Range requests (a
@@ -184,7 +205,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   const response = await fetch(`${base}/packs/index.json`, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`placewise: /packs/index.json answered ${response.status}`);
   const index = (await response.json()) as { packs: PackInfo[]; country_names?: string[] };
-  const served = index.packs;
+  const served = index.packs.filter((p) => options.shareAlike || !isShareAlike(p.name));
   const ordered = [...served.filter((p) => p.name === "world"), ...served.filter((p) => p.name !== "world")];
   const packs = await Promise.all(
     ordered.map(async (p): Promise<PackSource> => {
@@ -197,7 +218,11 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
       return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };
     }),
   );
-  return openPacks(packs, { countryNames: options.countryNames ?? index.country_names, served: ordered });
+  return openPacks(packs, {
+    countryNames: options.countryNames ?? index.country_names,
+    served: ordered,
+    shareAlike: options.shareAlike,
+  });
 }
 
 class LocalEngine implements Engine {

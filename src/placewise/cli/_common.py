@@ -33,11 +33,14 @@ def subparser(commands, name, help_text):
     return sub
 
 
-def open_store(args):
-    """The Store placewise.toml and the environment describe, with command-line options on top."""
+def open_store(args, **data):
+    """The Store placewise.toml and the environment describe, with command-line options on top
+    (and `data`, DataSettings fields a command sets for its run: share_alike=True)."""
     settings = load_settings().data
     if args.offline:
         settings = dataclasses.replace(settings, offline=True)
+    if data:
+        settings = dataclasses.replace(settings, **data)
     return Store(args.data_dir, settings, index_url=args.index_url, mirrors=getattr(args, "mirror", None))
 
 
@@ -98,7 +101,7 @@ def open_geocoder(args):
     if args.offline:
         data["offline"] = True
     settings = load_settings(data=data)
-    packs = pack_dirs(args.packs) if getattr(args, "packs", None) else None
+    packs = pack_dirs(args.packs, settings.data.share_alike) if getattr(args, "packs", None) else None
     return Geocoder(packs=packs, settings=settings, overrides=load_overrides(settings=settings))
 
 

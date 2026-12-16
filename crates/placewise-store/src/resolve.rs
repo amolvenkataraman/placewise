@@ -22,11 +22,16 @@ pub struct Want<'a> {
     pub usable: Option<&'a BTreeSet<String>>,
     /// Plan for every country, not just `countries`.
     pub everywhere: bool,
+    /// The caller opted in to share-alike (`-sa`, ODbL) packs (`data.share_alike`). Without it
+    /// none is ever planned; with it they are planned like any other pack of their kind, and
+    /// count as usable (the engine reads their `admin2` and `admin3` layers generically).
+    pub share_alike: bool,
 }
 
 /// The packs not yet `installed` that would add answers the caller wants: those of the wanted
 /// kinds serving one of the countries (or the whole world), each preceded by the packs it
-/// requires that aren't installed either. Deterministic: candidates are taken in name order.
+/// requires that aren't installed either. Share-alike packs only when `want.share_alike`.
+/// Deterministic: candidates are taken in name order.
 pub fn plan(index: &Index, installed: &BTreeSet<String>, want: &Want<'_>) -> Vec<String> {
     let mut out = Vec::new();
     for name in index.names() {
@@ -34,9 +39,12 @@ pub fn plan(index: &Index, installed: &BTreeSet<String>, want: &Want<'_>) -> Vec
             continue;
         };
         let cov = &entry.coverage;
+        if cov.share_alike && !want.share_alike {
+            continue;
+        }
         if cov.kind != KIND_BASE
             && want.kinds.contains(&cov.kind)
-            && want.usable.is_none_or(|u| u.contains(name))
+            && (cov.share_alike || want.usable.is_none_or(|u| u.contains(name)))
             && (want.everywhere || cov.serves(want.countries))
         {
             add(index, installed, name, &mut Vec::new(), &mut out);

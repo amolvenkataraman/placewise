@@ -150,6 +150,7 @@ class StoreIndex:
         countries: set[str],
         usable: set[str] | None = None,
         everywhere: bool = False,
+        share_alike: bool = False,
     ) -> list[str]: ...
 
 class _Stream(Protocol):

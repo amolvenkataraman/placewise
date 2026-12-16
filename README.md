@@ -387,6 +387,12 @@ placewise attribution                 # the installed packs' sources, licences a
   missing world pack is an error). `--offline` and `data.offline = true` (the older spelling)
   mean locked whatever the mode. Servers and read-only deployments should run locked.
 
+**Share-alike packs** (`data.share_alike` in `placewise.toml`, `PLACEWISE_DATA_SHARE_ALIKE`,
+`placewise data share-alike on|off`; default off): the `-sa` packs hold OpenStreetMap data under
+the ODbL 1.0. Without the setting none is ever installed, fetched or answered from; with it they
+are treated like any other pack, and `placewise attribution` adds the OpenStreetMap credit you
+then owe. The npm package's option is `shareAlike: true`.
+
 The default keeps the base lean: only the world pack until you install more. Auto mode with its
 default kinds fetches only country packs, and only for the countries you look up. Sizes for the
 2026.11 data on disk:

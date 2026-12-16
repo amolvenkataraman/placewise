@@ -32,14 +32,20 @@ class OnDemandMixin:
         """The packs not yet installed that would add to answers in `countries`: those of the kinds
         in data.auto_packs (plus `extra_kinds`, a search's own), serving one of the countries or the
         whole world, each after the packs it requires. `usable` limits them to packs the caller
-        reads; `everywhere` plans for every country. Planned from the cached index unless auto mode
-        may fetch a fresh one; none known means none planned."""
+        reads, except share-alike (`-sa`) packs, which are planned only when data.share_alike is
+        set and then whatever `usable` says; `everywhere` plans for every country. Planned from
+        the cached index unless auto mode may fetch a fresh one; none known means none planned."""
         index = self._plan_index()
         if index is None:
             return []
         kinds = (set(self.settings.auto_packs) | set(extra_kinds)) - {const.KIND_BASE}
         return index.core.plan(
-            set(self.installed()), kinds, set(countries), None if usable is None else set(usable), everywhere
+            set(self.installed()),
+            kinds,
+            set(countries),
+            None if usable is None else set(usable),
+            everywhere,
+            self.settings.share_alike,
         )
 
     def pending(self, usable=None) -> set:

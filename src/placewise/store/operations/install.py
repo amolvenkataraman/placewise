@@ -7,6 +7,7 @@ from pathlib import Path
 from .. import net
 from ..errors import OfflineError, PackNotInstalled, StoreError
 from ..paths import check_name, check_version, version_key
+from ..share_alike import is_share_alike, refusal
 
 
 class InstallMixin:
@@ -35,8 +36,11 @@ class InstallMixin:
         mirrors that sends the bytes the index names (a copy that fails or sends other bytes is
         passed over), unpacks it safely, checks every file and renames the directory into place. A
         schema-3 pack (index-v3.json) is one file, hashed whole and kept compressed or inflated as
-        data.storage and data.storage_packs say."""
+        data.storage and data.storage_packs say. A share-alike (`-sa`) pack is refused unless
+        data.share_alike is set (docs/share-alike.md)."""
         check_name(name)
+        if is_share_alike(name) and not self.settings.share_alike:
+            raise StoreError(refusal(name))
         if version is not None:
             check_version(version)
             if self._intact(name, version):
@@ -72,6 +76,8 @@ class InstallMixin:
             have = installed.get(name, [])
             if self.settings.pin and self.settings.pin in have:
                 continue
+            if is_share_alike(name) and not self.settings.share_alike and not names:
+                continue  # opted out since it was installed: left as it is, never updated
             info = index.get(name)
             if info is None:
                 if names:

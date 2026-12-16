@@ -35,6 +35,11 @@ def main(argv=None):
     p.add_argument("--borders", type=int, default=70_000, help="border samples (3 points each)")
     p.add_argument("--disputed", type=int, default=1000, help="disputed-area samples (3 points each)")
     p.add_argument("--queries-from", type=Path, help="ask exactly the queries of this corpus instead")
+    p.add_argument(
+        "--share-alike",
+        action="store_true",
+        help="opt in to share-alike (-sa, ODbL) packs (data.share_alike): without it they are left out",
+    )
     p.add_argument("--workers", type=int, default=run.default_workers(), help="worker processes")
 
     d = sub.add_parser("diff", help="compare corpus B with corpus A")
@@ -55,7 +60,7 @@ def main(argv=None):
 def _run(args):
     if args.packs is None:
         sys.exit("--packs (or $E2E_PACKS_DIR) is required")
-    packs = run.pack_dirs(args.packs)
+    packs = run.pack_dirs(args.packs, share_alike=args.share_alike)
     if args.queries_from:
         queries = plan.from_corpus(args.queries_from)
         settings = corpus.read(args.queries_from)[0]["args"]  # the same queries, so the same args
@@ -72,7 +77,9 @@ def _run(args):
         f"{header['queries']:,} queries over {header['data_version']}, {args.workers} workers",
         file=sys.stderr,
     )
-    done, seconds = run.answer(packs, queries, args.out, header, workers=args.workers)
+    done, seconds = run.answer(
+        packs, queries, args.out, header, workers=args.workers, share_alike=args.share_alike
+    )
     print(f"wrote {args.out}: {done:,} records in {seconds:,.0f} s ({done / max(seconds, 1e-9):,.0f}/s)")
     print(f"sha256 {corpus.sha256(args.out)}")
     return 0

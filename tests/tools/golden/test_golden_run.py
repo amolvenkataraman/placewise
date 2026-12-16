@@ -22,6 +22,14 @@ def test_pack_dirs_put_world_first(setup, tmp_path):
         run.pack_dirs(tmp_path)
 
 
+def test_share_alike_packs_join_a_run_only_with_share_alike(tmp_path):
+    write_world(tmp_path)
+    (tmp_path / "rus-sa-2026.11").mkdir()
+    (tmp_path / "rus-sa-2026.11" / "pack.json").write_text("{}")
+    assert [p.name for p in run.pack_dirs(tmp_path)] == ["world-2026.11"]
+    assert [p.name for p in run.pack_dirs(tmp_path, share_alike=True)] == ["world-2026.11", "rus-sa-2026.11"]
+
+
 def _corpus(setup, out, *extra):
     packs, e2e = setup
     args = ["run", str(out), "--packs", str(packs), "--e2e-dir", str(e2e), "--uniform", "50"]

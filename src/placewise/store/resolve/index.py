@@ -4,6 +4,8 @@ versions) and that every `requires` and `fallback` names a pack it lists."""
 
 from dataclasses import dataclass
 
+from placewise.constants.packs import SHARE_ALIKE_SUFFIX
+
 from .errors import MixedVersionError, ResolveError
 
 INDEX_SCHEMA = 3
@@ -24,6 +26,7 @@ class IndexPack:
     size_bytes: int
     installed_bytes: int
     head_bytes: int
+    share_alike: bool = False  # `-sa` (ODbL): chosen only when the preferences opt in
 
     @property
     def worldwide(self):
@@ -99,4 +102,5 @@ def _pack(name, entry):
         size_bytes=size("size_bytes"),
         installed_bytes=size("installed_bytes"),
         head_bytes=size("head_bytes"),
+        share_alike=name.endswith(SHARE_ALIKE_SUFFIX) or entry.get("share_alike") is True,
     )

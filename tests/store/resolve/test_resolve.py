@@ -169,3 +169,20 @@ def test_the_whole_world_takes_every_pack_of_the_kinds_asked_for():
     r = resolve(index(), Preferences.make(regions=["*"], kinds=["country", "postal"]))
     assert names(r) == ["chn", "hkg", "ind", "melanesia", "usa", "usa-zip"]
     assert [c.name for c in r.optional] == ["world"]
+
+
+def test_share_alike_packs_are_chosen_only_with_the_opt_in():
+    doc = index(
+        **{
+            "rus-sa": pack("country", ["RU"], 17_000, [41, 19, 82, -169]),
+            "world-sa": {**pack("country", ["HK", "MO"], 3_000, [22, 113, 23, 115]), "share_alike": True},
+        }
+    )
+    prefs = {"regions": ["RU", "HK"]}
+    assert names(resolve(doc, Preferences.make(**prefs))) == ["world", "hkg"]
+    assert names(resolve(doc, Preferences.make(**prefs, share_alike=True))) == [
+        "world",
+        "hkg",
+        "rus-sa",
+        "world-sa",
+    ]

@@ -26,9 +26,9 @@ def add_attribution(commands):
 def _cmd_attribution(args):
     from placewise import attribution
 
-    only = None
+    only, shared = None, ()
     if not args.all:
-        only = _installed_sources(args, attribution)
+        only, shared = _installed_sources(args, attribution)
         if not only:
             print(
                 "no packs installed (placewise data install world); "
@@ -45,17 +45,27 @@ def _cmd_attribution(args):
     else:
         subject = None if only is None else INSTALLED
         sys.stdout.write(attribution.render_markdown(only=only, subject=subject))
+    if shared and not args.json:
+        from placewise.constants.licences import ODBL_NOTICE
+
+        packs = ", ".join(f"`{n}`" for n in shared)
+        sys.stdout.write("\n" + ODBL_NOTICE.format(packs=packs))
     return 0
 
 
 def _installed_sources(args, attribution):
-    """The registry source ids the installed packs carry; ids the registry lacks are named on stderr."""
+    """(the registry source ids the installed packs carry, the share-alike packs among them); ids
+    the registry lacks are named on stderr. Share-alike (`-sa`) packs count only while
+    data.share_alike is on: otherwise nothing answers from them."""
     from placewise.packs import open_pack
+    from placewise.store.share_alike import is_share_alike
 
     store = open_store(args)
-    packs = [open_pack(store.current(name)) for name in store.installed()]
+    names = [n for n in store.installed() if store.settings.share_alike or not is_share_alike(n)]
+    packs = [open_pack(store.current(name)) for name in names]
+    shared = tuple(p.name for p in packs if is_share_alike(p.name, p.manifest))
     ids = attribution.pack_sources(packs)
     known = attribution.load_sources()
     if unknown := [i for i in ids if i not in known]:
         print(f"not in placewise's source registry, so not listed: {', '.join(unknown)}", file=sys.stderr)
-    return [i for i in ids if i in known]
+    return [i for i in ids if i in known], shared

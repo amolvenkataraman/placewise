@@ -47,5 +47,12 @@ ARCHIVE_LZMA2 = {"preset": 9, "lc": 0, "lp": 2, "pb": 2}
 MULTI_COUNTRY_REGIONS = {"eur": "Europe: EEA member and cooperating countries"}
 # share-alike data (constants.licences.SHARE_ALIKE) ships only in packs named <name>-sa
 SHARE_ALIKE_SUFFIX = "-sa"
+# the setting that opts in to them (DataSettings.share_alike): named in every refusal
+SHARE_ALIKE_SETTING = "data.share_alike"
+SHARE_ALIKE_REFUSAL = (
+    "is a share-alike pack (OpenStreetMap, ODbL 1.0) and share-alike packs are opt-in: set "
+    "data.share_alike = true (placewise data share-alike on, PLACEWISE_DATA_SHARE_ALIKE=1) to use it "
+    "(docs/share-alike.md)"
+)
 
 HASH_CHUNK = 1 << 20  # bytes read at a time when checksumming
