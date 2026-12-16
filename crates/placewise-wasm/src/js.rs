@@ -394,7 +394,7 @@ impl Engine {
     }
 
     /// Places `text` names, best first, as a JSON array. `options`: JSON `{"limit", "prefix",
-    /// "countries": [..], "near": [lat, lon], "strict"}` (or "").
+    /// "countries": [..], "near": [lat, lon], "strict", "languages": [..]}` (or "").
     pub fn find(&self, text: &str, options: &str) -> Result<String, JsError> {
         let opt = self::options(
             options,
@@ -413,6 +413,9 @@ impl Engine {
                 }
                 if let (Some(la), Some(lo)) = (v["near"][0].as_f64(), v["near"][1].as_f64()) {
                     o.near = Some((la, lo));
+                }
+                if let Some(l) = v["languages"].as_array() {
+                    o.languages = l.iter().filter_map(|x| x.as_str().map(String::from)).collect();
                 }
             },
             FindOptions::default(),

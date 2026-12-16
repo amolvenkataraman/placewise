@@ -48,6 +48,9 @@ export interface FindOptions {
   /** Favour places near this [lat, lon]. */
   near?: [number, number];
   strict?: boolean;
+  /** The languages wanted, `local` or BCP-47 tags in order (default `local`): places matched
+   * only by a name in another language come after the rest (docs/search.md, "Every name"). */
+  languages?: string[];
 }
 
 /** A pack the engine reads: name, version, layers, and (served packs) where its files are. */

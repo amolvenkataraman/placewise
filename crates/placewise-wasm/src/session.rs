@@ -96,6 +96,9 @@ pub struct FindOptions {
     /// Favour places near this point.
     pub near: Option<(f64, f64)>,
     pub strict: bool,
+    /// The languages the query wants names in (`local` or BCP-47 tags; empty: `local`): names
+    /// in other languages rank below the places' own (docs/search.md, "Every name").
+    pub languages: Vec<String>,
 }
 
 impl Default for FindOptions {
@@ -106,6 +109,7 @@ impl Default for FindOptions {
             countries: Vec::new(),
             near: None,
             strict: true,
+            languages: Vec::new(),
         }
     }
 }
@@ -521,6 +525,7 @@ impl<C: Container> Session<C> {
             countries: opt.countries.iter().map(|c| c.to_uppercase()).collect(),
             near: opt.near,
             strict: opt.strict,
+            languages: opt.languages.clone(),
             ..Context::default()
         };
         let host = EngineHost { s: self };
