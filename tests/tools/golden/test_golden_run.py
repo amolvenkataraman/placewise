@@ -68,3 +68,11 @@ def test_queries_from_a_corpus_ask_the_same(setup, tmp_path):
     queries = [q for q, _ in corpus.read(first)[1]]
     assert [q for q, _ in corpus.read(again)[1]] == queries
     assert plan.from_corpus(first)[0][:3] == ("lookup", "e2e", {})
+
+
+def test_the_share_alike_suffix_is_the_constant():
+    # spelled out in run.py so the tool runs over a base package without it (CI's golden base)
+    from placewise.constants.packs import SHARE_ALIKE_SUFFIX
+    from placewise.tools.golden import run
+
+    assert run._SA == SHARE_ALIKE_SUFFIX

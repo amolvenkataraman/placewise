@@ -14,8 +14,11 @@ import time
 from pathlib import Path
 
 from placewise import __version__
-from placewise.constants.packs import SHARE_ALIKE_SUFFIX
 from placewise.tools.golden import corpus
+
+# constants.packs.SHARE_ALIKE_SUFFIX, spelled out: CI runs this tool over the base commit's package
+# too, which may predate it (and data.share_alike)
+_SA = "-sa"
 
 LOOKUP_CHUNK = 2000  # points per lookup_many call
 SINGLE_CHUNK = 250  # points per task of single lookups
@@ -55,7 +58,7 @@ def pack_dirs(root, share_alike=False):
     children = sorted(Path(root).iterdir(), key=lambda p: (p.name.endswith(PACK_FILE_SUFFIX), p.name))
     for path in children:
         parsed = parse_pack(path)
-        if parsed and (share_alike or not parsed[0].endswith(SHARE_ALIKE_SUFFIX)):
+        if parsed and (share_alike or not parsed[0].endswith(_SA)):
             name, version = parsed
             if name not in newest or _version_key(version) >= _version_key(newest[name][0]):
                 newest[name] = (version, path)
@@ -112,11 +115,15 @@ def _init(packs, share_alike=False):
     import warnings
 
     from placewise.engine import Geocoder
-    from placewise.model import DataSettings, Settings
+    from placewise.model import Settings
     from placewise.overrides import load_overrides
 
     warnings.simplefilter("ignore")  # views a pack lacks warn once per process; the answers record it
-    settings = Settings(data=DataSettings(share_alike=share_alike))
+    settings = Settings()
+    if share_alike:  # only then, so the tool still runs over a package without data.share_alike
+        from placewise.model import DataSettings
+
+        settings = Settings(data=DataSettings(share_alike=True))
     overrides = load_overrides(local_path=False, settings=settings)
     _GEOCODER = Geocoder(packs=[str(p) for p in packs], settings=settings, overrides=overrides)
 
