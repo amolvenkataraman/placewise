@@ -27,7 +27,7 @@ CLEAN = {
 }
 
 
-def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=()):
+def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=(), about=None):
     layer = LayerData(
         name="spots",
         kind="point",
@@ -36,7 +36,7 @@ def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=()):
         lat=np.array([10.0, -20.5]),
         lon=np.array([30.25, -40.0]),
     )
-    path = write_pack(out, name, version, [layer], created=CREATED)
+    path = write_pack(out, name, version, [layer], created=CREATED, about=about)
     lockfile.write_inputs(path, inputs)  # what packbuild's write_pack records
     return path
 
@@ -290,6 +290,14 @@ def test_refuses_a_share_alike_source_in_a_pack_that_is_not_share_alike(tmp_path
 
 
 def test_a_share_alike_pack_may_carry_share_alike_sources(tmp_path, with_share_alike_source):
-    pack = _pack(tmp_path / "built", "world-sa", sources=(with_share_alike_source,))
+    from packbuild.osm.sa import ABOUT
+
+    notices = {k: v for k, v in ABOUT.items() if k not in ("requires", "kind")}
+    pack = _pack(tmp_path / "built", "world-sa", sources=(with_share_alike_source,), about=notices)
     plan = _release([pack], tmp_path / "release")
     assert plan.packs == ("world-sa",)
+    assert "Share-alike packs** (world-sa)" in plan.notes.read_text(encoding="utf-8")
+    # without its licence and notices it is refused
+    bare = _pack(tmp_path / "bare", "world-sa", sources=(with_share_alike_source,))
+    with pytest.raises(ValueError, match="lacks share_alike"):
+        _release([bare], tmp_path / "release2")

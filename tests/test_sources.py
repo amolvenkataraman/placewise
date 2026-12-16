@@ -40,6 +40,7 @@ def test_each_file_is_one_purpose_listing_sources_per_region():
         "geoboundaries-chn",
         "lsib",
         "placewise-worldviews",
+        "openstreetmap",  # the opt-in share-alike packs (docs/share-alike.md)
     ]
     assert [s.id for s in registry["airports"]["world"]] == ["ourairports"]
     # a source serves several purposes but only lists that purpose's downloads in each file

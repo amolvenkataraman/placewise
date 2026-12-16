@@ -168,7 +168,11 @@ def render_markdown(sources=None, registry=None, gaps=None, only=None, subject=N
         lines += ["", f"## {s.name}", "", f"- Credit: {s.credit}", f"- Licence: {_licence_link(s.licence)}"]
         lines.append(f"- Website: {s.url}")
         if s.share_alike:
-            lines.append("- Share-alike: shipped only in the separate share-alike pack.")
+            lines.append(
+                "- Share-alike: only in the opt-in share-alike packs (`<name>-sa`, used with "
+                "`data.share_alike = true`), each licensed as a whole under this licence; see "
+                "placewise's docs/share-alike.md."
+            )
         if s.derived_database:
             lines.append(f"- Derived database offered at: {s.derived_database}")
         if s.caveat:

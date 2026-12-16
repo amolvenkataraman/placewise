@@ -128,6 +128,19 @@
           "world-water/lakes"
         ],
         "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per worldview, the country, admin-1 and names of contested places (Natural Earth's disputed areas, units a view merges or moves, subdivisions, contested water bodies) and the admin-1 units only a view has, each entry naming the decision of placewise-data's register that governs it. The packs carry them as worldview tables (docs/pack-format.md); the engine has a built-in copy for packs without them."
+      },
+      {
+        "id": "openstreetmap",
+        "name": "OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)",
+        "url": "https://www.openstreetmap.org/",
+        "licence": "ODbL-1.0",
+        "credit": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/",
+        "derived_database": "https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm",
+        "used_in": [
+          "world-country-sa/admin2",
+          "world-country-sa/admin3"
+        ],
+        "notes": "The share-alike -sa packs, opt-in (data.share_alike; docs/share-alike.md): OpenStreetMap's admin levels where no attribution-only source has them (maintainer decision 2026-12-16, placewise-data#10 and research/osm-sa-study.md, 'Decision'): China's counties (admin 3), India's districts and tehsils (admin 2, replacing the ind pack's India Post districts for users who opt in, and admin 3), Russia's municipal districts and urban okrugs with the federal cities' okrugs standing in (admin 2), Iran, Algeria, Israel, Jordan and Albania (admin 2 and 3), Morocco's communes (admin 3), Hong Kong's districts, Macao's parishes, Kosovo's and Nicaragua's municipalities (admin 2). Built by packbuild.osm.sa from the archived country extracts; units OpenStreetMap tags claimed_by another country than the one placewise answers there de facto are left out. Each -sa pack holds OpenStreetMap data only, is licensed ODbL 1.0 as a whole (a Derivative Database), and carries the licence, '© OpenStreetMap contributors' and the ODbL 4.3 notice in its manifest."
       }
     ],
     "usa": [
@@ -261,6 +274,18 @@
           "ind": "https://data.humdata.org/dataset/f056c011-ae18-446f-a4be-a119a2777081/resource/f9ebbe45-1e17-41a9-aea7-9c75657caa7e/download/ind_admin_boundaries.shp.zip"
         },
         "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+      },
+      {
+        "id": "openstreetmap",
+        "name": "OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)",
+        "url": "https://www.openstreetmap.org/",
+        "licence": "ODbL-1.0",
+        "credit": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/",
+        "derived_database": "https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm",
+        "used_in": [
+          "ind-sa/admin2",
+          "ind-sa/admin3"
+        ]
       }
     ],
     "chn": [
@@ -289,6 +314,17 @@
           "chn": "https://data.humdata.org/dataset/17a2aaa2-dea9-4a2e-8b3f-92d1bdfb850c/resource/b16998ac-24e3-48d4-aec6-6f1359a38889/download/chn_admin_boundaries.shp.zip"
         },
         "notes": "Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-by-igo), OCHA as licensor. The licence covers OCHA's dataset; the upstream of each country is listed in the global metadata table (global_admin_boundaries_metadata_latest.csv, column source). Countries whose upstream is GADM (non-commercial) or OpenStreetMap (ODbL) are NOT used from this source whatever HDX's label says (placewise-data research/admin2-sources.md); CHN, JPN, CUB, GHA, MAR, TJK and UZB were contributed by FAO with the source given only as 'HDX COD-AB (OCHA)'; the maintainer signed off CHN, CUB, MAR and TJK on 2026-12-16 with the caveat above, and JPN, GHA and UZB come from other sources. global_admin2 is OCHA's edge-matched admin 2 of 225 countries (admin 0 follows FAO GAUL; where a country has no admin 2 the admin 1 fills it). Per-country downloads are the unmatched country datasets, P-codes in dotted form (CHN.001.002), names in English and often the local language."
+      },
+      {
+        "id": "openstreetmap",
+        "name": "OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)",
+        "url": "https://www.openstreetmap.org/",
+        "licence": "ODbL-1.0",
+        "credit": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/",
+        "derived_database": "https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm",
+        "used_in": [
+          "chn-sa/admin3"
+        ]
       }
     ],
     "kor": [
@@ -529,9 +565,36 @@
         ],
         "notes": "Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): the Traditional Chinese names of Hong Kong's 18 districts as the District Councils Ordinance (Cap. 547) gives them (datasets/names/hkg.json), where Natural Earth's are wrong or short."
       }
+    ],
+    "rus": [
+      {
+        "id": "openstreetmap",
+        "name": "OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)",
+        "url": "https://www.openstreetmap.org/",
+        "licence": "ODbL-1.0",
+        "credit": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/",
+        "derived_database": "https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm",
+        "used_in": [
+          "rus-sa/admin2"
+        ]
+      }
+    ],
+    "dza": [
+      {
+        "id": "openstreetmap",
+        "name": "OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)",
+        "url": "https://www.openstreetmap.org/",
+        "licence": "ODbL-1.0",
+        "credit": "© OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/",
+        "derived_database": "https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm",
+        "used_in": [
+          "dza-sa/admin2",
+          "dza-sa/admin3"
+        ]
+      }
     ]
   },
   "gaps": {
-    "mac": "No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap has the parishes under ODbL (a -sa pack). See placewise-data research/china-family.md."
+    "mac": "No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap's parishes (ODbL) ship in the opt-in share-alike pack world-country-sa (docs/share-alike.md). See placewise-data research/china-family.md."
   }
 }
