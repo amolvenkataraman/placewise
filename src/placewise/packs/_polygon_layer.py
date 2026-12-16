@@ -26,6 +26,8 @@ from ._lazy import once
 class PolygonLayer(Layer):
     @once
     def _grid_meta(self):
+        if self._core.schema3:
+            return self._core.json(f"{self.name}/{consts.GRID_DIR}/{consts.GRID_META}")
         return read_json(
             self.path / consts.GRID_DIR / consts.GRID_META,
             f"{self.name}/{consts.GRID_DIR}/{consts.GRID_META}",

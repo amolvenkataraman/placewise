@@ -103,10 +103,11 @@ class NameIndex:
     """One pack's name index (`Pack.names`), read by the compiled search: every file memory-mapped
     on first use."""
 
-    def __init__(self, path, pack):
+    def __init__(self, path, pack, meta=None):
         self.path = Path(path)
         self._pack = pack
-        meta = json.loads((self.path / nc.NAMES_JSON).read_text(encoding="utf-8"))
+        if meta is None:  # schema 2: names/names.json; schema 3 gives it from the manifest
+            meta = json.loads((self.path / nc.NAMES_JSON).read_text(encoding="utf-8"))
         if meta.get("format") != nc.NAMES_FORMAT:
             raise ValueError(f"{self.path}: name index format {meta.get('format')} is not supported")
         self.meta = meta
