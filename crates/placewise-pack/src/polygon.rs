@@ -5,10 +5,10 @@ use std::borrow::Cow;
 use std::sync::OnceLock;
 
 use crate::container::{ContainerExt, Frames};
-use crate::edges::EdgeTree;
+use crate::edges::{EdgeTree, Tree};
 use crate::error::Error;
 use crate::geometry::{Bands, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
-use crate::layer::Layer;
+use crate::layer::{Layer, Stored};
 use crate::manifest::{GridMeta, Kind};
 use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
 
@@ -498,6 +498,53 @@ impl<'a> PolygonLayer<'a> {
         self.layer.cache.edges.get_or_init(|| EdgeTree::new(self.count()))
     }
 
+    /// The layer's border tree built from its vertices, whatever the pack stores
+    /// ([`crate::prebuilt`]).
+    pub(crate) fn built_top(&self) -> Tree<'static> {
+        EdgeTree::new(self.count()).layer_tree(self)
+    }
+
+    /// The layer's border tree as the pack stores it (`<layer>/edges/*`, docs/pack-format.md,
+    /// "Prebuilt indexes"), read in place; None when the pack has none (or not a valid one: the
+    /// tree is then built from the vertices, as before), and when the pack hands out copies of
+    /// its bytes (a range source): the tree is then copied once into the layer's [`EdgeTree`].
+    fn stored_top(&self) -> Option<Tree<'a>> {
+        let read = || -> Result<Option<Tree<'a>>, Error> {
+            let (Some((_, cap)), Some((_, meta)), Some((_, kids))) = (
+                self.layer.stored::<f64>("edges/cap")?,
+                self.layer.stored::<u32>("edges/node")?,
+                self.layer.stored::<u32>("edges/kids")?,
+            ) else {
+                return Ok(None);
+            };
+            Ok(Tree::stored(self.count(), cap, meta, kids).ok())
+        };
+        let state = self.layer.cache.stored.get_or_init(|| match read() {
+            Ok(Some(top)) if top.is_borrowed() => Stored::InPlace,
+            Ok(Some(top)) => {
+                self.edge_tree().set_layer(top.into_owned());
+                Stored::Copied
+            }
+            Ok(None) => Stored::Absent,
+            // a read that failed is the query's error; a section not as expected is only ignored
+            Err(e @ Error::Read(_)) => {
+                self.layer.cache.note_error(e);
+                Stored::Absent
+            }
+            Err(_) => Stored::Absent,
+        });
+        if *state != Stored::InPlace {
+            return None;
+        }
+        match read() {
+            Ok(top) => top,
+            Err(e) => {
+                self.layer.cache.note_error(e);
+                None
+            }
+        }
+    }
+
     /// Distance (km) from each point to the borders of the feature given for it, outer rings and
     /// holes, inside or out; infinite for a non-finite point or a feature with no borders.
     pub fn nearest_edge_km(&self, lat: &[f64], lon: &[f64], features: &[i64]) -> Result<Vec<f64>, Error> {
@@ -531,6 +578,7 @@ impl<'a> PolygonLayer<'a> {
         if radius_km.is_nan() || radius_km < 0.0 || self.count() == 0 {
             return (points, features, km);
         }
+        let top = self.stored_top();
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
         let reach = km_to_angle(radius_km) * (1.0 + 1e-9) + 1e-12;
@@ -544,6 +592,7 @@ impl<'a> PolygonLayer<'a> {
                 reach,
                 |a| angle_to_km(a) <= radius_km,
                 self.priority.as_deref(),
+                top.as_ref(),
             ) {
                 points.push(i as i64);
                 features.push(f as i64);
@@ -568,6 +617,7 @@ impl<'a> PolygonLayer<'a> {
         if cap.is_nan() || cap < 0.0 || self.count() == 0 {
             return out;
         }
+        let top = self.stored_top();
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
         let limit = km_to_angle(cap) * (1.0 + 1e-9) + 1e-12;
@@ -575,7 +625,8 @@ impl<'a> PolygonLayer<'a> {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            let Some(near) = tree.nearest(rings, unit(y, x), limit, self.priority.as_deref()) else {
+            let Some(near) = tree.nearest(rings, unit(y, x), limit, self.priority.as_deref(), top.as_ref())
+            else {
                 continue;
             };
             let km = angle_to_km(near.angle);
