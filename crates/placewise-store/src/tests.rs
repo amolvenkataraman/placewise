@@ -642,9 +642,15 @@ fn concurrent_installs_serialise_on_the_lock() {
 fn plans_packs_for_countries_with_their_requires() {
     let mut release = Release::new();
     let none = serde_json::json!({});
-    for name in ["world", "usa", "can", "usa-parks", "world-water"] {
+    for name in ["world", "usa", "can", "usa-parks", "world-water", "rus-sa"] {
         release.add(name, "2026.11", vec![name.len() as u8], none.clone());
     }
+    release.add(
+        "world-sa",
+        "2026.11",
+        vec![2],
+        serde_json::json!({"kind": "country", "covers": ["HK", "MO"], "share_alike": true}),
+    );
     release.add(
         "usa-zip",
         "2026.11",
@@ -664,6 +670,7 @@ fn plans_packs_for_countries_with_their_requires() {
         kinds: &kinds,
         usable: None,
         everywhere: false,
+        share_alike: false,
     };
     assert_eq!(plan(&index, &set(&[]), &want), ["usa", "usa-zip", "world-water"]);
     assert_eq!(plan(&index, &set(&["usa"]), &want), ["usa-zip", "world-water"]);
@@ -701,6 +708,25 @@ fn plans_packs_for_countries_with_their_requires() {
             }
         ),
         ["can", "usa", "usa-zip", "world-water"]
+    );
+    // share-alike packs: never without the opt-in, usable whatever `usable` lists with it
+    let (ru_hk, only) = (set(&["RU", "HK"]), set(&["usa"]));
+    let sa = Want {
+        countries: &ru_hk,
+        usable: Some(&only),
+        ..want
+    };
+    assert_eq!(plan(&index, &set(&[]), &sa), Vec::<String>::new());
+    assert_eq!(
+        plan(
+            &index,
+            &set(&[]),
+            &Want {
+                share_alike: true,
+                ..sa
+            }
+        ),
+        ["rus-sa", "world-sa"]
     );
     assert_eq!(
         with_requires(&index, &["usa-zip", "world"], &set(&[])),
