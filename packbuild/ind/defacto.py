@@ -8,9 +8,9 @@ its own piece, `india_view_only` = true, so the engine shows it only under the I
 Ground no country polygon covers (the sea beyond Natural Earth's coast) is left alone: no
 country is named there under any view.
 
-Units Natural Earth gives nobody but placewise answers as India de facto (Siachen Glacier,
-constants.worldviews.DE_FACTO_UNITS: where de facto is unclear placewise leans towards India) are
-not neighbours: PIN areas there answer under every view.
+Units Natural Earth gives nobody but placewise answers as India de facto (Siachen Glacier: the
+worldview dataset's units held by India, packbuild.worldviews.tables.held_units) are not
+neighbours: PIN areas there answer under every view.
 
 Generalised PIN areas also overlap the neighbours' borders by a few hundred metres in many places
 (Bangladesh, Nepal, Myanmar); those slivers are cut the same way. Natural Earth's 1:10m borders
@@ -21,7 +21,6 @@ import tempfile
 
 import numpy as np
 
-from placewise.constants.worldviews import DE_FACTO_UNITS
 from placewise.packs import open_pack
 
 from ..layer import LayerData, write_pack
@@ -30,21 +29,31 @@ from . import clip
 from .layers import Piece
 
 INDIA_ID = "iso:IN"
-INDIA_A3 = "IND"
+
+
+def indian_units():
+    """The ids of the units answered as India de facto: the worldview dataset's (placewise-data
+    `datasets/worldviews/units.json`)."""
+    from ..worldviews import load
+    from ..worldviews.tables import held_units
+
+    return held_units(load(), "IN")
 
 
 class Neighbours:
-    """The countries layer (LayerData) as a clip region: every unit but India (and the units
-    answered as India de facto) whose box reaches India's."""
+    """The countries layer (LayerData) as a clip region: every unit but India (and `indian`, the
+    ids of the units answered as India de facto, default the worldview dataset's) whose box
+    reaches India's."""
 
-    def __init__(self, countries):
+    def __init__(self, countries, indian=None):
+        if indian is None:
+            indian = indian_units()
         ids = countries.columns["id"]
-        a3 = countries.columns.get("adm0_a3") or [""] * len(ids)
         india = ids.index(INDIA_ID)
         lo, hi = _box(feature_rings([countries.features[india]]), pad=1.0)
         self.rows, self.rings = [], []
         for i, f in enumerate(countries.features):
-            if i == india or DE_FACTO_UNITS.get(a3[i]) == INDIA_A3:
+            if i == india or ids[i] in indian:
                 continue
             rings = feature_rings([f])
             a, b = _box(rings)
