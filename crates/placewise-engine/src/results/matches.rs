@@ -24,7 +24,7 @@ pub type Match = (usize, Relation, Option<f64>);
 /// given outside it (a metro's principal city), used instead of the box estimate.
 pub fn matches<C: Container>(
     facts: &Facts<'_, C>,
-    fields: &[Option<PlaceRef>; 8],
+    fields: &[Option<PlaceRef>; 9],
     sources: &Sources,
     lat: f64,
     lon: f64,

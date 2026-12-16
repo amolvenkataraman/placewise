@@ -366,6 +366,9 @@ impl<C: Container> Session<C> {
         for (k, field) in PLACE_FIELDS.iter().enumerate() {
             let v = match p.fields[k] {
                 Some(pr) => self.place(facts, pr)?,
+                // admin3 (the share-alike packs' only) is left out when empty, so answers
+                // without those packs read as before
+                None if *field == "admin3" => continue,
                 None => Value::Null,
             };
             r.insert((*field).into(), v);
