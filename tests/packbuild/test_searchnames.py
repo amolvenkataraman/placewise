@@ -174,3 +174,17 @@ def test_search_finds_a_place_by_a_names_pack_name(built, tmp_path):
     assert geo.find("Alpha City")[0].place.id == "town:alpha-city"
     # without the names pack, the translation is unknown
     assert not Geocoder(packs=packs).find("Betastadt")
+
+
+def test_a_place_found_while_typing_keeps_its_own_names_score(built, tmp_path):
+    # "Beta" types more of a translation's "Betat" than of "Beta Town", but the translation is
+    # worth TRANSLATION_FACTOR: the place is found by its own name, as without the names pack
+    _, _, _, out = built
+    rows = [{"layer": "cities", "id": "geonames:3", "tag": "eo", "text": "Betat", "kind": "local"}]
+    names_pack = open_pack(_names_pack(tmp_path, out, rows))
+    packs = [open_pack(out), *write_packs(tmp_path / "rest")[1:]]
+
+    def score(geo):
+        return next(s.score for s in geo.find("Beta", prefix=True) if s.place.id == "geonames:3")
+
+    assert score(Geocoder(packs=[*packs, names_pack])) == pytest.approx(score(Geocoder(packs=packs)))
