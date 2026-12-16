@@ -249,8 +249,12 @@ class Builder:
             if c[3].split("~", 1)[0] == "cldr":
                 per_tag[c[0]][0 if c[2] in DISPLAY else 1].append(c)
         for display, alts in per_tag.values():
-            if len(display) == 1 and len(alts) == 1:
-                display[0][2], alts[0][2] = ALIAS, LOCAL
+            # one default and one alternative text (CLDR's zh and zh-Hant can both give "香港")
+            if len({c[1] for c in display}) == 1 and len({c[1] for c in alts}) == 1:
+                for c in display:
+                    c[2] = ALIAS
+                for c in alts:
+                    c[2] = LOCAL
                 self._cite(STATUS_SHORT[ident])
 
     def _regional(self, group, cands):

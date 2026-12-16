@@ -249,6 +249,7 @@ def test_hong_kong_takes_cldrs_short_form_in_every_language():
     rows = [
         ("zh-Hant", "中國香港特別行政區", "local", "cldr"),
         ("zh-Hant", "香港", "alias", "cldr"),
+        ("zh", "香港", "alias", "cldr"),  # the same text from CLDR's bare zh, tagged zh-Hant in HK
         ("fr", "R.A.S. chinoise de Hong Kong", "local", "cldr"),
         ("fr", "Hong Kong", "alias", "cldr"),
     ]
