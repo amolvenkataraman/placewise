@@ -378,6 +378,12 @@ impl<C: Container> Engine<C> {
                 }
             }
             if let Some(m) = named {
+                if !m.answered[i] {
+                    // admin 2 from an `admin2` layer, where no country pack's rules ran
+                    if let Some(pick) = &m.fields[naming::ADMIN2][i] {
+                        src.set("admin2", source(key(pick.layer), pick.rule));
+                    }
+                }
                 city_km = m.city_km[i];
                 p.fields[2] = picked(&m.fields[naming::ADMIN2][i]);
                 p.fields[5] = picked(&m.fields[naming::SUBLOCALITY][i]);

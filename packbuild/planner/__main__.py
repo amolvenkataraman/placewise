@@ -23,10 +23,12 @@ def main(argv=None):
     e.add_argument("--index", type=Path, required=True)
     e.add_argument("--coverage", type=Path, required=True)
     e.add_argument("--names", type=Path, help="names units (replaces the placeholders)")
+    e.add_argument("--measured", type=Path, nargs="*", default=(), help="built units replacing placeholders")
+    e.add_argument("--drop", nargs="*", default=(), help="placeholder unit ids nothing will build")
     e.add_argument("--out", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "estimate":
-        doc = estimate.estimate(args.index, args.coverage, args.names)
+        doc = estimate.estimate(args.index, args.coverage, args.names, measured=args.measured, drop=args.drop)
         args.out.write_text(json.dumps(doc, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
         print(f"{len(doc['units'])} units -> {args.out}")
         return 0

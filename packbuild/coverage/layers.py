@@ -100,11 +100,26 @@ ATTRIBUTES = {
 }
 
 
+# layers any pack may have, by name: the admin 2 of #25 and the China family (packbuild.admin2.packs,
+# packbuild.china), whatever pack the planner put them in, and Taiwan's villages; their names are
+# `name` and `name_<BCP-47 tag with _>`
+BY_NAME = {"admin2": 2, "admin3": 3, "villages": 3}
+
+
+def tagged_names(layer):
+    """{field: language} of a layer's `name_<tag>` columns (`name` is a copy of one of them: the
+    English one where the source has it), else {"name": "en"}."""
+    out = {f: f.removeprefix("name_").replace("_", "-") for f in layer.fields if f.startswith("name_")}
+    return out or {"name": EN}
+
+
 def spec(pack, layer):
     """The Spec of `<pack>/<layer>` (pack and layer names)."""
     found = TABLE.get(f"{pack}/{layer.name}")
     if found is not None:
         return found
+    if layer.name in BY_NAME and layer.kind == "polygon":
+        return Spec(ADMIN, BY_NAME[layer.name], names=tagged_names(layer))
     if layer.name in PARK_LAYERS:
         return Spec(PARK)
     return Spec(layer.name, spatial=layer.kind == "polygon")

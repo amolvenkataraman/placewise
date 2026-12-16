@@ -240,6 +240,10 @@ impl<C: Container> Engine<C> {
                 };
                 named = Some(n.names(&mut x, &work)?);
             }
+            if let Some(a2) = naming.and_then(|n| n.admin2.as_ref()) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                a2.answer(cat, &self.admin, order, &a, lat, lon, self.tables.shore_km, m)?;
+            }
             c = Some(found);
         }
         Ok(Core {

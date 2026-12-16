@@ -12,6 +12,11 @@ Names: `--names` takes the measured names units (`python -m packbuild.localnames
 target location unit, language and country, each measured by writing its names-pack sections) and
 replaces every names placeholder with them, so no names unit is a guess. Without it, the
 placeholders below (`_names`) stand in, as before names tables were built.
+
+Built units replace placeholders (`--measured`, lists of units in the measurements format, such as
+packbuild.admin2.packs' `measurements-admin2.json`): a unit replaces the one with its id, and any
+`admin2/<CC>` unit replaces every admin 2 placeholder (a country without a measured one has no
+licensable source); `--drop` removes placeholders nothing will build (`mac`).
 """
 
 import json
@@ -130,17 +135,20 @@ PLANNED = (
     ("hkg", "country", "", "HK", 800_000, "#24: 18 districts"),
     ("mac", "country", "", "MO", 150_000, "#24: parishes"),
 )
+ADMIN2_PREFIX = "admin2/"
 ADMIN2_PER_ADMIN1, ADMIN2_BYTES = 10, 6_000  # PLACEHOLDER: admin2 units per admin1, bytes each
 ADMIN2_SKIP = frozenset(("US", "CA", "IN", "CN", "HK", "MO", "TW"))  # have or will have country packs
 _WORLD_NAMED = ("countries", "admin1", "cities", "airports")
 
 
-def estimate(index_path, coverage_path, names_path=None, version=None):
+def estimate(index_path, coverage_path, names_path=None, version=None, measured=(), drop=()):
     index = json.loads(Path(index_path).read_text(encoding="utf-8"))
     coverage = json.loads(Path(coverage_path).read_text(encoding="utf-8"))
     counts = _counts(coverage)
     units = _current(index, counts, sorted(coverage.get("worldviews", {})))
     units += _planned(counts)
+    built = [u for path in measured for u in json.loads(Path(path).read_text(encoding="utf-8"))]
+    units = replace_placeholders(units, built, drop)
     location = [u for u in units if u["kind"] != "names"]
     if names_path:
         units += json.loads(Path(names_path).read_text(encoding="utf-8"))
@@ -242,6 +250,20 @@ def _planned(counts):
             _placeholder(f"admin2/{country}", "country", "", country, size, "#25: admin2", ["world"])
         )
     return units
+
+
+def replace_placeholders(units, built, drop=()):
+    """`units` with the placeholders `built` (measured units) replace, and those in `drop`, left out."""
+    ids = {u["id"] for u in built}
+    any_admin2 = any(i.startswith(ADMIN2_PREFIX) for i in ids)
+    gone = set(drop) | ids
+
+    def replaced(u):
+        if u["id"] in gone:
+            return True
+        return any_admin2 and u.get("provenance") == PLACEHOLDER and u["id"].startswith(ADMIN2_PREFIX)
+
+    return [u for u in units if not replaced(u)] + list(built)
 
 
 def _placeholder(uid, kind, family, region, size, why, fallback):
