@@ -4,6 +4,8 @@ writer writes. On the synthetic world of tests/search (invented places, nothing 
 
 import gzip
 import json
+import tempfile
+from pathlib import Path
 
 import pytest
 
@@ -13,7 +15,7 @@ from packbuild.localnames.ship import measure
 from packbuild.localnames.ship import packs as names_packs
 from packbuild.planner import report
 from packbuild.planner.plan import plan
-from packbuild.planner.units import NAMES_PACK_BYTES, unit_from_dict
+from packbuild.planner.units import MIB, NAMES_PACK_BYTES, Policy, Thresholds, unit_from_dict
 from placewise import _core
 from placewise.packs import write_pack
 from tests.search.search_kit import CREATED, world_layers
@@ -73,7 +75,7 @@ def _written(release, units, name="world-names-de"):
     }
     plan_path = root / f"plan-{name}.json"
     plan_path.write_text(json.dumps(doc))
-    out = root / f"written-{name}"
+    out = Path(tempfile.mkdtemp(dir=root))
     (path,) = names_packs.write_packs(names, plan_path, index, out, search_from=loc)
     stored = sum(s[5] for s in _core.Pack(str(path)).sections() if s[0] != "manifest")
     return path, stored
@@ -153,3 +155,20 @@ def test_a_key_several_languages_give_is_shared_among_them(release):
     alone, shared = counts(["de"]), counts(["de", "nl"])
     de, nl = shared[("cities", "geonames:1", "de")], shared[("cities", "geonames:1", "nl")]
     assert de == nl and de + nl == pytest.approx(alone[("cities", "geonames:1", "de")])
+
+
+def test_units_measured_again_in_their_planned_packs_are_what_is_written(release):
+    root, loc, names, index = release
+    units = _units(release, thin=1)  # every language its own pack: planned with `own` 1 too
+    location = {"id": "world", "kind": "base", "region": "*", "bytes": 10_000, "installed_bytes": 20_000}
+    policy = Policy(names=Thresholds(own=1, pool=4 * MIB))
+    first = plan(VERSION, [unit_from_dict(location), *(unit_from_dict(u) for u in units.values())], policy)
+    plan_path = root / "plan-first.json"
+    report.write(first, plan_path)
+    again = root / "units-planned.json"
+    measure.write_units(names, index, again, threads=2, search_from=loc, plan=plan_path)
+    again = {u["id"]: u for u in json.loads(again.read_text())}
+    assert set(again) == set(units)
+    for pack in (p for p in first.packs if p.cls == "names"):
+        _, stored = _written(release, list(pack.units), name=pack.name)
+        assert sum(again[u]["bytes"] for u in pack.units) == stored, pack.name
