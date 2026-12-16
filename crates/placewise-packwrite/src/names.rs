@@ -52,14 +52,19 @@ impl<'a> Sections<'a> {
     }
 }
 
+/// The (layer, part) of a names-table section `<layer>/names/<part>`, None for any other section,
+/// the worldview tables' `worldview/names/*` included (docs/pack-format.md, "Worldview tables").
+pub(crate) fn table_section(name: &str) -> Option<(&str, &str)> {
+    name.split_once("/names/")
+        .filter(|(layer, _)| !layer.contains('/') && *layer != "worldview")
+}
+
 /// Check every names table of a pack being written against its manifest.
 pub(crate) fn check(manifest: &Value, inputs: &[Input]) -> Result<(), WriteError> {
     let mut by_layer: BTreeMap<&str, BTreeMap<&str, &Input>> = BTreeMap::new();
     for i in inputs {
-        if let Some((layer, part)) = i.name.split_once("/names/") {
-            if !layer.contains('/') {
-                by_layer.entry(layer).or_default().insert(part, i);
-            }
+        if let Some((layer, part)) = table_section(&i.name) {
+            by_layer.entry(layer).or_default().insert(part, i);
         }
     }
     let meta = NamesMeta::parse(manifest).map_err(|e| err(e.to_string()))?;
