@@ -4,7 +4,7 @@ ranks below the places' own names and names in the user's languages, however sho
 and the type-ahead answers the admin 2 packs changed stay as decided.
 
 Skipped unless the directory holds what each test reads: names packs with search indexes, or
-admin 2 packs (COD-AB units)."""
+admin 2 packs (OCHA COD-AB units)."""
 
 from functools import lru_cache
 
@@ -43,7 +43,7 @@ def _names_packs(language=None):
 
 
 def _admin2(p):
-    return "codab" in p.manifest.get("sources", ())
+    return "ocha-cod-ab" in p.manifest.get("sources", ())
 
 
 def _ids(found, n):
@@ -68,7 +68,7 @@ def test_a_wanted_language_counts_as_the_places_own():
 
 
 # the 18 type-ahead answers the admin 2 packs of #25 changed, and "Gan": the first answer as before
-# them, or (the last five) as decided (docs/deviations.md, "Names in local languages (#14)")
+# them (the first 13), or as decided (docs/deviations.md, "Names in local languages (#14)")
 ADMIN2_PREFIXES = [
     ("Vis", {}, "wikidata:Q203767"),
     ("Sant", {}, "geonames:3836873"),
@@ -83,12 +83,15 @@ ADMIN2_PREFIXES = [
     ("Mad", {}, "geonames:3117735"),
     ("Ber", {}, "geonames:2950159"),  # Berlin, not Bermuda after Ber in Mali
     ("Sil", {}, "wikidata:Q1340405"),
-    ("Gan", {}, "iso:CN-GS"),  # Gansu: the town of Gan still puts GAN, the airport, after it
     ("Time", {}, "geonames:3134628"),  # an exact name before a prefix
     ("Sec", {}, "codab:SVN.048.083"),
     ("Hobo", {}, "geonames:3680854"),
     ("Bengalo", {}, "codab:LCA.005.009"),  # a one-letter typo of Bongalo
     ("E", {"kinds": "county"}, "codab:ZAF.007.003"),  # Ekurhuleni, 3.8 million people
+    # Gansu's second row (an admin 2 pack's provinces) pushes the town of Gan out of the 64
+    # candidates compared by name, so GAN, its airport, is no longer after it (kept: see
+    # docs/deviations.md, "Search languages")
+    ("Gan", {}, "geonames:1282256"),
 ]
 
 

@@ -175,6 +175,16 @@ distance: True when its country and admin1 hold the point.
   count ("YYZ" still gives Toronto, then the airport). While typing, facilities also score x0.85
   (Toronto before Toron, a castle, for "Toro"), and a code that is a postal code comes before
   other codes ("10001": the ZIP Code, not a railway station's code).
+- **languages**: a place matched only by a *foreign* name, a names pack's name in a language
+  outside the query's (the per-query `languages`, else the setting `names.languages`, else
+  `local`), scores x0.7 (`TRANSLATION_FACTOR`), names no place for namesakes, and ranks after
+  every other match that scores, keeping its order among foreign matches (`rank::foreign_last`;
+  in each index's prefix pool too, so foreign names can't crowd out the places a prefix names by
+  their own). A place's own names (its local and English names, which its location pack
+  indexes) and names in a wanted language are never foreign. So "Poo" is not the United States by
+  its Vai name, nor "Koram" Colombia by its Kaingang one, unless `languages` asks for Vai or
+  Kaingang; `find("Londres")` gives Londres, Argentina, then London, and
+  `find("Londres", languages=["fr"])` London.
 
 **Ties** are broken the same way on every platform: equal scores by the prior, then by where the
 candidate was found (pack order, then the name index's order: key, rank, layer, row). Inside an
@@ -289,10 +299,14 @@ crate attaches it to the target's index when both are open (`PackIndex::attach`)
 fid to the target's row (the target's `<layer>/fid`, or its ids hashed for a schema-2 pack), and
 its keys answer exact and prefix lookups as the target's own, so a place found by its German name
 is the same candidate, merged and ranked, as by its local one, except that a match by an
-attached index's key only (a language neither local nor English) is worth `TRANSLATION_FACTOR`
-(x0.7), names no place for namesakes, and adds no city an airport code serves that is found
-already: "Atlánta", the Atlantic in Northern Sami, stays below Atlanta, and "YYZ" keeps its
-airport. Fuzzy matching does not read attached indexes. `packbuild.searchnames.names_pack_sections(target_dir, rows)` writes the
+attached index's key only (a language neither local nor English) adds no city an airport code
+serves that is found already ("YYZ" keeps its airport), and, when the query doesn't want its
+language, is foreign ("Ranking", languages): "Atlánta", the Atlantic in Northern Sami, stays
+below Atlanta. Whether a name's language is wanted is read from the names pack's `names.tags`
+(BCP-47 matching both ways: `fr` wants `fr-CA`, `fr-CA` wants `fr`); a pool of many languages
+(`world-names-misc-2`) of which the query wants some has each matched name looked up in the
+pack's names table (`<layer>/names/*` by fid), the entry wanted when one of its feature's names
+in a wanted language has the key matched. Fuzzy matching does not read attached indexes. `packbuild.searchnames.names_pack_sections(target_dir, rows)` writes the
 sections and the manifest's `search` object for the names-pack writer; rows name no row of the
 target, as the pack format requires.
 

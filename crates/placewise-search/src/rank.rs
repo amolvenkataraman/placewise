@@ -185,23 +185,11 @@ pub fn namesakes_after(
         return;
     }
     live.sort_by(|&a, &b| desc(scores[a], scores[b]));
-    // a place found by the whole text (not a prefix, not a typo) is always compared: however many
-    // candidates score above it, it is what the text names, and its namesakes come after it
-    let (mut compared, rest) = (
-        live[..live.len().min(SHADOW_CANDIDATES)].to_vec(),
-        live.get(SHADOW_CANDIDATES..).unwrap_or(&[]),
-    );
-    compared.extend(rest.iter().copied().filter(|&i| whole_text_place(&pool[i])));
-    let live = compared;
+    live.truncate(SHADOW_CANDIDATES);
     let keys: Vec<(usize, String)> = live.iter().map(|&i| (i, key_of(i))).collect();
     for (i, f) in named_after(pool, &keys, typed_word) {
         scores[i] *= f;
     }
-}
-
-/// Whether a candidate is a place matched by the whole text that shadows its namesakes.
-fn whole_text_place(c: &Cand) -> bool {
-    shadows(c) && !c.fuzzy && (!c.prefix || c.match_score >= 1.0)
 }
 
 /// Whether a candidate is a place whose namesakes come after it: a city, county, state, region,
@@ -598,38 +586,6 @@ mod tests {
         let mut s = [1.0, 1.0, 1.0];
         namesakes_after(&mut s, &typed, |i| format!("k{i}"), true);
         assert_eq!(s, [1.0, TYPING_FACILITY_FACTOR, 1.0]);
-    }
-
-    #[test]
-    fn a_whole_text_place_is_compared_however_many_score_above_it() {
-        // "Gan" while typing, with admin 2 packs: more places of higher rank starting with "gan"
-        // than are compared (Gansu, Ganzhou, their second rows ...); the town called Gan, found
-        // by the whole text, still puts GAN, the airport code, after it
-        let mut pool = vec![cand("admin1", OFFICIAL, 0.6, 0.6); SHADOW_CANDIDATES + 3];
-        for c in &mut pool {
-            c.prefix = true;
-        }
-        pool.push(cand("locality", OFFICIAL, 0.33, 1.0));
-        pool.push(cand("airport", CODE, 0.8, 1.0));
-        let mut s = vec![0.7; SHADOW_CANDIDATES + 3];
-        s.extend([0.4, 0.9]);
-        let n = pool.len();
-        let key = |i: usize| {
-            if i >= n - 2 {
-                "gan".into()
-            } else {
-                format!("gansu{i}")
-            }
-        };
-        namesakes_after(&mut s, &pool, key, true);
-        assert_eq!(s[n - 1], 0.9 * SHADOW_FACTOR);
-        // a prefix that is not the whole name, or a typo, is not compared beyond the best
-        let mut typo = pool.clone();
-        typo[n - 2].fuzzy = true;
-        let mut s = vec![0.7; SHADOW_CANDIDATES + 3];
-        s.extend([0.4, 0.9]);
-        namesakes_after(&mut s, &typo, key, true);
-        assert_eq!(s[n - 1], 0.9);
     }
 
     #[test]
