@@ -4,18 +4,20 @@
 
 import json
 import math
+from xml.etree import ElementTree
 
 import pytest
 
 from packbuild.coverage import __main__ as cli
 from packbuild.coverage import readme, worldmap
-from packbuild.coverage.grade import EXTRAS, THRESHOLD, Grade, grade, grades
+from packbuild.coverage.grade import EXTRAS, MOSTLY, THRESHOLD, WORLDWIDE, Grade, grade, grades, library
 
 ALL_LAYERS = {
     "usa/states": "admin",
     "usa/places": "locality",
     "usa-parks/parks_state": "park",
     "usa-parks-local/parks_local": "park",
+    "usa-zip/zcta": "postal",
     "world-water/lakes": "water",
     "world-notable/notable": "poi",
     "world/airports": "poi",
@@ -67,8 +69,7 @@ def report_doc(countries, feats=None, version="2026.12", computed="2026-12-15", 
 
 
 FULL = shares(a2=1.0, city=1.0, postal=0.95, metro=0.9, region=0.3)
-
-
+WORLD = ["world/airports", "world-water/lakes", "world-notable/notable"]  # named, never counted
 OFFICIAL = ["usa/states", "usa/places"]
 
 
@@ -80,35 +81,64 @@ OFFICIAL = ["usa/states", "usa/places"]
         (shares(a1=0.5, city=1.0), OFFICIAL, 0),  # nothing below the country for most people
         (shares(city=0.5), OFFICIAL, 1),  # region only: too few people get a city
         (shares(city=THRESHOLD), [], 2),  # the threshold itself counts
-        (shares(a2=1.0, city=0.99, postal=1.0), ["world/airports", "world-water/lakes"], 2),  # points only
+        (shares(a2=1.0, city=0.99, postal=1.0), WORLD, 2),  # points only
         (shares(city=1.0), ["usa/places"], 2),  # city boundaries on Natural Earth state lines
         (shares(city=1.0), ["usa/states"], 2),  # official states, city points
         (shares(city=1.0), ["ind/cities"], 2),  # India: cities on PIN-built states
-        (shares(city=1.0), OFFICIAL, 3),  # accurate, no extras
-        (shares(a2=1.0, city=1.0), [*OFFICIAL, "world/airports"], 3),  # accurate, 2 extras
-        (shares(a2=1.0, city=1.0), [*OFFICIAL, "world/airports", "world-water/lakes"], 4),  # 3: some
-        (
-            shares(a2=1.0, city=1.0, postal=1.0),
-            [*OFFICIAL, "world/airports", "world-water/lakes", "world-notable/notable"],
-            4,  # 5 extras: still some
-        ),
-        (
-            shares(a2=1.0, city=1.0, postal=1.0),
-            [
-                *OFFICIAL,
-                "world/airports",
-                "world-water/lakes",
-                "world-notable/notable",
-                "usa-parks/parks_state",
-            ],
-            5,  # 6 extras: most
-        ),
-        (FULL, list(ALL_LAYERS), 5),
+        (shares(city=1.0), OFFICIAL, 4),  # accurate, no extras
+        (shares(a2=1.0, city=1.0), [*OFFICIAL, *WORLD], 4),  # 1 extra: worldwide data never counts
+        (shares(a2=1.0, city=1.0), [*OFFICIAL, "usa-zip/zcta"], 5),  # 2: some
+        (shares(a2=1.0, city=1.0, metro=0.5), [*OFFICIAL, "usa-zip/zcta"], 5),  # 3: still some
+        (shares(a2=1.0, city=1.0, metro=0.5, region=0.05), [*OFFICIAL, "usa-zip/zcta"], 6),  # 4: most
+        (FULL, list(ALL_LAYERS), 6),
     ],
 )
 def test_grade_levels(share, layers, level):
     doc = report_doc({"XX": share}, {"XX": layers})
     assert grade(doc, "XX").level == level
+
+
+@pytest.mark.parametrize(
+    ("code", "layers", "a2", "level"),
+    [
+        ("BR", ["bra/admin2"], MOSTLY, 3),  # municipal boundaries for 70% of people: mostly accurate
+        ("BR", ["bra/admin2"], 0.6, 1),  # too few
+        ("BR", [], 0.95, 1),  # the share without the municipal layer
+        ("FR", ["western-europe/admin2"], 0.95, 1),  # départements are not municipalities
+        ("BR", ["bra/admin2", *OFFICIAL], 0.95, 3),  # official boundaries need a city for 90%
+    ],
+)
+def test_mostly_accurate_from_municipal_boundaries(code, layers, a2, level):
+    doc = report_doc({code: shares(a2=a2, city=0.5)}, {code: layers})
+    g = grade(doc, code)
+    assert g.level == level
+    if level == 3:
+        assert g.label == "Mostly accurate" and "bra/admin2" in g.why and f"{round(100 * a2)}%" in g.why
+
+
+def test_extras_need_areas_and_a_real_share():
+    point_postcodes = report_doc(
+        {"PK": shares(a2=1.0, city=1.0, postal=1.0)}, {"PK": ["world-postal/postal"]}
+    )
+    assert grade(point_postcodes, "PK").extras == ("counties and districts",)
+    border_metro = report_doc({"MX": shares(city=1.0, metro=0.00003)})
+    assert "metro areas" not in grade(border_metro, "MX").extras
+    assert "postcode points" in WORLDWIDE and "airports" in WORLDWIDE
+    assert not set(WORLDWIDE) & set(EXTRAS) and len(EXTRAS) == 6
+
+
+@pytest.mark.parametrize(
+    ("share", "layers", "level", "hatch"),
+    [
+        (shares(city=1.0), [], 2, None),
+        (shares(a2=1.0, city=1.0), ["usa-zip/zcta"], 2, "some"),
+        (shares(a2=1.0, city=0.5, metro=0.5, region=0.5), ["usa-zip/zcta"], 1, "most"),
+        (shares(a2=1.0, city=1.0), [*OFFICIAL, "usa-zip/zcta"], 5, None),  # the greens have no stripes
+    ],
+)
+def test_hatch_marks_extras_below_the_greens(share, layers, level, hatch):
+    g = grade(report_doc({"XX": share}, {"XX": layers}), "XX")
+    assert (g.level, g.hatch) == (level, hatch)
 
 
 def test_grade_lists_extras_and_why():
@@ -118,15 +148,27 @@ def test_grade_lists_extras_and_why():
     us, fr = grade(doc, "US"), grade(doc, "FR")
     assert us.extras == EXTRAS and us.missing == () and us.label == "Most extras"
     assert "official state and city boundaries" in us.why
-    assert fr.extras == ("counties and districts", "airports")
-    assert "postcodes" in fr.missing and "Approximate" == fr.label
+    assert fr.extras == ("counties and districts",)
+    assert "postcode areas" in fr.missing and "Approximate" == fr.label
     assert "nearest GeoNames point" in fr.why
     assert grade(doc, "VA") == Grade(0, why="not measured: no population cell falls in it")
 
 
+@pytest.mark.parametrize(
+    ("level", "extras", "expected"),
+    [(0, (), 0), (1, ("postcode areas",), 1), (2, ("postcode areas",), 2), (3, (), 2), (6, EXTRAS, 2)],
+)
+def test_library_is_capped_at_approximate_with_no_extras(level, extras, expected):
+    g = library(Grade(level, extras, why="placewise's reason"))
+    assert (g.level, g.extras, g.hatch) == (expected, (), None)
+    assert ("nearest GeoNames point" in g.why) == (level >= 2)
+    if level < 2:
+        assert "placewise's reason" in g.why
+
+
 def test_other_countries_layers_do_not_count():
     doc = report_doc({"US": shares(city=1.0), "MX": shares(city=1.0)}, {"US": OFFICIAL})
-    assert grade(doc, "US").level == 3 and grade(doc, "MX").level == 2
+    assert grade(doc, "US").level == 4 and grade(doc, "MX").level == 2
 
 
 def test_grades_reads_de_facto_and_skips_unclaimed():
@@ -172,7 +214,7 @@ COUNTRIES = [
 
 DOC = report_doc(
     {"FR": shares(a2=1.0, city=1.0, local={"admin2": 0.97}), "US": FULL, "VA": None},
-    {"US": list(ALL_LAYERS), "FR": ["world/airports"]},
+    {"US": list(ALL_LAYERS), "FR": ["world/airports", "eur-parks/parks_national"]},
     population={"FR": 68, "US": 332, "VA": 0},
 )
 
@@ -182,16 +224,36 @@ def test_render_is_deterministic_and_reads_back():
     assert svg == worldmap.render(list(COUNTRIES), json.loads(json.dumps(DOC)), dict(RELEASE))
     assert worldmap.parse_outline(svg) == COUNTRIES
     assert worldmap.render(worldmap.parse_outline(svg), DOC, RELEASE) == svg
-    assert 'id="c-US" data-name="United States &lt;of America&gt;" class="v5"' in svg
-    assert 'id="c-FR" data-name="France" class="v2"' in svg
+    ElementTree.fromstring(svg)  # well-formed: the README shows it as an image
+    assert 'id="c-US" data-name="United States &lt;of America&gt;" class="v6"' in svg
+    assert 'id="c-FR" data-name="France" class="v2 hs"' in svg  # 2 extras: light green stripes
+    assert ".v2.hs{fill:url(#p2s)}" in svg and '<pattern id="p2s"' in svg
+    assert '<pattern id="p2m"' not in svg  # only the stripes in use
     assert 'id="c-VA" data-name="Vatican" class="v0"' in svg
     assert "<title>France (FR): Approximate. The city is the nearest GeoNames point" in svg
-    assert "Missing: postcodes" in svg
+    assert "Has: counties and districts, park outlines." in svg and "Missing: postcode areas" in svg
     assert "data 2026.12, computed 2026-12-15" in svg
     assert "Targeted release: data 2026.12 for placewise 0.3.0 (in progress)" in svg
-    for label in ("No data", "Region only", "Approximate", "Accurate", "Some extras", "Most extras"):
+    labels = ("No data", "Region only", "Approximate", "Mostly accurate", "Accurate", "Some extras")
+    for label in (*labels, "Most extras"):
         assert f">{label}</text>" in svg
-    assert "1 country · 83.0% of people" in svg and "none yet" in svg
+    assert ">1 country</text>" in svg and ">83.0% of people</text>" in svg and ">none yet</text>" in svg
+    assert "Stripes: 2 or 3 extras (1 country below the greens)" in svg
+    assert "Stripes: 4 or more extras (0 countries below the greens)" in svg
+    assert "Worldwide, not counted: lakes and rivers, landmarks, airports, postcode points, time zones" in svg
+
+
+def test_render_library_map():
+    svg = worldmap.render(COUNTRIES, DOC, RELEASE, library=True)
+    ElementTree.fromstring(svg)
+    assert worldmap.parse_outline(svg) == COUNTRIES
+    assert "What a nearest-point library answers, by country" in svg
+    assert "modelled from the same report, not measured" in svg and "reverse_geocoder" in svg
+    assert 'id="c-US" data-name="United States &lt;of America&gt;" class="v2"' in svg
+    assert 'id="c-FR" data-name="France" class="v2"' in svg  # no stripes: no extras
+    assert "Stripes:" not in svg and "<pattern" not in svg
+    assert "No extras: the library answers" in svg
+    assert ">2 countries</text>" in svg and ">100.0% of people</text>" in svg
 
 
 def test_render_fixes_natural_earth_names():
@@ -201,7 +263,7 @@ def test_render_fixes_natural_earth_names():
 
 
 def test_counts():
-    assert worldmap.counts(COUNTRIES, grades(DOC)) == {0: 1, 1: 0, 2: 1, 3: 0, 4: 0, 5: 1}
+    assert worldmap.counts(COUNTRIES, grades(DOC)) == {0: 1, 1: 0, 2: 1, 3: 0, 4: 0, 5: 0, 6: 1}
 
 
 README = """<!-- release:begin -->
@@ -234,18 +296,26 @@ def data(tmp_path):
 
 def test_map_command_writes_then_checks(data, capsys):
     assert cli.main(["map", "--data", str(data), "--check"]) == 1  # README blocks, map status, no map.md
-    assert "stale: coverage/map.svg, README.md, coverage/map.md" in capsys.readouterr().err
+    err = capsys.readouterr().err
+    assert "stale: coverage/map.svg, coverage/map-library.svg, README.md, coverage/map.md" in err
     assert cli.main(["map", "--data", str(data)]) == 0
     assert cli.main(["map", "--data", str(data), "--check"]) == 0
     text = (data / "README.md").read_text()
     assert text.startswith("<!-- release:begin (generated by `python -m packbuild.coverage map`")
     assert "**Targeted release: data 2026.12 for placewise 0.3.0** (in progress: not released yet)" in text
     assert "](coverage/map.svg)" in text and "coverage/computed/2026.12.json" in text
-    assert "| Most extras | accurate, with 6 or more of the 9 extras | 1 | 83.0% |" in text
+    assert "| Most extras | accurate, with 4 or more of the 6 extras | 1 | 83.0% |" in text
+    assert "| Mostly accurate | the city, town or village from municipal boundaries" in text
+    assert "light-green stripes" in text
+    assert "](coverage/map-library.svg)" in text
+    assert "| Level | placewise | Nearest-point library (modelled) |" in text
+    assert "| Most extras | 1 · 83.0% | none |" in text
+    assert "| Approximate | 1 · 17.0% | 2 · 100.0% |" in text
     assert "[`coverage/map.md`](coverage/map.md)" in text
     assert text.rstrip().endswith("Rest.") and "\nold\n" not in text
     svg = (data / "coverage" / "map.svg").read_text()
     assert worldmap.parse_outline(svg) == COUNTRIES
+    assert "nearest-point library" in (data / "coverage" / "map-library.svg").read_text()
 
     (data / "release.json").write_text(json.dumps({**RELEASE, "status": "published"}))
     assert cli.main(["map", "--data", str(data), "--check"]) == 1
@@ -265,10 +335,13 @@ def test_details_markdown(data):
     assert "| admin 2 | 1 | 17.0% |" in md  # France's admin 2 named in a local language
     assert "| United States &lt;of America&gt; | US | Most extras | admin 2 | 100% | – / – / – |" in md
     assert (
-        "| France | FR | Approximate | admin 2 | 100% | – / 97% / – | counties and districts, airports |"
+        "| France | FR | Approximate | admin 2 | 100% | – / 97% / – | counties and districts, park outlines |"
         in md
     )
     assert "| Vatican | VA | No data | – | – | – | – |" in md
+    assert "## The seven levels" in md and "| Mostly accurate | `#8cc3ee` |" in md
+    assert "| BR | `bra/admin2` | municípios (IBGE via COD-AB) |" in md  # the municipal list, with each layer
+    assert "Available worldwide, so not counted" in md
     assert md.index("| United States") < md.index("| France") < md.index("| Vatican")  # best first
 
 

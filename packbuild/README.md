@@ -1051,22 +1051,33 @@ uv run python -m packbuild.coverage map --redraw   # also redraw the outline fro
 ```
 
 - **Level** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, what a
-  lookup answers for 90% of its people, on six steps, the first rule that holds winning: no data
-  (not measured, or admin 1 under 90%), region only (a city under 90%), approximate (a city, with
-  the limits the README lists: the nearest GeoNames point, Natural Earth state lines, India's
-  PIN-built states), accurate (official states or provinces, `usa/states` and `can/provinces`, and
-  city boundaries, `usa/places`, `can/csd` and `ind/cities`), some extras (accurate and 3 to 5 of
-  the 9 extras: counties and districts, postcodes, metro areas, curated regions, park outlines,
-  city and county parks, lakes and rivers, landmarks, airports) and most extras (6 or more).
-- **Details** (`coverage/map.md`, written with the map): the levels' rules, admin depth, names in a
-  local language per level, and a row per country with its extras.
+  lookup answers for 90% of its people, on seven levels, the first rule that holds winning: no data
+  (not measured, or admin 1 under 90%); accurate (a city for 90%, official states or provinces,
+  `usa/states` and `can/provinces`, and city boundaries, `usa/places`, `can/csd` and `ind/cities`),
+  some extras (accurate and 2 or 3 of the 6 extras: counties and districts, postcode areas, metro
+  areas, curated regions, park outlines, city and county parks) and most extras (4 or more); mostly
+  accurate (admin 2 units that are municipalities, `MUNICIPAL`: Brazil, Mexico, Japan, Colombia,
+  Australia, Taiwan, South Korea, answering for 70%); region only (a city under 90%); approximate
+  (a city, with the limits the README lists: the nearest GeoNames point, Natural Earth state lines,
+  India's PIN-built states). Lakes and rivers, landmarks, airports, postcode points and time zones
+  come from the world packs nearly everywhere, so they are named on the map, not counted. Metro
+  areas and curated regions count from 5% of people (a neighbour's metro over a border is less).
+- **Details** (`coverage/map.md`, written with the map): the levels' rules, the municipal list,
+  the extras and what is worldwide, admin depth, names in a local language per level, and a row per
+  country with its extras.
 - **Map** (`packbuild/coverage/worldmap.py`): Natural Earth 1:10m admin-0 (de facto, the locked
   bytes), Equal Earth, Douglas-Peucker to 0.8 px, rings under 3.5 px² dropped (a dot where a whole
   country vanishes), integer coordinates; about 120 KB. One colour per level, worst to best: red,
-  orange, yellow, blue, light green, dark green, each labelled under its swatch with its countries
-  and share of people; each country is a `<path>` with a `<title>` (name, level, why, the extras it
-  has and lacks) shown on hover when the SVG is opened. Natural Earth's wrong NAME_EN for `ne:PGA`
+  orange, yellow, light blue, dark blue, light green, dark green, each labelled under its swatch
+  with its countries and share of people; below the greens, a country with 2 or more extras gets
+  45° stripes, light green (2 or 3) or dark green (4 or more), 2.4 units every 16 (15% of the
+  area); each country is a `<path>` with a `<title>` (name, level, why, the extras it has and
+  lacks) shown on hover when the SVG is opened. Natural Earth's wrong NAME_EN for `ne:PGA`
   is drawn as the Spratly Islands. The same inputs give the same bytes.
+- **Library map** (`coverage/map-library.svg`, `grade.library`): the same map for a nearest-point
+  library (reverse_geocoder and the like, the nearest GeoNames point in a k-d tree), modelled from
+  the same report rather than measured: placewise's level capped at approximate, no extras. The
+  README shows it under the main map with a table of both.
 - **Outline reuse.** Without `--redraw` the outline is read back from the existing `map.svg`, so
   regenerating and `--check` need neither raw data nor any dependency: the `map` command and its
   modules are stdlib only, and placewise-data's CI runs `--check` from a placewise checkout.
