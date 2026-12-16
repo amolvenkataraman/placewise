@@ -242,20 +242,28 @@ class Builder:
         return region, out
 
     def _status_short(self, ident, cands):
-        """Per tag where CLDR gives a default and exactly one alternative form: the alternative
-        (CLDR's alt-short) becomes the name and the default an alias (STATUS_SHORT)."""
-        per_tag = defaultdict(lambda: ([], []))
+        """Per language where CLDR gives one default per tag and exactly one alternative form: the
+        alternative (CLDR's alt-short) becomes the name under each default's tag and the defaults
+        aliases (STATUS_SHORT). By language, not tag: in Hong Kong CLDR zh's "中国香港特别行政区"
+        is tagged zh-Hans by its script and its "香港" zh-Hant, as zh-Hant's own are."""
+        per_language = defaultdict(lambda: ([], []))
         for c in cands:
             if c[3].split("~", 1)[0] == "cldr":
-                per_tag[c[0]][0 if c[2] in DISPLAY else 1].append(c)
-        for display, alts in per_tag.values():
-            # one default and one alternative text (CLDR's zh and zh-Hant can both give "香港")
-            if len({c[1] for c in display}) == 1 and len({c[1] for c in alts}) == 1:
-                for c in display:
-                    c[2] = ALIAS
-                for c in alts:
-                    c[2] = LOCAL
-                self._cite(STATUS_SHORT[ident])
+                per_language[tags.language(c[0])][0 if c[2] in DISPLAY else 1].append(c)
+        for display, alts in per_language.values():
+            by_tag = defaultdict(set)
+            for c in display:
+                by_tag[c[0]].add(c[1])
+            if not display or len({c[1] for c in alts}) != 1 or any(len(t) > 1 for t in by_tag.values()):
+                continue
+            for c in display:
+                c[2] = ALIAS
+            for c in alts:
+                c[2] = LOCAL
+            have = {c[0] for c in alts}
+            for tag in sorted(set(by_tag) - have):
+                cands.append([tag, alts[0][1], LOCAL, alts[0][3], alts[0][4]])
+            self._cite(STATUS_SHORT[ident])
 
     def _regional(self, group, cands):
         """A regional tag's display name that differs from its language key's ranked winner, and

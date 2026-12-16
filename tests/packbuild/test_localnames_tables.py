@@ -24,7 +24,7 @@ LOCAL = {
     "CA-QC": ["fr"],
     "PS": ["ar"],
 }
-HAN = HanScripts.from_rules("台↔臺;\n湾↔灣;\n东↔東;\n# comment\n京↔京;\n")
+HAN = HanScripts.from_rules("台↔臺;\n湾↔灣;\n东↔東;\n# comment\n京↔京;\n国↔國;\n区↔區;\n")
 
 
 def _builder(curated=None):
@@ -250,6 +250,8 @@ def test_hong_kong_takes_cldrs_short_form_in_every_language():
         ("zh-Hant", "中國香港特別行政區", "local", "cldr"),
         ("zh-Hant", "香港", "alias", "cldr"),
         ("zh", "香港", "alias", "cldr"),  # the same text from CLDR's bare zh, tagged zh-Hant in HK
+        ("zh", "中国香港特别行政区", "local", "cldr"),  # CLDR zh's default, tagged zh-Hans by script
+        ("zh-Hans", "香港", "local", "wikidata"),
         ("fr", "R.A.S. chinoise de Hong Kong", "local", "cldr"),
         ("fr", "Hong Kong", "alias", "cldr"),
     ]
@@ -258,4 +260,8 @@ def test_hong_kong_takes_cldrs_short_form_in_every_language():
     kinds = {(t, x): k for t, x, k, *_ in entries}
     assert kinds[("zh-Hant", "香港")] == "local" and kinds[("zh-Hant", "中國香港特別行政區")] == "alias"
     assert kinds[("fr", "Hong Kong")] == "local"
+    # zh-Hans has the short form from CLDR too, so CLDR's ranking puts it first
+    assert kinds[("zh-Hans", "中国香港特别行政区")] == "alias"
+    hans = [(x, k, src) for t, x, k, src, *_ in entries if t == "zh-Hans"]
+    assert hans[0] == ("香港", "local", "cldr")
     assert entries[0][1] in ("Hong Kong", "香港")  # display names first in their tag
