@@ -153,12 +153,17 @@ class SandboxHandler(Handler):
         layers = self.server.interim
         if rest == "index.json":
             return self._write_json(200, {"layers": layers.available()})
-        body = layers.body(rest.removesuffix(".json")) if rest.endswith(".json") else None
+        gzip = "gzip" in self.headers.get("Accept-Encoding", "")
+        name = rest.removesuffix(".json")
+        body = (layers.gzipped(name) if gzip else layers.body(name)) if rest.endswith(".json") else None
         if body is None:
             raise ApiError(404, "not_found", "no such layer")
         self._settle_body()
         self.send_response(200)
         self.send_header("Content-Type", "application/geo+json")
+        if gzip:  # the countries and admin1 layers are 11 MB as text, about a quarter of it zipped
+            self.send_header("Content-Encoding", "gzip")
+        self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
         self.send_header("Cache-Control", "no-cache")
         self.send_header("X-Content-Type-Options", "nosniff")
@@ -242,12 +247,12 @@ class SandboxServer(PlacewiseHTTPServer):
         return self._pack_index
 
     def country_names(self):
-        """The world pack's countries' names per row, as the Python Places have them (made once;
-        [] without a world pack with countries)."""
+        """The world pack's (else world-admin's) countries' names per row, as the Python Places
+        have them (made once; [] without either)."""
         if self._country_names is None:
             from placewise.engine._layers import Layers
 
-            world = self.packs.get("world")
+            world = self.packs.get("world") or self.packs.get("world-admin")
             self._country_names = Layers([open_pack(world[0])]).country_names() if world else []
         return self._country_names
 
