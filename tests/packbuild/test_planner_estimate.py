@@ -98,9 +98,9 @@ def test_the_command_line_writes_the_plan_and_fails_over_budget(tmp_path, capsys
         main(["estimate", "--index", str(index), "--coverage", str(coverage), "--out", str(measurements)])
         == 0
     )
-    assert main(["plan", str(measurements), "--out", str(tmp_path / "out"), "--legacy-assets", "4"]) == 0
+    assert main(["plan", str(measurements), "--out", str(tmp_path / "out")]) == 0
     plan = json.loads((tmp_path / "out" / "plan-2026.11.1.json").read_text())
-    assert plan["assets"]["schema2_archives"] == 4
+    assert "schema2_archives" not in plan["assets"] and "index.json" not in plan["assets"]["other"]
     assert {"world", "usa", "usa-zip", "world-admin"} <= set(plan["packs"])
     assert "release assets" in (tmp_path / "out" / "plan-2026.11.1.md").read_text()
     doc = json.loads(measurements.read_text())

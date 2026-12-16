@@ -34,9 +34,9 @@ FAMILY_PATTERN = r"|[a-z0-9][a-z0-9-]*"
 TAG_PATTERN = r"[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*"  # BCP-47, as far as a pack name needs
 # GitHub's per-asset limit is 2 GiB; a pack must stay under it
 MAX_ASSET_BYTES = 2 * 1024 * MIB - 1
-# every release asset that is not a schema-3 pack (docs/pack-format.md, "index-v3.json")
+# every release asset that is not a schema-3 pack (docs/pack-format.md, "index-v3.json"). No
+# index.json and no schema-2 archive: index.json is frozen at data 2026.11.1 (packbuild.frozen)
 EXTRA_ASSETS = (
-    "index.json",
     "index-v3.json",
     "SHA256SUMS",
     "build-manifest.json",
@@ -67,7 +67,6 @@ class Policy:
     names: Thresholds = Thresholds(own=256 * 1024, pool=4 * MIB)
     worldview: Thresholds = Thresholds(own=256 * 1024, pool=4 * MIB)
     extra_assets: tuple[str, ...] = EXTRA_ASSETS
-    legacy_assets: int = 0  # schema-2 archives still published in the deprecation window
     max_asset_bytes: int = MAX_ASSET_BYTES
 
     def thresholds(self, cls):
@@ -86,7 +85,6 @@ class Policy:
             scale(self.names),
             scale(self.worldview),
             self.extra_assets,
-            self.legacy_assets,
             self.max_asset_bytes,
         )
 
@@ -95,7 +93,7 @@ class Policy:
             t = self.thresholds(cls)
             if not 0 < t.own <= t.pool <= self.max_asset_bytes:
                 raise PlanError(f"{cls} thresholds need 0 < own <= pool <= max_asset_bytes: {t}")
-        if self.budget < len(self.extra_assets) + self.legacy_assets:
+        if self.budget < len(self.extra_assets):
             raise PlanError(f"budget {self.budget} is smaller than the non-pack assets alone")
 
 
@@ -147,7 +145,12 @@ def parse(doc):
 def policy_from_dict(doc):
     base = Policy()
     kwargs = {}
-    for key in ("budget", "legacy_assets", "max_asset_bytes"):
+    if doc.get("legacy_assets"):
+        raise PlanError(
+            "legacy_assets: no release publishes schema-2 archives any more (index.json is frozen at "
+            "data 2026.11.1, packbuild.frozen)"
+        )
+    for key in ("budget", "max_asset_bytes"):
         if key in doc:
             kwargs[key] = int(doc[key])
     if "extra_assets" in doc:
