@@ -30,7 +30,8 @@ impl Table {
         let mut ends = Vec::with_capacity(strings.len());
         for s in strings {
             text.push_str(s?);
-            let end = u32::try_from(text.len()).map_err(|_| Error::Format("string table over 4 GiB".into()))?;
+            let end =
+                u32::try_from(text.len()).map_err(|_| Error::Format("string table over 4 GiB".into()))?;
             ends.push(end);
         }
         text.shrink_to_fit();

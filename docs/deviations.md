@@ -1,0 +1,272 @@
+# Deviations from the NumPy engine
+
+placewise 0.2.0 replaces the NumPy engine of 0.1.x with the Rust core (epic #19, Phase 1). It was
+accepted by a one-off comparison (#9). A difference in answers or API is accepted when it has a
+written reason, and the comparison need not come out empty. This page lists every class of
+difference with its reason and the decision taken. 0.2.x releases log each deviation they
+introduce here, in the same form. `CHANGELOG.md` lists the API changes with their migrations.
+
+## How the comparison was made
+
+- **Corpus.** The golden corpus (#2, `python -m placewise.tools.golden`) holds 1,326,079 queries
+  over the 14 packs of data 2026.11.1: the end-to-end points, points on and near the packs' edges,
+  70,000 border points, 1,000 points in disputed areas under every worldview, every search query
+  and type-ahead prefix of `tests/e2e/search_quality_cases.json` (2,930 records), and 1,000,000
+  points uniform on the sphere.
+- **NumPy side.** The corpus as the NumPy engine answered it at 3a5d59f
+  (`golden-3a5d59f.jsonl.gz`). That is 0.1.0a2 (355baa5) plus the fixes and features merged before
+  the Rust work began. Those changes are listed in the changelog, not here.
+- **Rust side.** The same queries answered at this page's commit (`golden run`), then
+  `golden diff` against the NumPy corpus with `golden/approved-deviations.json`.
+- **Result.** 17,720 of 1,326,079 records (1.34%) differ. Every difference falls in an approved
+  class below, and none is unapproved. 17,577 of those records differ only in the last bits of a
+  distance (under 0.6 mm). The search part (2,930 records) differs in 3 type-ahead answers. This
+  issue's memory work changed no answer: 0 of 1,326,079 records differ from master before it.
+- **Store.** The pack store has no corpus. It was compared by its tests, which the Rust store
+  passes unchanged, and by the index format.
+
+### Counts per field
+
+The fields that differ most, out of 1,326,079 records:
+
+| Field | Records | Class |
+|---|---|---|
+| `near[].distance_km` | 18,108 values | 1 |
+| `water.distance_km` | 858 | 1 |
+| `disputed.claimants[]` | 102 | 3 |
+| `label` | 77 | 3, 4, 6 |
+| `admin1.*` (id, name, box, codes) | 69 | 3, 6 |
+| `sources.tz`, `tz` | 66, 60 | 3, 6 |
+| `matches.country.*`, `matches.admin1.*` | 64 | 3 |
+| `country.*` | 58 | 3, 6 |
+| `admin2.*` | 34 | 3, 6 |
+| `postal.*` | 31 | 3, 6 |
+| `error` (an exception, now an answer) | 25 | 6 |
+| `near[].bearing_deg`, `water.bearing_deg` | 19, 19 | 2 |
+| search `[]` (find, suggest entries) | 3 queries | 8 |
+
+## Deviation classes
+
+| # | Class | Where | Records | Decision |
+|---|---|---|---|---|
+| 1 | Last bits of distances | lookup | 17,577 | accepted |
+| 2 | Last bits of bearings | lookup | 19 | accepted |
+| 3 | Points exactly on an edge | lookup | 87 (21 points) | accepted |
+| 4 | Offshore reference found just inside 370.4 km | lookup | 9 | accepted (bug fix) |
+| 5 | Order of two coinciding park borders | lookup | 1 | accepted |
+| 6 | Islands beyond every admin1's waters answer | lookup | 25 | accepted (bug fix) |
+| 7 | Label templates: only `{field}` | lookup settings | not in the corpus | accepted, API change |
+| 8 | Typo suggestions tied at the edit pool | search | 3 | accepted |
+| 9 | `mirrors` in `index.json` | store | not in the corpus | accepted, additive |
+| 10 | Python internals of the engine, search and store | API | not in the corpus | accepted |
+
+### 1. Last bits of distances (#5)
+
+- **What.** `*_km` values differ in their last bits: 18,108 near and 858 water distances in 17,577
+  records, by at most 0.58 mm. Example: `lookup e2e (43.6387, -79.3817)`, `near[0].distance_km`
+  0.12950128304535793 → 0.12950128223198218.
+- **Why.** The algorithms are the same: great-circle arcs between unit vectors, and
+  `geocoordinates`' haversine. The transcendentals now go through `libm`, which rounds differently
+  from `np.linalg.norm`, `np.cross` and `arcsin`. Relative differences exceed 1e-9 only below a
+  metre, where a unit vector's rounding (about 0.6 µm on the Earth) is a larger share.
+- **Decision.** Accepted (approved `within` 1e-6 km). The Rust value is the same bit for bit on
+  every platform; CI's `bits` job checks a digest of it.
+
+### 2. Last bits of bearings (#5)
+
+- **What.** `*bearing_deg` differs by at most 2e-4° in 19 records. Example:
+  `lookup_many borders (63.5389389, -162.5290797)`, `water.bearing_deg` 0.024556843179714384 →
+  0.024556843129244013.
+- **Why.** Near-zero bearings change in their last bits, for the reason in class 1. In 2 records
+  the nearest point of a coast moves by about 0.5 m: a vertex and the foot of the next edge are
+  within 0.2 µm of each other in distance, and the last bits pick one. At 200 km that turns the
+  bearing by 1.7e-4°.
+- **Decision.** Accepted (approved `within` 2e-4°).
+
+### 3. Points exactly on an edge (#4)
+
+- **What.** 21 points, 87 records with their worldviews, change their country, admin1, admin2,
+  postal code or disputed area. Each lies 0 e7 units from a shared or coastal edge of a deciding
+  layer: world countries, admin1 and worldviews; the ind, usa and can packs' units. Example:
+  `lookup_many borders (-30.97221, -70.3245727)`, an admin1 border in Chile.
+- **Why.** The NumPy reader tested containment in floating point, where the crossing's rounding
+  picked either side, both or neither. The Rust reader rounds the query to e7, as the vertices
+  are, and applies the even-odd rule exactly. An edge counts when `min(lat) <= lat < max(lat)` and
+  its crossing lies strictly east. So a point on a shared edge belongs to exactly one neighbour:
+  the one east of a north-south edge, or north of an east-west one. On a coastline it is outside
+  when the land lies west or south (`docs/pack-format.md`).
+- **Decision.** Accepted. The answer is now defined and the same on every platform.
+
+### 4. The offshore reference just inside 200 nautical miles (#5, a bug fix)
+
+- **What.** 9 ocean points gain the far-offshore reference, for example
+  `(-9.6466094, 94.5959277)`: "On the Indian Ocean" becomes "On the Indian Ocean, 368 km NW of
+  Australian Indian Ocean Territories".
+- **Why.** The nearest country within `WATER_SEARCH_KM` (370.4 km) lies 367.5 to 369.5 km away.
+  NumPy's `nearest_boundary(max_km=370.4)` returned nothing for these points, yet found the same
+  borders at the same distances with no limit: its pruning dropped borders just inside the limit.
+  The Rust tree measures exactly.
+- **Decision.** Accepted, as a bug fix.
+
+### 5. Two coinciding park borders (#5)
+
+- **What.** At `(56.7346712, -158.3378789)` the two nearby parks swap places. They are Aniakchak
+  National Preserve's NPS outline and its PAD-US unit, both 4.52571345 km away and 3e-11 km apart.
+- **Why.** Their order is decided by the distances' last bits (class 1).
+- **Decision.** Accepted.
+
+### 6. Islands beyond every admin1's territorial waters (#29, a bug fix)
+
+- **What.** 25 border points in the Aleutians, the Dry Tortugas, the islands of Maine, Nova
+  Scotia, Nunavut and the Northwest Territories. Each lies beyond the territorial waters of every
+  Natural Earth admin1 outline, where only the usa or can pack's county or subdivision names the
+  admin1. Example: `(54.6279514, -162.3621963)`.
+- **Why.** The NumPy engine raised `KeyError: ''` for these lookups. The Rust engine takes the
+  admin1 from the country pack's rule (`usa/counties:state`, `can/csd:state`).
+- **Decision.** Accepted, as a bug fix. The corpus records the old exception as `error`.
+
+### 7. Label templates (#6)
+
+- **What.** `label.template` (`LabelSettings(template=...)`) takes only the documented `{field}`
+  placeholders, plus `{{` and `}}`. Python format extras that were never documented, such as
+  `{city!r}`, `{city:>20}`, attributes and indexes, now raise `ValueError` when the settings are
+  made. Before, they were passed to `str.format`.
+- **Why.** The compiled engine composes labels (`results/label.rs`) with the same rule on every
+  platform, and later in wasm (#17), where Python's format mini-language doesn't exist.
+- **Decision.** Accepted, as an API change (changelog). The corpus runs the default settings, so
+  no record changes. `docs/naming.md` documents the rule, and `tests/engine/test_labels.py` tests
+  it.
+
+### 8. Typo suggestions tied at the edit pool (#7)
+
+- **What.** 3 type-ahead answers change: `Peel Regio`, `York Regio` and `LAX airpor`. No `find`
+  answer changes, and search quality stays the same (364 queries, top-1 99.7%, top-3 100%).
+- **Why.** Fuzzy lookup measures the edit distance of the 64 keys that share the most trigrams
+  with the query. For these texts, 36 to 120 keys tie at the 64th place. NumPy's `argpartition`
+  kept an arbitrary subset of them; the Rust index keeps the lowest key numbers. So for
+  'peel regio' the second suggestion, Plzeňský (alias Plzeň Region), is no longer measured.
+- **Decision.** Accepted. Ties are now broken the same way on every platform (`docs/search.md`,
+  "Ties").
+
+### 9. `mirrors` in `index.json` (#8)
+
+- **What.** A data index may carry an optional top-level `mirrors` list of base URLs. 0.2.0 tries
+  each pack at the index's own URL, then at the same relative path on each index mirror, then on
+  each mirror in the caller's `data.mirrors`. It installs from the first copy whose bytes match
+  the size and SHA-256 that the index records. 0.1.x reads the same index and ignores the key.
+- **Why.** Packs can be copied to other hosts (#18) without trusting them: the index pins the
+  bytes. The store's network code stays in Python (urllib), and the crate has none.
+- **Decision.** Accepted. The key is additive, so index schema 1 stays.
+
+### 10. Python internals of the engine, search and store
+
+- **What.** Modules and names that were never public (outside the packages' `__all__`; see
+  `docs/code-structure.md`, "Public API") are gone or changed. These include the engine's
+  `Cities` and `Timezones`, `RowIndex`, the naming rules' `cma_cities`, `csd_kind` and
+  `same_name`, the store's `sha256_file` and `safe_extract`, and the name index's NumPy matcher.
+  Constants that tuned the NumPy code are gone too (`constants.packs.POINT_CELL_*`, `REFINE_*`,
+  most of `constants.store`).
+- **Why.** The Rust crates do that work now.
+- **Decision.** Accepted. The public changes are in the changelog.
+
+## NumPy
+
+- **Removed.** The NumPy engine: its containment, distances, point index and border correction,
+  time zones, cities, naming, nearby, results and search (#4 to #8), and the store's archive and
+  hashing code. In #9 the Python side also stopped decoding packs itself. Strings, points and
+  boxes are read through the compiled reader. The name index's lookups go to the compiled search,
+  and the last engine helpers were removed with their duplicate tests.
+- **Kept as a required dependency.** Public APIs take and return arrays:
+  - every `placewise.geo` function broadcasts over arrays;
+  - `Track` and the `placewise.tracks`, `io` and `privacy` functions are array-based;
+  - `lookup_many` takes arrays;
+  - a pack layer's `column`, `lat`, `lon`, `bboxes`, `query` and `nearest` return them.
+
+  The compiled module also takes NumPy arrays without copying them (`rust-numpy`). A NumPy-free
+  core for `lookup` and `find` would need a second, list-based binding surface. That would help
+  phones and the browser (UC2, UC4), whose packages have no NumPy, so it is proposed for 0.2.x and
+  not part of this release.
+- **packbuild and the pack writer** (`write_pack`, `_names/postings.py`, `_geometry/`) keep NumPy.
+  They are build-time code.
+
+## Speed and memory
+
+`benchmarks/bench.py`, one thread, data 2026.11.1, Python 3.12, on a shared AMD Ryzen 7 7800X3D
+(16 threads, 91 GB). Other jobs ran at the same time, with load averages of 6 to 11 noted in each
+run's log. The world-only column is the bench run with only the world pack in its directory. Peak
+RSS is the process's high-water mark at the end, after the 100k-point batches and the searches.
+
+Columns: 0.1.0a2 from PyPI (the NumPy engine); master just before #6 (efa4ab5: Rust reading,
+maths and search, the NumPy lookup); master after #8 (0f78a73: everything in Rust, before #9); and
+0.2.0 (this release).
+
+| All 14 packs | 0.1.0a2 | before #6 | after #8 | 0.2.0 |
+|---|---|---|---|---|
+| First lookup in a fresh process | 6.65 s | 1.44 s | 1.80 s | 1.39 s |
+| Warm-up (first lookup of each sample set) | 22.5 s | 3.65 s | 3.50 s | 2.77 s |
+| Single lookup, median / p95 / p99 | 5.55 / 8.91 / 12.1 ms | 1.11 / 1.51 / 1.76 ms | 0.45 / 0.57 / 0.70 ms | 0.47 / 0.62 / 0.74 ms |
+| Batch, points near cities | 1,777 /s | 9,954 /s | 10,188 /s | 9,693 /s |
+| Batch, near cities, `near=False` | 16,614 /s | 18,368 /s | 20,162 /s | 17,710 /s |
+| Batch, uniform on the globe | 8,967 /s | 15,855 /s | 17,591 /s | 15,588 /s |
+| Batch, usa, can and ind | 1,416 /s | 8,523 /s | 9,655 /s | 8,710 /s |
+| `find`, median / p95 | 1.60 / 9.52 ms | 0.67 / 2.50 ms | 0.69 / 2.16 ms | 0.71 / 2.22 ms |
+| `suggest`, median / p95 | 4.39 / 18.3 ms | 1.56 / 3.98 ms | 1.53 / 3.69 ms | 1.68 / 3.65 ms |
+| Peak RSS | 6,068 MB | 2,851 MB | 3,301 MB | **2,528 MB** |
+| Anonymous memory at the end | 3,916 MB | 2,207 MB | 2,625 MB | 1,877 MB |
+
+| World pack only | 0.1.0a2 | before #6 | after #8 | 0.2.0 |
+|---|---|---|---|---|
+| First lookup | 0.33 s | 0.13 s | 0.12 s | 0.06 s |
+| Single lookup, median / p95 | 1.49 / 2.36 ms | 0.45 / 0.60 ms | 0.037 / 0.062 ms | 0.039 / 0.058 ms |
+| Batch, uniform on the globe | 50,330 /s | 37,649 /s | 45,917 /s | 41,950 /s |
+| Batch, near cities | 22,004 /s | 29,835 /s | 23,886 /s | 32,227 /s |
+| Peak RSS | 907 MB | 507 MB | 572 MB | **467 MB** |
+
+The batch rates move by about 10% between runs on this shared machine, so the differences between
+the last three columns are within noise; memory and first lookups are not. Earlier runs of the
+same code gave 1.56 to 1.66 s for the first lookup before #6, and 1.87 to 1.90 s after #8.
+
+Against the budgets of `docs/use-cases.md` (all 14 packs unless noted):
+
+| Budget | Target | 0.2.0 | |
+|---|---|---|---|
+| UC1 throughput, all fields | ≥ 50,000 points/s per core | 9,700 to 15,600 | not met (0.3.0) |
+| UC1 throughput, `near=False` | ≥ 500,000 points/s per core | 17,700 to 22,300 | not met (0.3.0) |
+| UC1 a batch of any size in ≤ 2 GB | 2 GB | 2.5 GB peak after 100k-point batches | not met; 0.6 GB nearer |
+| UC2 first lookup after opening (world pack only) | ≤ 150 ms | 60 ms | met on a desktop |
+| UC2 memory, world-admin + one country | ≤ 100 MB | 467 MB with the world pack | not met (needs #16) |
+| UC3 cold start to first answer | ≤ 1 s | 1.39 s (0.06 s world only) | not met |
+| UC3 single lookup | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.47 / 0.74 ms | met |
+| UC3 resident memory, all packs | ≤ 1 GB | 2.5 GB | not met |
+| UC4 (wasm) | | not built yet (#17) | |
+
+The budgets are 0.3.0's targets (epic #19); 0.2.0 is the same engine, ported. The large remaining
+gaps (throughput, memory) are the prebuilt indexes and memory-mapped packs of the pack format v3
+work, not the port.
+
+## The memory regression of #6, and its fix
+
+#6 raised peak memory with every pack from 2.85 GB to 3.30 GB, and the first lookup from 1.56 s
+to 1.90 s. #9 found two causes, both in Rust: the strings the Python side still decoded were a
+small part (about 70 MB).
+
+- **The engine decoded a layer's whole string table once per string field it read**, as a `String`
+  per string. That came to 350 to 430 MB over all packs (world-postal alone has 913,000 strings). Each layer's table is now decoded once into one buffer with one offset per
+  string, and each field keeps only its codes.
+- **Distances to borders kept every vertex of a layer** (24 bytes each, as a unit vector) in one
+  tree, built on the first question about any feature. The country packs' rules ask about one
+  feature per point. Each feature's tree is now built the first time a distance to it is asked.
+  Questions about every feature read a layer tree that holds only the features' caps, and descend
+  into a feature's own tree when its cap could hold an answer. With every pack, 1,054 MB of these
+  trees were built by 20,000 populated and 20,000 uniform points, and the process held 2,286 MB
+  after them; with the trees per feature it holds 1,653 MB, and 489 MB instead of 1,233 MB after
+  the first lookup.
+- **Python** read `strings.bin` into memory per layer and converted whole point layers to float64
+  to make a few Places. It now reads single rows through the compiled reader: Python's own
+  allocations fell from 121 to 56 MB.
+
+The first lookup is faster for the same reason: it builds only the trees of the features near the
+point. Of the remaining 1.4 s with every pack, about a third is the park names folded in Python for
+the engine (`engine/_nearby/parks.py`), and most of the rest is the layer trees of the water and
+park layers, which `near` asks about every feature of; with `near=False` the first lookup takes
+0.83 s. Both move to build time with the prebuilt indexes of pack format v3 (0.3.0).
