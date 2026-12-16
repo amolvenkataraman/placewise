@@ -116,7 +116,7 @@ pub struct Overrides {
 }
 
 impl Overrides {
-    fn read(&self) -> std::sync::RwLockReadGuard<'_, Core> {
+    pub(crate) fn read(&self) -> std::sync::RwLockReadGuard<'_, Core> {
         self.inner
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)

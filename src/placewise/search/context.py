@@ -13,7 +13,6 @@ import numpy as np
 
 from placewise import _core
 from placewise.constants import lookup as lookup_const
-from placewise.constants import search as const
 
 
 @dataclass(frozen=True, slots=True)

@@ -8,14 +8,16 @@ use std::sync::{Arc, Mutex};
 
 use numpy::PyReadonlyArray1;
 use placewise_engine::results::place::Match;
-use placewise_search::entities::{self, Builder, Contexts, Lookups, Pick, Rename, Seen};
+use placewise_search::entities::{self, Builder, Contexts, EngineLookups, Lookups, Pick, Rename, Seen};
 use placewise_search::{Error, NoHost, Search as CoreSearch};
 use pyo3::prelude::*;
 use pyo3::types::PyDict;
 
 use crate::engine::{Engine, Inner};
 use crate::names::NamePrefs;
+use crate::overrides::Overrides;
 use crate::pack::DirPack;
+use crate::results::{LookupSettings, ParkNames};
 use crate::search::{Search, search_err};
 
 /// [`Lookups`] over a Python callable `(lat, lon, view, everything) -> [seen tuple]`.
@@ -23,6 +25,13 @@ struct PyLookups {
     call: Py<PyAny>,
     failed: Mutex<Option<PyErr>>,
 }
+
+/// The park layers' names as `Engine.results` takes them: (named, key rows, key ids).
+type ParkArrays<'py> = (
+    Vec<PyReadonlyArray1<'py, bool>>,
+    Vec<PyReadonlyArray1<'py, i64>>,
+    Vec<PyReadonlyArray1<'py, i64>>,
+);
 
 type PyMatch = Option<(String, Option<f64>)>;
 /// (city, its match, region, its match, admin1 code, cc, its match, admin1 source, label)
@@ -57,13 +66,14 @@ fn seen_of(t: PySeen) -> Seen {
 }
 
 impl PyLookups {
-    fn reraise(&self, e: Error) -> PyErr {
+    /// The callable's own exception for a failure it caused.
+    fn reraise_py(&self, e: PyErr) -> PyErr {
         if let Ok(mut slot) = self.failed.lock() {
             if let Some(err) = slot.take() {
                 return err;
             }
         }
-        search_err(e)
+        e
     }
 }
 
@@ -115,17 +125,13 @@ impl Entities {
         languages: Vec<String>,
         prefs: &NamePrefs,
         geometry: bool,
-        lookup: &Bound<'_, PyAny>,
+        lookups: &(dyn Lookups + Sync),
         f: impl FnOnce(
             &Builder<'_, crate::files::AnyContainer>,
             &CoreSearch<'_, crate::files::AnyContainer>,
         ) -> Result<T, Error>
         + Send,
     ) -> PyResult<T> {
-        let lookups = PyLookups {
-            call: lookup.clone().unbind(),
-            failed: Mutex::new(None),
-        };
         let search = self.search.get();
         let found = py.detach(|| {
             let packs: Vec<&DirPack> = self.packs.iter().map(|p| &**p).collect();
@@ -133,7 +139,7 @@ impl Entities {
             let b = Builder {
                 engine: &self.engine,
                 contexts: &self.contexts,
-                lookups: &lookups,
+                lookups,
                 renames: &self.renames,
                 order: &order,
                 languages: &languages,
@@ -142,7 +148,7 @@ impl Entities {
             };
             f(&b, &core)
         });
-        found.map_err(|e| lookups.reraise(e))
+        found.map_err(search_err)
     }
 }
 
@@ -181,18 +187,25 @@ impl Entities {
 
     /// The Entities of a search's answer (`Search.find`'s {"pool", "scores", "groups"}), best
     /// first, as a JSON array of `Entity.to_dict()`. `order`: the worldview order ("locked"
-    /// after it when an operator locked it); `languages` and `prefs`: how places are named;
-    /// `lookup(lat, lon, view, everything)`: full reverse lookups' seen tuples.
+    /// after it when an operator locked it); `languages` and `prefs`: how places are named.
+    /// The contexts' full reverse lookups are the core's, by the Geocoder's `settings` with its
+    /// compiled `overrides` applied (`park_names` as `Engine.results` takes them, for rules that
+    /// read parks); or, given `lookup(lat, lon, view, everything)`, that callable's seen tuples
+    /// (override hooks the core can't run).
+    #[pyo3(signature = (found, order, languages, prefs, geometry, settings, overrides=None, park_names=None, lookup=None))]
     #[allow(clippy::too_many_arguments)]
-    fn build(
+    fn build<'py>(
         &self,
-        py: Python<'_>,
-        found: &Bound<'_, PyDict>,
+        py: Python<'py>,
+        found: &Bound<'py, PyDict>,
         order: Vec<String>,
         languages: Vec<String>,
-        prefs: PyRef<'_, NamePrefs>,
+        prefs: PyRef<'py, NamePrefs>,
         geometry: bool,
-        lookup: &Bound<'_, PyAny>,
+        settings: PyRef<'py, LookupSettings>,
+        overrides: Option<PyRef<'py, Overrides>>,
+        park_names: Option<ParkArrays<'py>>,
+        lookup: Option<Bound<'py, PyAny>>,
     ) -> PyResult<String> {
         let pool = found
             .get_item("pool")?
@@ -224,9 +237,35 @@ impl Entities {
             .get_item("groups")?
             .ok_or_else(|| pyo3::exceptions::PyKeyError::new_err("groups"))?
             .extract()?;
-        let out = self.with_builder(py, order, languages, &prefs, geometry, lookup, |b, s| {
-            b.entities(s, &picks, &scores, &groups)
-        })?;
+        let run = |lookups: &(dyn Lookups + Sync)| {
+            self.with_builder(py, order, languages, &prefs, geometry, lookups, |b, s| {
+                b.entities(s, &picks, &scores, &groups)
+            })
+        };
+        let out = if let Some(call) = lookup {
+            let lookups = PyLookups {
+                call: call.unbind(),
+                failed: Mutex::new(None),
+            };
+            run(&lookups).map_err(|e| lookups.reraise_py(e))?
+        } else {
+            let rules = overrides.as_ref().map(|o| o.read());
+            let rules = rules.as_deref();
+            let names = match &park_names {
+                Some((named, rows, ids)) => ParkNames::read(&self.engine, named, rows, ids)?,
+                None => None,
+            };
+            let names = names.as_ref().map(ParkNames::names);
+            let lookups = EngineLookups {
+                engine: &self.engine,
+                settings: &settings.inner,
+                park_names: names.as_ref(),
+                prefs: &prefs.inner,
+                overrides: rules,
+                rules_read_parks: entities::rules_read_parks(rules),
+            };
+            run(&lookups)?
+        };
         Ok(json_text(serde_json::Value::Array(
             out.iter().map(entities::Entity::to_json).collect(),
         )))
