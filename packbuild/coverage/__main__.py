@@ -1,5 +1,7 @@
 """`python -m packbuild.coverage PACK_DIR ...`: measure the packs' coverage and write placewise-data's
 coverage/computed/<data version>.json and .md (and, with --seed-manual, coverage/manual.csv).
+`python -m packbuild.coverage map` draws placewise-data's README map and banner from them
+(packbuild.coverage.readme).
 
 `local` names are counted against placewise-data's language policy (datasets/languages, read from the
 same checkout); the report records its digest.
@@ -10,24 +12,34 @@ instead. Nothing is uploaded.
 """
 
 import argparse
+import datetime as dt
 import logging
 import sys
 from pathlib import Path
-
-from placewise import __version__
-from placewise.packs import open_pack
-
-from .. import archive, datasets, languages
-from ..fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch
-from ..sources import SOURCES, url
-from . import grid, report
-from .compute import Coverage
 
 log = logging.getLogger("packbuild.coverage")
 BLOCK = 2  # km: 4 km² cells, about 35 million over the world's land
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else list(argv)
+    if argv[:1] == ["map"]:  # the README map (packbuild.coverage.readme): stdlib only
+        from . import readme
+
+        return readme.main(argv[1:])
+    return measure(argv)
+
+
+def measure(argv):
+    from placewise import __version__
+    from placewise.packs import open_pack
+
+    from .. import archive, datasets, languages
+    from ..fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch
+    from ..sources import SOURCES, url
+    from . import grid, report
+    from .compute import Coverage
+
     parser = argparse.ArgumentParser(
         prog="python -m packbuild.coverage", description=__doc__.split("\n\n")[0]
     )
@@ -40,6 +52,9 @@ def main(argv=None):
         "--block", type=int, default=BLOCK, help=f"cell size in grid cells (km); default {BLOCK}"
     )
     parser.add_argument("--population", type=Path, help="a GHS-POP .zip or .tif instead of the registry's")
+    parser.add_argument(
+        "--date", default=dt.date.today().isoformat(), help="the run's date in the report (default: today)"
+    )
     parser.add_argument("--views", help="comma-separated worldviews (default: every view the world pack has)")
     parser.add_argument("--seed-manual", action="store_true", help="also (re)seed coverage/manual.csv")
     parser.add_argument("--cache-dir", type=Path, default=DEFAULT_CACHE, help="download cache")
@@ -79,7 +94,12 @@ def main(argv=None):
     cov = Coverage(packs, views=views, policy=policy)
     cov.run(grid.blocks(grid.open_grid(path), args.block))
     doc = report.document(
-        cov, version, inputs, args.block, f"python -m packbuild.coverage (placewise {__version__})"
+        cov,
+        version,
+        inputs,
+        args.block,
+        f"python -m packbuild.coverage (placewise {__version__})",
+        computed=args.date,
     )
 
     out = data / "coverage" / "computed"
