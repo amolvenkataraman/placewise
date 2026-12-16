@@ -8,7 +8,9 @@ in one language key, the planner's family) is written once as a names pack, with
 when the target packs are given (`search_from`, as `localnames packs --search-from` writes them),
 and its sections' stored and raw bytes are shared out among its units: the names sections by the
 bytes of each unit's entries, the search sections by each unit's index entries
-(packbuild.searchnames.names_pack_sections' `counts`). A pack's fixed bytes (its header,
+(packbuild.searchnames.names_pack_sections' `counts`). Families too thin for a pack of their own
+(under the planner's names `own`) are pooled by the planner, so they are written again, together
+with the other thin families of their target, and shared out from that pool. A pack's fixed bytes (its header,
 directory and manifest) are not a unit's: the planner adds them once per names pack
 (`NAMES_PACK_BYTES`, packbuild.planner.units).
 """
@@ -21,6 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 from ...pack3 import names as nm
+from ...planner.units import Policy
 from . import packs
 
 log = logging.getLogger("packbuild.localnames")
@@ -106,7 +109,7 @@ def measure_family(uids, units, version, tmp, target=None):
                 "languages": dict(sorted(unit_enc.counts.items())),
                 "sources": nm.attributed(unit_enc.sources),
                 "provenance": "measured",
-                "notes": "measured: its share of its language's names pack, search index "
+                "notes": "measured: its share of the names pack written with it, search index "
                 + ("included" if target is not None else "left out")
                 + " (packbuild.localnames.ship.measure)",
             }
@@ -114,12 +117,14 @@ def measure_family(uids, units, version, tmp, target=None):
     return out
 
 
-def write_units(names_path, index_path, out, threads=4, search_from=None):
+def write_units(names_path, index_path, out, threads=4, search_from=None, thin=None):
     """Measure every names unit into `out` (a JSON list for `planner estimate --names`); returns how
     many. `search_from`: the target packs as schema-2 directories (`<name>-<version>`), whose
-    search indexes the names packs will carry; without it the index is left out of the sizes."""
+    search indexes the names packs will carry; without it the index is left out of the sizes.
+    `thin`: the bytes under which a family is pooled with others (the planner's names `own`)."""
     from packbuild.searchnames import Target
 
+    thin = Policy().names.own if thin is None else thin
     version, covers = packs._covers(index_path)
     units = packs.gather(names_path, covers)
     fams = families(units)
@@ -129,13 +134,26 @@ def write_units(names_path, index_path, out, threads=4, search_from=None):
         for tpack in sorted({t for t, _ in fams}):
             targets[tpack] = Target(Path(search_from) / f"{tpack}-{version}")
 
-    def run(item):
-        (tpack, _), uids = item
-        return measure_family(uids, units, version, tmp, targets.get(tpack))
-
-    # big families first, so one doesn't finish alone at the end
-    work = sorted(fams.items(), key=lambda kv: -len(kv[1]))
     with tempfile.TemporaryDirectory(dir=Path(out).parent) as tmp, ThreadPoolExecutor(threads) as pool:
-        measured = sorted((u for us in pool.map(run, work) for u in us), key=lambda u: u["id"])
+
+        def run(item):
+            (tpack, _), uids = item
+            return measure_family(uids, units, version, tmp, targets.get(tpack))
+
+        # big families first, so one doesn't finish alone at the end
+        work = sorted(fams.items(), key=lambda kv: (-len(kv[1]), kv[0]))
+        found = dict(zip((k for k, _ in work), pool.map(run, work), strict=True))
+        # thin families share a pack with the other thin families of their target (the
+        # planner's pools): measured apart, each would pay for framing and compression the pool
+        # shares, so they are measured again together
+        pools = defaultdict(list)
+        for (tpack, lang), measured in sorted(found.items()):
+            if sum(u["bytes"] for u in measured) < thin:
+                pools[tpack] += fams[(tpack, lang)]
+                del found[(tpack, lang)]
+        pooled = pool.map(run, [((t, None), us) for t, us in pools.items()])
+        for tpack, measured in zip(pools, pooled, strict=True):
+            found[(tpack, None)] = measured
+    measured = sorted((u for us in found.values() for u in us), key=lambda u: u["id"])
     Path(out).write_text(json.dumps(measured, indent=0, ensure_ascii=False) + "\n", encoding="utf-8")
     return len(measured)

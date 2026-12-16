@@ -56,10 +56,11 @@ def release(tmp_path_factory):
     return root, world.parent, names, index
 
 
-def _units(release, search=True):
+def _units(release, search=True, thin=0):
+    """The units measured; `thin` 0: every language a pack of its own."""
     root, loc, names, index = release
-    out = root / f"units-{search}.json"
-    measure.write_units(names, index, out, threads=2, search_from=loc if search else None)
+    out = root / f"units-{search}-{thin}.json"
+    measure.write_units(names, index, out, threads=2, search_from=loc if search else None, thin=thin)
     return {u["id"]: u for u in json.loads(out.read_text())}
 
 
@@ -95,6 +96,14 @@ def test_units_are_shares_of_their_language_with_its_search_index(release):
     assert units["names/world/de/XA"]["bytes"] > units["names/world/de/XB"]["bytes"]
 
 
+def test_thin_languages_are_measured_in_their_pool(release):
+    units = _units(release, thin=None)  # the planner's own: both languages are thin
+    _, stored = _written(release, sorted(units), name="world-names-misc")
+    assert sum(u["bytes"] for u in units.values()) == stored
+    alone = _units(release)
+    assert sum(u["bytes"] for u in units.values()) < sum(u["bytes"] for u in alone.values())
+
+
 def test_the_search_index_is_measured(release):
     with_index, without = _units(release), _units(release, search=False)
     for uid, unit in with_index.items():
@@ -103,7 +112,7 @@ def test_the_search_index_is_measured(release):
 
 
 def test_a_planned_names_pack_is_its_units_and_its_own_bytes(release):
-    units = _units(release)
+    units = _units(release, thin=None)
     location = {"id": "world", "kind": "base", "region": "*", "bytes": 10_000, "installed_bytes": 20_000}
     result = plan(VERSION, [unit_from_dict(location), *(unit_from_dict(u) for u in units.values())])
     (pack,) = [p for p in result.packs if p.cls == "names"]  # thin languages: one pool
