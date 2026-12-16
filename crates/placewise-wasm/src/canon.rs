@@ -10,7 +10,7 @@
 
 #![forbid(unsafe_code)]
 
-use placewise_pack::PackFiles;
+use placewise_pack::Container;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
@@ -226,8 +226,8 @@ pub fn lookup_line(lat: f64, lon: f64, worldview: &[String], near: bool, answer:
 
 /// Answer the corpus, handing each line to `out`; returns (lines, sha256 hex). A query that
 /// fails is answered `{"error": message}`, which is hashed like any answer.
-pub fn run<F: PackFiles>(
-    session: &Session<F>,
+pub fn run<C: Container>(
+    session: &Session<C>,
     queries: &[Query],
     mut out: impl FnMut(&str),
 ) -> (usize, String) {
