@@ -77,12 +77,28 @@
   radius and outline (`geometry`), alternates, score, and its city, region and country with
   `context_matches` and `context_certain` (reverse lookup's de facto country and admin1 rules,
   border nearness, an LRU cache of points), coordinates typed as text and override rules' added
-  places. `placewise.search.entities` only hands the core the Geocoder's full reverse lookups
-  (whose Results carry its override rules); its `Contexts`, `place`, `light_place`, `entity`,
-  `build`, `point_entity` and `context.near_border` / `Where.matches` are gone (internal). The
-  golden corpus: 0 of 1,329,643 records differ.
-- **npm**: `find`, `suggest` and `get` answer `Entity.to_dict()` (before: `{id, name, kind, layer,
-  row, point, radius_km, score}`), and take `worldview`, `languages`, `regions` and `geometry`.
+  places. The contexts' full reverse lookups are the core's too, as `Result.to_dict()` JSON
+  (`Engine::result_json`) with the override rules applied there (`placewise_engine::overrides`),
+  so Python hands the core only its compiled rules (an override hook only Python can run still
+  looks the points up in Python). `placewise.search.entities`' `Contexts`, `place`,
+  `light_place`, `entity`, `build`, `point_entity` and `context.near_border` / `Where.matches`
+  are gone (internal). The golden corpus: 0 of 1,329,643 records differ.
+- **Breaking, npm: `find`, `suggest` and `get` answer `Entity.to_dict()`**, as the Python
+  package's `find` does, built by the core: on every search of the golden corpus the wasm build's
+  Entities equal Python's whole (score and alternates too), given the Python package's repo layer
+  (`aliases.toml`) as a `repo` document. Migrating from `{id, name, kind, layer, row, point,
+  radius_km, score}`:
+  - `id`, `name`, `kind` → `place.id`, `place.name`, `place.kind` (the place's `codes`,
+    `aliases`, `source`, `tier`, `names` beside them);
+  - `point`, `radius_km`, `score` stay (the score rounded to 6 decimals);
+  - `layer`, `row` are gone (`place.source` names the dataset);
+  - new: `bbox`, `city`, `region`, `country`, `context_matches`, `context_certain`, `alternates`,
+    and `outline` with `geometry: true`;
+  - coordinates typed as text: before `{id: "geo:<lat>,<lon>", kind: "point", point}`, now an
+    Entity whose `place` is `{id: "geo:<lat>,<lon>"` (6 decimals), `name`: the point's label,
+    `kind: "custom"}`;
+  - `get(id, options?)` still gives one Entity or null; `find`'s, `suggest`'s and `get`'s options
+    take `worldview`, `languages`, `regions` and `geometry`.
   The canonical corpus hash changes with them (docs/determinism.md).
 
 ### One core for every client: search's tables in Rust

@@ -119,9 +119,36 @@ the packs through the range callback.
   sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
   2026.11.1.
 - **Searches against Python.** The corpus's searches (the e2e search cases, `find` and `suggest`)
-  are asked again; every Entity of the same place as Python's must be equal but for its score and
-  alternates, which the ranking decides. On 2026.11.1: 2,930 searches, 21,409 Entities compared,
-  21,204 whole; 183 differ in score and 69 in alternates, none in anything else.
+  equal native `placewise-canon answer`, and, asked again with the Python package's repo layer
+  (`aliases.toml`) as a `repo` document, Python's whole Entities. On 2026.11.1 all 2,930 do.
+  Without it 4 differ in score only: "GTA" and "Bay Area" (find and suggest), which the repo
+  layer's alias rules boost in Python.
+
+## Search's Entities
+
+`find`, `suggest` and `get` answer `Entity.to_dict()`, built by the core as the Python package
+builds them (`placewise_search::entities`): the place made from its layer row, its point, box,
+radius and (`geometry: true`) outline, its city, region and country with `context_matches` and
+`context_certain`, the alternates merged into it and its score. The context is looked up under the
+options' `worldview` and named in their `languages` / `regions`, with the session's override rules
+applied, as in Python.
+
+Migrating from the answers before 0.3.0 (`{id, name, kind, layer, row, point, radius_km, score}`):
+
+| Before | Now |
+|---|---|
+| `id`, `name`, `kind` | `place.id`, `place.name`, `place.kind` (with the place's `codes`, `aliases`, `source`, `tier`, `names`) |
+| `point`, `radius_km` | `point`, `radius_km` |
+| `score` | `score`, rounded to 6 decimals |
+| `layer`, `row` | gone; `place.source` names the dataset |
+| coordinates: `{id: "geo:<lat>,<lon>", kind: "point", point}` | `place: {id: "geo:<lat>,<lon>"` (6 decimals), `name`: the point's label, `kind: "custom"}` |
+| (none) | `bbox`, `city`, `region`, `country`, `context_matches`, `context_certain`, `alternates`; `outline` with `geometry: true` |
+
+```ts
+const [top] = await engine.find("Paris", { limit: 5, worldview: ["IN"], languages: ["fr"] });
+console.log(top.place.id, top.place.name, top.country, top.context_certain);
+const one = await engine.get("iso:FR", { geometry: true }); // its outline too
+```
 
 ## Override rules
 

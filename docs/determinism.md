@@ -77,7 +77,7 @@ On data 2026.11.1 (all 14 packs, 21,089 lines), three platforms gave
 wasm32-wasip1 under wasmtime, and the browser build under Node. Since the worldview tables (#20)
 the same packs gave `6088fe0336e06c965eb2056948e11d06ef01e7ec32a9d1cbc5115be59a94b5b7` (native Linux
 x86_64 and Node); since Places and search's Entities are made in the core (0.3.0), searches answer
-`Entity.to_dict()` and they give `6d04393cf2f1518597390b1804add50cf8ce4f38929b7111a6ad0a923bb37fdd`
+`Entity.to_dict()` and they give `038a9244a7107f6b99020dcfd5dc1be70ef14812ba6132805e3f030a5ef071ea`
 (native Linux x86_64 and Node). CI adds aarch64 Linux, macOS and Windows.
 
 ## What keeps it identical
