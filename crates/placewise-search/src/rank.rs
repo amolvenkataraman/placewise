@@ -148,7 +148,7 @@ pub fn namesakes_after(
     // an admin 2 unit too small to shadow, found by its name, neither shadows nor is shadowed: it
     // takes no place among the SHADOW_CANDIDATES compared (the admin 2 packs' many units would
     // crowd out the places a query names while typing)
-    let inert = |c: &Cand| c.kind == ADMIN2 && c.name_kind != CODE && !shadows(c);
+    let inert = |c: &Cand| (c.kind == ADMIN2 || c.kind == ADMIN3) && c.name_kind != CODE && !shadows(c);
     let mut live: Vec<usize> = (0..pool.len())
         .filter(|&i| scores[i] > 0.0 && !inert(&pool[i]))
         .collect();
@@ -167,7 +167,7 @@ pub fn namesakes_after(
 /// neighbourhood or country of rank SHADOW_MIN_RANK or more (an admin 2 unit
 /// SHADOW_MIN_RANK_ADMIN2), not found by a code.
 fn shadows(c: &Cand) -> bool {
-    let least = if c.kind == ADMIN2 {
+    let least = if c.kind == ADMIN2 || c.kind == ADMIN3 {
         SHADOW_MIN_RANK_ADMIN2
     } else {
         SHADOW_MIN_RANK

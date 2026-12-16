@@ -2,7 +2,7 @@
 //! `placewise.constants.names` (tests/search/test_search_core.py holds the two sides equal).
 
 /// `PlaceKind` values in name index order (an entry's kind indexes this).
-pub const PLACE_KINDS: [&str; 24] = [
+pub const PLACE_KINDS: [&str; 25] = [
     "country",
     "admin1",
     "admin2",
@@ -27,6 +27,7 @@ pub const PLACE_KINDS: [&str; 24] = [
     "viewpoint",
     "timezone",
     "custom",
+    "admin3",
 ];
 
 /// What an entry's text is to its feature.
@@ -114,7 +115,7 @@ pub const NEAR_FLOOR: f64 = 0.25;
 pub const NEAR_FULL_REACH_RANK: f64 = 0.8;
 pub const NEAR_MIN_SCALE_KM: f64 = 5.0;
 pub const OVERRIDE_BOOST: f64 = 2.0;
-pub const SHADOWING_KINDS: [u8; 7] = [
+pub const SHADOWING_KINDS: [u8; 8] = [
     kind("country"),
     kind("admin1"),
     kind("admin2"),
@@ -122,6 +123,7 @@ pub const SHADOWING_KINDS: [u8; 7] = [
     kind("borough"),
     kind("sublocality"),
     kind("region"),
+    kind("admin3"),
 ];
 pub const FACILITY_KINDS: [u8; 5] = [
     kind("airport"),
@@ -140,6 +142,8 @@ pub const SHADOW_MIN_RANK: f64 = 0.3;
 /// county ranked by its population still can.
 pub const SHADOW_MIN_RANK_ADMIN2: f64 = 0.5;
 pub const ADMIN2: u8 = kind("admin2");
+/// Admin 3 units (the share-alike packs') rank like admin 2's, so they shadow as admin 2 does.
+pub const ADMIN3: u8 = kind("admin3");
 pub const SHADOW_FACTOR: f64 = 0.7;
 pub const SHADOW_CANDIDATES: usize = 64;
 pub const TYPING_FACILITY_FACTOR: f64 = 0.85;
@@ -151,12 +155,13 @@ pub const WATER_WORD_FACTOR: f64 = 0.97;
 pub const DEDUPE_POINT_KM: f64 = 15.0;
 pub const DEDUPE_PARK_KM: f64 = 5.0;
 /// Settlement kinds and how strongly each is preferred as a merged group's answer.
-pub const SETTLEMENT_PREFERENCE: [(u8, u8); 5] = [
+pub const SETTLEMENT_PREFERENCE: [(u8, u8); 6] = [
     (kind("locality"), 4),
     (kind("borough"), 3),
     (kind("sublocality"), 3),
     (kind("admin2"), 2),
     (kind("region"), 1),
+    (kind("admin3"), 2),
 ];
 /// The pack whose outlines are the coarse ones (a country pack's are "detailed").
 pub const DEFAULT_PACK: &str = "world";
