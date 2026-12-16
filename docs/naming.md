@@ -33,9 +33,9 @@ Every `Place` has three name fields (#14):
 | `names` | every name the open packs have: `Name(tag, text, kind, source)`, display names first | (東京, ja, local, wikidata), (Tokyo, en, local, cldr), ... | the same |
 
 Names come from the packs' names tables ([pack-format.md](pack-format.md#names-tables)). A pack
-without them (every schema-2 pack, and schema-3 packs built before 2026.12) gives the stored name
-as `name`, None as `name_en` and only the stored name in `names`, so answers from it are what
-they were before 0.3.0.
+without them (every schema-2 pack, and schema-3 packs converted without names) gives the stored
+name as `name`, None as `name_en` and an empty `names`, so answers from it are what they were
+before 0.3.0.
 
 ### Resolution order
 
