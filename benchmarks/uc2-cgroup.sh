@@ -5,9 +5,22 @@
 #
 #   benchmarks/uc2-cgroup.sh world-admin-V.pw can-V.pw
 #
-# Needs systemd and sudo (GitHub's Linux runners have both); PYTHON defaults to .venv's.
+# With passwordless sudo (GitHub's runners) it makes a cgroup v2 directly; otherwise it asks
+# systemd for a user scope with the same limits. PYTHON defaults to .venv's.
 set -euo pipefail
 PYTHON=${PYTHON:-"$PWD/.venv/bin/python"}
-exec sudo --preserve-env=PATH,HOME,PYTHONHASHSEED systemd-run --scope --quiet --uid="$(id -u)" --gid="$(id -g)" \
-  -p MemoryMax=100M -p MemorySwapMax=0 -p CPUQuota=200% \
-  "$PYTHON" benchmarks/budgets.py uc2 --enforce --packs "$@"
+run=("$PYTHON" benchmarks/budgets.py uc2 --enforce --packs "$@")
+if sudo -n true 2>/dev/null; then
+  cg=/sys/fs/cgroup/placewise-uc2
+  sudo mkdir -p "$cg"
+  echo 100M | sudo tee "$cg/memory.max" >/dev/null
+  echo 0 | sudo tee "$cg/memory.swap.max" >/dev/null
+  echo "200000 100000" | sudo tee "$cg/cpu.max" >/dev/null
+  echo "$$" | sudo tee "$cg/cgroup.procs" >/dev/null # this shell, and so what it runs
+  echo "cgroup $cg: memory.max $(cat "$cg/memory.max"), cpu.max $(cat "$cg/cpu.max")" >&2
+  status=0
+  "${run[@]}" || status=$?
+  echo "memory.peak $(cat "$cg/memory.peak" 2>/dev/null || echo n/a), events: $(tr '\n' ' ' < "$cg/memory.events")" >&2
+  exit "$status"
+fi
+exec systemd-run --user --scope --quiet -p MemoryMax=100M -p MemorySwapMax=0 -p CPUQuota=200% "${run[@]}"
