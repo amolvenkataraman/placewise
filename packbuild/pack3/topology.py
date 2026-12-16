@@ -18,6 +18,8 @@ simplified edge of a feature is inside the simplified feature exactly when it is
 original (`world_admin`, which states this per layer).
 """
 
+import itertools
+
 import numpy as np
 
 from packbuild.polygons import _keep_many
@@ -163,6 +165,36 @@ class Arcs:
                 if (min(v[i], v[i + 1]), max(v[i], v[i + 1])) in edges:
                     keep[pos[i] : pos[i + 1] + 1] = True
             kept[idx] = line[keep]
+        return kept
+
+    def simplify_split(self, loose, tight, near, plane=None):
+        """Each arc's kept vertex ids, as [simplify][Arcs.simplify] gives them, but to `tight`
+        along the stretches of the arc near something (`near`, a bool per vertex id: the edges
+        with an end near, or next to one that is) and to `loose` elsewhere. An arc is cut where
+        the two meet; the cut vertex is kept, so neighbours sharing the arc still share it."""
+        near = np.asarray(near, dtype=bool)
+        lines, tols, owner = [], [], []
+        for idx, (key, closed) in enumerate(zip(self.keys, self.closed, strict=True)):
+            line = np.asarray((*key, key[0]) if closed else key, dtype=np.int64)
+            f = near[line]
+            if len(line) > 2:  # dilate by one vertex along the line
+                f = f | np.r_[f[1:], False] | np.r_[False, f[:-1]]
+            edge = f[:-1] | f[1:] if len(line) > 1 else np.zeros(0, dtype=bool)
+            if not len(edge) or edge.all() == edge.any():  # one stretch: the arc as it is
+                lines.append((key, closed))
+                tols.append(tight if len(edge) and edge[0] else loose)
+                owner.append(idx)
+                continue
+            cuts = np.flatnonzero(edge[1:] != edge[:-1]) + 1  # vertex positions where it changes
+            bounds = [0, *cuts.tolist(), len(line) - 1]
+            for a, b in itertools.pairwise(bounds):
+                lines.append((tuple(line[a : b + 1].tolist()), False))
+                tols.append(tight if edge[a] else loose)
+                owner.append(idx)
+        kept_parts = _simplify_arcs(lines, self.lat, self.lon, tols, plane)
+        kept = [None] * len(self.keys)
+        for idx, part in zip(owner, kept_parts, strict=True):
+            kept[idx] = part if kept[idx] is None else np.concatenate([kept[idx], part[1:]])
         return kept
 
     def rings(self, kept):
