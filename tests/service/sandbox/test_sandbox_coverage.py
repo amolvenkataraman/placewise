@@ -37,7 +37,8 @@ def test_the_newest_release_report_is_chosen(computed):
 
 
 def test_default_from_the_environment_then_beside_the_checkout(tmp_path, computed):
-    assert default_coverage({"PLACEWISE_COVERAGE": "/x/r.json"}) == tmp_path.joinpath("/x/r.json")
+    named = tmp_path / "r.json"  # an absolute path on every platform
+    assert default_coverage({"PLACEWISE_COVERAGE": str(named)}) == named
     checkout = tmp_path / "placewise"
     checkout.mkdir()
     assert default_coverage({}, checkout) is None  # not a source checkout
