@@ -6,6 +6,7 @@
 //! what was found, with a margin far above rounding. Distances themselves are always
 //! [`haversine_km`] between the points as given, so the tree decides only what is measured.
 
+use std::borrow::Cow;
 use std::cmp::Ordering;
 
 use crate::sphere::{HALF_TURN, MEAN_RADIUS_KM, Vec3, haversine_km, unit, wrap_lon};
@@ -14,28 +15,60 @@ use crate::sphere::{HALF_TURN, MEAN_RADIUS_KM, Vec3, haversine_km, unit, wrap_lo
 pub const LEAF_POINTS: usize = 8;
 /// Relative margin on chord bounds, so rounding never prunes a nearest point.
 const MARGIN: f64 = 1e-9;
+/// f32s per node box: lo x, y, z, then hi x, y, z, each rounded outwards from the f64 bounds of
+/// the node's unit vectors, so a box only ever grows: it prunes less, never a point it holds.
+pub const BOX: usize = 6;
+/// u32s per node: start, end (points `start..end` in tree order), left, right (0: a leaf).
+pub const LINK: usize = 4;
 
-#[derive(Clone, Copy)]
-struct Node {
-    lo: Vec3,
-    hi: Vec3,
-    /// points `start..end` (in tree order)
-    start: u32,
-    end: u32,
-    /// children, or 0 for a leaf (the root is node 0, never anyone's child)
-    left: u32,
-    right: u32,
+/// Where the points' coordinates are: degrees as given, or a pack's e7 integers (degrees are
+/// `e7 / 1e7`, exactly as a point layer's coordinates are read everywhere else).
+#[derive(Clone)]
+enum Points<'a> {
+    Degrees(Cow<'a, [f64]>, Cow<'a, [f64]>),
+    E7(Cow<'a, [i32]>, Cow<'a, [i32]>),
+}
+
+impl Points<'_> {
+    fn len(&self) -> usize {
+        match self {
+            Self::Degrees(lat, _) => lat.len(),
+            Self::E7(lat, _) => lat.len(),
+        }
+    }
+
+    #[inline]
+    fn get(&self, i: usize) -> (f64, f64) {
+        match self {
+            Self::Degrees(lat, lon) => (lat[i], lon[i]),
+            Self::E7(lat, lon) => (f64::from(lat[i]) / 1e7, f64::from(lon[i]) / 1e7),
+        }
+    }
+
+    fn view(&self) -> Points<'_> {
+        match self {
+            Self::Degrees(a, b) => Points::Degrees(Cow::Borrowed(a), Cow::Borrowed(b)),
+            Self::E7(a, b) => Points::E7(Cow::Borrowed(a), Cow::Borrowed(b)),
+        }
+    }
 }
 
 /// k-nearest and radius search over fixed points (degrees).
-pub struct PointIndex {
-    lat: Vec<f64>,
-    lon: Vec<f64>,
+///
+/// Built in memory ([`PointIndex::new`]), or read from a pack's prebuilt sections without copying
+/// ([`PointIndex::prebuilt`]; docs/pack-format.md, "Prebuilt indexes"): the tree is the same
+/// either way, so are the answers.
+#[derive(Clone)]
+pub struct PointIndex<'a> {
+    points: Points<'a>,
     /// each point's position in the input, in tree order
-    order: Vec<u32>,
+    order: Cow<'a, [u32]>,
     /// each point's rank for ties at equal distances (None: its position)
-    rank: Option<Vec<u32>>,
-    nodes: Vec<Node>,
+    rank: Option<Cow<'a, [u32]>>,
+    /// per node, [`BOX`] f32s: its points' bounding box (unit vectors)
+    boxes: Cow<'a, [f32]>,
+    /// per node, [`LINK`] u32s (the root is node 0, never anyone's child)
+    links: Cow<'a, [u32]>,
 }
 
 /// A point found: its position in the input, and how far it is (km).
@@ -76,7 +109,15 @@ pub(crate) fn query_point(lat: f64, lon: f64) -> Option<(f64, f64)> {
     ))
 }
 
-impl PointIndex {
+/// The tree of a [`PointIndex`] as stored: `order` (u4, n), `boxes` (f4, m x [`BOX`]) and
+/// `links` (u4, m x [`LINK`]).
+pub struct Tree {
+    pub order: Vec<u32>,
+    pub boxes: Vec<f32>,
+    pub links: Vec<u32>,
+}
+
+impl PointIndex<'static> {
     /// An index over points (lat[i], lon[i]); they must be finite, with |lat| <= 90.
     pub fn new(lat: Vec<f64>, lon: Vec<f64>) -> Result<Self, String> {
         Self::ranked(lat, lon, None)
@@ -92,6 +133,21 @@ impl PointIndex {
         if lat.len() != lon.len() {
             return Err(format!("{} latitudes but {} longitudes", lat.len(), lon.len()));
         }
+        let tree = Self::tree(&lat, &lon)?;
+        Ok(Self {
+            points: Points::Degrees(Cow::Owned(lat), Cow::Owned(lon)),
+            order: Cow::Owned(tree.order),
+            rank: rank.map(Cow::Owned),
+            boxes: Cow::Owned(tree.boxes),
+            links: Cow::Owned(tree.links),
+        })
+    }
+
+    /// The tree [`PointIndex::ranked`] builds over these points, as a pack stores it.
+    pub fn tree(lat: &[f64], lon: &[f64]) -> Result<Tree, String> {
+        if lat.len() != lon.len() {
+            return Err(format!("{} latitudes but {} longitudes", lat.len(), lon.len()));
+        }
         if lat.len() >= u32::MAX as usize {
             return Err("too many points".into());
         }
@@ -103,55 +159,144 @@ impl PointIndex {
         }
         let mut order: Vec<u32> = (0..lat.len() as u32).collect();
         let all: Vec<Vec3> = (0..lat.len()).map(|i| unit(lat[i], lon[i])).collect();
-        let mut nodes = Vec::new();
+        let mut out = Tree {
+            order: Vec::new(),
+            boxes: Vec::new(),
+            links: Vec::new(),
+        };
         if !order.is_empty() {
-            build(&all, &mut order, 0, &mut nodes);
+            build(&all, &mut order, 0, &mut out);
         }
-        Ok(Self {
-            lat,
-            lon,
+        out.order = order;
+        Ok(out)
+    }
+}
+
+impl<'a> PointIndex<'a> {
+    /// An index over a pack's point layer from its prebuilt tree: coordinates e7 (n each), `order`
+    /// (n), `boxes` (m x [`BOX`]) and `links` (m x [`LINK`]), all borrowed. The tree is checked to
+    /// be one: a permutation of the points, every node's points in range and its children after
+    /// it (so a search ends); an error says what is wrong.
+    pub fn prebuilt(
+        lat: Cow<'a, [i32]>,
+        lon: Cow<'a, [i32]>,
+        rank: Option<Cow<'a, [u32]>>,
+        order: Cow<'a, [u32]>,
+        boxes: Cow<'a, [f32]>,
+        links: Cow<'a, [u32]>,
+    ) -> Result<Self, String> {
+        check_tree(lat.len(), &order, &boxes, &links)?;
+        if lon.len() != lat.len() || rank.as_ref().is_some_and(|r| r.len() != lat.len()) {
+            return Err("coordinates and ranks of different lengths".into());
+        }
+        Ok(Self::checked(lat, lon, rank, order, boxes, links))
+    }
+
+    /// As [`PointIndex::prebuilt`], for arrays checked already (the same arrays read again).
+    pub(crate) fn checked(
+        lat: Cow<'a, [i32]>,
+        lon: Cow<'a, [i32]>,
+        rank: Option<Cow<'a, [u32]>>,
+        order: Cow<'a, [u32]>,
+        boxes: Cow<'a, [f32]>,
+        links: Cow<'a, [u32]>,
+    ) -> Self {
+        Self {
+            points: Points::E7(lat, lon),
             order,
             rank,
-            nodes,
-        })
+            boxes,
+            links,
+        }
+    }
+
+    /// The same index, borrowing this one's arrays.
+    pub fn view(&self) -> PointIndex<'_> {
+        PointIndex {
+            points: self.points.view(),
+            order: Cow::Borrowed(&self.order),
+            rank: self.rank.as_deref().map(Cow::Borrowed),
+            boxes: Cow::Borrowed(&self.boxes),
+            links: Cow::Borrowed(&self.links),
+        }
+    }
+
+    /// The same index owning every array (copied where borrowed).
+    pub fn into_owned(self) -> PointIndex<'static> {
+        PointIndex {
+            points: match self.points {
+                Points::Degrees(a, b) => {
+                    Points::Degrees(Cow::Owned(a.into_owned()), Cow::Owned(b.into_owned()))
+                }
+                Points::E7(a, b) => Points::E7(Cow::Owned(a.into_owned()), Cow::Owned(b.into_owned())),
+            },
+            order: Cow::Owned(self.order.into_owned()),
+            rank: self.rank.map(|r| Cow::Owned(r.into_owned())),
+            boxes: Cow::Owned(self.boxes.into_owned()),
+            links: Cow::Owned(self.links.into_owned()),
+        }
+    }
+
+    /// Whether every array is borrowed (none was copied to make it).
+    pub fn is_borrowed(&self) -> bool {
+        let points = match &self.points {
+            Points::Degrees(a, b) => matches!((a, b), (Cow::Borrowed(_), Cow::Borrowed(_))),
+            Points::E7(a, b) => matches!((a, b), (Cow::Borrowed(_), Cow::Borrowed(_))),
+        };
+        points
+            && matches!(self.order, Cow::Borrowed(_))
+            && matches!(self.boxes, Cow::Borrowed(_))
+            && matches!(self.links, Cow::Borrowed(_))
+            && !matches!(self.rank, Some(Cow::Owned(_)))
     }
 
     pub fn len(&self) -> usize {
-        self.lat.len()
+        self.points.len()
     }
 
     pub fn is_empty(&self) -> bool {
-        self.lat.is_empty()
+        self.points.len() == 0
     }
 
+    #[inline]
     fn km(&self, lat: f64, lon: f64, at: usize) -> Found {
         let index = self.order[at] as usize;
+        let (plat, plon) = self.points.get(index);
         Found {
             index,
-            km: haversine_km(lat, lon, self.lat[index], self.lon[index]),
+            km: haversine_km(lat, lon, plat, plon),
         }
+    }
+
+    /// The least chord² from p to node n's box.
+    #[inline]
+    fn box_chord2(&self, p: Vec3, n: usize) -> f64 {
+        let b = &self.boxes[n * BOX..n * BOX + BOX];
+        (0..3)
+            .map(|i| {
+                let d = (f64::from(b[i]) - p[i]).max(p[i] - f64::from(b[3 + i])).max(0.0);
+                d * d
+            })
+            .sum()
     }
 
     /// Visit the leaves whose boxes come within chord² `limit()` of p, nearer first.
     fn search(&self, p: Vec3, limit: &dyn Fn() -> f64, leaf: &mut dyn FnMut(usize, usize)) {
-        if self.nodes.is_empty() {
+        if self.links.is_empty() {
             return;
         }
-        let mut stack = vec![(box_chord2(p, &self.nodes[0]), 0u32)];
+        let mut stack = vec![(self.box_chord2(p, 0), 0u32)];
         while let Some((bound, n)) = stack.pop() {
             if bound > limit() {
                 continue;
             }
-            let node = &self.nodes[n as usize];
-            if node.left == 0 {
-                leaf(node.start as usize, node.end as usize);
+            let node = &self.links[n as usize * LINK..n as usize * LINK + LINK];
+            let (l, r) = (node[2], node[3]);
+            if l == 0 {
+                leaf(node[0] as usize, node[1] as usize);
                 continue;
             }
-            let (l, r) = (node.left, node.right);
-            let (bl, br) = (
-                box_chord2(p, &self.nodes[l as usize]),
-                box_chord2(p, &self.nodes[r as usize]),
-            );
+            let (bl, br) = (self.box_chord2(p, l as usize), self.box_chord2(p, r as usize));
             // the nearer child is popped first
             if bl <= br {
                 stack.push((br, r));
@@ -175,6 +320,7 @@ impl PointIndex {
             return Vec::new();
         }
         let p = unit(lat, lon);
+        let rank = self.rank.as_deref();
         let best = core::cell::RefCell::new(Vec::<Found>::with_capacity(k + 1));
         let limit = || {
             let best = best.borrow();
@@ -187,13 +333,10 @@ impl PointIndex {
                 if found.km.is_nan() || found.km > cap {
                     continue;
                 }
-                if best.len() == k
-                    && by_distance(&found, &best[k - 1], self.rank.as_deref()) != Ordering::Less
-                {
+                if best.len() == k && by_distance(&found, &best[k - 1], rank) != Ordering::Less {
                     continue;
                 }
-                let pos =
-                    best.partition_point(|b| by_distance(b, &found, self.rank.as_deref()) == Ordering::Less);
+                let pos = best.partition_point(|b| by_distance(b, &found, rank) == Ordering::Less);
                 best.insert(pos, found);
                 best.truncate(k);
             }
@@ -224,18 +367,59 @@ impl PointIndex {
     }
 }
 
-/// The least chord² from p to a node's box.
-fn box_chord2(p: Vec3, node: &Node) -> f64 {
-    (0..3)
-        .map(|i| {
-            let d = (node.lo[i] - p[i]).max(p[i] - node.hi[i]).max(0.0);
-            d * d
-        })
-        .sum()
+/// Check a stored tree over n points (see [`PointIndex::prebuilt`]).
+fn check_tree(n: usize, order: &[u32], boxes: &[f32], links: &[u32]) -> Result<(), String> {
+    if order.len() != n {
+        return Err(format!("{} entries in order for {n} points", order.len()));
+    }
+    let mut seen = vec![false; n];
+    for &i in order {
+        match seen.get_mut(i as usize) {
+            Some(s) if !*s => *s = true,
+            _ => return Err(format!("order is not a permutation (at {i})")),
+        }
+    }
+    if !links.len().is_multiple_of(LINK) || boxes.len() != links.len() / LINK * BOX {
+        return Err(format!(
+            "{} box values for {} link values",
+            boxes.len(),
+            links.len()
+        ));
+    }
+    let m = links.len() / LINK;
+    if (n == 0) != (m == 0) {
+        return Err(format!("{m} nodes for {n} points"));
+    }
+    for (at, node) in links.chunks_exact(LINK).enumerate() {
+        let (start, end, l, r) = (
+            node[0] as usize,
+            node[1] as usize,
+            node[2] as usize,
+            node[3] as usize,
+        );
+        let leaf = l == 0 && r == 0;
+        let inner = l > at && r > at && l < m && r < m;
+        if start > end || end > n || !(leaf || inner) {
+            return Err(format!("node {at} is not a node of the tree"));
+        }
+    }
+    Ok(())
+}
+
+/// The largest f32 at most x.
+fn down(x: f64) -> f32 {
+    let f = x as f32;
+    if f64::from(f) > x { f.next_down() } else { f }
+}
+
+/// The smallest f32 at least x.
+fn up(x: f64) -> f32 {
+    let f = x as f32;
+    if f64::from(f) < x { f.next_up() } else { f }
 }
 
 /// Build the subtree over `order[..]` (positions `offset..`), returning its node.
-fn build(all: &[Vec3], order: &mut [u32], offset: usize, nodes: &mut Vec<Node>) -> u32 {
+fn build(all: &[Vec3], order: &mut [u32], offset: usize, out: &mut Tree) -> u32 {
     let (mut lo, mut hi) = ([f64::INFINITY; 3], [f64::NEG_INFINITY; 3]);
     for &i in order.iter() {
         let v = all[i as usize];
@@ -244,15 +428,11 @@ fn build(all: &[Vec3], order: &mut [u32], offset: usize, nodes: &mut Vec<Node>) 
             hi[a] = hi[a].max(v[a]);
         }
     }
-    let at = nodes.len() as u32;
-    nodes.push(Node {
-        lo,
-        hi,
-        start: offset as u32,
-        end: (offset + order.len()) as u32,
-        left: 0,
-        right: 0,
-    });
+    let at = (out.links.len() / LINK) as u32;
+    out.boxes.extend(lo.map(down));
+    out.boxes.extend(hi.map(up));
+    out.links
+        .extend_from_slice(&[offset as u32, (offset + order.len()) as u32, 0, 0]);
     if order.len() > LEAF_POINTS {
         let axis = (0..3)
             .max_by(|&a, &b| (hi[a] - lo[a]).total_cmp(&(hi[b] - lo[b])).then(b.cmp(&a)))
@@ -264,10 +444,11 @@ fn build(all: &[Vec3], order: &mut [u32], offset: usize, nodes: &mut Vec<Node>) 
                 .then(x.cmp(&y))
         });
         let (left, right) = order.split_at_mut(mid);
-        let l = build(all, left, offset, nodes);
-        let r = build(all, right, offset + mid, nodes);
-        nodes[at as usize].left = l;
-        nodes[at as usize].right = r;
+        let l = build(all, left, offset, out);
+        let r = build(all, right, offset + mid, out);
+        let node = at as usize * LINK;
+        out.links[node + 2] = l;
+        out.links[node + 3] = r;
     }
     at
 }
@@ -322,6 +503,39 @@ mod tests {
             assert_eq!(index.nearest(q.0, q.1, 1000, Some(800.0)), near);
         }
         assert_eq!(index.nearest(10.0, 20.0, 2, None)[1].index, 2001);
+        // the same tree over e7 coordinates, read back as a pack stores it: the same answers
+        let (e7lat, e7lon): (Vec<i32>, Vec<i32>) = lat
+            .iter()
+            .zip(&lon)
+            .map(|(&a, &b)| ((a * 1e7).round() as i32, (b * 1e7).round() as i32))
+            .unzip();
+        let deg = |v: &[i32]| v.iter().map(|&x| f64::from(x) / 1e7).collect::<Vec<_>>();
+        let built = PointIndex::new(deg(&e7lat), deg(&e7lon)).unwrap();
+        let tree = PointIndex::tree(&deg(&e7lat), &deg(&e7lon)).unwrap();
+        let pre = PointIndex::prebuilt(
+            Cow::Borrowed(&e7lat),
+            Cow::Borrowed(&e7lon),
+            None,
+            Cow::Borrowed(&tree.order),
+            Cow::Borrowed(&tree.boxes),
+            Cow::Borrowed(&tree.links),
+        )
+        .unwrap();
+        assert!(pre.is_borrowed());
+        for &q in &queries {
+            assert_eq!(pre.nearest(q.0, q.1, 7, None), built.nearest(q.0, q.1, 7, None));
+            assert_eq!(pre.within(q.0, q.1, 900.0), built.within(q.0, q.1, 900.0));
+        }
+        let mut bad = tree.links.clone();
+        bad[2] = 0; // the root's left child points at the root
+        bad[3] = 0;
+        bad[LINK + 2] = 0;
+        bad[LINK + 3] = 1;
+        assert!(check_tree(e7lat.len(), &tree.order, &tree.boxes, &bad).is_err());
+        let mut twice = tree.order.clone();
+        twice[1] = twice[0];
+        assert!(check_tree(e7lat.len(), &twice, &tree.boxes, &tree.links).is_err());
+
         assert!(index.nearest(f64::NAN, 0.0, 1, None).is_empty());
         assert!(index.nearest(91.0, 0.0, 1, None).is_empty());
         assert!(index.within(0.0, 0.0, -1.0).is_empty());

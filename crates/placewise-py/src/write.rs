@@ -55,6 +55,56 @@ pub fn write_pw(
         w.flush().map_err(|e| PyOSError::new_err(e.to_string()))?;
         Ok(report)
     })?;
+    Ok(report_json(&report))
+}
+
+/// Write pack `src` (a `.pw` file) again to `out` (created new) with its prebuilt indexes
+/// (docs/pack-format.md, "Prebuilt indexes"), computed from its own points and vertices; every
+/// other section keeps its bytes. Returns the writer's report as JSON text, as `write_pw`.
+#[pyfunction]
+#[pyo3(signature = (src, out, level=19, compress=true, dictionaries=true, threads=1))]
+pub fn add_prebuilt(
+    py: Python<'_>,
+    src: PathBuf,
+    out: PathBuf,
+    level: i32,
+    compress: bool,
+    dictionaries: bool,
+    threads: usize,
+) -> PyResult<String> {
+    use placewise_pack::pw::{Options as PwOptions, Pw};
+    let options = Options {
+        level,
+        compress,
+        dictionaries,
+        threads: threads.max(1),
+        ..Options::default()
+    };
+    let report = py.detach(|| -> PyResult<_> {
+        let open = || -> Result<Pw<crate::files::Mapped>, placewise_pack::Error> {
+            Pw::open_with(crate::files::map_file(&src)?, PwOptions::default())
+        };
+        let pack =
+            placewise_pack::Pack::open(open().map_err(crate::pack::py_err)?).map_err(crate::pack::py_err)?;
+        let prebuilt = placewise_pack::prebuilt::sections(&pack).map_err(crate::pack::py_err)?;
+        drop(pack);
+        let pw = open().map_err(crate::pack::py_err)?;
+        let (manifest, inputs) = placewise_packwrite::inputs_with_prebuilt(&pw, prebuilt)
+            .map_err(|e| PyValueError::new_err(e.to_string()))?;
+        let file = std::fs::File::create_new(&out)
+            .map_err(|e| PyOSError::new_err(format!("{}: {e}", out.display())))?;
+        let mut w = std::io::BufWriter::with_capacity(1 << 20, file);
+        let report =
+            write(&manifest, inputs, &options, &mut w).map_err(|e| PyValueError::new_err(e.to_string()))?;
+        use std::io::Write;
+        w.flush().map_err(|e| PyOSError::new_err(e.to_string()))?;
+        Ok(report)
+    })?;
+    Ok(report_json(&report))
+}
+
+/// The writer's report as JSON text.
+fn report_json(report: &placewise_packwrite::Report) -> String {
     let sections: Vec<serde_json::Value> = report
         .sections
         .iter()
@@ -76,5 +126,5 @@ pub fn write_pw(
         "dictionaries": report.dictionaries.iter().map(|(n, b)| serde_json::json!([n, b])).collect::<Vec<_>>(),
         "sections": sections,
     });
-    Ok(doc.to_string())
+    doc.to_string()
 }

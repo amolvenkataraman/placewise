@@ -199,6 +199,14 @@ def write_pw(
     dictionaries: bool = True,
     threads: int = 1,
 ) -> str: ...
+def add_prebuilt(
+    src: os.PathLike[str] | str,
+    out: os.PathLike[str] | str,
+    level: int = 19,
+    compress: bool = True,
+    dictionaries: bool = True,
+    threads: int = 1,
+) -> str: ...
 def check_pack_dir(
     root: os.PathLike[str] | str, name: str, version: str, expected_from: str
 ) -> list[str]: ...

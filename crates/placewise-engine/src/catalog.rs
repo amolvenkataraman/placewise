@@ -118,7 +118,7 @@ pub struct Catalog<C> {
     tables: Vec<OnceLock<Arc<Table>>>,
     f64s: ColumnCache<Vec<f64>>,
     coords: Vec<OnceLock<Arc<Coords>>>,
-    indexes: Vec<OnceLock<Arc<PointIndex>>>,
+    indexes: Vec<OnceLock<PointIndex<'static>>>,
     bboxes: Vec<OnceLock<Arc<Vec<[f64; 4]>>>>,
 }
 
@@ -354,15 +354,20 @@ impl<C: Container> Catalog<C> {
         Ok(self.coords[id.index()].get_or_init(|| made).clone())
     }
 
-    /// A point layer's points as a [`PointIndex`] (indexes are rows), built on first use.
-    pub fn point_index(&self, id: LayerId) -> Result<Arc<PointIndex>, Error> {
+    /// A point layer's points as a [`PointIndex`] (indexes are rows): the pack's prebuilt tree,
+    /// read in place, when it has one; else built on first use (the same tree either way).
+    pub fn point_index(&self, id: LayerId) -> Result<PointIndex<'_>, Error> {
         if let Some(i) = self.indexes[id.index()].get() {
-            return Ok(i.clone());
+            return Ok(i.view());
+        }
+        let e = &self.entries[id.index()];
+        if let Some(stored) = self.packs[e.pack].point_index(&e.name)? {
+            return Ok(stored);
         }
         let c = self.coords(id)?;
         let index =
             PointIndex::ranked(c.lat.clone(), c.lon.clone(), c.rank.clone()).map_err(Error::Format)?;
-        Ok(self.indexes[id.index()].get_or_init(|| Arc::new(index)).clone())
+        Ok(self.indexes[id.index()].get_or_init(|| index).view())
     }
 
     /// A polygon layer's bounding boxes (south, west, north, east) in degrees; west > east when

@@ -35,6 +35,7 @@ mod npy;
 mod pack;
 mod points;
 mod polygon;
+pub mod prebuilt;
 pub mod pw;
 mod source;
 pub mod sphere;

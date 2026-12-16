@@ -44,7 +44,7 @@ pub struct SearchData {
     /// Ids the application's rules hide.
     pub hidden: BTreeSet<String>,
     pub cities: Option<CitiesLayer>,
-    cities_index: OnceLock<Option<PointIndex>>,
+    cities_index: OnceLock<Option<PointIndex<'static>>>,
 }
 
 impl SearchData {

@@ -252,6 +252,18 @@ rest compressed. A browser has no install and reads the published file either wa
 cache is 32 MiB per compressed pack (`Options::frame_cache_bytes`; a range reader takes it as
 `Pack.remote(frame_cache_bytes=)`).
 
+**Prebuilt indexes are raw in both forms** ([Prebuilt indexes](#prebuilt-indexes)). They are
+what a query reads before it knows where to look, so compressed they would be decoded by every
+process that opens the pack: decode time at the first lookup, and a private heap copy per
+process, the two costs the sections exist to remove. Decoding them lazily, a frame at a time,
+was the other choice: but a search starts at the root and visits nodes all over the tree, so a
+few thousand lookups decode most of its frames, into each process's frame cache (32 MiB per pack,
+which `world-postal`'s 14 MB of k-d tree would mostly fill, evicting the columns). Raw, they are
+read in place from the map whichever form the policy chooses, and shared. The price is in bytes:
+stored raw, they add 12.9% (43.7 MB) to the 2026.11.1 location packs, where compressed they would
+add 6.4% (21.8 MB). A pack that has to stay small (`world-admin`, under 5 MB for UC2) leaves them
+out, and its reader builds the trees it needs on first use, as before.
+
 **The default is `compressed`**, the published bytes, on every platform: the smallest install
 (the published size, 308 MB for every 2026.11.1 pack against 697 MB inflated) and no install-time
 work. It costs memory once every layer is in use ([Measurements](#measurements)), so a server
@@ -318,6 +330,7 @@ New sections:
 | `<layer>/priority` | u4, (n,) | each row's rank (lower wins): its row in the builder's order, which schema 2 kept as row order. Every tie is broken by it: a polygon's first match, equal distances to points, nearest borders, the order of every-match answers. Absent when the Hilbert order is the builder's order |
 | `<layer>/pcell/start` | u4, (4^L + 1,) | point layers: where each level-L Hilbert cell's points start (below) |
 | `<layer>/overview/<band>/...` | | optional, polygon layers: zoom-banded simplified geometry ([Overview geometry](#overview-geometry)) |
+| `<layer>/kd/...`, `<layer>/edges/...` | | optional: the prebuilt k-d tree of a point layer, the border tree of a polygon layer ([Prebuilt indexes](#prebuilt-indexes)) |
 | `dict/<kind>` | bytes | a zstd dictionary for codecs 3 and 4 |
 | `<layer>/names/...` | | names tables (#14), below |
 | `worldview/...` | | worldview tables (#20), below |
@@ -333,12 +346,15 @@ the writer's choice):
    features it needs: `grid/*`, `pcell/start`, `geom/bbox`, `priority`, `geom/feature`,
    `geom/part`, `geom/ring`, `fid.order`. They are contiguous, so a reader can prefetch all of
    them in one request (below);
-3. overview geometry, coarsest band first, every layer's band before the next band;
-4. per layer, the row groups (columns, `fid`, point coordinates);
-5. per layer, polygon coordinates;
-6. per layer, strings and names tables;
-7. worldview tables;
-8. the search index (`search/*`).
+3. the [prebuilt indexes](#prebuilt-indexes) (`kd/*`, `edges/*`), per layer, always raw. They are
+   not index sections in the prefetch's sense: a range reader fetches each by range when a query
+   first needs it;
+4. overview geometry, coarsest band first, every layer's band before the next band;
+5. per layer, the row groups (columns, `fid`, point coordinates);
+6. per layer, polygon coordinates;
+7. per layer, strings and names tables;
+8. worldview tables;
+9. the search index (`search/*`).
 
 **Index prefetch.** A range reader may fetch all index sections right after opening, in one
 request, when their total is small (the directory gives it): 153 KB for `world`, 373 KB for
@@ -398,6 +414,57 @@ in Hilbert order and the curve is nested, the points of every level-L cell (an a
   those rows' coordinates; when they hold fewer than k points within the distance to the cell
   edge it widens the ring, as the in-memory search does today. The answer is the same exact
   haversine k-nearest, ties to the lower `priority` (then row).
+
+### Prebuilt indexes
+
+Some trees used to be built by every reader at runtime, from data the pack already holds: a k-d
+tree over each point layer (nearest cities, postcodes, notable places, park points) and, over each
+polygon layer, a tree of its features' border caps (distances to borders: parks and water near a
+point, territorial seas, the nearest country far offshore). Building them read every point and
+every vertex of the layer, so the first lookup over all 2026.11.1 packs took 1.8 s inflated and
+2.9 s compressed (UC3, [use-cases.md](use-cases.md)), and each process held its own copy (UC1).
+A pack may store them, in sections of their own:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `<layer>/kd/order` | u4, (n,) | point layers: the rows in tree order |
+| `<layer>/kd/box` | f4, (m, 6) | each node's box of its points' unit vectors: low x, y, z, then high x, y, z, each rounded outwards from the f64 bound (a box only grows, so it never prunes a point it holds) |
+| `<layer>/kd/node` | u4, (m, 4) | each node's `start`, `end` (its points are `order[start..end]`), `left`, `right` (children; both 0 for a leaf). Node 0 is the root, and children come after their parent |
+| `<layer>/edges/cap` | f8, (m, 4) | polygon layers: each node's cap on the unit sphere, centre x, y, z and radius (radians) |
+| `<layer>/edges/node` | u4, (m, 3) | each node's `start`, `len`, `ring`. A leaf (`ring` ≠ 2³² − 1) stands for feature `start`, whose own border tree it bounds. An inner node's children are `edges/kids[start..start + len]` |
+| `<layer>/edges/kids` | u4, (k,) | the inner nodes' children, which come before them; the root is the last node |
+
+- **Same trees, same answers.** `placewise_pack::prebuilt` computes the sections with the
+  reader's own build code (`PointIndex::tree`, the edge tree's layer tree), from the pack's own
+  points and vertices. A tree decides only which points or edges to measure, never a distance, so
+  a reader using a stored tree answers exactly as one building it: the golden diff between the
+  2026.11.1 packs with and without them is empty ([Measurements](#measurements)). A feature's own
+  border tree (its edges' caps) is still built on first use, from that feature's vertices only.
+- **Zero-copy.** The sections are always stored raw and 64-byte aligned, in the compressed form
+  too, so a memory-mapped pack is read in place: N processes reading the same packs share one copy
+  through the page cache, and opening builds nothing. A reader whose source hands out copies (a
+  range reader) copies each tree once, when a query first needs it, and fetches it by range then.
+- **Checked, then trusted.** The first use checks each tree's structure in one pass (the order a
+  permutation, every node's points and children in range, children after their parent for the
+  k-d tree and before it for the border tree, so a search always ends). A tree that fails is
+  ignored and the reader builds its own; so is a pack without the sections (every pack before
+  them, and `world-admin`, which leaves them out to stay within 5 MB).
+- **Writing.** `python -m packbuild.pack3 convert ... --prebuilt`, or
+  `python -m packbuild.pack3 prebuilt PACK.pw... --out DIR` for packs written already
+  (`placewise._core.add_prebuilt`: every other section keeps its bytes). Their role in
+  `placewise-packwrite` is `prebuilt`: never compressed.
+- **Cost.** 43.7 MB over the fourteen 2026.11.1 location packs (k-d trees 23.0 MB, border trees
+  20.7 MB): from 338.8 MB to 382.5 MB, +12.9% to download and install. `world-postal` grows most
+  (867,468 points: +56%), then `world-towns` (+54%) and `usa-parks-local` (133,181 small parks:
+  +39%); `can` and `world-water` under 2%. Compressed (zstd 19) they would take 21.8 MB: k-d boxes
+  to 0.43, nodes 0.19–0.25, orders and children 0.27–0.30, but the border caps (f8) only to 0.90.
+  Then every process would decode its own copy: see
+  [the storage policy](#installed-form-and-the-storage-policy).
+- **Measured** (2026.11.1, all fourteen packs, a shared desktop under heavy load; the golden corpus
+  and the cold starts are in [Measurements](#measurements) and docs/use-cases.md): answers
+  identical over 1,326,079 golden queries; the cold start (open and the first lookup) takes 0.50
+  of the time compressed and 0.42 inflated; once warm, lookups take as long as before (the same
+  trees); resident memory falls 70 to 150 MB per process.
 
 ### Overview geometry
 
@@ -850,6 +917,20 @@ are exceptions now ([Spatial order](#spatial-order)).
   145 KB). Prefetching the index sections at open (577 KB for `world`, over the 512 KB default
   threshold, so opted into here) makes a cold lookup 9 requests and 977 KB, and a warm one 0.97
   requests and 31 KB.
+- **Prebuilt indexes** ([Prebuilt indexes](#prebuilt-indexes); 2026-12-16, the fourteen
+  2026.11.1 packs with and without them, `python -m packbuild.pack3 prebuilt`: 4 minutes at 8
+  threads, on a desktop shared with other jobs at a load of 35 to 50, so every timing is the best
+  of interleaved runs):
+  - golden diff: the 1,326,079 queries answer byte for byte the same with them, without them, and
+    from the code before them;
+  - a fresh process's open and first lookup (Paris), wall and CPU seconds: compressed 5.05 / 4.47
+    without, **2.52 / 2.36** with; inflated 2.68 / 2.84 without, **1.12 / 1.27** with. Peak
+    resident 700 MB to 621 MB compressed, 711 MB to 557 MB inflated;
+  - 20,000 lookups once warm: the same speed (the same trees); four processes' PSS 6.11 GB to
+    6.03 GB compressed, 5.16 GB to 5.02 GB inflated: the trees were not most of it
+    (docs/use-cases.md);
+  - what is left of the cold start, compressed: decoding whole column and string sections (40% of
+    it), the parks' names folded in Python (20%), the postcode and notable-place layers set up.
 
 ### Why not FlatBuffers, Arrow IPC or PMTiles
 
