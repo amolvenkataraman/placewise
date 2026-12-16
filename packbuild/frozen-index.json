@@ -1,0 +1,428 @@
+{
+  "schema": 1,
+  "packs": {
+    "can": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/can-2026.11.1.tar.xz",
+      "sha256": "3264c259ffa55f220e4f41bd34306f5015c6386ac8c3638a6e50adbec87090e7",
+      "size_bytes": 23257420,
+      "sources": [
+        "statcan-boundaries-2021",
+        "statcan-population-2021",
+        "placewise-timezones",
+        "statcan-fsa-2021",
+        "nrcan-cgndb",
+        "placewise-regions"
+      ],
+      "kind": "country",
+      "covers": [
+        "CA"
+      ],
+      "requires": [],
+      "installed_bytes": 91326357,
+      "archive_bytes": 23257420
+    },
+    "can-parks": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/can-parks-2026.11.1.tar.xz",
+      "sha256": "d27b83a53f5a55188c13fb80549d7b8d3997f5a2e8614aeb4ec86af76ecb014a",
+      "size_bytes": 8994532,
+      "sources": [
+        "cpcad"
+      ],
+      "kind": "parks",
+      "covers": [
+        "CA"
+      ],
+      "requires": [],
+      "installed_bytes": 18076090,
+      "archive_bytes": 8994532
+    },
+    "eur-parks": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/eur-parks-2026.11.1.tar.xz",
+      "sha256": "7f4ee0df405eddfd39a2c03c303674de77d54f2fd63a1ecfd6bbf94362bbca4d",
+      "size_bytes": 19756500,
+      "sources": [
+        "eea-natda",
+        "wikidata"
+      ],
+      "kind": "parks",
+      "covers": [
+        "AL",
+        "AT",
+        "BA",
+        "BE",
+        "BG",
+        "CH",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "EE",
+        "ES",
+        "FI",
+        "FR",
+        "GR",
+        "HR",
+        "HU",
+        "IE",
+        "IS",
+        "IT",
+        "LT",
+        "LU",
+        "LV",
+        "ME",
+        "MK",
+        "MT",
+        "NL",
+        "NO",
+        "PL",
+        "PT",
+        "RO",
+        "RS",
+        "SE",
+        "SI",
+        "SK",
+        "XK"
+      ],
+      "requires": [],
+      "installed_bytes": 39344537,
+      "archive_bytes": 19756500
+    },
+    "ind": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/ind-2026.11.1.tar.xz",
+      "sha256": "111fd23d9b9de0a5feeaef72c43c300467ff00ada5ab806d93a23bc0416bcb29",
+      "size_bytes": 17892484,
+      "sources": [
+        "indiapost-pincode-boundary",
+        "indiapost-pincode-directory",
+        "lgd-directory",
+        "placewise-names",
+        "naturalearth",
+        "placewise-regions"
+      ],
+      "kind": "country",
+      "covers": [
+        "IN"
+      ],
+      "requires": [],
+      "installed_bytes": 70299438,
+      "archive_bytes": 17892484
+    },
+    "usa": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/usa-2026.11.1.tar.xz",
+      "sha256": "e64009486122116ea6d27ef12f106171f533325ca3cbe803f6591c601d5203ba",
+      "size_bytes": 29240860,
+      "sources": [
+        "uscensus",
+        "placewise-timezones",
+        "geonames",
+        "placewise-regions"
+      ],
+      "kind": "country",
+      "covers": [
+        "US"
+      ],
+      "requires": [],
+      "installed_bytes": 71557578,
+      "archive_bytes": 29240860
+    },
+    "usa-parks": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/usa-parks-2026.11.1.tar.xz",
+      "sha256": "a62fc48c9d1ca4063f7529261a319421c7eb2e7d60cc8ba4718ae29b0eedf067",
+      "size_bytes": 28770992,
+      "sources": [
+        "nps-boundaries",
+        "padus",
+        "usfs-forests"
+      ],
+      "kind": "parks",
+      "covers": [
+        "US"
+      ],
+      "requires": [],
+      "installed_bytes": 64807754,
+      "archive_bytes": 28770992
+    },
+    "usa-parks-local": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/usa-parks-local-2026.11.1.tar.xz",
+      "sha256": "23ed1d7fc807ef9cfb7ae35ad99002ed62a4ccf8264f01b86a15eb69ec92295c",
+      "size_bytes": 15772592,
+      "sources": [
+        "nps-boundaries",
+        "padus"
+      ],
+      "kind": "parks",
+      "covers": [
+        "US"
+      ],
+      "requires": [
+        "usa-parks"
+      ],
+      "installed_bytes": 43515158,
+      "archive_bytes": 15772592
+    },
+    "usa-zip": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/usa-zip-2026.11.1.tar.xz",
+      "sha256": "c58cceac098ecd9dc4b82a3b5fd8d13174ed79af909bedce4ea9fd13fadb48c4",
+      "size_bytes": 25799564,
+      "sources": [
+        "uscensus",
+        "geonames"
+      ],
+      "kind": "postal",
+      "covers": [
+        "US"
+      ],
+      "requires": [
+        "usa"
+      ],
+      "installed_bytes": 54394038,
+      "archive_bytes": 25799564
+    },
+    "world": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/world-2026.11.1.tar.xz",
+      "sha256": "222ef1f82251571cd9d2f9e3decd82f67150f201d84dfca29441a45667d54222",
+      "size_bytes": 14316396,
+      "sources": [
+        "naturalearth",
+        "placewise-names",
+        "placewise-timezones",
+        "geonames",
+        "ourairports",
+        "cldr",
+        "wikidata"
+      ],
+      "kind": "base",
+      "covers": [
+        "*"
+      ],
+      "requires": [],
+      "installed_bytes": 49727960,
+      "archive_bytes": 14316396
+    },
+    "world-notable": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/world-notable-2026.11.1.tar.xz",
+      "sha256": "3e2a4f61face7fb1279af2cdc376024318a77541157820aa4160294cdf2e7e15",
+      "size_bytes": 12956164,
+      "sources": [
+        "wikidata",
+        "qrank"
+      ],
+      "kind": "notable",
+      "covers": [
+        "*"
+      ],
+      "requires": [],
+      "installed_bytes": 47995586,
+      "archive_bytes": 12956164
+    },
+    "world-parks": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/world-parks-2026.11.1.tar.xz",
+      "sha256": "c877e1c354bccaee0968a92c53de796edeabacfaec7fd0bb55e2e7e310fe4079",
+      "size_bytes": 307428,
+      "sources": [
+        "wikidata"
+      ],
+      "kind": "parks",
+      "covers": [
+        "*"
+      ],
+      "requires": [],
+      "installed_bytes": 1262172,
+      "archive_bytes": 307428
+    },
+    "world-postal": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/world-postal-2026.11.1.tar.xz",
+      "sha256": "485453ff1e9a0bc129851763c475fb85a7b1c8f3b26fc7175faa05daa77ee6b4",
+      "size_bytes": 9815440,
+      "sources": [
+        "geonames"
+      ],
+      "kind": "postal",
+      "covers": [
+        "AD",
+        "AI",
+        "AL",
+        "AM",
+        "AR",
+        "AS",
+        "AT",
+        "AU",
+        "AX",
+        "AZ",
+        "BD",
+        "BE",
+        "BG",
+        "BM",
+        "BR",
+        "BY",
+        "CC",
+        "CH",
+        "CL",
+        "CN",
+        "CO",
+        "CR",
+        "CX",
+        "CY",
+        "CZ",
+        "DE",
+        "DK",
+        "DO",
+        "DZ",
+        "EC",
+        "EE",
+        "ES",
+        "FI",
+        "FK",
+        "FM",
+        "FO",
+        "FR",
+        "GB",
+        "GF",
+        "GG",
+        "GI",
+        "GL",
+        "GP",
+        "GS",
+        "GT",
+        "GU",
+        "HM",
+        "HN",
+        "HR",
+        "HT",
+        "HU",
+        "ID",
+        "IE",
+        "IM",
+        "IO",
+        "IS",
+        "IT",
+        "JE",
+        "JP",
+        "KE",
+        "KR",
+        "LI",
+        "LK",
+        "LT",
+        "LU",
+        "LV",
+        "MA",
+        "MC",
+        "MD",
+        "MH",
+        "MK",
+        "MN",
+        "MP",
+        "MQ",
+        "MT",
+        "MW",
+        "MX",
+        "MY",
+        "NC",
+        "NF",
+        "NL",
+        "NO",
+        "NR",
+        "NU",
+        "NZ",
+        "PA",
+        "PE",
+        "PF",
+        "PH",
+        "PK",
+        "PL",
+        "PM",
+        "PN",
+        "PR",
+        "PW",
+        "PY",
+        "RE",
+        "RO",
+        "RS",
+        "RU",
+        "SE",
+        "SI",
+        "SJ",
+        "SK",
+        "SM",
+        "TC",
+        "TH",
+        "TR",
+        "UA",
+        "UY",
+        "VA",
+        "VI",
+        "WF",
+        "WS",
+        "YT",
+        "ZA"
+      ],
+      "requires": [],
+      "installed_bytes": 58686821,
+      "archive_bytes": 9815440
+    },
+    "world-towns": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/world-towns-2026.11.1.tar.xz",
+      "sha256": "91d51dbfcc7a8809b803d93222eb786df844c9bb008d5256dc2d898165f2c50b",
+      "size_bytes": 2497040,
+      "sources": [
+        "ghsl",
+        "geonames"
+      ],
+      "kind": "towns",
+      "covers": [
+        "*"
+      ],
+      "requires": [
+        "world"
+      ],
+      "installed_bytes": 7739769,
+      "archive_bytes": 2497040
+    },
+    "world-water": {
+      "version": "2026.11.1",
+      "schema": 2,
+      "url": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/world-water-2026.11.1.tar.xz",
+      "sha256": "1ed57af536ef64366d1d4585bcebf66346b85407f54c2c8d0d341b14e8299573",
+      "size_bytes": 28763500,
+      "sources": [
+        "naturalearth-physical",
+        "hydrolakes",
+        "wikidata",
+        "gdw"
+      ],
+      "kind": "water",
+      "covers": [
+        "*"
+      ],
+      "requires": [],
+      "installed_bytes": 53739109,
+      "archive_bytes": 28763500
+    }
+  }
+}

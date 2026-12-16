@@ -283,7 +283,7 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
 #[pymethods]
 impl Engine {
     /// `country_names`: the countries layer's Place names per row (the Results' labels read
-    /// them); None: the layer's own.
+    /// them); None: the engine's own (`country_names()`, the ISO short names).
     #[new]
     /// The worldviews come from the packs' worldview tables, else the built-in ones.
     #[pyo3(signature = (packs, naming_tables=None, country_names=None))]
@@ -396,6 +396,24 @@ impl Engine {
             park_names,
             prefs,
         )
+    }
+
+    /// The Places of (layer key, row, make) specs, made by the engine's makers and named with
+    /// `prefs` (None: the stored names): (id, name, kind, point, bbox, tier, codes, aliases,
+    /// source, type, name_en, names) each.
+    #[pyo3(signature = (specs, prefs=None))]
+    fn places<'py>(
+        &self,
+        py: Python<'py>,
+        specs: Vec<(String, usize, String)>,
+        prefs: Option<PyRef<'py, NamePrefs>>,
+    ) -> PyResult<Bound<'py, PyList>> {
+        crate::places::places(py, &self.inner, specs, prefs.as_ref().map(|p| &p.inner))
+    }
+
+    /// The countries layer's Place names per row ([] without the layer).
+    fn country_names(&self, py: Python<'_>) -> PyResult<Vec<String>> {
+        py.detach(|| self.inner.country_names()).map_err(py_err)
     }
 
     /// Whether any pack has names tables (#14).

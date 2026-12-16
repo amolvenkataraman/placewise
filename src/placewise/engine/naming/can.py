@@ -17,15 +17,11 @@
 """
 
 from placewise.constants import naming as const
-from placewise.model import PlaceKind
-
-from . import _common as common
-from ._points import point_maker
 
 
 class Can:
-    """The can pack's layers and how their Places are made; the rules run in the compiled engine
-    (crates/placewise-engine, naming/can.rs)."""
+    """The can pack's layers, registered; the rules run in the compiled engine (crates/placewise-
+    engine, naming/can.rs), which makes their Places too (results/makers.rs)."""
 
     country = "CA"
 
@@ -35,24 +31,7 @@ class Can:
 
     def __init__(self, pack, layers):
         names = const.CAN_LAYERS
-        layers.add(pack, names["subdivision"], common.area_maker(PlaceKind.LOCALITY, "csdtype", "province"))
-        if names["division"] in pack:
-            layers.add(
-                pack,
-                names["division"],
-                common.area_maker(
-                    PlaceKind.ADMIN2,
-                    "cdtype",
-                    "province",
-                    type_of=lambda get: const.CD_TYPES.get(get("cdtype"), const.CENSUS_DIVISION),
-                ),
-            )
-        if names["postal"] in pack:
-            layers.add(pack, names["postal"], common.area_maker(PlaceKind.POSTAL_CODE, "province"))
-        if names["metro"] in pack:
-            cma_type = common.region_maker(lambda get: const.CMA_TYPES.get(get("kind")))
-            layers.add(pack, names["metro"], cma_type)
-        if const.REGIONS in pack:
-            layers.add(pack, const.REGIONS, common.region_place)
-        if names["named"] in pack:
-            layers.add(pack, names["named"], point_maker(PlaceKind.LOCALITY))
+        for name in (names["subdivision"], names["division"], names["postal"], names["metro"], const.REGIONS,
+                     names["named"]):  # fmt: skip
+            if name in pack:
+                layers.add(pack, name)

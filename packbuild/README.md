@@ -1233,9 +1233,14 @@ pack is released again under the new tag (lockstep: one version for every pack).
 
 **index.json is frozen at data 2026.11.1** (`packbuild/frozen.py`; maintainer decision
 2026-12-16). placewise 0.1.x and 0.2.x stay on that release, which stays published unchanged. A
-release publishes `index-v3.json` and `.pw` packs only: `packbuild.release` writes no `index.json`
-and no `.tar.xz`, and refuses the 2026.11.1 tag, an asset named `index.json`, any `.tar.xz`, or a
-name of the frozen release's assets. `frozen.FROZEN_ASSETS` pins those 18 assets (size and
+release publishes `index-v3.json` and `.pw` packs, and `packbuild.release` writes no `.tar.xz`
+and refuses the 2026.11.1 tag, any `.tar.xz`, or a name of the frozen release's assets. Those
+clients read `releases/latest/download/index.json`, so every release also uploads **the
+pointer** as `index.json`: `packbuild/frozen-index.json`, the same bytes every time
+(`frozen.POINTER_SHA256`), 2026.11.1's index with each URL made absolute at the 2026.11.1 release
+(`frozen.pointer_bytes` derives it). A release without it, or with other bytes under its name, is
+refused; after publishing, `uv run python -m packbuild.frozen check` confirms that the latest
+release serves it (and that 2026.11.1 is as pinned). `frozen.FROZEN_ASSETS` pins those 18 assets (size and
 sha256, from `gh release view 2026.11.1 --json assets`); before uploading for real, `publish` reads
 the live release (read-only) and stops if it no longer matches.
 
@@ -1257,12 +1262,14 @@ uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.js
 
 # 4. publish (needs both the flag and the environment switch; uses gh's login)
 PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish [--tag 2026.12]
+uv run python -m packbuild.frozen check   # 0.1.x and 0.2.x still get data 2026.11.1
 
-# 5. attest: run the "Attest data release" workflow (.github/workflows/attest.yml) with the tag
+# 5. attest: publishing runs placewise-data's attest workflow (.github/workflows/attest.yml there);
+#    if it didn't run: gh workflow run attest.yml --repo amolvenkataraman/placewise-data -f tag=2026.12
 ```
 
 (The store looks for `index-v3.json` beside the URL it is given, so `--index-url
-file://$RELEASE/index.json` finds the release's `index-v3.json` though no `index.json` exists.)
+file://$RELEASE/index.json` finds the release's `index-v3.json` before the frozen pointer.)
 
 `packbuild.release.prepare_release(pack_dirs, out_dir, pw=...)` re-hashes every pack
 (`open_pack(verify=True)`) and refuses a pack name given twice, a pack schema other than 2, a

@@ -12,7 +12,8 @@ Keys (`Feature.keys`, {kind: value}):
 - `iata`, `icao`: airport codes;
 - `fips_county`: US county FIPS; `lgd_state`, `lgd_district`, `lgd_local`: India's LGD codes;
   `sgc`: Statistics Canada's code (packbuild.localnames.sources.wikidata.CODE_PROPERTIES names the Wikidata
-  property of each).
+  property of each; `sgc` has none yet, so StatCan's units link by name to the world's cities,
+  packbuild.localnames.links.same_places).
 
 Layers left out: postal codes, time zones, curated regions, country facts (a copy of the countries)
 and Natural Earth's disputed areas (their names are the decision register's, #20).
