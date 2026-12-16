@@ -278,6 +278,20 @@ KNOWN = frozenset(i for i, lic in LICENCES.items() if lic.accepted)
 SHARE_ALIKE = frozenset(i for i, lic in LICENCES.items() if lic.family == SHARE_ALIKE_FAMILY)
 # ODbL makes whoever distributes a derived database offer it (and its recipe) somewhere
 NEEDS_DERIVED_DATABASE = frozenset({"ODbL-1.0"})
+# what `placewise attribution` adds when share-alike (-sa) packs are installed and data.share_alike
+# is on: the OpenStreetMap credit, the licence and the Produced Work notice of ODbL 4.3
+# (placewise-data research/licences/ODbL-1.0.md, "How ODbL applies to placewise")
+ODBL_NOTICE = (
+    "## Share-alike packs (OpenStreetMap, ODbL)\n\n"
+    "{packs} hold OpenStreetMap data: © OpenStreetMap contributors, "
+    "https://www.openstreetmap.org/copyright. Each is a database licensed under the Open Database "
+    "License 1.0 (ODbL), https://opendatacommons.org/licenses/odbl/1-0/.\n\n"
+    "Anyone who publicly shows answers from them (an app, a server, a map) must show: "
+    '"Contains information from OpenStreetMap, which is made available here under the Open '
+    'Database License (ODbL)", linking OpenStreetMap to https://www.openstreetmap.org/copyright. '
+    "Redistributing a -sa pack means shipping the ODbL with it and offering the pack (its release "
+    "download is the offer); docs/share-alike.md lists your duties.\n"
+)
 # sources whose terms forbid redistribution or commercial use: never shipped, never used to clean others
 DENIED_SOURCES = frozenset(
     {

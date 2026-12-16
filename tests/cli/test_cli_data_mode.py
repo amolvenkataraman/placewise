@@ -94,3 +94,31 @@ def test_status_in_locked_mode_reads_only_the_cache(run, release, monkeypatch):
     monkeypatch.setattr(net, "_open", lambda url: (_ for _ in ()).throw(AssertionError(url)))
     code, out, _ = run("--offline", "data", "status")
     assert code == 0 and "locked" in out and "world" in out
+
+
+def test_share_alike_is_off_until_turned_on(run, user_toml, release, monkeypatch):
+    code, out, _ = run("data", "share-alike")
+    assert code == 0 and "off" in out and "placewise data share-alike on" in out
+    code, out, _ = run("data", "share-alike", "on")
+    assert code == 0 and str(user_toml) in out and "on" in out
+    assert load_settings(path=user_toml, env={}).data.share_alike is True
+    run("data", "share-alike", "off")
+    assert load_settings(path=user_toml, env={}).data.share_alike is False
+    monkeypatch.setenv("PLACEWISE_DATA_SHARE_ALIKE", "1")
+    code, out, err = run("data", "share-alike", "off")
+    assert "on" in out and "PLACEWISE_DATA_SHARE_ALIKE" in err
+
+
+def test_share_alike_packs_are_listed_apart_and_installed_only_when_opted_in(run, release):
+    release.add("world", "2026.11")
+    release.add("rus-sa", "2026.11", meta={"kind": "country", "covers": ["RU"]})
+    run("data", "install", "world")
+    code, out, _ = run("data", "status")
+    assert "share-alike (-sa, ODbL) packs: off" in out
+    assert "rus-sa" in out[out.index("share-alike (ODbL), opt-in: placewise data share-alike on") :]
+    code, _, err = run("data", "install", "rus-sa")
+    assert code == 1 and "data.share_alike" in err
+    code, out, _ = run("data", "install", "rus-sa", "--share-alike")
+    assert code == 0 and "rus-sa 2026.11 installed" in out
+    listed = run("data", "list")[1].splitlines()
+    assert any(line.startswith("rus-sa") and "installed, share-alike" in line for line in listed)
