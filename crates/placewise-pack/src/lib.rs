@@ -41,7 +41,7 @@ pub mod sphere;
 mod tests;
 
 pub use array::{ArrayInfo, Dtype, Element};
-pub use container::{Container, ContainerExt, RawArray};
+pub use container::{Container, ContainerExt, Frames, RawArray};
 pub use dir::{DIR_SCHEMAS, DirContainer, MemFiles, PackFiles, safe_path};
 pub use error::Error;
 pub use ids::Template;

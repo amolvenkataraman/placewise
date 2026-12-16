@@ -42,14 +42,81 @@ pub fn crosses(p: (i32, i32), a: (i32, i32), b: (i32, i32)) -> bool {
     if dy > 0 { lhs < rhs } else { lhs > rhs }
 }
 
-/// A polygon layer's flattened rings (docs/pack-format.md, "Polygon layers").
+/// One coordinate of a polygon layer's vertices (latitudes or longitudes, e7), by vertex number.
+#[derive(Clone, Copy)]
+pub enum Coord<'g> {
+    /// Every vertex's, in one slice.
+    Slice(&'g [i32]),
+    /// Vertices `base..base + data.len()`.
+    Part { data: &'g [i32], base: usize },
+    /// Some vertices', as decoded frames of a schema-3 section (docs/pack-format.md, "Codecs"):
+    /// vertex i is element `i % per` of frame `i / per`, and `frames[0]` is frame `first`. Only
+    /// the vertices those frames hold may be read.
+    Frames {
+        frames: &'g [std::sync::Arc<[u8]>],
+        per: usize,
+        first: usize,
+    },
+}
+
+impl Coord<'_> {
+    /// Vertex i's value.
+    #[inline]
+    pub fn get(&self, i: usize) -> i32 {
+        match *self {
+            Self::Slice(s) => s[i],
+            Self::Part { data, base } => data[i - base],
+            Self::Frames { frames, per, first } => {
+                let at = (i % per) * 4;
+                let b = &frames[i / per - first][at..at + 4];
+                i32::from_le_bytes([b[0], b[1], b[2], b[3]])
+            }
+        }
+    }
+}
+
+/// A polygon layer's flattened rings (docs/pack-format.md, "Polygon layers"): the offsets of
+/// every feature, and the vertices of all of them or (read by range) of the features asked about.
 #[derive(Clone, Copy)]
 pub struct Rings<'g> {
-    pub lat: &'g [i32],
-    pub lon: &'g [i32],
+    pub lat: Coord<'g>,
+    pub lon: Coord<'g>,
     pub ring: &'g [i64],
     pub part: &'g [i64],
     pub feature: &'g [i64],
+}
+
+/// What hands out a [`Rings`] view holding a feature's vertices: one view of every vertex, or a
+/// pack reading each feature's on demand.
+pub trait RingsOf {
+    /// Call `body` with rings holding feature f's vertices; not at all when they can't be read
+    /// (the reader keeps the error, `crate::Pack::take_read_error`).
+    fn with_feature(&self, f: usize, body: &mut dyn FnMut(&Rings<'_>));
+}
+
+impl RingsOf for Rings<'_> {
+    fn with_feature(&self, _f: usize, body: &mut dyn FnMut(&Rings<'_>)) {
+        body(self);
+    }
+}
+
+impl<'g> Rings<'g> {
+    /// Rings over whole arrays of vertices.
+    pub fn flat(
+        lat: &'g [i32],
+        lon: &'g [i32],
+        ring: &'g [i64],
+        part: &'g [i64],
+        feature: &'g [i64],
+    ) -> Self {
+        Self {
+            lat: Coord::Slice(lat),
+            lon: Coord::Slice(lon),
+            ring,
+            part,
+            feature,
+        }
+    }
 }
 
 impl Rings<'_> {
@@ -76,7 +143,13 @@ impl Rings<'_> {
 
     #[inline]
     pub fn vertex(&self, i: usize) -> (i32, i32) {
-        (self.lat[i], self.lon[i])
+        (self.lat.get(i), self.lon.get(i))
+    }
+
+    /// Feature f's vertices, as vertex numbers.
+    pub fn vertices(&self, f: usize) -> core::ops::Range<usize> {
+        let r = self.rings(f);
+        self.ring[r.start] as usize..self.ring[r.end] as usize
     }
 
     /// Even-odd test of p against every edge of feature f.
@@ -88,9 +161,9 @@ impl Rings<'_> {
             == 1
     }
 
-    /// Check the offsets are consistent with each other and the vertices, so indexing by them
-    /// can't fail.
-    pub fn check(&self, count: usize) -> Result<(), String> {
+    /// Check the offsets are consistent with each other and with `vertices`, the number of
+    /// vertices, so indexing by them can't fail.
+    pub fn check(&self, count: usize, vertices: usize) -> Result<(), String> {
         let ascending = |a: &[i64], last: usize, what: &str| -> Result<(), String> {
             if a.first() != Some(&0) || a.windows(2).any(|w| w[0] > w[1]) {
                 return Err(format!("geom/{what} is not ascending from 0"));
@@ -107,10 +180,7 @@ impl Rings<'_> {
                 count + 1
             ));
         }
-        if self.lat.len() != self.lon.len() {
-            return Err("geom/lat and geom/lon differ in length".into());
-        }
-        ascending(self.ring, self.lat.len(), "ring")?;
+        ascending(self.ring, vertices, "ring")?;
         ascending(self.part, self.ring.len() - 1, "part")?;
         ascending(self.feature, self.part.len() - 1, "feature")
     }
@@ -140,7 +210,7 @@ impl Bands {
         let height = ((north - south + 1) as u64).div_ceil(count as u64).max(1) as i64;
         let band = |y: i64| band_of(y, south, height, count);
         let span = |(a, b): (usize, usize)| {
-            let (ya, yb) = (i64::from(rings.lat[a]), i64::from(rings.lat[b]));
+            let (ya, yb) = (i64::from(rings.lat.get(a)), i64::from(rings.lat.get(b)));
             (ya != yb).then(|| (band(ya.min(yb)), band(ya.max(yb))))
         };
         let mut start = vec![0u32; count + 1];
@@ -232,14 +302,8 @@ mod tests {
     #[test]
     fn even_odd_with_a_hole_scanned_and_banded() {
         let (lat, lon, ring, part, feature) = square_with_hole();
-        let rings = Rings {
-            lat: &lat,
-            lon: &lon,
-            ring: &ring,
-            part: &part,
-            feature: &feature,
-        };
-        rings.check(1).unwrap();
+        let rings = Rings::flat(&lat, &lon, &ring, &part, &feature);
+        rings.check(1, lat.len()).unwrap();
         let bands = Bands::build(&rings, 0, 0, 100_000_000);
         let e = 10_000_000;
         for (p, inside) in [
@@ -260,13 +324,35 @@ mod tests {
     fn checks_offsets() {
         let (lat, lon, ring, part, _) = square_with_hole();
         let feature = vec![0, 3];
-        let rings = Rings {
-            lat: &lat,
-            lon: &lon,
-            ring: &ring,
-            part: &part,
-            feature: &feature,
+        let rings = Rings::flat(&lat, &lon, &ring, &part, &feature);
+        assert!(rings.check(1, lat.len()).is_err());
+    }
+
+    #[test]
+    fn framed_coordinates_read_as_slices() {
+        let (lat, lon, ring, part, feature) = square_with_hole();
+        let frames = |v: &[i32], per: usize| -> Vec<std::sync::Arc<[u8]>> {
+            v.chunks(per)
+                .map(|c| c.iter().flat_map(|x| x.to_le_bytes()).collect::<Vec<u8>>().into())
+                .collect()
         };
-        assert!(rings.check(1).is_err());
+        let (fl, fo) = (frames(&lat, 3), frames(&lon, 3));
+        // frames 1 and 2 only: vertices 3..8
+        let rings = Rings {
+            lat: Coord::Frames {
+                frames: &fl[1..],
+                per: 3,
+                first: 1,
+            },
+            lon: Coord::Frames {
+                frames: &fo[1..],
+                per: 3,
+                first: 1,
+            },
+            ..Rings::flat(&lat, &lon, &ring, &part, &feature)
+        };
+        for i in 3..8 {
+            assert_eq!(rings.vertex(i), (lat[i], lon[i]));
+        }
     }
 }
