@@ -44,7 +44,7 @@ DISPUTED = ("naturalearth", "disputed_areas", "disputed_areas/ne_10m_admin_0_dis
 
 
 def _norm(text):
-    text = unicodedata.normalize("NFKD", str(text or "").lstrip("﻿"))
+    text = unicodedata.normalize("NFKD", str(text or "").lstrip("\ufeff"))
     text = "".join(c for c in text if not unicodedata.combining(c))
     return re.sub(r"[^0-9a-z]+", " ", text.casefold()).strip()
 
@@ -113,7 +113,7 @@ def unit_label_ok(label, props):
 def area_label_ok(label, props):
     from placewise.constants.worldviews import AREA_NAMES
 
-    brk = str(props.get("BRK_NAME") or "").strip(" \x00").lstrip("﻿")
+    brk = str(props.get("BRK_NAME") or "").strip(" \x00").lstrip("\ufeff")
     return _norm(label) in {_norm(brk), _norm(AREA_NAMES.get(brk, brk))}
 
 
