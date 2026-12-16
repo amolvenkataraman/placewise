@@ -331,6 +331,7 @@ uses `BTreeMap`/`BTreeSet`, sorts every list, and breaks ties by name.
 | `worldviews` | view codes | default `["de_facto"]` |
 | `kinds` | location kinds (`base`, `admin`, `country`, `postal`, `parks`, `water`, `notable`, `towns`) | default `["base", "country"]`. `names` and `worldview` are refused: they follow from languages and worldviews |
 | `region_languages` | the operator's per-region overrides (`IN-TN → ta, en`, #14) | their names are needed too |
+| `share_alike` | opt in to share-alike (`-sa`, ODbL) packs (`data.share_alike`) | default false: no `-sa` pack is chosen, required or listed as optional, as if the index lacked them |
 | `installed` | pack name → version on disk | |
 | `allow_replace` | false for a store that may not download (locked mode) | |
 
@@ -365,6 +366,10 @@ reader each find their cost there. The storage policy picks the form.
 
    A (kind, region) that nothing of that kind touches is a **gap**. Its note names the world-wide
    packs that answer instead (`country` for `FR` → `world`).
+
+   Without `share_alike`, share-alike packs (named `-sa`, or `share_alike: true` in their entry)
+   are dropped from the index first, so nothing below sees them. The store's auto mode
+   (`placewise-store`'s `plan`, `Want.share_alike`) does the same.
 3. **`requires`, transitively.** Each pack added this way gets the reason `required by <pack>`.
 4. **Worldview packs.** A pack of kind `worldview` is chosen for a non-`de_facto` view it carries
    that touches a region, but only when all its `requires` are already chosen.
