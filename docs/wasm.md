@@ -98,8 +98,6 @@ folded as `placewise.engine._nearby.parks` folds them, ported in `crates/placewi
 
 These differ from the Python package:
 
-- **No override rules.** The Python package's shipped and local overrides are Python. A result
-  they would change answers as the engine has it.
 - **Search** has no host tables. The Python package's country and region readings ("CA" as
   California), city aliases (Bombay) and curated regions (GTA) are Python, so wasm search
   ranks without them. Coordinates typed as text ("48.85, 2.35") are read. Entities are
@@ -115,6 +113,35 @@ reading the packs through the range callback.
   (each field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it,
   sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
   2026.11.1.
+
+## Override rules
+
+The rules of [overrides.md](overrides.md) run in the Rust core (`placewise_engine::overrides`), the
+engine the Python package runs too. Give them as documents of the same shape as an overrides file,
+parsed to JSON:
+
+```ts
+const engine = await openPacks(packs, {
+  overrides: { rename: [{ id: "iso:CA-ON", name: "Ontario (ON)" }], hide: [{ id: "ourairports:CYTZ" }] },
+  geojson: { "east_bay.geojson": eastBay },  // the GeoJSON of each `geojson` area the rules name
+});
+engine.setOverrides([{ layer: "local", rules: mine, origin: "local:mine.toml" }]);  // replaces them
+engine.explainOverrides();  // every rule, its layer and origin
+```
+
+One document is the app layer, cited as `app` (`override:app#2`), as the Python package cites
+`app_rules`; a list gives each document's layer and origin. `connect()` takes `overrides` and
+`geojson` too. The rules apply to every lookup, and a label is recomposed after a rename; a tune
+rule for a whole kind sets the engine's reach (localities' `near`, every airport's) as the
+Geocoder does. Search reads them as Python's does: alias, rename, region and add rules name
+places, hidden places are left out, renamed places carry their new name, and added places come
+first. The package ships no rules of its own: the Python package's repo layer (`aliases.toml`)
+only names places for search, so pass it as a `repo` document to search by its aliases.
+
+Measured on 1,504 points in Ontario and Quebec (2026.11.1, five packs) with one document of every
+rule type (547 answers changed): every answer equals the Python package's in its label, places,
+regions, nearby entries, sources and matches, and searches for added, renamed and hidden places
+give its ids.
 
 ## Budgets (UC4, docs/use-cases.md)
 

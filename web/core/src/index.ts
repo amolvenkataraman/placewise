@@ -84,6 +84,18 @@ export type PackSource =
   | { files: Record<string, Uint8Array> }
   | { packJson: Uint8Array; read: ReadRange };
 
+/** Override rules (docs/overrides.md): one overrides document (`{rename: [...], hide: [...]}`, the
+ * app layer, cited as "app"), or documents by layer, each cited by `origin` (default its layer). */
+export type OverrideDocuments =
+  | Record<string, unknown[]>
+  | { layer: "repo" | "app" | "local"; rules: Record<string, unknown[]>; origin?: string }[];
+
+export interface OverrideOptions {
+  overrides?: OverrideDocuments;
+  /** The GeoJSON of each `geojson` area the rules name, by the path they name it with. */
+  geojson?: Record<string, unknown>;
+}
+
 export interface Engine {
   readonly kind: "wasm";
   packs(): Promise<PackInfo[]>;
@@ -98,6 +110,10 @@ export interface Engine {
   /** The canonical corpus's hash over these packs (docs/determinism.md): the same on every
    * platform. `uniform`: its uniform points (default 20,000). */
   canonicalHash(uniform?: number): { sha256: string; lines: number; data_version: string; target: string };
+  /** Apply these override rules from now on (replacing any given before); an empty list removes them. */
+  setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void;
+  /** Every override rule in the order it applies. */
+  explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[];
 }
 
 /** What `init` loads the module from: its bytes, a compiled module, or a URL (default: beside this file). */
@@ -115,7 +131,7 @@ export function init(source?: WasmSource): Promise<unknown> {
  * layer's name per row (default: the engine's, the ISO short names the Python package has). */
 export async function openPacks(
   packs: PackSource[],
-  options: { countryNames?: string[]; served?: PackInfo[] } = {},
+  options: { countryNames?: string[]; served?: PackInfo[] } & OverrideOptions = {},
 ): Promise<Engine> {
   await init();
   const set = new PackSet();
@@ -134,7 +150,9 @@ export async function openPacks(
       set.addRanged(pack.packJson, pack.read);
     }
   }
-  return new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  const engine = new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
+  return engine;
 }
 
 /** A synchronous HTTP Range reader of the files under `baseUrl` (a pack's URL prefix). Synchronous
@@ -168,7 +186,7 @@ function readUrlRange(url: string, offset: number, length: number): Uint8Array {
   return out;
 }
 
-export interface ConnectOptions {
+export interface ConnectOptions extends OverrideOptions {
   /** Base URL of a `placewise sandbox` server (its /packs/index.json); default: the page's origin. */
   baseUrl?: string;
   /** The countries layer's names per row; default: the index's `country_names`, else the
@@ -197,7 +215,12 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
       return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };
     }),
   );
-  return openPacks(packs, { countryNames: options.countryNames ?? index.country_names, served: ordered });
+  return openPacks(packs, {
+    countryNames: options.countryNames ?? index.country_names,
+    served: ordered,
+    overrides: options.overrides,
+    geojson: options.geojson,
+  });
 }
 
 class LocalEngine implements Engine {
@@ -243,5 +266,13 @@ class LocalEngine implements Engine {
   async get(id: string): Promise<Entity | null> {
     const found = JSON.parse(this.inner.get(id)) as Entity[];
     return found[0] ?? null;
+  }
+
+  setOverrides(overrides: OverrideDocuments, geojson?: Record<string, unknown>): void {
+    this.inner.setOverrides(JSON.stringify(overrides), geojson === undefined ? "" : JSON.stringify(geojson));
+  }
+
+  explainOverrides(): { layer: string; type: string; origin: string | null; rule: Record<string, unknown> }[] {
+    return JSON.parse(this.inner.explainOverrides());
   }
 }

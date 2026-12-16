@@ -2,6 +2,19 @@
 
 ## Unreleased (0.3.0)
 
+### One engine for override rules
+
+- **Override rules run in the Rust core** (`placewise_engine::overrides`): rules, areas (circles,
+  boxes, GeoJSON polygons, places, countries), the rule index, every handler, tune knobs, search's
+  names and `explain`. `placewise.overrides` keeps its API (the rule dataclasses, `load_overrides`,
+  `OverrideEngine.apply/tuning/resolve_name/explain`) and reads the files; answers are unchanged
+  (the same answers as the Python engine on 3,200 random rule sets and answers, and the overrides
+  benchmark's digest; about 1.7x faster). `placewise.overrides.rules` and the Python index are
+  gone (they were private).
+- **The npm package applies override rules**: `openPacks(packs, {overrides, geojson})`,
+  `connect({overrides})`, `engine.setOverrides()` and `engine.explainOverrides()` (docs/wasm.md,
+  "Override rules"), to lookups and search alike.
+
 ### Names in local languages (#14)
 
 - **`Place.name` is resolved**, by default to the name people there use (docs/naming.md, "Names in

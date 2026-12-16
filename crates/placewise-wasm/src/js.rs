@@ -443,4 +443,28 @@ impl Engine {
         let found = self.session.get(ident).map_err(|e| JsError::new(&e))?;
         Ok(found.to_string())
     }
+
+    /// Apply override rules (docs/overrides.md) from now on: `documents` JSON, one overrides
+    /// document or a list of `{layer, rules, origin?}`; `geojson` JSON, {path: GeoJSON} for the
+    /// GeoJSON areas the rules name ("" for none).
+    #[wasm_bindgen(js_name = setOverrides)]
+    pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), JsError> {
+        let parse = |t: &str, what: &str| -> Result<serde_json::Value, JsError> {
+            if t.is_empty() {
+                return Ok(serde_json::Value::Null);
+            }
+            serde_json::from_str(t).map_err(|e| JsError::new(&format!("{what}: {e}")))
+        };
+        let docs = parse(documents, "overrides")?;
+        let shapes = parse(geojson, "geojson")?;
+        self.session
+            .set_overrides(&docs, &shapes)
+            .map_err(|e| JsError::new(&e))
+    }
+
+    /// Every override rule in the order it applies, as JSON `[{layer, type, origin, rule}]`.
+    #[wasm_bindgen(js_name = explainOverrides)]
+    pub fn explain_overrides(&self) -> String {
+        self.session.explain_overrides().to_string()
+    }
 }

@@ -11,6 +11,7 @@ mod engine;
 mod files;
 mod geo;
 mod names;
+mod overrides;
 mod pack;
 mod places;
 mod results;
@@ -40,6 +41,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<names::NamePrefs>()?;
     m.add_function(wrap_pyfunction!(names::language_tag, m)?)?;
     results::register(m)?;
+    overrides::register(m)?;
     store::register(m)?;
     m.add_function(wrap_pyfunction!(write::write_pw, m)?)?;
     m.add_class::<pack::Pack>()?;
