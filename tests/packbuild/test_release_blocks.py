@@ -3,9 +3,9 @@ of them bytes sources.lock.json accepts, none of them blocked from publishing. S
 a synthetic lockfile; nothing touches the network."""
 
 import pytest
-from test_release import _pack
+from test_release import _pack, _release
 
-from packbuild import lockfile, release
+from packbuild import lockfile
 
 
 def _entry(source, file, sha, **extra):
@@ -31,10 +31,10 @@ def _cod_ab(out, name, *inputs):
 def test_refuses_a_pack_built_from_a_blocked_input(tmp_path, lock):
     lockfile.dump([_entry("ocha-cod-ab", CHN, "aa" * 32, publish=BLOCK)], lock)
     pack = _cod_ab(tmp_path / "built", "chn", {"source": "ocha-cod-ab", "file": CHN, "sha256": "aa" * 32})
-    with pytest.raises(ValueError, match=r"(?s)refusing to release.*chn-2026\.11: input ocha-cod-ab chn/.*"
+    with pytest.raises(ValueError, match=r"(?s)refusing to release.*chn-2026\.12: input ocha-cod-ab chn/.*"
                        r"publishing is blocked \(the whole input\): FAO GAUL provenance unclear\. "
                        r"Decision: maintainer sign-off pending"):  # fmt: skip
-        release.prepare_release([pack], tmp_path / "release")
+        _release([pack], tmp_path / "release")
     assert not (tmp_path / "release").exists()  # nothing written
 
 
@@ -44,32 +44,33 @@ def test_a_block_on_some_countries_catches_only_packs_using_them(tmp_path, lock)
     used = {"source": "ocha-cod-ab", "file": GLOBAL, "sha256": "bb" * 32}
     out = tmp_path / "built"
     clean = _cod_ab(out, "kor", {**used, "parts": ["KOR"]})
-    assert release.prepare_release([clean], tmp_path / "ok").packs[0].name == "kor"
+    world = _pack(out, "world")  # kor falls back to it
+    assert _release([world, clean], tmp_path / "ok").packs == ("world", "kor")
     for name, inp in (("mar", {**used, "parts": ["MAR", "DZA"]}), ("world-admin2", used)):  # whole file
         pack = _cod_ab(out, name, inp)
         with pytest.raises(ValueError, match="publishing is blocked") as e:
-            release.prepare_release([pack], tmp_path / f"r-{name}")
+            _release([pack], tmp_path / f"r-{name}")
         assert ("(MAR)" in str(e.value)) if name == "mar" else ("(CHN, CUB, MAR, TJK)" in str(e.value))
 
 
 def test_refuses_a_pack_with_no_inputs_record(tmp_path):
     pack = _pack(tmp_path / "built", "world")
     lockfile.inputs_path(pack).unlink()
-    with pytest.raises(ValueError, match=r"no inputs record \(.*\.inputs/world-2026\.11\.json\)"):
-        release.prepare_release([pack], tmp_path / "release")
+    with pytest.raises(ValueError, match=r"no inputs record \(.*\.inputs/world-2026\.12\.json\)"):
+        _release([pack], tmp_path / "release")
 
 
 def test_refuses_a_pack_built_from_bytes_the_lockfile_does_not_accept(tmp_path, lock):
     lockfile.dump([_entry("ocha-cod-ab", CHN, "aa" * 32)], lock)
     pack = _cod_ab(tmp_path / "built", "chn", {"source": "ocha-cod-ab", "file": CHN, "sha256": "cc" * 32})
     with pytest.raises(ValueError, match=r"built from bytes .* sources\.lock\.json does not accept"):
-        release.prepare_release([pack], tmp_path / "release")
+        _release([pack], tmp_path / "release")
 
 
 def test_refuses_without_a_lockfile(tmp_path, built, lock):
     lock.unlink()
     with pytest.raises(ValueError, match=r"no sources\.lock\.json at .*publish blocks"):
-        release.prepare_release(built, tmp_path / "release")
+        _release(built, tmp_path / "release")
 
 
 def test_the_lockfile_refuses_a_malformed_block(tmp_path, lock):
