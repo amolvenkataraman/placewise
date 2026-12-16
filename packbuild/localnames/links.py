@@ -8,8 +8,9 @@ Methods, most direct first:
 - `qid<-ne`: Natural Earth's WIKIDATAID of the unit with the feature's ISO code (countries, admin1),
   or of the populated place with the feature's GeoNames id. Where GeoNames' own link names another
   item, Natural Earth's wins when its place is the feature (within NE_KM, and named as the
-  feature, accents aside: Natural Earth gives some places a neighbour's GeoNames id) and its
-  item's names are archived: GeoNames links Delhi to Old Delhi, Manchester to its city centre and
+  feature, accents aside: Natural Earth gives some places a neighbour's GeoNames id) and its item
+  has an archived label that is the feature's name (Natural Earth's Aldama is Maclovio Herrera's
+  item): GeoNames links Delhi to Old Delhi, Manchester to its city centre and
   Arlon to the Roman Orolaunum;
 - `qid<-iata`, `qid<-icao`: the notable layer's airport item with the same code;
 - `qid<-P1566`: the Wikidata item whose GeoNames id (P1566) is the feature's;
@@ -61,8 +62,7 @@ def build(
     """Links of every feature. `gn_wkdt` {gn: qid}; `ne_countries` {iso2: qid}; `ne_admin1`
     {iso 3166-2: qid}; `ne_places` {gn: qid}; `country_gn` {iso2: gn}; `gn_items` {gn: qid} (the
     Wikidata items whose P1566 is the id); `codes` {"<property> <code>": qid}; `ne_points` {gn:
-    (lat, lon, names)} of Natural Earth's places; `labelled` the items whose names are archived (None:
-    any)."""
+    (lat, lon, names)} of Natural Earth's places; `labelled` {qid: its archived labels} (None: no check)."""
     from .sources.wikidata import CODE_PROPERTIES
 
     gn_items, codes = gn_items or {}, codes or {}
@@ -88,8 +88,8 @@ def build(
                 and gn_wkdt.get(gn, ne) != ne
                 and place is not None
                 and _km(feats.lat[r], feats.lon[r], place[0], place[1]) <= NE_KM
-                and {_plain(n) for _, n, _ in feats.stored[r]} & {_plain(n) for n in place[2]}
-                and (labelled is None or ne in labelled)
+                and _named(feats.stored[r], place[2])
+                and (labelled is None or _named(feats.stored[r], labelled.get(ne, ())))
             ):
                 lnk.set("qid", fid, ne, "qid<-ne")
             lnk.set("qid", fid, gn_wkdt.get(gn), "qid<-gn")
@@ -193,6 +193,11 @@ def natural_earth_points(places_zip):
         if gn:
             out.setdefault(gn, (lat, lon, names))
     return out
+
+
+def _named(stored, names):
+    """Whether one of `names` is one of a feature's stored names, accents aside."""
+    return bool({_plain(n) for _, n, _ in stored} & {_plain(n) for n in names})
 
 
 def _plain(name):

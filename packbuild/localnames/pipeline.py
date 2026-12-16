@@ -2,6 +2,7 @@
 
 import json
 import logging
+from collections import defaultdict
 from pathlib import Path
 
 from . import features, links, tags
@@ -10,16 +11,22 @@ from .sources import inputs, readers, wikidata
 log = logging.getLogger("packbuild.localnames")
 
 
-def load_links(feats, lookups=True, labelled=None):
+def load_links(feats, lookups=True):
     """The features' links to Wikidata and GeoNames, from the archived GeoNames and Natural Earth
-    inputs, and (with `lookups`) the archived Wikidata lookups. `labelled`: the items whose names
-    are archived (links.build)."""
-    gn_items = codes = None
+    inputs, and (with `lookups`) the archived Wikidata lookups and the labels of Natural Earth's
+    places' items (links.build's `labelled`)."""
+    gn_items = codes = labelled = None
+    wkdt_ne = _wkdt_and_ne(feats)
     if lookups:
         gn_items = wikidata.read_lookup(wikidata.locked(wikidata.GEONAMES))
         codes = wikidata.read_lookup(wikidata.locked(wikidata.CODES))
+        wanted = set(wkdt_ne[3].values())
+        labelled = defaultdict(set)
+        for q, kind, _, name in wikidata.read_labels(wikidata.locked(wikidata.LABELS)):
+            if q in wanted and kind in ("label", "native"):
+                labelled[q].add(name)
     ne_points = links.natural_earth_points(inputs.path("naturalearth", "populated_places"))
-    return links.build(feats, *_wkdt_and_ne(feats), gn_items, codes, ne_points=ne_points, labelled=labelled)
+    return links.build(feats, *wkdt_ne, gn_items, codes, ne_points=ne_points, labelled=labelled)
 
 
 def fetch_wikidata(pack_dirs, refresh=False):
@@ -114,8 +121,7 @@ def build(pack_dirs, out):
 
     out.mkdir(parents=True, exist_ok=True)
     feats = features.load(pack_dirs)
-    labels = wikidata.locked(wikidata.LABELS)
-    lnk = load_links(feats, labelled={row[0] for row in wikidata.read_labels(labels)})
+    lnk = load_links(feats)
     canon, local, _ = canon_and_languages()
     joiner = candidates.Joiner(feats, lnk, canon, local)
     steps = {}
@@ -123,7 +129,7 @@ def build(pack_dirs, out):
     log.info("stored names: %d", len(joiner.T))
     joiner.geonames(inputs.path("geonames", "alternate_names"))
     log.info("+ GeoNames: %d", len(joiner.T))
-    joiner.wikidata(wikidata.read_labels(labels))
+    joiner.wikidata(wikidata.read_labels(wikidata.locked(wikidata.LABELS)))
     log.info("+ Wikidata: %d", len(joiner.T))
     joiner.naturalearth(
         inputs.path("naturalearth", "countries"),

@@ -80,10 +80,10 @@ def test_natural_earths_item_wins_where_its_place_is_the_feature_and_its_names_a
         "2643123": (53.50, -2.25, ("Manchester",)),
         "5221931": (41.82, -71.41, ("Providence",)),
     }
-    lnk = links.build(feats, gn_wkdt, {}, {}, ne_places, {}, ne_points=ne_points,
-                      labelled={"Q1353", "Q1085", "Q3242297", "Q1953283", "Q2166304", "Q18383"})  # fmt: skip
+    labelled = {"Q1353": {"Delhi"}, "Q1085": {"Prague"}, "Q18383": {"Providence"}}
+    lnk = links.build(feats, gn_wkdt, {}, {}, ne_places, {}, ne_points=ne_points, labelled=labelled)
     assert lnk.qid["world/cities/geonames:1273294"] == ("Q1353", "qid<-ne")  # Delhi, not Old Delhi
     assert lnk.qid["world/cities/geonames:4548393"] == ("Q1953283", "qid<-gn")  # 7,500 km away
     assert lnk.qid["world/cities/geonames:5221931"] == ("Q54268", "qid<-gn")
-    # Natural Earth's item has no archived names: GeoNames' link stays
+    # Natural Earth's item has no archived label of the feature's name: GeoNames' link stays
     assert lnk.qid["world/cities/geonames:2643123"] == ("Q2166304", "qid<-gn")
