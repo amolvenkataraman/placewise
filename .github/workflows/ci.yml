@@ -423,6 +423,7 @@ jobs:
           uv run pytest -q -rs tests/test_licence_gate.py tests/packbuild/test_packbuild_datasets.py
           tests/packbuild/test_world.py tests/packbuild/test_worldviews.py tests/packbuild/test_languages.py
           tests/packbuild/test_release_decisions.py tests/service/sandbox/test_sandbox_decisions.py
+          tests/packbuild/test_frozen.py
       - name: Latest data release
         id: data
         run: |

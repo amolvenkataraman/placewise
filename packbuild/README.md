@@ -1264,7 +1264,8 @@ uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.js
 PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish [--tag 2026.12]
 uv run python -m packbuild.frozen check   # 0.1.x and 0.2.x still get data 2026.11.1
 
-# 5. attest: run the "Attest data release" workflow (.github/workflows/attest.yml) with the tag
+# 5. attest: publishing runs placewise-data's attest workflow (.github/workflows/attest.yml there);
+#    if it didn't run: gh workflow run attest.yml --repo amolvenkataraman/placewise-data -f tag=2026.12
 ```
 
 (The store looks for `index-v3.json` beside the URL it is given, so `--index-url

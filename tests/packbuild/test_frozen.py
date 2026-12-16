@@ -5,9 +5,10 @@ releases/latest/download/index.json, keep installing data 2026.11.1. Nothing tou
 import hashlib
 import json
 
+import pytest
 from test_release_publish import _view
 
-from packbuild import frozen
+from packbuild import datasets, frozen
 from placewise.store.operations.index import parse_index
 
 LATEST = "https://github.com/amolvenkataraman/placewise-data/releases/latest/download/index.json"
@@ -65,3 +66,14 @@ def test_latest_problems_need_the_pointer_or_the_frozen_index():
 
 def _sha_bytes(data):
     return hashlib.sha256(data).hexdigest()
+
+
+ATTEST = datasets.root().parent / ".github" / "workflows" / "attest.yml"  # placewise-data's
+
+
+@pytest.mark.skipif(not ATTEST.is_file(), reason="no placewise-data checkout with its attest workflow")
+def test_placewise_datas_attest_workflow_checks_this_pointer():
+    text = ATTEST.read_text(encoding="utf-8")
+    assert f"POINTER_SHA256: {frozen.POINTER_SHA256}" in text
+    assert f'FROZEN_TAG: "{frozen.FROZEN_TAG}"' in text
+    assert "assets/index.json" in text  # attested with the rest

@@ -12,7 +12,8 @@ release is "latest", every new release also uploads `index.json`: the same bytes
 POINTER (`packbuild/frozen-index.json`, sha256 POINTER_SHA256). It is 2026.11.1's index.json with
 each pack's URL made absolute, at the 2026.11.1 release (`pointer_bytes` derives it), so an old
 client still installs exactly the 2026.11.1 archives it always did (their size and sha256 are
-unchanged). `pointer_problems` is what packbuild.release and the attest workflow refuse;
+unchanged). `pointer_problems` is what packbuild.release refuses, and placewise-data's attest workflow
+checks the same digest (tests/packbuild/test_frozen.py keeps the two equal);
 `latest_problems` (`python -m packbuild.frozen check`) checks the live "latest" release.
 
 FROZEN_ASSETS pins every asset of that release (name -> (size, sha256)), as GitHub reported them

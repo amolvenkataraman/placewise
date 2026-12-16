@@ -441,9 +441,11 @@ they keep installing data 2026.11.1 with no setting changed (`docs/pack-format.m
 "Compatibility and migration").
 
 Every release from 0.3.0 on also carries `build-manifest.json` (the code and lockfile commits it
-was built from and the sha256 of every input and output) and Sigstore attestations of its files;
-a rebuild from the same lockfile and raw archive gives the same bytes. Checking a download:
-`gh attestation verify <file> --repo amolvenkataraman/placewise` ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
+was built from and the sha256 of every input and output) and Sigstore attestations of its files,
+made by placewise-data's attest workflow when the release is published; a rebuild from the same
+lockfile and raw archive gives the same bytes. Checking installed packs: `placewise data verify
+--provenance` (`pip install 'placewise[provenance]'`, or the GitHub CLI); checking a download:
+`gh attestation verify <file> --repo amolvenkataraman/placewise-data` ([docs/determinism.md](docs/determinism.md#attestations)).
 
 ## Settings
 

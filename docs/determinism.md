@@ -172,23 +172,56 @@ run the builder with the release's version; the output's sha256 is the manifest'
 
 ### Attestations
 
-`.github/workflows/attest.yml` (run by hand with the data release tag, or on a published release
-whose tag is a data version) downloads the release's assets from placewise-data, checks each
-against `build-manifest.json` and `SHA256SUMS` (and that the release has no other file, no
-`index.json` and no `.tar.xz`), and attests the `.pw` packs, `index-v3.json`,
+The attest workflow lives in **placewise-data**
+([`.github/workflows/attest.yml`](https://github.com/amolvenkataraman/placewise-data/blob/main/.github/workflows/attest.yml)),
+because data releases are published there: `packbuild.release` runs `gh release create --repo
+amolvenkataraman/placewise-data`, which fires that repository's `release: published` event, and
+the attestations are stored with the files they describe. (It can also be run by hand with a
+tag.) It downloads the release's assets, checks each against `build-manifest.json` and
+`SHA256SUMS` (and that the release has no other file, no `.tar.xz`, and that `index.json` is the
+frozen pointer byte for byte), and attests the `.pw` packs, `index-v3.json`, `index.json`,
 `build-manifest.json`, `SHA256SUMS`, `ATTRIBUTION.md` and `DISCLAIMER.md` with
-`actions/attest-build-provenance` (Sigstore; no one holds a key). It rebuilds nothing and fetches
-no raw data: an attestation says these bytes were published under this manifest, at this time, as
-checked by this workflow. It does not claim CI built them.
+`actions/attest-build-provenance` (Sigstore; no one holds a key): one SLSA provenance statement
+whose subjects are every one of those files. It rebuilds nothing and fetches no raw data: an
+attestation says these bytes were published under this manifest, at this time, as checked by this
+workflow. It does not claim CI built them.
 
-Verifying any downloaded file:
+**No release is attested yet.** The first attestation happens when data 2026.12 is published;
+2026.11.1 predates build manifests and is pinned by `packbuild.frozen` instead.
+
+Verifying any downloaded file with the GitHub CLI:
 
 ```sh
-gh attestation verify world-2026.12.pw --repo amolvenkataraman/placewise
-# stricter: only attestations made by this workflow
-gh attestation verify world-2026.12.pw --repo amolvenkataraman/placewise \
-  --signer-workflow amolvenkataraman/placewise/.github/workflows/attest.yml
+gh attestation verify world-2026.12.pw --repo amolvenkataraman/placewise-data \
+  --signer-workflow amolvenkataraman/placewise-data/.github/workflows/attest.yml
 ```
 
 then check it against the manifest (above): the manifest is attested too, so a verified manifest
 vouches for the hash of every input and output it lists.
+
+Verifying installed packs with placewise:
+
+```sh
+pip install 'placewise[provenance]'          # the sigstore package; or have gh on PATH
+placewise data verify --provenance           # every installed pack; or name one
+placewise data verify --provenance --via gh  # through gh attestation verify instead
+```
+
+For each installed release version it downloads that release's `build-manifest.json` (or reads
+`--manifest VERSION=PATH`), verifies the manifest's attestation (signed by placewise-data's
+attest workflow through GitHub's OIDC issuer; with `sigstore`, the bundle comes from GitHub's
+attestations API and is checked against Sigstore's public-good trust root), and checks each
+installed pack's published SHA-256 against the manifest's outputs and the attested subjects. An
+inflated pack (`data.storage = "inflated"`) is checked by the published file's hash recorded in it
+at install. Packs installed as schema-2 directories (data 2026.11.1) are reported: they have no
+manifest or attestation. It needs the network, so it refuses in locked mode.
+
+### Pinning digests in an application
+
+An application embedding the Rust store can pin the packs it ships with at build time
+(`placewise-store`): `Pins::from_sha256sums(include_str!("SHA256SUMS"))` (or
+`Pins::from_build_manifest`) for the release it was tested against, then `pins.check_index(&index)`
+before installing and `pins.check_installed(&store)` at run time. `Index::digests` lists each
+pack's published file and SHA-256; `Store::published_sha256(name, version)` gives an installed
+pack's, whether kept compressed or inflated (Python: `Store.published_sha256`). The pinned files
+are themselves attested, so a pin taken from a verified `SHA256SUMS` traces back to the release.

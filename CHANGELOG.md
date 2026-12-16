@@ -78,9 +78,19 @@
   ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
 - **build-manifest.json** per release (`packbuild.build_manifest`): code and lockfile commits, the
   sha256 and size of every input and output; publishing refuses a dirty checkout.
-- **Attestations**: `.github/workflows/attest.yml` checks a published release against its manifest
-  and attests its files with `actions/attest-build-provenance`; verify with
-  `gh attestation verify <file> --repo amolvenkataraman/placewise`.
+- **Attestations**: placewise-data's `.github/workflows/attest.yml` (moved there: data releases are
+  published in placewise-data, whose `release: published` event runs it) checks a published
+  release against its manifest and the frozen `index.json` pointer, and attests its files with
+  `actions/attest-build-provenance`; verify with `gh attestation verify <file> --repo
+  amolvenkataraman/placewise-data`. The first attestation happens at data 2026.12.
+- **`placewise data verify --provenance`** (`--via sigstore|gh`, `--manifest VERSION=PATH`):
+  each installed pack against its release's `build-manifest.json` and that manifest's Sigstore
+  attestation, through the `sigstore` package (`pip install 'placewise[provenance]'`) or
+  `gh attestation verify`.
+- **Pack digests in the Rust store** (`placewise-store`): `Index::digests`,
+  `Store::published_sha256` (an installed `.pw`'s published SHA-256, compressed or inflated; also
+  `Store.published_sha256` in Python), and `Pins` from `SHA256SUMS` or `build-manifest.json` to
+  pin packs at build time and check an index or the installed packs against them.
 
 ### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
 
