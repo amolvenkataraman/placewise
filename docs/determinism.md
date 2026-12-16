@@ -13,8 +13,8 @@ search behind the wasm build, compiled for each platform.
 
 **Packs.** Every `<name>-<version>` directory in the packs folder, keeping the newest of each name.
 The world pack comes first, then the rest by name. CI uses every pack of the latest data release.
-Countries are named by the countries layer's own `name` (no `country_names` are given). The
-Python package's ISO short names are its own table, so they stay out of the hash.
+No `country_names` are given: countries are named by the engine's reference tables (the ISO
+short names, as every client has them), which the hash covers with the rest of the core.
 
 **Queries**, in this order (fixed by `canon.rs` alone; `FORMAT` is 1):
 
