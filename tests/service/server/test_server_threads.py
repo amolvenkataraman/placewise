@@ -12,6 +12,9 @@ from placewise.engine import Geocoder
 from tests.engine.lookup_kit import write_ragged_world
 
 CLIENTS = 8
+# the switch interval below starves threads on a slow shared runner: on Windows a handler read its
+# request only after the client's 5 s timeout (#31); the test checks answers, not speed
+WAIT_S = 60
 
 
 @pytest.fixture(scope="module")
@@ -41,7 +44,7 @@ def test_concurrent_requests_share_one_geocoder_safely(serve, world):
     def client(mine):
         try:
             for i in mine:
-                got[i] = call(server, "POST", "/v1/lookup", json_body=requests[i]).json
+                got[i] = call(server, "POST", "/v1/lookup", json_body=requests[i], timeout=WAIT_S).json
         except Exception as err:  # reported below
             errors.append(err)
 
