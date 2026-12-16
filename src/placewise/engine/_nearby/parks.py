@@ -1,7 +1,7 @@
 """Parks and protected areas: the ones a point is inside (Result.within) and the ones near it,
 answered by the compiled engine (crates/placewise-engine, parks.rs; the label's park rule is
 results/label.rs); what a name is and how names fold (case, accents: unicodedata) are decided
-here and handed to it, and the Places are made here.
+here and handed to it; the engine makes the Places too (results/makers.rs).
 
 Park packs (usa-parks, can-parks, world-parks: docs/parks.md) carry two kinds of layer:
 
@@ -28,11 +28,9 @@ Rules (constants: placewise.constants.parks; distances: NearSettings.park_tier1.
 
 import numpy as np
 
-from placewise.constants import parks as const
-from placewise.model import Place, PlaceKind, Point
+from placewise import _core
 from placewise.packs import once
 
-from .._layers import codes, source_of
 from ..naming.rules import fold
 
 
@@ -45,7 +43,7 @@ class Parks:
         self.keys, self._point, self._layers = [], [], []
         for key, point in engine.park_layers():
             pack, name, layer = found[key]
-            layers.add(pack, name, _point_place if point else _outline_place)
+            layers.add(pack, name)
             self.keys.append(key)
             self._point.append(point)
             self._layers.append(layer)
@@ -101,30 +99,8 @@ def _names(layers, point):
 def generic_name(name):
     """Whether a park name only says what kind of land it is ("Open Space", "Unknown Park"):
     placewise.constants.parks.GENERIC_NAMES."""
-    text = name if name.isascii() else fold(name)  # accents only matter outside ASCII
-    return " ".join(text.split()).casefold() in const.GENERIC_NAMES
+    return _core.generic_park_name(name)
 
 
 def _folded(name):
     return " ".join(fold(name or "").split())
-
-
-def _outline_place(get, layer, row):
-    return Place(
-        get("park") or get("id"), get("name") or get("id"), PlaceKind.PARK, bbox=layer.bbox(row),
-        tier=int(layer.column("tier")[row]), codes=codes(get, "designation", "code", "wikidata"),
-        aliases=_aliases(get("aliases")), source=source_of(layer),
-    )  # fmt: skip
-
-
-def _point_place(get, layer, row):
-    return Place(
-        get("id"), get("name") or get("id"), PlaceKind.PARK,
-        point=Point(*layer.point(row)), tier=int(layer.column("tier")[row]),
-        codes=codes(get, "designation", "wikidata"), aliases=_aliases(get("aliases")),
-        source=source_of(layer),
-    )  # fmt: skip
-
-
-def _aliases(text):
-    return tuple(a for a in (text or "").split("|") if a)

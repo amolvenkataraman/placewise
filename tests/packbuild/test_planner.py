@@ -206,8 +206,10 @@ def test_over_budget_fails_and_says_how_much_scaling_would_fit():
 
 
 def test_no_schema_2_archives_count_against_the_budget():
-    # index.json is frozen at 2026.11.1: a release publishes no schema-2 archive, and plans none
-    assert "index.json" not in EXTRA_ASSETS and "index-v3.json" in EXTRA_ASSETS
+    # index.json is frozen at 2026.11.1: a release publishes no schema-2 archive, and plans none;
+    # it does carry the frozen index.json pointer (packbuild.frozen), one asset like index-v3.json
+    assert {"index.json", "index-v3.json"} <= set(EXTRA_ASSETS)
+    assert not any(a.endswith(".tar.xz") for a in EXTRA_ASSETS)
     assert plan("2027.01", [WORLD], Policy(budget=3, extra_assets=("a",) * 2)).assets == 3
     with pytest.raises(PlanError, match="schema-2 archives"):
         policy_from_dict({"legacy_assets": 14})

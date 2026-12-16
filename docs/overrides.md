@@ -34,6 +34,15 @@ The default local file is `<data dir>/overrides.toml` (`placewise data where` pr
 If it doesn't exist, `overrides.json` beside it is read instead; if neither exists there is no
 local layer. A local path you name explicitly must exist.
 
+## Where rules run
+
+The rules run in the Rust core (`crates/placewise-engine`, `overrides`), so the Python package,
+the server, the CLI and the npm package apply them the same way. `placewise.overrides` keeps the
+rules as the model's dataclasses, reads the files (TOML or JSON, and the GeoJSON areas, which it
+hands over as polygons: the core reads no files) and passes each answer as `Result.to_dict()`.
+In the browser, give the documents and their GeoJSON to `openPacks` (docs/wasm.md, "Override
+rules").
+
 ## File format
 
 A file is a set of TOML arrays of tables, one table per rule: `[[rename]]`, `[[label]]`,
