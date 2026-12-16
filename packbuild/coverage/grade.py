@@ -1,23 +1,28 @@
 """What placewise answers in a country, for placewise-data's README map (coverage/map.svg).
 
 One level per country, from a coverage report's de facto population shares and feature counts
-(packbuild.coverage.report), on six steps; the first rule that holds wins:
+(packbuild.coverage.report), on seven steps; the first rule that holds wins:
 
 - 0 **No data**: the report has no number for it (no population cell falls in it, or Natural
   Earth's unit is folded into another), or admin 1 answers for under THRESHOLD of its people;
+- 4 **Accurate**: a city answers for THRESHOLD, and every point answers from official boundaries,
+  the state or province (OFFICIAL_ADMIN1) and the city (CITY_OUTLINES), with fewer than SOME of the
+  EXTRAS; 5 **Some extras** with SOME or more, 6 **Most extras** with MOST or more;
+- 3 **Mostly accurate**: the country's admin 2 units are municipalities (MUNICIPAL: the city, town
+  or village a person would name, which a nearest-point geocoder gets wrong near their edges), and
+  they answer for MOSTLY of its people;
 - 1 **Region only**: a city (`locality:*`) answers for under THRESHOLD of its people;
 - 2 **Approximate**: a city answers, but with the known limits placewise's README lists: the city
   is the nearest GeoNames point rather than a municipal boundary, state lines are Natural Earth's
-  1:10m outlines, or (India) states and districts are unions of PIN-code areas;
-- 3 **Accurate**: every point answers from official boundaries, the state or province
-  (OFFICIAL_ADMIN1) and the city (CITY_OUTLINES), with fewer than SOME of the EXTRAS;
-- 4 **Some extras**: accurate, and SOME or more of the EXTRAS;
-- 5 **Most extras**: accurate, and MOST or more of them.
+  1:10m outlines, or (India) states and districts are unions of PIN-code areas.
+
+The EXTRAS count only data a country has beyond the world packs; WORLDWIDE names what nearly every
+country has from them (lakes and rivers, landmarks, airports, postcode points, time zones). Below the
+greens a country's extras show as stripes (Grade.hatch).
 
 Not city boundaries: world-towns' built-up outlines (GHS-SMOD, where buildings are, not a city's
-legal limit), and admin 2 units even where they are municipalities, while the engine names the city
-from points there. Not official states: India's, unions of PIN-code areas missing the districts
-created since India Post's directory.
+legal limit). Not official states: India's, unions of PIN-code areas missing the districts created
+since India Post's directory.
 
 Stdlib only: placewise-data's CI imports it.
 """
@@ -25,22 +30,37 @@ Stdlib only: placewise-data's CI imports it.
 from dataclasses import dataclass
 
 THRESHOLD = 0.9  # of the country's people
-LEVELS = (0, 1, 2, 3, 4, 5)
+LEVELS = (0, 1, 2, 3, 4, 5, 6)
 LABELS = {
     0: "No data",
     1: "Region only",
     2: "Approximate",
-    3: "Accurate",
-    4: "Some extras",
-    5: "Most extras",
+    3: "Mostly accurate",
+    4: "Accurate",
+    5: "Some extras",
+    6: "Most extras",
 }
 MEANINGS = {
     0: "not measured, or nothing below the country",
     1: "country and state or province; no city for most people",
     2: "a city, but with known limits: the nearest point, Natural Earth state lines",
-    3: "official state and city boundaries: every point answers accurately",
-    4: "accurate, with 3 to 5 of the 9 extras",
-    5: "accurate, with 6 or more of the 9 extras",
+    3: "the city, town or village from municipal boundaries for 70% or more of people",
+    4: "official state and city boundaries: every point answers accurately",
+    5: "accurate, with 2 or 3 of the 6 extras",
+    6: "accurate, with 4 or more of the 6 extras",
+}
+MOSTLY = 0.7  # of the country's people, for "Mostly accurate"
+# countries whose admin 2 units are municipalities (the city, town or village a person would name):
+# {code: (pack layer, the units)}, from each source's record in placewise-data
+# research/admin2-sources.md. Départements, Kreise, provinces and the like are not.
+MUNICIPAL = {
+    "BR": ("bra/admin2", "municípios (IBGE via COD-AB)"),
+    "MX": ("mex/admin2", "municipios (INEGI via COD-AB)"),
+    "JP": ("jpn/admin2", "shi, machi, mura and Tokyo's special wards (MLIT N03)"),
+    "CO": ("col/admin2", "municipios (DANE via COD-AB)"),
+    "AU": ("aus/admin2", "local government areas (ABS)"),
+    "TW": ("twn/admin2", "townships, cities and districts (NLSC)"),
+    "KR": ("asia/admin2", "si, gun and gu (COD-AB)"),
 }
 # official boundaries the engine answers from (pack/layer): states or provinces, and cities
 OFFICIAL_ADMIN1 = ("usa/states", "can/provinces")
@@ -48,21 +68,21 @@ CITY_OUTLINES = ("usa/places", "can/csd", "ind/cities")
 _PARKS = ("usa-parks", "can-parks", "eur-parks")
 PARK_OUTLINES = tuple(f"{p}/parks_{tier}" for p in _PARKS for tier in ("national", "state", "regional"))
 LOCAL_PARKS = ("usa-parks-local/parks_local", "can-parks/parks_local")
-WATER = ("world-water/lakes", "world-water/reservoirs", "world-water/rivers")
+POSTCODE_AREAS = ("usa-zip/zcta", "can/fsa", "ind/pincodes")
+PRESENT = 0.05  # of the people: less is a neighbour's metro area reaching over a border
 # extra: ("share", key, minimum share of people) or ("features", layers): at least one in the country
 RULES = {
     "counties and districts": ("share", "admin2:*", THRESHOLD),
-    "postcodes": ("share", "postal:*", THRESHOLD),
-    "metro areas": ("share", "metro:*", 0.0),
-    "curated regions": ("share", "region:*", 0.0),
+    "postcode areas": ("features", POSTCODE_AREAS),
+    "metro areas": ("share", "metro:*", PRESENT),
+    "curated regions": ("share", "region:*", PRESENT),
     "park outlines": ("features", PARK_OUTLINES),
     "city and county parks": ("features", LOCAL_PARKS),
-    "lakes and rivers": ("features", WATER),
-    "landmarks": ("features", ("world-notable/notable",)),
-    "airports": ("features", ("world/airports",)),
 }
 EXTRAS = tuple(RULES)
-SOME, MOST = 3, 6
+SOME, MOST = 2, 4
+# in the world packs for nearly every country, so not counted: named on the map and in map.md
+WORLDWIDE = ("lakes and rivers", "landmarks", "airports", "postcode points", "time zones")
 
 
 @dataclass(frozen=True)
@@ -75,6 +95,13 @@ class Grade:
     @property
     def label(self):
         return LABELS[self.level]
+
+    @property
+    def hatch(self):
+        """ "most" or "some" when a level below the greens has that many extras, else None."""
+        if self.level >= 5:
+            return None
+        return "most" if len(self.extras) >= MOST else "some" if len(self.extras) >= SOME else None
 
 
 def features(doc, layers, code):
@@ -105,16 +132,22 @@ def grade(doc, code):
     city = share.get("locality:*") or 0.0
     if (share.get("admin1:*") or 0.0) < THRESHOLD:
         return Grade(0, have, missing, "nothing below the country for most people")
+    official = features(doc, CITY_OUTLINES, code) and features(doc, OFFICIAL_ADMIN1, code)
+    if official and city >= THRESHOLD:
+        level = 6 if len(have) >= MOST else 5 if len(have) >= SOME else 4
+        why = f"official state and city boundaries, {len(have)} of {len(EXTRAS)} extras"
+        return Grade(level, have, missing, why)
+    layer = MUNICIPAL.get(code, ("",))[0]
+    municipal = share.get("admin2:*") or 0.0
+    if layer and features(doc, (layer,), code) and municipal >= MOSTLY:
+        pct = round(100 * municipal)
+        why = f"municipal boundaries ({layer}) give the city, town or village for {pct}% of people"
+        return Grade(3, have, missing, why)
     if city < THRESHOLD:
         return Grade(1, have, missing, f"a city answers for only {round(100 * city)}% of people")
-    if not features(doc, CITY_OUTLINES, code):
-        return Grade(2, have, missing, "the city is the nearest GeoNames point, not a municipal boundary")
-    if not features(doc, OFFICIAL_ADMIN1, code):
+    if features(doc, CITY_OUTLINES, code):
         return Grade(2, have, missing, "city boundaries, but state lines are approximate")
-    level = 5 if len(have) >= MOST else 4 if len(have) >= SOME else 3
-    return Grade(
-        level, have, missing, f"official state and city boundaries, {len(have)} of {len(EXTRAS)} extras"
-    )
+    return Grade(2, have, missing, "the city is the nearest GeoNames point, not a municipal boundary")
 
 
 def grades(doc):

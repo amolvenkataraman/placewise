@@ -38,7 +38,7 @@ CALVER = re.compile(r"^(\d{4})\.(\d{2})(?:\.(\d+))?$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:[-.]?(?:a|b|rc|dev)\d*)?$")
 MAP = "coverage/map.svg"
 DETAILS = "coverage/map.md"
-COLOURS = ("red", "orange", "yellow", "blue", "light green", "dark green")  # worldmap.FILLS, by name
+COLOURS = ("red", "orange", "yellow", "light blue", "dark blue", "light green", "dark green")  # FILLS
 COMMAND = "python -m packbuild.coverage map"
 
 
@@ -114,6 +114,9 @@ def map_block(doc, report_name, countries):
         f" ({run}). Open the map for each country's level and extras on hover.*",
         "",
         f"A country's colour is what a lookup answers there (de facto) for at least {pct}% of its people. "
+        f"Below the greens, light-green stripes mark {grading.SOME} or more of the {len(grading.EXTRAS)} "
+        f"extras and dark-green stripes {grading.MOST} or more; {_worldwide()} are available worldwide, "
+        "so not counted. "
         f"How each level is decided, admin depth, names in local languages and every country's row are in "
         f"[`{DETAILS}`]({DETAILS}). The rules are placewise's `packbuild/coverage/grade.py`.",
         "",
@@ -158,7 +161,7 @@ def details(doc, report_name, countries):
         "This file holds what the map leaves out: how each level is decided, admin depth, names in local "
         "languages, and every country's row.",
         "",
-        "## The six levels",
+        "## The seven levels",
         "",
         "| Level | Colour | What a lookup gives | Countries | People |",
         "|---|---|---|---|---|",
@@ -172,25 +175,42 @@ def details(doc, report_name, countries):
         "",
         f"1. **No data**: the report has no number for it (no population cell falls in it), or admin 1 "
         f"answers for under {pct}% of its people.",
-        f"2. **Region only**: a city answers for under {pct}% of its people.",
-        f"3. **Approximate**: a city answers for {pct}% or more, but with the known limits placewise's "
-        "README lists: the city is the nearest GeoNames point rather than a municipal boundary, state "
-        "lines are Natural Earth's 1:10m outlines, or (India) states and districts are unions of "
-        "PIN-code areas.",
-        "4. **Accurate**: every point answers from official boundaries, the state or province (`"
+        f"2. **Accurate**: a city answers for {pct}% or more, and every point answers from official "
+        "boundaries, the state or province (`"
         + "`, `".join(grading.OFFICIAL_ADMIN1)
         + "`) and the city (`"
         + "`, `".join(grading.CITY_OUTLINES)
-        + f"`), with fewer than {grading.SOME} of the {len(grading.EXTRAS)} extras below.",
-        f"5. **Some extras**: accurate, and {grading.SOME} to {grading.MOST - 1} of the extras.",
-        f"6. **Most extras**: accurate, and {grading.MOST} or more of the extras.",
+        + f"`). **Some extras** with {grading.SOME} or {grading.MOST - 1} of the {len(grading.EXTRAS)} "
+        f"extras below, **Most extras** with {grading.MOST} or more.",
+        f"3. **Mostly accurate**: the country's admin 2 units are municipalities, the city, town or "
+        f"village a person would name, and they answer for {round(100 * grading.MOSTLY)}% or more of its "
+        "people. A nearest-point geocoder names the wrong one near their edges; these boundaries don't. "
+        "State lines can still be Natural Earth's.",
+        f"4. **Region only**: a city answers for under {pct}% of its people.",
+        f"5. **Approximate**: a city answers for {pct}% or more, but with the known limits placewise's "
+        "README lists: the city is the nearest GeoNames point rather than a municipal boundary, state "
+        "lines are Natural Earth's 1:10m outlines, or (India) states and districts are unions of "
+        "PIN-code areas.",
         "",
-        f"The extras: {', '.join(grading.EXTRAS)}. Counties and districts and postcodes count when they "
-        f"answer for {pct}% of people; the others when the packs hold any in the country.",
+        "The countries whose admin 2 units are municipalities (from each source's record in "
+        "[`research/admin2-sources.md`](../research/admin2-sources.md)); départements, Kreise, provinces "
+        "and the like are not:",
+        "",
+        "| Code | Layer | Units |",
+        "|---|---|---|",
+        *(f"| {code} | `{layer}` | {units} |" for code, (layer, units) in grading.MUNICIPAL.items()),
+        "",
+        f"The extras: {', '.join(grading.EXTRAS)}. Counties and districts count when they answer for "
+        f"{pct}% of people; metro areas and curated regions for {round(100 * grading.PRESENT)}% (less is "
+        "a neighbour's metro area reaching over a border); postcode areas and parks when the packs hold "
+        "any in the country. Below the greens, a country's extras show as stripes over its colour: "
+        f"light green for {grading.SOME} or {grading.MOST - 1}, dark green for {grading.MOST} or more.",
+        "",
+        f"Available worldwide, so not counted: {_worldwide()}. The world packs hold them for nearly every "
+        "country; postcode points give the nearest code, not the area a place is in.",
         "",
         "Not counted as city boundaries: `world-towns`' built-up outlines (GHS-SMOD), which trace where "
-        "buildings are rather than a city's legal limit, and admin 2 units even where they are "
-        "municipalities, while the engine names the city from points there.",
+        "buildings are rather than a city's legal limit.",
         "",
     ]
     measured = {c.code: shares.get(c.code) for c in countries if shares.get(c.code)}
@@ -246,6 +266,10 @@ def details(doc, report_name, countries):
         )
     w += ["", f"Generated by `{COMMAND}` with the map; do not edit by hand."]
     return "\n".join(w) + "\n"
+
+
+def _worldwide():
+    return ", ".join(grading.WORLDWIDE)
 
 
 def replace_block(text, name, body):
