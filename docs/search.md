@@ -269,11 +269,15 @@ Python's (`str.isspace`, `\w`), so the Rust and Python keys of the first form ar
 `python -m packbuild.searchnames augment PACK_DIR --names names-<version>.tsv.gz --out DIR`
 rewrites a schema-2 pack's index before conversion: the entries its spec gives
 (`packbuild/name_specs.py`), plus every name the names table gives the pack's own features
-(rows with `where` = `location`): official and local names as names, aliases and
-transliterations as aliases, former names and abbreviations as such, each with its feature's kind
-and rank. `python -m packbuild.pack3 convert` carries the index into schema 3 unchanged. On the
-2026.11.1 `world` pack: 680,325 entries instead of 223,417, `names/` 34 MB instead of 10 MB, the
-`.pw` 29.5 MB instead of 21.2 MB; "臺北" and "台北" find Taipei, "Москва" Moscow, "சென்னை"
+(rows with `where` = `location`), each with its feature's kind. A tag's first official or local
+name is a name at the feature's rank; its later ones (Natural Earth's "Winnipeg" for the lake,
+after "Lake Winnipeg") are aliases, and aliases, transliterations, former names and
+abbreviations enter as such, all at `OTHER_NAME_RANK` (0.5) of the feature's rank, so Waterloo,
+Austin's former name, stays below Waterloo, Ontario. A names-table name whose keys the feature has
+in the pack's own index already adds nothing (`world`'s abbreviation "PEI" keeps its entry).
+`python -m packbuild.pack3 convert` carries the index into schema 3 unchanged. On the 2026.11.1
+`world` pack: 670,641 entries instead of 223,417, `names/` 33 MB instead of 10 MB, the `.pw`
+33.8 MB instead of 21.2 MB (with its names tables); "臺北" and "台北" find Taipei, "Москва" Moscow, "சென்னை"
 Chennai, "Bruxelles" Brussels.
 
 ### Names packs
@@ -284,8 +288,11 @@ instead of a row, and `layers` are its target's layers (`targets` in the manifes
 crate attaches it to the target's index when both are open (`PackIndex::attach`): it maps each
 fid to the target's row (the target's `<layer>/fid`, or its ids hashed for a schema-2 pack), and
 its keys answer exact and prefix lookups as the target's own, so a place found by its German name
-is the same candidate, merged and ranked, as by its local one. Fuzzy matching does not read
-attached indexes. `packbuild.searchnames.names_pack_sections(target_dir, rows)` writes the
+is the same candidate, merged and ranked, as by its local one, except that a match by an
+attached index's key only (a language neither local nor English) is worth `TRANSLATION_FACTOR`
+(x0.7), names no place for namesakes, and adds no city an airport code serves that is found
+already: "Atlánta", the Atlantic in Northern Sami, stays below Atlanta, and "YYZ" keeps its
+airport. Fuzzy matching does not read attached indexes. `packbuild.searchnames.names_pack_sections(target_dir, rows)` writes the
 sections and the manifest's `search` object for the names-pack writer; rows name no row of the
 target, as the pack format requires.
 
