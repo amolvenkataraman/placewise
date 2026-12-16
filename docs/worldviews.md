@@ -136,7 +136,12 @@ Glacier) are not cut.
     uv run python -m packbuild.worldviews gate                        # may placewise be released?
 
 `check` fails on a view code the register doesn't list, a decision id it doesn't hold (or a record
-that doesn't pin the file citing it), and an id the packs don't carry.
+that doesn't pin the file citing it), and an id the packs don't carry. With Natural Earth's files
+(the raw archive's, `$PACKBUILD_ARCHIVE`, or `--natural-earth COUNTRIES_SHP DISPUTED_SHP`) it also
+fails on an `ne_name` that is not Natural Earth's own name of its row
+(`packbuild.worldviews.ne_names`: `NAME`, `NAME_LONG`, `ADMIN` ...; `NAME_EN` only where it shares a
+word with them, since it called the Spratly Islands unit `PGA` "Wake Island"; an area's
+`BRK_NAME`).
 
 ## The release gate
 
@@ -147,20 +152,30 @@ to the register), and tables compiled from other dataset files than the register
 the wheels workflow's `publish` needs). Every decision the tables apply is proposed today, so both
 refuse until they are approved.
 
+## Matsu and Kinmen
+
+Natural Earth draws Kinmen (`iso:TW-KIN`, without Wuqiu) but no Matsu land at all. The world
+build takes both from a built `twn` pack, NLSC's county outlines (`packbuild.offshore_islands`,
+`python -m packbuild.world --twn-pack <twn .pw>`): Lienchiang becomes Taiwan's admin-1 `iso:TW-LIE`
+(and part of Taiwan's countries polygon), and Kinmen gains the islands Natural Earth lacks. The
+build refuses an outline inside another country's polygon. The dataset lists `iso:TW-LIE` as it
+lists Kinmen (0004): de facto Taiwan / Lienchiang; under the views giving China, China / Fujian
+with Lienchiang (Kinmen) as the admin-2. Under such a view the demoted county is the admin-2
+before an admin-2 pack's or the `twn` pack's township; de facto, the township is.
+
 ## Per-view expectations
 
 `tests/e2e/test_e2e_worldview_quicklinks.py` holds, for every Sandbox quick-link point (62), each
 view's country, admin-1, admin-2, disputed name and decision, and water name
 (`worldview_quicklinks.json`: the de facto answer, and per view only what differs), and checks that
-every contested answer names a decision.
+every contested answer names a decision. Matsu has an entry per kind of world pack: with
+Lienchiang (data 2026.12) and without it (2026.11, which CI's e2e job uses).
 
 ## Known gaps
 
-- **Matsu.** Natural Earth 1:10m draws no Matsu islands (Lienchiang County), so they answer China
-  from the mainland's territorial waters. 0004 already decides them with Kinmen (de facto Taiwan,
-  Fujian under the views giving China); the answer follows once a world pack draws them (an
-  admin-1 `iso:TW-LIE` in Taiwan, as NLSC's county `nlsc:09007` in the `twn` pack) and the dataset
-  lists that admin-1 like Kinmen.
+- **Matsu before data 2026.12.** Natural Earth 1:10m draws no Matsu islands (Lienchiang County),
+  so over the 2026.11 world pack they answer China from the mainland's territorial waters. From
+  data 2026.12 the world pack draws them (below), and they answer as 0004 decides.
 - **Maritime areas.** The dataset's 29 sea and island disputes with their Marine Regions EEZ
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
   country, as before.

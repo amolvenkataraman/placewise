@@ -4,7 +4,7 @@ Turns public datasets into pack layers (see `docs/pack-format.md`). Build-time o
 the wheel. Tests live in `tests/packbuild/` and never touch the network.
 
 ```
-uv run python -m packbuild.world --version 2026.11     # writes ~/.placewise/packbuild/out/world-2026.11/
+uv run python -m packbuild.world --version 2026.11 --twn-pack <twn .pw>  # writes ~/.placewise/packbuild/out/world-2026.11/; Matsu from the twn pack
 ```
 
 **Curated datasets** (country groups, regions, names and aliases, airports' cities) live in the
