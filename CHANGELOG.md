@@ -107,6 +107,39 @@
   the wasm build's labels now say "United States" as Python's do.
 - **npm**: a lookup's places are `Place.to_dict()` (`kind`, `codes`, `aliases`, `source`, `tier`,
   `type`, `name_en`, `names`), with `layer`, `row` and `make` beside them.
+- **Search's Entities are built by the core** (`placewise_search::entities`): the place from its
+  layer row (codes, aliases, tier, source, names, an override rule's rename), its point, box,
+  radius and outline (`geometry`), alternates, score, and its city, region and country with
+  `context_matches` and `context_certain` (reverse lookup's de facto country and admin1 rules,
+  border nearness, an LRU cache of points), coordinates typed as text and override rules' added
+  places. The contexts' full reverse lookups are the core's too, as `Result.to_dict()` JSON
+  (`Engine::result_json`) with the override rules applied there (`placewise_engine::overrides`),
+  so Python hands the core only its compiled rules (an override hook only Python can run still
+  looks the points up in Python). `placewise.search.entities`' `Contexts`, `place`,
+  `light_place`, `entity`, `build`, `point_entity` and `context.near_border` / `Where.matches`
+  are gone (internal). The golden corpus: 0 of 1,329,643 records differ.
+- **Breaking, npm: `find`, `suggest` and `get` answer `Entity.to_dict()`**, as the Python
+  package's `find` does, built by the core: on every search of the golden corpus the wasm build's
+  Entities equal Python's whole (score and alternates too), with no rules passed. Migrating from `{id, name, kind, layer, row, point,
+  radius_km, score}`:
+  - `id`, `name`, `kind` → `place.id`, `place.name`, `place.kind` (the place's `codes`,
+    `aliases`, `source`, `tier`, `names` beside them);
+  - `point`, `radius_km`, `score` stay (the score rounded to 6 decimals);
+  - `layer`, `row` are gone (`place.source` names the dataset);
+  - new: `bbox`, `city`, `region`, `country`, `context_matches`, `context_certain`, `alternates`,
+    and `outline` with `geometry: true`;
+  - coordinates typed as text: before `{id: "geo:<lat>,<lon>", kind: "point", point}`, now an
+    Entity whose `place` is `{id: "geo:<lat>,<lon>"` (6 decimals), `name`: the point's label,
+    `kind: "custom"}`;
+  - `get(id, options?)` still gives one Entity or null; `find`'s, `suggest`'s and `get`'s options
+    take `worldview`, `languages`, `regions` and `geometry`.
+  The canonical corpus hash changes with them (docs/determinism.md).
+- **npm: the repo layer of override rules by default.** The rules the Python package ships
+  (`overrides/repo/aliases.toml`) are embedded in the core (`data/repo_overrides.json`, written
+  by `python -m placewise.tools.repo_layer`, checked by a test) and the wasm engine applies them
+  first, cited `override:repo:aliases.toml#n` as Python cites them; documents given apply after.
+  `repoLayer: false` or `engine.setRepoLayer(false)` leaves them out (as an empty `repo_dir`).
+  `explainOverrides()` lists them; "GTA" and "Bay Area" now score as in Python.
 
 ### One core for every client: search's tables in Rust
 
@@ -127,6 +160,28 @@
   and suggests too.
 - `placewise._core.read_query(text)` takes no host; `Host` (placewise-search) answers its text
   methods from the tables by default, and `TablesHost` is a host of the tables alone.
+
+### Search: names in languages the query doesn't want rank last (#14 follow-up)
+
+- **A place matched only by a name in a language outside the query's** (the per-query
+  `languages`, else the setting `names.languages`, else `local`) ranks after every place matched
+  by its own names (local and English) or by a name in a wanted language, keeps x0.7 among such
+  matches and names no place for namesakes (docs/search.md, "Ranking", languages). Names in a
+  wanted language now count as the place's own, so `find("Londres", languages=["fr"])` gives
+  London; with `local`, Londres in Argentina comes first. However short the prefix, a long-tail
+  language's name no longer beats a place's own name or code.
+- **`languages` reaches search** from `find`/`suggest`, the server's `/v1/find`, the CLI's
+  `--languages` and the npm package's `find`/`suggest` (`languages` option, default `local`).
+- **Answers**: none change over packs without names packs, or with the admin 2 packs (the
+  2,930 search records of the golden corpus: 0 differ). With every names pack of 2026.11.1 open,
+  720 of the 2,930 differ: 27 type-ahead first answers ("Poo" is Pune, not the United States by
+  its Vai name; "Koram" Koramangala, not Colombia by its Kaingang one), 620 lists below the first
+  answer and 73 in scores only; no `find` changes its first answer (docs/deviations.md, "Search
+  languages"). Search-quality floors unchanged: top-1
+  0.997 / top-3 1.000 without names packs, 0.992 / 0.995 with every one.
+- **"Gan" and the 64 candidates compared for namesakes**: kept. Comparing every place found by
+  the whole text, or counting each name once, changed 11 and 42 type-ahead answers over the
+  2026.11.1 packs, several for the worse; "Gan" keeps the answer the admin 2 packs gave it.
 
 ### Static mirrors (#18)
 
