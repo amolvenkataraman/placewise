@@ -43,6 +43,26 @@
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
 
+### One core for every client: search's tables in Rust
+
+- **Search reads text the same in every binding.** What a query's text names (the states,
+  provinces and countries a part reads as: "CA" California then Canada, "Ontario", "CAN"; other
+  names of cities: Bombay, NYC; curated regions: GTA; coordinates and map URLs) and the context
+  arguments `country=`, `admin1=` / `state=` and `kinds=` are read by the Rust core
+  (`placewise_search::reading`, `coords`, `args`) over the reference tables it embeds
+  (`placewise_engine::reference`, written from `placewise.constants` by `python -m
+  placewise.tools.reference`). Python, the server and the CLI call them (`placewise.text`'s
+  readings and aliases, `placewise.geo.coords.parse`, `placewise.search.context`); answers are
+  unchanged (the golden corpus: 0 of 1,329,643 records differ).
+- **npm**: `find` and `suggest` now read "CA", Bombay and GTA as Python does, accept country names
+  and aliases in `countries` (a string or a list), and take `admin1` (or `state`), `kinds`,
+  `radius_km`, `bbox` and `within`, refusing bad ones with the Python package's messages. Their
+  answers equal the native engine's and name the Python package's places in its order on every
+  search of the golden corpus (`wasm-golden` checks it). `placewise-canon answer` answers finds
+  and suggests too.
+- `placewise._core.read_query(text)` takes no host; `Host` (placewise-search) answers its text
+  methods from the tables by default, and `TablesHost` is a host of the tables alone.
+
 ### Static mirrors (#18)
 
 - **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,

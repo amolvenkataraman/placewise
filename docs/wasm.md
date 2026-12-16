@@ -99,17 +99,21 @@ These differ from the Python package:
   States"), from its own table. Pass them as `countryNames`, one per countries row; `placewise
   sandbox` serves them in `/packs/index.json` and `connect()` reads them from there. Without
   them, labels use the layer's own names ("United States of America").
-- **Search** has no host tables. The Python package's country and region readings ("CA" as
-  California), city aliases (Bombay) and curated regions (GTA) are Python, so wasm search
-  ranks without them. Coordinates typed as text ("48.85, 2.35") are read. Entities are
-  `{id, name, kind, layer, row, point, radius_km, score}`.
+- **Search** reads text as the Python package does: country and region readings ("CA" as
+  California), city aliases (Bombay), curated regions (GTA) and coordinates (text and map URLs)
+  come from the core's reference tables, and `find`'s `countries`, `admin1` / `state`, `kinds`,
+  `near`, `radius_km`, `bbox` and `within` are the Python keywords, read by the same code. Override
+  rules are not there yet. Entities are `{id, name, kind, layer, row, point, radius_km, score}`.
 
 The `wasm-golden` CI job checks these differences stay the only ones. It asks the Python golden
-corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) through the wasm build under Node,
-reading the packs through the range callback.
+corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) and its 2,930 searches (every
+search-quality case, and every prefix as a suggest) through the wasm build under Node, reading
+the packs through the range callback.
 
 - **wasm against native.** The answers equal native `placewise-canon answer`, compared with
   `deepStrictEqual`. Doubles compare as bits.
+- **Searches.** The wasm answers equal native `placewise-canon answer`'s, and name the same places
+  in the same order as the Python package's Entities.
 - **wasm against Python.** The answers agree on every field compared: label, tz, every place
   field's id and name, sources, near (ids and distances), airport, water, matches, disputed and
   within. Records where an override rule applied are counted and left out; there were none on
@@ -186,5 +190,4 @@ into an empty project, and loads it in Node.
 - The browser's first lookup and first-paint data wait on schema 3 (#10) and `world-admin` (#16).
 - Running the engine in a Worker, with asynchronous range reads, would keep the page responsive
   while packs load. The Sandbox's MVT renderer (docs/sandbox-rendering.md) needs a Worker anyway.
-- Country names and search's host tables could move into the packs (#14), so that every client
-  answers like the Python package without being given them.
+- Country names could come from the core's reference tables, so that clients needn't pass them.
