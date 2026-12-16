@@ -265,3 +265,13 @@ def test_hong_kong_takes_cldrs_short_form_in_every_language():
     hans = [(x, k, src) for t, x, k, src, *_ in entries if t == "zh-Hans"]
     assert hans[0] == ("香港", "local", "cldr")
     assert entries[0][1] in ("Hong Kong", "香港")  # display names first in their tag
+
+
+def test_names_coverage_takes_what_coverage_passes_to_names_of():
+    import inspect
+
+    from packbuild.coverage.compute import Coverage
+    from packbuild.localnames.coverage import NamesCoverage
+
+    params = inspect.signature(NamesCoverage.names_of).parameters
+    assert list(params) == list(inspect.signature(Coverage.names_of).parameters)

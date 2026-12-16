@@ -31,7 +31,7 @@ class NamesCoverage(Coverage):
         super().__init__(packs, views=list(views))
         self.languages = {c: {t.split("-")[0] for t in ts} for c, ts in local.items()}
 
-    def names_of(self, layer, spec, country):
+    def names_of(self, layer, spec, country, admin1=None):
         pack = self._pack_of.get(id(layer), "")
         ids = layer.column("id")
         n = layer.count

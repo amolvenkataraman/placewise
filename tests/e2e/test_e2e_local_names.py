@@ -18,26 +18,78 @@ ENV = "E2E_NAMES_PACKS_DIR"
 
 
 @cache
-def _geocoder():
+def _packs():
     from e2e_kit import packs_dirs
 
-    from placewise.engine import Geocoder
     from placewise.packs import open_pack
 
     root = Path(os.environ[ENV]) if os.environ.get(ENV) else packs_dirs()[0]
-    files = sorted(root.glob("*.pw"))
-    by_name = {}
-    for path in files:  # the newest version of each pack
-        by_name[path.name.rsplit("-", 2)[0] if path.name.count("-") >= 2 else path.stem] = path
-    packs = [open_pack(p) for p in sorted(files)]
+    packs = [open_pack(p) for p in sorted(root.glob("*.pw"))]
     world = next((p for p in packs if p.name == "world"), None)
     if world is None or not world.manifest.get("names"):
         pytest.skip(f"no world pack with names tables in {root}")
-    return Geocoder(packs=packs)
+    return [world, *(p for p in packs if p is not world)]  # the world pack first
 
+
+@cache
+def _geocoder(regions=()):
+    from placewise.engine import Geocoder
+    from placewise.model.settings import NameSettings, Settings
+
+    return Geocoder(packs=_packs(), settings=Settings(names=NameSettings(regions=dict(regions))))
+
+
+BEIJING, LHASA = (39.9087, 116.3975), (29.6525, 91.1721)
+HONG_KONG, MACAO, TAIPEI = (22.2819, 114.1582), (22.1937, 113.5399), (25.0340, 121.5645)
+ANTWERP, BRUSSELS = (51.2194, 4.4025), (50.8467, 4.3525)
+LUGANO, CHUR, GENEVA = (46.0037, 8.9511), (46.8508, 9.5320), (46.2044, 6.1432)
+MONTREAL = (45.5017, -73.5673)
+CHENNAI, BENGALURU, MUMBAI = (13.0827, 80.2707), (12.9716, 77.5946), (19.0760, 72.8777)
+TOKYO, OSAKA, SEOUL = (35.6938, 139.7034), (34.6937, 135.5023), (37.5665, 126.9780)
+MOSCOW, KAZAN = (55.7558, 37.6173), (55.7963, 49.1088)
+RIYADH, CAIRO, DUBAI, CASABLANCA = (
+    (24.7136, 46.6753),
+    (30.0444, 31.2357),
+    (25.2048, 55.2708),
+    (33.5731, -7.5898),
+)
 
 # case, (lat, lon), field, name by default, {languages: name}, name_en
-CASES = []
+CASES = [
+    ("CN", BEIJING, "city", "北京市", {("en",): "Beijing", ("fr",): "Pékin", ("ta",): "பெய்ஜிங்"}, "Beijing"),
+    ("CN", BEIJING, "country", "中国", {("en",): "China", ("fr",): "Chine"}, "China"),
+    ("CN Tibet", LHASA, "city", "ལྷ་ས།", {("en",): "Lhasa"}, "Lhasa"),
+    ("CN Tibet", LHASA, "admin1", "བོད་རང་སྐྱོང་ལྗོངས།", {("en",): "Tibet"}, "Tibet"),
+    ("HK", HONG_KONG, "country", "香港", {("en",): "Hong Kong", ("zh-Hans",): "香港"}, "Hong Kong"),
+    ("HK", HONG_KONG, "admin1", "中西區", {("zh-Hans",): "中西区"}, "Central and Western District"),
+    ("MO", MACAO, "country", "澳門", {("en",): "Macao", ("zh-Hans",): "澳门"}, "Macao"),
+    ("TW", TAIPEI, "city", "臺北", {("en",): "Taipei", ("zh-Hans",): "台北市"}, "Taipei"),
+    ("TW", TAIPEI, "country", "台灣", {("en",): "Taiwan", ("zh-Hans",): "台湾", ("fr",): "Taïwan"}, "Taiwan"),
+    ("BE Flanders", ANTWERP, "city", "Antwerpen", {("en",): "Antwerp"}, "Antwerp"),
+    ("BE Brussels", BRUSSELS, "city", "Bruxelles", {("en",): "Brussels", ("fr",): "Bruxelles"}, "Brussels"),
+    ("BE", BRUSSELS, "country", "België", {("en",): "Belgium", ("fr",): "Belgique"}, "Belgium"),
+    ("CH Ticino", LUGANO, "admin1", "Canton Ticino", {("en",): "Ticino"}, "Ticino"),
+    ("CH Grisons", CHUR, "admin1", "Kanton Graubünden", {("en",): "Graubünden"}, "Graubünden"),
+    ("CH Geneva", GENEVA, "city", "Genève", {("en",): "Geneva"}, "Geneva"),
+    ("CH", GENEVA, "country", "Schweiz", {("en",): "Switzerland"}, "Switzerland"),
+    ("CA-QC", MONTREAL, "admin1", "Québec", {("en",): "Quebec", ("zh-Hans",): "魁北克省"}, "Quebec"),
+    ("IN-TN", CHENNAI, "admin1", "தமிழ்நாடு", {("en",): "Tamil Nadu"}, "Tamil Nadu"),
+    ("IN", CHENNAI, "country", "भारत", {("en",): "India", ("ta",): "இந்தியா"}, "India"),
+    ("IN-KA", BENGALURU, "admin1", "ಕರ್ನಾಟಕ", {("en",): "Karnataka", ("ta",): "கருநாடகம்"}, "Karnataka"),
+    ("IN-MH", MUMBAI, "admin1", "महाराष्ट्र", {("en",): "Maharashtra"}, "Maharashtra"),
+    ("JP", TOKYO, "admin1", "東京都", {("en",): "Tokyo"}, "Tokyo"),
+    ("JP", OSAKA, "city", "大阪市", {("en",): "Osaka"}, "Osaka"),
+    ("JP", TOKYO, "country", "日本", {("en",): "Japan"}, "Japan"),
+    ("KR", SEOUL, "city", "서울특별시", {("en",): "Seoul"}, "Seoul"),
+    ("KR", SEOUL, "country", "대한민국", {("en",): "South Korea"}, "South Korea"),
+    ("RU", MOSCOW, "city", "Москва", {("en",): "Moscow"}, "Moscow"),
+    ("RU Tatarstan", KAZAN, "admin1", "Татарстан", {("en",): "Tatarstan"}, "Tatarstan"),
+    ("SA", RIYADH, "city", "الرياض", {("en",): "Riyadh"}, "Riyadh"),
+    ("SA", RIYADH, "country", "المملكة العربية السعودية", {("en",): "Saudi Arabia"}, "Saudi Arabia"),
+    ("EG", CAIRO, "city", "القاهرة", {("en",): "Cairo"}, "Cairo"),
+    ("AE", DUBAI, "city", "دبي", {("en",): "Dubai"}, "Dubai"),
+    ("MA", CASABLANCA, "country", "المغرب", {("en",): "Morocco"}, "Morocco"),
+]
 
 
 @pytest.mark.parametrize(("case", "point", "field", "default", "explicit", "english"), CASES)
@@ -50,3 +102,10 @@ def test_local_names(case, point, field, default, explicit, english):
     for languages, expected in explicit.items():
         got = getattr(geo.lookup(*point, languages=list(languages)), field)
         assert got.name == expected, f"{case} with {languages}"
+
+
+def test_an_operators_region_override_comes_before_the_policy():
+    """names.regions {"IN-KA": ["ta", "en"]}: Karnataka in Tamil, then English, instead of Kannada."""
+    geo = _geocoder((("IN-KA", ("ta", "en")),))
+    assert geo.lookup(*BENGALURU).admin1.name == "கருநாடகம்"
+    assert _geocoder().lookup(*BENGALURU).admin1.name == "ಕರ್ನಾಟಕ"
