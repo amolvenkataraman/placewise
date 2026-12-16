@@ -2,6 +2,7 @@
 plan"): today's packs from a schema-2 index.json, split per country by the coverage report's
 feature counts, plus the planned packs as PLACEHOLDERS until they are built or estimated.
 
+- `measured`: a schema-3 pack's own sizes, when `--index` is an index-v3.json (packbuild.pack3);
 - `derived`: a schema-2 pack's `.tar.xz` size times PW_FACTOR (the spike's seekable `.pw` against
   `.tar.xz`); a pack covering a list of countries is split among them by feature count.
 - `placeholder`: a guess for data not built yet (world-admin, the China family, admin2 worldwide,
@@ -141,7 +142,12 @@ def estimate(index_path, coverage_path, names_path=None, version=None):
         units += json.loads(Path(names_path).read_text(encoding="utf-8"))
     else:
         units += _names(location, counts)
-    version = version or coverage.get("data_version") or next(iter(index["packs"].values()))["version"]
+    version = (
+        version
+        or coverage.get("data_version")
+        or index.get("version")  # index-v3.json: one version for the release
+        or next(iter(index["packs"].values()))["version"]
+    )
     parsed = [unit_from_dict(u) for u in units]  # validates every unit
     return {"schema": MEASUREMENTS_SCHEMA, "version": version, "units": [unit_to_dict(u) for u in parsed]}
 
@@ -165,14 +171,17 @@ def _current(index, counts, worldviews):
         suffix = name.partition("-")[2]
         family = "" if entry["kind"] in ("base", "country") else suffix
         covers = entry.get("covers") or ["*"]
-        size = round(entry["size_bytes"] * PW_FACTOR)
+        measured = index.get("schema") == 3  # index-v3.json: the .pw sizes themselves
+        size = entry["size_bytes"] if measured else round(entry["size_bytes"] * PW_FACTOR)
         common = {
             "kind": entry["kind"],
             "family": family,
-            "provenance": "derived",
+            "provenance": "measured" if measured else "derived",
             "sources": entry.get("sources", []),
         }
-        if entry["kind"] == "country":
+        if measured and entry.get("fallback"):
+            common["fallback"] = list(entry["fallback"])
+        elif entry["kind"] == "country":
             common["fallback"] = ["world"]
         if name == "world":
             common["worldviews"] = worldviews

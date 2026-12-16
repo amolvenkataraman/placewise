@@ -17,7 +17,9 @@ def main(argv=None):
     p.add_argument("measurements", type=Path)
     p.add_argument("--out", type=Path, required=True, help="writes plan-<version>.json and plan-<version>.md")
     p.add_argument("--legacy-assets", type=int, help="schema-2 archives published alongside")
-    e = sub.add_parser("estimate", help="measurements from a schema-2 index.json and a coverage report")
+    e = sub.add_parser(
+        "estimate", help="measurements from an index.json or index-v3.json and a coverage report"
+    )
     e.add_argument("--index", type=Path, required=True)
     e.add_argument("--coverage", type=Path, required=True)
     e.add_argument("--names", type=Path, help="names units (replaces the placeholders)")
