@@ -48,9 +48,14 @@ class Spec:
     keys: tuple = ()  # (key kind, field, prefix to strip)
     country: str | None = None  # field holding the ISO alpha-2 country, else found by position
     extra: tuple = ()  # (field, tag or "script", kind): more stored names
+    # (field, prefix): the first-level unit the pack states (ISO 3166-2 once prefixed), which
+    # wins over the unit the feature's point lies in: a box's centre may lie in a river, at sea or
+    # across a border (Montréal's subdivision's lies in no province)
+    admin1: tuple | None = None
 
 
 _ID = ("id",)
+_US, _CA, _IN = ("state", "US-"), ("province", "CA-"), ("state_code", "")
 LAYERS = {
     "world/countries": Spec(COUNTRY, "en", (("iso2", "iso2", ""),), "iso2"),
     "world/admin1": Spec(
@@ -68,19 +73,19 @@ LAYERS = {
     "world-water/reservoirs": Spec(WATER, "en", (("qid", "wikidata", ""),)),
     "world-water/rivers": Spec(WATER, "en", (("qid", "wikidata", ""),)),
     "usa/states": Spec(ADMIN1, "en", (("iso2_sub", "id", "iso:"),)),
-    "usa/counties": Spec(ADMIN2, "en", (("fips_county", "id", "census:"),)),
-    "usa/places": Spec(LOCALITY, "en"),
+    "usa/counties": Spec(ADMIN2, "en", (("fips_county", "id", "census:"),), admin1=_US),
+    "usa/places": Spec(LOCALITY, "en", admin1=_US),
     "usa/cbsa": Spec(METRO, "en"),
     "usa/csa": Spec(METRO, "en"),
     "can/provinces": Spec(ADMIN1, "en", (("sgc", "pruid", ""),), extra=(("name_fr", "fr", "official"),)),
-    "can/cd": Spec(ADMIN2, "und", (("sgc", "id", "statcan:"),)),
-    "can/csd": Spec(ADMIN3, "und", (("sgc", "id", "statcan:"),)),
-    "can/cma": Spec(METRO, "und"),
-    "can/populated_places": Spec(LOCALITY, "und"),
+    "can/cd": Spec(ADMIN2, "und", (("sgc", "id", "statcan:"),), admin1=_CA),
+    "can/csd": Spec(ADMIN3, "und", (("sgc", "id", "statcan:"),), admin1=_CA),
+    "can/cma": Spec(METRO, "und", admin1=_CA),
+    "can/populated_places": Spec(LOCALITY, "und", admin1=_CA),
     "ind/states": Spec(ADMIN1, "en", (("iso2_sub", "iso", ""), ("lgd_state", "lgd", ""))),
-    "ind/districts": Spec(ADMIN2, "en", (("lgd_district", "lgd", ""),)),
+    "ind/districts": Spec(ADMIN2, "en", (("lgd_district", "lgd", ""),), admin1=_IN),
     "ind/cities": Spec(
-        CITY, "en", (("lgd_local", "lgd", ""),), extra=(("local_name", "script", "official"),)
+        CITY, "en", (("lgd_local", "lgd", ""),), extra=(("local_name", "script", "official"),), admin1=_IN
     ),
     "ind/neighbourhoods": Spec(LOCALITY, "en"),
 }  # fmt: skip
@@ -197,6 +202,7 @@ def _add_layer(out, pname, lname, layer, spec, countries, admin1, iso_of_country
     key_cols = [(kind, _str_column(layer, fld), prefix) for kind, fld, prefix in spec.keys]
     extra_cols = [(_str_column(layer, fld), tag, kind) for fld, tag, kind in spec.extra]
     state_codes = _str_column(layer, "state_code")
+    stated_admin1 = _str_column(layer, spec.admin1[0]) if spec.admin1 else None
     for i in range(n):
         fid = f"{pname}/{lname}/{ids[i]}"
         country = (stated[i] if stated and stated[i] else found_country[i]) or ""
@@ -234,7 +240,8 @@ def _add_layer(out, pname, lname, layer, spec, countries, admin1, iso_of_country
         out.group.append(spec.group)
         out.layer.append(f"{pname}/{lname}")
         out.country.append(country)
-        out.admin1.append(found_admin1[i] or (keys.get("iso2_sub") if spec.group == ADMIN1 else ""))
+        own = f"{spec.admin1[1]}{stated_admin1[i]}" if stated_admin1 and stated_admin1[i] else ""
+        out.admin1.append(own or found_admin1[i] or (keys.get("iso2_sub") if spec.group == ADMIN1 else ""))
         out.lat.append(float(lat[i]))
         out.lon.append(float(lon[i]))
         p = int(pop[i]) if pop is not None else 0
