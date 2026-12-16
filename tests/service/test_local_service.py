@@ -47,7 +47,7 @@ def test_with_a_lock_worldview_is_not_part_of_the_key():
     fake = FakeGeocoder(Settings(worldview=WorldviewSettings(lock=True)))
     cached = CachedGeocoder(fake, size=100)
     cached.lookup(LAT, LON, worldview=("IN",))
-    cached.lookup(LAT, LON, worldview=("UN",))
+    cached.lookup(LAT, LON, worldview=("US",))
     assert len(fake.calls) == 1
 
 

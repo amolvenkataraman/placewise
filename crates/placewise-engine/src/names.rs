@@ -420,6 +420,94 @@ impl Names {
         }
         Ok(resolve(&cands, region, &l.policy, prefs).map(|i| cands[i].entry.text.to_string()))
     }
+
+    /// Row `row`'s names resolved with `prefs` when a worldview names it otherwise (China under
+    /// TW): `over`, (tag, text) pairs, are display names ahead of the tables', and a table's
+    /// display name of the same tag, or of a region of it (`zh-Hant-TW` for `zh-Hant`), is not
+    /// one. `over`'s English (`en`) is `name_en`. Without names tables: `name` and `name_en` the
+    /// English, `names` `over`.
+    pub fn place_over<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        id: LayerId,
+        row: usize,
+        prefs: &Prefs,
+        over: &[(&str, &str)],
+    ) -> Result<PlaceNames, Error> {
+        let mut cands: Vec<Cand<'_>> = over
+            .iter()
+            .map(|&(tag, text)| Cand {
+                entry: NameEntry {
+                    text,
+                    tag,
+                    kind: OVER_KIND,
+                    source: OVER_SOURCE,
+                },
+                display: true,
+            })
+            .collect();
+        let english = over.iter().find(|(t, _)| *t == "en").map(|(_, s)| s.to_string());
+        let Some(l) = self.layer(cat, id)? else {
+            let names = over
+                .iter()
+                .map(|&(tag, text)| (text.into(), tag.into(), OVER_KIND.into(), OVER_SOURCE.into()))
+                .collect();
+            return Ok(PlaceNames {
+                name: english.clone(),
+                name_en: english,
+                names,
+            });
+        };
+        let mut table = Vec::new();
+        let mut region = "";
+        if let Some(own) = &l.own {
+            mark(own.entries(own.row(row)), &mut table);
+            region = own.region(row);
+        }
+        if let Some(&fid) = l.fids.get(row) {
+            for t in &l.extra {
+                mark(t.entries(t.fid_run(fid)), &mut table);
+            }
+        }
+        for mut c in table {
+            if c.display && over.iter().any(|&(tag, _)| replaces(tag, c.entry.tag)) {
+                c.display = false;
+            }
+            cands.push(c);
+        }
+        let text = |i: Option<usize>| i.map(|i| cands[i].entry.text.to_string());
+        let name = text(resolve(&cands, region, &l.policy, prefs));
+        let name_en = english.or_else(|| text(self::english(&cands)));
+        let mut names: Vec<_> = cands.iter().filter(|c| c.display).collect();
+        names.extend(cands.iter().filter(|c| !c.display));
+        let names = names
+            .into_iter()
+            .map(|c| {
+                let e = c.entry;
+                (e.text.into(), e.tag.into(), e.kind.into(), e.source.into())
+            })
+            .collect();
+        Ok(PlaceNames { name, name_en, names })
+    }
+}
+
+/// The kind and source of a name a worldview gives ([`Names::place_over`]).
+pub const OVER_KIND: &str = "official";
+pub const OVER_SOURCE: &str = "worldview";
+
+/// Whether a worldview's name tagged `over` replaces a table's display name tagged `have`: the
+/// same tag, or `have` adds a region or variant to it (`zh-Hant-TW`, `zh-Hant`), not a script
+/// (`sr-Latn` keeps its own beside `sr`).
+pub fn replaces(over: &str, have: &str) -> bool {
+    match match_level(have, over) {
+        Some(0) => true,
+        Some(2) => {
+            let rest = &have[over.len() + 1..];
+            let first = rest.split('-').next().unwrap_or("");
+            !(first.len() == 4 && first.bytes().all(|b| b.is_ascii_alphabetic()))
+        }
+        _ => false,
+    }
 }
 
 #[cfg(test)]

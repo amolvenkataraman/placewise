@@ -49,10 +49,10 @@ def test_get_lookup_passes_the_worldview(serve, fake):
 
 def test_post_lookup_batch(serve, fake):
     points = [CN_TOWER, EIFFEL, OPERA_HOUSE]
-    reply = call(serve(), "POST", "/v1/lookup", json_body={"points": points, "worldview": ["UN"]})
+    reply = call(serve(), "POST", "/v1/lookup", json_body={"points": points, "worldview": ["US"]})
     assert reply.status == 200
     assert reply.json["results"] == [expected(a, b).to_dict() for a, b in points]
-    assert fake.calls[-1] == ("lookup_many", 3, ("UN",))
+    assert fake.calls[-1] == ("lookup_many", 3, ("US",))
     assert reply.headers["Cache-Control"] == "no-store"
 
 
@@ -192,7 +192,7 @@ def test_get_lookup_rejects_bad_query(serve, query, fake):
         b'{"points": [[95, -79.4]]}',
         b'{"points": [[43.6, -79.4]], "worldview": "atlantis"}',
         b'{"points": [[43.6, -79.4]], "extra": 1}',
-        b'{"worldview": ["UN"]}',
+        b'{"worldview": ["US"]}',
         b"[" * 100_000,
         b"\xff\xfe",
     ],
@@ -348,9 +348,9 @@ def test_worldview_lock_from_the_geocoder_settings(serve):
 
 
 def test_worldview_lock_reject_mode(serve, fake):
-    locked = Settings(worldview=WorldviewSettings(order=("UN",), lock=True, conflict="reject"))
+    locked = Settings(worldview=WorldviewSettings(order=("US",), lock=True, conflict="reject"))
     server = serve(settings=locked)
     reply = call(server, "GET", LOOKUP + "&worldview=IN")
     assert (reply.status, reply.error_code) == (403, "worldview_locked")
-    assert call(server, "GET", LOOKUP + "&worldview=UN").status == 200
+    assert call(server, "GET", LOOKUP + "&worldview=US").status == 200
     assert call(server, "GET", LOOKUP).status == 200

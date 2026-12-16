@@ -34,7 +34,15 @@ once (`UserWarning`) with the list of views they have, and is skipped. With the 
 
 The views are Natural Earth's 31 points of view (AR BD BR CN DE EG ES FR GB GR ID IL IN IT JP KO MA
 NL NP PK PL PS PT RU SA SE TR TW UA US VN), the view codes of placewise-data's decision register.
-Natural Earth's `UN` and `WB` columns are not views of the register and are no longer offered.
+
+**No UN or World Bank view.** Natural Earth also has `UN` and `WB` columns, but they are empty:
+every row is its own country, so a "UN view" would only repeat de facto under another name and
+claim a position the UN never took. They are dropped from 0.3.0 for good (the maintainer's
+decision; revisit if asked): the decision register has no such views, the worldview tables carry
+none, so `Worldviews.available`, the warning listing the views a pack has and the Sandbox's view
+switcher never list them; settings and server requests asking for `UN` or `WB` are refused
+(`ValueError`, HTTP 400) rather than silently answered de facto
+(`placewise.constants.worldviews.DROPPED_VIEWS`); and the golden corpus no longer asks them.
 
 ## Where the answers come from: the worldview tables
 
@@ -81,8 +89,9 @@ answers when the tables answer them.
 Kherson; Crimea and Sevastopol). `Disputed` carries the name in the applied view, the claimants,
 who administers it (`None` for nobody), the view applied, each view's country (`views`), each
 view's name (`names`, `de_facto` the default) and `decision`, the register's id governing it. A
-view's claim on a whole country is no dispute (Beijing under TW: China, not flagged), though the
-answer is still traced (`sources["worldview"]`).
+view's claim on a whole country is no dispute (Barbados, which Natural Earth's AR column gives to
+Uruguay, is Barbados and not flagged, 0051), though the answer is still traced
+(`sources["worldview"]`).
 
 **Water names.** Contested water bodies are dual-named by default ("Sea of Japan (East Sea)",
 "Persian Gulf (Arabian Gulf)", 0033, 0034); under a view with its own name, that name, the others
@@ -94,6 +103,66 @@ decided anything about the answer (the feature deciding the country and admin-1,
 the point is on); `Disputed.decision` names it for a flagged point. Every contested string an
 answer carries comes from an entry naming its decision; the release gate below refuses tables
 whose decisions are not approved.
+
+## The TW view
+
+Revised at the maintainer's direction on 2026-12-16 (placewise-data decision 0051, proposed):
+**the TW view is de facto outside Taiwan.** Natural Earth's TW column reads the Republic of China's
+constitutional claim and so put all of mainland China, Aksai Chin and the areas China claims from
+India and Bhutan in Taiwan; placewise answers them as who holds the ground. A point in Beijing under
+TW is China / Beijing, not flagged, as by default.
+
+- **Kept as Taiwan's** (the places the ROC holds or presses its claim to in practice, as the dataset
+  had them): Taiwan itself with Penghu, Kinmen (`iso:TW-KIN`), Matsu (`iso:TW-LIE`) and Pratas; the
+  Spratly Islands and the Paracel Islands, Taiwan / Kaohsiung, named Nansha and Xisha Islands
+  (0032); the Diaoyutai Islands, Taiwan / Yilan (0029); and their waters (0052: the South China
+  Sea's overlapping claims, the Senkaku waters).
+- **Now de facto under TW** (each recorded with Natural Earth's code, `ne`, and decision 0051):
+  mainland China (was Taiwan); Aksai Chin and the Shaksgam Valley (China, were Taiwan); Arunachal
+  Pradesh, Demchok and the Samdu, Tirpani and Bara Hotii valleys (India, were Taiwan); Bhutan's
+  northwest valleys and the Chumbi salient (Bhutan, were Taiwan). The rule covers third-party
+  disputes as well, which Natural Earth's TW column gave to a claimant: Crimea and Sevastopol
+  (Russia, were Ukraine), the Golan Heights and Shebaa Farms (Israel, were Syria and Lebanon), the
+  part of Western Sahara west of the berm (Morocco, was the SADR), Northern Cyprus (itself, was
+  Cyprus), the Ilemi Triangle (Kenya, was South Sudan) and the southern Kuril Islands (Russia, were
+  Japan). 0051 asks the maintainer whether those third-party disputes should keep Natural Earth's
+  column instead.
+- **China's name.** Under TW the country is named by its official long form, "People's Republic
+  of China", not "China", in every language a citable official form exists for: the forms the PRC
+  registered with the UN (UNGEGN's dashboard, "UN terms") and Wikidata's official name (P1448,
+  Q148, archived), without the article. China's admin-1 units keep their names.
+
+  | Tag | Name | Source |
+  |---|---|---|
+  | `en` | People's Republic of China | UN, Wikidata |
+  | `zh-Hant` | 中華人民共和國 | Wikidata |
+  | `zh-Hans` | 中华人民共和国 | UN, Wikidata |
+  | `ar` | جمهورية الصين الشعبية | UN |
+  | `es` | República Popular China | UN, Wikidata |
+  | `fr` | République populaire de Chine | UN, Wikidata |
+  | `ru` | Китайская Народная Республика | UN, Wikidata |
+  | `id` | Republik Rakyat Tiongkok | Wikidata |
+  | `it` | Repubblica Popolare Cinese | Wikidata |
+  | `nan-Latn-tailo` | Tiong-huâ-jîn-bîn-kiōng-hô-kok | Wikidata |
+  | `pt` | República Popular da China | Wikidata |
+  | `sr`, `sr-Cyrl` | Народна Република Кина | Wikidata |
+  | `uk` | Китайська Народна Республіка | Wikidata |
+  | `vi` | Cộng hòa Nhân dân Trung Hoa | Wikidata |
+
+  The name follows the query's languages like any other (docs/naming.md): it replaces the
+  countries layer's display name of the same tag and of that tag's regions (`zh-Hant-TW`,
+  `en-GB`), not another script's (`sr-Latn` stays "Kina"). `Place.name`, `name_en`, `names` (the
+  view's names first, kind `official`, source `worldview`) and the label carry it:
+
+  ```python
+  placewise.lookup(39.9042, 116.4074, worldview="TW", languages=["en"]).label          # "Beijing, People's Republic of China"
+  placewise.lookup(39.9042, 116.4074, worldview="TW", languages=["zh-Hant"]).label     # "北京市, 中華人民共和國"
+  ```
+
+  The other languages placewise names China in (440 tags, `de`, `ja` and `ko` among them) have no
+  cited official form and keep their usual name; 0051 asks the maintainer whether to add another
+  source. Without names tables (schema-2 packs) the country is named in English. The view whose
+  names apply is the first of the order the tables know, as for water bodies.
 
 ## What the tables change from 0.2
 

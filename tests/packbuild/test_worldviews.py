@@ -315,6 +315,18 @@ def test_the_files_must_agree_with_each_other():
             lambda d: d["subdivisions"]["view_only"]["iso:XA-C"].update(country="XB"),
             "not a subdivision code of XB",
         ),
+        (
+            lambda d: d["names"]["names"]["ne:1"].update(languages={"BB": {"fr": "Colline"}}),
+            "needs its English name in views",
+        ),
+        (
+            lambda d: d["names"]["names"]["ne:1"].update(languages={"AA": {"zh-hant": "山"}}),
+            "not a BCP-47 tag in canonical case",
+        ),
+        (
+            lambda d: d["names"]["names"]["ne:1"].update(languages={"AA": {"en-GB": "Hill of B"}}),
+            "English goes in views",
+        ),
     ],
 )
 def test_structure_problems(change, expected):
