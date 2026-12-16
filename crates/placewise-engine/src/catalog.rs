@@ -104,6 +104,8 @@ struct Entry {
 pub struct Coords {
     pub lat: Vec<f64>,
     pub lon: Vec<f64>,
+    /// each row's rank for ties at equal distances (a schema-3 layer's priority; None: the row)
+    pub rank: Option<Vec<u32>>,
 }
 
 type ColumnCache<T> = Mutex<BTreeMap<(LayerId, String), Option<Arc<T>>>>;
@@ -343,9 +345,11 @@ impl<C: Container> Catalog<C> {
         }
         let e = &self.entries[id.index()];
         let (lat, lon) = self.packs[e.pack].points(&e.name)?;
+        let rank = self.packs[e.pack].layer(&e.name)?.priority()?;
         let made = Arc::new(Coords {
             lat: lat.iter().map(|&v| f64::from(v) / 1e7).collect(),
             lon: lon.iter().map(|&v| f64::from(v) / 1e7).collect(),
+            rank: rank.map(|r| r.into_owned()),
         });
         Ok(self.coords[id.index()].get_or_init(|| made).clone())
     }
@@ -356,7 +360,8 @@ impl<C: Container> Catalog<C> {
             return Ok(i.clone());
         }
         let c = self.coords(id)?;
-        let index = PointIndex::new(c.lat.clone(), c.lon.clone()).map_err(Error::Format)?;
+        let index =
+            PointIndex::ranked(c.lat.clone(), c.lon.clone(), c.rank.clone()).map_err(Error::Format)?;
         Ok(self.indexes[id.index()].get_or_init(|| Arc::new(index)).clone())
     }
 

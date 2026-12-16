@@ -17,7 +17,8 @@ impl RowIndex {
         } else {
             let lat = rows.iter().map(|&r| coords.lat[r]).collect();
             let lon = rows.iter().map(|&r| coords.lon[r]).collect();
-            Some(PointIndex::new(lat, lon).map_err(Error::Format)?)
+            let rank = coords.rank.as_ref().map(|k| rows.iter().map(|&r| k[r]).collect());
+            Some(PointIndex::ranked(lat, lon, rank).map_err(Error::Format)?)
         };
         Ok(Self { rows, index })
     }
@@ -26,7 +27,7 @@ impl RowIndex {
         self.rows.is_empty()
     }
 
-    /// The k nearest rows within max_km, nearest first, ties to the lower position: (row, km).
+    /// The k nearest rows within max_km, nearest first, ties to the lower position (the lower rank, for a schema-3 layer): (row, km).
     pub fn nearest(&self, lat: f64, lon: f64, k: usize, max_km: Option<f64>) -> Vec<(usize, f64)> {
         let Some(index) = &self.index else {
             return Vec::new();
