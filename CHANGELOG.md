@@ -2,6 +2,19 @@
 
 ## Unreleased (0.3.0)
 
+### One engine for override rules
+
+- **Override rules run in the Rust core** (`placewise_engine::overrides`): rules, areas (circles,
+  boxes, GeoJSON polygons, places, countries), the rule index, every handler, tune knobs, search's
+  names and `explain`. `placewise.overrides` keeps its API (the rule dataclasses, `load_overrides`,
+  `OverrideEngine.apply/tuning/resolve_name/explain`) and reads the files; answers are unchanged
+  (the same answers as the Python engine on 3,200 random rule sets and answers, and the overrides
+  benchmark's digest; about 1.7x faster). `placewise.overrides.rules` and the Python index are
+  gone (they were private).
+- **The npm package applies override rules**: `openPacks(packs, {overrides, geojson})`,
+  `connect({overrides})`, `engine.setOverrides()` and `engine.explainOverrides()` (docs/wasm.md,
+  "Override rules"), to lookups and search alike.
+
 ### Names in local languages (#14)
 
 - **`Place.name` is resolved**, by default to the name people there use (docs/naming.md, "Names in
@@ -42,6 +55,13 @@
   into the location packs. Over 2026.11.1 the planner gives 142 names packs (123.8 MB of names
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
+- **Names reach the national packs' places** (data gaps found by #14). A municipality or
+  locality of a national pack that stores no GeoNames id or Wikidata item (StatCan's
+  subdivisions, CGNDB's places, India's cities, Census places) takes the links of the one world
+  city or town of its name within 25 km. Montréal gains its English name, and Lucknow and
+  Bengaluru their Hindi and Kannada names. Over 2026.11.1 this links 18,511 features: 2,191
+  Canadian places gain English, 2,011 gain French, and 460 other places gain a local name. No
+  existing display name changes (docs/naming.md, "Where names come from").
 
 ### Every client answers alike: Places made in the Rust core
 
@@ -59,6 +79,26 @@
   the wasm build's labels now say "United States" as Python's do.
 - **npm**: a lookup's places are `Place.to_dict()` (`kind`, `codes`, `aliases`, `source`, `tier`,
   `type`, `name_en`, `names`), with `layer`, `row` and `make` beside them.
+
+### One core for every client: search's tables in Rust
+
+- **Search reads text the same in every binding.** What a query's text names (the states,
+  provinces and countries a part reads as: "CA" California then Canada, "Ontario", "CAN"; other
+  names of cities: Bombay, NYC; curated regions: GTA; coordinates and map URLs) and the context
+  arguments `country=`, `admin1=` / `state=` and `kinds=` are read by the Rust core
+  (`placewise_search::reading`, `coords`, `args`) over the reference tables it embeds
+  (`placewise_engine::reference`, written from `placewise.constants` by `python -m
+  placewise.tools.reference`). Python, the server and the CLI call them (`placewise.text`'s
+  readings and aliases, `placewise.geo.coords.parse`, `placewise.search.context`); answers are
+  unchanged (the golden corpus: 0 of 1,329,643 records differ).
+- **npm**: `find` and `suggest` now read "CA", Bombay and GTA as Python does, accept country names
+  and aliases in `countries` (a string or a list), and take `admin1` (or `state`), `kinds`,
+  `radius_km`, `bbox` and `within`, refusing bad ones with the Python package's messages. Their
+  answers equal the native engine's and name the Python package's places in its order on every
+  search of the golden corpus (`wasm-golden` checks it). `placewise-canon answer` answers finds
+  and suggests too.
+- `placewise._core.read_query(text)` takes no host; `Host` (placewise-search) answers its text
+  methods from the tables by default, and `TablesHost` is a host of the tables alone.
 
 ### Static mirrors (#18)
 

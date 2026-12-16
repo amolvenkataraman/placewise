@@ -4,18 +4,12 @@ import functools
 import re
 from dataclasses import dataclass
 
+from placewise import _core
 from placewise.constants import countries
 from placewise.constants._keys import key
-from placewise.constants.countries import can, fra, gbr, ind, usa
 from placewise.constants.countries.ambiguous import AMBIGUOUS_CITIES, NAME_CLASHES
-from placewise.constants.countries.conventions import (
-    ALPHA3_ANY_CASE,
-    LOWERCASE_SHORT_FORMS,
-    STATE_CODES_ALSO_COUNTRIES,
-)
 from placewise.constants.location_text import AND_NAMES
 
-from .. import metros as _metros
 from .. import regions as _regions
 
 
@@ -36,52 +30,9 @@ def _admin1_name(country, code):
 @functools.lru_cache(maxsize=1 << 16)
 def _readings(text, upper):
     """Every state, province or country `text` can mean, likeliest first. `upper`: written in
-    capitals, which three-letter country codes need ("CAN", "SGP")."""
-    k = key(text)
-    if not k:
-        return ()
-    found = []
-    code = k.upper() if len(k) == 2 and k.isalpha() else None
-    if code:
-        if code in usa.subregions.BY_CODE:
-            found.append(_Reading("US", code))
-        is_admin = code in usa.subregions.BY_CODE or code in can.subregions.BY_CODE
-        if code in countries.BY_ALPHA2 and (not is_admin or code in STATE_CODES_ALSO_COUNTRIES):
-            found.append(_Reading(code))
-        if code in can.subregions.BY_CODE:
-            found.append(_Reading("CA", code))
-    elif len(k) == 3 and k.isalpha():
-        three = k.upper()
-        if upper and three in gbr.subregions.BY_CODE:  # "ENG"
-            found.append(_Reading("GB", three))
-        if upper and three in fra.subregions.BY_CODE and three not in countries.BY_ALPHA3:  # "IDF"
-            found.append(_Reading("FR", three))
-        if three in countries.BY_ALPHA3 and (upper or three in ALPHA3_ANY_CASE):
-            found.append(_Reading(countries.BY_ALPHA3[three].alpha2))
-    if (state := usa.subregions.BY_NAME.get(k)) is not None:
-        found.append(_Reading("US", state, by_name=len(k) > 3))
-    if (province := can.subregions.BY_NAME.get(k)) is not None:
-        found.append(_Reading("CA", province, by_name=len(k) > 3))
-    if (state := ind.subregions.BY_NAME.get(k)) is not None and len(k) > 3:
-        found.append(_Reading("IN", state, by_name=True))
-    if (nation := gbr.subregions.BY_NAME.get(k)) is not None and len(k) > 3:
-        found.append(_Reading("GB", nation, by_name=True))
-    if (region := fra.subregions.BY_NAME.get(k)) is not None and len(k) > 3:
-        found.append(_Reading("FR", region, by_name=True))
-    if (country := countries.BY_NAME.get(k)) is not None and not (len(k) <= 3 and k.isalpha() and not upper):
-        found.append(_Reading(country, by_name=len(k) > 3))
-    elif country is not None and k in LOWERCASE_SHORT_FORMS:
-        found.append(_Reading(country))
-    elif country is None and len(k) > 3 and (former := _metros.country_alias(k)) is not None:
-        found.append(_Reading(former, by_name=True))  # "Ceylon", "Zaire"
-    if code and (state := ind.subregions.lookup(code)) is not None:
-        found.append(_Reading("IN", state, india_code=True))
-    if text.rstrip().endswith(".") and len(k) > 2:  # "Ind." is Indiana's abbreviation, "IND" India
-        found.sort(key=lambda r: r.admin1 is None)
-    unique = {}
-    for reading in found:
-        unique.setdefault((reading.country, reading.admin1), reading)
-    return tuple(unique.values())
+    capitals, which three-letter country codes need ("CAN", "SGP"). Read by the compiled core
+    (crates/placewise-search, reading.rs) over the reference tables every client shares."""
+    return tuple(_Reading(c, a, by_name=n, india_code=i) for c, a, n, i in _core.readings(text, upper))
 
 
 _NOT_LETTERS = re.compile(r"[^A-Za-z]")

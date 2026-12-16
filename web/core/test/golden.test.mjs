@@ -235,3 +235,65 @@ test("wasm lookups match the native engine and the Python golden answers", {
   const unexplained = [...classes.keys()].filter((k) => !k.includes("Python only"));
   assert.deepEqual(unexplained, [], "wasm answers differ from the Python golden corpus");
 });
+
+/** The golden corpus's searches (find, and suggest for every prefix): [{q, r}]. */
+function goldenSearches() {
+  const lines = gunzipSync(readFileSync(process.env.PLACEWISE_GOLDEN)).toString("utf8").split("\n");
+  const out = [];
+  for (const line of lines.slice(1)) {
+    if (!line) continue;
+    const rec = JSON.parse(line);
+    if (rec.q.op === "find" || rec.q.op === "suggest") out.push(rec);
+  }
+  return out;
+}
+
+/** A search as the golden corpus asks it: limit 10, its options as `find`'s keywords. */
+async function search(e, q) {
+  const options = { limit: 10, ...q.options };
+  try {
+    return q.op === "suggest" ? await e.suggest(q.text, options) : await e.find(q.text, options);
+  } catch (err) {
+    return { error: String(err.message ?? err) };
+  }
+}
+
+test("wasm searches match the native engine and the Python golden answers", {
+  skip: skip || (process.env.PLACEWISE_GOLDEN ? false : "PLACEWISE_GOLDEN is not set"),
+}, async () => {
+  const e = await open();
+  const records = goldenSearches();
+  assert.ok(records.length > 0, "no searches in the corpus");
+  const answers = [];
+  for (const rec of records) answers.push(await search(e, rec.q));
+
+  const bin = process.env.PLACEWISE_CANON_BIN;
+  if (bin) {
+    const dir = mkdtempSync(join(tmpdir(), "placewise-wasm-"));
+    const queries = join(dir, "searches.jsonl");
+    writeFileSync(queries, records.map((r) => JSON.stringify(r.q)).join("\n"));
+    const names = process.env.PLACEWISE_COUNTRY_NAMES;
+    const args = ["answer", PACKS, queries, ...(names ? ["--country-names", names] : [])];
+    const run = spawnSync(bin, args, { maxBuffer: 1 << 30, encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    const native = run.stdout.trim().split("\n").map((l) => JSON.parse(l).r);
+    assert.equal(native.length, records.length);
+    native.forEach((n, i) => {
+      // the native error is the session's text; JavaScript gets it as an Error's message
+      const w = answers[i];
+      if (n.error !== undefined) assert.equal(w.error, n.error, `${records[i].q.text}: wasm and native differ`);
+      else assert.deepStrictEqual(w, n, `${records[i].q.text}: wasm and native differ`);
+    });
+    console.log(`native: ${records.length} of ${records.length} searches identical`);
+  }
+
+  // the Python package: the same places in the same order (its Entities carry more of each)
+  const ids = (r) => (Array.isArray(r) ? r.map((x) => x.place?.id ?? x.id) : `error`);
+  const differ = [];
+  records.forEach((rec, i) => {
+    if (JSON.stringify(ids(answers[i])) !== JSON.stringify(ids(rec.r))) differ.push(rec.q);
+  });
+  console.log(`python: ${records.length - differ.length} of ${records.length} searches answer the same places`);
+  for (const q of differ.slice(0, 20)) console.log("  ", JSON.stringify(q));
+  assert.deepEqual(differ, [], "wasm searches differ from the Python golden corpus");
+});

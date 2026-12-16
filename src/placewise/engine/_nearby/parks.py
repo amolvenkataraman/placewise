@@ -28,7 +28,7 @@ Rules (constants: placewise.constants.parks; distances: NearSettings.park_tier1.
 
 import numpy as np
 
-from placewise.constants import parks as const
+from placewise import _core
 from placewise.packs import once
 
 from ..naming.rules import fold
@@ -99,8 +99,7 @@ def _names(layers, point):
 def generic_name(name):
     """Whether a park name only says what kind of land it is ("Open Space", "Unknown Park"):
     placewise.constants.parks.GENERIC_NAMES."""
-    text = name if name.isascii() else fold(name)  # accents only matter outside ASCII
-    return " ".join(text.split()).casefold() in const.GENERIC_NAMES
+    return _core.generic_park_name(name)
 
 
 def _folded(name):

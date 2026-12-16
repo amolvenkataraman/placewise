@@ -8,37 +8,27 @@ lower layer can't throw away entries that a higher layer's wider radius would ke
 Every field a rule changes is cited in `Result.sources[field]` as "override:<origin>", where origin
 is "<layer>:<file>#<rule number>" ("repo:aliases.toml#1", "local:overrides.toml#3", "app#2"). Local
 files are cited by file name only, so answers never carry the user's directory layout.
+
+The rules run in the compiled core (crates/placewise-engine, `overrides`), the same engine the
+wasm build applies; this wraps it: the rules as the model's dataclasses, GeoJSON areas read here
+(the core reads no files), answers handed over as `Result.to_dict()`.
 """
 
 import dataclasses
-import heapq
 
-from placewise.model import Add, CityRule, Hide, Label, OverrideSet, RegionRule, Rename
-from placewise.model.overrides import RULE_TYPES
+from placewise import _core
+from placewise.model import OverrideSet, PlaceKind, Result
+from placewise.model.overrides import RULE_TYPES, _geojson_features, _resolve
 
-from ._index import RuleIndex
-from .rules import labels, names, places, regions
-from .rules.tuning import Tunes, knobs
-from .state import LIST_FIELDS, Entry, State, tag
+from .state import Entry, tag
 
 _TYPE_NAMES = {rule_type: name for name, rule_type in RULE_TYPES.items()}
-
-# one handler per rule type
-_HANDLERS = {
-    Rename: labels.rename,
-    Label: labels.label,
-    CityRule: regions.city,
-    RegionRule: regions.region,
-    Hide: places.hide,
-    Add: places.add,
-    # Alias rules only affect forward search (resolve_name); Tune is merged in apply_tuning
-}
 
 
 class OverrideEngine:
     """Rules from every layer, in the order they apply. Build one with `load_overrides`."""
 
-    __slots__ = ("_entries", "_index", "_tunes")
+    __slots__ = ("_core", "_entries")
 
     def __init__(self, sets=()):
         """`sets`: OverrideSets, or (OverrideSet, base_dir) pairs for rules read from a file."""
@@ -48,8 +38,7 @@ class OverrideEngine:
             entries.extend(Entry(rule, override_set.layer, base_dir) for rule in override_set.rules)
         entries.sort(key=lambda e: e.layer.precedence)  # stable: file and rule order survive
         self._entries = tuple(entries)
-        self._index = None  # built on the first apply (it reads GeoJSON areas)
-        self._tunes = Tunes(self._entries)
+        self._core = None  # built on first use (it reads GeoJSON areas)
 
     @classmethod
     def from_documents(cls, documents):
@@ -72,43 +61,51 @@ class OverrideEngine:
             counts[e.layer.value] = counts.get(e.layer.value, 0) + 1
         return f"OverrideEngine({counts})"
 
+    def _compiled(self):
+        if self._core is None:
+            rows, shapes = [], {}
+            for e in self._entries:
+                base = None if e.base_dir is None else str(e.base_dir)
+                rows.append((e.layer.value, _TYPE_NAMES[type(e.rule)], e.rule.to_dict(), e.rule.origin, base))
+                for path in _geojson_paths(e.rule):
+                    shapes[(base, path)] = _read_shapes(path, e.base_dir)
+            self._core = _core.Overrides(rows, shapes)
+        return self._core
+
     # --- reverse lookups ------------------------------------------------------------------------
 
     def apply(self, result, lat, lon, relabel=None):
         """A new Result with every rule applied. `relabel(result) -> str`, if given, recomposes the
         label after a rule renamed something it shows (unless a label rule set the label text)."""
-        if self._index is None:
-            self._index = RuleIndex(self._entries, _HANDLERS)
-        state = State(result)
-        entries, followers = self._entries, self._index.followers
-        queue = self._index.candidates(result, lat, lon)  # sorted, so a heap: rule order
-        queued = set(queue)
-        while queue:  # the rules left out would change nothing
-            i = heapq.heappop(queue)
-            entry = entries[i]
-            _HANDLERS[type(entry.rule)](state, entry, lat, lon)
-            for k in followers[i]:  # later rules waiting on an id this one may have added
-                if k not in queued:
-                    queued.add(k)
-                    heapq.heappush(queue, k)
-        self._tunes.apply(state)
+        return self._apply(result, lat, lon, relabel, every=False)
 
-        fields = dict(state.fields)
-        for name in (*LIST_FIELDS, "near"):
-            fields[name] = tuple(fields[name])
-        out = dataclasses.replace(result, **fields, sources=state.sources, matches=_kept(result, fields))
-        if relabel is not None and state.names_changed is not None and not state.label_set:
+    def _apply(self, result, lat, lon, relabel, every):
+        core = self._compiled()
+        if not core.changes_answers():
+            return dataclasses.replace(result)
+        answer = result.to_dict()
+        try:
+            found, names_changed, label_set = core.apply(answer, lat, lon, every)
+        except _core.OverrideAreaError as e:
+            path, base_dir, _ = e.args
+            # read it again: raises where the file still can't be read, as before
+            core.set_shapes(base_dir, path, _outlines(_geojson_features(_resolve(path, base_dir))))
+            found, names_changed, label_set = core.apply(answer, lat, lon, every)
+        out = Result.from_dict(found)
+        if relabel is not None and names_changed is not None and not label_set:
             label = relabel(out)
             if label != out.label:
-                out = dataclasses.replace(
-                    out, label=label, sources={**out.sources, "label": tag(state.names_changed)}
-                )
+                sources = {**out.sources, "label": tag(names_changed)}
+                out = dataclasses.replace(out, label=label, sources=sources)
         return out
 
     def tuning(self, place=None, *, id=None, kind=None):
         """Merged Tune knobs ({"tier", "near_km", "fame", "boost"}, only those set) for a place, or for
         rules targeting exactly an id or a kind. Higher layers and later rules win knob by knob."""
-        return {knob: value for knob, (value, _) in knobs(self._entries, place, id, kind).items()}
+        if place is not None:
+            return self._compiled().place_tuning(place.to_dict())
+        kind = PlaceKind(kind).value if kind is not None else None
+        return self._compiled().tuning(id, kind)
 
     # --- forward search -------------------------------------------------------------------------
 
@@ -117,36 +114,29 @@ class OverrideEngine:
         names and aliases given by rename, region and add rules. `country` (ISO alpha-2) and
         `near` ((lat, lon)) skip aliases restricted to somewhere else. Ids hidden or removed by a
         rule are left out."""
-        return names.resolve_name(self._entries, text, country, near)
+        if near is not None:
+            near = (float(near.lat), float(near.lon)) if hasattr(near, "lat") else tuple(map(float, near))
+        return self._compiled().resolve_name(str(text), country, near)
 
     def explain(self):
         """Every rule, in the order it applies: [{"layer", "type", "origin", "rule"}]."""
-        rows = []
-        for entry in self._entries:
-            rule = entry.rule.to_dict()
-            rule.pop("origin", None)
-            rows.append(
-                {
-                    "layer": entry.layer.value,
-                    "type": _TYPE_NAMES[type(entry.rule)],
-                    "origin": entry.rule.origin,
-                    "rule": rule,
-                }
-            )
-        return rows
+        return self._compiled().explain()
 
 
-def _kept(result, fields):
-    """Result.matches for the fields still holding the same place (a renamed place keeps its
-    Match; a rule that put another place in a field leaves that field without one)."""
-    if not result.matches:
-        return result.matches
-    return {
-        k: m
-        for k, m in result.matches.items()
-        if k not in fields or _same(getattr(result, k, None), fields[k])
-    }
+def _geojson_paths(rule):
+    areas = [getattr(rule, "within", None)]
+    out = [a.geojson for a in areas if a is not None and getattr(a, "geojson", None) is not None]
+    polygon = getattr(rule, "polygon", None)
+    return [*out, polygon] if polygon is not None else out
 
 
-def _same(a, b):
-    return a is b or (a is not None and b is not None and getattr(a, "id", None) == getattr(b, "id", None))
+def _outlines(features):
+    return [[list(ring) for ring in o.rings] for f in features for o in f.outlines]
+
+
+def _read_shapes(path, base_dir):
+    """A GeoJSON area's outlines, or why they can't be read (the rule fails where it reads them)."""
+    try:
+        return _outlines(_geojson_features(_resolve(path, base_dir)))
+    except Exception as e:  # the rule keeps running, and raises when it gets there, as before
+        return f"{type(e).__name__}: {e}"
