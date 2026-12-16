@@ -256,3 +256,14 @@ fn tokens() {
     assert!(Token::parse("e1").is_err());
     assert_eq!(Prefs::parse(&[], &[]).unwrap(), Prefs::default());
 }
+
+#[test]
+fn a_worldview_name_replaces_its_tag_and_regions_not_other_scripts() {
+    use crate::names::replaces;
+    assert!(replaces("zh-Hant", "zh-Hant"));
+    assert!(replaces("zh-Hant", "zh-Hant-TW"));
+    assert!(replaces("en", "en-CA"));
+    assert!(!replaces("sr", "sr-Latn"));
+    assert!(!replaces("zh-Hant", "zh-Hans"));
+    assert!(!replaces("zh-Hant-TW", "zh-Hant"));
+}

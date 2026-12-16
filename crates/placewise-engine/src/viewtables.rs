@@ -19,6 +19,10 @@ use serde_json::Value;
 
 use crate::consts::DE_FACTO;
 
+/// The tag of a name entry of tables without `worldview_tags`, and of the names water bodies and
+/// disputed areas take.
+pub const EN: &str = "en";
+
 /// The built-in tables: a schema-3 pack with no layers, only worldview tables.
 pub const BUILTIN: &[u8] = include_bytes!("../data/worldviews.pw");
 
@@ -66,11 +70,13 @@ pub struct Assign {
     pub decision: u16,
 }
 
-/// One `worldview/names` entry: the feature's name under a view (`de_facto`: its default).
+/// One `worldview/names` entry: the feature's name under a view (`de_facto`: its default), in
+/// one language (`tag`, the manifest's `worldview_tags`; `en` for tables without tags).
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 pub struct Named {
     pub key: u64,
     pub view: u16,
+    pub tag: String,
     pub text: String,
     pub decision: u16,
 }
@@ -179,6 +185,7 @@ impl ViewTables {
     pub fn add<C: Container + ?Sized>(&mut self, c: &C, manifest: &Value) -> Result<(), Error> {
         let views = strings(manifest.get("worldviews"));
         let decisions = strings(manifest.get("decisions"));
+        let tags = strings(manifest.get("worldview_tags"));
         let roles: Vec<Option<Role>> = strings(manifest.get("worldview_roles"))
             .iter()
             .map(|r| Role::parse(r))
@@ -226,6 +233,10 @@ impl ViewTables {
             let vw = c.vector::<u8>("worldview/names/view", Some(n))?;
             let text = c.vector::<u32>("worldview/names/text", Some(n))?;
             let dec = c.vector::<u16>("worldview/names/decision", Some(n))?;
+            let tag = match c.array("worldview/names/tag")? {
+                Some(_) => Some(c.vector::<u16>("worldview/names/tag", Some(n))?),
+                None => None,
+            };
             let blob = c
                 .blob("worldview/names/strings")?
                 .ok_or_else(|| Error::Format("worldview/names/strings: missing".into()))?;
@@ -237,9 +248,11 @@ impl ViewTables {
                     .ok_or_else(|| Error::Format("worldview/names/strings: no NUL".into()))?;
                 let s = std::str::from_utf8(&blob[at..at + end])
                     .map_err(|e| Error::Format(format!("worldview/names/strings: {e}")))?;
+                let t = tag.as_ref().map_or(0, |g| g[i] as usize);
                 let named = Named {
                     key: key[i],
                     view: view(self, vw[i])?,
+                    tag: tags.get(t).map_or(EN, String::as_str).to_string(),
                     text: s.to_string(),
                     decision: decision(self, dec[i])?,
                 };
@@ -271,7 +284,8 @@ impl ViewTables {
         self.assign.sort();
         self.assign.dedup();
         self.names.sort();
-        self.names.dedup_by(|a, b| a.key == b.key && a.view == b.view);
+        self.names
+            .dedup_by(|a, b| a.key == b.key && a.view == b.view && a.tag == b.tag);
     }
 
     /// The decision id `d` as a result names it: None for entries no decision governs (tables
@@ -453,22 +467,46 @@ impl ViewTables {
         &self.names[lo..hi]
     }
 
-    /// The feature's name under view `view` (its own entry, else its default), or None.
+    /// The feature's English name under view `view` (its own entry, else its default), or None.
     pub fn name(&self, key: u64, view: Option<u16>) -> Option<&Named> {
         self.name_index(key, view).map(|k| &self.names[k])
     }
 
-    /// The index in [`ViewTables::names`] of the feature's name under view `view` (its own
-    /// entry, else its default), or None.
+    /// The index in [`ViewTables::names`] of the feature's English name under view `view` (its
+    /// own entry, else its default), or None.
     pub fn name_index(&self, key: u64, view: Option<u16>) -> Option<usize> {
         let lo = self.names.partition_point(|a| a.key < key);
         let all = self.names_of(key);
-        let own = view.and_then(|v| all.iter().position(|n| n.view == v));
+        let en = |n: &Named, v: u16| n.view == v && n.tag == EN;
+        let own = view.and_then(|v| all.iter().position(|n| en(n, v)));
         own.or_else(|| {
             let d = self.de_facto()?;
-            all.iter().position(|n| n.view == d)
+            all.iter().position(|n| en(n, d))
         })
         .map(|k| lo + k)
+    }
+
+    /// The index of the feature's English name under view `view` only when the view has its own
+    /// (China under TW), not the default.
+    pub fn own_name_index(&self, key: u64, view: u16) -> Option<usize> {
+        let lo = self.names.partition_point(|a| a.key < key);
+        self.names_of(key)
+            .iter()
+            .position(|n| n.view == view && n.tag == EN)
+            .map(|k| lo + k)
+    }
+
+    /// Every language's name of name entry `k`'s feature under its view, (tag, text), English
+    /// among them.
+    pub fn names_in_languages(&self, k: usize) -> Vec<(&str, &str)> {
+        let Some(n) = self.names.get(k) else {
+            return Vec::new();
+        };
+        self.names_of(n.key)
+            .iter()
+            .filter(|m| m.view == n.view)
+            .map(|m| (m.tag.as_str(), m.text.as_str()))
+            .collect()
     }
 
     /// The index of the view-only unit with fid `key`.
@@ -529,5 +567,22 @@ mod tests {
             t.name(sea, None).map(|n| n.text.as_str()),
             Some("Sea of Japan (East Sea)")
         );
+    }
+
+    #[test]
+    fn china_under_tw_is_named_in_every_language_cited() {
+        // decision 0051: under TW, China is the People's Republic of China, in each language
+        let t = ViewTables::builtin().expect("built-in tables");
+        let cn = placewise_pack::fid("iso:CN");
+        let tw = t.view("TW").expect("TW");
+        let k = t.own_name_index(cn, tw).expect("China's English name under TW");
+        assert_eq!(t.names[k].text, "People's Republic of China");
+        assert_eq!(t.decision(t.names[k].decision), "0051");
+        let all = t.names_in_languages(k);
+        assert!(all.contains(&("zh-Hant", "中華人民共和國")));
+        assert!(all.contains(&("fr", "République populaire de Chine")));
+        // no other view names China, and the English name is the one name_index gives
+        assert_eq!(t.own_name_index(cn, t.view("US").expect("US")), None);
+        assert_eq!(t.name_index(cn, Some(tw)), Some(k));
     }
 }

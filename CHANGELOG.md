@@ -15,6 +15,21 @@
   `--enforce KEY,...` enforces the chosen budgets; the `budgets` CI job enforces UC3's latency and
   memory and the ratios (docs/use-cases.md, "Where the budgets stand").
 
+### The TW view revised (placewise-data 0051)
+
+- **TW is de facto outside Taiwan**, at the maintainer's direction (2026-12-16; 0051, proposed):
+  mainland China, Aksai Chin and Shaksgam, Arunachal Pradesh and the valleys, Bhutan's northwest
+  and the third-party disputes (Crimea, Golan, Shebaa, Western Sahara, Northern Cyprus, Ilemi, the
+  Kurils) answer as who holds them. Taiwan keeps Kinmen, Matsu, the Spratlys, the Paracels and the
+  Diaoyutai Islands. docs/worldviews.md, "The TW view".
+- **China under TW is "People's Republic of China"**, in English and in the 14 tags with a cited
+  official form (中華人民共和國 in `zh-Hant`; UN terms, Wikidata P1448). Worldview tables carry
+  names per language (manifest `worldview_tags`, `worldview/names/tag`); the engine resolves them
+  ahead of the countries layer's names. Older readers take the English.
+- **Breaking: no `UN` or `WB` worldview.** Natural Earth's columns for them are empty; settings
+  and the server refuse them (HTTP 400). Use `de_facto`.
+- The golden corpus: 509 records differ, all under TW (docs/deviations.md).
+
 ### One engine for override rules
 
 - **Override rules run in the Rust core** (`placewise_engine::overrides`): rules, areas (circles,

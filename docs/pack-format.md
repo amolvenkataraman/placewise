@@ -717,7 +717,9 @@ not), `claimant` (de facto view; a countries row's fid). A new role is appended;
 entry whose role it doesn't know and answers as de facto.
 
 Manifest keys: `worldviews` (the view codes, sorted, without `de_facto`), `worldview_roles`,
-`worldview_tags` (`["en"]`), `decisions`, and `worldview_units` when an entry names a unit no pack
+`worldview_tags` (the languages of `worldview/names`, `en` first: `["en", "ar", "es", ...]`; a
+reader without tags reads every name as English and takes the first of a feature's view, which is
+the English one), `decisions`, and `worldview_units` when an entry names a unit no pack
 draws: `[{"id": "iso:CN-HK", "name": "Hong Kong", "country": "iso:CN", "decision": "0005"}]`.
 The engine's built-in copy is a pack with no layers, `kind` `"worldviews"`, whose manifest also
 records `datasets`, the SHA-256 of each dataset file it was compiled from (the release gate
@@ -728,7 +730,9 @@ compares them with the register's checkout).
 - Every entry names its decision, so "every contested string traces to a decision" reads the pack
   alone, and the release gate refuses tables naming one that is not approved.
 - Names follow the decision register's rules: a view may carry an official name its government
-  uses for a place, never a characterising term.
+  uses for a place, never a characterising term. A country a view names otherwise has names in
+  several languages (China under TW, 0051): the engine resolves them with the query's languages
+  ahead of the countries layer's names tables; disputed areas and water bodies take the English.
 - Maritime areas and disputed islands with their own geometry (`maritime`, `islands` layers) and
   official-boundary view packs are not built yet.
 

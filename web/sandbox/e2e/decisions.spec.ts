@@ -42,6 +42,10 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
   await expect(page.locator("#views-table button[data-wv=RU]")).toHaveAttribute("title", /^RU: Russia\./);
   await expect(page.locator("#views-table button[data-wv=UA]")).toHaveAttribute("title", /^UA: Ukraine\./);
   await expect(page.locator("#worldview option[value=GB]")).toHaveAttribute("title", "United Kingdom");
+  // the 31 views of the register and de facto; Natural Earth's empty UN and WB columns are not offered
+  await expect(page.locator("#worldview option")).toHaveCount(32);
+  await expect(page.locator("#worldview option[value=UN], #worldview option[value=WB]")).toHaveCount(0);
+  await expect(page.locator("#worldview option[value=TW]")).toHaveCount(1);
   await expect(page.locator("#entry-body code", { hasText: /^iso:UA-40$/ }).first()).toHaveAttribute("title", "Sevastopol");
   await expect(page.locator("#entry-body code", { hasText: /^RU$/ }).first()).toHaveAttribute("title", "Russia");
   // every view answered: four answer cells per row, none still pending, none an error

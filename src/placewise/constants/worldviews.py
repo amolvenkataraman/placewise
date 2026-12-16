@@ -16,5 +16,10 @@ SOURCE = "placewise-worldviews"
 # pack's PIN areas outside de facto India answer only when the IN view decided the country.
 IND_VIEW_ONLY = "india_view_only"
 
+# Natural Earth's UN and World Bank columns: not views placewise offers (0.3.0). Both are empty
+# (every row its own country) and the decision register has no such views; settings refuse them
+# and the golden corpus does not ask them (docs/worldviews.md).
+DROPPED_VIEWS = frozenset({"UN", "WB"})
+
 # Build time: Natural Earth 5.1.2 spellings corrected in the worldviews layer.
 AREA_NAMES = {"Shaksam Valley": "Shaksgam Valley", "Ilemi Triange": "Ilemi Triangle"}

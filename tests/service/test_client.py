@@ -36,8 +36,8 @@ def test_lookup_round_trip(serve):
 
 def test_lookup_with_worldview(serve, fake):
     client = Client(url(serve()))
-    assert client.lookup(*EIFFEL, worldview=("UN",)) == expected(*EIFFEL)
-    assert fake.calls[-1][2] == ("UN",)
+    assert client.lookup(*EIFFEL, worldview=("US",)) == expected(*EIFFEL)
+    assert fake.calls[-1][2] == ("US",)
     assert client.lookup(*EIFFEL, worldview="IN,de_facto") == expected(*EIFFEL)
     assert fake.calls[-1][2] == ("IN", "de_facto")
 

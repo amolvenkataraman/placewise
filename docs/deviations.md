@@ -242,6 +242,39 @@ China before an admin-2 pack's township ([worldviews.md](worldviews.md#matsu-and
 - **Decision.** Accepted: 0004 decides Matsu with Kinmen; the answers follow once a world pack
   draws it. 0004 stays proposed.
 
+## The TW view revised (0051, 2026-12-16)
+
+The maintainer's direction of 2026-12-16 (placewise-data 0051, still proposed): the TW view is de
+facto outside Taiwan, and names China "People's Republic of China"
+([worldviews.md](worldviews.md#the-tw-view)). UN and WB are no longer asked.
+
+- **Corpus.** 1,322,911 queries of data 2026.11.1 (the default plan, 4,068 fewer than before: the UN
+  and WB views are not asked), over the 2026.11.1 packs: at master (79b6cea, with placewise-data
+  main's worldview dataset) and at this change. **509 records differ, all under TW**, approved in
+  `golden/approved-deviations.json` by field for the decisions governing them and the TW view, one
+  by its point (issue #19):
+
+| Class | Records | Decisions |
+|---|---|---|
+| Mainland China: China, named People's Republic of China, Asia/Shanghai, the Chinese city and postal code (was Taiwan, Asia/Taipei) | 108 | 0051 |
+| Arunachal Pradesh and the valleys India holds: India with its district, PIN area and locality, Asia/Kolkata (was Taiwan) | 93 | 0012 |
+| Crimea and Sevastopol: Russia's time zone, Europe/Simferopol, and no nearest Ukraine (was Ukraine's, Europe/Kyiv) | 80 | 0014 |
+| The southern Kuril Islands: Russia, Asia/Sakhalin and the nearest Russian postal code (was Japan) | 79 | 0031 |
+| Aksai Chin and the Shaksgam Valley: China, named People's Republic of China, Asia/Urumqi (was Taiwan) | 71 | 0010 |
+| Northern Cyprus: itself, without Cyprus's nearest postal code (was Cyprus) | 38 | 0016 |
+| Western Sahara west of the berm: Morocco's nearest postal code (was the SADR's, which has none) | 17 | 0017 |
+| The Golan Heights and Shebaa Farms: Israel, Asia/Jerusalem (were Syria and Lebanon) | 11 | 0018 |
+| Bhutan's northwest valleys and Chumbi: Bhutan, Asia/Thimphu (was Taiwan) | 11 | 0050 |
+| At sea off Matsu: the nearest country is China, not Taiwan | 1 | (by point) |
+
+- Records may fall in several classes; the Ilemi Triangle (Kenya) changes nothing the corpus asks.
+  Kinmen, Matsu, the Spratlys, the Paracels and the Diaoyutai Islands, and their waters, are
+  unchanged. China's names in other languages appear only where a query asks for them (the corpus
+  asks English).
+- **Decision.** Accepted as the maintainer directed; 0051 stays proposed with its open questions
+  (the third-party disputes under TW, languages without a cited official form, the other
+  whole-country claims).
+
 ## Names in local languages (#14)
 
 0.3.0 resolves `Place.name` from the names tables, local by default, and searches every name
