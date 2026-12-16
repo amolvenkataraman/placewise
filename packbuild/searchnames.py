@@ -248,14 +248,15 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     layers are the target's; kinds and ranks are the target's spec's for each row. Rows whose
     feature or layer the target's index lacks are left out. Sections are named `search/...`, as
     packbuild.pack3 names a location pack's, for placewise._core.write_pw. `target_dir` may be a
-    `Target` read already. `counts`, a dict, receives the index entries of each feature,
-    {(layer, id): entries} (one per key: what the feature adds to the index)."""
+    `Target` read already. `counts`, a dict, receives what each feature's names in each tag add to
+    the index, {(layer, id, tag): entries}: one entry per key of the feature, shared equally among
+    the tags whose names give that key."""
     from placewise import _core
 
     target = target_dir if isinstance(target_dir, Target) else Target(target_dir)
     entries = defaultdict(list)  # key -> [(layer, fid, kind, rank, name_kind)]
     shown = set()
-    keyed = defaultdict(set)  # (layer, id) -> its keys
+    keyed = defaultdict(lambda: defaultdict(set))  # (layer, id) -> key -> the tags giving it
     for r in rows:
         layer = r["layer"]
         if layer not in target.layers:
@@ -267,9 +268,12 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
             continue
         for k in _core.search_keys(form, r["text"], False):
             entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind))
-            keyed[(layer, r["id"])].add(k)
+            keyed[(layer, r["id"])][k].add(r["tag"])
     if counts is not None:
-        counts.update((f, len(ks)) for f, ks in keyed.items())
+        for (layer, ident), keys in keyed.items():
+            for tags in keys.values():
+                for tag in tags:
+                    counts[(layer, ident, tag)] = counts.get((layer, ident, tag), 0) + 1 / len(tags)
     layers = sorted({e[0] for es in entries.values() for e in es})
     layer_code = {name: i for i, name in enumerate(layers)}
     kind_code = {k: i for i, k in enumerate(nc.PLACE_KINDS)}

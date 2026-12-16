@@ -135,3 +135,21 @@ def test_compare_reports_packs_beyond_the_tolerance(release, tmp_path):
     rows, failures = report.compare(doc, path.parent)
     assert failures == rows and failures[0][4] == pytest.approx(0.06, abs=1e-3)
     assert "world-names-x" in report.comparison(rows, failures, 0.05)
+
+
+def test_a_key_several_languages_give_is_shared_among_them(release):
+    # a country named alike in 500 languages: each pays its share of the key, not the whole of it
+    _, loc, _, _ = release
+
+    def counts(tags):
+        rows = [
+            {"layer": "cities", "id": "geonames:1", "tag": t, "text": "Gemeinsam", "kind": "local"}
+            for t in tags
+        ]
+        out = {}
+        searchnames.names_pack_sections(loc / f"world-{VERSION}", rows, counts=out)
+        return out
+
+    alone, shared = counts(["de"]), counts(["de", "nl"])
+    de, nl = shared[("cities", "geonames:1", "de")], shared[("cities", "geonames:1", "nl")]
+    assert de == nl and de + nl == pytest.approx(alone[("cities", "geonames:1", "de")])

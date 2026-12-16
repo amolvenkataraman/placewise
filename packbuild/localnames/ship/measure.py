@@ -7,12 +7,13 @@ unit's share of the search index isn't written at all. So each **family** (a tar
 in one language key, the planner's family) is written once as a names pack, with its search index
 when the target packs are given (`search_from`, as `localnames packs --search-from` writes them),
 and its sections' stored and raw bytes are shared out among its units: the names sections by the
-bytes of each unit's entries, the search sections by each unit's index entries
-(packbuild.searchnames.names_pack_sections' `counts`). Families too thin for a pack of their own
-(under the planner's names `own`) are pooled by the planner, so they are written again, together
-with the other thin families of their target, and shared out from that pool. A pack's fixed bytes (its header,
-directory and manifest) are not a unit's: the planner adds them once per names pack
-(`NAMES_PACK_BYTES`, packbuild.planner.units).
+bytes of each unit's entries, the search sections by the index entries each unit's names give
+(packbuild.searchnames.names_pack_sections' `counts`; a key several languages give is shared
+among them, so a country named in 500 languages charges each its own keys, not the 500 languages'
+together). Families too thin for a pack of their own (under the planner's names `own`) are pooled
+by the planner, so they are written again, together with the other thin families of their target,
+and shared out from that pool. A pack's fixed bytes (its header, directory and manifest) are not
+a unit's: the planner adds them once per names pack (`NAMES_PACK_BYTES`, packbuild.planner.units).
 """
 
 import json
@@ -60,6 +61,16 @@ def _names_weight(layers):
     )
 
 
+def _search_weight(layers, counts):
+    """The index entries a unit's names give (`counts`, names_pack_sections')."""
+    return sum(
+        counts.get((layer, ident, tag), 0)
+        for layer, table in layers.items()
+        for ident, (_, entries) in table.items()
+        for tag in {e[0] for e in entries}
+    )
+
+
 def measure_family(uids, units, version, tmp, target=None):
     """The planner units of one family's `uids`, measured by writing the family as a names pack
     (with its search index over `target`, a packbuild.searchnames.Target, when given)."""
@@ -82,10 +93,7 @@ def measure_family(uids, units, version, tmp, target=None):
             part[0] += s["stored_bytes"]
             part[1] += s["raw_bytes"]
     w_names = [_names_weight(units[u][3]) for u in uids]
-    w_search = [
-        sum(counts.get((layer, ident), 0) for layer, table in units[u][3].items() for ident in table)
-        for u in uids
-    ]
+    w_search = [_search_weight(units[u][3], counts) for u in uids]
     shares = [
         _share(parts[part][i], w) for part, w in (("names", w_names), ("search", w_search)) for i in (0, 1)
     ]
