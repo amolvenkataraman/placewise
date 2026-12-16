@@ -62,7 +62,7 @@ write_geojson(visited, "visited.geojson", simplify_m=200)
 | Query | Read as |
 |---|---|
 | `Toronto`, `Lake Ontario`, `Bay Area` | a name: official names, aliases, former names and abbreviations in the packs' name indexes |
-| `Springfield, IL`, `Paris, France`, `London, ON, Canada` | name, then context: every part after a comma is read as a country or state (`placewise.text`'s readings); parts that agree narrow each other |
+| `Springfield, IL`, `Paris, France`, `London, ON, Canada` | name, then context: every part after a comma is read as a country or state (the core's readings, `placewise_search::reading`, which `placewise.text` calls too); parts that agree narrow each other |
 | `Union Station, Toronto` | name, then a place: the place's point becomes a `near` boost |
 | `Paris TX` | as `Paris, TX`, when the whole text matches nothing prominent exactly |
 | `Bangalore`, `Gurgaon`, `Bombay` | also the city location search knows by that alias (Bengaluru in Karnataka ...) |
@@ -103,6 +103,16 @@ where they disagree (`find("Paris, TX", country="FR")` ignores TX).
 
 Country and state filters use the de facto boundaries of the world pack's countries and admin1
 layers at each place's point.
+
+The arguments are checked and normalised by the Rust core (`placewise_search::args`), with the
+messages Python raises as ValueError ("country='Canadaa': no country 'Canadaa'; did you mean
+'Canada', ...?"), so the npm package's `find` reads and refuses them the same way. What a text
+names, here and in the query, comes from the reference tables the core embeds
+(`placewise_engine::reference`: ISO countries, the US, Canadian, Indian, British and French
+subdivisions, metros, city and country aliases; `python -m placewise.tools.reference` writes them
+from `placewise.constants`, and `tests/tools/test_reference.py` keeps them current). A `Host`
+answers its text methods from them unless it overrides them; the application gives only where
+points are and its override rules.
 
 ## How sure the context is
 

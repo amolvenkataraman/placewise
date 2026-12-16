@@ -24,7 +24,7 @@ use std::process::ExitCode;
 use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Error, PackFiles, ReadError, safe_path};
 use placewise_wasm::canon;
-use placewise_wasm::session::{AnyPack, LookupOptions, Session};
+use placewise_wasm::session::{AnyPack, FindOptions, LookupOptions, Session};
 
 /// A pack directory, each file read whole on first use (no memory map, so wasi runs it too).
 struct FsFiles(PathBuf);
@@ -133,7 +133,7 @@ fn main() -> ExitCode {
 }
 
 fn run(args: Vec<String>) -> Result<(), String> {
-    let usage = "usage: placewise-canon hash PACKS_DIR [--uniform N] [--out FILE] | answer PACKS_DIR QUERIES; either with [--country-names FILE]";
+    let usage = "usage: placewise-canon hash PACKS_DIR [--uniform N] [--out FILE] | answer PACKS_DIR QUERIES (lookups, or finds and suggests); either with [--country-names FILE]";
     let (cmd, root) = match args.as_slice() {
         [c, r, ..] => (c.as_str(), PathBuf::from(r)),
         _ => return Err(usage.into()),
@@ -186,6 +186,17 @@ fn run(args: Vec<String>) -> Result<(), String> {
             let mut out = std::io::BufWriter::new(stdout.lock());
             for line in text.lines().filter(|l| !l.trim().is_empty()) {
                 let q: serde_json::Value = serde_json::from_str(line).map_err(|e| e.to_string())?;
+                if let Some(op @ ("find" | "suggest")) = q["op"].as_str() {
+                    // a search: {"op", "text", "options"} as the golden corpus asks it, limit 10
+                    let mut opt = FindOptions::default().read(&q["options"]);
+                    opt.prefix |= op == "suggest";
+                    let text = q["text"].as_str().ok_or("a search needs text")?;
+                    let r = session
+                        .find(text, &opt)
+                        .unwrap_or_else(|e| serde_json::json!({"error": e}));
+                    writeln!(out, "{}", serde_json::json!({"q": q, "r": r})).map_err(|e| e.to_string())?;
+                    continue;
+                }
                 let lat = q["lat"].as_f64().ok_or("a query needs lat")?;
                 let lon = q["lon"].as_f64().ok_or("a query needs lon")?;
                 let mut opt = LookupOptions::default();

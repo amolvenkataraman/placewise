@@ -2,6 +2,19 @@
 
 ## Unreleased (0.3.0)
 
+### One engine for override rules
+
+- **Override rules run in the Rust core** (`placewise_engine::overrides`): rules, areas (circles,
+  boxes, GeoJSON polygons, places, countries), the rule index, every handler, tune knobs, search's
+  names and `explain`. `placewise.overrides` keeps its API (the rule dataclasses, `load_overrides`,
+  `OverrideEngine.apply/tuning/resolve_name/explain`) and reads the files; answers are unchanged
+  (the same answers as the Python engine on 3,200 random rule sets and answers, and the overrides
+  benchmark's digest; about 1.7x faster). `placewise.overrides.rules` and the Python index are
+  gone (they were private).
+- **The npm package applies override rules**: `openPacks(packs, {overrides, geojson})`,
+  `connect({overrides})`, `engine.setOverrides()` and `engine.explainOverrides()` (docs/wasm.md,
+  "Override rules"), to lookups and search alike.
+
 ### Names in local languages (#14)
 
 - **`Place.name` is resolved**, by default to the name people there use (docs/naming.md, "Names in
@@ -72,6 +85,26 @@
   row, point, radius_km, score}`), and take `worldview`, `languages`, `regions` and `geometry`.
   The canonical corpus hash changes with them (docs/determinism.md).
 
+### One core for every client: search's tables in Rust
+
+- **Search reads text the same in every binding.** What a query's text names (the states,
+  provinces and countries a part reads as: "CA" California then Canada, "Ontario", "CAN"; other
+  names of cities: Bombay, NYC; curated regions: GTA; coordinates and map URLs) and the context
+  arguments `country=`, `admin1=` / `state=` and `kinds=` are read by the Rust core
+  (`placewise_search::reading`, `coords`, `args`) over the reference tables it embeds
+  (`placewise_engine::reference`, written from `placewise.constants` by `python -m
+  placewise.tools.reference`). Python, the server and the CLI call them (`placewise.text`'s
+  readings and aliases, `placewise.geo.coords.parse`, `placewise.search.context`); answers are
+  unchanged (the golden corpus: 0 of 1,329,643 records differ).
+- **npm**: `find` and `suggest` now read "CA", Bombay and GTA as Python does, accept country names
+  and aliases in `countries` (a string or a list), and take `admin1` (or `state`), `kinds`,
+  `radius_km`, `bbox` and `within`, refusing bad ones with the Python package's messages. Their
+  answers equal the native engine's and name the Python package's places in its order on every
+  search of the golden corpus (`wasm-golden` checks it). `placewise-canon answer` answers finds
+  and suggests too.
+- `placewise._core.read_query(text)` takes no host; `Host` (placewise-search) answers its text
+  methods from the tables by default, and `TablesHost` is a host of the tables alone.
+
 ### Static mirrors (#18)
 
 - **Your mirrors first:** a pack is tried on the mirrors the caller gives (`Store(mirrors=[...])`,
@@ -91,20 +124,35 @@
 - **index.json frozen** (maintainer decision, 2026-12-16; replaces the six-month deprecation
   window): placewise 0.1.x and 0.2.x stay on data 2026.11.1, which stays published unchanged. New
   data releases publish `index-v3.json`, `.pw` packs, `build-manifest.json`, `SHA256SUMS`,
-  `ATTRIBUTION.md` and `DISCLAIMER.md` only. `packbuild.release` takes `--packs DIR... --pw
-  FILE...` (a `.pw` per pack, required), writes no `index.json` or `.tar.xz`, and refuses the
+  `ATTRIBUTION.md`, `DISCLAIMER.md` and the frozen `index.json` pointer. `packbuild.release` takes
+  `--packs DIR... --pw FILE...` (a `.pw` per pack, required), writes no `.tar.xz`, and refuses the
   2026.11.1 tag or any asset that would touch it (`packbuild.frozen` pins its 18 assets and is
-  checked against the live release before uploading). 0.1.x/0.2.x users point
-  `PLACEWISE_INDEX_URL` at `releases/download/2026.11.1/index.json` once a newer release is latest.
+  checked against the live release before uploading).
+- **Old clients keep working**: 0.1.x and 0.2.x read `releases/latest/download/index.json`, so
+  every later release uploads the same `index.json` (`packbuild/frozen-index.json`): 2026.11.1's
+  index with absolute URLs at the 2026.11.1 release. They keep installing data 2026.11.1 with no
+  setting changed (checked with 0.1.0a2 and 0.2.0). `packbuild.release` refuses a release without
+  it or with other bytes under its name; `python -m packbuild.frozen check` checks the live latest
+  release.
 - **Planner**: no schema-2 archives or `index.json` in the asset count; `--legacy-assets` removed.
 - **Reproducible packs**: `pack.json`'s `created` is `$SOURCE_DATE_EPOCH` or the version's first
   day, never the build time; `world` and `twn` rebuilt twice give identical bytes
   ([docs/determinism.md](docs/determinism.md#reproducible-releases)).
 - **build-manifest.json** per release (`packbuild.build_manifest`): code and lockfile commits, the
   sha256 and size of every input and output; publishing refuses a dirty checkout.
-- **Attestations**: `.github/workflows/attest.yml` checks a published release against its manifest
-  and attests its files with `actions/attest-build-provenance`; verify with
-  `gh attestation verify <file> --repo amolvenkataraman/placewise`.
+- **Attestations**: placewise-data's `.github/workflows/attest.yml` (moved there: data releases are
+  published in placewise-data, whose `release: published` event runs it) checks a published
+  release against its manifest and the frozen `index.json` pointer, and attests its files with
+  `actions/attest-build-provenance`; verify with `gh attestation verify <file> --repo
+  amolvenkataraman/placewise-data`. The first attestation happens at data 2026.12.
+- **`placewise data verify --provenance`** (`--via sigstore|gh`, `--manifest VERSION=PATH`):
+  each installed pack against its release's `build-manifest.json` and that manifest's Sigstore
+  attestation, through the `sigstore` package (`pip install 'placewise[provenance]'`) or
+  `gh attestation verify`.
+- **Pack digests in the Rust store** (`placewise-store`): `Index::digests`,
+  `Store::published_sha256` (an installed `.pw`'s published SHA-256, compressed or inflated; also
+  `Store.published_sha256` in Python), and `Pins` from `SHA256SUMS` or `build-manifest.json` to
+  pin packs at build time and check an index or the installed packs against them.
 
 ### Worldview 2.0: names, subdivisions, waters and islands per view (#20, placewise-data#8)
 

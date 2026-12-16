@@ -52,14 +52,15 @@ def test_the_frozen_pins_are_every_asset_of_2026_11_1():
         "f644618441d35e487d6ce1ccf28fce63742984f09576d2fa16f55cbcfbb0b321",
     )
     assert sum(n.endswith(".tar.xz") for n in frozen.FROZEN_ASSETS) == 14
-    assert frozen.asset_problems("2026.12", ["index-v3.json", "SHA256SUMS", "world-2026.12.pw"]) == []
+    ok = ["index-v3.json", "index.json", "SHA256SUMS", "world-2026.12.pw"]
+    assert frozen.asset_problems("2026.12", ok) == []
 
 
 @pytest.mark.parametrize(
     ("tag", "name", "message"),
     [
         ("2026.11.1", "world-2026.11.1.pw", "frozen schema-2 release"),
-        ("2026.12", "index.json", "index.json is frozen"),
+        ("2026.12", "index-v3.json", "no index.json: every release carries the frozen pointer"),
         ("2026.12", "world-2026.11.1.tar.xz", "an asset of the frozen"),
         ("2026.12", "world-2026.12.tar.xz", "no schema-2 archive"),
         ("2026.12", "notes-2026.11.1.txt", "names the frozen"),
@@ -133,6 +134,7 @@ def test_the_manifest_names_commits_inputs_and_outputs(tmp_path, lock):
         "ATTRIBUTION.md",
         "DISCLAIMER.md",
         "index-v3.json",
+        "index.json",
         "usa-2026.12.pw",
         "world-2026.12.pw",
     ]
@@ -261,9 +263,9 @@ def test_publish_rejects_odd_tags_and_repos(plan, runs):
 def test_publish_never_touches_the_frozen_release_even_in_a_dry_run(plan, runs):
     with pytest.raises(ValueError, match=r"tag 2026\.11\.1 is the frozen"):
         release.publish(plan, tag="2026.11.1")
-    stale = release.ReleasePlan(**{**plan.__dict__, "index_v3": plan.out_dir / "index.json"})
-    with pytest.raises(ValueError, match=r"index\.json is frozen"):
-        release.publish(stale)
+    plan.index.write_bytes(plan.index_v3.read_bytes())  # an index.json that isn't the pointer
+    with pytest.raises(ValueError, match=r"index\.json: sha256 [0-9a-f]{64}, not the frozen pointer's"):
+        release.publish(plan)
     assert runs == []
 
 

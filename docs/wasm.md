@@ -98,23 +98,22 @@ folded as `placewise.engine._nearby.parks` folds them, ported in `crates/placewi
 
 These differ from the Python package:
 
-- **No override rules.** The Python package's shipped and local overrides are Python. A result
-  they would change answers as the engine has it.
-- **Search** has no host tables. The Python package's country and region readings ("CA" as
-  California), city aliases (Bombay) and curated regions (GTA) are Python, so wasm search
-  ranks without them. Coordinates typed as text ("48.85, 2.35") are read. Entities are
-  `Entity.to_dict()`, built by the core as the Python package builds them
-  (`placewise_search::entities`): the place, point, box, radius, city, region, country,
-  `context_matches`, `context_certain`, score and alternates; `find`'s and `get`'s options take
-  `worldview`, `languages`, `regions` and `geometry` (the outline) for them. Without the host
-  tables a query can rank differently, and so score or merge (alternates) differently.
+- **Search** reads text as the Python package does: country and region readings ("CA" as
+  California), city aliases (Bombay), curated regions (GTA) and coordinates (text and map URLs)
+  come from the core's reference tables, and `find`'s `countries`, `admin1` / `state`, `kinds`,
+  `near`, `radius_km`, `bbox` and `within` are the Python keywords, read by the same code. Override
+  rules apply to search as to lookups. Entities are `Entity.to_dict()`, built by the core as the
+  Python package builds them (`placewise_search::entities`; see "Search's Entities" below).
 
 The `wasm-golden` CI job checks these differences stay the only ones. It asks the Python golden
-corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) through the wasm build under Node,
-reading the packs through the range callback.
+corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) and its 2,930 searches (every
+search-quality case, and every prefix as a suggest) through the wasm build under Node, reading
+the packs through the range callback.
 
 - **wasm against native.** The answers equal native `placewise-canon answer`, compared with
   `deepStrictEqual`. Doubles compare as bits.
+- **Searches.** The wasm answers equal native `placewise-canon answer`'s, and name the same places
+  in the same order as the Python package's Entities.
 - **wasm against Python.** The answers agree on every field compared: label, tz, every place
   (each field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it,
   sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
@@ -123,6 +122,35 @@ reading the packs through the range callback.
   are asked again; every Entity of the same place as Python's must be equal but for its score and
   alternates, which the ranking decides. On 2026.11.1: 2,930 searches, 21,409 Entities compared,
   21,204 whole; 183 differ in score and 69 in alternates, none in anything else.
+
+## Override rules
+
+The rules of [overrides.md](overrides.md) run in the Rust core (`placewise_engine::overrides`), the
+engine the Python package runs too. Give them as documents of the same shape as an overrides file,
+parsed to JSON:
+
+```ts
+const engine = await openPacks(packs, {
+  overrides: { rename: [{ id: "iso:CA-ON", name: "Ontario (ON)" }], hide: [{ id: "ourairports:CYTZ" }] },
+  geojson: { "east_bay.geojson": eastBay },  // the GeoJSON of each `geojson` area the rules name
+});
+engine.setOverrides([{ layer: "local", rules: mine, origin: "local:mine.toml" }]);  // replaces them
+engine.explainOverrides();  // every rule, its layer and origin
+```
+
+One document is the app layer, cited as `app` (`override:app#2`), as the Python package cites
+`app_rules`; a list gives each document's layer and origin. `connect()` takes `overrides` and
+`geojson` too. The rules apply to every lookup, and a label is recomposed after a rename; a tune
+rule for a whole kind sets the engine's reach (localities' `near`, every airport's) as the
+Geocoder does. Search reads them as Python's does: alias, rename, region and add rules name
+places, hidden places are left out, renamed places carry their new name, and added places come
+first. The package ships no rules of its own: the Python package's repo layer (`aliases.toml`)
+only names places for search, so pass it as a `repo` document to search by its aliases.
+
+Measured on 1,504 points in Ontario and Quebec (2026.11.1, five packs) with one document of every
+rule type (547 answers changed): every answer equals the Python package's in its label, places,
+regions, nearby entries, sources and matches, and searches for added, renamed and hidden places
+give its ids.
 
 ## Budgets (UC4, docs/use-cases.md)
 
@@ -195,5 +223,3 @@ into an empty project, and loads it in Node.
 - The browser's first lookup and first-paint data wait on schema 3 (#10) and `world-admin` (#16).
 - Running the engine in a Worker, with asynchronous range reads, would keep the page responsive
   while packs load. The Sandbox's MVT renderer (docs/sandbox-rendering.md) needs a Worker anyway.
-- Search's host tables could move into the core too, so that every client searches like the
-  Python package without being given them.

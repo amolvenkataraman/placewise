@@ -18,7 +18,10 @@ use placewise_engine::Engine;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::consts::DE_FACTO;
 use placewise_engine::names::Prefs;
-use placewise_engine::results::label::{ADMIN1, CITY, COUNTRY, LOCALITY};
+use placewise_engine::overrides::Overrides;
+use placewise_engine::overrides::rules::Rule as OverrideRule;
+use placewise_engine::overrides::state::compose_label;
+use placewise_engine::results::label::{ADMIN1, COUNTRY};
 use placewise_engine::results::place::{Match, Place, bbox_json, point_json};
 use placewise_engine::results::places::PlaceRef;
 use placewise_engine::results::{Relation, Settings, Sources, matches};
@@ -149,24 +152,97 @@ pub trait Lookups {
     fn seen(&self, lat: &[f64], lon: &[f64], view: &[String], everything: bool) -> Result<Vec<Seen>, Error>;
 }
 
-/// [`Lookups`] by the engine alone (no override rules), naming places with `prefs`.
+/// [`Lookups`] by the core: the engine's answers (`Result.to_dict()` JSON) with the override
+/// rules applied (the label recomposed after a rename), naming places with `prefs`.
 pub struct EngineLookups<'a, C: Container> {
     pub engine: &'a Engine<C>,
-    /// the lookup settings (`near` and `everything` are set per call)
+    /// the lookup settings (`near`, `everything` and the parks are set per call)
     pub settings: &'a Settings,
-    /// the park layers' names (parks only with `everything`)
+    /// the park layers' names (parks answered with `everything`, or when `rules_read_parks`)
     pub park_names: Option<&'a placewise_engine::parks::Names<'a>>,
     pub prefs: &'a Prefs,
+    pub overrides: Option<&'a Overrides>,
+    /// whether a rule could set the city from the parks a point is in (a city rule)
+    pub rules_read_parks: bool,
 }
 
-fn engine_match(p: &placewise_engine::results::Point, field: usize) -> Option<Match> {
-    p.matches
-        .iter()
-        .find(|m| m.0 == field)
-        .map(|&(_, rel, km)| Match {
-            relation: rel.as_str().to_string(),
-            distance_km: if rel == Relation::Within { Some(0.0) } else { km },
-        })
+/// Whether any rule could set a city from the parks a point is in (a city rule; the Python
+/// package's `Geocoder._rules_read_parks`).
+pub fn rules_read_parks(o: Option<&Overrides>) -> bool {
+    o.is_some_and(|o| {
+        o.entries()
+            .iter()
+            .any(|e| matches!(e.rule, OverrideRule::City { .. }))
+    })
+}
+
+/// The override rules' renames, by place id (a later rule wins).
+pub fn renames(o: Option<&Overrides>) -> BTreeMap<String, Rename> {
+    let mut out = BTreeMap::new();
+    for e in o.map(Overrides::entries).unwrap_or_default() {
+        if let OverrideRule::Rename { id, name, aliases } = &e.rule {
+            out.insert(
+                id.clone(),
+                Rename {
+                    name: name.clone(),
+                    aliases: aliases.clone(),
+                },
+            );
+        }
+    }
+    out
+}
+
+fn json_match(v: &Value) -> Option<Match> {
+    Some(Match {
+        relation: v.get("relation")?.as_str()?.to_string(),
+        distance_km: v.get("distance_km").and_then(Value::as_f64),
+    })
+}
+
+impl Seen {
+    /// What an answer (`Result.to_dict()` JSON) says of its point.
+    pub fn of_result(r: &Value) -> Self {
+        let place = |f: &str| r.get(f).filter(|p| p.is_object());
+        let name = |p: &Value| p.get("name").and_then(Value::as_str).unwrap_or("").to_string();
+        let found = |f: &str| r.get("matches").and_then(|m| m.get(f)).and_then(json_match);
+        let mut seen = Seen {
+            label: r.get("label").and_then(Value::as_str).unwrap_or("").to_string(),
+            admin1_source: r
+                .get("sources")
+                .and_then(|s| s.get("admin1"))
+                .and_then(Value::as_str)
+                .unwrap_or("")
+                .to_string(),
+            ..Seen::default()
+        };
+        let city = if place("city").is_some() {
+            "city"
+        } else {
+            "locality"
+        };
+        if let Some(p) = place(city) {
+            seen.city = Some((name(p), found(city)));
+        }
+        if let Some(p) = place("admin1") {
+            let iso = p
+                .get("codes")
+                .and_then(|c| c.get("iso"))
+                .and_then(Value::as_str)
+                .unwrap_or("");
+            let code = iso.split_once('-').map_or("", |(_, t)| t);
+            seen.admin1 = (!code.is_empty()).then(|| code.to_string());
+            seen.region = Some((name(p), found("admin1")));
+        }
+        if let Some(cc) = place("country")
+            .and_then(|p| p.get("codes"))
+            .and_then(|c| c.get("iso2"))
+            .and_then(Value::as_str)
+        {
+            seen.country = Some((cc.to_string(), found("country")));
+        }
+        seen
+    }
 }
 
 impl<C: Container> Lookups for EngineLookups<'_, C> {
@@ -180,37 +256,33 @@ impl<C: Container> Lookups for EngineLookups<'_, C> {
         let mut s = self.settings.clone();
         s.near = false;
         s.everything = everything;
-        s.parks = everything && s.parks;
+        s.parks = (everything || self.rules_read_parks) && self.park_names.is_some();
+        if !everything {
+            s.airports = None;
+        }
         let parks = if s.parks { self.park_names } else { None };
         let points = self
             .engine
             .results(&order, lat, lon, None, &s, parks, self.prefs)?;
         let mut facts = self.engine.facts(Some(self.prefs))?;
         let mut out = Vec::with_capacity(points.len());
-        for p in &points {
-            let mut seen = Seen {
-                label: p.label.clone(),
-                admin1_source: p.sources.get("admin1").unwrap_or("").to_string(),
-                ..Seen::default()
-            };
-            let city = if p.fields[CITY].is_some() { CITY } else { LOCALITY };
-            if let Some(r) = p.fields[city] {
-                seen.city = Some((facts.place(r)?.name, engine_match(p, city)));
+        for (i, p) in points.into_iter().enumerate() {
+            let mut r = self.engine.result_json(&mut facts, lat[i], lon[i], p)?;
+            if let Some(o) = self.overrides.filter(|o| o.changes_answers()) {
+                let mut applied = o
+                    .apply(&r, lat[i], lon[i])
+                    .map_err(|e| Error::Host(format!("{}: {}", e.path, e.message)))?;
+                applied.relabel(|r| {
+                    // offshore labels name a reference place, not the answer's fields
+                    if r["country"].is_null() && r["admin1"].is_null() {
+                        r["label"].as_str().unwrap_or_default().to_string()
+                    } else {
+                        compose_label(&s.label, r)
+                    }
+                });
+                r = applied.result;
             }
-            if let Some(r) = p.fields[ADMIN1] {
-                let place = facts.place(r)?;
-                let code = place
-                    .code("iso")
-                    .map_or("", |c| c.split_once('-').map_or("", |(_, t)| t));
-                seen.admin1 = (!code.is_empty()).then(|| code.to_string());
-                seen.region = Some((place.name, engine_match(p, ADMIN1)));
-            }
-            if let Some(r) = p.fields[COUNTRY] {
-                if let Some(cc) = facts.place(r)?.code("iso2") {
-                    seen.country = Some((cc.to_string(), engine_match(p, COUNTRY)));
-                }
-            }
-            out.push(seen);
+            out.push(Seen::of_result(&r));
         }
         Ok(out)
     }

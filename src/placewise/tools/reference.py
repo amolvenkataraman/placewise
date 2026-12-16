@@ -22,7 +22,7 @@ OUT = Path(__file__).resolve().parents[3] / "crates" / "placewise-engine" / "dat
 
 def tables():
     """Every table as plain JSON values."""
-    from placewise.constants import location_text, names, search
+    from placewise.constants import location_text, names, parks, search
     from placewise.constants.countries import (
         CITY_ALIASES,
         COUNTRIES,
@@ -76,6 +76,7 @@ def tables():
         "and_names": list(location_text.AND_NAMES),
         "place_kinds": list(names.PLACE_KINDS),
         "kind_aliases": [[k, v] for k, v in search.KIND_ALIASES.items()],
+        "generic_park_names": sorted(parks.GENERIC_NAMES),
     }
 
 

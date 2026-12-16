@@ -11,10 +11,9 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from placewise import _core
 from placewise.constants import lookup as lookup_const
 from placewise.constants import search as const
-from placewise.constants.names import PLACE_KINDS
-from placewise.text.parse import readings
 
 
 @dataclass(frozen=True, slots=True)
@@ -37,19 +36,19 @@ class Context:
 
 
 def countries_of(country):
-    """Alpha-2 codes for a country argument: a code, name or alias, or a list of them."""
+    """Alpha-2 codes for a country argument: a code, name or alias, or a list of them (the
+    compiled core's rules and messages, crates/placewise-search, args.rs)."""
     if country is None:
         return frozenset()
-    from placewise.world import country as lookup
-
     items = [country] if isinstance(country, str | int) else list(country)
-    out = set()
-    for item in items:
-        try:
-            out.add(lookup(item).alpha2)
-        except KeyError as err:
-            raise ValueError(f"country={item!r}: {err.args[0] if err.args else 'unknown'}") from None
-    return frozenset(out)
+    return frozenset(_core.countries_of([(_country_text(i), repr(i)) for i in items]))
+
+
+def _country_text(item):
+    """The text placewise.world.country reads for an item: numbers as three digits."""
+    if isinstance(item, int) and not isinstance(item, bool):
+        return f"{item:03d}"
+    return str(item).strip()
 
 
 def admin1_of(admin1, countries=frozenset()):
@@ -57,20 +56,7 @@ def admin1_of(admin1, countries=frozenset()):
     if admin1 is None:
         return ()
     items = [admin1] if isinstance(admin1, str) else list(admin1)
-    out = []
-    for item in items:
-        text = str(item).strip()
-        cc, sep, code = text.partition("-")
-        if sep and len(cc) == 2 and cc.isalpha() and code and " " not in text:
-            out.append((cc.upper(), code.upper()))
-            continue
-        found = [(c, a) for c, a in readings(text) if a is not None]
-        if countries:
-            found = [r for r in found if r[0] in countries] or found
-        if not found:
-            raise ValueError(f"admin1={item!r}: not a state, province or region placewise knows")
-        out.extend(found)
-    return tuple(dict.fromkeys(out))
+    return tuple(_core.admin1_of([(str(i), repr(i)) for i in items], set(countries)))
 
 
 def kinds_of(kinds):
@@ -78,14 +64,7 @@ def kinds_of(kinds):
     if kinds is None:
         return None
     items = [kinds] if isinstance(kinds, str) or not hasattr(kinds, "__iter__") else list(kinds)
-    out = set()
-    for item in items:
-        value = str(getattr(item, "value", item)).strip().lower().replace(" ", "_")
-        value = const.KIND_ALIASES.get(value, value)
-        if value not in PLACE_KINDS:
-            raise ValueError(f"kinds: unknown kind {item!r}; known: {', '.join(PLACE_KINDS)}")
-        out.add(PLACE_KINDS.index(value))
-    return frozenset(out)
+    return frozenset(_core.kinds_of([(str(getattr(i, "value", i)), repr(i)) for i in items]))
 
 
 class Where:
