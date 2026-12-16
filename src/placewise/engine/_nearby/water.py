@@ -1,6 +1,6 @@
 """Water: the sea or lake a point is on, and the sea, lake or river beside it, found by the
-compiled engine (crates/placewise-engine, water.rs; the relation and label are results/); the
-Places are made here.
+compiled engine (crates/placewise-engine, water.rs; the relation and label are results/), which
+makes the Places too (makers.rs).
 
 Reads the `marine`, `lakes`, `reservoirs` and `rivers` layers of the first pack that has each (the
 world-water pack; constants in placewise.constants.water, docs/water.md). Reservoirs (Global Dam
@@ -23,8 +23,6 @@ Watch's, where no named lake covers them) are read exactly like lakes, after the
   Toronto") when the point has no country; land labels are left alone.
 """
 
-from placewise.model import Place, PlaceKind
-
 
 class Water:
     def __init__(self, packs, layers, engine):
@@ -32,7 +30,7 @@ class Water:
         self.keys = engine.water_layers()  # layer name -> key, for the layers some pack has
         for name, key in self.keys.items():
             pack = next(p for p in packs if f"{p.name}/{name}" == key)
-            layers.add(pack, name, maker=_place)
+            layers.add(pack, name)
 
     def __bool__(self):
         return bool(self.keys)
@@ -40,12 +38,3 @@ class Water:
     def layer(self, name):
         key = self.keys.get(name)
         return self.layers.layer(key) if key is not None else None
-
-
-def _place(get, layer, row):
-    codes = {k: get(k) for k in ("type", "wikidata") if get(k)}
-    aliases = tuple(x for x in get("aliases").split("|") if x)
-    return Place(
-        get("id"), get("name") or get("id"), PlaceKind.WATER, bbox=layer.bbox(row), codes=codes,
-        aliases=aliases, source=layer.sources[0] if layer.sources else None,
-    )  # fmt: skip
