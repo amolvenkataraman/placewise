@@ -43,7 +43,11 @@ impl<C: Container> Session<C> {
         // near_km for localities, and every airport's reach
         let mut settings = super::default_settings();
         let kind_km = |kind: &str| {
-            rules.tuning(None, Some(kind)).into_iter().find(|(k, _)| *k == "near_km").and_then(|(_, v)| v.as_f64())
+            rules
+                .tuning(None, Some(kind))
+                .into_iter()
+                .find(|(k, _)| *k == "near_km")
+                .and_then(|(_, v)| v.as_f64())
         };
         if let Some(km) = kind_km("locality") {
             settings.near_km = km;
