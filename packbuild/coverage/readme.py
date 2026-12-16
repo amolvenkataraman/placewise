@@ -38,6 +38,7 @@ CALVER = re.compile(r"^(\d{4})\.(\d{2})(?:\.(\d+))?$")
 SEMVER = re.compile(r"^\d+\.\d+\.\d+(?:[-.]?(?:a|b|rc|dev)\d*)?$")
 MAP = "coverage/map.svg"
 DETAILS = "coverage/map.md"
+COLOURS = ("red", "orange", "yellow", "blue", "light green", "dark green")  # worldmap.FILLS, by name
 COMMAND = "python -m packbuild.coverage map"
 
 
@@ -96,8 +97,10 @@ def map_block(doc, report_name, countries):
     run = _run(doc)
     alt = (
         f"World map of what placewise answers by country for {run}, for at least {pct}% of each "
-        "country's people: red no data, orange region only, yellow city points, blue city outlines, "
-        "light green lots of extras, dark green everything"
+        "country's people: "
+        + ", ".join(
+            f"{c} {grading.LABELS[lv].lower()}" for lv, c in zip(grading.LEVELS, COLOURS, strict=True)
+        )
     )
     rows = [
         f"| {grading.LABELS[lv]} | {grading.MEANINGS[lv]} | {n[lv]} | {100 * share[lv]:.1f}% |"
@@ -170,19 +173,22 @@ def details(doc, report_name, countries):
         f"1. **No data**: the report has no number for it (no population cell falls in it), or admin 1 "
         f"answers for under {pct}% of its people.",
         f"2. **Region only**: a city answers for under {pct}% of its people.",
-        f"3. **City points**: a city answers for {pct}% or more, but only as the nearest GeoNames point; no "
-        "pack holds the country's official city boundaries.",
-        "4. **City outlines**: a pack holds official city boundaries (`"
+        f"3. **Approximate**: a city answers for {pct}% or more, but with the known limits placewise's "
+        "README lists: the city is the nearest GeoNames point rather than a municipal boundary, state "
+        "lines are Natural Earth's 1:10m outlines, or (India) states and districts are unions of "
+        "PIN-code areas.",
+        "4. **Accurate**: every point answers from official boundaries, the state or province (`"
+        + "`, `".join(grading.OFFICIAL_ADMIN1)
+        + "`) and the city (`"
         + "`, `".join(grading.CITY_OUTLINES)
-        + f"`), with fewer than {grading.LOTS} of the {len(grading.EXTRAS)} extras below.",
-        f"5. **Lots of extras**: city outlines and {grading.LOTS} to {len(grading.EXTRAS) - 1} of the "
-        "extras.",
-        "6. **Everything**: city outlines and every extra.",
+        + f"`), with fewer than {grading.SOME} of the {len(grading.EXTRAS)} extras below.",
+        f"5. **Some extras**: accurate, and {grading.SOME} to {grading.MOST - 1} of the extras.",
+        f"6. **Most extras**: accurate, and {grading.MOST} or more of the extras.",
         "",
         f"The extras: {', '.join(grading.EXTRAS)}. Counties and districts and postcodes count when they "
         f"answer for {pct}% of people; the others when the packs hold any in the country.",
         "",
-        "Not counted as city outlines: `world-towns`' built-up outlines (GHS-SMOD), which trace where "
+        "Not counted as city boundaries: `world-towns`' built-up outlines (GHS-SMOD), which trace where "
         "buildings are rather than a city's legal limit, and admin 2 units even where they are "
         "municipalities, while the engine names the city from points there.",
         "",

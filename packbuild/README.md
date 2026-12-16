@@ -1052,11 +1052,12 @@ uv run python -m packbuild.coverage map --redraw   # also redraw the outline fro
 
 - **Level** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, what a
   lookup answers for 90% of its people, on six steps, the first rule that holds winning: no data
-  (not measured, or admin 1 under 90%), region only (a city under 90%), city points (a city, but no
-  official city boundaries in a pack), city outlines (`usa/places`, `can/csd`, `ind/cities`), lots
-  of extras (city outlines and 6 of the 9 extras: counties and districts, postcodes, metro areas,
-  curated regions, park outlines, city and county parks, lakes and rivers, landmarks, airports) and
-  everything (all 9).
+  (not measured, or admin 1 under 90%), region only (a city under 90%), approximate (a city, with
+  the limits the README lists: the nearest GeoNames point, Natural Earth state lines, India's
+  PIN-built states), accurate (official states or provinces, `usa/states` and `can/provinces`, and
+  city boundaries, `usa/places`, `can/csd` and `ind/cities`), some extras (accurate and 3 to 5 of
+  the 9 extras: counties and districts, postcodes, metro areas, curated regions, park outlines,
+  city and county parks, lakes and rivers, landmarks, airports) and most extras (6 or more).
 - **Details** (`coverage/map.md`, written with the map): the levels' rules, admin depth, names in a
   local language per level, and a row per country with its extras.
 - **Map** (`packbuild/coverage/worldmap.py`): Natural Earth 1:10m admin-0 (de facto, the locked
