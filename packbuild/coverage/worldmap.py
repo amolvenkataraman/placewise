@@ -1,5 +1,6 @@
 """placewise-data's README map, `coverage/map.svg`: the world in the Equal Earth projection, each
-country shaded by its data-quality grade (packbuild.coverage.grade) from a coverage report.
+country coloured by what placewise answers there (packbuild.coverage.grade, six levels) from a
+coverage report.
 
 The outline is Natural Earth's 1:10m admin-0 countries (public domain), de facto, projected and
 generalised heavily (Douglas-Peucker to SIMPLIFY map units, rings smaller than MIN_AREA dropped;
@@ -28,11 +29,14 @@ DOT = 3  # radius of the dot drawn for a country too small to keep a ring
 MARGIN = 12
 LEFT_OUT = {"AQ"}  # Antarctica: not measured, and it would double the map's height
 
-# ordinal sequential blues, light to dark (colour-blind safe: one hue, monotone lightness, the light
-# end at 2:1 against white); grey for not measured
-FILLS = {None: "#d4d4d4", 0: "#84b9f3", 1: "#338ced", 2: "#1b64be", 3: "#0e3d7e"}
-INK = "#1f1f1f"
-MUTED = "#5c5c5c"
+# one colour per level (packbuild.coverage.grade), worst to best: red, orange, yellow, blue, light
+# green, dark green, as placewise-data's maintainer chose; the label under each swatch names it
+FILLS = {0: "#d1352b", 1: "#ef8628", 2: "#f3c234", 3: "#3a78d0", 4: "#7fc466", 5: "#1d6b37"}
+INK = "#1b1b1b"
+MUTED = "#555555"
+# Natural Earth names the map corrects: NAME_EN for ne:PGA is "Wake Island", but the row is the
+# Spratly Islands (packbuild.worldviews.ne_names)
+NAME_FIXES = {"PGA": "Spratly Islands"}
 FONT = "font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif"
 
 _A1, _A2, _A3, _A4 = 1.340264, -0.081106, 0.000893, 0.003796
@@ -159,7 +163,7 @@ def outline_from_naturalearth(shp_path):
             continue
         names.setdefault(code, name)
         rings.setdefault(code, []).extend(ring for o in feature.outlines for ring in o.rings)
-    return [Country(c, names[c], country_path(rings[c])) for c in sorted(rings)]
+    return [Country(c, NAME_FIXES.get(c, names[c]), country_path(rings[c])) for c in sorted(rings)]
 
 
 _PATH = re.compile(r'<path id="c-([^"]+)" data-name="([^"]*)" class="[^"]*" d="([^"]*)"')
@@ -193,113 +197,96 @@ def _bounds(countries):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def _pct(x):
-    return "no data" if x is None else f"{100 * x:.1f}%"
-
-
-def _title(country, g, shares):
-    shares = shares or {}
-    if g.level is None:
-        return f"{country.name} ({country.code}): not measured (the coverage report has no number for it)"
-    parts = ", ".join(f"admin {n} {_pct(shares.get(grading.key(n)))}" for n in grading.LEVELS[1:])
-    local = _pct(shares.get(grading.key(g.level, "local")))
-    names = "; names in a local language" if g.local else ""
-    return (
-        f"{country.name} ({country.code}): {g.label}{names}. People covered: {parts}; "
-        f"admin {g.level} named in a local language {local}"
-    )
-
-
-def _class(g):
-    return "na" if g.level is None else f"g{g.level}" + (" l" if g.local else "")
+def _title(country, g):
+    text = f"{country.name} ({country.code}): {g.label}. {g.why[0].upper()}{g.why[1:]}."
+    if g.extras:
+        text += f" Has: {', '.join(g.extras)}."
+    if g.missing:
+        text += f" Missing: {', '.join(g.missing)}."
+    return text
 
 
 def counts(countries, grades):
-    """{(level, local): number of countries on the map}."""
-    out = {}
+    """{level: number of countries on the map}, every level present."""
+    out = dict.fromkeys(grading.LEVELS, 0)
     for c in countries:
-        g = grades.get(c.code, grading.Grade(None))
-        out[(g.level, g.local)] = out.get((g.level, g.local), 0) + 1
+        out[grades.get(c.code, grading.Grade(0)).level] += 1
     return out
+
+
+def people(doc, countries, grades):
+    """{level: share of the world's people}, over the countries on the map."""
+    entries = doc["worldviews"]["de_facto"]["countries"]
+    pop = {c: (v or {}).get("population") or 0 for c, v in entries.items()}
+    world = doc.get("grid", {}).get("population") or sum(pop.values()) or 1
+    out = dict.fromkeys(grading.LEVELS, 0.0)
+    for c in countries:
+        out[grades.get(c.code, grading.Grade(0)).level] += pop.get(c.code, 0) / world
+    return out
+
+
+def _stat(n, share):
+    if not n:
+        return "none yet"
+    return f"{n} {'country' if n == 1 else 'countries'} · {100 * share:.1f}% of people"
 
 
 def render(countries, doc, release):
     """The SVG text of the map: `countries` ([Country]), the coverage report `doc`, `release`
     (release.json)."""
     grades = grading.grades(doc)
-    shares = {
-        c: (v or {}).get("population_share") for c, v in doc["worldviews"]["de_facto"]["countries"].items()
-    }
     x0, y0, x1, y1 = _bounds(countries)
     x0, y0, x1 = x0 - MARGIN, y0 - MARGIN, x1 + MARGIN
-    legend_h = 150
-    width, height = x1 - x0, y1 + MARGIN - y0 + legend_h
-    n = counts(countries, grades)
+    top = y0 - 96  # the heading above the map
+    width, height = x1 - x0, y1 + MARGIN - top + 150
+    n, share = counts(countries, grades), people(doc, countries, grades)
     when = doc.get("computed")
     run = f"data {doc['data_version']}" + (f", computed {when}" if when else "")
-    block = doc.get("grid", {}).get("block")
-    cells = f", {block} km cells" if block else ""
-    heading = f"placewise data quality by country · coverage of {run}{cells}"
+    pct = round(100 * grading.THRESHOLD)
+    heading = "What placewise answers, by country"
     target = (
         f"Targeted release: data {release['data_version']} for placewise {release['placewise_version']}"
         f" ({release['status']})"
     )
+    sub = f"For at least {pct}% of each country's people · {run} · {target}"
     out = [
-        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0} {y0} {width} {height}" '
+        f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{x0} {top} {width} {height}" '
         f'width="{width // 2}" height="{height // 2}" role="img" aria-labelledby="map-title map-desc">',
-        f'<title id="map-title">{html.escape(heading)}</title>',
-        f'<desc id="map-desc">Each country is shaded by the deepest administrative level placewise\'s '
-        f"packs answer for at least {round(100 * grading.THRESHOLD)}% of its people (country only, admin 1, "
-        f"admin 2, admin 3); hatching marks names in a local language at that level. Generated by "
-        f"python -m packbuild.coverage map. {html.escape(target)}.</desc>",
+        f'<title id="map-title">{html.escape(heading)} ({html.escape(run)})</title>',
+        f'<desc id="map-desc">Each country is coloured by what a placewise lookup answers there for at '
+        f"least {pct}% of its people, on six levels: "
+        + ", ".join(grading.LABELS[lv].lower() for lv in grading.LEVELS)
+        + ", from red to dark green. Generated by python -m packbuild.coverage map. "
+        + f"{html.escape(target)}.</desc>",
         "<style>",
         f"text{{{FONT};fill:{INK}}}",
         ".s{fill:" + MUTED + "}",
-        "path{stroke:#fff;stroke-width:0.8;stroke-linejoin:round}",
-        "path:hover{stroke:" + INK + ";stroke-width:1.6}",
-        f".na{{fill:{FILLS[None]}}}",
-        *(f".g{lv}{{fill:{FILLS[lv]}}}.g{lv}.l{{fill:url(#h{lv})}}" for lv in grading.LEVELS),
+        "path{stroke:#fff;stroke-width:0.7;stroke-linejoin:round}",
+        "path:hover{stroke:" + INK + ";stroke-width:1.8}",
+        *(f".v{lv}{{fill:{FILLS[lv]}}}" for lv in grading.LEVELS),
         "</style>",
-        "<defs>",
-        *(
-            f'<pattern id="h{lv}" width="8" height="8" patternUnits="userSpaceOnUse" '
-            f'patternTransform="rotate(45)"><rect width="8" height="8" fill="{FILLS[lv]}"/>'
-            f'<rect width="2.5" height="8" fill="#fff" fill-opacity="0.75"/></pattern>'
-            for lv in grading.LEVELS
-        ),
-        "</defs>",
-        f'<rect x="{x0}" y="{y0}" width="{width}" height="{height}" fill="#fff"/>',
+        f'<rect x="{x0}" y="{top}" width="{width}" height="{height}" fill="#fff"/>',
+        f'<text x="{x0 + MARGIN}" y="{top + 44}" font-size="34" font-weight="700">'
+        f"{html.escape(heading)}</text>",
+        f'<text class="s" x="{x0 + MARGIN}" y="{top + 78}" font-size="20">{html.escape(sub)}</text>',
         '<g id="countries">',
     ]
     for c in countries:
-        g = grades.get(c.code, grading.Grade(None))
+        g = grades.get(c.code, grading.Grade(0, why="not in the coverage report"))
+        name = NAME_FIXES.get(c.code, c.name)
         out.append(
-            f'<path id="c-{c.code}" data-name="{html.escape(c.name)}" class="{_class(g)}" d="{c.d}">'
-            f"<title>{html.escape(_title(c, g, shares.get(c.code)))}</title></path>"
+            f'<path id="c-{c.code}" data-name="{html.escape(name)}" class="v{g.level}" d="{c.d}">'
+            f"<title>{html.escape(_title(Country(c.code, name, c.d), g))}</title></path>"
         )
     out.append("</g>")
-    # legend: one row of swatches under the map
-    ly = y1 + MARGIN + 20
-    out.append(f'<g id="legend" transform="translate({x0 + MARGIN} {ly})">')
-    out.append(f'<text y="22" font-size="26" font-weight="600">{html.escape(heading)}</text>')
-    pct = round(100 * grading.THRESHOLD)
-    out.append(
-        f'<text class="s" y="54" font-size="20">Deepest admin level answered for ≥{pct}% of a '
-        f"country's people · hatched: named in a local language there (≥{pct}%) · "
-        f"{html.escape(target)}</text>"
-    )
-    x = 0
-    for lv in (*grading.LEVELS, None):
-        plain = n.get((lv, False), 0)
-        local = n.get((lv, True), 0)
-        label = grading.LABELS[lv].split(" (")[0]
-        tail = f" ({local} hatched)" if local else ""
-        text = f"{label}: {plain + local}{tail}"
-        out.append(f'<rect x="{x}" y="76" width="34" height="26" rx="3" fill="{FILLS[lv]}"/>')
-        out.append(f'<text x="{x + 44}" y="97" font-size="22">{html.escape(text)}</text>')
-        x += 44 + 12 * len(text) + 40
-    out.append(f'<rect x="{x}" y="76" width="34" height="26" rx="3" fill="url(#h1)"/>')
-    out.append(f'<text x="{x + 44}" y="97" font-size="22">local-language names</text>')
+    # legend: six equal columns under the map, worst to best: a bar, the label, the count
+    col = (width - 2 * MARGIN) / len(grading.LEVELS)
+    out.append(f'<g id="legend" transform="translate({x0 + MARGIN} {y1 + MARGIN + 28})">')
+    for i, lv in enumerate(grading.LEVELS):
+        x = round(i * col)
+        out.append(f'<rect x="{x}" y="0" width="{round(col) - 14}" height="22" rx="3" fill="{FILLS[lv]}"/>')
+        out.append(f'<text x="{x}" y="56" font-size="23" font-weight="600">{grading.LABELS[lv]}</text>')
+        out.append(f'<text class="s" x="{x}" y="88" font-size="19">{_stat(n[lv], share[lv])}</text>')
     out.append("</g>")
     out.append("</svg>")
     return "\n".join(out) + "\n"
