@@ -9,7 +9,8 @@ the east counts an edge when min(lat) <= lat < max(lat) and it crosses strictly 
 
 Distances to features' boundaries are answered there too (crates/placewise-pack, edges.rs): each
 edge a great-circle arc, measured with libm's functions so every platform gives the same bits,
-the borders in a tree of spherical caps that decides only which edges are measured.
+the borders in trees of spherical caps that decide only which edges are measured: each feature's
+built the first time a distance to it is asked, so a layer holds the vertices of only those.
 """
 
 import numpy as np
