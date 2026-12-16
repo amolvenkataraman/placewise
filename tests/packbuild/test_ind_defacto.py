@@ -49,7 +49,7 @@ def neighbours():
         ("synthetic",),
         features=[box(10, -150, 11, -148), box(10, -148, 11, -146), box(10.8, -149.5, 11, -148)],
     )  # fmt: skip
-    return defacto.Neighbours(countries)
+    return defacto.Neighbours(countries, indian={"ne:KAS"})
 
 
 def test_neighbours_leave_out_india_and_units_answered_as_india(neighbours):

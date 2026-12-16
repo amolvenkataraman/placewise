@@ -10,6 +10,7 @@ use placewise_pack::{Container, Error, Kind};
 use crate::catalog::{Catalog, LayerId, Strs};
 use crate::consts::{IND_PINCODE_NAME, IND_PINCODES, is_ind_pack};
 use crate::naming::{Make, Tables, rules};
+use crate::viewtables::ViewTables;
 
 /// A Place to make: a layer row, made as `make` says.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -42,6 +43,7 @@ pub type Areas = Mutex<BTreeMap<(LayerId, usize), f64>>;
 pub struct Facts<'e, C> {
     cat: &'e Catalog<C>,
     tables: &'e Tables,
+    views: Option<&'e ViewTables>,
     countries: Option<LayerId>,
     country_names: &'e [String],
     areas: &'e Areas,
@@ -62,12 +64,19 @@ impl<'e, C: Container> Facts<'e, C> {
         Self {
             cat,
             tables,
+            views: None,
             countries,
             country_names,
             areas,
             strs: BTreeMap::new(),
             names: BTreeMap::new(),
         }
+    }
+
+    /// The worldview tables a [`Make::Unit`] or [`Make::Named`] Place reads its name from.
+    pub fn with_views(mut self, views: Option<&'e ViewTables>) -> Self {
+        self.views = views;
+        self
     }
 
     pub fn cat(&self) -> &'e Catalog<C> {
@@ -104,7 +113,16 @@ impl<'e, C: Container> Facts<'e, C> {
                 let office = self.column(p.layer, "name")?;
                 rules::office_area_name(self.tables, office.get(p.row)).into()
             }
-            Make::Own | Make::Sublocality => {
+            Make::Unit(k) => self
+                .views
+                .and_then(|v| v.units.get(k as usize))
+                .map_or("", |u| u.name.as_str())
+                .into(),
+            Make::Named(k) => match self.views.and_then(|v| v.names.get(k as usize)) {
+                Some(n) => n.text.as_str().into(),
+                None => self.name(PlaceRef::own(p.layer, p.row))?,
+            },
+            Make::Own | Make::Sublocality | Make::Admin2 => {
                 if Some(p.layer) == self.countries && p.row < self.country_names.len() {
                     self.country_names[p.row].as_str().into()
                 } else {

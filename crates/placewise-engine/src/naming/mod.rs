@@ -4,13 +4,15 @@
 //! and `city` (what you'd tell someone far away), plus admin2, borough, postal and regions, by each
 //! country's rules ([`usa`], [`can`], [`ind`]) wherever its pack is loaded. A pack's rules apply
 //! only to points the world pack places in that country, on ground whose data agrees (disputed
-//! areas keep the world answer). Elsewhere, the world-towns outline a point is in ([`towns`]).
+//! areas keep the world answer). Elsewhere, the world-towns outline a point is in ([`towns`]),
+//! and admin 2 from any pack's `admin2` layer ([`admin2`]).
 //!
 //! The rules run in two steps around the GeoNames city score: [`Naming::boundaries`] (polygon
 //! lookups, and the admin1 correction the score must see), then [`Naming::names`].
 //!
 //! The answer is layer rows: the binding turns them into Places as the Python makers build them.
 
+pub mod admin2;
 pub mod can;
 pub mod common;
 pub mod ind;
@@ -189,15 +191,29 @@ pub enum Make {
     Borough,
     /// a PIN area's post office as the neighbourhood it names
     OfficeArea,
+    /// an admin-1 row as the admin-2 a view demotes it to (Hong Kong's districts under CN)
+    Admin2,
+    /// the view-only admin-1 unit k of the worldview tables (Hong Kong under CN), on the row of
+    /// the feature whose entries name it (its point and box)
+    Unit(u16),
+    /// the row's Place with the name of entry k of the worldview tables' names (the Gulf of
+    /// America under US, the Sea of Japan (East Sea) by default)
+    Named(u32),
 }
 
 impl Make {
-    pub fn as_str(self) -> &'static str {
+    /// How Python and JavaScript are told: "" (the layer's own), "sublocality", "borough",
+    /// "office", "admin2", "unit:<k>", "name:<k>".
+    pub fn code(self) -> std::borrow::Cow<'static, str> {
+        use std::borrow::Cow;
         match self {
-            Make::Own => "",
-            Make::Sublocality => "sublocality",
-            Make::Borough => "borough",
-            Make::OfficeArea => "office",
+            Make::Own => Cow::Borrowed(""),
+            Make::Sublocality => Cow::Borrowed("sublocality"),
+            Make::Borough => Cow::Borrowed("borough"),
+            Make::OfficeArea => Cow::Borrowed("office"),
+            Make::Admin2 => Cow::Borrowed("admin2"),
+            Make::Unit(k) => Cow::Owned(format!("unit:{k}")),
+            Make::Named(k) => Cow::Owned(format!("name:{k}")),
         }
     }
 }
@@ -381,6 +397,8 @@ pub struct Naming {
     pub can: Option<can::Can>,
     pub ind: Option<ind::Ind>,
     pub towns: Option<towns::Towns>,
+    /// the `admin2` layers of any pack (#25, #24)
+    pub admin2: Option<admin2::Admin2>,
 }
 
 impl Naming {
@@ -399,6 +417,7 @@ impl Naming {
                 Some(c) => towns::Towns::new(cat, admin, c, t)?,
                 None => None,
             },
+            admin2: admin2::Admin2::new(cat)?,
         })
     }
 

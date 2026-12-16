@@ -216,10 +216,13 @@ def test_worldview_column_switches_the_country(geo):
     assert geo.lookup(2.25, -139.75, worldview=("XAA",)).country.id == "iso:XA"  # ISO alpha-3 works too
 
 
-def test_views_without_an_answer_fall_through(geo):
+def test_views_the_pack_lacks_fall_through(geo):
     with pytest.warns(UserWarning, match="'ZZ' is not in this pack"):
-        r = geo.lookup(2.25, -139.75, worldview=("UN", "ZZ", "de_facto"))  # UN is all -99; no ZZ column
+        r = geo.lookup(2.25, -139.75, worldview=("ZZ", "de_facto"))  # no ZZ column
     assert r.country.id == "iso:XC" and r.disputed.applied_view == "de_facto"
+    # a view that names no unit for the ground (UN is all -99) answers it as de facto
+    r = geo.lookup(2.25, -139.75, worldview=("UN", "de_facto"))
+    assert r.country.id == "iso:XC" and r.disputed.applied_view == "UN"
 
 
 def test_undisputed_ground_is_the_same_in_every_view(geo):

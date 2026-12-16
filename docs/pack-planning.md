@@ -264,6 +264,19 @@ What the planner did with it:
 
 The budget has room for roughly 4× as many packs. The real names data will use some of it.
 
+**With admin 2 and the China family built (#24, #25).** In this plan the admin 2 and China
+placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `mac` is dropped
+(`--drop mac`) because it has no source but OpenStreetMap. The other inputs are unchanged.
+
+- Admin 2 becomes 21 country packs of 2.3 to 6.4 MB: 9 countries alone, 11 subregional pools and
+  a `world-country` pool of 35 small countries. `twn` stands alone at 2.9 MB, and `chn` and `hkg`
+  pool into `asia`.
+- The plan has **147 release assets of 800**: 125 packs, 8 other files and 14 schema-2 archives.
+- Downloading every pack takes 427.7 MB (932 MB inflated), of which 387.4 MB is measured.
+- With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB. The OSM `-sa`
+  packs for the remaining gaps would add 11.3 MB for 13 countries (8.3 MB of it Russia), plus
+  20.9 MB for `chn-sa` and 13 KB for `mac-sa`.
+
 Resolving against this plan, as examples:
 
 | Preferences | Packs | MB |

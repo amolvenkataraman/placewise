@@ -11,9 +11,11 @@ import placewise
 r = placewise.lookup(35.9208, 74.3089, worldview="IN")   # Gilgit, in India's view
 r.label                                                   # "Gilgit, Ladakh, India"
 r.disputed.name, r.disputed.applied_view                  # "Gilgit-Baltistan", "IN"
+r.disputed.decision, r.sources["worldview"]               # "0008", "world/worldview:0008"
 
 placewise.lookup(22.2793, 114.1628).country.name          # "Hong Kong"
-placewise.lookup(22.2793, 114.1628, worldview="CN").cc    # "CN"
+r = placewise.lookup(22.2793, 114.1628, worldview="CN")
+r.label, r.admin1.id, r.admin2.name                       # "Hong Kong, China", "iso:CN-HK", "Central and Western"
 ```
 
 ## Orders
@@ -21,79 +23,145 @@ placewise.lookup(22.2793, 114.1628, worldview="CN").cc    # "CN"
 A worldview is an ordered list, read left to right per point (`WorldviewSettings.order`, the
 `worldview=` argument, `?worldview=IN,de_facto` on the server):
 
-- `de_facto`: the country polygon's own country;
+- `de_facto`: who administers the ground;
 - `disputed`: no country if the point is in a disputed area; otherwise the next entry;
-- a view code (`IN`, `CN`, `US` ...; ISO alpha-3 such as `IND` works too): the country that view
-  gives the point; if it gives none, the next entry.
+- a view code (`IN`, `CN`, `US` ...; ISO alpha-3 such as `IND` works too): that view's answer.
 
-If nothing decides, the point is answered de facto. A view the world pack has no data for warns
-once (`UserWarning`) with the list of views it has, and is skipped. With the operator's lock
+The default order is `de_facto`; the operator chooses no names. A view the tables don't have warns
+once (`UserWarning`) with the list of views they have, and is skipped. With the operator's lock
 (`[worldview] lock = true`), per-call and per-request orders are ignored (or refused with
 `conflict = "reject"`); `Disputed.locked` says so.
 
-## Data
+The views are Natural Earth's 31 points of view (AR BD BR CN DE EG ES FR GB GR ID IL IN IT JP KO MA
+NL NP PK PL PS PT RU SA SE TR TW UA US VN), the view codes of placewise-data's decision register.
+Natural Earth's `UN` and `WB` columns are not views of the register and are no longer offered.
 
-Natural Earth 1:10m (public domain) draws its default countries de facto and ships, for 31
-countries' points of view, which admin-0 unit each polygon belongs to:
+## Where the answers come from: the worldview tables
 
-- the countries layer's `adm0_a3_xx` columns (whole polygons: Taiwan in the CN view);
-- the world pack's **`worldviews` layer**: Natural Earth's 99 disputed areas (Aksai Chin,
-  Arunachal Pradesh, Azad Kashmir, Gilgit-Baltistan, Shaksgam Valley, Siachen Glacier, Crimea,
-  Kosovo, Western Sahara ...) drawn over the countries, each with every view's `adm0_a3_xx`. A
-  point in an area takes the area's unit for the view, else the country polygon's.
+What each view answers is data, not code: placewise-data's **worldview dataset**
+(`datasets/worldviews`, CC BY 4.0, placewise-data#8), compiled into **worldview tables**
+(docs/pack-format.md, "Worldview tables"). Every entry names the record of placewise-data's
+decision register (`decisions/`) that governs it.
 
-Together they reproduce Natural Earth's point-of-view countries files exactly: on 800,000 random
-points (half of them over South Asia) the IN and CN answers match `ne_10m_admin_0_countries_ind`
-and `_chn` everywhere, so the pack ships no per-view country polygons. The layer costs 0.95 MB in
-the pack (90 KB compressed). Against DataMeet's `india-composite` outline (CC0, used only as a
-cross-check), the IN view agrees on 99.6% of 183,000 random land points in South Asia; the rest
-are within the 1:10m generalisation of a border.
+- A schema-3 world pack carries the tables about its own features (`packbuild.pack3 convert`
+  compiles them from the dataset; `--no-worldviews` leaves them out).
+- The engine carries a copy compiled into it (`crates/placewise-engine/data/worldviews.pw`, 31 KB;
+  `python -m packbuild.worldviews builtin` regenerates it, and an e2e test checks it is the
+  dataset's, byte for byte). It answers for packs without tables (schema 2, the Sandbox's). The two
+  give the same answers: over the golden corpus (1,326,979 queries), schema-2 packs with the
+  built-in tables and `.pw` packs with their own differ in no record.
+- A world the built-in tables know nothing of (a synthetic or custom world pack) answers from its
+  own Natural Earth columns (`adm0_a3_<view>`), as before, untraced.
 
-## What placewise adds (`placewise.constants.worldviews`)
+The tables say, per feature (a countries row, one of Natural Earth's 99 disputed areas, an admin-1
+row) and per view:
 
-| Table | Entry | Why |
-|---|---|---|
-| `DE_FACTO_UNITS` | Siachen Glacier (`KAS`) answers India | Natural Earth makes it its own "Indeterminate" unit; where de facto is unclear placewise leans towards India. Its code and pseudo-country name never appear in answers. |
-| `UNFLAGGED_HOLDERS` | India | Disputed areas India holds (Arunachal Pradesh, Jammu and Kashmir, Demchok, Kalapani) carry no `disputed` flag. Open question: whether they should in the de facto view. |
-| `VIEW_UNITS` | CN: Hong Kong and Macau answer China | Natural Earth keeps them apart even in China's view. By default both are countries, as is Taiwan. |
-| `VIEW_ADMIN1` | IN: Gilgit-Baltistan, Aksai Chin, Shaksgam Valley, Siachen Glacier answer Ladakh; Azad Kashmir answers Jammu and Kashmir. De facto: Siachen Glacier answers Ladakh | Natural Earth has no point-of-view admin-1. Elsewhere admin1 is the polygon under the point (`sources["admin1"]` is `world/admin1:worldview` when a table chose it). |
-| `VIEW_AREA_NAMES` | IN: Azad Kashmir is "Pakistan-occupied Kashmir" | `Disputed.name` in that view |
+| Role | Meaning |
+|---|---|
+| `country` | the country (a countries row) |
+| `suppress` | no country (Bir Tawil; the Southern Patagonian Ice Field) |
+| `admin1` | the admin-1: an admin-1 row, a unit only the view has (`iso:CN-HK` Hong Kong, `iso:CN-MO`, `iso:CN-TW`, `iso:RS-KM`, `iso:NP-P7`), or none |
+| `demote` | the admin-1 polygon becomes the admin-2 (Kinmen under the views giving China: Fujian / Kinmen) |
+| `disputed` | whether the feature is flagged (`Result.disputed`) |
+| `claimant` | who claims it |
+
+and, per view, names: of disputed areas (`Disputed.name`) and of water bodies (`Result.water`,
+`near`). A feature without entries is itself in every view. A view without entries for a feature
+answers as de facto.
+
+**Precedence per point.** The admin-1 row's entries when the tables have some (Crimea, the
+occupied oblasts, Kinmen), else the disputed area's (Natural Earth's 99), else the countries row's
+(Hong Kong, Taiwan, Kosovo, Northern Cyprus, Somaliland, the pseudo-units). An area's de facto
+holder overrides the country polygon (Siachen Glacier answers India; Guantánamo the United States;
+Baikonur Kazakhstan). Natural Earth's pseudo-units (`ne:KAS`, `ne:USG` ...) never appear in
+answers when the tables answer them.
+
+**`disputed`.** Every Natural Earth disputed area is flagged in every view, whoever holds it
+(0003); an admin-1 the tables flag is too (Russian-occupied Donetsk, Luhansk, Zaporizhzhia,
+Kherson; Crimea and Sevastopol). `Disputed` carries the name in the applied view, the claimants,
+who administers it (`None` for nobody), the view applied, each view's country (`views`), each
+view's name (`names`, `de_facto` the default) and `decision`, the register's id governing it. A
+view's claim on a whole country is no dispute (Beijing under TW: China, not flagged), though the
+answer is still traced (`sources["worldview"]`).
+
+**Water names.** Contested water bodies are dual-named by default ("Sea of Japan (East Sea)",
+"Persian Gulf (Arabian Gulf)", 0033, 0034); under a view with its own name, that name, the others
+kept as aliases ("East Sea" under KO, "Gulf of America" under US, 0035). The view whose names
+apply is the first of the order the tables know (`de_facto` first: the defaults).
+
+**Tracing.** `Result.sources["worldview"]` is `"<pack>/worldview:<decision>"` whenever the tables
+decided anything about the answer (the feature deciding the country and admin-1, or the water body
+the point is on); `Disputed.decision` names it for a flagged point. Every contested string an
+answer carries comes from an entry naming its decision; the release gate below refuses tables
+whose decisions are not approved.
+
+## What the tables change from 0.2
+
+The register's proposed calls, applied (golden diff: [deviations.md](deviations.md#worldview-20-20)):
+
+- India's disputed areas are flagged like everyone's (0003): Jammu and Kashmir, Arunachal
+  Pradesh, Siachen Glacier, Demchok, Kalapani, Junagadh ...; the IN view has no
+  "Pakistan-occupied Kashmir" (0009: a characterising term, 0001 rule 7).
+- Hong Kong and Macau under CN are China's admin-1 units Hong Kong and Macau (0005, 0006), Hong
+  Kong's district the admin-2; Taiwan under the views giving China is `iso:CN-TW`, Kinmen Fujian
+  with Kinmen as the admin-2 (0004).
+- Crimea stays Russia de facto, flagged (0014); the occupied oblasts stay Ukraine, flagged, and
+  Russia's under RU with no admin-1.
+- Natural Earth's abbreviations give way to the dataset's names (Falkland Islands, Spratly Islands,
+  Southern Kuril Islands, Senkaku Islands; per view: Malvinas Islands under AR, Diaoyu Islands
+  under CN, Takeshima under JP, Nansha and Truong Sa Islands).
+- Natural Earth's pseudo-units answer as who holds the ground (0049): Guantánamo the United States,
+  Baikonur Kazakhstan, Serranilla and Bajo Nuevo Colombia, Scarborough Shoal China, the Spratly
+  Islands nobody de facto.
+- Views the register gives otherwise than Natural Earth: US: Western Sahara Morocco (0017); IL:
+  Somaliland its own country (0021); GB: Kosovo (0015); the views giving a disputed area to a
+  claimant give it no admin-1 unless the dataset names one.
+
+## India's view with the India pack
 
 With the India pack installed, PIN areas give the state in India's view too (they follow India's
-official boundary). The pack cuts PIN areas, and its states and districts, along
-Natural Earth's de facto borders; the pieces flagged `india_view_only` (ground only India's view
-puts in India: Gilgit-Baltistan, the part of Kashmir Pakistan administers, Aksai Chin, the
-Shaksgam valley) answer only when the IN view decided the country.
+official boundary). The pack cuts PIN areas, and its states and districts, along Natural Earth's de
+facto borders; the pieces flagged `india_view_only` (ground only India's view puts in India:
+Gilgit-Baltistan, the part of Kashmir Pakistan administers, Aksai Chin, the Shaksgam valley) answer
+only when the IN view decided the country. Units the dataset answers as India de facto (Siachen
+Glacier) are not cut.
 
-## The worldview dataset (placewise-data `datasets/worldviews`)
+## The dataset and its checks
 
-placewise-data#8 states, per view and with the decision that governs each, what these tables
-state for a few places, for every contested place: the 99 Natural Earth areas (by `NE_ID`), 22
-whole units, 7 subdivisions and 5 admin-1 units only a view has; 17 names that differ by view;
-29 island and sea disputes with their Marine Regions EEZ polygons; and the default English label
-overrides over CLDR `en` (`datasets/names/overrides.json`). `packbuild.worldviews` checks it:
+`packbuild.worldviews` reads and checks the dataset:
 
     uv run python -m packbuild.worldviews check                       # structure, register
     uv run python -m packbuild.worldviews check --world-pack DIR --water-pack DIR   # pack ids, NE columns
-    uv run python -m packbuild.worldviews drift --world-pack DIR      # the tables against the dataset
+    uv run python -m packbuild.worldviews builtin                     # regenerate the built-in tables
+    uv run python -m packbuild.worldviews gate                        # may placewise be released?
 
-It fails on a view code the decision register doesn't list, a decision id it doesn't hold (or a
-record that doesn't pin the file citing it), and an id the packs don't carry.
+`check` fails on a view code the register doesn't list, a decision id it doesn't hold (or a record
+that doesn't pin the file citing it), and an id the packs don't carry.
 
-The engine does not read the dataset yet: deriving the tables from it would change answers, since
-the dataset carries the register's proposed calls. `drift` lists the differences (pinned by
-`tests/e2e/test_e2e_worldviews_dataset.py`): India's areas are flagged like everyone's (0003), and
-the IN view has no "Pakistan-occupied Kashmir" (0009, 0001 rule 7). Moving the tables to the
-dataset, with those changes, is placewise#20's.
+## The release gate
 
-## `disputed`
+A release refuses worldview tables applying a decision that is not approved (or expired, or unknown
+to the register), and tables compiled from other dataset files than the register's checkout
+(`packbuild.decisions.table_problems`): a schema-3 pack's in a pack release (`packbuild.release
+--pw`), and the built-in tables in a package release (`python -m packbuild.worldviews gate`, a job
+the wheels workflow's `publish` needs). Every decision the tables apply is proposed today, so both
+refuse until they are approved.
 
-`Result.disputed` is set for a point in a disputed area (or whose admin1 is coded for another
-country than the one it lies in, such as Crimea's `iso:UA-43`): the area's name (in the applied
-view), the claimants (every view's country), who administers it, the view that was applied, each
-view's answer and the lock. It is not set for a view's claim on a whole country that Natural Earth
-lists no disputed area for (one view puts all of mainland China in Taiwan): Beijing is not
-disputed. Taiwan itself is one of Natural Earth's disputed areas, so Taipei is.
+## Per-view expectations
 
-Packs built before the `worldviews` layer fall back to whole polygons: a country polygon is
-disputed when the views disagree about it, and only whole polygons switch.
+`tests/e2e/test_e2e_worldview_quicklinks.py` holds, for every Sandbox quick-link point (62), each
+view's country, admin-1, admin-2, disputed name and decision, and water name
+(`worldview_quicklinks.json`: the de facto answer, and per view only what differs), and checks that
+every contested answer names a decision.
+
+## Known gaps
+
+- **Matsu.** Natural Earth 1:10m draws no Matsu islands (Lienchiang County), so they answer China
+  from the mainland's territorial waters. 0004 already decides them with Kinmen (de facto Taiwan,
+  Fujian under the views giving China); the answer follows once a world pack draws them (an
+  admin-1 `iso:TW-LIE` in Taiwan, as NLSC's county `nlsc:09007` in the `twn` pack) and the dataset
+  lists that admin-1 like Kinmen.
+- **Maritime areas.** The dataset's 29 sea and island disputes with their Marine Regions EEZ
+  polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
+  country, as before.
+- **Search.** The names of a view are labels; search by them (aliases per view) is #14's.

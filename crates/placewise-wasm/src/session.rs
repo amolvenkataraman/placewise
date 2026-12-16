@@ -21,7 +21,7 @@ use placewise_engine::naming::{Make, Tables};
 use placewise_engine::results::label::{Label, PLACE_FIELDS};
 use placewise_engine::results::places::{Areas, Facts, PlaceRef};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
-use placewise_engine::worldview::{Curated, Order};
+use placewise_engine::worldview::Order;
 use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Container, DirContainer, Error, Pack, PackFiles};
 use placewise_search::{Answer, CitiesLayer, Context, Found, Host, Search, SearchData, Where};
@@ -208,7 +208,7 @@ impl<C: Container> Session<C> {
             .map(|c| Ok(Arc::new(Pack::open(c)?)))
             .collect::<Result<_, Error>>()
             .map_err(fail)?;
-        let mut engine = Engine::new(packs.clone(), &Curated::default(), Tables::default()).map_err(fail)?;
+        let mut engine = Engine::new(packs.clone(), Tables::default()).map_err(fail)?;
         engine.country_names = country_names;
         let cities = packs
             .iter()
@@ -348,6 +348,7 @@ impl<C: Container> Session<C> {
             &self.engine.country_names,
             &self.areas,
         )
+        .with_views(self.engine.admin.worldviews.as_ref().map(|w| &w.tables))
     }
 
     fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
@@ -406,7 +407,14 @@ impl<C: Container> Session<C> {
     /// made from, its point and box.
     fn place(&self, facts: &mut Facts<'_, C>, pr: PlaceRef) -> Result<Value, Error> {
         let cat = &self.engine.catalog;
-        let id = if pr.make == Make::OfficeArea {
+        let views = self.engine.admin.worldviews.as_ref().map(|w| &w.tables);
+        let unit = match pr.make {
+            Make::Unit(k) => views.and_then(|v| v.units.get(k as usize)),
+            _ => None,
+        };
+        let id = if let Some(u) = unit {
+            u.id.clone()
+        } else if pr.make == Make::OfficeArea {
             // naming.ind: "indiapost:<PIN>:<post office>"
             let pin = facts.name(PlaceRef::own(pr.layer, pr.row))?;
             let office = cat.strs_or_empty(pr.layer, "name")?;
@@ -428,8 +436,8 @@ impl<C: Container> Session<C> {
         m.insert("name".into(), json!(&*facts.name(pr)?));
         m.insert("layer".into(), json!(cat.key(pr.layer)));
         m.insert("row".into(), json!(pr.row));
-        if !pr.make.as_str().is_empty() {
-            m.insert("make".into(), json!(pr.make.as_str()));
+        if !pr.make.code().is_empty() {
+            m.insert("make".into(), json!(pr.make.code()));
         }
         if let Some((la, lo)) = facts.point(pr)? {
             m.insert("point".into(), json!({"lat": la, "lon": lo}));
@@ -463,27 +471,35 @@ impl<C: Container> Session<C> {
         };
         let admin1 = self.engine.admin.admin1;
         let mut admin1_name = String::new();
-        if d.foreign >= 0 {
-            if let Some(pr) = PlaceRef::of(admin1, d.aidx) {
+        if d.sub >= 0 || d.foreign >= 0 {
+            let row = if d.sub >= 0 { d.sub } else { d.aidx };
+            if let Some(pr) = PlaceRef::of(admin1, row) {
                 admin1_name = facts.name(pr)?.to_string();
             }
         }
         let found = self
             .engine
             .admin
-            .disputed(d.cidx, d.area, d.foreign, &d.applied, || admin1_name);
+            .disputed(d.cidx, d.area, d.sub, d.foreign, &d.applied, || admin1_name);
         Ok(match found {
             Some(x) => {
                 let mut views = Map::new();
                 for (k, v) in x.views {
                     views.insert(k, json!(v));
                 }
+                let mut names = Map::new();
+                for (k, v) in x.names {
+                    names.insert(k, json!(v));
+                }
+                let by = (!x.administered_by.is_empty()).then_some(x.administered_by);
                 json!({
-                    "administered_by": x.administered_by,
+                    "administered_by": by,
                     "applied_view": d.applied,
                     "claimants": x.claimants.into_iter().collect::<Vec<_>>(),
+                    "decision": x.decision,
                     "locked": false,
                     "name": x.name,
+                    "names": names,
                     "views": views,
                 })
             }

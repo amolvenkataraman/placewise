@@ -33,8 +33,9 @@ use self::places::{Facts, PlaceRef};
 use crate::answer::{Admin as AdminAnswer, Rule};
 use crate::catalog::LayerId;
 use crate::consts::{OFFSHORE_LABEL, TZ_NAUTICAL};
-use crate::naming::{self, Pick};
-use crate::worldview::Order;
+use crate::naming::{self, Make, Pick};
+use crate::viewtables::ViewTables;
+use crate::worldview::{Decider, Entry, Order};
 use crate::{Engine, Options};
 
 /// How a point relates to a place (placewise.model.Relation).
@@ -133,6 +134,8 @@ pub struct Dispute {
     pub cidx: i64,
     pub area: i64,
     pub aidx: i64,
+    /// the admin1 row whose worldview entries decide (-1: none)
+    pub sub: i64,
     pub foreign: i64,
     pub applied: String,
 }
@@ -272,7 +275,26 @@ impl<C: Container> Engine<C> {
             .naming()?
             .and_then(|nm| nm.towns.as_ref())
             .map(|t| source(key(t.key), Rule::Polygon));
-        let mut facts = Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas);
+        let views = self.admin.worldviews.as_ref().map(|w| &w.tables);
+        let mut facts =
+            Facts::new(cat, &self.tables, countries, &self.country_names, &self.areas).with_views(views);
+        let water_view = views.and_then(|v| name_view(order, v));
+        // a water body's Place, named as the worldview tables name it (Gulf of America under US)
+        let water_place = |place: PlaceRef| -> Result<PlaceRef, Error> {
+            let Some(v) = views.filter(|v| !v.names.is_empty()) else {
+                return Ok(place);
+            };
+            let id = cat.strs_or_empty(place.layer, "id")?;
+            Ok(
+                match v.name_index(placewise_pack::fid(id.get(place.row)), water_view) {
+                    Some(k) => PlaceRef {
+                        make: Make::Named(k as u32),
+                        ..place
+                    },
+                    None => place,
+                },
+            )
+        };
         let mut out = Vec::with_capacity(n);
         for i in 0..n {
             let at = (lat[i], lon[i]);
@@ -281,6 +303,23 @@ impl<C: Container> Engine<C> {
             let src = &mut p.sources;
             p.fields[COUNTRY] = PlaceRef::of(countries, a.view[i]);
             p.fields[ADMIN1] = PlaceRef::of(self.admin.admin1, a.aidx[i]);
+            if let (Ok(k), Some(d)) = (u16::try_from(a.unit[i]), a.decider[i]) {
+                // a view-only admin-1 unit, on the feature whose entries name it
+                p.fields[ADMIN1] = self.decider_ref(d).map(|r| PlaceRef {
+                    make: Make::Unit(k),
+                    ..r
+                });
+            }
+            if let (Some(views), Some(d), Ok(dec)) = (views, a.decider[i], u16::try_from(a.decision[i])) {
+                // the pack of the feature decided (the same whether the tables are the pack's own
+                // or the built-in copy)
+                let pack = self
+                    .decider_ref(d)
+                    .map_or("", |r| cat.pack_name(cat.pack_of(r.layer)));
+                if let Some(dec) = views.traced(dec) {
+                    src.set("worldview", format!("{pack}/worldview:{dec}"));
+                }
+            }
             if p.fields[COUNTRY].is_some() {
                 let s = match a.csrc[i] {
                     Some(unit) => source(key(unit), Rule::Polygon),
@@ -376,8 +415,24 @@ impl<C: Container> Engine<C> {
                 }
             }
             if let Some(m) = named {
+                if !m.answered[i] {
+                    // admin 2 from an `admin2` layer, where no country pack's rules ran
+                    if let Some(pick) = &m.fields[naming::ADMIN2][i] {
+                        src.set("admin2", source(key(pick.layer), pick.rule));
+                    }
+                }
                 city_km = m.city_km[i];
                 p.fields[2] = picked(&m.fields[naming::ADMIN2][i]);
+            }
+            if p.fields[2].is_none() && a.demoted[i] >= 0 {
+                // the admin-1 polygon a view demotes (Hong Kong's districts under CN)
+                p.fields[2] = PlaceRef::of(self.admin.admin1, a.demoted[i]).map(|r| PlaceRef {
+                    make: Make::Admin2,
+                    ..r
+                });
+                src.set("admin2", world(self.admin.admin1, Rule::Worldview));
+            }
+            if let Some(m) = named {
                 p.fields[5] = picked(&m.fields[naming::SUBLOCALITY][i]);
                 p.fields[6] = picked(&m.fields[naming::BOROUGH][i]);
                 p.fields[7] = picked(&m.fields[naming::POSTAL][i]);
@@ -506,13 +561,33 @@ impl<C: Container> Engine<C> {
                 for (layer, rows, kms) in &w.near {
                     if rows[i] >= 0 {
                         extra.push(Nearby::plain(
-                            PlaceRef::own(*layer, rows[i] as usize),
+                            water_place(PlaceRef::own(*layer, rows[i] as usize))?,
                             Relation::Near,
                             kms[i],
                         ));
                     }
                 }
-                let on = w.layer[i].map(|layer| PlaceRef::own(layer, w.row[i] as usize));
+                let on = w.layer[i]
+                    .map(|layer| water_place(PlaceRef::own(layer, w.row[i] as usize)))
+                    .transpose()?;
+                if let (
+                    Some(PlaceRef {
+                        make: Make::Named(k),
+                        layer,
+                        ..
+                    }),
+                    Some(views),
+                ) = (on, views)
+                {
+                    // the water body is named as the tables name it: the decision behind its name,
+                    // unless a contested country or admin-1 answer names one already
+                    if p.sources.get("worldview").is_none() {
+                        if let Some(dec) = views.traced(views.names[k as usize].decision) {
+                            let pack = cat.pack_name(cat.pack_of(layer));
+                            p.sources.set("worldview", format!("{pack}/worldview:{dec}"));
+                        }
+                    }
+                }
                 if on.is_some() || !extra.is_empty() {
                     if let (Some(place), Some(layer)) = (on, w.layer[i]) {
                         let how = label::on_water(altitude.map_or(f64::NAN, |alt| alt[i]), w.surface[i]);
@@ -553,6 +628,16 @@ impl<C: Container> Engine<C> {
             out.push(p);
         }
         Ok(out)
+    }
+
+    /// The row of the feature whose worldview entries decided (its point and box).
+    fn decider_ref(&self, d: Decider) -> Option<PlaceRef> {
+        let (layer, row) = match d {
+            Decider::Country(j) => (self.admin.countries?, j),
+            Decider::Area(k) => (self.admin.areas?, k),
+            Decider::Admin1(r) => (self.admin.admin1?, r),
+        };
+        Some(PlaceRef::own(layer, row))
     }
 
     /// The label of a point on land from its fields.
@@ -640,6 +725,24 @@ fn dispute(a: &AdminAnswer, order: &Order, i: usize) -> Dispute {
         area: a.area[i],
         aidx: a.aidx[i],
         foreign: a.foreign[i],
+        sub: a.sub[i],
         applied: order.label(a.applied[i]).to_string(),
     }
+}
+
+/// The view whose names water bodies take under `order`: the first view of the order the tables
+/// know, unless `de_facto` comes first (then their default names).
+pub fn name_view(order: &Order, views: &ViewTables) -> Option<u16> {
+    for (entry, _) in &order.entries {
+        match entry {
+            Entry::DeFacto => return None,
+            Entry::Disputed => {}
+            Entry::View(v) => {
+                if let Some(i) = views.view(v) {
+                    return Some(i);
+                }
+            }
+        }
+    }
+    None
 }

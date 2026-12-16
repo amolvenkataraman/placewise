@@ -83,7 +83,7 @@ computes:
 - `regions` and `within`;
 - `near`, `airport` and `water`, each entry `{place, relation, distance_km, bearing_deg?,
   compass?}`;
-- `disputed`: `{name, claimants, administered_by, applied_view, views, locked}`;
+- `disputed`: `{name, claimants, administered_by, applied_view, views, names, decision, locked}`;
 - `sources` and `matches`.
 
 The ids and names are the Python package's, including the places a naming rule makes: an India

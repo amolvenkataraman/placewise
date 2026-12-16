@@ -562,39 +562,44 @@ default name and the search index read them); the names table is additional.
 
 ### Worldview tables
 
-Reserved, as overview geometry: the worldview dataset (#20) fills them. Until then the schema-2
-`adm0_a3_xx` columns carry worldviews in both forms.
-
-Worldview data (#20) is sparse: per view, a few hundred features answer differently. Schema 3
-stores the differences, not a copy per view, so a per-request worldview costs a lookup in a small
-sorted table and no memory per view (UC3). In the pack that holds the features (the `world` pack,
-`world-admin`, a country pack for its admin units):
+The worldview dataset (placewise-data `datasets/worldviews`, #20) compiled
+(`packbuild.worldviews.tables`). Worldview data is sparse: per view, a few hundred features answer
+differently. Schema 3 stores the differences, not a copy per view, so a per-request worldview costs
+a lookup in a small sorted table and no memory per view (UC3). The `world` pack carries the entries
+about its countries, disputed areas (`worldviews` layer) and admin-1 rows; `world-water` those
+about its water bodies.
 
 | Section | dtype, shape | Meaning |
 |---|---|---|
 | `worldview/assign/key` | u8, (A,) | `fid` of the feature the entry is about, ascending |
-| `worldview/assign/view` | u1, (A,) | index into the manifest's `worldviews` |
-| `worldview/assign/role` | u1, (A,) | what the view says, an index into the manifest's `worldview_roles`: `country`, `admin1`, `admin2`, `suppress` (the view gives no unit at that level) |
-| `worldview/assign/target` | u8, (A,) | `fid` of the unit the view assigns (0 for `suppress`) |
-| `worldview/assign/decision` | u2, (A,) | index into the manifest's `decisions` (placewise-data `decisions/` entry ids) |
-| `worldview/names/key`, `view`, `tag`, `text`, `decision` | u8, u1, u2, u4, u2 | names per view: the feature, the view, the language, the name (into `worldview/names/strings`) |
-| `worldview/names/strings` | utf8 | NUL-terminated strings |
+| `worldview/assign/view` | u1, (A,) | 0 de facto, k the manifest's `worldviews[k - 1]` |
+| `worldview/assign/role` | u1, (A,) | an index into the manifest's `worldview_roles` |
+| `worldview/assign/target` | u8, (A,) | per role: the `fid` of a feature, 0 for none, or a flag |
+| `worldview/assign/decision` | u2, (A,) | index into the manifest's `decisions` (placewise-data `decisions/` ids) |
+| `worldview/names/key`, `view`, `tag`, `text`, `decision` | u8, u1, u2, u4, u2 | names per view (view 0: the default): the feature, the view, the language (into `worldview_tags`), the name (into `worldview/names/strings`), the decision |
+| `worldview/names/strings` | utf8 | NUL-terminated strings, offset 0 the empty string |
 
-- Maritime areas and disputed islands are ordinary polygon layers (`maritime`, `islands`) with
-  their own geometry, assigned per view through `worldview/assign` like land.
-- The schema-2 `adm0_a3_xx` columns become `assign` entries where the view differs from de facto;
-  the `worldviews` layer (Natural Earth's disputed areas) stays a polygon layer.
-- Official-boundary views are separate packs whose layers replace the base's under their view;
-  they `require` the base pack.
-- Every entry names its approved decision, so the build test "every contested string traces to a
-  decision" (#20) reads the pack alone.
-- Names follow the decision register's rules (placewise-data `decisions/`). A view may carry an
-  official name that its government uses for a place. It never carries a characterising term.
-  The writer accepts a `worldview/names` string only when an approved decision gives it.
+Roles (`worldview_roles`, in this order): `country` (target: a countries row's fid), `admin1` (an
+admin-1 row's fid, a unit of `worldview_units`, or 0 for none), `admin2`, `suppress` (no country),
+`demote` (the admin-1 polygon is the admin-2), `disputed` (de facto view; target 1 flagged, 0
+not), `claimant` (de facto view; a countries row's fid). A new role is appended; a reader skips an
+entry whose role it doesn't know and answers as de facto.
 
-The roles and the per-entry decision reference are accepted. The worldview dataset
-(placewise-data#8) fills the tables under #20. A new role is appended to the manifest's
-`worldview_roles`. A reader skips an entry whose role it doesn't know and answers as de facto.
+Manifest keys: `worldviews` (the view codes, sorted, without `de_facto`), `worldview_roles`,
+`worldview_tags` (`["en"]`), `decisions`, and `worldview_units` when an entry names a unit no pack
+draws: `[{"id": "iso:CN-HK", "name": "Hong Kong", "country": "iso:CN", "decision": "0005"}]`.
+The engine's built-in copy is a pack with no layers, `kind` `"worldviews"`, whose manifest also
+records `datasets`, the SHA-256 of each dataset file it was compiled from (the release gate
+compares them with the register's checkout).
+
+- The schema-2 `adm0_a3_xx` columns stay in the layers; the engine reads them only for a world
+  the tables don't know.
+- Every entry names its decision, so "every contested string traces to a decision" reads the pack
+  alone, and the release gate refuses tables naming one that is not approved.
+- Names follow the decision register's rules: a view may carry an official name its government
+  uses for a place, never a characterising term.
+- Maritime areas and disputed islands with their own geometry (`maritime`, `islands` layers) and
+  official-boundary view packs are not built yet.
 
 ### Manifest
 
@@ -615,8 +620,8 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
   "languages": {"hi": 812, "en": 21003, "ta": 230},
   "name_kinds": ["official", "local", "alias", "transliteration", "former", "abbreviation"],
   "worldviews": ["IN"],
-  "worldview_roles": ["country", "admin1", "admin2", "suppress"],
-  "decisions": ["0007-kashmir-admin1-in-view"],
+  "worldview_roles": ["country", "admin1", "admin2", "suppress", "demote", "disputed", "claimant"],
+  "decisions": ["0007"],
   "build": {"commit": "…", "lock": "…"},
   "layers": {
     "districts": {

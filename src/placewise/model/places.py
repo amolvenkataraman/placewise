@@ -145,14 +145,17 @@ class Match(Model):
 
 @dataclass(frozen=True, slots=True)
 class Disputed(Model):
-    """A point inside a disputed area: who claims it, who runs it, and which view was applied."""
+    """A point inside a disputed area: who claims it, who runs it, which view was applied, what
+    each view calls it, and the decision of placewise-data's register that governs the answer."""
 
-    name: str
+    name: str  # in the applied view
     claimants: tuple[str, ...]
     administered_by: str | None = None
     applied_view: str = "de_facto"
     views: dict[str, str] = field(default_factory=dict)  # view -> country code it assigns the area to
     locked: bool = False  # the operator locked the worldview; request settings were ignored
+    names: dict[str, str] = field(default_factory=dict)  # view -> name ("de_facto": the default)
+    decision: str | None = None  # the register's id ("0029"), placewise-data decisions/
 
 
 @dataclass(frozen=True, slots=True)

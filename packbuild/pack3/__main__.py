@@ -1,7 +1,10 @@
-"""python -m packbuild.pack3 convert <schema-2 pack dir>... --out <dir>
+"""python -m packbuild.pack3 convert <schema-2 pack dir>... --out <dir> [--worldviews | --no-worldviews]
 
 Writes `<name>-<version>.pw` per pack into --out, and `<name>-<version>.report.json`, the writer's
 report (each section's role, codec, raw and stored bytes, and the sizes under every codec tried).
+The world and world-water packs get the worldview tables (docs/pack-format.md, "Worldview
+tables"), compiled from placewise-data's `datasets/worldviews` (packbuild.datasets.root(), or
+--worldviews DIR); --no-worldviews leaves them out.
 """
 
 import argparse
@@ -24,7 +27,22 @@ def main(argv=None):
     c.add_argument("--threads", type=int, default=os.cpu_count() or 1)
     c.add_argument("--inflated", action="store_true", help="write the inflated form (every section raw)")
     c.add_argument("--no-dictionaries", action="store_true")
+    w = c.add_mutually_exclusive_group()
+    w.add_argument("--worldviews", type=Path, help="the datasets folder to compile them from")
+    w.add_argument("--no-worldviews", action="store_true", help="write no worldview tables")
     args = parser.parse_args(argv)
+    tables = None
+    if not args.no_worldviews:
+        from packbuild import worldviews
+        from packbuild.worldviews.tables import compile_tables
+
+        if not worldviews.path("areas", args.worldviews).is_file():
+            sys.exit(
+                f"no worldview dataset at {worldviews.path('areas', args.worldviews).parent}: check out "
+                "placewise-data beside placewise, set $PACKBUILD_DATASETS or pass --worldviews DIR "
+                "(--no-worldviews: none)"
+            )
+        tables = compile_tables(worldviews.load(args.worldviews))
     args.out.mkdir(parents=True, exist_ok=True)
     for src in args.packs:
         manifest = json.loads((src / "pack.json").read_text(encoding="utf-8"))
@@ -34,7 +52,7 @@ def main(argv=None):
             sys.exit(f"{out} exists")
         started = time.monotonic()
         report = convert(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
-                         dictionaries=not args.no_dictionaries)  # fmt: skip
+                         dictionaries=not args.no_dictionaries, worldviews=tables)  # fmt: skip
         (args.out / f"{stem}.report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
               f"{time.monotonic() - started:.1f} s")  # fmt: skip

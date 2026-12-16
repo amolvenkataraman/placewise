@@ -33,6 +33,7 @@ pub mod parks;
 pub mod postal;
 pub mod results;
 pub mod timezones;
+pub mod viewtables;
 pub mod water;
 pub mod worldview;
 
@@ -41,7 +42,7 @@ use std::sync::{Arc, OnceLock};
 use placewise_pack::{Container, Error, Pack};
 
 use crate::catalog::Catalog;
-use crate::worldview::Curated;
+use crate::viewtables::ViewTables;
 
 /// Reverse geocoding over a set of packs, in the order given (for each world layer, the first
 /// pack that has it).
@@ -101,9 +102,28 @@ pub struct Core {
 }
 
 impl<C: Container> Engine<C> {
-    pub fn new(packs: Vec<Arc<Pack<C>>>, curated: &Curated, tables: naming::Tables) -> Result<Self, Error> {
+    /// An engine over `packs`, answering worldviews from the packs' worldview tables, or from the
+    /// built-in ones when no pack carries any ([`viewtables`]).
+    pub fn new(packs: Vec<Arc<Pack<C>>>, tables: naming::Tables) -> Result<Self, Error> {
+        let mut views = ViewTables::default();
+        for p in &packs {
+            views.add(p.container(), &p.manifest().raw)?;
+        }
+        views.finish();
+        if views.is_empty() {
+            views = ViewTables::builtin()?;
+        }
+        Self::with_views(packs, views, tables)
+    }
+
+    /// An engine over `packs` answering worldviews from `views`.
+    pub fn with_views(
+        packs: Vec<Arc<Pack<C>>>,
+        views: ViewTables,
+        tables: naming::Tables,
+    ) -> Result<Self, Error> {
         let catalog = Catalog::new(packs);
-        let admin = admin::Admin::new(&catalog, curated)?;
+        let admin = admin::Admin::new(&catalog, views)?;
         let borders = borders::Borders::new(&catalog, &admin)?;
         let naming_packs = timezones::NamingPacks::new(&catalog);
         let timezones = timezones::Timezones::new(&catalog, &naming_packs)?;
@@ -223,6 +243,10 @@ impl<C: Container> Engine<C> {
                     c: &mut found,
                 };
                 named = Some(n.names(&mut x, &work)?);
+            }
+            if let Some(a2) = naming.and_then(|n| n.admin2.as_ref()) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                a2.answer(cat, &self.admin, order, &a, lat, lon, self.tables.shore_km, m)?;
             }
             c = Some(found);
         }

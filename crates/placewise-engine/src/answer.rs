@@ -91,6 +91,16 @@ pub struct Admin {
     pub amode: Vec<Rule>,
     /// per point, the country an admin1 of another sovereign's ISO code names (Crimea), or -1
     pub foreign: Vec<i64>,
+    /// the admin1 row under the point when the worldview tables have entries about it, or -1
+    pub sub: Vec<i64>,
+    /// the feature whose worldview entries decided (None: no entry applies)
+    pub decider: Vec<Option<crate::worldview::Decider>>,
+    /// the decision of those entries (an index into the tables' decisions), or -1
+    pub decision: Vec<i32>,
+    /// the view-only admin-1 unit reported as the admin1 (an index into the tables' units), or -1
+    pub unit: Vec<i64>,
+    /// the admin1 row reported as the admin2 (Hong Kong's districts under CN), or -1
+    pub demoted: Vec<i64>,
 }
 
 impl Admin {
@@ -105,6 +115,11 @@ impl Admin {
             aidx: vec![-1; n],
             amode: vec![Rule::None; n],
             foreign: vec![-1; n],
+            sub: vec![-1; n],
+            decider: vec![None; n],
+            decision: vec![-1; n],
+            unit: vec![-1; n],
+            demoted: vec![-1; n],
         }
     }
 

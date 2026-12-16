@@ -129,6 +129,16 @@ pub fn occurrences(columns: &[&[i32]], count: usize) -> Vec<u32> {
         .collect()
 }
 
+/// A feature's stable id (docs/pack-format.md, "Stable feature ids"): the first 8 bytes,
+/// big-endian, of the SHA-256 of its UTF-8 `id`.
+pub fn fid(id: &str) -> u64 {
+    use sha2::{Digest, Sha256};
+    let digest = Sha256::digest(id.as_bytes());
+    let mut first = [0u8; 8];
+    first.copy_from_slice(&digest[..8]);
+    u64::from_be_bytes(first)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -169,5 +179,11 @@ mod tests {
         let b = [5, 6, 5, 5, 5];
         assert_eq!(occurrences(&[&a, &b], 5), [1, 1, 1, 2, 2]);
         assert_eq!(occurrences(&[], 3), [1, 2, 3]);
+    }
+
+    #[test]
+    fn fid_is_the_first_eight_bytes_of_the_sha256() {
+        // sha256("")[..8], as packbuild.worldviews.tables.fid computes it
+        assert_eq!(fid(""), 0xe3b0_c442_98fc_1c14);
     }
 }

@@ -4,7 +4,8 @@
 `city` (what you'd tell someone far away), plus admin2, borough, postal and regions, by each
 country's rules (usa, can, ind) wherever its pack is loaded. A pack's rules apply only to points
 the world pack places in that country, on ground whose data agrees (disputed areas keep the world
-answer), so the world-only behaviour is unchanged everywhere else.
+answer), so the world-only behaviour is unchanged everywhere else. Any pack's `admin2` layer
+answers admin2 where no country pack's rules did (admin2.py).
 
 The rules run in the compiled engine (crates/placewise-engine, naming/), in two steps around the
 GeoNames city score: the boundaries (polygon lookups, and the admin1 correction the score must
@@ -20,6 +21,7 @@ from placewise.constants.countries.ind import subregions
 from placewise.model import PlaceKind
 
 from . import _common as common
+from . import admin2
 from .can import Can
 from .ind import Ind
 from .usa import Usa
@@ -76,9 +78,10 @@ class Naming:
                 if hasattr(rule, "add_packs"):  # layers a rule reads from optional packs (usa-zip)
                     rule.add_packs(packs)
                 self.rules[cls] = rule
+        self.admin2 = admin2.register(packs, layers)
 
     def __bool__(self):
-        return bool(self.rules)
+        return bool(self.rules) or bool(self.admin2)
 
     def place(self, key, row, make):
         """The Place of a layer row as a naming rule makes it (crates/placewise-engine,

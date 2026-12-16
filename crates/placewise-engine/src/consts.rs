@@ -49,6 +49,10 @@ pub const REGIONS: &str = "regions";
 /// The India pack's column flagging ground only India's view puts in India.
 pub const IND_VIEW_ONLY: &str = "india_view_only";
 
+/// The admin 2 layer of the country packs #25 and #24 add (naming::admin2): any pack, a `country`
+/// column per row (placewise.constants.naming.ADMIN2_LAYER)
+pub const ADMIN2_LAYER: &str = "admin2";
+
 /// Which country packs a pack is: the layers that mark it.
 pub fn is_usa_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C>, p: usize) -> bool {
     cat.has(p, USA_COUNTIES) && cat.has(p, USA_PLACES)

@@ -104,11 +104,33 @@ jobs:
           path: dist/*.tar.gz
           if-no-files-found: error
 
+  # The decision gate for the worldview tables compiled into the engine
+  # (crates/placewise-engine/data/worldviews.pw): every decision of placewise-data's register they
+  # apply must be approved, and they must be compiled from the register's dataset files
+  # (packbuild.decisions.check_builtin).
+  worldviews-gate:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/checkout@v7
+        with:
+          repository: amolvenkataraman/placewise-data
+          path: .placewise-data
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - name: Built-in worldview tables
+        env:
+          PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
+        run: uv run python -m packbuild.worldviews gate
+
   # Runs only for a v* tag pushed to this repository. Needs the `pypi` environment and a trusted
   # publisher configured on PyPI for this workflow.
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [wheel, sdist]
+    needs: [wheel, sdist, worldviews-gate]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:
