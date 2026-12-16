@@ -62,6 +62,14 @@
   Bengaluru their Hindi and Kannada names. Over 2026.11.1 this links 18,511 features: 2,191
   Canadian places gain English, 2,011 gain French, and 460 other places gain a local name. No
   existing display name changes (docs/naming.md, "Where names come from").
+- **A feature's region where its point finds none**: the province or state its national pack
+  states stands in, so Montréal's local name is French again ("Montréal"; `name_en` "Montreal").
+  755 features change region.
+- **Natural Earth's Wikidata link over GeoNames'** when Natural Earth's place is the feature (in
+  its country, within 10 km, named alike, and its item labelled so): Delhi is दिल्ली, not Old
+  Delhi's पुरानी दिल्ली; Manchester and Arlon are themselves, not their city centre or a Roman
+  town. 15 world features change. docs/deviations.md, "Names reach the national packs' places",
+  counts the answers that change.
 
 ### Every client answers alike: Places made in the Rust core
 

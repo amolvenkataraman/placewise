@@ -282,6 +282,31 @@ before; packs built with names answer in the local language unless `languages` s
 - **Decision.** Accepted. Curated names cite decisions that are all proposed, so packs built with
   names are local builds until they are approved ([naming.md](naming.md)).
 
+### Names reach the national packs' places
+
+A national pack's municipality or locality now takes the links of the world city it is, and the
+province or state the pack states stands in where the feature's point finds no unit of its country
+([naming.md](naming.md#where-names-come-from)). Measured over the 2,930 search records and the
+9,612 e2e lookups, with every pack and names pack rebuilt from the new names table, against the
+#14 build (`work14/s3`). 4,009 of 12,542 records differ, and every difference adds a name:
+
+| Class | Records | Examples |
+|---|---|---|
+| Lookup: `name_en` added | 1,728 | Toronto, Vancouver, Montréal (`statcan:` subdivisions) |
+| Lookup: the local name, in another script | 1,112 | Bengaluru to ಬೆಂಗಳೂರು, Lucknow to लखनऊ, Srinagar to سری نگر |
+| Lookup: a sublocality's or admin 2's name only | 111 | Halifax's sublocality, Greater Mumbai |
+| Search: the top answer's local name | 184 | "Delhi", "Ahmedabad", "Kochi", "Iqaluit" |
+| Search: the top answer is the national record of the same place | 18 | "Quebec City" gives `statcan:2423027`, "Torono" `statcan:3520005` |
+| Search: the top 3 change | 38 | "Pittsburgh", "Saskatoon" |
+| Search: lower ranks change | 110 | "New York", "Chicago": a Census place and its GeoNames twin merge |
+| Search: the same places, other fields | 708 | `name_en`, alternates, boxes |
+
+With the location packs alone, Montréal is "Montréal" (local) and "Montreal" (`languages=["en"]`,
+`name_en`), Bengaluru ಬೆಂಗಳೂರು and Lucknow लखनऊ. Linking added 8 names packs (150, 133.2 MB of
+names sections, from 142 and 123.8 MB): `can-names-misc` and `usa-names-*`. Natural Earth's link
+then corrects GeoNames' where both name the place ("Delhi" was Old Delhi, `पुरानी दिल्ली`); see
+naming.md. Decision: accepted.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
