@@ -31,3 +31,74 @@ the India Post directory (GODL-India) files them (packbuild/README.md, "India pa
   names correct the directory's outdated ones (Aurangabad -> Chhatrapati Sambhajinagar).
 - **Regions.** The Mumbai Metropolitan Region lists its PIN areas instead of LGD talukas: 7,101 to
   7,290 km² (two PIN areas more). The regions dataset no longer takes `lgd_units`.
+
+## 0.2.0 (unreleased)
+
+The engine is the Rust core (epic #19, Phase 1): pack reading (#4), the maths (#5), reverse lookup
+(#6), forward search (#7) and the pack store (#8) run in compiled crates, and the NumPy engine is
+gone. Answers were compared with the NumPy engine on the golden corpus: 17,720 of 1,326,079
+records differ, almost all in the last bits of a distance, each class with its reason and decision
+in `docs/deviations.md`. The pack format (schema 2) and data 2026.11.1 are unchanged.
+
+### Install
+
+- Wheels are `abi3`, one per platform for every CPython from 3.10: Linux (glibc and musl, x86_64
+  and aarch64), macOS (arm64 and x86_64) and Windows (x64). Building from the sdist needs a stable
+  Rust toolchain.
+- The licence of the wheel is `(Apache-2.0 OR MIT) AND CC-BY-4.0 AND Unicode-3.0`: the data
+  tables generated into the package are CC BY 4.0 and Unicode-3.0 (`NOTICE`).
+- The `[geodesic]` extra is empty: Karney's geodesics are built in, GeographicLib is no longer
+  needed. `pip install placewise[geodesic]` still works.
+- NumPy stays the only runtime dependency (`docs/deviations.md`, "NumPy").
+
+### Breaking: API
+
+| What | 0.1 | 0.2 | Migration |
+|---|---|---|---|
+| `LabelSettings(template=...)` (`label.template`) | any `str.format` syntax | only `{field}`, `{{` and `}}`; conversions (`{city!r}`), format specs (`{city:>20}`), attributes and indexes raise `ValueError` when the settings are made (#6) | format the label yourself from the Result's fields |
+| `NearSettings` | | new fields `airport_large` (40 km, inserted before `notable_urban`) and `airport_scheduled` (True, last) | pass its fields by keyword |
+| `Geocoder.cities`, `Geocoder.timezones` | lazy attributes | removed: the steps run in the compiled engine (#6) | read `Result.city`, `Result.tz` |
+| `placewise.search.Search.indexes` | each pack's name index | removed (#7); `Search.core` is the compiled search | `Pack.names` for one pack's index |
+| `PointIndex(lat, lon, cell_deg=...)` | grid cell size | a k-d tree; `cell_deg` is checked and ignored (#5) | drop the argument |
+| `constants.packs.POINT_CELL_*`, `REFINE_*`; most of `constants.store` (`INDEX_SCHEMA`, `CHUNK_BYTES` ...); `constants.lookup.AIRPORT_AT_KM` | tuning values of the NumPy code | removed; `AIRPORT_AT_KM` is a dict by airport type | none: they only tuned the old code |
+
+Names outside the packages' `__all__` were never public (`docs/code-structure.md`); those that
+went with the NumPy engine are listed in `docs/deviations.md`, class 10.
+
+### Changed answers
+
+- **Airports**: the point is AT an airport within 2.5, 1 or 0.5 km of a large, medium or small one
+  (2 km for all before); NEAR weighs size and scheduled service (`near.airport_large`,
+  `near.airport_scheduled = false` for the old "any airport").
+- **Time zones at sea**: beyond the 12 nmi territorial sea, `Result.tz` is the nautical zone of the
+  longitude (`Etc/GMT+10` at 150° W; source `nautical:longitude`) instead of none.
+- **Points exactly on an edge** belong to exactly one neighbour, the same on every platform (#4).
+- **Distances and bearings** differ from 0.1 in their last bits (under 0.6 mm, 2e-4°): the maths
+  runs through `libm`, the same bits on every platform (#5).
+- **Bug fixes**: 25 island points beyond every admin1's territorial waters (the Aleutians, Maine,
+  Nunavut ...) answer instead of raising `KeyError` (#29); 9 ocean points just inside 370.4 km of
+  a country get their offshore reference (#5).
+- **Type-ahead**: 3 of 2,930 search records differ: typo candidates tied at the edit pool are
+  taken by key number, the same on every platform (#7). No `find` answer changed.
+
+### Added
+
+- `placewise.outline(ident, simplify_m=None)`, `Geocoder.outline` and `Client.outline`: a place's
+  outline as GeoJSON; `Outline.to_geojson`, `Entity.geojson`; `placewise.io.to_geojson`,
+  `write_geojson`, `entity_feature`, `outline_geometry`.
+- `Geocoder.parse` and `Client.parse`, and `POST /v1/parse`: location texts read against the packs.
+- `placewise sandbox`: the map Sandbox on a loopback server.
+- `Place.type` (an admin2's "county", "census division" ...), appended last.
+- `placewise.geo`: `nest`, `open_ring`, `planar_signed_area`, `simplify_ring`.
+- The data index may list `mirrors` (#8): packs are tried at the index's URL, then at each mirror,
+  then at `data.mirrors`, and installed from the first copy whose size and SHA-256 match.
+
+### Speed and memory
+
+With all 14 packs (`benchmarks/bench.py`, one server, `docs/deviations.md`, "Speed and memory"),
+against 0.1.0a2 on the same machine: the first lookup takes 1.4 s instead of 6.7 s, a single
+lookup 0.47 ms instead of 5.6 ms (median), batches near cities run at 9,700 points/s instead of
+1,800, and the process peaks at 2.5 GB instead of 6.1 GB. With the world pack alone a lookup takes
+0.04 ms and the process peaks at 467 MB. #9 brought peak memory below its level before #6
+(2.85 GB; 3.30 GB after it): the engine decodes each layer's strings once, and builds the
+distance tree of each border only when a distance to it is asked.
