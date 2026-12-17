@@ -50,8 +50,7 @@ impl Cities {
             None => vec![0.0; n],
         };
         let feature_code = cat.strs_or_empty(layer, "feature_code")?;
-        let flags = feature_code.table_flags(|c| CITY_EXCLUDED_FEATURE_CODES.contains(&c));
-        let excluded = feature_code.by_row(&flags);
+        let excluded = feature_code.rows_where(|c| CITY_EXCLUDED_FEATURE_CODES.contains(&c));
         let vocab = &admin.codes(cat)?.vocab;
         let country = match cat.strs(layer, "country")? {
             Some(c) => c.iter().map(|v| vocab.get(v).copied().unwrap_or(-2)).collect(),

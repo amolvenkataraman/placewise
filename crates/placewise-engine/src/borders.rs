@@ -55,8 +55,9 @@ pub fn truthy<C: Container>(cat: &Catalog<C>, id: LayerId, field: &str) -> Resul
         return Ok(None);
     }
     if let Ok(Some(s)) = cat.strs(id, field) {
-        let flags = s.table_flags(|v| !matches!(v.trim().to_lowercase().as_str(), "" | "0" | "false" | "no"));
-        return Ok(Some(s.by_row(&flags)));
+        return Ok(Some(s.rows_where(|v| {
+            !matches!(v.trim().to_lowercase().as_str(), "" | "0" | "false" | "no")
+        })));
     }
     Ok(cat
         .f64s(id, field)?
