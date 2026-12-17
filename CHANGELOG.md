@@ -100,6 +100,11 @@
   into the location packs. Over 2026.11.1 the planner gives 142 names packs (123.8 MB of names
   sections; 194.6 MB written with their search indexes) and 220 of 800 release assets. Curated
   rows cite decisions that are all still proposed, so such packs are local builds.
+- **Names packs attach once per session** (docs/pack-format.md, "Names tables"): search resolves
+  each names pack's entries to its target's rows on the first query and keeps them, with one fid
+  -> row map per target layer that every names pack on it shares. With all 217 names packs of
+  2026.11.1 open, a search took 1.4–3.0 s (every query rebuilt them all); it now takes 4–51 ms,
+  measured side by side on the same machine. Answers are unchanged.
 - **The planner measures names packs' search indexes** (#21, docs/pack-planning.md, "Names,
   measured"): `localnames units --search-from` writes each language's names pack with its index
   and shares the bytes out among its units (thin languages in their target's pool, `--plan` again

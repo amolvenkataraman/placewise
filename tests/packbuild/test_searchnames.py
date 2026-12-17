@@ -236,3 +236,20 @@ def test_a_name_in_a_language_the_query_does_not_want_ranks_after_its_own(built,
     assert [e.place.id for e in geo.find("Farout Reef")][:2] == ["geonames:7", "geonames:1"]
     assert geo.find("Farout Reef", languages=["eo"])[0].place.id == "geonames:1"
     assert geo.find("Farout Reef", languages=["fr", "local"])[0].place.id == "geonames:7"
+
+
+def test_names_packs_are_attached_once_per_session(built, tmp_path):
+    # the names pack's entries are resolved to its target's rows, and the target layer's fid -> row
+    # map built, on the first query; later queries reuse them
+    _, _, names, out = built
+    rows = list(searchnames.read_names(names, pack="world", where="names"))
+    names_pack = open_pack(_names_pack(tmp_path, out, rows))
+    packs = [open_pack(out), *write_packs(tmp_path / "rest")[1:]]
+    geo = Geocoder(packs=[*packs, names_pack])
+    assert geo.search.core.attach_builds() == 0
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    first = geo.search.core.attach_builds()
+    assert first == 2  # the names pack's entries, and the target layer's fid -> row map
+    assert geo.find("貝塔鎮")[0].place.id == "geonames:3"
+    assert geo.find("Bet", prefix=True)
+    assert geo.search.core.attach_builds() == first
