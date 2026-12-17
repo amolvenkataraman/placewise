@@ -39,6 +39,10 @@ RANK_ADMIN = (
     ("naturalearth", LOCAL), ("geonames", LOCAL), ("cldr~provisional", LOCAL), ("cldr~unconfirmed", LOCAL),
     ("wikidata", OFFICIAL), *((s, OFFICIAL) for s in NATIONAL_PACKS), ("pack:world", LOCAL),
 )  # fmt: skip
+# in English (decision 0001 rules 1-3): CLDR, else Natural Earth's name, before Wikidata's label
+_W = RANK_ADMIN.index(("wikidata", LOCAL))
+_NE = ("naturalearth", LOCAL)
+RANK_ADMIN_EN = (*RANK_ADMIN[:_W], _NE, *(p for p in RANK_ADMIN[_W:] if p != _NE))
 RANK_PLACE = (
     ("override", OFFICIAL), *((s, OFFICIAL) for s in NATIONAL), *((s, OFFICIAL) for s in NATIONAL_PACKS),
     ("wikidata", LOCAL), ("geonames", LOCAL), ("naturalearth", LOCAL), ("naturalearth-physical", LOCAL),
@@ -127,9 +131,9 @@ def primaries(rows):
     return out
 
 
-def winner(group, by_source):
-    """(source, name) the ranking rule picks among a language key's primary names."""
-    order = RANK_ADMIN if group in ADMIN_GROUPS else RANK_PLACE
+def winner(group, by_source, lang=""):
+    """(source, name) the ranking rule picks among a language key's primary names (`lang`)."""
+    order = (RANK_ADMIN_EN if lang == "en" else RANK_ADMIN) if group in ADMIN_GROUPS else RANK_PLACE
     for source, kind in order:
         got = by_source.get(source)
         if got and got[1] == kind:
@@ -188,7 +192,7 @@ def conflicts(data, examples=6, focus=("CN", "TW", "HK", "MO", "JP", "KR", "IL",
                 c["agree"] += 1
             else:
                 c["disagree"] += 1
-            src, chosen = winner(group, by_source)
+            src, chosen = winner(group, by_source, lang)
             wins[gkind][src] += 1
             for s, (name, _) in real.items():
                 agree[(gkind, s)]["total"] += 1
@@ -343,7 +347,7 @@ def sizes(data, local, continents, admin1=None):
         prim = primaries(rows)
         display = {}
         for lang, by_source in prim.items():
-            display[lang] = winner(data.group[fid], by_source)[1]
+            display[lang] = winner(data.group[fid], by_source, lang)[1]
         for tag, name, kind, _, _ in rows:
             lang = language_key(tag)
             if lang in (tags.UND,):

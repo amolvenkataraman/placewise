@@ -27,7 +27,7 @@ import logging
 import math
 import re
 import unicodedata
-from collections import defaultdict
+from collections import Counter, defaultdict
 
 from . import features as feat
 from . import tags
@@ -88,6 +88,16 @@ class Table:
         self.source.append(source)
         self.method.append(method)
 
+    def drop(self, rows):
+        """Remove the candidates at indices `rows`."""
+        gone = set(rows)
+        keep = [i for i in range(len(self.row)) if i not in gone]
+        for i in gone:
+            self._seen.discard((self.row[i], self.tag[i], self.name[i], self.kind[i], self.source[i]))
+        for col in ("row", "tag", "name", "kind", "source", "method"):
+            values = getattr(self, col)
+            setattr(self, col, [values[i] for i in keep])
+
     def write(self, path):
         """candidates.tsv.gz: fid, group, country, tag, name, kind, source, method."""
         feats = self.feats
@@ -133,9 +143,11 @@ class Joiner:
         for fid, (g, m) in lnk.gn.items():
             self.by_gn[g].append((index[fid], m))
         self.by_iso2, self.by_sub = defaultdict(list), defaultdict(list)
+        self.adm0 = {}  # {row: Natural Earth's unit} of the countries keyed by iso2
         for r, (group, keys) in enumerate(zip(feats.group, feats.keys, strict=True)):
             if group == feat.COUNTRY and keys.get("iso2"):
                 self.by_iso2[keys["iso2"]].append(r)
+                self.adm0[r] = keys.get("adm0_a3", "")
             if keys.get("iso2_sub"):
                 self.by_sub[keys["iso2_sub"]].append(r)
 
@@ -191,8 +203,10 @@ class Joiner:
                 self.T.add(r, tag, name, kinds.get(kind, ALIAS), "wikidata", method)
 
     # Natural Earth
-    def _ne_names(self, rows, row, source, method, local_name=None):
+    def _ne_names(self, rows, row, source, method, local_name=None, english=True):
         for suffix, name in readers.ne_names(row).items():
+            if suffix == "en" and not english:
+                continue
             tag = tags.NATURAL_EARTH.get(suffix)
             if tag:
                 for r in rows:
@@ -205,14 +219,24 @@ class Joiner:
 
     def naturalearth(self, countries_zip, admin1_zip, places_zip):
         for row in readers.dbf_rows(countries_zip):
-            iso = readers.ne_text(row, "ISO_A2_EH")
-            if iso and iso in self.by_iso2:
-                self._ne_names(self.by_iso2[iso], row, "naturalearth", "iso2")
-        for row in readers.dbf_rows(admin1_zip):
+            # the unit's own row: Natural Earth gives its pseudo-units (Clipperton Island, Baikonur,
+            # the Coral Sea Islands ...) their sovereign's code as well
+            iso, unit = readers.ne_text(row, "ISO_A2_EH"), readers.ne_text(row, "ADM0_A3")
+            rows = [r for r in self.by_iso2.get(iso, ()) if self.adm0[r] in ("", unit)] if iso else []
+            if rows:
+                self._ne_names(rows, row, "naturalearth", "iso2")
+        admin1 = readers.dbf_rows(admin1_zip)
+        # name_en as the world pack takes it (packbuild.sources.naturalearth.english_names): not
+        # where another unit of the country has the same one (East and West Tobago: "Tobago"), nor
+        # where it is the country's name
+        en = [(readers.ne_text(r, "iso_a2"), readers.ne_text(r, "name_en")) for r in admin1]
+        shared = Counter(e for e in en if e[1])
+        for row, (country, name_en) in zip(admin1, en, strict=True):
             iso = readers.ne_text(row, "iso_3166_2")
             if iso and iso in self.by_sub:
                 local = readers.ne_text(row, "name_local")
-                self._ne_names(self.by_sub[iso], row, "naturalearth", "iso2_sub", local)
+                english = shared[country, name_en] == 1 and name_en != readers.ne_text(row, "admin")
+                self._ne_names(self.by_sub[iso], row, "naturalearth", "iso2_sub", local, english)
         near = self._near_index((feat.CITY,))
         stats = defaultdict(int)
         for row in readers.dbf_rows(places_zip):

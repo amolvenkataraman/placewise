@@ -19,6 +19,10 @@
                                    (packbuild.localnames.ship.measure)
     packs --names FILE --plan PLAN --index INDEX_V3 --out DIR [--search-from SCHEMA2_DIR]
                                    the planned names packs, one .pw each
+    english-diff RELEASE_DIR PACKS_DIR --out FILE
+                                   every feature whose English name (languages=["en"]) differs
+                                   from a release's, classed by the policy it follows
+                                   (packbuild.localnames.english.diff)
 
 Reads only archived, locked inputs ($PACKBUILD_ARCHIVE, sources.lock.json). Nothing is uploaded and
 nothing it writes goes in a pack.
@@ -78,9 +82,22 @@ def main(argv=None):
     k.add_argument(
         "--search-from", type=Path, help="the target packs as schema-2 directories: index names packs' names"
     )
+    d = sub.add_parser("english-diff", help="English names that differ from a release's")
+    d.add_argument("release", type=Path, help="the release's pack directories (schema 2) or .pw files")
+    d.add_argument("now", type=Path, help="packs with names tables (names packs may be among them)")
+    d.add_argument("--out", type=Path, required=True, help="the list (.tsv.gz)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
 
+    if args.command == "english-diff":
+        from .english import diff
+
+        rows = diff.diff(diff.packs_in(args.release), diff.packs_in(args.now))
+        diff.write(rows, args.out)
+        for cls, by in sorted(diff.summary(rows).items()):
+            print(f"{cls}: {sum(by.values())} ({', '.join(f'{k} {n}' for k, n in sorted(by.items()))})")
+        print(f"{len(rows)} English names differ -> {args.out}")
+        return 0
     if args.command == "tables":
         from .ship import tables
 

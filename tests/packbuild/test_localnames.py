@@ -7,7 +7,7 @@ import types
 
 import pytest
 
-from packbuild.localnames import analysis, candidates, tags
+from packbuild.localnames import analysis, candidates, checks, tags
 from packbuild.localnames.sources import wikidata
 from packbuild.localnames.sources.readers import dbf_records
 
@@ -188,3 +188,132 @@ def test_language_policy_files(tmp_path):
     local, basis = pipeline.language_policy(tmp_path)
     assert local == {"CN": ["zh-Hans"], "CN-XZ": ["bo", "zh-Hans"]}
     assert set(basis.values()) == {"datasets/languages"}
+
+
+@pytest.mark.parametrize(
+    ("a", "b", "same"),
+    [
+        ("Tokoza", "Thokoza", True),  # spelling
+        ("Gheddiya", "Ghediya", True),
+        ("Santa, Peru", "Santa", True),  # a word in common
+        ("Ore (kapital sa distrito)", "Ore", True),
+        ("Au (Breisgau)", "Au", True),
+        ("松原市", "松原", True),  # one inside the other
+        ("Bisingen", "Balingen", False),  # a neighbouring town
+        ("Nizhnekamsk", "Blagoveshchensk", False),
+        ("Board of Investments", "Japitan", False),
+    ],
+)
+def test_names_resemble_by_spelling_words_or_containment(a, b, same):
+    key = checks.resemble_key
+    assert checks.resembles({key(a)}, {key(b)}) is same
+
+
+def test_wikidata_names_of_another_item_are_dropped():
+    Feats = types.SimpleNamespace(  # noqa: N806
+        fid=["world/cities/geonames:1", "world/cities/geonames:2", "world-notable/notable/wikidata:Q3"],
+        group=["city"] * 3,
+        country=["PH", "RU", "IT"],
+        layer=["world/cities", "world/cities", "world-notable/notable"],
+        stored=[[("und", "Japitan", "local")], [("und", "Blagoveshchensk", "local")], []],
+    )
+
+    t = candidates.Table(Feats)
+    t.add(0, "und", "Japitan", "local", "pack:world", "stored")
+    t.add(0, "en", "Board of Investments", "local", "wikidata", "qid<-gn")  # GeoNames' link: an agency
+    t.add(1, "und", "Blagoveshchensk", "local", "pack:world", "stored")
+    t.add(1, "ru", "Благовещенск", "local", "geonames", "gn")
+    t.add(1, "en", "Blagoveshchensk", "local", "wikidata", "qid<-P1566")  # the right item
+    t.add(1, "ru", "Благовещенск", "local", "wikidata", "qid<-P1566")
+    t.add(2, "en", "Saint Victor", "local", "pack:world-notable", "stored")
+    t.add(2, "en", "St. Viktor Collegiate Church", "local", "wikidata", "qid")  # the feature's own item
+    lnk = types.SimpleNamespace(qid={Feats.fid[0]: ("Q1", "qid<-gn"), Feats.fid[1]: ("Q2", "qid<-P1566")})
+    joiner = types.SimpleNamespace(T=t, feats=Feats, lnk=lnk)
+    assert checks.other_items(joiner) == 1
+    left = {(t.row[i], t.name[i], t.source[i]) for i in range(len(t))}
+    assert (0, "Board of Investments", "wikidata") not in left
+    assert (0, "Japitan", "pack:world") in left
+    assert (1, "Blagoveshchensk", "wikidata") in left
+    assert (2, "St. Viktor Collegiate Church", "wikidata") in left
+    t.add(0, "en", "Board of Investments", "local", "wikidata", "qid<-gn")  # dropped, so new again
+    assert len(t) == len(left) + 1
+
+
+def test_a_pseudo_unit_takes_natural_earths_names_not_its_sovereigns(tmp_path):
+    import zipfile
+
+    fields = [("ISO_A2_EH", 2), ("ADM0_A3", 3), ("NAME_EN", 30), ("NAME_FR", 30)]
+    rows = [
+        (False, ["FR", "FRA", "France", "France"]),
+        (False, ["FR", "CLP", "Clipperton Island", "Île de Clipperton"]),
+    ]
+    path = tmp_path / "countries.zip"
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("ne_10m_admin_0_countries.dbf", _dbf(fields, rows))
+    empty = tmp_path / "empty.zip"
+    with zipfile.ZipFile(empty, "w") as z:
+        z.writestr("x.dbf", _dbf([("X", 1)], []))
+
+    Feats = types.SimpleNamespace(  # noqa: N806
+        fid=["world/countries/iso:FR", "world/countries/ne:CLP"], group=["country"] * 2, country=["FR", "FR"]
+    )
+
+    j = types.SimpleNamespace(
+        T=candidates.Table(Feats), feats=Feats, by_iso2={"FR": [0]}, adm0={0: "FRA"},
+        by_sub={}, by_gn={}, by_qid={}, canon=lambda t: t, guess_tag=lambda c, n: None,
+        _near_index=lambda groups: {}, _nearest_named=lambda *a: None,
+    )  # fmt: skip
+    j._ne_names = lambda rows, row, source, method, local=None: candidates.Joiner._ne_names(
+        j, rows, row, source, method, local
+    )
+    candidates.Joiner.naturalearth(j, path, empty, empty)
+    names = {(j.T.row[i], j.T.name[i]) for i in range(len(j.T))}
+    assert (0, "France") in names
+    assert (0, "Clipperton Island") not in names and (0, "Île de Clipperton") not in names
+
+
+def test_countries_are_keyed_by_their_own_code():
+    from packbuild.localnames import features
+
+    keys = dict((k, (f, p)) for k, f, p in features.LAYERS["world/countries"].keys)
+    assert keys["iso2"] == ("id", "iso:")  # ne:CLP stores France's FR in iso2
+
+
+def test_an_item_two_features_share_stays_with_the_one_it_names():
+    Feats = types.SimpleNamespace(  # noqa: N806
+        fid=["world/admin1/ne:PYF-4963", "world/admin1/ne:PYF-4964"],
+        group=["admin1"] * 2,
+        country=["PF"] * 2,
+        layer=["world/admin1"] * 2,
+        stored=[[("en", "Windward Islands", "local")], [("en", "Leeward Islands", "local")]],
+    )
+
+    t = candidates.Table(Feats)
+    for r in (0, 1):
+        t.add(r, *Feats.stored[r][0][:2], "local", "pack:world", "stored")
+        t.add(r, "en", "Windward Islands", "local", "wikidata", "qid<-ne")
+        t.add(r, "fr", "Îles du Vent", "local", "wikidata", "qid<-ne")
+        t.add(r, "en", "Windward Islands", "local", "geonames", "gn")  # the same wrong link
+    lnk = types.SimpleNamespace(qid={f: ("Q1", "qid<-ne") for f in Feats.fid})
+    assert checks.other_items(types.SimpleNamespace(T=t, feats=Feats, lnk=lnk)) == 1
+    left = {(t.row[i], t.name[i]) for i in range(len(t)) if t.source[i] == "wikidata"}
+    assert left == {(0, "Windward Islands"), (0, "Îles du Vent")}
+
+
+def test_cldr_names_of_another_units_code_are_dropped():
+    Feats = types.SimpleNamespace(  # noqa: N806
+        fid=["world/admin1/iso:UG-114", "world/admin1/iso:AT-9"], group=["admin1"] * 2, country=["UG", "AT"]
+    )
+
+    t = candidates.Table(Feats)
+    t.add(0, "und", "Mityana", "local", "pack:world", "stored")
+    t.add(0, "en", "Mityana", "local", "naturalearth", "iso2_sub")
+    t.add(0, "en", "Lyantonde", "local", "cldr", "iso2_sub")  # UG-114 is Lyantonde's code
+    t.add(0, "fr", "Lyantonde", "local", "cldr~provisional", "iso2_sub")
+    t.add(1, "de", "Wien", "local", "pack:world", "stored")
+    t.add(1, "en", "Vienna", "local", "wikidata", "qid<-ne")
+    t.add(1, "en", "Vienna", "local", "cldr", "iso2_sub")
+    assert checks.other_codes(types.SimpleNamespace(T=t)) == 1
+    assert {(t.row[i], t.name[i]) for i in range(len(t)) if t.source[i].startswith("cldr")} == {(1, "Vienna")}
+    words = checks.resemble_key
+    assert not checks.resembles({words("East Darfur")}, {words("Central Darfur")}, words=False)

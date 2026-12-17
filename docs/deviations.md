@@ -401,6 +401,87 @@ names sections, from 142 and 123.8 MB): `can-names-misc` and `usa-names-*`. Natu
 then corrects GeoNames' where both name the place ("Delhi" was Old Delhi, `पुरानी दिल्ली`); see
 naming.md. Decision: accepted.
 
+## English names in 0.3.0 (data changes)
+
+0.3.0's names tables change the English name of 24,089 of the 2026.11.1 packs' features. Measured
+per feature, not per query: `python -m packbuild.localnames english-diff` names every feature of
+every layer with Places through the engine, with `languages=["en"]`, over the 14 packs converted
+to schema 3 with this commit's names table (placewise-data with decision 0001's audit of
+2026-12-17), against the name release 2026.11.1 answers (its stored name). Each difference is
+classed by the source of its new name. The full list, one row per feature with both names and
+the new name's tag, kind, source and class, is placewise-data `research/english-names-0.3.0.tsv`.
+
+Every difference follows the naming policy: CLDR `en` with the overrides for countries and
+admin-1 (decision 0001), the ranking for the rest (naming.md, "Where names come from"), and the
+English fallback (0056-0065):
+
+| Class | Features | Rule | Examples |
+|---|---|---|---|
+| `english` | 14,381 | Wikidata's (13,751) or GeoNames' (630) English name, where the release had another, mostly local | Bosporus to Bosporus Strait, Bathurst Inlet to Kiluhiqtuq (Wikidata's label), airports' full names |
+| `spelling` | 6,699 | the same name but for marks, case, apostrophes or punctuation | Muzaffarābād to Muzaffarabad, Gulf St Vincent to Gulf St. Vincent, M'Clure to M’Clure |
+| `local` | 1,505 | no English name: the local name answers (resolution order) | Pilsen to Plzeň, Sorel-Tracy to Sorel |
+| `cldr` | 989 | CLDR `en`, normalised (0001 rules 1, 3) | Lisboa to Lisbon, Wien to Vienna, Xizang to Tibet; Sao Tome and Principe to São Tomé and Príncipe, United States Virgin Islands to U.S. Virgin Islands, Saint Helena to Saint Helena, Ascension and Tristan da Cunha (CLDR 49's default) |
+| `gazetteer` | 257 | Taiwan's MOI romanisations, Japan's MLIT N03 | Hsinchu to Hsinchu County |
+| `fallback` | 133 | the English fallback's romanisation | Dovhopillya to Dovhopillia (`ua-national-2010`) |
+| `naturalearth` | 109 | Natural Earth's English name (0001 rules 2b, 3) | Karlovarský to Karlovy Vary, Posavina to Posavina Canton |
+| `curated` | 9 | an override or admin1.json row (0001 rules 2, 6) | Turkish Republic of Northern Cyprus to Northern Cyprus (0016), Wake Island to Spratly Islands (Natural Earth's error), Sea of Japan to Sea of Japan (East Sea) (0033), Distrito Federal to Mexico City |
+| `pack` | 7 | the pack's own name, cleaned | a zero-width space dropped from two PAD-US names |
+
+### Regressions found and fixed
+
+The first build of the list held 24,505 differences, some of them against the policy. Fixed in the
+names build and in placewise-data's curated rows; 417 features got the release's name back and 98
+another one:
+
+- **Pseudo-units named after their sovereign** (6). Natural Earth's Clipperton Island, Baikonur,
+  Brazilian Island, Coral Sea Islands, Ashmore and Cartier Islands and Australian Indian Ocean
+  Territories carry their sovereign's `iso2`, and the build keyed countries by it, so they took
+  "France", "Kazakhstan" ... in every language. Countries are now keyed by their own `iso:` id
+  (0001 rule 2b), and Natural Earth's countries are joined by `ADM0_A3` too.
+- **Admin-1 English names from Wikidata before Natural Earth** (163, 112 of them back to the
+  release's). Rule 3 says CLDR, else
+  Natural Earth's `name_en`; the build ranked Wikidata's label above it ("Lima Department",
+  "Prilep Municipality"). English now ranks Natural Earth first, with the world pack's guard (not
+  a `name_en` two units of a country share, nor the country's name). Six of Natural Earth's names
+  needed rows in `datasets/names/admin1.json`: Astana ("Nur-Sultan"), Saint George's and Saint
+  Georges (both "Saint George"), Gaza Strip ("Gaza"), Eastern and Western Tobago (both "Tobago"),
+  and Central Darfur (below).
+- **CLDR names of another unit's code** (35). CLDR names a subdivision by its code; Natural Earth
+  gives some units the wrong one. Central Darfur is coded SD-DE (East Darfur's), Posavina BA-SRP,
+  and some 30 Ugandan districts carry their neighbour's code (Mityana's polygon was "Lyantonde").
+  CLDR's `en` also calls UA-26 "Prykarpattia" and UA-68 "Khmelnychchyna", regions rather than
+  the oblasts. CLDR's names now join a unit only if CLDR's English name is, or nearly is, one of
+  its names from the other sources.
+- **Wikidata items of another place** (219 features of the packs, whatever their English name).
+  GeoNames links Blagoveshchensk
+  (Bashkortostan) to Nizhnekamsk, dozens of Philippine towns to government agencies, Hunucmá to a
+  person; Natural Earth gives the Leeward Islands the Windward Islands' item and Malabon
+  Caloocan's. A linked item must now name the feature (naming.md).
+- **The ocean halves** (4). Natural Earth links the North and South Atlantic and Pacific to the
+  whole ocean's item: "On the Pacific Ocean" for a point in the South Pacific. Four overrides
+  (0001 rule 2c) keep Natural Earth's names; the whole ocean's stays an alias.
+- **Romanisations left in Cyrillic** (210 fallbacks, 138 of them back to the release's name).
+  The Ukrainian scheme lacked `е`: "Zеlеnyi Hai" with two Cyrillic letters. A GeoNames name tagged pinyin but written in Han (巴蒂法 for Batifa,
+  Iraq) was taken as a romanisation. Every scheme's alphabet is now tested to come out Latin.
+
+### Following the policy, flagged for the maintainer
+
+- Côte d’Ivoire keeps CLDR's U+2019 until [0042] is approved (rule 1 folds it only then).
+- CLDR 49 spells India's subdivisions under their 2023 codes with ISO's macrons: Chhattīsgarh,
+  Telangāna, Uttarākhand, Dādra and Nagar Haveli and Damān and Diu. An override would be rule 2c.
+- CLDR 49's default for SH is the whole territory, "Saint Helena, Ascension and Tristan da
+  Cunha" (short form "St. Helena"); CV stays "Cape Verde" (0001's open question).
+- Wikidata's English labels follow its editors: Nunavut's Inuktitut names (Kiluhiqtuq for
+  Bathurst Inlet, Tasiujaq for Eclipse Sound), "Eskimo Lakes" for Husky Lakes.
+- A GeoNames town linked to the county or district around it takes the unit's name (Xinyuan to
+  Künes County, Shuangliao to Zhengjiatun); the names agree in the local script, so the check
+  above keeps the link.
+
+Decision: accepted as 0.3.0 data changes, under decision 0001 (proposed; its 2026-12-17 audit
+records the fixes).
+
+[0042]: https://github.com/amolvenkataraman/placewise-data/blob/main/decisions/0042-cote-d-ivoire.pkl
+
 ## `near=False` drops the water beside a point (#11)
 
 With `near=False`, `Result.near` no longer lists the lakes, seas and rivers beside a point on land.

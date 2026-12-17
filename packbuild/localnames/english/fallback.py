@@ -57,12 +57,13 @@ def find(entries, region):
     for tag, text, _kind, source, _where in entries:
         if tag == tags.UND and tags.detect_script(text) == "Latn":
             return text, source
+    # a romanisation is in Latin script whatever its tag says (GeoNames tags Han names pinyin too)
     for tag, text, _kind, source, _where in entries:
-        if tag == "zh-Latn-pinyin" and source == "geonames":
+        if tag == "zh-Latn-pinyin" and source == "geonames" and tags.detect_script(text) == "Latn":
             return text, source
     for want in NATIONAL:
         for tag, text, _kind, source, _where in entries:
-            if source == want and tags.split(tag)[1] == "Latn":
+            if source == want and tags.split(tag)[1] == "Latn" and tags.detect_script(text) == "Latn":
                 return text, source
     if computed:
         return computed[1], PREFIX + computed[0]

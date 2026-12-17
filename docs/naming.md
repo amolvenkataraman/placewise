@@ -120,8 +120,10 @@ name by the proposed ranking (placewise-data `research/names-coverage.md`, pendi
    call is contested cites its decision record, and plain fixes cite rule 2c of decision 0001;
 2. a national gazetteer, for administrative units and settlements;
 3. countries and admin-1: CLDR approved > Wikidata label > Natural Earth > GeoNames preferred >
-   CLDR provisional; other places: the national packs' own names > Wikidata label > GeoNames >
-   Natural Earth;
+   CLDR provisional, but in English Natural Earth's name before Wikidata's label (decision 0001
+   rule 3: CLDR, else Natural Earth's `name_en`, as the world pack takes it: not where two units
+   of a country share it, East and West Tobago's "Tobago", nor where it is the country's name);
+   other places: the national packs' own names > Wikidata label > GeoNames > Natural Earth;
 4. NGA GNS (registered, not archived: no names from it yet);
 5. Wikidata's formal names (P1448) are aliases only, never display names.
 
@@ -149,6 +151,23 @@ had Canada's order (English first) instead of Quebec's, so once it had an Englis
 its local name. 755 features of 2026.11.1 change region, mostly Quebec's and New Brunswick's
 coastal places. The stated unit is not used everywhere, because the India pack states some former
 ISO codes (IN-OR for IN-OD).
+
+A Wikidata item a feature reaches through another source (GeoNames' link or P1566, an airport or
+FIPS code, a place found by name) must name it: when none of the item's names, in any language,
+resembles one of the feature's names from its other sources (equal, a word in common, one inside
+the other, or nearly the same spelling), its names are dropped. GeoNames links 166 features of
+2026.11.1 to another item: Blagoveshchensk (Bashkortostan) to Nizhnekamsk, Raška to a hamlet,
+dozens of Philippine towns to government agencies ("Board of Investments" for Japitan), Hunucmá
+to a person. A feature that is the item (its own stored id) keeps them; an item several features
+of a layer reach, with names of their own that differ, stays only with those it names (the Leeward
+Islands lost the Windward Islands' item, Malabon Caloocan's). In the same way CLDR's names of a
+subdivision code join a unit only if CLDR's English name is, or nearly is, one of the unit's
+names from its other sources: Natural Earth codes Central Darfur SD-DE (East Darfur's) and shifts
+some 30 Ugandan districts' codes by one, and CLDR calls UA-26 "Prykarpattia"; those units keep
+Natural Earth's names. Natural Earth's
+pseudo-units that carry their sovereign's ISO code (Clipperton Island, Baikonur, the Coral Sea
+Islands ...) are keyed by their own id, so they keep Natural Earth's names and not the
+sovereign's (decision 0001 rule 2b).
 
 GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
 Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same
