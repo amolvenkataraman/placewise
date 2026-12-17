@@ -54,8 +54,11 @@ NAME_KIND = {
 # pack's own names, keep the feature's rank)
 OTHER_NAME_RANK = 0.5
 # a names pack's index entry in raw bytes beside its key's UTF-8: layer 2, fid 8, kind 1, rank 4,
-# name kind 1, and the key's offset and start 4 each
+# name kind 1, and the key's offset and start 4 each; plus its target row (ROW_BYTES)
 INDEX_ENTRY_BYTES = 24
+# `search/row` is u2 when every target layer a names pack's entries are on has fewer rows than
+# this, else u4 (docs/pack-format.md, "The target's row")
+ROW_U2_LIMIT = 1 << 16
 
 
 def _searched(row, shown):
@@ -230,9 +233,14 @@ def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):
 class Target:
     """A names pack's target as its search index reads it: the pack, and the kind and rank of each
     row and the row of each id, per layer its spec indexes. Read once, so many names packs (or
-    the planner's measurements, packbuild.localnames.ship.measure) can share it."""
+    the planner's measurements, packbuild.localnames.ship.measure) can share it.
 
-    def __init__(self, target_dir):
+    `pw`: the target as published (its `.pw`), whose rows the names pack's `search/row` gives
+    (schema 3 orders a layer's rows its own way); `rows` is then `<name>-<version>` of it, and
+    `pw_rows` and `pw_count` each layer's {id: row} and row count in it. Without it the names pack
+    has no `search/row` and readers join on `fid`."""
+
+    def __init__(self, target_dir, pw=None):
         pack = open_pack(target_dir)
         self.name = pack.name
         self.layers = {}  # layer -> ((kinds, rank), {id: row})
@@ -242,6 +250,18 @@ class Target:
                 n = len(shim.columns["id"])
                 ids = {v: i for i, v in enumerate(shim.columns["id"])}
                 self.layers[spec.layer] = (_row_facts(spec, shim.columns, n), ids)
+        self.rows, self.pw_rows, self.pw_count = None, {}, {}
+        if pw is not None:
+            from placewise import _core
+
+            published = _core.Pack(str(pw))
+            if published.name != self.name:
+                raise ValueError(f"{pw} is {published.name}, not {self.name}")
+            self.rows = f"{published.name}-{published.version}"
+            for layer in self.layers:
+                ids = published.ids(layer)
+                self.pw_rows[layer] = {v: i for i, v in enumerate(ids)}
+                self.pw_count[layer] = len(ids)
 
 
 def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
@@ -254,7 +274,9 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     `Target` read already. `counts`, a dict, receives about how many raw bytes each feature's names
     in each tag add to the index, {(layer, id, tag): bytes}: per key of the feature, an entry's
     columns and the key (INDEX_ENTRY_BYTES and its UTF-8), shared equally among the tags whose
-    names give that key."""
+    names give that key. With the target as published (`Target(..., pw=)`), each entry also gives
+    its row there (`search/row`, u2 or u4 by `_row_bytes`) and the manifest `rows` names that pack
+    and version, so readers of that very target skip the fid join."""
     from placewise import _core
 
     target = target_dir if isinstance(target_dir, Target) else Target(target_dir)
@@ -270,37 +292,43 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
         kind, weight = _searched(r, shown)
         if row is None or kind is None:
             continue
+        pw_row = target.pw_rows[layer].get(r["id"]) if target.rows else -1
+        if pw_row is None:
+            raise ValueError(f"{target.rows} has no {layer} row with id {r['id']!r}")
         for k in _core.search_keys(form, r["text"], False):
-            entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind))
+            entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind, pw_row))
             keyed[(layer, r["id"])][k].add(r["tag"])
+    used = sorted({e[0] for es in entries.values() for e in es})
+    row_bytes = _row_bytes(target, used)
     if counts is not None:
         for (layer, ident), keys in keyed.items():
             for k, tags in keys.items():
-                cost = (INDEX_ENTRY_BYTES + len(k.encode("utf-8"))) / len(tags)
+                cost = (INDEX_ENTRY_BYTES + row_bytes + len(k.encode("utf-8"))) / len(tags)
                 for tag in tags:
                     counts[(layer, ident, tag)] = counts.get((layer, ident, tag), 0) + cost
-    layers = sorted({e[0] for es in entries.values() for e in es})
+    layers = used
     layer_code = {name: i for i, name in enumerate(layers)}
     kind_code = {k: i for i, k in enumerate(nc.PLACE_KINDS)}
     name_kind_code = {k: i for i, k in enumerate(nc.NAME_KINDS)}
-    keys, cols = [], {"layer": [], "fid": [], "kind": [], "rank": [], "name_kind": []}
+    keys, cols = [], {"layer": [], "fid": [], "kind": [], "rank": [], "name_kind": [], "row": []}
     starts = [0]
     for key in sorted(entries, key=lambda k: k.encode("utf-8")):
         # one entry per (key, feature): the best name kind, then the highest rank
         best = {}
-        for layer, fid, kind, rank, nk in entries[key]:
-            cand = (name_kind_code[nk], -rank, layer_code[layer], fid, kind)
+        for layer, fid, kind, rank, nk, pw_row in entries[key]:
+            cand = (name_kind_code[nk], -rank, layer_code[layer], fid, kind, pw_row)
             f = (layer, fid)
             if f not in best or cand < best[f]:
                 best[f] = cand
         ordered = sorted(best.values(), key=lambda c: (c[1], c[2], c[3]))
         keys.append(key.encode("utf-8"))
-        for nk, neg_rank, layer, fid, kind in ordered:
+        for nk, neg_rank, layer, fid, kind, pw_row in ordered:
             cols["layer"].append(layer)
             cols["fid"].append(fid)
             cols["kind"].append(kind_code[kind])
             cols["rank"].append(-neg_rank)
             cols["name_kind"].append(nk)
+            cols["row"].append(pw_row)
         starts.append(len(cols["fid"]))
     offsets = np.zeros(len(keys) + 1, dtype=np.int32)
     np.cumsum([len(k) for k in keys], out=offsets[1:])
@@ -328,7 +356,18 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
         "search/rank": np.asarray(cols["rank"], dtype=np.float32),
         "search/name_kind": np.asarray(cols["name_kind"], dtype=np.uint8),
     }
+    if target.rows:
+        meta["rows"] = target.rows
+        sections["search/row"] = np.asarray(cols["row"], dtype=np.uint16 if row_bytes == 2 else np.uint32)
     return meta, sections
+
+
+def _row_bytes(target, layers):
+    """Bytes per `search/row` entry: 2 when every one of `layers` of the published target has
+    fewer than ROW_U2_LIMIT rows, else 4; 0 without a published target (no rows)."""
+    if not target.rows:
+        return 0
+    return 2 if all(target.pw_count[layer] < ROW_U2_LIMIT for layer in layers) else 4
 
 
 def _fid(ident):

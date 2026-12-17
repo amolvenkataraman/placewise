@@ -305,9 +305,11 @@ Chennai, "Bruxelles" Brussels.
 A names pack's translations are searched through a search index of its own (`search/*`, the same
 layout as a location pack's) in which each entry names its feature by `fid` (`search/fid`, u8)
 instead of a row, and `layers` are its target's layers (`targets` in the manifest). The search
-crate attaches it to the target's index when both are open (`PackIndex::attach`): it maps each
-fid to the target's row (the target's `<layer>/fid`, or its ids hashed for a schema-2 pack), and
-its keys answer exact and prefix lookups as the target's own, so a place found by its German name
+crate attaches it to the target's index when both are open (`PackIndex::attach`): when its
+`search.rows` names the open target (name and version), each entry's row is its `search/row`,
+read as a query reaches it and checked against the target's `<layer>/fid` (`attach.rs`); else it
+maps each fid to the target's row once per session (the target's `<layer>/fid`, or its ids hashed
+for a schema-2 pack), as it does when that check fails ([pack-format.md](pack-format.md#the-targets-row-in-the-names-pack)). Its keys answer exact and prefix lookups as the target's own, so a place found by its German name
 is the same candidate, merged and ranked, as by its local one, except that a match by an
 attached index's key only (a language neither local nor English) adds no city an airport code
 serves that is found already ("YYZ" keeps its airport), and, when the query doesn't want its
@@ -317,8 +319,8 @@ below Atlanta. Whether a name's language is wanted is read from the names pack's
 (`world-names-misc-2`) of which the query wants some has each matched name looked up in the
 pack's names table (`<layer>/names/*` by fid), the entry wanted when one of its feature's names
 in a wanted language has the key matched. Fuzzy matching does not read attached indexes. `packbuild.searchnames.names_pack_sections(target_dir, rows)` writes the
-sections and the manifest's `search` object for the names-pack writer; rows name no row of the
-target, as the pack format requires.
+sections and the manifest's `search` object for the names-pack writer; given the target as published
+(`Target(target_dir, pw=)`) it adds `search/row` and `search.rows`.
 
 ## Speed
 
