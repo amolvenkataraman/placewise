@@ -261,7 +261,7 @@ few thousand lookups decode most of its frames, into each process's frame cache 
 which `world-postal`'s 14 MB of k-d tree would mostly fill, evicting the columns). Raw, they are
 read in place from the map whichever form the policy chooses, and shared. The price is in bytes:
 stored raw, they add 12.9% (43.7 MB) to the 2026.11.1 location packs, where compressed they would
-add 6.4% (21.8 MB). A pack that has to stay small (`world-admin`, under 5 MB for UC2) leaves them
+add 6.4% (21.8 MB). A pack that has to stay small (`world-admin`, under 8 MB for UC2) leaves them
 out, and its reader builds the trees it needs on first use, as before.
 
 **The default is `compressed`**, the published bytes, on every platform: the smallest install
@@ -448,7 +448,7 @@ A pack may store them, in sections of their own:
   permutation, every node's points and children in range, children after their parent for the
   k-d tree and before it for the border tree, so a search always ends). A tree that fails is
   ignored and the reader builds its own; so is a pack without the sections (every pack before
-  them, and `world-admin`, which leaves them out to stay within 5 MB).
+  them, and `world-admin`, which leaves them out to stay within 8 MB).
 - **Writing.** `python -m packbuild.pack3 convert ... --prebuilt`, or
   `python -m packbuild.pack3 prebuilt PACK.pw... --out DIR` for packs written already
   (`placewise._core.add_prebuilt`: every other section keeps its bytes). Their role in
@@ -543,22 +543,31 @@ one frame. The finer bands use 64 KiB frames.
 `world-admin` (#16) is the base an app bundles (UC2, UC4): the `world` pack's `countries`,
 `admin1`, `worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview
 answers as there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`.
-To fit 5 MB, `countries` and `admin1` are simplified together (shared arcs, as above) to 400 m in
-e7 degrees and snapped to multiples of 4,096 e7 units; a ring smaller than that becomes a
-triangle of its own corners, so small islands keep their territorial sea. Grid and bboxes are the
-world pack's. Each simplified layer's manifest entry records `"outline": {"from":
-"world-<version>", "tolerance_e7": T}`: its outlines lie within T of the world pack's. So a point
-farther than T from every outline (and from the 12 nmi territorial-sea line, and not at sea
-between two units about equally near) gets exactly the world pack's country and admin1; nearer,
-it may get the neighbour. `--check` asks the golden corpus through both packs and counts any
-other difference as a fault.
+To fit 8 MB (UC2's budget, raised from 5 MB at the maintainer's choice on #16), `countries` and
+`admin1` are simplified together (shared arcs, as above) to 25 m in e7 degrees and snapped to
+multiples of 1,024 e7 units (11 m); a ring smaller than that becomes a triangle of its own
+corners, so small islands keep their territorial sea. The engine reads an edge as a great-circle
+arc, which near the poles strays from the latitude/longitude segment the tolerance is measured
+on, so a kept edge whose arc strays more than a quarter of the tolerance keeps original vertices
+until it doesn't (`topology.refine_great_circle`; without it, simplified Antarctic coasts moved
+the 12 nmi line by up to 720 m). Grid and bboxes are the world pack's. Each simplified layer's
+manifest entry records `"outline": {"from": "world-<version>", "tolerance_e7": T}`, T the
+tolerance and a quarter plus three quarters of the snap (39.9 m): its outlines lie within T of
+the world pack's. So a point farther than T from every outline (and from the 12 nmi
+territorial-sea line, and not at sea between two units about equally near) gets exactly the world
+pack's country and admin1; nearer, it may get the neighbour. `--check` asks the golden corpus
+through both packs and counts any other difference as a fault, and fails on one: that is the
+acceptance bound CI's `budgets` job runs.
 
-2026.11.1: 4,758,144 bytes with the worldview tables, which it gets as `packbuild.pack3
-convert` gives them to `world` (`--worldviews`). Bands 0 and 1 take 1.43 MB of that; band 2
-would add 2.4 MB. Golden corpus (e2e, edges, borders, disputed under every view, 1M uniform),
-before the worldview tables: 1,219,049 lookups, 1,199,983 identical, 19,066 within bound (mostly
-the borders and disputed sets, sampled on and 111 m off outlines), 0 faults. With them, against
-`world` converted the same way (100k uniform): 320,849 lookups, 16,592 within bound, 0 faults.
+2026.11.1: 7,286,464 bytes with the worldview tables, which it gets as `packbuild.pack3
+convert` gives them to `world` (`--worldviews`). Golden corpus against `world` converted the same
+way (e2e, edges, 70k borders, disputed under every view, 1M uniform): 1,214,981 lookups,
+1,204,862 identical, 10,119 within bound, **0 faults**. Of the 10,119, 10,109 are points exactly
+on an outline (the borders and disputed sets sample on outlines; any vertex moved flips which
+side they fall), 10 lie within 1 m of one, and 5 are at sea or on the 12 nmi line; of the 1M
+uniform points 10 differ (0.0022% of them weighted by GHS-POP's population). The curve over other
+tolerances is on #16 (400 m, the former default, was 4.76 MB with 5,343 off-outline differences up
+to 345 m).
 
 **Adaptive simplification** (`--populated-tolerance-m M`, off by default): the stretches of a
 border passing through or beside a GHS-POP cell (1/30°) of at least `--population-threshold`
