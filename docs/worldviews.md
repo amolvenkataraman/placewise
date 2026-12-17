@@ -240,6 +240,16 @@ view's country, admin-1, admin-2, disputed name and decision, and water name
 every contested answer names a decision. Matsu has an entry per kind of world pack: with
 Lienchiang (data 2026.12) and without it (2026.11, which CI's e2e job uses).
 
+`tests/e2e/test_e2e_china_family.py` holds the China family's boundaries (#24): points on both
+sides of Shenzhen-Hong Kong and Zhuhai-Macao, Xiamen and Kinmen, Fuzhou and Matsu, Taipei and
+Beijing, each with its default and CN answer (country, admin-1, label), over the world pack alone
+and with the `chn`, `hkg` and `twn` packs. Under TW each answers as the default view does, with
+China named "People's Republic of China" (中華人民共和國 with `languages=["zh-Hant"]`, over a world
+pack with names tables); Aksai Chin and Shaksgam answer China under TW, flagged (0010). Left
+unasserted until the maintainer decides: the islands 0051 keeps as the ROC's practical contests
+(only their flags are checked), and the city of a Hong Kong point under CN (0055: Sheung Shui is
+"Shenzhen, Hong Kong, China" today).
+
 ## Known gaps
 
 - **Matsu before data 2026.12.** Natural Earth 1:10m draws no Matsu islands (Lienchiang County),
@@ -249,3 +259,6 @@ Lienchiang (data 2026.12) and without it (2026.11, which CI's e2e job uses).
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
   country, as before.
 - **Search.** The names of a view are labels; search by them (aliases per view) is #14's.
+- **The city under CN in Hong Kong** (0055, proposed). Near the Shenzhen boundary a Hong Kong point
+  takes Shenzhen as its city under CN, and Kowloon takes GeoNames' "Hong Kong" rather than the
+  `hkg` pack's locality.

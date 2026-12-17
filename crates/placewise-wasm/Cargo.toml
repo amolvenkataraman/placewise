@@ -23,6 +23,8 @@ path = "src/bin/canon.rs"
 placewise-pack.workspace = true
 placewise-engine.workspace = true
 placewise-search.workspace = true
+# the pack resolver (#21) alone: without the `install` feature, so no file or archive code
+placewise-store.workspace = true
 libm = "0.2.16"
 serde_json = { version = "1.0", features = ["preserve_order"] }
 sha2 = { version = "0.11", default-features = false }

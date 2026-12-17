@@ -2,6 +2,35 @@
 
 ## Unreleased (0.3.0)
 
+### The pack resolver in Rust; `placewise data plan` (#21)
+
+- **One resolver for every client.** The pack resolver (docs/pack-planning.md, "Resolver") is now
+  `placewise-store`'s `resolver` module, ported from the Python reference. `placewise.store.resolve`
+  is a binding of it (same API, same tests), and npm gains `resolvePacks(index, preferences,
+  installed, { allowReplace })` and `ResolveError`. A 261-case matrix
+  (`tests/store/resolve/resolve-matrix.json`) is checked by Python, Rust and npm alike.
+- **Checked against the reference** over 46,341 cases, three real indexes included: every resolution
+  and refusal is the same. Inputs the reference crashed on (a non-object index entry, a `requires`
+  of a share-alike pack left out) or took loosely (numeric strings as bbox values) are now refused
+  with a `ResolveError`; see "Differences from the Python reference".
+- **`placewise data plan --regions … --languages … --worldviews … --kinds … [--bbox S,W,N,E]`**
+  prints the packs a set of preferences needs from the release, in install order, with action,
+  size and reasons, then totals, optional fallbacks, gaps and stale packs. **`placewise data
+  install`** takes the same options instead of pack names and installs that set.
+  `Store.resolve(preferences)` is the same from Python.
+- The store's offline index cache keeps each pack's `bbox`, `languages` and `worldviews`, so a
+  locked store resolves as an online one does.
+- `placewise.store.resolve.index` is removed; `placewise.cli.data` is a package (`commands`,
+  `plan`).
+
+### The China family's boundaries end to end (#24)
+
+- `tests/e2e/test_e2e_china_family.py`: Shenzhen-Hong Kong, Zhuhai-Macao, Kinmen, Matsu, Taipei
+  and Beijing under the default view, CN and TW. TW answers de facto outside Taiwan with China
+  named "People's Republic of China" (中華人民共和國 in Traditional Chinese); Aksai Chin and
+  Shaksgam answer China under TW, no longer a PRC unit labelled Taiwan. The city of a Hong Kong
+  point under CN (Shenzhen near the boundary today) goes to the maintainer as placewise-data 0055.
+
 ### OpenStreetMap share-alike packs, opt-in (placewise-data#10)
 
 - **`data.share_alike`** (default off; `[data] share_alike = true`, `PLACEWISE_DATA_SHARE_ALIKE=1`,

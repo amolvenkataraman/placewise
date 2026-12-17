@@ -116,3 +116,31 @@ def test_the_published_digest_survives_either_form(data_dir, v3_release, built, 
     assert store.published_sha256("world", VERSION) == sha256(pw.read_bytes())
     assert (sha256(path.read_bytes()) == sha256(pw.read_bytes())) == (storage == "compressed")
     assert store.published_sha256("world", "2027.01") is None  # not installed
+
+
+def test_the_store_resolves_preferences_against_its_index_and_what_is_installed(data_dir, v3_release):
+    store = make_store(data_dir, v3_release)
+    r = store.resolve()
+    assert [(c.name, c.action, c.reasons) for c in r.packs] == [("world", "download", ("base: world-wide",))]
+    store.install("world")
+    # the offline cache keeps what the resolver selects by, so a locked store resolves the same
+    cached = json.loads(store.layout.index.read_text())["packs"]["world"]
+    assert {"languages", "worldviews"} <= set(cached)
+    assert make_store(data_dir, v3_release).resolve().packs[0].action == "keep"
+    assert make_store(data_dir, v3_release, mode="locked").resolve().packs[0].action == "keep"
+
+
+def test_data_plan_and_install_by_preferences(capsys, data_dir, v3_release):
+    from placewise.cli import main
+
+    base = ["--data-dir", str(data_dir), "--index-url", v3_release.index_url, "data"]
+    assert main([*base, "plan", "--region", "fr", "--language", "local,en"]) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines()[0].split()[:3] == ["world", "base", "download"]
+    assert "gap: kind country for FR" in out
+    assert main([*base, "install", "--region", "FR"]) == 0
+    assert f"world {VERSION} installed" in capsys.readouterr().out
+    assert main([*base, "install", "--region", "FR"]) == 0
+    assert f"world {VERSION} already installed" in capsys.readouterr().out
+    assert main([*base, "install", "world", "--region", "FR"]) != 0
+    assert "not both" in capsys.readouterr().err  # usage: exit 2

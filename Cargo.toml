@@ -16,7 +16,8 @@ publish = false
 placewise-pack = { path = "crates/placewise-pack" }
 placewise-engine = { path = "crates/placewise-engine" }
 placewise-search = { path = "crates/placewise-search" }
-placewise-store = { path = "crates/placewise-store" }
+# without its `install` feature: the pack resolver alone (the wasm build); placewise-py turns it on
+placewise-store = { path = "crates/placewise-store", default-features = false }
 placewise-packwrite = { path = "crates/placewise-packwrite" }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 numpy = "0.30"

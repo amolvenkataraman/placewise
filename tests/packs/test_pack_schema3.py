@@ -19,7 +19,7 @@ from placewise import _core
 from placewise.engine import Geocoder
 from placewise.packs import open_pack, write_pack
 from placewise.packs.reader import PackIntegrityError, open_remote
-from placewise.store.resolve.index import parse_index
+from placewise.store.resolve import resolve
 
 VERSION = "2026.11"
 
@@ -185,8 +185,9 @@ def test_index_v3_lists_the_pack_and_the_resolver_reads_it(packs, tmp_path):
     assert entry["url"] == pw.name and entry["size_bytes"] == pw.stat().st_size
     assert entry["installed_bytes"] > entry["size_bytes"] > entry["head_bytes"] > 0
     assert entry["layers"] == {"areas": 80, "spots": 3000}
-    index = parse_index(doc)
-    assert index.version == VERSION and index.packs["world"].head_bytes == entry["head_bytes"]
+    resolution = resolve(doc)
+    world = next(c for c in resolution.packs if c.name == "world")
+    assert resolution.version == VERSION and world.head_bytes == entry["head_bytes"]
     with pytest.raises(ValueError, match="budget"):
         pack3_index.build([pw], budget=5, assets=7)
 

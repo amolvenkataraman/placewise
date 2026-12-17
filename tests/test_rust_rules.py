@@ -25,7 +25,8 @@ ALLOWED = {
         "placewise-store",
         "placewise-packwrite",
     },
-    "placewise-wasm": {"placewise-pack", "placewise-engine", "placewise-search"},
+    # placewise-store without its `install` feature: the pack resolver alone (pure, no files)
+    "placewise-wasm": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store"},
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
 OWN_CLIPPY = ("placewise-store", "placewise-py", "placewise-packwrite")
@@ -70,3 +71,10 @@ def test_transcendentals_are_disallowed(toml):
     rules = {m["path"] for m in _load(toml, ROOT / "clippy.toml")["disallowed-methods"]}
     for name in ("sin", "cos", "atan2", "exp", "ln", "powf", "hypot"):
         assert {f"f64::{name}", f"f32::{name}"} <= rules
+
+
+def test_the_wasm_build_takes_only_the_store_s_resolver(toml):
+    workspace = _load(toml, ROOT / "Cargo.toml")["workspace"]["dependencies"]["placewise-store"]
+    assert workspace.get("default-features") is False, "placewise-store's `install` must be opt-in"
+    wasm = _load(toml, CRATES / "placewise-wasm" / "Cargo.toml")["dependencies"]["placewise-store"]
+    assert wasm == {"workspace": True}, "placewise-wasm may not turn on placewise-store's features"
