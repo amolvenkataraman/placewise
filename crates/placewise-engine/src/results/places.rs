@@ -130,11 +130,14 @@ impl<'e, C: Container> Facts<'e, C> {
                 let office = self.column(p.layer, "name")?;
                 rules::office_area_name(self.tables, office.get(p.row)).into()
             }
-            Make::Unit(k) => self
-                .views
-                .and_then(|v| v.units.get(k as usize))
-                .map_or("", |u| u.name.as_str())
-                .into(),
+            Make::Unit(k) => match self.unit_names(k)?.and_then(|n| n.name) {
+                Some(n) => n.into(),
+                None => self
+                    .views
+                    .and_then(|v| v.units.get(k as usize))
+                    .map_or("", |u| u.name.as_str())
+                    .into(),
+            },
             Make::Named(k) => match self.view_names(p, k)? {
                 Some(n) => n.name.unwrap_or_default().into(),
                 None => match self.views.and_then(|v| v.names.get(k as usize)) {
@@ -225,6 +228,27 @@ impl<'e, C: Container> Facts<'e, C> {
                 }
             }
         }))
+    }
+
+    /// A view-only admin-1 unit named as a country (Taiwan, Hong Kong and Macao under CN): that
+    /// country's names in every language, resolved with the query's languages. None for a unit
+    /// no country is named as (Fujian on Kinmen keeps the view's English name) and without names
+    /// tables.
+    pub(super) fn unit_names(&mut self, k: u16) -> Result<Option<crate::names::PlaceNames>, Error> {
+        let (Some(u), Some(countries)) = (self.views.and_then(|v| v.units.get(k as usize)), self.countries)
+        else {
+            return Ok(None);
+        };
+        if self.resolve.is_none() {
+            return Ok(None);
+        }
+        for row in 0..self.cat.count(countries) {
+            let r = PlaceRef::own(countries, row);
+            if *self.stored_name(r)? == *u.name {
+                return self.place_names(r);
+            }
+        }
+        Ok(None)
     }
 
     /// The Place's name from the names tables, None when they don't answer.
