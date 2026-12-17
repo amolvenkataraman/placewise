@@ -1,0 +1,597 @@
+//! Area lookup (#12, `docs/area-lookup.md`): the answer for a whole box or polygon, field by
+//! field, or which fields straddle it.
+//!
+//! The engine runs at one point of each connected part of the area, inside an area probe
+//! ([`placewise_pack::probe`]): every position query it makes there is checked against the whole
+//! part, and a query that might answer differently somewhere in it fails the stage it belongs to
+//! ([`stage`]). A field is uniform when every stage its answer is made from passed in every part,
+//! and the parts agree on it; uniform fields keep the point's answer, the others are left empty and
+//! listed in `straddles`. A field's answer is its identity: the same place in the same relation
+//! (within, near, on ...); distances, which do vary over an area, become a range that holds the
+//! distance from every point of it.
+//!
+//! What can't be proven straddles: the GeoNames city score, the nearest airport, postcode or
+//! water, and the naming rules that read them, whenever a candidate lies within their reach of the
+//! area. Never the other way round: a field reported uniform has that answer at every point.
+
+use placewise_pack::probe::{self, Limits, Region};
+use placewise_pack::sphere::angle_to_km;
+use placewise_pack::{Container, Error};
+
+use crate::Engine;
+use crate::results::label::{self, ADMIN1, CITY, COUNTRY, LOCALITY};
+use crate::results::places::{Facts, PlaceRef};
+use crate::results::{Nearby, Point, Relation, Settings};
+use crate::worldview::Order;
+
+/// The engine's stages, as area probes tell them apart.
+pub mod stage {
+    /// country, disputed area, country packs' units, worldview
+    pub const COUNTRY: usize = 0;
+    /// the country packs' boundaries (their admin1 and finest units)
+    pub const BOUNDS: usize = 1;
+    pub const ZONES: usize = 2;
+    pub const CITIES: usize = 3;
+    pub const TOWNS: usize = 4;
+    /// the country packs' names
+    pub const NAMES: usize = 5;
+    /// the country packs' unit lookups among their names (postal areas, districts): read nothing
+    /// the names' other rules found
+    pub const UNITS: usize = 6;
+    /// `admin2` and `admin3` layers
+    pub const ADMIN2: usize = 7;
+    pub const POSTAL: usize = 8;
+    pub const AIRPORTS: usize = 9;
+    /// the nearest country far offshore
+    pub const OFFSHORE: usize = 10;
+    /// parks a point is within
+    pub const PARKS: usize = 11;
+    /// parks near a point
+    pub const PARKS_NEAR: usize = 12;
+    pub const WATER: usize = 13;
+    pub const NOTABLE: usize = 14;
+    /// the fields made from the steps' answers (the nautical zone)
+    pub const RESULTS: usize = 15;
+    /// admin1 (and the worldview's admin1)
+    pub const ADMIN1: usize = 16;
+
+    pub const NAMES_ALL: [&str; 17] = [
+        "country",
+        "bounds",
+        "zones",
+        "cities",
+        "towns",
+        "names",
+        "units",
+        "admin2",
+        "postal",
+        "airports",
+        "offshore",
+        "parks",
+        "parks_near",
+        "water",
+        "notable",
+        "results",
+        "admin1",
+    ];
+}
+
+/// The fields an area answer holds or straddles, in `Result`'s order.
+pub const FIELDS: [&str; 16] = [
+    "country",
+    "admin1",
+    "admin2",
+    "admin3",
+    "city",
+    "locality",
+    "sublocality",
+    "borough",
+    "postal",
+    "tz",
+    "regions",
+    "within",
+    "near",
+    "airport",
+    "water",
+    "disputed",
+];
+
+/// The most vertices an area's polygons may have, all rings together.
+pub const MAX_VERTICES: usize = 10_000;
+
+const EAST_E7: i32 = 1_799_999_999;
+const WEST_E7: i32 = -1_800_000_000;
+
+/// What can't be proven of a point's answer from the probe alone.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Basis {
+    /// in a country, or its territorial sea
+    pub land: bool,
+    /// a country pack's naming rules answered
+    pub answered: bool,
+    /// the packs' zones gave the time zone
+    pub zone: bool,
+}
+
+/// An area: one or more connected parts on the e7 grid.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Area {
+    pub parts: Vec<Region>,
+}
+
+fn lat_ok(v: f64) -> bool {
+    v.is_finite() && v.abs() <= 90.0
+}
+
+fn lon_ok(v: f64) -> bool {
+    v.is_finite() && v.abs() <= 180.0
+}
+
+impl Area {
+    /// The box south..north, west..east (degrees, edges included): across the antimeridian when
+    /// west > east. Longitude 180 is -180: it belongs to a box only from its west edge (a box
+    /// ending at 180 ends just before it).
+    pub fn rect(south: f64, west: f64, north: f64, east: f64) -> Result<Self, String> {
+        if !(lat_ok(south) && lat_ok(north)) {
+            return Err(format!("latitudes {south}, {north} are not within -90..90"));
+        }
+        if !(lon_ok(west) && lon_ok(east)) {
+            return Err(format!("longitudes {west}, {east} are not within -180..180"));
+        }
+        if south > north {
+            return Err(format!("south {south} is north of north {north}"));
+        }
+        let e7 = placewise_pack::geometry::to_e7;
+        let (s, n) = (e7(south), e7(north));
+        let w = if west == 180.0 {
+            WEST_E7
+        } else {
+            e7(west).min(EAST_E7)
+        };
+        let e = if east == 180.0 {
+            EAST_E7
+        } else {
+            e7(east).min(EAST_E7)
+        };
+        let parts = if w <= e {
+            vec![Region::rect([s, w, n, e])]
+        } else {
+            vec![Region::rect([s, w, n, EAST_E7]), Region::rect([s, WEST_E7, n, e])]
+        };
+        Ok(Self { parts })
+    }
+
+    /// Polygons, each an outer ring then its holes, each ring of (lon, lat) vertices (GeoJSON's
+    /// order), closed or not. Polygons are flat in longitude and latitude (one crossing the
+    /// antimeridian is two polygons, one each side); a point belongs to one when its e7 rounding
+    /// lies in it, edges included. See [`Region::polygon`] for what a polygon may be.
+    pub fn polygons(polygons: &[Vec<Vec<(f64, f64)>>]) -> Result<Self, String> {
+        if polygons.is_empty() {
+            return Err("an area needs a polygon".into());
+        }
+        let total: usize = polygons.iter().flatten().map(Vec::len).sum();
+        if total > MAX_VERTICES {
+            return Err(format!(
+                "an area may have at most {MAX_VERTICES} vertices ({total} given)"
+            ));
+        }
+        let e7 = placewise_pack::geometry::to_e7;
+        let mut parts = Vec::with_capacity(polygons.len());
+        for (k, rings) in polygons.iter().enumerate() {
+            let mut out = Vec::with_capacity(rings.len());
+            for ring in rings {
+                let mut r = Vec::with_capacity(ring.len());
+                for &(lon, lat) in ring {
+                    if !(lat_ok(lat) && lon_ok(lon)) {
+                        return Err(format!(
+                            "polygon {k}: ({lon}, {lat}) is not a longitude, latitude"
+                        ));
+                    }
+                    r.push((e7(lat), e7(lon)));
+                }
+                out.push(r);
+            }
+            parts.push(Region::polygon(out, MAX_VERTICES).map_err(|e| format!("polygon {k}: {e}"))?);
+        }
+        Ok(Self { parts })
+    }
+}
+
+/// An area's answer.
+#[derive(Clone, Debug, PartialEq)]
+pub struct AreaPoint {
+    /// the uniform fields' answers (the others empty), with their sources and the label made of
+    /// them; nearby entries without a bearing
+    pub point: Point,
+    /// the fields that may differ within the area, in [`FIELDS`]' order
+    pub straddles: Vec<&'static str>,
+    /// per uniform nearby entry, the least and greatest distance (km) from the area: the airport,
+    /// the water, each of `near`
+    pub airport_km: Option<[f64; 2]>,
+    pub water_km: Option<[f64; 2]>,
+    pub near_km: Vec<[f64; 2]>,
+    /// the point looked up in each part
+    pub at: Vec<(f64, f64)>,
+    /// per part, why stages failed: (stage, reason)
+    pub why: Vec<Vec<(&'static str, String)>>,
+}
+
+const fn bit(s: usize) -> u64 {
+    1 << s
+}
+
+/// The stages field `f` (of [`FIELDS`]) is made from, given what the point found.
+fn needs(f: &str, b: Basis) -> u64 {
+    use stage::*;
+    let admin = bit(COUNTRY) | bit(ADMIN1);
+    let bounds = admin | bit(BOUNDS);
+    let names = bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(NAMES) | bit(UNITS);
+    match f {
+        "country" => bit(COUNTRY),
+        "admin1" | "disputed" => bounds,
+        "admin2" | "admin3" if b.answered => bounds | bit(UNITS) | bit(ADMIN2),
+        "admin2" | "admin3" => bounds | bit(ADMIN2),
+        "borough" if b.answered => bounds,
+        "borough" | "sublocality" | "regions" if !b.answered => admin,
+        "sublocality" | "regions" => names,
+        "city" | "locality" if !b.land => admin,
+        "city" | "locality" if b.answered => names,
+        "city" | "locality" => bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS),
+        "postal" if b.answered => bounds | bit(UNITS) | bit(POSTAL),
+        "postal" => admin | bit(POSTAL),
+        "tz" if !b.land => admin | bit(RESULTS),
+        "tz" if b.zone => bounds | bit(ZONES),
+        "tz" => bounds | bit(ZONES) | bit(CITIES),
+        "within" => bit(PARKS),
+        "airport" => bit(AIRPORTS),
+        "water" => admin | bit(OFFSHORE) | bit(WATER),
+        // notable cities and places, parks and water near: every step
+        _ => u64::MAX,
+    }
+}
+
+/// Field `f`'s answer, as identity (places and relations, no distances).
+#[derive(PartialEq)]
+enum Value<'p> {
+    Place(Option<PlaceRef>),
+    Places(&'p [PlaceRef]),
+    Near(Vec<(PlaceRef, Relation)>),
+    Entry(Option<(PlaceRef, Relation)>),
+    Text(Option<&'p str>),
+    Dispute(Option<&'p crate::results::Dispute>),
+}
+
+fn value<'p>(p: &'p Point, f: &str) -> Value<'p> {
+    let entry = |e: &Option<Nearby>| e.as_ref().map(|e| (e.place, e.relation));
+    match f {
+        "country" => Value::Place(p.fields[COUNTRY]),
+        "admin1" => Value::Place(p.fields[ADMIN1]),
+        "admin2" => Value::Place(p.fields[2]),
+        "admin3" => Value::Place(p.fields[8]),
+        "city" => Value::Place(p.fields[CITY]),
+        "locality" => Value::Place(p.fields[LOCALITY]),
+        "sublocality" => Value::Place(p.fields[5]),
+        "borough" => Value::Place(p.fields[6]),
+        "postal" => Value::Place(p.fields[7]),
+        "tz" => Value::Text(p.tz.as_deref()),
+        "regions" => Value::Places(&p.regions),
+        "within" => Value::Places(&p.within),
+        "near" => Value::Near(p.near.iter().map(|e| (e.place, e.relation)).collect()),
+        "airport" => Value::Entry(entry(&p.airport)),
+        "water" => Value::Entry(entry(&p.water)),
+        "disputed" => Value::Dispute(p.disputed.as_ref()),
+        _ => unreachable!("not an area field: {f}"),
+    }
+}
+
+/// Empty field `f` of `p`.
+fn clear(p: &mut Point, f: &str) {
+    match f {
+        "country" => p.fields[COUNTRY] = None,
+        "admin1" => p.fields[ADMIN1] = None,
+        "admin2" => p.fields[2] = None,
+        "admin3" => p.fields[8] = None,
+        "city" => p.fields[CITY] = None,
+        "locality" => p.fields[LOCALITY] = None,
+        "sublocality" => p.fields[5] = None,
+        "borough" => p.fields[6] = None,
+        "postal" => p.fields[7] = None,
+        "tz" => p.tz = None,
+        "regions" => p.regions.clear(),
+        "within" => p.within.clear(),
+        "near" => p.near.clear(),
+        "airport" => p.airport = None,
+        "water" => p.water = None,
+        "disputed" => p.disputed = None,
+        _ => unreachable!("not an area field: {f}"),
+    }
+}
+
+/// How far (km) any point of `region` can be from the point looked up in it.
+fn spread(region: &Region) -> f64 {
+    let [s, w, n, e] = region.degrees();
+    let (lat, lon) = region.at;
+    let slack = 2e-7;
+    let dlat = (lat - s).max(n - lat) + slack;
+    let dlon = (lon - w).max(e - lon) + slack;
+    let low = if s <= 0.0 && n >= 0.0 {
+        0.0
+    } else {
+        s.abs().min(n.abs()) - slack
+    };
+    let cos_max = libm::cos(low.max(0.0).to_radians()).min(1.0);
+    angle_to_km(dlat.to_radians() + dlon.to_radians() * cos_max) * (1.0 + 1e-9) + 1e-9
+}
+
+/// Widen `range` to hold [km - r, km + r].
+fn widen(range: &mut Option<[f64; 2]>, km: f64, r: f64) {
+    let (lo, hi) = ((km - r).max(0.0), km + r);
+    *range = Some(match *range {
+        Some([a, b]) => [a.min(lo), b.max(hi)],
+        None => [lo, hi],
+    });
+}
+
+/// A source's field (None: always kept).
+fn source_field(key: &str) -> Option<&str> {
+    match key {
+        "worldview" => Some("country"),
+        crate::consts::LICENCE_SOURCE => None,
+        k => Some(k),
+    }
+}
+
+/// Whether a point's test against a feature's box (south, west, north, east; west > east across
+/// the antimeridian), widened by `dlat` degrees of latitude and by between `narrow` and `wide`
+/// degrees of longitude (the widening grows with the point's latitude), comes out the same for
+/// every point of `region`: all of it inside the narrowest box, or none of it in the widest.
+pub fn box_decided(region: &Region, [s, w, n, e]: [f64; 4], dlat: f64, narrow: f64, wide: f64) -> bool {
+    let m = 2e-7;
+    let [rs, rw, rn, re] = region.degrees();
+    let lat_in = rs - m >= s - dlat && rn + m <= n + dlat;
+    let lon_in = if w <= e {
+        rw - m >= w - narrow && re + m <= e + narrow
+    } else {
+        rw - m >= w - narrow || re + m <= e + narrow
+    };
+    if lat_in && lon_in {
+        return true;
+    }
+    let e7 = |v: f64, up: bool| {
+        let x = v * 1e7;
+        let x = if up { libm::ceil(x) } else { libm::floor(x) };
+        x.clamp(-1.9e9, 1.9e9) as i32
+    };
+    let (bs, bn) = (e7(s - dlat - m, false), e7(n + dlat + m, true));
+    let boxes = if w <= e {
+        vec![[bs, e7(w - wide - m, false), bn, e7(e + wide + m, true)]]
+    } else {
+        vec![
+            [bs, e7(w - wide - m, false), bn, i32::MAX],
+            [bs, i32::MIN, bn, e7(e + wide + m, true)],
+        ]
+    };
+    !boxes.into_iter().any(|b| region.meets_box(b))
+}
+
+impl<C: Container> Engine<C> {
+    /// The answer of each area: [`Engine::results`] at a point of each part, probed
+    /// ([`placewise_pack::probe`]), each field kept where it is proven the same over the whole
+    /// area and listed in `straddles` elsewhere. `limits`: the work any one check may do;
+    /// `overridden`: overrides change the answers after the engine (and no probe sees them), so
+    /// every field straddles.
+    pub fn results_area(
+        &self,
+        order: &Order,
+        areas: &[Area],
+        s: &Settings,
+        park_names: Option<&crate::parks::Names<'_>>,
+        prefs: &crate::names::Prefs,
+        limits: Limits,
+        overridden: bool,
+    ) -> Result<Vec<AreaPoint>, Error> {
+        areas
+            .iter()
+            .map(|a| self.area_point(order, a, s, park_names, prefs, limits, overridden))
+            .collect()
+    }
+
+    fn area_point(
+        &self,
+        order: &Order,
+        area: &Area,
+        s: &Settings,
+        park_names: Option<&crate::parks::Names<'_>>,
+        prefs: &crate::names::Prefs,
+        limits: Limits,
+        overridden: bool,
+    ) -> Result<AreaPoint, Error> {
+        let mut found: Vec<(Point, probe::Report)> = Vec::with_capacity(area.parts.len());
+        for region in &area.parts {
+            let (lat, lon) = region.at;
+            let (points, report) = probe::run(region.clone(), limits, || {
+                self.results(order, &[lat], &[lon], None, s, park_names, prefs)
+            });
+            let point = points?.pop().expect("one point");
+            found.push((point, report));
+        }
+        let uniform: Vec<bool> = FIELDS
+            .iter()
+            .map(|&f| {
+                !overridden
+                    && found.iter().all(|(p, r)| r.passed_all(needs(f, p.basis)))
+                    && found.windows(2).all(|w| value(&w[0].0, f) == value(&w[1].0, f))
+            })
+            .collect();
+        let land = found
+            .iter()
+            .all(|(p, r)| r.passed(stage::COUNTRY) && p.basis.land == found[0].0.basis.land);
+        let mut point = found[0].0.clone();
+        let mut straddles = Vec::new();
+        for (k, &f) in FIELDS.iter().enumerate() {
+            if !uniform[k] {
+                clear(&mut point, f);
+                straddles.push(f);
+            }
+        }
+        let kept = |f: &str| FIELDS.iter().position(|&g| g == f).is_none_or(|k| uniform[k]);
+        point.sources.0.retain(|(key, _)| match source_field(key) {
+            Some("country") if *key == "worldview" => kept("country") && kept("water") && kept("admin1"),
+            Some(f) => kept(f),
+            None => false,
+        });
+        if let Some(licence) = crate::results::licences(&self.catalog, &point) {
+            point.sources.0.push((crate::consts::LICENCE_SOURCE, licence));
+        }
+        point.matches.clear();
+        // distances: a range over the area; bearings vary, so none
+        let (mut airport_km, mut water_km) = (None, None);
+        let mut near_km: Vec<Option<[f64; 2]>> = vec![None; point.near.len()];
+        for ((p, _), region) in found.iter().zip(&area.parts) {
+            let r = spread(region);
+            if let (Some(e), true) = (&p.airport, point.airport.is_some()) {
+                widen(&mut airport_km, e.km, r);
+            }
+            if let (Some(e), true) = (&p.water, point.water.is_some()) {
+                widen(&mut water_km, e.km, r);
+            }
+            if !point.near.is_empty() {
+                for (k, e) in p.near.iter().enumerate() {
+                    widen(&mut near_km[k], e.km, r);
+                }
+            }
+        }
+        for e in point
+            .near
+            .iter_mut()
+            .chain(point.airport.as_mut())
+            .chain(point.water.as_mut())
+        {
+            e.bearing = None;
+            e.compass = None;
+        }
+        if let (Some(e), Some([lo, _])) = (point.airport.as_mut(), airport_km) {
+            e.km = lo;
+        }
+        if let (Some(e), Some([lo, _])) = (point.water.as_mut(), water_km) {
+            e.km = lo;
+        }
+        for (e, r) in point.near.iter_mut().zip(&near_km) {
+            if let Some([lo, _]) = r {
+                e.km = *lo;
+            }
+        }
+        point.label = self.area_label(s, prefs, &point, land && found[0].0.basis.land, land)?;
+        let why = found
+            .iter()
+            .map(|(_, r)| {
+                r.why
+                    .iter()
+                    .map(|(k, w)| (stage::NAMES_ALL[*k], w.clone()))
+                    .collect()
+            })
+            .collect();
+        Ok(AreaPoint {
+            point,
+            straddles,
+            airport_km,
+            water_km,
+            near_km: near_km.into_iter().flatten().collect(),
+            at: area.parts.iter().map(|r| r.at).collect(),
+            why,
+        })
+    }
+
+    /// The label of an area's answer: on land (or where that straddles) composed of its uniform
+    /// fields; at sea, the water it is on, else "Offshore".
+    fn area_label(
+        &self,
+        s: &Settings,
+        prefs: &crate::names::Prefs,
+        p: &Point,
+        land: bool,
+        decided: bool,
+    ) -> Result<String, Error> {
+        let views = self.admin.worldviews.as_ref().map(|w| &w.tables);
+        let mut facts = Facts::new(
+            &self.catalog,
+            &self.tables,
+            self.admin.countries,
+            &self.country_names,
+            &self.areas,
+        )
+        .with_views(views)
+        .with_names(&self.names, prefs);
+        if land || !decided {
+            return self.compose(&mut facts, &s.label, p);
+        }
+        match &p.water {
+            Some(w) if matches!(w.relation, Relation::On | Relation::Over) => {
+                let name = facts.name(w.place)?;
+                Ok(label::phrase(
+                    label::OnWater::On,
+                    &name,
+                    &facts.water_type(w.place)?,
+                ))
+            }
+            _ => Ok(crate::consts::OFFSHORE_LABEL.to_string()),
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn boxes() {
+        let a = Area::rect(10.0, 20.0, 11.0, 21.0).unwrap();
+        assert_eq!(a.parts.len(), 1);
+        assert_eq!(
+            a.parts[0].bbox,
+            [100_000_000, 200_000_000, 110_000_000, 210_000_000]
+        );
+        assert_eq!(a.parts[0].at, (10.5, 20.5));
+        let across = Area::rect(-1.0, 179.0, 1.0, -179.0).unwrap();
+        assert_eq!(across.parts.len(), 2);
+        assert_eq!(across.parts[0].bbox[3], EAST_E7);
+        assert_eq!(across.parts[1].bbox[1], WEST_E7);
+        let to_180 = Area::rect(0.0, 170.0, 1.0, 180.0).unwrap();
+        assert_eq!(to_180.parts[0].bbox[3], EAST_E7);
+        let pole = Area::rect(89.0, -180.0, 90.0, 180.0).unwrap();
+        assert_eq!(pole.parts.len(), 1);
+        assert!(Area::rect(1.0, 0.0, 0.0, 1.0).is_err());
+        assert!(Area::rect(0.0, 0.0, 91.0, 1.0).is_err());
+        assert!(Area::rect(0.0, f64::NAN, 1.0, 1.0).is_err());
+    }
+
+    #[test]
+    fn polygons() {
+        let ring = vec![(0.0, 0.0), (1.0, 0.0), (1.0, 1.0), (0.0, 1.0), (0.0, 0.0)];
+        let a = Area::polygons(&[vec![ring.clone()]]).unwrap();
+        assert_eq!(a.parts.len(), 1);
+        assert!(!a.parts[0].boxed);
+        assert!(Area::polygons(&[vec![ring.clone()], vec![ring]]).is_ok());
+        assert!(Area::polygons(&[]).is_err());
+        assert!(Area::polygons(&[vec![vec![(0.0, 0.0), (200.0, 0.0), (0.0, 1.0)]]]).is_err());
+    }
+
+    #[test]
+    fn spreads_hold_the_region() {
+        let r = Region::rect([0, 0, 10_000_000, 10_000_000]);
+        let d = spread(&r);
+        for (y, x) in [(0.0, 0.0), (1.0, 1.0), (0.0, 1.0), (1.0, 0.0)] {
+            assert!(placewise_pack::sphere::haversine_km(r.at.0, r.at.1, y, x) <= d);
+        }
+    }
+
+    #[test]
+    fn needs_are_stage_masks() {
+        let b = Basis::default();
+        assert_eq!(needs("country", b), bit(stage::COUNTRY));
+        assert_eq!(needs("near", b), u64::MAX);
+        for f in FIELDS {
+            assert_ne!(needs(f, b), 0);
+        }
+    }
+}

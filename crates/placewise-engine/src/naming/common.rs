@@ -69,6 +69,8 @@ pub(crate) fn near_features<C: Container>(
     let (mut q, mut f) = (Vec::new(), Vec::new());
     let step = (PAIRS_PER_BLOCK / boxes.len().max(1)).max(1);
     let layer = cat.polygons(key)?;
+    // the boxes pick the candidates by where the point is: an area probe checks every border
+    layer.probe_near(lat, lon, km);
     let (mut qa, mut fa, mut da) = (Vec::new(), Vec::new(), Vec::new());
     for s in (0..lat.len()).step_by(step) {
         q.clear();
@@ -100,6 +102,25 @@ pub(crate) fn near_features<C: Container>(
 /// feature `rows[i]` (false where -1): the cheap test before an exact distance.
 pub fn near_bbox(boxes: &[[f64; 4]], rows: &[i64], lat: &[f64], lon: &[f64], km: f64) -> Vec<bool> {
     let dlat = km / 110.0;
+    // an area probe: the test must come out the same everywhere in the area
+    placewise_pack::probe::check(lat, lon, |at, region, _| {
+        let [s, _, n, _] = region.degrees();
+        let low = if s <= 0.0 && n >= 0.0 {
+            0.0
+        } else {
+            s.abs().min(n.abs())
+        };
+        let high = s.abs().max(n.abs());
+        let narrow = dlat / cos_floor((low + dlat).min(89.9));
+        let wide = dlat / cos_floor((high + dlat).min(89.9));
+        for &i in at {
+            let Ok(r) = usize::try_from(rows[i]) else { continue };
+            if !crate::area::box_decided(region, boxes[r], dlat, narrow, wide) {
+                return Err("near a feature's box".into());
+            }
+        }
+        Ok(())
+    });
     rows.iter()
         .enumerate()
         .map(|(i, &r)| {

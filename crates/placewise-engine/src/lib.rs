@@ -22,6 +22,7 @@ pub use placewise_pack as pack;
 pub mod admin;
 pub mod airports;
 pub mod answer;
+pub mod area;
 pub mod borders;
 pub mod casefold;
 pub mod catalog;
@@ -44,7 +45,10 @@ pub mod worldview;
 
 use std::sync::{Arc, OnceLock};
 
+use placewise_pack::probe::stage;
 use placewise_pack::{Container, Error, Pack};
+
+use crate::area::stage as st;
 
 use crate::catalog::Catalog;
 use crate::viewtables::ViewTables;
@@ -244,8 +248,10 @@ impl<C: Container> Engine<C> {
         let cat = &self.catalog;
         // the sea's coast is measured once, with the territorial sea (water reads it)
         let coast = opt.everything && self.water()?.is_some_and(water::Water::has_sea);
+        stage(st::COUNTRY);
         let mut a = self.admin_answer_coast(order, lat, lon, coast)?;
         let naming = self.naming()?;
+        stage(st::BOUNDS);
         let work = match naming {
             Some(n) if n.any() => {
                 let mut base = naming::Base {
@@ -261,6 +267,7 @@ impl<C: Container> Engine<C> {
             }
             _ => Vec::new(),
         };
+        stage(st::ZONES);
         let zones = if opt.everything && self.timezones.any() {
             let tz = naming::Naming::tz_work(&work);
             Some(self.timezones.answer(cat, &self.admin, &a, lat, lon, &tz)?)
@@ -273,6 +280,7 @@ impl<C: Container> Engine<C> {
                 Some(z) => z.zone.iter().map(Option::is_none).collect(),
                 None => vec![true; lat.len()],
             };
+            stage(st::CITIES);
             let mut found = cities.answer(
                 cat,
                 &self.admin,
@@ -284,6 +292,7 @@ impl<C: Container> Engine<C> {
                 opt.k_notable,
                 &need,
             )?;
+            stage(st::TOWNS);
             if let Some(t) = naming.and_then(|n| n.towns.as_ref()) {
                 let mut skip = vec![false; lat.len()];
                 for (_, b) in &work {
@@ -303,6 +312,7 @@ impl<C: Container> Engine<C> {
                     &skip,
                 )?);
             }
+            stage(st::NAMES);
             if let (Some(n), false) = (naming, work.is_empty()) {
                 let base = naming::Base {
                     cat,
@@ -321,6 +331,7 @@ impl<C: Container> Engine<C> {
                 named = Some(n.names(&mut x, &work)?);
             }
             // admin 2 and admin 3 from any pack's `admin2` and `admin3` layers
+            stage(st::ADMIN2);
             for rule in naming
                 .into_iter()
                 .flat_map(|n| [n.admin2.as_ref(), n.admin3.as_ref()])

@@ -28,12 +28,14 @@ pub mod places;
 
 use std::sync::Arc;
 
+use placewise_pack::probe;
 use placewise_pack::sphere::initial_bearing;
 use placewise_pack::{Container, Error};
 
 use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, Park, compass};
 use self::places::{Facts, PlaceRef};
 use crate::answer::{Admin as AdminAnswer, Rule};
+use crate::area::stage as st;
 use crate::catalog::{Catalog, LayerId};
 use crate::consts::{LICENCE_SOURCE, OFFSHORE_LABEL, TZ_NAUTICAL};
 use crate::naming::{self, Make, Pick};
@@ -159,6 +161,8 @@ pub struct Point {
     pub sources: Sources,
     pub label: String,
     pub matches: Vec<matches::Match>,
+    /// what the answer rests on, for an area lookup ([`crate::area`])
+    pub basis: crate::area::Basis,
 }
 
 /// The airport rule's reach (NearSettings, or an override's Tune rule).
@@ -202,7 +206,7 @@ fn picked(p: &Option<Pick>) -> Option<PlaceRef> {
 
 /// The licences of the share-alike packs any of a point's places come from, sorted and joined by
 /// "," (`Result.sources["licence"]`), or None when it uses none.
-fn licences<C: Container>(cat: &Catalog<C>, p: &Point) -> Option<String> {
+pub(crate) fn licences<C: Container>(cat: &Catalog<C>, p: &Point) -> Option<String> {
     let refs = p.fields.iter().flatten().chain(&p.regions).chain(&p.within);
     let nearby = p.near.iter().chain(&p.airport).chain(&p.water).map(|n| &n.place);
     let found: std::collections::BTreeSet<&str> = refs
@@ -243,6 +247,7 @@ impl<C: Container> Engine<C> {
         let core = self.lookup(order, lat, lon, opt)?;
         let a = &core.admin;
         let named = core.named.as_ref();
+        probe::stage(st::POSTAL);
         let postal = match self.postal()? {
             Some(p) => {
                 let todo: Vec<bool> = (0..n)
@@ -256,6 +261,7 @@ impl<C: Container> Engine<C> {
             }
             None => None,
         };
+        probe::stage(st::AIRPORTS);
         let airports = match (s.airports, self.airports()?) {
             (Some(r), Some(ap)) => Some((
                 ap.layer,
@@ -263,13 +269,16 @@ impl<C: Container> Engine<C> {
             )),
             _ => None,
         };
+        probe::stage(st::OFFSHORE);
         let offshore = self.admin.offshore(cat, a, lat, lon)?;
+        probe::stage(st::PARKS);
         let parks = match (s.parks, self.parks()?, park_names) {
             (true, Some(p), Some(names)) => {
                 Some((p, p.answer(cat, lat, lon, s.near, &s.park_tier_km, names)?))
             }
             _ => None,
         };
+        probe::stage(st::WATER);
         let water = match (s.everything, self.water()?) {
             (true, Some(w)) => Some(w.answer(
                 cat,
@@ -283,6 +292,7 @@ impl<C: Container> Engine<C> {
             )?),
             _ => None,
         };
+        probe::stage(st::NOTABLE);
         let notable = match (s.near, self.notable()?) {
             (true, Some(nb)) => Some(nb.answer(lat, lon)),
             _ => None,
@@ -339,11 +349,19 @@ impl<C: Container> Engine<C> {
                 },
             ))
         };
+        probe::stage(st::RESULTS);
         let mut out = Vec::with_capacity(n);
         for i in 0..n {
             let at = (lat[i], lon[i]);
             let land = a.cidx[i] >= 0;
-            let mut p = Point::default();
+            let mut p = Point {
+                basis: crate::area::Basis {
+                    land,
+                    answered: named.is_some_and(|m| m.answered[i]),
+                    zone: core.zones.as_ref().is_some_and(|z| z.zone[i].is_some()),
+                },
+                ..Point::default()
+            };
             let src = &mut p.sources;
             p.fields[COUNTRY] = country_place(PlaceRef::of(countries, a.view[i]))?;
             p.fields[ADMIN1] = PlaceRef::of(self.admin.admin1, a.aidx[i]);
@@ -411,6 +429,14 @@ impl<C: Container> Engine<C> {
                 }
             } else {
                 // beyond every territorial sea: the nautical zone of the longitude
+                probe::check(&lat[i..=i], &lon[i..=i], |_, region, _| {
+                    let [_, w, _, e] = region.degrees();
+                    if label::nautical_zone(w - 2e-7) == label::nautical_zone(e + 2e-7) {
+                        Ok(())
+                    } else {
+                        Err("the area spans nautical zones".into())
+                    }
+                });
                 p.tz = Some(label::nautical_zone(lon[i]).into());
                 src.set("tz", TZ_NAUTICAL.to_string());
             }
@@ -694,7 +720,12 @@ impl<C: Container> Engine<C> {
     }
 
     /// The label of a point on land from its fields.
-    fn compose(&self, facts: &mut Facts<'_, C>, settings: &label::Label, p: &Point) -> Result<String, Error> {
+    pub(crate) fn compose(
+        &self,
+        facts: &mut Facts<'_, C>,
+        settings: &label::Label,
+        p: &Point,
+    ) -> Result<String, Error> {
         let mut names = Vec::with_capacity(8);
         for f in &p.fields {
             names.push(f.map(|r| facts.name(r)).transpose()?);
