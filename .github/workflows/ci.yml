@@ -403,6 +403,9 @@ jobs:
         run: pnpm install --frozen-lockfile
       - working-directory: web
         run: pnpm build
+      - name: The coverage overlay's grades against grade.py's (web/sandbox/test)
+        working-directory: web/sandbox
+        run: pnpm test
       - working-directory: web/sandbox
         run: pnpm exec playwright install --with-deps chromium-headless-shell
       - working-directory: web
@@ -412,6 +415,58 @@ jobs:
         with:
           name: sandbox-smoke
           path: web/sandbox/test-results/
+          if-no-files-found: ignore
+
+  # The Sandbox's quick-links over the latest data release's world and world-water packs: each one
+  # clicked in the page, and its answer under every view (the page's wasm engine) checked against
+  # tests/e2e/worldview_quicklinks.json, the Python engine's expectations (web/sandbox/e2e/quicklinks.spec.ts).
+  sandbox-quicklinks:
+    needs: wasm
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: wasm-module
+          path: web/core/src/wasm
+      - uses: ./.github/actions/packs
+        with:
+          token: ${{ github.token }}
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - run: corepack enable
+      - working-directory: web
+        run: pnpm install --frozen-lockfile
+      - working-directory: web
+        run: pnpm build
+      - working-directory: web/sandbox
+        run: pnpm exec playwright install --with-deps chromium-headless-shell
+      - name: placewise sandbox over world and world-water
+        run: |
+          set -euo pipefail
+          world=$(ls -d "$PACKS_DIR"/world-2* | sort | tail -1)
+          water=$(ls -d "$PACKS_DIR"/world-water-2* | sort | tail -1)
+          uv run placewise sandbox --port 8771 --packs "$world" "$water" > "$RUNNER_TEMP/sandbox.log" 2>&1 &
+          for _ in $(seq 60); do curl -fs http://127.0.0.1:8771/packs/index.json > /dev/null && break; sleep 1; done
+      - working-directory: web/sandbox
+        env:
+          SANDBOX_URL: http://127.0.0.1:8771
+          SANDBOX_QUICKLINKS: "1"
+        run: pnpm exec playwright test e2e/quicklinks.spec.ts --workers 2
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: sandbox-quicklinks
+          path: |
+            web/sandbox/test-results/
+            ${{ runner.temp }}/sandbox.log
           if-no-files-found: ignore
 
   # The e2e suite, then the golden corpus (#2) on this commit and on its base, diffed against the
