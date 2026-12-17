@@ -16,6 +16,7 @@ mod overrides;
 mod pack;
 mod places;
 mod reference;
+mod resolver;
 mod results;
 mod search;
 mod store;
@@ -47,6 +48,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     results::register(m)?;
     overrides::register(m)?;
     store::register(m)?;
+    resolver::register(m)?;
     m.add_function(wrap_pyfunction!(write::write_pw, m)?)?;
     m.add_function(wrap_pyfunction!(write::add_prebuilt, m)?)?;
     m.add_class::<pack::Pack>()?;
