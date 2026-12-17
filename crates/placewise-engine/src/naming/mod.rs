@@ -5,7 +5,7 @@
 //! country's rules ([`usa`], [`can`], [`ind`]) wherever its pack is loaded. A pack's rules apply
 //! only to points the world pack places in that country, on ground whose data agrees (disputed
 //! areas keep the world answer). Elsewhere, the world-towns outline a point is in ([`towns`]),
-//! and admin 2 from any pack's `admin2` layer ([`admin2`]).
+//! and admin 2 and 3 from any pack's `admin2` and `admin3` layers ([`admin2`]).
 //!
 //! The rules run in two steps around the GeoNames city score: [`Naming::boundaries`] (polygon
 //! lookups, and the admin1 correction the score must see), then [`Naming::names`].
@@ -29,6 +29,7 @@ use crate::admin::Admin;
 use crate::answer::{Admin as AdminAnswer, Cities as CitiesAnswer, Rule};
 use crate::catalog::{Catalog, LayerId};
 use crate::cities::Cities;
+use crate::consts::{ADMIN2_LAYER, ADMIN3_LAYER};
 use crate::timezones::{NamingPacks, Work};
 use crate::worldview::Order;
 
@@ -178,7 +179,16 @@ pub const CITY: usize = 2;
 pub const BOROUGH: usize = 3;
 pub const ADMIN2: usize = 4;
 pub const POSTAL: usize = 5;
-pub const FIELDS: [&str; 6] = ["sublocality", "locality", "city", "borough", "admin2", "postal"];
+pub const ADMIN3: usize = 6;
+pub const FIELDS: [&str; 7] = [
+    "sublocality",
+    "locality",
+    "city",
+    "borough",
+    "admin2",
+    "postal",
+    "admin3",
+];
 
 /// How the Place of a pick is made from its layer row.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
@@ -249,7 +259,7 @@ pub struct Pick {
 #[derive(Clone, Debug)]
 pub struct Named {
     /// per field (FIELDS), per point
-    pub fields: [Vec<Option<Pick>>; 6],
+    pub fields: [Vec<Option<Pick>>; 7],
     /// points a country pack's rules answered
     pub answered: Vec<bool>,
     /// the source of the admin1 a rule corrected
@@ -417,6 +427,8 @@ pub struct Naming {
     pub towns: Option<towns::Towns>,
     /// the `admin2` layers of any pack (#25, #24)
     pub admin2: Option<admin2::Admin2>,
+    /// the `admin3` layers of any pack (the share-alike packs')
+    pub admin3: Option<admin2::Admin2>,
 }
 
 impl Naming {
@@ -435,7 +447,8 @@ impl Naming {
                 Some(c) => towns::Towns::new(cat, admin, c, t)?,
                 None => None,
             },
-            admin2: admin2::Admin2::new(cat)?,
+            admin2: admin2::Admin2::new(cat, ADMIN2_LAYER, ADMIN2)?,
+            admin3: admin2::Admin2::new(cat, ADMIN3_LAYER, ADMIN3)?,
         })
     }
 

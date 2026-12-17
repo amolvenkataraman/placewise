@@ -16,6 +16,10 @@ from pathlib import Path
 from placewise import __version__
 from placewise.tools.golden import corpus
 
+# constants.packs.SHARE_ALIKE_SUFFIX, spelled out: CI runs this tool over the base commit's package
+# too, which may predate it (and data.share_alike)
+_SA = "-sa"
+
 LOOKUP_CHUNK = 2000  # points per lookup_many call
 SINGLE_CHUNK = 250  # points per task of single lookups
 SEARCH_CHUNK = 50  # queries per task of find / suggest
@@ -45,14 +49,16 @@ def _version_key(version):
     return tuple(int(part) for part in version.split("."))
 
 
-def pack_dirs(root):
+def pack_dirs(root, share_alike=False):
     """The newest pack of each name in `root` (`<name>-<version>` directories or `.pw` files; a
     `.pw` over a directory of the same version), the world pack first and the rest by name (the
-    order a Geocoder reads them in)."""
+    order a Geocoder reads them in). Share-alike (`-sa`) packs only with `share_alike` (the run's
+    `--share-alike`: data.share_alike is opt-in)."""
     newest = {}
     children = sorted(Path(root).iterdir(), key=lambda p: (p.name.endswith(PACK_FILE_SUFFIX), p.name))
     for path in children:
-        if parsed := parse_pack(path):
+        parsed = parse_pack(path)
+        if parsed and (share_alike or not parsed[0].endswith(_SA)):
             name, version = parsed
             if name not in newest or _version_key(version) >= _version_key(newest[name][0]):
                 newest[name] = (version, path)
@@ -75,13 +81,14 @@ def tasks_of(plan):
             yield op, name, params, items[start : start + size]
 
 
-def answer(packs, plan, out, header, workers=1, progress=True):
-    """Answer every query of `plan` over `packs` and write the corpus to `out`."""
+def answer(packs, plan, out, header, workers=1, progress=True, share_alike=False):
+    """Answer every query of `plan` over `packs` and write the corpus to `out`; `share_alike` sets
+    data.share_alike (needed for any `-sa` pack in `packs`)."""
     tasks = list(tasks_of(plan))
     total = sum(len(t[3]) for t in tasks)
     started, done, shown = time.monotonic(), 0, 0.0
     with corpus.Writer(out, header) as writer:
-        for lines in _map(packs, tasks, workers):
+        for lines in _map(packs, tasks, workers, share_alike):
             for line in lines:
                 writer.write_line(line)
             done += len(lines)
@@ -93,17 +100,17 @@ def answer(packs, plan, out, header, workers=1, progress=True):
     return done, time.monotonic() - started
 
 
-def _map(packs, tasks, workers):
+def _map(packs, tasks, workers, share_alike=False):
     if workers <= 1:
-        _init(packs)
+        _init(packs, share_alike)
         yield from map(_run, tasks)
         return
     method = "fork" if "fork" in multiprocessing.get_all_start_methods() else "spawn"
-    with multiprocessing.get_context(method).Pool(workers, _init, (packs,)) as pool:
+    with multiprocessing.get_context(method).Pool(workers, _init, (packs, share_alike)) as pool:
         yield from pool.imap(_run, tasks, chunksize=1)
 
 
-def _init(packs):
+def _init(packs, share_alike=False):
     global _GEOCODER
     import warnings
 
@@ -113,6 +120,10 @@ def _init(packs):
 
     warnings.simplefilter("ignore")  # views a pack lacks warn once per process; the answers record it
     settings = Settings()
+    if share_alike:  # only then, so the tool still runs over a package without data.share_alike
+        from placewise.model import DataSettings
+
+        settings = Settings(data=DataSettings(share_alike=True))
     overrides = load_overrides(local_path=False, settings=settings)
     _GEOCODER = Geocoder(packs=[str(p) for p in packs], settings=settings, overrides=overrides)
 

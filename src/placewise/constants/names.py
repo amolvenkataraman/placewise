@@ -51,6 +51,7 @@ PLACE_KINDS = (
     "viewpoint",
     "timezone",
     "custom",
+    "admin3",  # appended: an entry's kind is its index, so existing indexes never move
 )
 
 # fuzzy matching: keys share padded character trigrams with the query; a key is a candidate when

@@ -85,3 +85,17 @@ def test_a_source_missing_from_the_registry_is_named_not_fatal(run, data_dir):
     code, out, err = run("--short")
     assert code == 0 and out == attribution.source("naturalearth").credit + "\n"
     assert "someone-elses-source" in err
+
+
+def test_the_odbl_notice_comes_with_share_alike_packs_only_when_opted_in(run, data_dir, monkeypatch):
+    _install(data_dir, "world", "2026.11", ["naturalearth"])
+    _install(data_dir, "rus-sa", "2026.12", ["openstreetmap"])
+    code, out, _ = run()
+    assert code == 0 and "Share-alike packs" not in out  # off: nothing answers from it
+    monkeypatch.setenv("PLACEWISE_DATA_SHARE_ALIKE", "true")
+    code, out, _ = run()
+    notice = out[out.index("## Share-alike packs (OpenStreetMap, ODbL)") :]
+    assert "`rus-sa`" in notice and "© OpenStreetMap contributors" in notice
+    assert "https://www.openstreetmap.org/copyright" in notice
+    assert "https://opendatacommons.org/licenses/odbl/1-0/" in notice
+    assert "Contains information from OpenStreetMap, which is made available here under the Open" in notice

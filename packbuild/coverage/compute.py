@@ -33,6 +33,7 @@ import numpy as np
 from placewise.constants import lookup as lookup_const
 from placewise.constants.countries.countries import BY_ALPHA3
 from placewise.engine import Geocoder
+from placewise.model import DataSettings, Settings
 
 from .. import languages as policy_mod
 from . import layers
@@ -66,7 +67,8 @@ class Coverage:
         self.packs = list(packs)
         self.specs = dict(specs or {})
         self.keys_of = keys_of or (lambda name, spec, language: [(spec.layer, spec.level, language)])
-        self.geo = Geocoder(packs=self.packs)
+        # the packs to measure are the caller's own choice, share-alike (-sa) ones included
+        self.geo = Geocoder(packs=self.packs, settings=Settings(data=DataSettings(share_alike=True)))
         self.admin = self.geo.admin
         self.wv = self.admin.worldviews
         if self.wv is None:

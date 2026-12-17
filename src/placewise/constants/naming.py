@@ -24,6 +24,8 @@ IND_LAYERS = {
 # column (ISO 3166-1 alpha-2) and an optional `type`; it answers points the world pack places in
 # that country on undisputed ground (crates/placewise-engine, naming/admin2.rs)
 ADMIN2_LAYER = "admin2"
+# the admin 3 layer of the share-alike packs: the same rule into Result.admin3
+ADMIN3_LAYER = "admin3"
 IND_PINCODE_NAME = "pincode"  # a PIN area's name is its code (its `name` is its head post office)
 # the India pack's id suffix for the part of a unit only India's view puts in India (Ladakh's
 # state reaching into Gilgit-Baltistan has "iso:IN-LA" and "iso:IN-LA#india-view")

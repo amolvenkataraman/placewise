@@ -74,7 +74,7 @@ OVERRIDE_BOOST = 2.0  # entities an alias, rename, region or add rule names for 
 # a station, airport, university, building or landmark called Richmond, a park known as Boise, a
 # code that reads like a word ("Goa" is Genoa's airport code) are rarely what someone typing the
 # name means when a place of that name also matches: they score SHADOW_FACTOR times as much
-SHADOWING_KINDS = ("country", "admin1", "admin2", "locality", "borough", "sublocality", "region")
+SHADOWING_KINDS = ("country", "admin1", "admin2", "locality", "borough", "sublocality", "region", "admin3")
 FACILITY_KINDS = ("airport", "station", "university", "building", "landmark")
 SHADOW_MIN_RANK = 0.3  # ... a place this prominent or more (a hamlet called Times Square isn't)
 SHADOW_FACTOR = 0.7
@@ -100,7 +100,7 @@ PARK_KIND = "park"
 # kinds that may describe one real place under one name (Toronto the city, its census
 # subdivision, its census division and its metro area), and how strongly each is preferred as the
 # answer the others are listed under
-SETTLEMENT_PREFERENCE = {"locality": 4, "borough": 3, "sublocality": 3, "admin2": 2, "region": 1}
+SETTLEMENT_PREFERENCE = {"locality": 4, "borough": 3, "sublocality": 3, "admin2": 2, "region": 1, "admin3": 2}
 
 # -- Entities ---------------------------------------------------------------------------------------
 
@@ -156,6 +156,7 @@ CONTEXT_LEVEL = {
     "country": 0,
     "admin1": 1,
     "admin2": 2,
+    "admin3": 2,
     "region": 2,
     "park": 2,
     "water": 2,

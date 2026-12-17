@@ -44,6 +44,7 @@ from placewise.constants import water as water_const
 from placewise.constants.overrides import SOURCE_PREFIX
 from placewise.model import CityRule, PlaceKind, Relation, Settings
 from placewise.packs import Pack, once, open_pack
+from placewise.store.resolve.share_alike import check_packs
 
 from . import _ondemand
 from ._admin import Admin
@@ -80,7 +81,10 @@ class Geocoder:
                 from placewise.store import Store
 
                 store = Store(settings=self.settings.data)
-            packs = [store.ensure(const.DEFAULT_PACK), *_installed_country_packs(store)]
+            packs = [
+                store.ensure(const.DEFAULT_PACK),
+                *_ondemand.installed_packs(store, self.settings.data.share_alike),
+            ]
             if callable(getattr(store, "fetch_for", None)):
                 self._store = store
         packs = [p if isinstance(p, Pack) else open_pack(p) for p in packs]
@@ -93,7 +97,9 @@ class Geocoder:
 
     def _use(self, packs):
         """Read `packs`: the layers, admin and every index built on first use start afresh (what
-        attaching a pack fetched on demand needs)."""
+        attaching a pack fetched on demand needs). A share-alike (`-sa`) pack is refused unless
+        data.share_alike is set."""
+        check_packs(packs, self.settings.data.share_alike)
         self.packs = packs
         # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once;
         # it makes the Places too (Layers)
@@ -362,23 +368,6 @@ def _repeats(lat, lon, alt=None):
     rank = np.empty(len(order), dtype=np.int64)
     rank[order] = np.arange(len(order))
     return first[order], rank[inverse.ravel()]
-
-
-def _installed_country_packs(store):
-    """The country packs, the world-postal and world-water packs, the park packs, the world-notable
-    and world-towns packs installed in the store that it can open (stores without `installed()`
-    have none)."""
-    installed = getattr(store, "installed", None)
-    if installed is None:
-        return []
-    names, found = installed(), []
-    for name in _ondemand.OPTIONAL_PACKS:
-        if name in names:
-            try:
-                found.append(store.current(name))
-            except LookupError:  # not at the pinned version: the lookup goes on without it
-                continue
-    return found
 
 
 def _accepts(func, name):

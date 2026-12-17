@@ -155,6 +155,8 @@ def prepare_release(
                 f"{path}: pack {m['name']!r} carries share-alike source(s) {', '.join(share_alike)}; "
                 f"they may only go in a share-alike pack, named <name>{consts.SHARE_ALIKE_SUFFIX}"
             )
+        if m["name"].endswith(consts.SHARE_ALIKE_SUFFIX):
+            _check_share_alike(path, m, known)
         open_pack(path, verify=True)
     released = {f"{m['name']}-{m['version']}{PACK_FILE_SUFFIX}" for m in manifests}
     given = [p.name for p in pw]
@@ -277,6 +279,40 @@ def _copy_into(path, out_dir):
     return target
 
 
+# what every -sa pack's manifest must carry (ODbL 4.2: the licence and the copyright notice in the
+# database; packbuild.osm.sa.ABOUT)
+SHARE_ALIKE_NOTICES = ("share_alike", "licence", "licence_url", "attribution", "notice")
+
+
+def _check_share_alike(path, m, known):
+    """A -sa pack holds share-alike data only (OSM never shares a file with other data: the ODbL's
+    Collective Database carve-out) and carries its licence and notices in its manifest."""
+    if other := [s for s in m["sources"] if not known[s].share_alike]:
+        raise ValueError(
+            f"{path}: share-alike pack {m['name']!r} also holds {', '.join(other)}; a -sa pack holds "
+            "share-alike data only (placewise-data research/licences/ODbL-1.0.md)"
+        )
+    if missing := [k for k in SHARE_ALIKE_NOTICES if not m.get(k)]:
+        raise ValueError(f"{path}: share-alike pack {m['name']!r} lacks {', '.join(missing)} in pack.json")
+    if m.get("fallback"):
+        raise ValueError(f"{path}: share-alike pack {m['name']!r} may not name a fallback")
+
+
+def _share_alike_notes(names, entries):
+    sa = [n for n in names if entries[n].get("share_alike")]
+    if not sa:
+        return []
+    first = entries[sa[0]]
+    return [
+        "",
+        f"**Share-alike packs** ({', '.join(sa)}): {first['attribution']}, under the "
+        f"{first['licence']} ({first['licence_url']}). {first['notice']} They are opt-in: placewise uses "
+        "them only with `data.share_alike = true` (`placewise data share-alike on`). Each is the whole "
+        "Derivative Database, offered here free; whoever redistributes one (bundled in an app, say) "
+        "keeps it under the ODbL and offers it too. See placewise's docs/share-alike.md.",
+    ]
+
+
 def _notes(names, version, entries):
     lines = [
         "Data packs for placewise 0.3 and later. Install with `placewise data install <pack>`; in auto",
@@ -293,6 +329,7 @@ def _notes(names, version, entries):
             f"| {name} | {entry['kind']} | {version} | {entry['size_bytes'] / 1e6:.1f} MB "
             f"| {entry['installed_bytes'] / 1e6:.1f} MB | {', '.join(entry['sources'])} |"
         )
+    lines += _share_alike_notes(names, entries)
     lines += [
         "",
         f"Credits and licences: {ATTRIBUTION_FILE}. Checksums: {SUMS_FILE} and index-v3.json. What it "

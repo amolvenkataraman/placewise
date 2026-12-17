@@ -21,6 +21,7 @@ should still read each licence for its own obligations.
 | [geoBoundaries gbOpen China ADM2 (county level, stated PDDL)](https://www.geoboundaries.org) | PDDL-1.0 | - |
 | [Large Scale International Boundaries (LSIB), U.S. Department of State](https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2) | LicenseRef-public-domain | world-views/usa |
 | [placewise curated datasets: worldviews (datasets/worldviews)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | world/countries, world/admin1, world/worldviews, world-water/marine, world-water/lakes |
+| [OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)](https://www.openstreetmap.org/) | ODbL-1.0 | world-country-sa/admin2, world-country-sa/admin3, ind-sa/admin2, ind-sa/admin3, chn-sa/admin3, rus-sa/admin2, dza-sa/admin2, dza-sa/admin3 |
 | [US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations](https://www.census.gov/geographies/mapping-files/time-series/geo/cartographic-boundary.html) | LicenseRef-public-domain | usa/states, usa/counties, usa/places, usa/cbsa, usa/csa, usa/postal_cities, usa-zip/zcta, usa/regions, usa/timezones |
 | [Statistics Canada, 2021 Census Boundary Files (cartographic)](https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/index2021-eng.cfm?year=21) | LicenseRef-StatCan-Open-Licence | can/provinces, can/cd, can/csd, can/cma, can/regions |
 | [Local Government Directory (LGD), Ministry of Panchayati Raj](https://lgdirectory.gov.in/) | LicenseRef-GODL-India | - |
@@ -38,7 +39,6 @@ should still read each licence for its own obligations.
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
 | [placewise curated datasets: country groups (datasets/country_groups)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | package: constants/countries/groups.py (generated) |
 | [GHSL population grid (GHS-POP R2023A), European Commission Joint Research Centre](https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php) | CC-BY-4.0 | - |
-| [OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)](https://www.openstreetmap.org/) | ODbL-1.0 | - |
 | [Natural Earth 1:10m Physical Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world-water/marine, world-water/lakes, world-water/rivers |
 | [GEOnet Names Server (GNS), US National Geospatial-Intelligence Agency](https://geonames.nga.mil/geonames/GNSHome/welcome.html) | LicenseRef-public-domain | - |
 | [Postal code data in romaji (郵便番号データ（ローマ字）, KEN_ALL_ROME), Japan Post](https://www.post.japanpost.jp/service/search/zipcode/download/roman-zip.html) | LicenseRef-public-domain | - |
@@ -65,22 +65,24 @@ should still read each licence for its own obligations.
 | Purpose | Region | Sources |
 |---|---|---|
 | airports | world | OurAirports |
-| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews) |
+| boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
-| boundaries | chn | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | chn | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | deu | Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG |
+| boundaries | dza | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | fra | ADMIN EXPRESS COG CARTO, IGN |
 | boundaries | gbr | Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography |
 | boundaries | hkg | Natural Earth 1:10m Cultural Vectors, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
 | boundaries | idn | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
-| boundaries | ind | Local Government Directory (LGD), Ministry of Panchayati Raj, All India Pincode Boundary (Department of Posts, Open Government Data Platform India), All India Pincode Directory (Department of Posts, Open Government Data Platform India), placewise curated datasets: names and airports (datasets/names, datasets/airports), Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | ind | Local Government Directory (LGD), Ministry of Panchayati Raj, All India Pincode Boundary (Department of Posts, Open Government Data Platform India), All India Pincode Directory (Department of Posts, Open Government Data Platform India), placewise curated datasets: names and airports (datasets/names, datasets/airports), Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan |
 | boundaries | kor | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
-| boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap has the parishes under ODbL (a -sa pack). See placewise-data research/china-family.md. |
+| boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap's parishes (ODbL) ship in the opt-in share-alike pack world-country-sa (docs/share-alike.md). See placewise-data research/china-family.md. |
 | boundaries | mex | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | pak | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | rus | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | twn | Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI |
 | boundaries | ukr | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
@@ -122,6 +124,8 @@ should still read each licence for its own obligations.
 - [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`): attribution; analysis: [research/licences/CC-BY-4.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC-BY-4.0.md)
   - Notice: Changes: placewise selected, reprojected, simplified and combined this data with other sources; the original is at each source's website. Provided without warranty: see the licence's disclaimer and DISCLAIMER.md.
 - [Open Data Commons Public Domain Dedication and License 1.0](https://opendatacommons.org/licenses/pddl/1-0/) (`PDDL-1.0`): public-domain; analysis: [research/licences/PDDL-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/PDDL-1.0.md)
+- [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`): share-alike; analysis: [research/licences/ODbL-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/ODbL-1.0.md)
+  - Notice: The share-alike pack is a Derivative Database offered under the ODbL; the recipe that makes it (packbuild and sources.lock.json) is published.
 - [Statistics Canada Open Licence](https://www.statcan.gc.ca/en/terms-conditions/open-licence) (`LicenseRef-StatCan-Open-Licence`): attribution; analysis: [research/licences/LicenseRef-StatCan-Open-Licence.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-StatCan-Open-Licence.md)
   - Notice: Each source's credit is the licence's notice for value-added products: "Adapted from Statistics Canada, <product>, <reference date>. This does not constitute an endorsement by Statistics Canada of this product."
 - [Government Open Data License - India](https://www.data.gov.in/Godl) (`LicenseRef-GODL-India`): attribution; analysis: [research/licences/LicenseRef-GODL-India.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/LicenseRef-GODL-India.md)
@@ -172,8 +176,6 @@ should still read each licence for its own obligations.
   ```
 
 - [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
-- [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`): share-alike; analysis: [research/licences/ODbL-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/ODbL-1.0.md)
-  - Notice: The share-alike pack is a Derivative Database offered under the ODbL; the recipe that makes it (packbuild and sources.lock.json) is published.
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
 
 ## OurAirports
@@ -258,6 +260,18 @@ A work of the US federal government (17 U.S.C. 105; metadata use limitation 'oth
 - Website: https://github.com/amolvenkataraman/placewise-data/tree/main/datasets
 
 Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in the placewise-data repository): per worldview, the country, admin-1 and names of contested places (Natural Earth's disputed areas, units a view merges or moves, subdivisions, contested water bodies) and the admin-1 units only a view has, each entry naming the decision of placewise-data's register that governs it. The packs carry them as worldview tables (docs/pack-format.md); the engine has a built-in copy for packs without them.
+
+## OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)
+
+- Credit: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/
+- Licence: [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`)
+- Website: https://www.openstreetmap.org/
+- Share-alike: only in the opt-in share-alike packs (`<name>-sa`, used with `data.share_alike = true`), each licensed as a whole under this licence; see placewise's docs/share-alike.md.
+- Derived database offered at: https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm
+
+The share-alike -sa packs, opt-in (data.share_alike; docs/share-alike.md): OpenStreetMap's admin levels where no attribution-only source has them (maintainer decision 2026-12-16, placewise-data#10 and research/osm-sa-study.md, 'Decision'): China's counties (admin 3), India's districts and tehsils (admin 2, replacing the ind pack's India Post districts for users who opt in, and admin 3), Russia's municipal districts and urban okrugs with the federal cities' okrugs standing in (admin 2), Iran, Algeria, Israel, Jordan and Albania (admin 2 and 3), Morocco's communes (admin 3), Hong Kong's districts, Macao's parishes, Kosovo's and Nicaragua's municipalities (admin 2). Built by packbuild.osm.sa from the archived country extracts; units OpenStreetMap tags claimed_by another country than the one placewise answers there de facto are left out. Each -sa pack holds OpenStreetMap data only, is licensed ODbL 1.0 as a whole (a Derivative Database), and carries the licence, '© OpenStreetMap contributors' and the ODbL 4.3 notice in its manifest.
+
+Measured only (placewise-data#10, research/osm-sa-study.md): which admin levels, localities and local-language names OpenStreetMap adds over the attribution-only sources, country by country, to decide whether -sa packs ship. Since the maintainer's decision of 2026-12-16 it also feeds the opt-in share-alike packs (boundaries.json; packbuild.osm.sa); ODbL data may only ever go in a pack named <name>-sa (packbuild.release). Country extracts, not the planet: download.openstreetmap.fr's (OpenStreetMap France, daily, cut by polygon) where it has the country, else Geofabrik's (daily); the US as OpenStreetMap France's four census regions. Both are the OpenStreetMap database under ODbL 1.0, individual contents under the DbCL 1.0. packbuild.osm keeps only boundary=administrative relations (with the ways and nodes they use) and place=* nodes, with their name and name:* tags.
 
 ## US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations
 
@@ -430,16 +444,6 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 - Website: https://human-settlement.emergency.copernicus.eu/ghs_pop2023.php
 
 Residential population per cell, the 2020 epoch at 1 km in World Mollweide (ESRI:54009), 322 MB zip: GPWv4.11 census counts disaggregated to cells by GHSL built-up volume. The folder's copyright.txt: '(c) European Union, 1995-2026 ... Any copyright and/or sui generis right on the dataset is licensed under the Creative Commons Attribution 4.0 International (CC BY 4.0) licence. Reuse is allowed provided appropriate credit is given and any changes are indicated.' Used only to weight coverage: cells are summed into blocks, each block is placed by its centre, and only per-country shares are published (packbuild.coverage); no grid values are redistributed. Read without GDAL (packbuild/sources/ghsl/geotiff.py). The same epoch and projection as the ghsl settlement grid, whose classes are computed from this population grid.
-
-## OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik)
-
-- Credit: © OpenStreetMap contributors, https://www.openstreetmap.org/copyright. Contains information from OpenStreetMap (https://www.openstreetmap.org/), which is made available here under the Open Database License (ODbL): https://opendatacommons.org/licenses/odbl/1-0/
-- Licence: [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/) (`ODbL-1.0`)
-- Website: https://www.openstreetmap.org/
-- Share-alike: shipped only in the separate share-alike pack.
-- Derived database offered at: https://github.com/amolvenkataraman/placewise/tree/master/packbuild/osm
-
-Measured only (placewise-data#10, research/osm-sa-study.md): which admin levels, localities and local-language names OpenStreetMap adds over the attribution-only sources, country by country, to decide whether -sa packs ship. No pack uses it; ODbL data may only ever go in a pack named <name>-sa (packbuild.release). Country extracts, not the planet: download.openstreetmap.fr's (OpenStreetMap France, daily, cut by polygon) where it has the country, else Geofabrik's (daily); the US as OpenStreetMap France's four census regions. Both are the OpenStreetMap database under ODbL 1.0, individual contents under the DbCL 1.0. packbuild.osm keeps only boundary=administrative relations (with the ways and nodes they use) and place=* nodes, with their name and name:* tags.
 
 ## Natural Earth 1:10m Physical Vectors
 

@@ -22,7 +22,9 @@
 
 import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_wasm.js";
 
-/** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources). */
+/** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources).
+ * `admin3` appears only when a share-alike (`-sa`) pack answered it, and then `sources.licence`
+ * names the licence (ODbL-1.0) whose credit the answer needs where it is shown publicly. */
 export type Result = Record<string, unknown>;
 
 /** A forward-search answer, as the Python package's `Entity.to_dict()`: place, point, bbox,
@@ -212,11 +214,19 @@ export function init(source?: WasmSource): Promise<unknown> {
   return ready;
 }
 
+/** A share-alike pack (`<name>-sa`): OpenStreetMap data under the ODbL 1.0, opt-in only
+ * (docs/share-alike.md). */
+export function isShareAlike(name: string): boolean {
+  return name.endsWith("-sa");
+}
+
 /** Open an engine over `packs`, in order (the world pack first). `countryNames`: the countries
- * layer's name per row (default: the engine's, the ISO short names the Python package has). */
+ * layer's name per row (default: the engine's, the ISO short names the Python package has).
+ * `shareAlike`: opt in to share-alike (`-sa`, ODbL) packs; without it, a `-sa` pack among `packs`
+ * is refused (an Error naming the option), as the Python package's `data.share_alike` does. */
 export async function openPacks(
   packs: PackSource[],
-  options: { countryNames?: string[]; served?: PackInfo[] } & OverrideOptions = {},
+  options: { countryNames?: string[]; served?: PackInfo[]; shareAlike?: boolean } & OverrideOptions = {},
 ): Promise<Engine> {
   await init();
   const set = new PackSet();
@@ -235,7 +245,18 @@ export async function openPacks(
       set.addRanged(pack.packJson, pack.read);
     }
   }
-  const engine = new LocalEngine(set.open(options.countryNames ?? []), options.served);
+  const inner = set.open(options.countryNames ?? []);
+  if (!options.shareAlike) {
+    const shared = (JSON.parse(inner.packs()) as PackInfo[]).filter((p) => isShareAlike(p.name));
+    if (shared.length > 0) {
+      inner.free();
+      throw new Error(
+        `placewise: ${shared.map((p) => p.name).join(", ")}: share-alike packs (OpenStreetMap, ODbL 1.0) are ` +
+          "opt-in: pass { shareAlike: true } to use them (docs/share-alike.md)",
+      );
+    }
+  }
+  const engine = new LocalEngine(inner, options.served);
   if (options.repoLayer === false) engine.setRepoLayer(false);
   if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
   return engine;
@@ -287,6 +308,8 @@ export interface ConnectOptions extends OverrideOptions {
   /** The countries layer's names per row; default: the index's `country_names`, else the
    * engine's own (the same ISO short names). */
   countryNames?: string[];
+  /** Opt in to share-alike (`-sa`, ODbL) packs the server lists; without it they are skipped. */
+  shareAlike?: boolean;
   /** Bound on each schema-3 pack's decoded frames kept, in bytes (default 32 MiB). */
   frameCacheBytes?: number;
 }
@@ -299,7 +322,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   const response = await fetch(`${base}/packs/index.json`, { headers: { Accept: "application/json" } });
   if (!response.ok) throw new Error(`placewise: /packs/index.json answered ${response.status}`);
   const index = (await response.json()) as { packs: PackInfo[]; country_names?: string[] };
-  const served = index.packs;
+  const served = index.packs.filter((p) => options.shareAlike || !isShareAlike(p.name));
   // the world pack first (else world-admin), as the engine reads them
   const rank = (p: PackInfo) => (p.name === "world" ? 0 : p.name === "world-admin" ? 1 : 2);
   const ordered = [...served].sort((a, b) => rank(a) - rank(b));
@@ -322,6 +345,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   return openPacks(packs, {
     countryNames: options.countryNames ?? index.country_names,
     served: ordered,
+    shareAlike: options.shareAlike,
     overrides: options.overrides,
     geojson: options.geojson,
     repoLayer: options.repoLayer,

@@ -390,6 +390,19 @@ placewise attribution                 # the installed packs' sources, licences a
   missing world pack is an error). `--offline` and `data.offline = true` (the older spelling)
   mean locked whatever the mode. Servers and read-only deployments should run locked.
 
+**Share-alike packs** (`data.share_alike` in `placewise.toml`, `PLACEWISE_DATA_SHARE_ALIKE`,
+`placewise data share-alike on|off`; default off): the `-sa` packs hold OpenStreetMap data under
+the ODbL 1.0. Without the setting none is ever installed, fetched or answered from; with it they
+are treated like any other pack, and `placewise attribution` adds the OpenStreetMap credit you
+then owe. The npm package's option is `shareAlike: true`. They fill admin levels no
+attribution-only source has (decided 2026-12-16, placewise-data#10): China's counties, India's
+current districts and its tehsils, Russia's municipal districts, admin 2 and 3 of Iran, Algeria,
+Israel, Jordan and Albania, Morocco's communes, and Hong Kong's, Macao's, Kosovo's and Nicaragua's
+admin 2, in `chn-sa`, `ind-sa`, `rus-sa`, `dza-sa` and `world-country-sa` (37.9 MB together). They
+add a `Result.admin3` and, on any answer drawn from them, `sources["licence"] = "ODbL-1.0"`.
+What using, publishing or bundling them asks of you (usually nothing for private use, a credit
+for public use): [docs/share-alike.md](docs/share-alike.md).
+
 The default keeps the base lean: only the world pack until you install more. Auto mode with its
 default kinds fetches only country packs, and only for the countries you look up. Sizes for the
 2026.11 data on disk:
@@ -477,7 +490,9 @@ any contribution you intentionally submit for inclusion in this work, as defined
 license, is dual licensed as above, without any additional terms or conditions.
 
 The data packs keep their sources' licences (`ATTRIBUTION.md`); placewise's own contribution to the
-packs, and its curated datasets in the placewise-data repository, are CC BY 4.0. The package also
+packs, and its curated datasets in the placewise-data repository, are CC BY 4.0. Every pack used by
+default is attribution-only; the opt-in share-alike `-sa` packs are OpenStreetMap data under the
+ODbL 1.0, each licensed as a whole ([docs/share-alike.md](docs/share-alike.md)). The package also
 ships a few small tables generated from data (cities from GeoNames and placewise's curated names,
 regions and country groups, CC BY 4.0; currency codes from Unicode CLDR, Unicode License v3), so
 the package as a whole is `(Apache-2.0 OR MIT) AND CC-BY-4.0 AND Unicode-3.0`; [NOTICE](NOTICE)

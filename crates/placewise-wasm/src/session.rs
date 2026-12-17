@@ -479,7 +479,15 @@ impl<C: Container> Session<C> {
     }
 
     fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
-        self.engine.result_json(facts, lat, lon, p)
+        let mut v = self.engine.result_json(facts, lat, lon, p)?;
+        // admin3 (the share-alike packs' only) is left out when empty, so answers without those
+        // packs read as before
+        if let Value::Object(m) = &mut v {
+            if m.get("admin3").is_some_and(Value::is_null) {
+                m.remove("admin3");
+            }
+        }
+        Ok(v)
     }
 
     /// Places `text` names, best first, as `Entity.to_dict()` each (the Python package's

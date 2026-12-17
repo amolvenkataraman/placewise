@@ -12,8 +12,9 @@ use crate::consts::{
 };
 use crate::naming::rules::same_name;
 
-/// The place fields a label reads, in [`Fields::places`]' order (as `Result` has them).
-pub const PLACE_FIELDS: [&str; 8] = [
+/// The place fields a label reads, in [`Fields::places`]' order (as `Result` has them, but for
+/// admin3, added last so no index moves).
+pub const PLACE_FIELDS: [&str; 9] = [
     "country",
     "admin1",
     "admin2",
@@ -22,6 +23,7 @@ pub const PLACE_FIELDS: [&str; 8] = [
     "sublocality",
     "borough",
     "postal",
+    "admin3",
 ];
 pub const COUNTRY: usize = 0;
 pub const ADMIN1: usize = 1;
@@ -54,7 +56,7 @@ pub struct Park<'a> {
 /// A Result's fields as a label reads them: None where a field is empty.
 #[derive(Clone, Debug, Default)]
 pub struct Fields<'a> {
-    pub places: [Option<Named<'a>>; 8],
+    pub places: [Option<Named<'a>>; 9],
     /// the first (smallest) region's name
     pub region: Option<&'a str>,
     /// the parks the point is in, most significant first

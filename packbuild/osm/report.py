@@ -70,18 +70,20 @@ def apply(doc, rule, baseline="attr"):
         if not chosen:
             continue
         alpha3 = study.BY_CODE[code].alpha3
-        size = doc["sa_packs"].get(alpha3, {})
-        layers = size.get("layers", {})
-        # the shipped levels' layers, and the layers that stand in for them (levels.FILL)
-        keep = {measure.osm_layer(code, level).partition("/")[2] for level in chosen}
-        keep |= {f"level{osm}" for level, osm in levels.FILL.get(code, {}).items() if level in chosen}
         out.append({
             "country": code, "alpha3": alpha3, "pack": f"{alpha3}-sa", "levels": chosen,
-            "people_added": round(people), "verified": verified,
-            "bytes": sum(layers.get(k, {}).get("bytes", 0) for k in keep),
-            "deflate": sum(layers.get(k, {}).get("deflate", 0) for k in keep),
+            "people_added": round(people), "verified": verified, **sizes(doc, code, chosen),
         })  # fmt: skip
     return out
+
+
+def sizes(doc, code, chosen):
+    """{bytes, deflate} of a country's study-pack layers at the `chosen` levels, and of the layers
+    that stand in for them (levels.FILL)."""
+    layers = doc["sa_packs"].get(study.BY_CODE[code].alpha3, {}).get("layers", {})
+    keep = {measure.osm_layer(code, level).partition("/")[2] for level in chosen}
+    keep |= {f"level{osm}" for level, osm in levels.FILL.get(code, {}).items() if level in chosen}
+    return {k: sum(layers.get(x, {}).get(k, 0) for x in keep) for k in ("bytes", "deflate")}
 
 
 def assets(packs):
@@ -108,6 +110,41 @@ def proposals(doc):
             out[name + suffix] = {"rule": rule, "baseline": baseline, "packs": packs,
                                   "assets": assets(packs)}  # fmt: skip
     return out
+
+
+# The maintainer's decision of 2026-12-16 (placewise-data#10; research/osm-sa-study.md "Decision"): the
+# moderate rule over the attribution-only sources as they now stand (COD-AB's CHN, CUB, MAR and TJK
+# signed off the same day, so `attr+blocked`), less the levels an attribution-only source is planned
+# for that the study did not measure (Taiwan's townships and villages: NLSC, the twn pack), plus
+# India's districts (its 56 newer districts, which India Post's directory lacks:
+# research/ind-new-districts-profile.md, option (b)). packbuild.osm.sa.SHIP is this list.
+DECISION = {
+    "rule": "moderate",
+    "baseline": "attr+blocked",
+    "planned": {"TW": [2, 3]},
+    "added": {"IN": [2]},
+    "decided": "2026-12-16",
+}
+
+
+def decided(doc, decision=DECISION):
+    """{country: [levels]} the decision ships, from the study's JSON."""
+    out = {}
+    for p in apply(doc, RULES[decision["rule"]], decision["baseline"]):
+        kept = [lv for lv in p["levels"] if lv not in decision["planned"].get(p["country"], [])]
+        if kept:
+            out[p["country"]] = kept
+    for code, lvs in decision["added"].items():
+        out[code] = sorted(set(out.get(code, [])) | set(lvs))
+    return dict(sorted(out.items()))
+
+
+def decision_summary(doc):
+    """The decision as the JSON records it: the rule, its exclusions and additions, the countries
+    and levels, and the release assets as packbuild.planner would pool them (study sizes)."""
+    ship = decided(doc)
+    packs = [{"country": c, "levels": lv, **sizes(doc, c, lv)} for c, lv in ship.items()]
+    return {**DECISION, "ship": ship, "countries": len(ship), "assets": assets(packs)}
 
 
 def dumps(doc):
@@ -177,6 +214,19 @@ def markdown(doc):
             f"| {a['reference_units']:,} / {a['osm_units']:,} / {a['matched_units']:,} "
             f"| {_pct(a['matched_names_equal'])} / {_pct(a['matched_names_contained'])} |"
         )
+    if "decision" in doc:
+        d = doc["decision"]
+
+        def lv(items):
+            return ", ".join(f"{c} admin {'+'.join(map(str, v))}" for c, v in items.items())
+
+        lines += ["", "## Decision", "",
+                  f"The maintainer's decision of {d['decided']}: the **{d['rule']}** rule over "
+                  f"`{d['baseline']}`, less the levels an attribution-only source is planned for "
+                  f"({lv(d['planned'])}), plus {lv(d['added'])}: {d['countries']} countries, "
+                  f"{len(d['assets'])} release assets at the study's sizes.", "",
+                  "| Country | Levels |", "|---|---|"]  # fmt: skip
+        lines += [f"| {c} | admin {'+'.join(map(str, v))} |" for c, v in d["ship"].items()]
     lines += ["", "## Candidate rules", ""]
     for name, p in doc["proposals"].items():
         packs = p["packs"]

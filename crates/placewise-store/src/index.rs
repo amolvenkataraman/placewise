@@ -184,6 +184,9 @@ impl Index {
             entry.insert("requires".into(), json!(e.coverage.requires));
             entry.insert("schema".into(), json!(e.schema));
             entry.insert("sha256".into(), json!(e.sha256));
+            if e.coverage.share_alike {
+                entry.insert("share_alike".into(), json!(true));
+            }
             entry.insert("size_bytes".into(), json!(e.size_bytes));
             entry.insert("sources".into(), json!(e.sources));
             entry.insert("url".into(), json!(e.url));

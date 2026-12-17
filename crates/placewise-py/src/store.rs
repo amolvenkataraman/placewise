@@ -248,7 +248,7 @@ impl StoreIndex {
     }
 
     /// The packs not yet installed that would add answers: `placewise_store::resolve::plan`.
-    #[pyo3(signature = (installed, kinds, countries, usable=None, everywhere=false))]
+    #[pyo3(signature = (installed, kinds, countries, usable=None, everywhere=false, share_alike=false))]
     fn plan(
         &self,
         installed: BTreeSet<String>,
@@ -256,12 +256,14 @@ impl StoreIndex {
         countries: BTreeSet<String>,
         usable: Option<BTreeSet<String>>,
         everywhere: bool,
+        share_alike: bool,
     ) -> Vec<String> {
         let want = Want {
             countries: &countries,
             kinds: &kinds,
             usable: usable.as_ref(),
             everywhere,
+            share_alike,
         };
         plan(&self.inner, &installed, &want)
     }

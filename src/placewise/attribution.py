@@ -168,7 +168,11 @@ def render_markdown(sources=None, registry=None, gaps=None, only=None, subject=N
         lines += ["", f"## {s.name}", "", f"- Credit: {s.credit}", f"- Licence: {_licence_link(s.licence)}"]
         lines.append(f"- Website: {s.url}")
         if s.share_alike:
-            lines.append("- Share-alike: shipped only in the separate share-alike pack.")
+            lines.append(
+                "- Share-alike: only in the opt-in share-alike packs (`<name>-sa`, used with "
+                "`data.share_alike = true`), each licensed as a whole under this licence; see "
+                "placewise's docs/share-alike.md."
+            )
         if s.derived_database:
             lines.append(f"- Derived database offered at: {s.derived_database}")
         if s.caveat:
@@ -232,3 +236,46 @@ def _subset(ids, sources, registry, gaps):
     served = {r for regions in registry.values() for r in regions}
     gaps = {purpose: {r: why for r, why in g.items() if r in served} for purpose, g in gaps.items()}
     return sources, registry, gaps
+
+
+_RESULT_PLACES = (
+    "country",
+    "admin1",
+    "admin2",
+    "admin3",
+    "city",
+    "locality",
+    "sublocality",
+    "borough",
+    "postal",
+)
+
+
+def credits(results):
+    """The credit lines a Result (or several) needs shown wherever it is shown publicly: one per
+    share-alike source any of its places came from (a `-sa` pack's OpenStreetMap: "© OpenStreetMap
+    contributors ... Open Database License (ODbL)"), each once, in the order met. Results that
+    used no share-alike pack (no `sources["licence"]`) need none: [] (the attribution-only
+    sources are credited once, in ATTRIBUTION.md)."""
+    from placewise.model import Result
+
+    items = (results,) if isinstance(results, Result) else tuple(results)
+    known = load_sources()
+    out = {}
+    for r in items:
+        if "licence" not in r.sources:
+            continue
+        places = [getattr(r, f) for f in _RESULT_PLACES] + [*r.regions, *r.within]
+        found = False
+        for p in places:
+            s = known.get(p.source) if p is not None and p.source else None
+            if s is not None and s.share_alike:
+                out.setdefault(s.credit, None)
+                found = True
+        if not found:  # a share-alike pack whose source the registry lacks: its licence alone
+            for lic in r.sources["licence"].split(","):
+                known_lic = licences.LICENCES.get(lic)
+                name = known_lic.name if known_lic else lic
+                url = f", {known_lic.url}" if known_lic and known_lic.url else ""
+                out.setdefault(f"Contains share-alike data under the {name}{url}", None)
+    return list(out)

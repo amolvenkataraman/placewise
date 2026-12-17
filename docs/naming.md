@@ -22,6 +22,17 @@ case (`"county"`, `"parish"`, `"borough"`, `"census area"` ...), the Canadian ce
 type (`"census division"`, `"regional municipality"`, `"county"`, `"regional district"` ...) or
 `"district"` in India.
 
+**Share-alike packs** (`<region>-sa`, OpenStreetMap under the ODbL; installed and read only when
+the user opts in with `data.share_alike`) add `admin3`, the level below admin2 (China's counties,
+India's tehsils), answered from any pack's `admin3` layer by the admin2 rule (`naming/admin2.rs`:
+the de facto country's units only; in a disputed area only while the view reports the whole
+holder; the first unit listed; on the coast the nearest within `SHORE_KM`). A `-sa` pack's
+`admin2` unit (India's OpenStreetMap districts in `ind-sa`) replaces a country pack's admin2 where
+one of its units contains the point; elsewhere the country pack's answer stands. A Result that
+used any `-sa` pack names the licence in `sources["licence"]` (`"ODbL-1.0"`), and
+`placewise.attribution.credits(results)` gives the credit lines to show with it. Without such a
+pack, `admin3` is absent and nothing else changes.
+
 ## Names in local languages
 
 Every `Place` has three name fields (#14):
@@ -411,7 +422,7 @@ which no batch size changes; `near=False` skips most of them.
 `label.style = "locality"` (the default) gives "<locality>, <admin1>, <country>", falling back to
 the city ("San Francisco, California, United States" at SFO); `"city"` leads with the city.
 Consecutive repeats drop ("New York, United States"). `label.template` can use `{sublocality}`,
-`{locality}`, `{city}`, `{borough}`, `{admin2}`, `{postal}`, `{region}`, `{admin1}`, `{country}`,
+`{locality}`, `{city}`, `{borough}`, `{admin2}`, `{admin3}`, `{postal}`, `{region}`, `{admin1}`, `{country}`,
 `{within}`, `{airport}` and `{water}`; `{{` and `}}` write braces, and a name no field has
 writes nothing. Only these placeholders: Python's format conversions, specs, attributes and
 indexes (`{city!r}`, `{city:>20}`, `{city.upper}`, `{region[0]}`) are refused when the settings

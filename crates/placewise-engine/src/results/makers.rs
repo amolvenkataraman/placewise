@@ -43,6 +43,8 @@ pub enum Maker {
     Points(&'static str),
     /// `naming.admin2.make`: an area whose rows may carry their own source
     Admin2,
+    /// as Admin2, of kind admin3: the share-alike packs' `admin3` layers
+    Admin3,
     ParkOutline,
     ParkPoint,
     Water,
@@ -147,6 +149,7 @@ impl Makers {
         }
         for p in 0..n {
             add(p, ADMIN2_LAYER, Maker::Admin2, &mut m);
+            add(p, ADMIN3_LAYER, Maker::Admin3, &mut m);
         }
         // parks, water and postcodes as their steps choose them (parks.rs, water.rs, postal.rs),
         // without reading their data
@@ -404,8 +407,13 @@ impl<C: Container> Facts<'_, C> {
                 codes(self, &mut out, fields)?;
                 out.r#type = self.type_of(layer, row, ty)?;
             }
-            Maker::Admin2 => {
-                out.kind = kind::ADMIN2.into();
+            Maker::Admin2 | Maker::Admin3 => {
+                out.kind = if maker == Maker::Admin3 {
+                    kind::ADMIN3
+                } else {
+                    kind::ADMIN2
+                }
+                .into();
                 out.point = self.point(p)?;
                 out.bbox = self.bbox(p)?;
                 codes(self, &mut out, &["country"])?;

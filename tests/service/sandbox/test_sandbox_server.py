@@ -25,9 +25,8 @@ def web(tmp_path):
     return web
 
 
-@pytest.fixture
-def pack(tmp_path):
-    spots = LayerData(
+def _spots():
+    return LayerData(
         name="spots",
         kind="point",
         columns={"id": ["t:spots:0"], "name": ["Spot"]},
@@ -35,7 +34,11 @@ def pack(tmp_path):
         lat=np.array([1.0]),
         lon=np.array([2.0]),
     )
-    return write_pack(tmp_path / "packs", "test", "2026.11", [spots], created=CREATED)
+
+
+@pytest.fixture
+def pack(tmp_path):
+    return write_pack(tmp_path / "packs", "test", "2026.11", [_spots()], created=CREATED)
 
 
 @pytest.fixture
@@ -123,6 +126,14 @@ def test_the_pack_index(sandbox):
     cldr = index["sources"]["cldr"]
     assert cldr["licence"] and cldr["licence_name"] and cldr["name"] and cldr["url"]
     assert index["country_names"] == []  # no world pack: the wasm engine's labels use the layer's names
+
+
+def test_share_alike_packs_are_served_only_with_the_opt_in(fake, web, pack):
+    from placewise.service.sandbox.server import pack_mounts
+
+    sa = write_pack(pack.parent, "rus-sa", "2026.11", [_spots()], created=CREATED)
+    assert sorted(pack_mounts([pack, sa])) == ["test"]
+    assert sorted(pack_mounts([pack, sa], share_alike=True)) == ["rus-sa", "test"]
 
 
 def test_source_info_names_share_alike_licences():

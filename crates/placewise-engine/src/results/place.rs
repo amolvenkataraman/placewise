@@ -14,6 +14,8 @@ pub mod kind {
     pub const COUNTRY: &str = "country";
     pub const ADMIN1: &str = "admin1";
     pub const ADMIN2: &str = "admin2";
+    /// below admin2: the share-alike packs' `admin3` layers
+    pub const ADMIN3: &str = "admin3";
     pub const LOCALITY: &str = "locality";
     pub const SUBLOCALITY: &str = "sublocality";
     pub const BOROUGH: &str = "borough";
@@ -249,10 +251,11 @@ fn pairs_json(pairs: &[(String, String)]) -> Value {
 }
 
 /// The place fields of a [`Record`], in `Result`'s order.
-pub const FIELDS: [&str; 8] = [
+pub const FIELDS: [&str; 9] = [
     "country",
     "admin1",
     "admin2",
+    "admin3",
     "city",
     "locality",
     "sublocality",
@@ -267,7 +270,7 @@ pub struct Record {
     pub lon: f64,
     pub label: String,
     /// per [`FIELDS`]
-    pub fields: [Option<Place>; 8],
+    pub fields: [Option<Place>; 9],
     pub tz: Option<String>,
     pub regions: Vec<Place>,
     pub within: Vec<Place>,
@@ -448,7 +451,7 @@ mod tests {
             matches: Vec::new(),
             data_version: None,
         };
-        r.fields[3] = Some(p.clone());
+        r.fields[4] = Some(p.clone()); // city
         let changed = r.map_places(|_, q| (q.id == "x").then(|| Place::new("x", "Y", kind::LOCALITY)));
         assert_eq!(changed, ["city", "regions"]);
         assert_eq!(r.field("city").unwrap().name, "Y");

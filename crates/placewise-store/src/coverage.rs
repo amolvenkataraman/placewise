@@ -18,6 +18,11 @@ const WORLD: &str = "world";
 const SHARE_ALIKE_SUFFIX: &str = "-sa";
 const POLYGON_PARKS_PREFIX: &str = "parks_";
 
+/// Whether a pack's name marks it share-alike (`<name>-sa`).
+pub fn is_share_alike(name: &str) -> bool {
+    name.ends_with(SHARE_ALIKE_SUFFIX)
+}
+
 /// A suffix after `<country>-` or `world-` naming the kind.
 fn suffix_kind(suffix: &str) -> Option<&'static str> {
     let one = |s: &str| match s {
@@ -56,6 +61,9 @@ pub struct Coverage {
     pub requires: Vec<String>,
     /// On disk once unpacked; `None` when the index doesn't say.
     pub installed_bytes: Option<u64>,
+    /// Share-alike data (OpenStreetMap, ODbL): the name ends in `-sa`, or the entry or manifest
+    /// says `share_alike: true`. Opt-in only (docs/share-alike.md).
+    pub share_alike: bool,
 }
 
 impl Coverage {
@@ -98,6 +106,7 @@ impl Coverage {
             covers,
             requires,
             installed_bytes: None,
+            share_alike: is_share_alike(name),
         }
     }
 
@@ -169,11 +178,17 @@ fn overlay(doc: &Map<String, Value>, derived: Coverage) -> Result<Coverage, Stri
             out
         }
     };
+    let share_alike = match doc.get("share_alike") {
+        None | Some(Value::Null) => false,
+        Some(Value::Bool(b)) => *b,
+        Some(_) => return Err("share_alike must be true or false".into()),
+    };
     Ok(Coverage {
         kind,
         covers,
         requires,
         installed_bytes: derived.installed_bytes,
+        share_alike: derived.share_alike || share_alike,
     })
 }
 
@@ -218,6 +233,17 @@ mod tests {
             "parks"
         );
         assert_eq!(Coverage::from_name("mystery", ["cities"]).kind, "other");
+    }
+
+    #[test]
+    fn share_alike_by_name_or_entry() {
+        assert!(Coverage::from_name("rus-sa", []).share_alike);
+        assert!(!Coverage::from_name("rus", []).share_alike);
+        let mut entry = Map::new();
+        entry.insert("share_alike".into(), Value::Bool(true));
+        assert!(Coverage::from_entry("odd", &entry).unwrap().share_alike);
+        entry.insert("share_alike".into(), Value::from(1));
+        assert!(Coverage::from_entry("odd", &entry).is_err());
     }
 
     #[test]

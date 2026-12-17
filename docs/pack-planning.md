@@ -278,9 +278,15 @@ placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `
 - The plan has **133 release assets of 800**: 125 packs and 8 other files, the frozen `index.json`
   pointer among them (147 before the freeze dropped the 14 schema-2 archives).
 - Downloading every pack takes 427.7 MB (932 MB inflated), of which 387.4 MB is measured.
-- With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB. The OSM `-sa`
-  packs for the remaining gaps would add 11.3 MB for 13 countries (8.3 MB of it Russia), plus
-  20.9 MB for `chn-sa` and 13 KB for `mac-sa`.
+- With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB (since signed off).
+
+**With the OpenStreetMap share-alike packs** (data#10, decided 2026-12-16; [share-alike.md](share-alike.md)).
+`python -m packbuild.osm.sa measure` gives a unit `sa/<ISO2>` per country (`share_alike`, requires
+`world`), planned with everything above and the 142 measured names packs: share-alike units pool
+only with each other, so `chn-sa` (10.6 MB), `ind-sa` (13.1), `rus-sa` (8.3) and `dza-sa` (2.4) stand
+alone and the nine small countries share `world-country-sa` (3.4 MB; their pools never reach 2 MiB
+below the world). **202 release assets of 800** (195 packs and 7 other files), against 197 without
+them; 37.9 MB more to download. The resolver adds them only when `share_alike` is set.
 
 ### Names, measured (2026.11.1)
 
@@ -362,6 +368,7 @@ uses `BTreeMap`/`BTreeSet`, sorts every list, and breaks ties by name.
 | `worldviews` | view codes | default `["de_facto"]` |
 | `kinds` | location kinds (`base`, `admin`, `country`, `postal`, `parks`, `water`, `notable`, `towns`) | default `["base", "country"]`. `names` and `worldview` are refused: they follow from languages and worldviews |
 | `region_languages` | the operator's per-region overrides (`IN-TN → ta, en`, #14) | their names are needed too |
+| `share_alike` | opt in to share-alike (`-sa`, ODbL) packs (`data.share_alike`) | default false: no `-sa` pack is chosen, required or listed as optional, as if the index lacked them |
 | `installed` | pack name → version on disk | |
 | `allow_replace` | false for a store that may not download (locked mode) | |
 
@@ -396,6 +403,10 @@ reader each find their cost there. The storage policy picks the form.
 
    A (kind, region) that nothing of that kind touches is a **gap**. Its note names the world-wide
    packs that answer instead (`country` for `FR` → `world`).
+
+   Without `share_alike`, share-alike packs (named `-sa`, or `share_alike: true` in their entry)
+   are dropped from the index first, so nothing below sees them. The store's auto mode
+   (`placewise-store`'s `plan`, `Want.share_alike`) does the same.
 3. **`requires`, transitively.** Each pack added this way gets the reason `required by <pack>`.
 4. **Worldview packs.** A pack of kind `worldview` is chosen for a non-`de_facto` view it carries
    that touches a region, but only when all its `requires` are already chosen.

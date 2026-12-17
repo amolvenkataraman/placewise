@@ -22,13 +22,15 @@ class Preferences:
     """`regions`: ISO 3166-1 alpha-2, ISO 3166-2, "*" or a bbox; none means only world-wide
     packs. `languages`: BCP-47 tags and `local`. `kinds`: location pack kinds (names and
     worldview packs follow from languages and worldviews). `region_languages`: the operator's
-    per-region overrides (IN-TN -> ta, en), which need their names too."""
+    per-region overrides (IN-TN -> ta, en), which need their names too. `share_alike`: opt in to
+    share-alike (`-sa`, ODbL) packs (data.share_alike); without it none is ever chosen."""
 
     languages: tuple[str, ...] = (LOCAL,)
     regions: tuple[str | BBox, ...] = ()
     worldviews: tuple[str, ...] = (DE_FACTO,)
     kinds: tuple[str, ...] = DEFAULT_KINDS
     region_languages: tuple[tuple[str, tuple[str, ...]], ...] = field(default=())
+    share_alike: bool = False
 
     @classmethod
     def make(
@@ -38,6 +40,7 @@ class Preferences:
         worldviews=(DE_FACTO,),
         kinds=DEFAULT_KINDS,
         region_languages=None,
+        share_alike=False,
     ):
         """Validated preferences in canonical order (duplicates dropped, codes upper-cased), so
         equal wishes give equal resolutions."""
@@ -60,6 +63,7 @@ class Preferences:
             worldviews=tuple(sorted(set(worldviews))),
             kinds=tuple(sorted(set(kinds))),
             region_languages=overrides,
+            share_alike=bool(share_alike),
         )
 
 

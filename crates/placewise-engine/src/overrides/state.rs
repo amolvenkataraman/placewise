@@ -7,10 +7,11 @@ use std::collections::BTreeSet;
 use serde_json::{Map, Value, json};
 
 /// The admin chain fields.
-pub const PLACE_FIELDS: [&str; 7] = [
+pub const PLACE_FIELDS: [&str; 8] = [
     "country",
     "admin1",
     "admin2",
+    "admin3",
     "city",
     "locality",
     "sublocality",

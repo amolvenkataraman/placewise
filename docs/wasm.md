@@ -44,6 +44,12 @@ import { init, openPacks } from "placewise";
 await init(readFileSync(createRequire(import.meta.url).resolve("placewise/placewise_wasm_bg.wasm")));
 ```
 
+**Share-alike packs are opt-in.** A `-sa` pack holds OpenStreetMap data under the ODbL 1.0
+([share-alike.md](share-alike.md)). `openPacks(packs, { shareAlike: true })` and
+`connect({ shareAlike: true })` opt in; without it `openPacks` refuses a `-sa` pack (an `Error`
+naming the option) and `connect()` skips the ones the server lists, as the Python package's
+`data.share_alike` does. `isShareAlike(name)` tells them apart.
+
 **Reading packs.** A schema-3 pack (one `.pw` file) comes in one of two ways:
 
 - **Ranged** (`{pwSize, readPw, headBytes?, frameCacheBytes?}`): opening reads `headBytes` from

@@ -651,10 +651,9 @@ uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<nam
   they are never read as China's (the build checks every unit is a `CHN.` P-code); the worldview
   tables answer that ground per view. Local names (`name_zh_Hans`) wait for the names work
   (placewise#14); COD-AB gives English only.
-- **Not shipped, measured only.**
-  - `--with-osm <osm-study>/2026.12` builds `chn-sa` (OSM prefectures as `admin2` (374) and
-    counties as `admin3` (2,820), 20.9 MB) and `mac-sa` (8 parishes, 13 KB). Both are share-alike
-    and wait for the OSM `-sa` decision.
+- **Share-alike.** China's counties and Macao's parishes ship from OpenStreetMap in the opt-in
+  `-sa` packs ([OpenStreetMap -sa packs](#openstreetmap--sa-packs-packbuildosmsa)), not here.
+  `--with-osm <osm-study>/2026.12` still builds the study's `chn-sa` and `mac-sa` for comparison.
 
 ## Admin 2 worldwide (`packbuild.admin2.packs`)
 
@@ -1127,6 +1126,56 @@ uv run python -m packbuild.osm --rules-only     # the rules and summary again, f
   thresholds (strict, moderate, permissive) with a quality gate, giving each its `-sa` pack list and
   sizes (zlib-compressed study packs as a stand-in for schema 3's zstd), and the release assets
   they would take as `packbuild.planner` pools them (2 MiB or more a pack of its own).
+
+## OpenStreetMap -sa packs (`packbuild.osm.sa`)
+
+`python -m packbuild.osm.sa` (placewise-data#10; [docs/share-alike.md](../docs/share-alike.md)) builds
+the share-alike packs the maintainer decided on 2026-12-16: OpenStreetMap's admin levels where no
+attribution-only source has them, by the moderate rule (placewise-data `research/osm-sa-study.md`,
+"Decision"). `SHIP` lists them; `packbuild.osm.report.decided` recomputes it from the study's JSON
+(`python -m packbuild.osm --rules-only` writes it there as `decision`), and a test holds the two
+together.
+
+| Country | Levels (OpenStreetMap admin_level) | Units |
+|---|---|---:|
+| CN | admin 3: counties (6) | 2,820 |
+| IN | admin 2: districts (5); admin 3: tehsils (6) | 782; 6,434 |
+| RU | admin 2: municipal districts and urban okrugs (6), the federal cities' okrugs (5) standing in | 2,326 |
+| IR, DZ, IL, JO, AL | admin 2 and 3 | 478 + 1,131; 550 + 1,537; 15 + 232; 51 + 89; 61 + 371 |
+| MA | admin 3: communes (8) | 1,496 |
+| HK, MO, XK, NI | admin 2 | 18, 8, 38, 153 |
+
+```
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+W=<scratch>/sa; CACHE=<the osm study's cache, holding its extracts' cuts>
+uv run --group osm python -m packbuild.osm.sa prepare --work $W --world <world pack> --cache-dir $CACHE
+uv run python -m packbuild.osm.sa measure --work $W            # $W/measurements-sa.json: a unit sa/<ISO2> per country
+uv run python -m packbuild.planner estimate ... --measured <admin2> <china> $W/measurements-sa.json --out m.json
+uv run python -m packbuild.planner plan m.json --out <plan>
+uv run python -m packbuild.osm.sa assemble --work $W --plan <plan>/plan-<version>.json --out <out> --version 2026.12
+```
+
+- **Units** come from the archived, locked extracts (the study's cut of each), not from the study
+  packs: each unit is given to the country the world pack answers de facto at a point inside it, as
+  in the study. A unit OpenStreetMap tags `claimed_by` another country is left out: Russia's extract
+  holds both Crimea's Russian municipal units (`claimed_by=RU`) and Ukraine's raions
+  (`claimed_by=UA`); the world pack answers Crimea as Russia de facto (decision 0014), so the 10
+  Ukrainian raions go, and the worldview tables keep the Russian ones out of every view that
+  reports Ukraine. A level's stand-ins (`levels.FILL`) are added where no unit of the level holds
+  their representative point (Moscow's 12 okrugs, Saint Petersburg's 18 districts, Sevastopol's 4).
+- **Layers**: `admin2` and `admin3`, the admin 2 packs' columns (`id` `osm:r<relation>`, `name`
+  English where OpenStreetMap has `name:en`, else its `name`; `name_en`, `name_und` (OpenStreetMap's
+  `name`), `country`, `type`), simplified at 25 m; name index kinds `admin2` and `admin3`.
+- **Packs** (2026.12 plan): `chn-sa` 10.6 MB, `ind-sa` 13.1 MB, `rus-sa` 8.3 MB, `dza-sa` 2.4 MB, and
+  `world-country-sa` 3.4 MB (AL, HK, IL, IR, JO, MA, MO, NI, XK): 37.9 MB, 5 of the release's 202
+  assets (197 without them). The planner pools share-alike units only with each other.
+- **Licence**: a `-sa` pack holds OpenStreetMap data only, `requires` `world` and names no
+  `fallback`; its pack.json (so its manifest and index-v3 entry) carries `share_alike`, `licence`
+  (`ODbL-1.0`), `licence_url`, `attribution` ("© OpenStreetMap contributors"), `copyright`, the ODbL
+  4.3 `notice` and the 4.6 `offer`. `packbuild.release` refuses a `-sa` pack holding any other
+  source, lacking a notice or naming a fallback, and its release notes explain the opt-in.
+- **Re-measure** with `python -m packbuild.osm` each release, and drop a level the release an
+  attribution-only source covers it.
 
 ## admin 2 sources study (`packbuild.admin2`)
 

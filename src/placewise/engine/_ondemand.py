@@ -12,6 +12,7 @@ import numpy as np
 from placewise.constants import lookup as const
 from placewise.constants.names import PLACE_KINDS
 from placewise.constants.store import COVERS_WORLD, SEARCH_KIND_PACKS
+from placewise.store.resolve.share_alike import is_share_alike
 
 from ._index import best_per_query
 
@@ -127,3 +128,22 @@ def attach(geocoder, paths):
         order = {name: i for i, name in enumerate(OPTIONAL_PACKS)}
         rest.sort(key=lambda p: order.get(p.name, len(order)))
         geocoder._use([*world, *rest])
+
+
+def installed_packs(store, share_alike=False):
+    """The country packs, the world-postal and world-water packs, the park packs, the world-notable
+    and world-towns packs installed in the store that it can open (stores without `installed()`
+    have none), then, with `share_alike` (data.share_alike), the share-alike packs installed, by
+    name."""
+    installed = getattr(store, "installed", None)
+    if installed is None:
+        return []
+    names, found = installed(), []
+    shared = sorted(n for n in names if share_alike and is_share_alike(n))
+    for name in [*OPTIONAL_PACKS, *shared]:
+        if name in names:
+            try:
+                found.append(store.current(name))
+            except LookupError:  # not at the pinned version: the lookup goes on without it
+                continue
+    return found

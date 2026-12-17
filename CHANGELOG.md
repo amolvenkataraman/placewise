@@ -2,6 +2,32 @@
 
 ## Unreleased (0.3.0)
 
+### OpenStreetMap share-alike packs, opt-in (placewise-data#10)
+
+- **`data.share_alike`** (default off; `[data] share_alike = true`, `PLACEWISE_DATA_SHARE_ALIKE=1`,
+  `placewise data share-alike on|off`, `placewise data install --share-alike`; npm
+  `openPacks(packs, { shareAlike: true })` and `connect({ shareAlike: true })`). Off, no `-sa` pack
+  is installed, fetched, planned or answered from, and a `-sa` pack handed to a Geocoder is
+  refused: answers are unchanged (golden corpus with `-sa` packs present: 0 of 1,326,979 differ).
+- **Five `-sa` packs** (37.9 MB; 202 release assets of 800 with them, 197 without): OpenStreetMap's
+  admin levels where no attribution-only source has them, by the maintainer's rule of 2026-12-16.
+  `chn-sa` (China's 2,820 counties), `ind-sa` (India's 782 current districts and 6,434 tehsils),
+  `rus-sa` (2,326 municipal districts and urban okrugs), `dza-sa`, and `world-country-sa`
+  (Albania, Hong Kong, Iran, Israel, Jordan, Macao, Morocco, Nicaragua, Kosovo). Opted in, the
+  world's people with an admin 2 answer go from 94.5% to 98.5%, with an admin 3 from 0.8% to 37.9%.
+- **`Result.admin3`** (and `PlaceKind.ADMIN3`, search `kinds="admin3"`): from the `-sa` packs only.
+  In India `ind-sa`'s district replaces `ind`'s where it holds the point.
+- **The licence travels with the answer**: `sources["licence"] = "ODbL-1.0"` on any Result a `-sa`
+  pack answered; `placewise.attribution.credits(results)`; `placewise attribution` adds the
+  OpenStreetMap credit while `-sa` packs are installed and opted in. Each `-sa` pack holds
+  OpenStreetMap data only and carries the ODbL, the credit and the notices in its manifest and
+  index entry. docs/share-alike.md: what using, publishing or bundling them asks of you.
+- **Opted in, answers change** (golden corpus, 129,141 queries): `sources.licence` added; 58,488
+  gain an admin 2 (82% in Russia); 38,352 in India take `ind-sa`'s district (about 37% named
+  differently, the newer districts among them; no LGD or state code); 79,369 gain an admin 3;
+  `-sa` units enter about 1,100 search results. No country, admin 1, label or disputed answer
+  changes.
+
 ### UC1 throughput and memory (#11)
 
 - **Breaking (small): `near=False` no longer lists the water beside a point** in `Result.near`

@@ -34,8 +34,8 @@ use placewise_pack::{Container, Error};
 use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, Park, compass};
 use self::places::{Facts, PlaceRef};
 use crate::answer::{Admin as AdminAnswer, Rule};
-use crate::catalog::LayerId;
-use crate::consts::{OFFSHORE_LABEL, TZ_NAUTICAL};
+use crate::catalog::{Catalog, LayerId};
+use crate::consts::{LICENCE_SOURCE, OFFSHORE_LABEL, TZ_NAUTICAL};
 use crate::naming::{self, Make, Pick};
 use crate::viewtables::ViewTables;
 use crate::worldview::{Decider, Entry, Order};
@@ -147,7 +147,7 @@ pub struct Dispute {
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Point {
     /// [`label::PLACE_FIELDS`]
-    pub fields: [Option<PlaceRef>; 8],
+    pub fields: [Option<PlaceRef>; 9],
     pub regions: Vec<PlaceRef>,
     pub within: Vec<PlaceRef>,
     pub near: Vec<Nearby>,
@@ -198,6 +198,18 @@ fn picked(p: &Option<Pick>) -> Option<PlaceRef> {
         row: p.row,
         make: p.make,
     })
+}
+
+/// The licences of the share-alike packs any of a point's places come from, sorted and joined by
+/// "," (`Result.sources["licence"]`), or None when it uses none.
+fn licences<C: Container>(cat: &Catalog<C>, p: &Point) -> Option<String> {
+    let refs = p.fields.iter().flatten().chain(&p.regions).chain(&p.within);
+    let nearby = p.near.iter().chain(&p.airport).chain(&p.water).map(|n| &n.place);
+    let found: std::collections::BTreeSet<&str> = refs
+        .chain(nearby)
+        .filter_map(|r| cat.share_alike(cat.pack_of(r.layer)))
+        .collect();
+    (!found.is_empty()).then(|| found.into_iter().collect::<Vec<_>>().join(","))
 }
 
 fn source(key: &str, rule: Rule) -> String {
@@ -448,13 +460,17 @@ impl<C: Container> Engine<C> {
             }
             if let Some(m) = named {
                 if !m.answered[i] {
-                    // admin 2 from an `admin2` layer, where no country pack's rules ran
-                    if let Some(pick) = &m.fields[naming::ADMIN2][i] {
-                        src.set("admin2", source(key(pick.layer), pick.rule));
+                    // admin 2 and 3 from `admin2` and `admin3` layers, where no country pack's
+                    // rules ran
+                    for (f, field) in [(naming::ADMIN2, "admin2"), (naming::ADMIN3, "admin3")] {
+                        if let Some(pick) = &m.fields[f][i] {
+                            src.set(field, source(key(pick.layer), pick.rule));
+                        }
                     }
                 }
                 city_km = m.city_km[i];
                 p.fields[2] = picked(&m.fields[naming::ADMIN2][i]);
+                p.fields[8] = picked(&m.fields[naming::ADMIN3][i]);
             }
             if a.demoted[i] >= 0 {
                 // the admin-1 polygon a view demotes (Hong Kong's districts under CN; Kinmen and
@@ -659,6 +675,9 @@ impl<C: Container> Engine<C> {
                 }
             }
             p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km)?;
+            if let Some(licence) = licences(cat, &p) {
+                p.sources.set(LICENCE_SOURCE, licence);
+            }
             out.push(p);
         }
         Ok(out)

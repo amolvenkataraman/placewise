@@ -21,7 +21,7 @@ use placewise_engine::names::Prefs;
 use placewise_engine::overrides::Overrides;
 use placewise_engine::overrides::rules::Rule as OverrideRule;
 use placewise_engine::overrides::state::compose_label;
-use placewise_engine::results::label::{ADMIN1, COUNTRY};
+use placewise_engine::results::label::{ADMIN1, COUNTRY, PLACE_FIELDS};
 use placewise_engine::results::place::{Match, Place, bbox_json, point_json};
 use placewise_engine::results::places::PlaceRef;
 use placewise_engine::results::{Relation, Settings, Sources, matches};
@@ -409,7 +409,7 @@ pub fn de_facto<C: Container>(
         }
         let mut found = Vec::new();
         if country.is_some() {
-            let mut fields: [Option<PlaceRef>; 8] = [None; 8];
+            let mut fields: [Option<PlaceRef>; PLACE_FIELDS.len()] = [None; PLACE_FIELDS.len()];
             let mut sources = Sources::default();
             if let Ok(row) = usize::try_from(a.cidx[i]) {
                 fields[COUNTRY] = Some(PlaceRef::own(countries, row));

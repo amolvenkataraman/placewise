@@ -52,6 +52,14 @@ pub const IND_VIEW_ONLY: &str = "india_view_only";
 /// The admin 2 layer of the country packs #25 and #24 add (naming::admin2): any pack, a `country`
 /// column per row (placewise.constants.naming.ADMIN2_LAYER)
 pub const ADMIN2_LAYER: &str = "admin2";
+/// The admin 3 layer of the share-alike packs (naming::admin2, the same rules): any pack, a
+/// `country` column per row (placewise.constants.naming.ADMIN3_LAYER)
+pub const ADMIN3_LAYER: &str = "admin3";
+/// A share-alike pack's name ends so (placewise.constants.packs.SHARE_ALIKE_SUFFIX): its admin 2
+/// answers before a country pack's own, and a Result using it names its licence in `sources`
+pub const SHARE_ALIKE_SUFFIX: &str = "-sa";
+/// `Result.sources` key naming the licence(s) of the share-alike packs a Result used
+pub const LICENCE_SOURCE: &str = "licence";
 
 /// Which country packs a pack is: the layers that mark it.
 pub fn is_usa_pack<C: placewise_pack::Container>(cat: &crate::catalog::Catalog<C>, p: usize) -> bool {

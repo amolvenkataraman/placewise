@@ -19,7 +19,8 @@ from placewise.constants import lookup as const
 from placewise.constants.overrides import SOURCE_PREFIX
 from placewise.model import Match, Relation
 
-FIELDS = ("country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal")
+# as crates/placewise-engine results/label.rs PLACE_FIELDS (admin3 last, so no index moved)
+FIELDS = ("country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal", "admin3")
 WITHIN = Match(Relation.WITHIN, 0.0)  # shared: Matches are frozen
 
 

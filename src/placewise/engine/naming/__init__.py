@@ -77,6 +77,7 @@ class Naming:
                     rule.add_packs(packs)
                 self.rules[cls] = rule
         self.admin2 = admin2.register(packs, layers)
+        self.admin3 = admin2.register(packs, layers, const.ADMIN3_LAYER)
 
     def __bool__(self):
-        return bool(self.rules) or bool(self.admin2)
+        return bool(self.rules) or bool(self.admin2) or bool(self.admin3)

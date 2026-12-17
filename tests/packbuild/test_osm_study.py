@@ -185,10 +185,11 @@ def test_rules_ship_a_level_only_with_enough_gain_and_quality():
     assert "| RU |" in report.markdown(doc)
 
 
-def test_openstreetmap_is_registered_share_alike_and_in_no_pack():
+def test_openstreetmap_is_registered_share_alike_and_only_in_sa_packs():
     osm = SOURCES[study.OSM]
     assert osm.share_alike and osm.licence == "ODbL-1.0"
-    assert osm.used_in == ()  # measured only: no pack may use it until data#10 is decided
+    # data#10 decided (2026-12-16): only the -sa packs use it
+    assert osm.used_in and all(u.split("/")[0].endswith("-sa") for u in osm.used_in)
     assert osm.derived_database
     for c in study.COUNTRIES:
         assert set(c.downloads) <= set(osm.downloads)
