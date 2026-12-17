@@ -33,7 +33,21 @@ Inflated packs, all 14, 20k uniform points, best of 3 warm passes, points per CP
 | b2 (+ limited snap) | 29.0–29.9k | 35.4k |
 | b3 (+ coast once, near-gated water) | 30.3k | 42.5k |
 
-b4 (upper-bound pruning) is not measured.
+b4 (upper-bound pruning, 2026-12-16 21:40, load 11.6–13.8, 2 interleaved rounds):
+
+| Build | Every field | `near=False` |
+|---|---|---|
+| base | 13,700–18,500 | 20,900–21,300 |
+| b3 | 28,300 | 31,500–38,200 |
+| b4 | 30,200–30,700 | 43,600–44,500 |
+
+Golden diff of b4 against base, with `--rel-tol 0` (workuc1/diff-b4.txt): 120 of 1,326,079 queries
+differ, 1,603 leaf differences. Every one is a `lookup_many` e2e `near=False` query losing a water
+entry from `near`: 123 entries (38 river, 25 sea, 21 bay, 20 lake, 11 ocean, 4 channel, and one
+each of gulf, lagoon, reservoir and strait; one has no type). The uniform, borders, disputed and
+search sets are unchanged, as are every other field and every query with `near`. So changes 1–4
+are exact, and change 5 is the only behaviour change. It is awaiting the maintainer's decision;
+nothing is merged to master.
 
 Memory is unchanged so far: about 1.0 GB anonymous per process inflated, 1.39 GB compressed.
 
