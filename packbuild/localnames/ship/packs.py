@@ -29,6 +29,14 @@ def _covers(index_path):
     return doc["version"], {n: list(e.get("covers") or ["*"]) for n, e in doc["packs"].items()}
 
 
+def target_pw(index_path, name):
+    """The `.pw` index-v3.json at `index_path` lists for pack `name`, None when it isn't there: the
+    target a names pack's `search/row` is written for."""
+    entry = json.loads(Path(index_path).read_text(encoding="utf-8"))["packs"].get(name) or {}
+    path = Path(index_path).parent / entry.get("url", f"{name}.missing")
+    return path if path.is_file() else None
+
+
 def target_of(pack, country, covers):
     """The location unit a feature's names refer to (packbuild.planner.estimate's unit ids)."""
     cov = covers.get(pack)
@@ -125,10 +133,13 @@ def write_packs(names_path, plan_path, index_path, out, threads=4, search_from=N
     version, covers = _covers(index_path)
     if plan["version"] != version:
         raise ValueError(f"plan {plan['version']} and location packs {version} are not one release")
+    from packbuild.searchnames import Target
+
     units = gather(names_path, covers)
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     paths = []
+    targets = {}  # each target read once: its schema-2 directory and its published .pw
     for name, p in plan["packs"].items():
         if p["class"] != KIND:
             continue
@@ -139,7 +150,11 @@ def write_packs(names_path, plan_path, index_path, out, threads=4, search_from=N
         decisions = nm.decisions(names_path, target)
         search = None
         if search_from is not None:
-            search, extra = _search(Path(search_from) / f"{target}-{version}", layers)
+            if target not in targets:
+                targets[target] = Target(
+                    Path(search_from) / f"{target}-{version}", pw=target_pw(index_path, target)
+                )
+            search, extra = _search(targets[target], layers)
             sections.update(extra)
         manifest = _manifest(
             name,

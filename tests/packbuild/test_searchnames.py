@@ -11,7 +11,7 @@ import pytest
 
 from packbuild import names as index_names
 from packbuild import searchnames
-from packbuild.pack3.convert import section_list
+from packbuild.pack3.convert import convert, section_list
 from placewise import _core
 from placewise.engine import Geocoder
 from placewise.model.places import NAME_KINDS
@@ -154,8 +154,8 @@ def test_codes_and_ids_still_found(built):
     assert len(idx.codes("geonames:1")) == 1
 
 
-def _names_pack(root, world_dir, rows, tags=None):
-    meta, sections = searchnames.names_pack_sections(world_dir, rows)
+def _names_pack(root, world_dir, rows, tags=None, target=None):
+    meta, sections = searchnames.names_pack_sections(target or world_dir, rows)
     manifest = {
         "schema": 3, "name": "world-names-misc", "version": "2026.11", "created": CREATED, "kind": "names",
         "covers": ["*"], "requires": ["world"], "fallback": [], "sources": [], "layers": {},
@@ -253,3 +253,97 @@ def test_names_packs_are_attached_once_per_session(built, tmp_path):
     assert geo.find("貝塔鎮")[0].place.id == "geonames:3"
     assert geo.find("Bet", prefix=True)
     assert geo.search.core.attach_builds() == first
+
+
+@pytest.fixture(scope="module")
+def published(built, tmp_path_factory):
+    """The augmented world pack published (schema 3), and a names pack of it with its rows."""
+    root = tmp_path_factory.mktemp("rows")
+    _, _, names, out = built
+    pw = root / "world-2026.11.pw"
+    convert(out, pw, level=3)
+    rows = list(searchnames.read_names(names, pack="world", where="names"))
+    return pw, rows
+
+
+def _rows_session(tmp_path, pw, names_pack):
+    packs = [open_pack(pw), *write_packs(tmp_path / "rest")[1:]]
+    return Geocoder(packs=[*packs, open_pack(names_pack)])
+
+
+def _answers(geo):
+    return [
+        [(e.place.id, round(e.score, 6)) for e in geo.find(q, prefix=p)]
+        for q, p in (
+            ("Betastadt", False),
+            ("贝塔镇", False),
+            ("貝塔鎮", False),
+            ("Bet", True),
+            ("Alpha", True),
+        )
+    ]
+
+
+def test_a_names_pack_carries_its_targets_rows(built, published, tmp_path):
+    # search.rows names the published target; search/row is each entry's row in it, the target
+    # layer having fewer than 65,536 rows: u2
+    pw, rows = published
+    _, _, _, out = built
+    meta, sections = searchnames.names_pack_sections(out, rows)
+    assert "rows" not in meta and "search/row" not in sections
+    target = searchnames.Target(out, pw=pw)
+    meta, sections = searchnames.names_pack_sections(target, rows)
+    assert meta["rows"] == "world-2026.11"
+    assert sections["search/row"].dtype == np.uint16
+    ids = _core.Pack(str(pw)).ids("cities")
+    assert {ids[r] for r in sections["search/row"].tolist()} == {"geonames:3"}
+
+
+def test_a_names_pack_by_row_is_attached_without_building_anything(built, published, tmp_path):
+    pw, rows = published
+    _, _, _, out = built
+    by_row = _names_pack(tmp_path, out, rows, target=searchnames.Target(out, pw=pw))
+    (tmp_path / "joined").mkdir()
+    joined = _names_pack(tmp_path / "joined", out, rows)
+    geo = _rows_session(tmp_path, pw, by_row)
+    assert _answers(geo) == _answers(_rows_session(tmp_path / "joined", pw, joined))
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == 0
+
+
+def test_rows_for_another_version_are_joined_on_fid(built, published, tmp_path):
+    pw, rows = published
+    _, _, _, out = built
+    meta, sections = searchnames.names_pack_sections(searchnames.Target(out, pw=pw), rows)
+    meta["rows"] = "world-2026.10"
+    path = _write_names(tmp_path, meta, sections)
+    geo = _rows_session(tmp_path, pw, path)
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == 2  # the join, as without rows
+
+
+def test_rows_whose_feature_ids_disagree_fall_back_to_the_join(built, published, tmp_path):
+    # the same name and version built again with its rows in another order: the entry's fid isn't
+    # its row's, so the names pack is joined on fid and answers as before
+    pw, rows = published
+    _, _, _, out = built
+    meta, sections = searchnames.names_pack_sections(searchnames.Target(out, pw=pw), rows)
+    count = len(_core.Pack(str(pw)).ids("cities"))
+    sections["search/row"] = ((sections["search/row"].astype(np.int64) + 1) % count).astype(np.uint16)
+    path = _write_names(tmp_path, meta, sections)
+    geo = _rows_session(tmp_path, pw, path)
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == 2
+    assert geo.find("贝塔镇")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == 2
+
+
+def _write_names(root, meta, sections):
+    manifest = {
+        "schema": 3, "name": "world-names-misc", "version": "2026.11", "created": CREATED, "kind": "names",
+        "covers": ["*"], "requires": ["world"], "fallback": [], "sources": [], "layers": {},
+        "targets": {"cities": "world"}, "search": meta,
+    }  # fmt: skip
+    out = root / "world-names-misc-2026.11.pw"
+    _core.write_pw(json.dumps(manifest), section_list(sections), str(out))
+    return out

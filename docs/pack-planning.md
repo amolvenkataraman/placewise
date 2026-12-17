@@ -302,7 +302,8 @@ names, and its share of the search index isn't written at all. So
    `localnames packs --search-from` will write (`search/*`, keyed `nfkc1`, [search.md](search.md)),
    and its sections' stored and raw bytes are shared out among its units: the names sections by
    the raw bytes of each unit's entries (17 a name plus its UTF-8), the search sections by the raw
-   index bytes its names give (24 an entry plus the key; a key several languages give is shared
+   index bytes its names give (24 an entry, plus 2 or 4 for its row in the published target when
+   the measure is given it, `search/row`, plus the key; a key several languages give is shared
    among them, so a country named alike in 500 languages isn't charged 500 times).
 2. **Thin families** (under `names.own`, which the planner pools) are written again, every thin
    family of a target in one pool, and shared out from it, each family's units at its own
@@ -330,7 +331,9 @@ names packs, 201.6 MB planned and 202.1 MB written.
 Before the search index was measured, the plan gave 142 names packs and 123.8 MB of names
 sections alone, and the packs written from it came to 194.6 MB: 57% more, 133 of 142 packs more
 than 5% off (up to +145%, `world-notable-names-fr`). Measuring takes about 3 minutes and 4.6 GB
-per pass on 4 threads.
+per pass on 4 threads. These figures predate `search/row` (0.3.0,
+[pack-format.md](pack-format.md#the-targets-row-in-the-names-pack)): written with it, the same 217
+names packs come to 237.0 MB (+16.1 MB, +7.3%).
 
 Names in the location packs (their names tables of local and English names, and the search index
 over every one of them) add 31.1 MB to the 14 converted packs (307.7 MB to 338.8 MB): `world`

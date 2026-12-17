@@ -324,6 +324,15 @@ before; packs built with names answer in the local language unless `languages` s
 - **Decision.** Accepted. Curated names cite decisions that are all proposed, so packs built with
   names are local builds until they are approved ([naming.md](naming.md)).
 
+### Names packs by row (0.3.0)
+
+A names pack whose `search.rows` names the open target is attached by its `search/row` instead of
+the join on fid ([pack-format.md](pack-format.md#the-targets-row-in-the-names-pack)). The golden
+search set (the 2,930 search and type-ahead records of data 2026.11.1, the 14 location packs and
+the 217 names packs open): **0 records differ** between the code before and the names packs
+without rows, the code after and those packs (joined on fid), and the code after and the names
+packs with rows.
+
 ### Search languages (#14 follow-up)
 
 Search ranks a place matched only by a name in a language outside the query's (the per-query
