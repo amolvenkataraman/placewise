@@ -314,6 +314,24 @@ impl<'a> Features<'a> {
         })
     }
 
+    /// Trees [`Features::stored`] has checked already.
+    pub(crate) fn trusted(
+        start: Cow<'a, [u32]>,
+        cap: Cow<'a, [f64]>,
+        meta: Cow<'a, [u32]>,
+        kids: Cow<'a, [u32]>,
+    ) -> Self {
+        Self {
+            start,
+            tree: Tree {
+                cap,
+                meta,
+                kids,
+                root: NONE,
+            },
+        }
+    }
+
     /// Feature f's root, None when it has no borders.
     fn root(&self, f: usize) -> Option<u32> {
         let (s, e) = (self.start[f], self.start[f + 1]);

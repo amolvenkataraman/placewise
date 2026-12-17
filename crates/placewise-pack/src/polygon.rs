@@ -11,6 +11,7 @@ use crate::error::Error;
 use crate::geometry::{Bands, BandsRef, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
 use crate::layer::{Layer, Stored};
 use crate::manifest::{GridMeta, Kind};
+use crate::source::Shared;
 use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
 
 /// The cut grid of a polygon layer, with the world grid it is cut from.
@@ -103,6 +104,38 @@ struct StoredBands<'a> {
 struct PerFeature<'a> {
     trees: Option<Features<'a>>,
     bands: Option<StoredBands<'a>>,
+}
+
+/// How a layer's per-feature indexes are read, decided once per layer ([`crate::layer::LayerCache`]).
+#[derive(Default)]
+pub(crate) struct Held {
+    trees: Hold,
+    bands: Hold,
+}
+
+#[derive(Default)]
+enum Hold {
+    /// none, or not valid ones: built per feature
+    #[default]
+    Absent,
+    /// the sections' shared owners (a memory map), checked
+    Shared(Vec<Shared>),
+    /// borrowed from the pack's bytes, read again by each layer opened (bytes in memory)
+    Borrowed,
+}
+
+/// A raw section's elements, in place (aligned, as raw sections are).
+fn view<T: crate::array::Element>(s: &Shared) -> Cow<'_, [T]> {
+    crate::array::cast::<T>(Cow::Borrowed(s.bytes()))
+}
+
+/// Whether stored bands' feature offsets fit a layer of `n` features (each feature's bands are
+/// checked when first used: [`BandsRef::check`]).
+fn bands_valid(n: usize, feature: &[u32], start: &[u32], _edges: &[u32]) -> bool {
+    feature.len() == n + 1
+        && feature.first().is_some_and(|&s| s == 0)
+        && feature.windows(2).all(|w| w[0] <= w[1])
+        && feature.last().is_some_and(|&e| e as usize == start.len())
 }
 
 impl Shape {
@@ -422,70 +455,116 @@ impl<'a> PolygonLayer<'a> {
 
     /// The layer's per-feature prebuilt indexes, read in place where the pack stores them and
     /// its source holds them (a memory map, bytes in memory): a range reader builds each
-    /// feature's instead, so it never fetches them whole.
+    /// feature's instead, so it never fetches them whole. Checked once per layer, and held by
+    /// the sections' shared owner where the container hands one out, so a layer opened again
+    /// finds them without a lookup.
     fn per_feature(&self) -> &PerFeature<'a> {
         self.per_feature.get_or_init(|| {
-            let read = || -> Result<PerFeature<'a>, Error> {
-                let l = &self.layer;
-                let mut out = PerFeature::default();
-                let here = |rel: &str| l.c.in_place(&l.path(rel));
-                let n = self.count();
-                if here("ftree/start")? && here("ftree/cap")? && here("ftree/node")? && here("ftree/kids")? {
-                    if let (Some((_, start)), Some((_, cap)), Some((_, meta)), Some((_, kids))) = (
-                        l.stored::<u32>("ftree/start")?,
-                        l.stored::<f64>("ftree/cap")?,
-                        l.stored::<u32>("ftree/node")?,
-                        l.stored::<u32>("ftree/kids")?,
-                    ) {
-                        out.trees = Features::stored(n, start, cap, meta, kids)
-                            .ok()
-                            .filter(Features::is_borrowed);
-                    }
-                }
-                if here("pip/feature")? && here("pip/start")? && here("pip/edges")? {
-                    if let (Some((_, feature)), Some((_, start)), Some((_, edges))) = (
-                        l.stored::<u32>("pip/feature")?,
-                        l.stored::<u32>("pip/start")?,
-                        l.stored::<u32>("pip/edges")?,
-                    ) {
-                        let ok = feature.len() == n + 1
-                            && feature.first().is_some_and(|&s| s == 0)
-                            && feature.windows(2).all(|w| w[0] <= w[1])
-                            && feature.last().is_some_and(|&e| e as usize == start.len());
-                        if ok
-                            && [&feature, &start, &edges]
-                                .iter()
-                                .all(|c| matches!(c, Cow::Borrowed(_)))
-                        {
-                            out.bands = Some(StoredBands {
-                                feature,
-                                start,
-                                edges,
-                            });
-                        }
-                    }
-                }
-                Ok(out)
+            let held: &'a Held = self.layer.cache.per_feature.get_or_init(|| self.hold());
+            let trees = match &held.trees {
+                Hold::Shared(v) => Some(Features::trusted(
+                    view(&v[0]),
+                    view(&v[1]),
+                    view(&v[2]),
+                    view(&v[3]),
+                )),
+                Hold::Borrowed => self.read_trees().ok().flatten(),
+                Hold::Absent => None,
             };
-            // whether the layer's are usable is decided once; reading them again borrows
-            let usable = *self.layer.cache.per_feature.get_or_init(|| match read() {
-                Ok(p) => (p.trees.is_some(), p.bands.is_some()),
-                Err(_) => (false, false),
-            });
-            match usable {
-                (false, false) => PerFeature::default(),
-                (trees, bands) => {
-                    let mut p = read().unwrap_or_default();
-                    if !trees {
-                        p.trees = None;
-                    }
-                    if !bands {
-                        p.bands = None;
-                    }
-                    p
+            let bands = match &held.bands {
+                Hold::Shared(v) => Some(StoredBands {
+                    feature: view(&v[0]),
+                    start: view(&v[1]),
+                    edges: view(&v[2]),
+                }),
+                Hold::Borrowed => self.read_bands().ok().flatten(),
+                Hold::Absent => None,
+            };
+            PerFeature { trees, bands }
+        })
+    }
+
+    /// How the layer's per-feature indexes are read: decided, and checked, once.
+    fn hold(&self) -> Held {
+        let l = &self.layer;
+        let hold = |names: &[&str],
+                    valid: &dyn Fn(&[Shared]) -> bool,
+                    read: &dyn Fn() -> bool|
+         -> Result<Hold, Error> {
+            for rel in names {
+                if !l.c.in_place(&l.path(rel))? {
+                    return Ok(Hold::Absent);
                 }
             }
-        })
+            let mut shared = Vec::new();
+            for rel in names {
+                match l.c.shared(&l.path(rel))? {
+                    Some(s) => shared.push(s),
+                    None => return Ok(if read() { Hold::Borrowed } else { Hold::Absent }),
+                }
+            }
+            Ok(if valid(&shared) {
+                Hold::Shared(shared)
+            } else {
+                Hold::Absent
+            })
+        };
+        let n = self.count();
+        let trees = hold(
+            &["ftree/start", "ftree/cap", "ftree/node", "ftree/kids"],
+            &|v| {
+                Features::stored(n, view(&v[0]), view(&v[1]), view(&v[2]), view(&v[3]))
+                    .is_ok_and(|f| f.is_borrowed())
+            },
+            &|| self.read_trees().is_ok_and(|t| t.is_some()),
+        );
+        let bands = hold(
+            &["pip/feature", "pip/start", "pip/edges"],
+            &|v| bands_valid(n, &view(&v[0]), &view(&v[1]), &view(&v[2])),
+            &|| self.read_bands().is_ok_and(|b| b.is_some()),
+        );
+        Held {
+            trees: trees.unwrap_or(Hold::Absent),
+            bands: bands.unwrap_or(Hold::Absent),
+        }
+    }
+
+    /// The stored feature trees, borrowed from the pack (None when not stored or not valid).
+    fn read_trees(&self) -> Result<Option<Features<'a>>, Error> {
+        let l = &self.layer;
+        let (Some((_, start)), Some((_, cap)), Some((_, meta)), Some((_, kids))) = (
+            l.stored::<u32>("ftree/start")?,
+            l.stored::<f64>("ftree/cap")?,
+            l.stored::<u32>("ftree/node")?,
+            l.stored::<u32>("ftree/kids")?,
+        ) else {
+            return Ok(None);
+        };
+        Ok(Features::stored(self.count(), start, cap, meta, kids)
+            .ok()
+            .filter(Features::is_borrowed))
+    }
+
+    /// The stored bands, borrowed from the pack (None when not stored or not valid).
+    fn read_bands(&self) -> Result<Option<StoredBands<'a>>, Error> {
+        let l = &self.layer;
+        let (Some((_, feature)), Some((_, start)), Some((_, edges))) = (
+            l.stored::<u32>("pip/feature")?,
+            l.stored::<u32>("pip/start")?,
+            l.stored::<u32>("pip/edges")?,
+        ) else {
+            return Ok(None);
+        };
+        let borrowed = [&feature, &start, &edges]
+            .iter()
+            .all(|c| matches!(c, Cow::Borrowed(_)));
+        Ok(
+            (borrowed && bands_valid(self.count(), &feature, &start, &edges)).then_some(StoredBands {
+                feature,
+                start,
+                edges,
+            }),
+        )
     }
 
     /// Feature f's bbox (south, west, north, east) in e7.
