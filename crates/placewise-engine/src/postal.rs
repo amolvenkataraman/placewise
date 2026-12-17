@@ -8,11 +8,13 @@
 
 use std::collections::BTreeMap;
 
+use placewise_pack::probe::{self, Limits, Region};
 use placewise_pack::sphere::haversine_km;
 use placewise_pack::{Container, Error, Kind};
 
 use crate::catalog::{Catalog, LayerId};
 use crate::consts::{POSTAL, POSTAL_NEIGHBOURS};
+use crate::margins::{self, clearly_below, stays_listed};
 
 /// The `postal` point layer of the first pack that has a usable one.
 pub struct Postal {
@@ -91,11 +93,15 @@ impl Postal {
             let Some(&want) = self.code_of.get(iso2[i]) else {
                 continue;
             };
-            // candidates come nearest first: the first of the point's country within its reach
-            let hit = index
-                .nearest(lat[i], lon[i], k, Some(self.max_reach))
+            // candidates come nearest first: the first of the point's country within its reach (an
+            // area probe proves it itself: prove)
+            let hit = probe::quiet(|| index.nearest(lat[i], lon[i], k, Some(self.max_reach)))
                 .into_iter()
                 .find(|f| self.country[f.index] == want && f.km <= self.reach[f.index]);
+            let found = hit.as_ref().map_or(-1, |f| f.index as i64);
+            probe::check(&lat[i..=i], &lon[i..=i], |_, region, limits| {
+                self.prove(cat, region, limits, want, k, found)
+            });
             if let Some(f) = hit {
                 (rows[i], kms[i]) = (f.index as i64, f.km);
             } else if let Some(&r) = self.only.get(&want) {
@@ -105,5 +111,60 @@ impl Postal {
             }
         }
         Ok((rows, kms))
+    }
+
+    /// The postcode a point of country `want` gets by nearness (row `found`, -1: none, then its
+    /// country's only code or nothing) is every point's: it is in its reach everywhere and stays
+    /// among the `k` nearest read, and no other code of the country may be as near and in reach.
+    fn prove<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        region: &Region,
+        limits: &Limits,
+        want: u32,
+        k: usize,
+        found: i64,
+    ) -> Result<(), String> {
+        let text = |e: Error| e.to_string();
+        let index = cat.point_index(self.layer).map_err(text)?;
+        let coords = cat.coords(self.layer).map_err(text)?;
+        let within = |y, x, d| {
+            index
+                .within(y, x, d)
+                .into_iter()
+                .map(|f| (f.index, f.km))
+                .collect()
+        };
+        let all = margins::spans(region, limits, self.max_reach, within, |r| {
+            (coords.lat[r], coords.lon[r])
+        })?;
+        let mine = |r: usize| self.country[r] == want;
+        if found < 0 {
+            return match all.iter().find(|s| mine(s.row) && s.lo <= self.reach[s.row]) {
+                None => Ok(()),
+                Some(s) => Err(format!("postal: row {} may be in reach", s.row)),
+            };
+        }
+        let w = found as usize;
+        let me = all
+            .iter()
+            .find(|s| s.row == w)
+            .copied()
+            .ok_or("postal: the code is out of reach")?;
+        if me.hi > self.reach[w] {
+            return Err(format!("postal: row {w} may be beyond its reach"));
+        }
+        if !stays_listed(me.hi, k, all.iter().filter(|s| s.row != w).map(|s| s.lo)) {
+            return Err(format!("postal: row {w} may fall out of the candidates"));
+        }
+        for s in all
+            .iter()
+            .filter(|s| s.row != w && mine(s.row) && s.lo <= self.reach[s.row])
+        {
+            if !clearly_below(me.hi, s.lo) {
+                return Err(format!("postal: row {} may be nearer than row {w}", s.row));
+            }
+        }
+        Ok(())
     }
 }

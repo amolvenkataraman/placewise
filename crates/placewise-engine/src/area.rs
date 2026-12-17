@@ -54,8 +54,16 @@ pub mod stage {
     pub const RESULTS: usize = 15;
     /// admin1 (and the worldview's admin1)
     pub const ADMIN1: usize = 16;
+    /// the GeoNames cities nearest a point, as the country packs' names read them
+    pub const LOCAL: usize = 17;
+    /// the nearest city's time zone, where no zone polygon answers
+    pub const CITY_TZ: usize = 18;
+    /// notable cities near a point
+    pub const NEAR_CITIES: usize = 19;
+    /// water beside a point (for `near`)
+    pub const WATER_NEAR: usize = 20;
 
-    pub const NAMES_ALL: [&str; 17] = [
+    pub const NAMES_ALL: [&str; 21] = [
         "country",
         "bounds",
         "zones",
@@ -73,6 +81,10 @@ pub mod stage {
         "notable",
         "results",
         "admin1",
+        "local",
+        "city_tz",
+        "near_cities",
+        "water_near",
     ];
 }
 
@@ -225,7 +237,7 @@ fn needs(f: &str, b: Basis) -> u64 {
     use stage::*;
     let admin = bit(COUNTRY) | bit(ADMIN1);
     let bounds = admin | bit(BOUNDS);
-    let names = bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(NAMES) | bit(UNITS);
+    let names = bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(NAMES) | bit(UNITS) | bit(LOCAL);
     match f {
         "country" => bit(COUNTRY),
         "admin1" | "disputed" => bounds,
@@ -241,7 +253,7 @@ fn needs(f: &str, b: Basis) -> u64 {
         "postal" => admin | bit(POSTAL),
         "tz" if !b.land => admin | bit(RESULTS),
         "tz" if b.zone => bounds | bit(ZONES),
-        "tz" => bounds | bit(ZONES) | bit(CITIES),
+        "tz" => bounds | bit(ZONES) | bit(CITY_TZ),
         "within" => bit(PARKS),
         "airport" => bit(AIRPORTS),
         "water" => admin | bit(OFFSHORE) | bit(WATER),
@@ -308,7 +320,7 @@ fn clear(p: &mut Point, f: &str) {
 }
 
 /// How far (km) any point of `region` can be from the point looked up in it.
-fn spread(region: &Region) -> f64 {
+pub(crate) fn spread(region: &Region) -> f64 {
     let [s, w, n, e] = region.degrees();
     let (lat, lon) = region.at;
     let slack = 2e-7;

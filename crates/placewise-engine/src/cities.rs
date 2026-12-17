@@ -10,10 +10,12 @@ use std::collections::BTreeMap;
 use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use placewise_pack::probe::{self, Limits, Region};
 use placewise_pack::{Container, Error};
 
 use crate::admin::{Admin, pick};
 use crate::answer::{Admin as AdminAnswer, Cities as Answer};
+use crate::area::stage as st;
 use crate::catalog::{Catalog, LayerId, Strs};
 use crate::consts::{
     ADMIN1, CITIES, CITY_CANDIDATES, CITY_EXCLUDED_FEATURE_CODES, CITY_MIN_POPULATION,
@@ -21,6 +23,7 @@ use crate::consts::{
     OFFSHORE_LABEL_KM, TZ_SEARCH_KM,
 };
 use crate::index::{RowIndex, padded};
+use crate::margins::{self, Span, Stage, clearly_below, stays_listed};
 
 /// The world pack's cities layer and what is derived from it once.
 pub struct Cities {
@@ -160,10 +163,13 @@ impl Cities {
             let mut cand: Vec<(Vec<i64>, Vec<f64>)> = Vec::with_capacity(m);
             let mut allowed: Vec<Vec<i64>> = Vec::with_capacity(m);
             for &p in &pts {
-                let (lr, lk) = padded(index.nearest(lat[p], lon[p], k, Some(radius)), k);
-                let found = self
-                    .notable
-                    .nearest(lat[p], lon[p], k_notable, Some(radius.max(near_km)));
+                // an area probe proves what reads these lists: the city and the notable cities
+                // below, the country packs' names in naming::common::geonames_inside (LOCAL)
+                let (lr, lk) = probe::quiet(|| padded(index.nearest(lat[p], lon[p], k, Some(radius)), k));
+                let found = probe::quiet(|| {
+                    self.notable
+                        .nearest(lat[p], lon[p], k_notable, Some(radius.max(near_km)))
+                });
                 let (mut nr, mut nk) = (vec![-1i64; k_notable], vec![f64::INFINITY; k_notable]);
                 for (j, (r, d)) in found.into_iter().enumerate() {
                     nr[j] = r as i64;
@@ -192,6 +198,32 @@ impl Cities {
             )?;
             for (j, &p) in pts.iter().enumerate() {
                 (out.city[p], out.city_km[p]) = chosen[j];
+                let one = (&lat[p..=p], &lon[p..=p]);
+                if !probe::holds(one.0, one.1) {
+                    continue;
+                }
+                let admin1 = match (restricted, admin1_key) {
+                    (true, Some(key)) => Some((a.aidx[p], key)),
+                    _ => None,
+                };
+                let allowed = restricted.then(|| &allowed[j][..]);
+                let _s = Stage::set(st::CITIES);
+                probe::check(one.0, one.1, |_, region, limits| {
+                    let ask = Ask {
+                        radius,
+                        allowed,
+                        admin1,
+                        k,
+                        k_notable,
+                    };
+                    self.prove_city(cat, region, limits, chosen[j].0, &ask)
+                });
+                if near && k_notable > 0 {
+                    let _s = Stage::set(st::NEAR_CITIES);
+                    probe::check(one.0, one.1, |_, region, limits| {
+                        self.prove_notable(cat, region, limits, near_km)
+                    });
+                }
             }
             if restricted && self.tz.is_some() {
                 let need: Vec<usize> = (0..m).filter(|&j| tz_needed[pts[j]]).collect();
@@ -199,6 +231,11 @@ impl Cities {
                     let found = self.tz_city(cat, lat, lon, &pts, &need, &out, &allowed)?;
                     for (&j, r) in need.iter().zip(found) {
                         out.tz[pts[j]] = r;
+                        let p = pts[j];
+                        let _s = Stage::set(st::CITY_TZ);
+                        probe::check(&lat[p..=p], &lon[p..=p], |_, region, limits| {
+                            self.prove_tz(cat, region, limits, &allowed[j], radius, r)
+                        });
                     }
                 }
             }
@@ -319,7 +356,9 @@ impl Cities {
         for (code, q) in pairs {
             let p = pts[need[q]];
             let cities = self.country_cities(cat, code)?;
-            if let Some(&(r, km)) = cities.nearest(lat[p], lon[p], 1, Some(TZ_SEARCH_KM)).first() {
+            // an area probe proves the time zone itself (prove_tz)
+            let near = probe::quiet(|| cities.nearest(lat[p], lon[p], 1, Some(TZ_SEARCH_KM)));
+            if let Some(&(r, km)) = near.first() {
                 if km < best_km[q] {
                     found[q] = r as i64;
                     best_km[q] = km;
@@ -327,6 +366,202 @@ impl Cities {
             }
         }
         Ok(found)
+    }
+}
+
+/// What a city proof needs of the step: its reach, the point's allowed countries (None: any),
+/// its admin1 and the layer that tells a city's (None: no admin1 preference), and how many
+/// nearest cities and notable cities it reads.
+struct Ask<'a> {
+    radius: f64,
+    allowed: Option<&'a [i64]>,
+    admin1: Option<(i64, LayerId)>,
+    k: usize,
+    k_notable: usize,
+}
+
+fn text(e: Error) -> String {
+    e.to_string()
+}
+
+/// Area proofs (docs/area-lookup.md, "Scores and nearest places").
+impl Cities {
+    /// The rows of this layer that may be within `km` of the region, with their distance ranges.
+    pub(crate) fn spans<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        region: &Region,
+        limits: &Limits,
+        km: f64,
+        index: Option<&RowIndex>,
+    ) -> Result<Vec<Span>, String> {
+        let coords = cat.coords(self.layer).map_err(text)?;
+        let at = |r: usize| (coords.lat[r], coords.lon[r]);
+        match index {
+            Some(i) => margins::spans(region, limits, km, |y, x, d| i.within(y, x, d), at),
+            None => {
+                let all = cat.point_index(self.layer).map_err(text)?;
+                let within = |y, x, d| all.within(y, x, d).into_iter().map(|f| (f.index, f.km)).collect();
+                margins::spans(region, limits, km, within, at)
+            }
+        }
+    }
+
+    fn notable_row(&self, r: usize) -> bool {
+        self.population[r] >= NOTABLE_POPULATION && !self.excluded[r]
+    }
+
+    /// The city score's winner `winner` (-1: none) is every point's: it is valid everywhere, stays
+    /// among the candidates read, and its least score beats every valid rival's greatest.
+    fn prove_city<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        region: &Region,
+        limits: &Limits,
+        winner: i64,
+        ask: &Ask<'_>,
+    ) -> Result<(), String> {
+        let all = self.spans(cat, region, limits, ask.radius.max(CITY_RADIUS_KM), None)?;
+        let valid = |r: usize| !self.excluded[r] && ask.allowed.is_none_or(|al| self.country_ok(r, al));
+        let rivals: Vec<Span> = all
+            .iter()
+            .copied()
+            .filter(|s| valid(s.row) && s.row as i64 != winner)
+            .collect();
+        if winner < 0 {
+            return match rivals.first() {
+                None => Ok(()),
+                Some(s) => Err(format!("cities: row {} may be within {} km", s.row, ask.radius)),
+            };
+        }
+        let w = winner as usize;
+        let me = all
+            .iter()
+            .find(|s| s.row == w)
+            .copied()
+            .ok_or("cities: the city is out of reach")?;
+        if me.hi > ask.radius {
+            return Err(format!("cities: row {w} may be beyond {} km", ask.radius));
+        }
+        let listed = stays_listed(me.hi, ask.k, all.iter().filter(|s| s.row != w).map(|s| s.lo))
+            || (ask.k_notable > 0
+                && self.notable_row(w)
+                && stays_listed(
+                    me.hi,
+                    ask.k_notable,
+                    all.iter()
+                        .filter(|s| s.row != w && self.notable_row(s.row))
+                        .map(|s| s.lo),
+                ));
+        if !listed {
+            return Err(format!("cities: row {w} may fall out of the candidates"));
+        }
+        if rivals.is_empty() {
+            return Ok(());
+        }
+        // the admin1 preference: a city of another admin1 than the point's scores less
+        let factors: Vec<f64> = match ask.admin1 {
+            Some((a1, key)) => {
+                let mut rows = vec![w];
+                rows.extend(rivals.iter().map(|s| s.row));
+                self.inside(cat, key, &rows)
+                    .map_err(text)?
+                    .into_iter()
+                    .map(|ca| {
+                        if ca >= 0 && a1 >= 0 && ca != a1 {
+                            CITY_OTHER_ADMIN1_FACTOR
+                        } else {
+                            1.0
+                        }
+                    })
+                    .collect()
+            }
+            None => vec![1.0; rivals.len() + 1],
+        };
+        let least = self.weight[w] / (me.hi + CITY_SCORE_D0_KM) * factors[0];
+        for (s, f) in rivals.iter().zip(&factors[1..]) {
+            let most = self.weight[s.row] / (s.lo + CITY_SCORE_D0_KM) * f;
+            if !clearly_below(most, least) {
+                return Err(format!("cities: row {} may outscore row {w}", s.row));
+            }
+        }
+        Ok(())
+    }
+
+    /// The notable cities within `near_km` are the same everywhere, in the same order: none
+    /// crosses near_km and their distances never cross each other.
+    fn prove_notable<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        region: &Region,
+        limits: &Limits,
+        near_km: f64,
+    ) -> Result<(), String> {
+        let mut found = self.spans(cat, region, limits, near_km, Some(&self.notable))?;
+        if let Some(s) = found.iter().find(|s| s.hi > near_km) {
+            return Err(format!(
+                "notable cities: row {} may be beyond {near_km} km",
+                s.row
+            ));
+        }
+        found.sort_by(|a, b| (a.lo + a.hi).total_cmp(&(b.lo + b.hi)));
+        for w in found.windows(2) {
+            if !clearly_below(w[0].hi, w[1].lo) {
+                return Err(format!(
+                    "notable cities: rows {} and {} may swap",
+                    w[0].row, w[1].row
+                ));
+            }
+        }
+        Ok(())
+    }
+
+    /// The time zone of the nearest city the point's country allows (row `found`, -1: none) is
+    /// every point's: every city that may be nearest somewhere has that zone.
+    fn prove_tz<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        region: &Region,
+        limits: &Limits,
+        allowed: &[i64],
+        radius: f64,
+        found: i64,
+    ) -> Result<(), String> {
+        let Some(tz) = self.tz.as_ref() else {
+            return Ok(());
+        };
+        // unrestricted: the nearest of the nearest cities read; else each allowed country's own
+        let unrestricted = allowed.iter().all(|&c| c < 0);
+        let reach = if unrestricted {
+            radius
+        } else {
+            radius.max(TZ_SEARCH_KM)
+        };
+        let ok = |r: usize| unrestricted || self.country_ok(r, allowed);
+        if found < 0 {
+            let near = self.spans(cat, region, limits, reach, None)?;
+            return match near.iter().find(|s| ok(s.row)) {
+                None => Ok(()),
+                Some(s) => Err(format!("time zone: city {} may be within {reach} km", s.row)),
+            };
+        }
+        let f = found as usize;
+        let coords = cat.coords(self.layer).map_err(text)?;
+        let (_, hi) = margins::range(region, limits, coords.lat[f], coords.lon[f]);
+        if hi > reach {
+            return Err(format!("time zone: city {f} may be beyond {reach} km"));
+        }
+        let zone = tz.get(f);
+        for s in self.spans(cat, region, limits, hi, None)? {
+            if ok(s.row) && tz.get(s.row) != zone {
+                return Err(format!(
+                    "time zone: city {} ({}) may be nearer",
+                    s.row,
+                    tz.get(s.row)
+                ));
+            }
+        }
+        Ok(())
     }
 }
 

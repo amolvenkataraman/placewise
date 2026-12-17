@@ -141,6 +141,21 @@ pub fn stage(s: usize) {
     });
 }
 
+/// The stage the queries now belong to (None outside [`run`]).
+pub fn current() -> Option<usize> {
+    STATE.with(|st| st.borrow().as_ref().map(|x| x.stage))
+}
+
+/// Run `f` with none of its queries checked: a step that proves its own answer over the area
+/// ([`check`]) reads its candidates this way.
+pub fn quiet<R>(f: impl FnOnce() -> R) -> R {
+    let taken = STATE.with(|st| st.borrow_mut().take());
+    let restore = Restore(Some(taken));
+    let out = f();
+    drop(restore);
+    out
+}
+
 /// Whether a probe is running and the batch holds its point.
 pub fn holds(lat: &[f64], lon: &[f64]) -> bool {
     STATE.with(|st| {
@@ -498,6 +513,82 @@ pub fn reaches(
 /// A cell's centre (degrees) and the radius (km) of a cap around it holding every point of the
 /// cell, and every point within 2·10⁻⁷ degrees of it (a point given in degrees rounds into the
 /// cell): along the meridian to the point's latitude, then along its parallel.
+/// The least and greatest distance (km, on the mean sphere, as point indexes measure it) from
+/// any point of `region` to (lat, lon): bounds that hold every distance the engine computes from a
+/// point of the region, each within `tol` km of the true one unless `limits.cells` cells were
+/// spent (then wider, still bounds).
+pub fn distance_range(region: &Region, limits: &Limits, lat: f64, lon: f64, tol: f64) -> (f64, f64) {
+    let target = crate::sphere::unit(lat, lon);
+    let slack = |km: f64| km * 1e-9 + 1e-6;
+    let measure = |cell: [i32; 4]| {
+        let (clat, clon, r) = cap(cell);
+        let d = angle_to_km(crate::sphere::angle(crate::sphere::unit(clat, clon), target));
+        (d - r - slack(d), d + r + slack(d), r)
+    };
+    let split = |[s, w, n, e]: [i32; 4]| -> Vec<[i32; 4]> {
+        let (h, wd) = (i64::from(n) - i64::from(s), i64::from(e) - i64::from(w));
+        if h < 2 && wd < 2 {
+            return Vec::new();
+        }
+        let my = (i64::from(s) + h / 2) as i32;
+        let mx = (i64::from(w) + wd / 2) as i32;
+        let rows = if h >= 2 {
+            vec![(s, my), (my, n)]
+        } else {
+            vec![(s, n)]
+        };
+        let cols = if wd >= 2 {
+            vec![(w, mx), (mx, e)]
+        } else {
+            vec![(w, e)]
+        };
+        let mut out = Vec::with_capacity(4);
+        for &(rs, rn) in &rows {
+            for &(cw, ce) in &cols {
+                let c = [rs, cw, rn, ce];
+                if region.boxed || region.meets_box(c) {
+                    out.push(c);
+                }
+            }
+        }
+        out
+    };
+    // best-first refinement, once for the least distance and once for the greatest
+    let bound = |least: bool| {
+        let key = |m: (f64, f64, f64)| if least { m.0 } else { -m.1 };
+        let mut open: Vec<(f64, [i32; 4], f64)> = Vec::new();
+        let first = measure(region.bbox);
+        open.push((key(first), region.bbox, first.2));
+        let mut spent = 1usize;
+        loop {
+            // the open cell with the best bound: the answer once it is fine enough
+            let (at, _) = open
+                .iter()
+                .enumerate()
+                .min_by(|a, b| a.1.0.total_cmp(&b.1.0))
+                .map(|(i, c)| (i, c.0))
+                .expect("a region meets its own box");
+            let (k, cell, r) = open.swap_remove(at);
+            let children = if r <= tol || spent >= limits.cells {
+                Vec::new()
+            } else {
+                split(cell)
+            };
+            if children.is_empty() {
+                return if least { k } else { -k };
+            }
+            for c in children {
+                spent += 1;
+                let m = measure(c);
+                open.push((key(m), c, m.2));
+            }
+        }
+    };
+    let lo = bound(true).max(0.0);
+    let hi = bound(false);
+    (lo, hi)
+}
+
 fn cap([s, w, n, e]: [i32; 4]) -> (f64, f64, f64) {
     let deg = |v: i32| f64::from(v) / 1e7;
     let (s, w, n, e) = (deg(s), deg(w), deg(n), deg(e));
@@ -566,6 +657,74 @@ mod tests {
         assert!(Region::polygon(vec![square(0.0, 0.0, 1.0, 1.0), square(0.5, 0.5, 1.5, 1.5)], 100).is_err());
         assert!(Region::polygon(vec![vec![(0, 0), (0, 10), (0, 20)]], 100).is_err());
         assert!(Region::polygon(vec![square(0.0, 0.0, 1.0, 1.0)], 3).is_err());
+    }
+
+    #[test]
+    fn distance_ranges_hold_and_are_tight() {
+        let km = |a: (f64, f64), b: (f64, f64)| {
+            angle_to_km(crate::sphere::angle(
+                crate::sphere::unit(a.0, a.1),
+                crate::sphere::unit(b.0, b.1),
+            ))
+        };
+        let e7 = |v: f64| (v * 1e7).round() as i32;
+        let boxes = [
+            [e7(10.0), e7(20.0), e7(10.1), e7(20.2)],
+            [e7(-60.0), e7(-170.0), e7(-58.0), e7(-165.0)],
+            [e7(89.0), e7(-180.0), e7(90.0), 1_799_999_999],
+        ];
+        let tri = Region::polygon(
+            vec![vec![(e7(0.0), e7(0.0)), (e7(0.0), e7(1.0)), (e7(1.0), e7(0.5))]],
+            100,
+        )
+        .unwrap();
+        let mut regions: Vec<Region> = boxes.iter().map(|&b| Region::rect(b)).collect();
+        regions.push(tri);
+        let limits = Limits::default();
+        for region in &regions {
+            let [s, w, n, e] = region.degrees();
+            for target in [
+                (10.05, 20.1),
+                (11.0, 21.0),
+                (-59.0, 179.0),
+                (0.2, 0.5),
+                (45.0, 0.0),
+                (-89.0, 0.0),
+            ] {
+                let (lo, hi) = distance_range(region, &limits, target.0, target.1, 0.005);
+                let (mut least, mut most) = (f64::INFINITY, 0.0f64);
+                for i in 0..=40 {
+                    for j in 0..=40 {
+                        let y = s + (n - s) * f64::from(i) / 40.0;
+                        let x = w + (e - w) * f64::from(j) / 40.0;
+                        if !region.contains((e7(y), e7(x))) {
+                            continue;
+                        }
+                        let d = km((y, x), target);
+                        assert!(lo <= d && d <= hi, "{d} outside {lo}..{hi}");
+                        least = least.min(d);
+                        most = most.max(d);
+                    }
+                }
+                // tight: within the tolerance and the sampling's own spacing
+                let step = km((s, w), (s + (n - s) / 40.0, w + (e - w) / 40.0));
+                assert!(least - lo <= 0.02 + step, "{least} vs {lo}");
+                assert!(hi - most <= 0.02 + step, "{most} vs {hi}");
+            }
+        }
+    }
+
+    #[test]
+    fn quiet_checks_nothing() {
+        let region = Region::rect([0, 0, 10, 10]);
+        let at = region.at;
+        let (_, report) = run(region, Limits::default(), || {
+            stage(3);
+            quiet(|| fail(&[at.0], &[at.1], "quiet"));
+            assert_eq!(current(), Some(3));
+            fail(&[at.0], &[at.1], "loud");
+        });
+        assert_eq!(report.why, vec![(3, "loud".to_string())]);
     }
 
     #[test]
