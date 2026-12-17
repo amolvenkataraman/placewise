@@ -11,11 +11,14 @@ each budget with its number and whether it passes. `--enforce` exits 1 when one 
   and CPU like a mid-range phone.
 - uc3 (a service): cold start (open and first lookup, fresh process), single-lookup p50 and p99,
   peak resident memory, over every pack given.
-- uc1 (batch): points per CPU-second once warm (a second pass over the same batch), every field
-  and near=False; how throughput scales across processes reading the same packs, up to the
-  machine's physical cores (wall clock, the processes started together); each process's own
-  memory (anonymous PSS: what it holds that no other process shares) and the summed PSS of the
-  most processes (memory maps shared through the page cache), sampled while all are alive.
+- uc1 (batch): points per CPU-second once warm, every field and near=False: each process passes
+  over its batch twice to warm it, then --passes more, timed; the budget takes a process's best
+  pass (the median is reported). How throughput scales across processes reading the same packs,
+  up to the machine's physical cores (the median pass's wall clock, the processes started
+  together). Each process is pinned to a CPU of its own, one per physical core first. Each
+  process's own memory (anonymous PSS: what it holds that no other process shares) and the summed
+  PSS of the most processes (memory maps shared through the page cache), sampled while all are
+  alive. The report names the CPU: runners of one kind differ in speed.
 
 Timings are wall clock (and, for the cold start, the CPU time it took, which a busy machine
 inflates less); points are seeded (uniform on land-heavy latitudes plus populated places).
@@ -93,27 +96,71 @@ print(json.dumps({"open_ms": (t1 - t0) * 1e3, "first_ms": (t2 - t1) * 1e3, "cpu_
                   "rss_mb": kb("VmRSS") / 1e3, "hwm_mb": kb("VmHWM") / 1e3}))
 """
 
-# a worker for uc1: a batch through the packs twice (the first warms it), the second when the
-# parent says go; prints points per second (wall clock and CPU time), then waits for the parent to
-# sample its memory
+# a worker for uc1: pinned to a CPU (argv[3], -1: not), it passes over a batch twice to warm the
+# packs, then waits for "go" and times argv[4] passes more; it waits on stdin until its memory is
+# sampled
 BATCH = r"""
-import json, sys, time
+import json, os, statistics, sys, time
 import numpy as np
 import placewise
 near = sys.argv[1] == "near"
-n = int(sys.argv[2])
-geo = placewise.Geocoder(packs=sys.argv[3:])
+n, cpu, passes = int(sys.argv[2]), int(sys.argv[3]), int(sys.argv[4])
+if cpu >= 0:
+    os.sched_setaffinity(0, {cpu})
+geo = placewise.Geocoder(packs=sys.argv[5:])
 rng = np.random.default_rng(2026 + n)
 lat, lon = rng.uniform(-60, 70, n), rng.uniform(-180, 180, n)
-geo.lookup_many(lat, lon, near=near)
+for _ in range(2):
+    geo.lookup_many(lat, lon, near=near)
 print("ready", flush=True)
 sys.stdin.readline()
-t, c = time.perf_counter(), time.process_time()
-geo.lookup_many(lat, lon, near=near)
-wall, cpu = time.perf_counter() - t, time.process_time() - c
-print(json.dumps({"pts_per_s": n / wall, "pts_per_cpu_s": n / cpu}), flush=True)
+walls, cpus = [], []
+for _ in range(passes):
+    t, c = time.perf_counter(), time.process_time()
+    geo.lookup_many(lat, lon, near=near)
+    walls.append(n / (time.perf_counter() - t))
+    cpus.append(n / (time.process_time() - c))
+print(json.dumps({"pts_per_s": statistics.median(walls), "pts_per_cpu_s": max(cpus),
+                  "pts_per_cpu_s_median": statistics.median(cpus)}), flush=True)
 sys.stdin.read()
 """
+
+
+def _cpus():
+    """The CPUs this process may run on, one per physical core first (Linux; else unordered)."""
+    allowed = sorted(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else []
+    try:
+        core, cpu = {}, None
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                key, _, value = line.partition(":")
+                key, value = key.strip(), value.strip()
+                if key == "processor":
+                    cpu = int(value)
+                    core[cpu] = [None, None]
+                elif key == "physical id" and cpu is not None:
+                    core[cpu][0] = value
+                elif key == "core id" and cpu is not None:
+                    core[cpu][1] = value
+    except OSError:
+        return allowed
+    seen, first, rest = set(), [], []
+    for c in allowed:
+        key = tuple(core.get(c, (None, c)))
+        (rest if key in seen else first).append(c)
+        seen.add(key)
+    return first + rest
+
+
+def _cpu_model():
+    try:
+        with open("/proc/cpuinfo") as f:
+            for line in f:
+                if line.startswith("model name"):
+                    return line.partition(":")[2].strip()
+    except OSError:
+        pass
+    return None
 
 
 def _physical_cores():
@@ -228,12 +275,26 @@ def uc3(packs, runs=3, against=None):
     return _check(report, "uc3")
 
 
-def _batch(packs, mode, points, n):
-    """n processes warm the packs, then run one batch each, started together; their memory is
-    sampled while all are alive."""
-    command = [*_python(), BATCH, mode, str(points), *packs]
+def _batch(packs, mode, points, n, passes=5):
+    """n processes, each pinned to a CPU, warm the packs, then pass over their batch `passes`
+    times, started together; their memory is sampled while all are alive."""
+    cpus = _cpus()
     procs = [
-        subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(n)
+        subprocess.Popen(
+            [
+                *_python(),
+                BATCH,
+                mode,
+                str(points),
+                str(cpus[i % len(cpus)] if cpus else -1),
+                str(passes),
+                *packs,
+            ],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        for i in range(n)
     ]
     try:
         for p in procs:
@@ -251,12 +312,13 @@ def _batch(packs, mode, points, n):
     return {
         "pts_per_s": sum(g["pts_per_s"] for g in got),
         "pts_per_cpu_s": min(g["pts_per_cpu_s"] for g in got),
+        "pts_per_cpu_s_median": min(g["pts_per_cpu_s_median"] for g in got),
         "pss_mb": sum(m["Pss"] for m in mem),
         "own_mb": max(m["Pss_Anon"] for m in mem),
     }
 
 
-def uc1(packs, processes=(1, 4), points=50_000, against=None):
+def uc1(packs, processes=(1, 4), points=50_000, against=None, passes=5):
     packs = [str(p) for p in _packs(packs)]
     report = {"use_case": "uc1", "packs": [Path(p).name for p in packs], "points": points, "scaling_runs": {}}
     cores = _physical_cores()
@@ -266,16 +328,20 @@ def uc1(packs, processes=(1, 4), points=50_000, against=None):
     if against:
         other = [str(p) for p in _packs(against)]
         most = counts[-1]
-        mine, theirs = _batch(packs, "near", points, most), _batch(other, "near", points, most)
+        mine, theirs = (
+            _batch(packs, "near", points, most, passes),
+            _batch(other, "near", points, most, passes),
+        )
         report["against"] = {"packs": [Path(p).name for p in other], "processes": most, "near": theirs}
         report["pts_ratio"] = mine["pts_per_cpu_s"] / theirs["pts_per_cpu_s"]
         report["pss_ratio"] = mine["pss_mb"] / theirs["pss_mb"]
     for mode in ("near", "no_near"):
-        per = {n: _batch(packs, mode, points, n) for n in counts}
+        per = {n: _batch(packs, mode, points, n, passes) for n in counts}
         report["scaling_runs"][mode] = per
         one = per[counts[0]]
         if mode == "near":
             report["pts_per_core"] = one["pts_per_cpu_s"]
+            report["pts_per_core_median"] = one["pts_per_cpu_s_median"]
             report["scaling"] = per[wide]["pts_per_s"] / (one["pts_per_s"] * wide / counts[0])
             report["scaling_processes"] = wide
             report["own_mb"] = max(r["own_mb"] for r in per.values())
@@ -284,8 +350,11 @@ def uc1(packs, processes=(1, 4), points=50_000, against=None):
             report["pss_shared"] = per[counts[-1]]["pss_mb"] / (one["pss_mb"] * counts[-1] / counts[0])
         else:
             report["pts_per_core_no_near"] = one["pts_per_cpu_s"]
+            report["pts_per_core_no_near_median"] = one["pts_per_cpu_s_median"]
     report["cores"] = os.cpu_count()
     report["physical_cores"] = cores
+    report["cpu"] = _cpu_model()
+    report["passes"] = passes
     report["load"] = round(os.getloadavg()[0], 1)
     return _check(report, "uc1")
 
@@ -309,6 +378,7 @@ def main(argv=None):
         help="uc1: process counts (scaling also at the physical cores, when fewer)",
     )
     parser.add_argument("--points", type=int, default=50_000, help="uc1: points per process")
+    parser.add_argument("--passes", type=int, default=5, help="uc1: timed passes per process, once warm")
     parser.add_argument("--against", nargs="+", help="uc1, uc3: the same packs without prebuilt indexes")
     parser.add_argument("--enforce", nargs="?", const="", default=None,
                         help="exit 1 when a budget fails (KEY,...: one of these)")  # fmt: skip
@@ -316,7 +386,7 @@ def main(argv=None):
     started = time.monotonic()
     if args.use_case == "uc1":
         procs = tuple(int(n) for n in args.processes.split(","))
-        report = uc1(args.packs, procs, args.points, args.against)
+        report = uc1(args.packs, procs, args.points, args.against, args.passes)
     elif args.use_case == "uc3":
         report = uc3(args.packs, against=args.against)
     else:
