@@ -9,6 +9,12 @@
   named "People's Republic of China" (中華人民共和國 in Traditional Chinese); Aksai Chin and
   Shaksgam answer China under TW, no longer a PRC unit labelled Taiwan. The city of a Hong Kong
   point under CN (Shenzhen near the boundary today) goes to the maintainer as placewise-data 0055.
+- Under TW the ROC's claims are kept (0051, endorsed by the maintainer on 2026-12-17) and tested:
+  the Paracels and Spratlys (Taiping Island included) answer Taiwan / Kaohsiung, the Diaoyutai
+  Islands Taiwan / Yilan.
+- **Fixed:** under CN (and the other views giving Taiwan to China), the admin-1 unit Taiwan, Hong
+  Kong or Macao was named in English whatever the languages asked ("臺北市, Taiwan, 中國"); it now
+  has the place's own names ("臺北市, 台灣, 中國"; "香港, 中國").
 
 ### OpenStreetMap share-alike packs, opt-in (placewise-data#10)
 

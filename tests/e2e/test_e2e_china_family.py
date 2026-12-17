@@ -7,9 +7,12 @@ from the boundary.
 - TW (0051, the maintainer's rule of 2026-12-16) answers de facto everywhere outside Taiwan and
   names the country "People's Republic of China" (中華人民共和國 in Traditional Chinese) where
   other views say China; China's admin-1 units keep their names.
-- Not asserted, pending the maintainer: the islands 0051 keeps as the ROC's practical contests
-  (the Paracels, Spratlys and Diaoyutai: only that they are flagged), and which city labels a Hong
-  Kong point under CN (0055).
+- TW keeps the ROC's claims (0051, endorsed by the maintainer on 2026-12-17): the Paracels and the
+  Spratlys (Taiping Island included) answer Taiwan / Kaohsiung, the Diaoyutai Islands Taiwan /
+  Yilan, flagged with their own records (0032, 0029) under the names TW gives them.
+- Under CN, Taiwan, Hong Kong and Macao, China's admin-1 units, carry those places' names in every
+  language (臺灣, 香港, 澳門 with zh-Hant), as Fujian and Guangdong do.
+- Not asserted, pending the maintainer: which city labels a Hong Kong point under CN (0055).
 
 Run over the world pack alone and with the China family's packs (chn, hkg, twn) where built; the
 Traditional Chinese name needs a schema-3 world pack with names tables ($E2E_NAMES_PACKS_DIR, as
@@ -111,11 +114,13 @@ HELD = [
     ("Aksai Chin", (35.2, 79.4), "0010"),
     ("Shaksgam", (36.05, 76.6), "0010"),
 ]
-# 0051 keeps these as the ROC's practical contests (pending): only their flags are asserted
-CONTESTED = [
-    ("Woody Island, Paracels", (16.8340, 112.3380), "0032"),
-    ("Taiping Island, Spratlys", (10.3770, 114.3660), "0032"),
-    ("Uotsuri, Senkaku/Diaoyu", (25.7430, 123.4730), "0029"),
+# the ROC's claims TW keeps (0051): name, point, the island group's record, its admin-1 and name
+# under TW
+TW_VIEW = "0051"
+ROC_CLAIMS = [
+    ("Woody Island, Paracels", (16.8340, 112.3380), "0032", "iso:TW-KHH", "Xisha Islands"),
+    ("Taiping Island, Spratlys", (10.3770, 114.3660), "0032", "iso:TW-KHH", "Nansha Islands"),
+    ("Uotsuri, Senkaku/Diaoyu", (25.7430, 123.4730), "0029", "iso:TW-ILA", "Diaoyutai Islands"),
 ]
 PACK_SETS = [("world",), ("world", "chn", "hkg", "twn")]
 
@@ -194,11 +199,19 @@ def test_areas_china_holds_are_china_under_tw(name, point, decision):
         assert r.disputed is not None and r.disputed.decision == decision, (name, view)
 
 
-@pytest.mark.parametrize(("name", "point", "decision"), CONTESTED, ids=[p[0] for p in CONTESTED])
-def test_the_rocs_practical_contests_are_flagged_in_every_view(name, point, decision):
+@pytest.mark.parametrize(
+    ("name", "point", "decision", "admin1", "area"), ROC_CLAIMS, ids=[p[0] for p in ROC_CLAIMS]
+)
+def test_tw_keeps_the_rocs_claims(name, point, decision, admin1, area):
+    """0051's exceptions to de facto: under TW the island groups the ROC claims in practice
+    answer Taiwan, flagged in every view with the group's own record."""
     geo = _geo(("world",))
-    for view in (None, "CN", "TW"):
+    r = _lookup(geo, point, "TW")
+    assert (r.cc, r.admin1.id, r.country.name) == ("TW", admin1, "Taiwan"), (TW_VIEW, name, r.label)
+    assert r.disputed is not None and (r.disputed.decision, r.disputed.name) == (decision, area), name
+    for view in (None, "CN"):
         r = _lookup(geo, point, view)
+        assert r.cc != "TW", (TW_VIEW, name, view, r.label)
         assert r.disputed is not None and r.disputed.decision == decision, (name, view)
 
 
@@ -224,3 +237,25 @@ def test_tw_names_china_the_prc_in_traditional_chinese(languages):
         r = geo.lookup(*point, worldview="TW", languages=languages)
         assert r.country.name == PRC_HANT and r.label.endswith(PRC_HANT), r.label
         assert geo.lookup(*point, languages=languages).country.name != PRC_HANT
+
+
+# CN's admin-1 units named as a country: the point, the unit, its Traditional Chinese name
+CN_UNITS = [
+    ("Taipei", (25.0330, 121.5654), "iso:CN-TW", "iso:TW"),
+    ("Hong Kong, Mong Kok", (22.3193, 114.1694), "iso:CN-HK", "iso:HK"),
+    ("Macao, peninsula", (22.1987, 113.5439), "iso:CN-MO", "iso:MO"),
+]
+
+
+@pytest.mark.parametrize(("name", "point", "unit", "country"), CN_UNITS, ids=[u[0] for u in CN_UNITS])
+def test_cn_units_named_as_a_country_take_its_names(name, point, unit, country):
+    """Under CN, Taiwan's, Hong Kong's and Macao's admin-1 unit has the place's names in every
+    language, the same as the default view's country: not the English name whatever the
+    languages asked (#24)."""
+    geo = _names_geo()
+    for languages in (["zh-Hant"], ["zh-Hans"], ["en"]):
+        own = geo.lookup(*point, languages=languages).country
+        assert own.id == country, (name, own)
+        r = geo.lookup(*point, worldview="CN", languages=languages)
+        assert r.admin1.id == unit and r.admin1.name == own.name, (name, languages, r.admin1, own.name)
+        assert r.admin1.name_en == own.name_en, (name, languages, r.admin1)
