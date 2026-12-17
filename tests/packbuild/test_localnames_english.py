@@ -80,8 +80,10 @@ def test_an_item_matches_in_the_country_near_enough_and_of_a_place_class():
     assert nearby.match(feats, keys, _found(a_park), CLASSES) == {}
     no_english = (*good[:5], None, "三沙市")
     assert nearby.match(feats, keys, _found(no_english), CLASSES) == {}
-    mul_latin = (*good[:5], None, "Sansha")
-    assert nearby.match(feats, keys, _found(mul_latin), CLASSES) == {0: ("Q264818", "Sansha")}
+    mul_only = (*good[:5], None, "Sansha")  # a mul label is no English name
+    assert nearby.match(feats, keys, _found(mul_only), CLASSES) == {}
+    a_district = (*good[:4], {"Q56061"}, *good[5:])  # a city takes no district's item
+    assert nearby.match(feats, keys, _found(a_district), CLASSES) == {}
 
 
 def test_two_items_or_two_features_or_an_item_already_taken_link_nothing():

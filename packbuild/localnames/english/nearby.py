@@ -14,14 +14,16 @@ An item is the feature's when (`match`):
 
 - it lies in the feature's country (P17's ISO code);
 - it is within `RADIUS_KM` of the feature's point, by group (10 km for a city or town);
-- one of its classes is a subclass of the group's roots (`ROOTS`: a human settlement, an
-  administrative or human-geographic territorial entity; a protected area or park);
+- one of its classes is a subclass of the group's roots (`ROOTS`: a human settlement for a city,
+  town, locality or metro, so a city does not take its district's item; that or an administrative
+  or human-geographic territorial entity for an admin area; a protected area or park);
 - it is the only item that passes for the feature, and no other feature of the layer takes it or
   is already linked to it.
 
-Its English label (else its `mul` label) becomes the feature's English name when written in Latin
-script: tag `en`, kind `local`, source `wikidata`, method `qid<-name+coord`. Nothing else is taken
-from the item: the feature's names in other languages stay as they were.
+Its English label becomes the feature's English name when written in Latin script (a `mul`
+label is no English name: it is often a local romanisation, such as "Çüy" for Chuy): tag `en`,
+kind `local`, source `wikidata`, method `qid<-name+coord`. Nothing else is taken from the item:
+the feature's names in other languages stay as they were.
 """
 
 from collections import defaultdict
@@ -30,15 +32,17 @@ from .. import features as feat
 from .. import tags
 
 METHOD = "qid<-name+coord"
+SETTLEMENT_ROOTS = ("Q486972",)  # human settlement
 PLACE_ROOTS = (
-    "Q486972",
+    *SETTLEMENT_ROOTS,
     "Q56061",
     "Q15642541",
-)  # human settlement; administrative, human-geographic territorial entity
+)  # and administrative, human-geographic territorial entity
 PARK_ROOTS = ("Q473972", "Q22698")  # protected area; park
 ROOTS = {
-    feat.CITY: PLACE_ROOTS, feat.TOWN: PLACE_ROOTS, feat.LOCALITY: PLACE_ROOTS, feat.ADMIN3: PLACE_ROOTS,
-    feat.ADMIN2: PLACE_ROOTS, feat.ADMIN1: PLACE_ROOTS, feat.METRO: PLACE_ROOTS, feat.PARK: PARK_ROOTS,
+    feat.CITY: SETTLEMENT_ROOTS, feat.TOWN: SETTLEMENT_ROOTS, feat.LOCALITY: SETTLEMENT_ROOTS,
+    feat.METRO: SETTLEMENT_ROOTS, feat.ADMIN3: PLACE_ROOTS, feat.ADMIN2: PLACE_ROOTS,
+    feat.ADMIN1: PLACE_ROOTS, feat.PARK: PARK_ROOTS,
 }  # fmt: skip
 RADIUS_KM = {
     feat.CITY: 10.0, feat.TOWN: 10.0, feat.LOCALITY: 10.0, feat.ADMIN3: 15.0, feat.ADMIN2: 30.0,
@@ -109,12 +113,12 @@ def match(feats, keys, found, classes, linked=None):
         group, country = feats.group[r], feats.country[r]
         passing = {}
         for k in ks:
-            for qid, (lat, lon), ccs, cls, en, mul in found.get(k, ()):
+            for qid, (lat, lon), ccs, cls, en, _mul in found.get(k, ()):
                 if country not in ccs or not cls & allowed[group]:
                     continue
                 if _km(feats.lat[r], feats.lon[r], lat, lon) > RADIUS_KM[group]:
                     continue
-                passing[qid] = latin(en) or latin(mul)
+                passing[qid] = latin(en)
         if len(passing) == 1:
             ((qid, english),) = passing.items()
             if english and qid not in linked.get(feats.layer[r], ()):
