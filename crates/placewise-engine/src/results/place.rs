@@ -451,7 +451,7 @@ mod tests {
             matches: Vec::new(),
             data_version: None,
         };
-        r.fields[3] = Some(p.clone());
+        r.fields[4] = Some(p.clone()); // city
         let changed = r.map_places(|_, q| (q.id == "x").then(|| Place::new("x", "Y", kind::LOCALITY)));
         assert_eq!(changed, ["city", "regions"]);
         assert_eq!(r.field("city").unwrap().name, "Y");

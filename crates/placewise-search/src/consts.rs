@@ -237,10 +237,11 @@ pub const REVERSE_CACHE_SIZE: usize = 4096;
 pub const CONTEXT_BORDER_KM: f64 = 5.0;
 /// Which context an Entity carries, by its kind's level: country (level >= 0), region (>= 2),
 /// city (>= 4).
-pub const CONTEXT_LEVEL: [(&str, u8); 13] = [
+pub const CONTEXT_LEVEL: [(&str, u8); 14] = [
     ("country", 0),
     ("admin1", 1),
     ("admin2", 2),
+    ("admin3", 2),
     ("region", 2),
     ("park", 2),
     ("water", 2),
