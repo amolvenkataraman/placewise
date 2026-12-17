@@ -331,8 +331,7 @@ impl<'a> PolygonLayer<'a> {
     /// twice). None when its vertices can't be read.
     fn with_shape<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>, Option<&Bands>) -> R) -> Option<R> {
         let [south, _, north, _] = self.bbox(f);
-        let banded =
-            |rings: &Rings<'_>| rings.edge_count(f) > SCAN_EDGES && self.vertices <= u32::MAX as usize;
+        let banded = |rings: &Rings<'_>| rings.edge_count(f) > SCAN_EDGES && Bands::fits(self.vertices);
         if let Verts::Whole { .. } = self.verts {
             return self.with_rings(f, |rings| {
                 if !banded(rings) {
