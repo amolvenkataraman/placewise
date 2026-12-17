@@ -267,3 +267,26 @@ fn a_worldview_name_replaces_its_tag_and_regions_not_other_scripts() {
     assert!(!replaces("zh-Hant", "zh-Hans"));
     assert!(!replaces("zh-Hant-TW", "zh-Hant"));
 }
+
+#[test]
+fn an_english_transliteration_answers_english_after_the_list_before_local() {
+    // Sansha (CN): no English display name; GeoNames' romanisation as the English fallback
+    let c = cands(&[
+        ("en", "Sansha", "transliteration"),
+        ("und", "Sansha", "local"),
+        ("zh-Hans", "三沙市", "local"),
+    ]);
+    assert!(!c[0].display);
+    assert_eq!(english(&c), None, "never name_en");
+    assert_eq!(name(&c, "CN", &prefs(&["en"])), "Sansha");
+    assert_eq!(name(&c, "CN", &prefs(&["en-GB"])), "Sansha");
+    assert_eq!(name(&c, "CN", &prefs(&["local"])), "三沙市");
+    // a listed language with a display name comes first
+    assert_eq!(name(&c, "CN", &prefs(&["en", "zh-Hans"])), "三沙市");
+    assert_eq!(name(&c, "CN", &prefs(&["en", "local"])), "三沙市");
+    // another language does not take it
+    assert_eq!(name(&c, "CN", &prefs(&["fr"])), "三沙市");
+    // a real English name wins
+    let real = cands(&[("en", "Sansha City", "local"), ("zh-Hans", "三沙市", "local")]);
+    assert_eq!(name(&real, "CN", &prefs(&["en"])), "Sansha City");
+}

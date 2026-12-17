@@ -1215,6 +1215,9 @@ export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
 uv run python -m packbuild.localnames wikidata ~/.placewise/packbuild/out/*-2026.11.1   # asks QLever once
 uv run python -m packbuild.sources lock                                                  # locks its answers
 uv run python -m packbuild.localnames build ~/.placewise/packbuild/out/*-2026.11.1
+uv run python -m packbuild.localnames english ~/.placewise/packbuild/out/*-2026.11.1 \
+    --candidates ~/.placewise/packbuild/out/localnames/candidates.tsv.gz              # name-and-place lookups
+uv run python -m packbuild.sources lock && uv run python -m packbuild.localnames build ...  # again, with them
 uv run python -m packbuild.localnames report ~/.placewise/packbuild/out/*-2026.11.1 --data ../placewise-data
 ```
 
@@ -1237,6 +1240,16 @@ uv run python -m packbuild.localnames report ~/.placewise/packbuild/out/*-2026.1
   (MLIT N03 and Japan Post romaji, MOLIT legal-dong codes, Taiwan MOI's romanization list), the
   last by name within the admin-1, as a last resort. Tags are canonicalised with CLDR's
   `languageAlias` and likely subtags (`tags.py`).
+- **English** (`english/`, docs/naming.md "English fallback"): `nearby.py` links the features
+  without an English name to Wikidata by one of their names and their place (QLever's `nearby`
+  and `classes` page folders; guards: country, distance by group, settlement or park class, one
+  item only), adding only the item's English (else Latin `mul`) label; `fallback.py` adds each
+  remaining feature shown in a non-Latin script an `en` name of kind `transliteration` when the
+  tables are written (a source romanisation, else `schemes/`: pypinyin, pinned in the `names`
+  dependency group, and tables written here); `gap.py` measures what is left, by class and
+  country, into placewise-data's `coverage/computed/<version>.json` (`python -m packbuild.coverage
+  english PACK_DIR ... --names names-<version>.tsv.gz --candidates candidates.tsv.gz`), which
+  every release's notes report.
 - **Report** (`analysis.py`, `coverage.py`): placewise-data's `coverage/names/<data version>.json`:
   match rates, conflicts (pairs of sources disagreeing on a feature's primary name in a language,
   classified as case and punctuation, diacritics, qualifier, Han variant, script or different),

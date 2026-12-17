@@ -183,6 +183,8 @@ def build(pack_dirs, out):
     gns = inputs.optional("nga-gns", "whole_world")
     steps["gns"] = "not archived (host unreachable)" if gns is None else "archived, no reader yet"
     log.info("+ national gazetteers: %d", len(joiner.T))
+    steps["english"] = _nearby(joiner, local)
+    log.info("+ English names by name and place: %d", len(joiner.T))
     path = out / "candidates.tsv.gz"
     joiner.T.write(path)
     links_summary = {
@@ -195,6 +197,43 @@ def build(pack_dirs, out):
         json.dumps(links_summary, indent=1, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return path
+
+
+def _nearby(joiner, local):
+    """english.nearby's English names, when the nearby and classes lookups are archived."""
+    from .english import nearby
+
+    found = inputs.optional(wikidata.SOURCE, wikidata.DOWNLOAD, wikidata.NEARBY)
+    roots = inputs.optional(wikidata.SOURCE, wikidata.DOWNLOAD, wikidata.CLASSES)
+    if found is None or roots is None:
+        return {nearby.METHOD: "not archived (python -m packbuild.localnames english)"}
+    n = nearby.add(joiner, local, wikidata.read_nearby(found), wikidata.read_classes(roots))
+    return {nearby.METHOD: n}
+
+
+def fetch_english(pack_dirs, candidates_path, refresh=False):
+    """Fetch the nearby and classes lookups for the features the candidate table (a build without
+    them) gives no English name. Run `python -m packbuild.sources lock` after, then build again."""
+    from . import candidates
+    from .english import nearby
+
+    feats = features.load(pack_dirs)
+    lnk = load_links(feats)
+    _, local, _ = canon_and_languages()
+    table = candidates.Table(feats)
+    index = feats.index()
+    for row in candidates.read(candidates_path):
+        r = index.get(row["fid"])
+        if r is not None:
+            table.add(r, row["tag"], row["name"], row["kind"], row["source"], row["method"])
+    keys = nearby.keys_for(feats, table, local, {index[fid] for fid in lnk.qid})
+    wanted = sorted(set().union(*keys.values())) if keys else []
+    log.info("%d features without English; %d names to look up", len(keys), len(wanted))
+    roots = sorted({q for rs in nearby.ROOTS.values() for q in rs}, key=lambda q: int(q[1:]))
+    return (
+        wikidata.fetch(wikidata.CLASSES, roots, refresh=refresh),
+        wikidata.fetch(wikidata.NEARBY, wanted, refresh=refresh),
+    )
 
 
 def _count(values):
