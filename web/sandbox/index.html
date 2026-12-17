@@ -32,9 +32,17 @@
       <p id="status" role="status" aria-live="polite">Loading…</p>
 
       <section id="panel-inspect" role="tabpanel" aria-labelledby="tab-inspect">
+        <div class="area-tools" role="group" aria-label="Area lookup">
+          <button type="button" id="draw-box" aria-pressed="false" title="Press and drag on the map: the answer for the whole box">Draw box</button>
+          <button type="button" id="draw-polygon" aria-pressed="false" title="Click each vertex; double-click, Enter or the first vertex closes it; Backspace takes one back; Escape stops">Draw polygon</button>
+          <button type="button" id="area-view" title="The answer for the area the map shows">Area of the view</button>
+          <button type="button" id="area-clear" title="Clear the area">Clear</button>
+          <span id="draw-hint" class="muted" role="status" aria-live="polite"></span>
+        </div>
         <div id="inspector" aria-live="polite">
           <p class="muted">Click the map (or press Enter on it) to see what placewise answers there: every field
-            with its source and licence, the answer under every worldview, and every name in every language.</p>
+            with its source and licence, the answer under every worldview, and every name in every language.
+            Draw a box or a polygon to see the answer for the whole area, or which fields straddle it.</p>
         </div>
       </section>
 

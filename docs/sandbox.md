@@ -58,6 +58,12 @@ The panel on the left has a search box, the worldview and language switchers, an
   with its language tag, kind (official, short, alternate, ...) and source;
 - the answer as JSON.
 
+**Areas.** Draw box, Draw polygon and Area of the view (on the Inspect tab) inspect an area as a
+whole ([area-lookup.md](area-lookup.md)): the fields that are the same at every point of it, with
+their sources, and the fields that straddle it. Drag for a box; click a polygon's vertices and
+double-click, press Enter or click the first vertex to close it (Backspace takes one back, Escape
+stops). The URL holds the area: `#area=south,west,north,east` or `#area=p:lon lat,lon lat,...`.
+
 ![The inspector at Srinagar, in English: every field with the layer that answered and its sources' licences](images/sandbox-inspector.png)
 
 ![Aksai Chin: de facto, India's and Taiwan's answers side by side, the 28 views that agree, and China's names in every language with their sources](images/sandbox-inspector-views.png)
@@ -169,6 +175,8 @@ placewise sandbox --port 8771 --packs <world pack> <world-water pack>
 cd web/sandbox && SANDBOX_URL=http://127.0.0.1:8771 SANDBOX_QUICKLINKS=1 pnpm exec playwright test e2e/quicklinks.spec.ts
 ```
 
+- `web/sandbox/e2e/area.spec.ts` (CI's `web` job): `#area=` boxes inside and across a border, and
+  drawing a box and a polygon.
 - `web/sandbox/test/coverage.test.mjs`: the coverage grades against grade.py's.
 - `crates/placewise-wasm/src/tiles.rs`, `mvt.rs`: projection, clipping, the antimeridian, label
   points, the zoom choice; `placewise-canon tiles PACKS_DIR` measures tiles natively.

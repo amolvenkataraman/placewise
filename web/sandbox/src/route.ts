@@ -3,6 +3,8 @@
 //   #decision=0014&wv=CN          a decision register entry: fly to its focus and open it
 //   #ql=Kalapani&wv=IN            a quick-link: fly to it and inspect its point under every view
 //   #lat=46.5&lon=35.5&z=5&wv=RU  a place on the map
+//   #area=49,30,50,31             an area (#12): a box south,west,north,east, or a polygon
+//                                 p:lon lat,lon lat,... (one ring); inspected as a whole
 //   #5/46.5/35.5                  MapLibre's own hash form (zoom/lat/lon), still read
 //
 // `wv` is the worldview the map and the inspector use (absent: de_facto); `lang` the language the
@@ -14,6 +16,7 @@ export interface Route {
   lat?: number;
   lon?: number;
   z?: number;
+  area?: string;
   wv: string;
   lang?: string;
 }
@@ -38,8 +41,10 @@ export function parseHash(hash: string): Route {
   const wv = params.get("wv")?.trim();
   const lang = params.get("lang")?.trim();
   const ql = params.get("ql")?.trim();
+  const area = params.get("area")?.trim();
   return {
     ql: ql || undefined,
+    area: area && parseArea(area) ? area : undefined,
     lang: lang && /^(local|[A-Za-z]{2,3}(-[A-Za-z0-9]{2,8})*)$/.test(lang) && lang !== LOCAL ? lang : undefined,
     decision: decision || undefined,
     lat: finite(params.get("lat")),
@@ -55,6 +60,8 @@ export function formatHash(route: Route): string {
     parts.push(`decision=${encodeURIComponent(route.decision)}`);
   } else if (route.ql) {
     parts.push(`ql=${encodeURIComponent(route.ql)}`);
+  } else if (route.area) {
+    parts.push(`area=${encodeURIComponent(route.area).replace(/%2C/g, ",").replace(/%3A/g, ":")}`);
   } else if (route.lat !== undefined && route.lon !== undefined) {
     parts.push(`lat=${route.lat.toFixed(4)}`, `lon=${route.lon.toFixed(4)}`);
     if (route.z !== undefined) parts.push(`z=${route.z.toFixed(2).replace(/\.?0+$/, "")}`);
@@ -62,4 +69,26 @@ export function formatHash(route: Route): string {
   if (route.wv && route.wv !== DE_FACTO) parts.push(`wv=${route.wv}`);
   if (route.lang && route.lang !== LOCAL) parts.push(`lang=${encodeURIComponent(route.lang)}`);
   return parts.length ? `#${parts.join("&")}` : "#";
+}
+
+/** An area as the engine takes it (`lookupArea`): a box [south, west, north, east], or a GeoJSON
+ * Polygon of one ring; null when the text isn't one. */
+export function parseArea(text: string): [number, number, number, number] | { type: "Polygon"; coordinates: number[][][] } | null {
+  if (text.startsWith("p:")) {
+    const ring = text
+      .slice(2)
+      .split(",")
+      .map((v) => v.trim().split(/\s+/).map(Number));
+    if (ring.length < 3 || ring.some((v) => v.length !== 2 || !v.every(Number.isFinite))) return null;
+    return { type: "Polygon", coordinates: [ring] };
+  }
+  const box = text.split(",").map(Number);
+  return box.length === 4 && box.every(Number.isFinite) ? (box as [number, number, number, number]) : null;
+}
+
+/** The hash text of an area: a box, or a polygon's ring of [lon, lat]. */
+export function formatArea(area: [number, number, number, number] | number[][]): string {
+  const r = (v: number) => String(Number(v.toFixed(5)));
+  if (area.length === 4 && typeof area[0] === "number") return (area as number[]).map(r).join(",");
+  return `p:${(area as number[][]).map(([x, y]) => `${r(x)} ${r(y)}`).join(",")}`;
 }

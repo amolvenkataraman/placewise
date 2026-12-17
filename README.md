@@ -295,6 +295,8 @@ The same lookups run as a local service or a self-hosted web server (`placewise 
   Montréal, சென்னை), `name_en` the English one, `names` every name with its language, kind and
   source; `languages=["en"]` per call, `names.languages` and per-region `names.regions` in the
   settings.
+- **Area lookup** (`docs/area-lookup.md`): the answer for a whole box or polygon, proven field by
+  field, or which fields straddle it (`lookup_area`, npm's `lookupArea`, and in the Sandbox).
 - **Worldviews** (`docs/worldviews.md`): de facto by default; per-country views (e.g. `IN`, `CN`)
   and an operator lock for services that must follow one country's map.
 - **Overrides** (`docs/overrides.md`): rename, relabel, add or hide places, from the repo, your app

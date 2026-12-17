@@ -398,6 +398,42 @@ impl Engine {
         )
     }
 
+    /// The answers of areas, each ("box", (south, west, north, east)) or ("polygons", [[ring of
+    /// (lon, lat), hole, ...], ...]): (answer, straddles, distances, at, why), the answer as
+    /// `results` gives it for one point per area (the uniform fields only), `straddles` a tuple of
+    /// field names per area, `distances` per area a dict of "airport", "water", "near.<k>" to
+    /// (least, greatest) km, `at` the points looked up per area, `why` per part of each area the
+    /// (stage, reason) of each stage that could not be proven (docs/area-lookup.md).
+    #[pyo3(signature = (areas, order, near, parks, settings, park_names=None, names=None, overridden=false))]
+    #[allow(clippy::too_many_arguments, clippy::type_complexity)]
+    fn results_area<'py>(
+        &self,
+        py: Python<'py>,
+        areas: Vec<(String, Bound<'py, PyAny>)>,
+        order: Vec<String>,
+        near: bool,
+        parks: bool,
+        settings: PyRef<'py, results::LookupSettings>,
+        park_names: Option<(Vec<PyReadonlyArray1<'py, bool>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
+        names: Option<PyRef<'py, NamePrefs>>,
+        overridden: bool,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        let default = Prefs::default();
+        let prefs = names.as_ref().map_or(&default, |n| &n.inner);
+        results::results_area(
+            py,
+            &self.inner,
+            areas,
+            order,
+            near,
+            parks,
+            &settings,
+            park_names,
+            prefs,
+            overridden,
+        )
+    }
+
     /// The Places of (layer key, row, make) specs, made by the engine's makers and named with
     /// `prefs` (None: the stored names): (id, name, kind, point, bbox, tier, codes, aliases,
     /// source, type, name_en, names) each.
