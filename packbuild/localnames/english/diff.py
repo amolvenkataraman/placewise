@@ -19,12 +19,13 @@ Classes, first that fits:
   its local language mostly: Lisboa and Lisbon, Wien and Vienna).
 """
 
-import gzip
 import re
 import sys
 import time
 import unicodedata
 from pathlib import Path
+
+from ..candidates import write_gz
 
 COLUMNS = ("pack", "layer", "id", "release", "now", "tag", "kind", "source", "class")
 _VERSION = re.compile(r"-\d{4}\.\d+(\.\d+)?$")
@@ -120,7 +121,7 @@ def diff(release, now):
 
 
 def write(rows, path):
-    with gzip.open(path, "wt", encoding="utf-8") as f:
+    with write_gz(path) as f:
         f.write("\t".join(COLUMNS) + "\n")
         for row in rows:
             f.write("\t".join(str(v).replace("\t", " ") for v in row) + "\n")
