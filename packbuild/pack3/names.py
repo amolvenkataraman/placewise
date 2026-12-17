@@ -17,6 +17,9 @@ KINDS = ("official", "local", "alias", "transliteration", "former", "abbreviatio
 FORMAT = 1
 FENCE = 4096
 OVERRIDE = "override"
+# names the build computes, not a source's: the English fallback's romanisations
+# (packbuild.localnames.english.fallback.PREFIX + scheme); the table cites them, the credits don't
+COMPUTED_PREFIX = "romanized:"
 DECISIONS_FILE = "decisions.json"
 
 
@@ -66,8 +69,8 @@ def decisions(path, pack):
 
 
 def attributed(sources):
-    """The registry sources among names sources (not `override`, not `pack:*`)."""
-    return sorted({s for s in sources if s != OVERRIDE and not s.startswith("pack:")})
+    """The registry sources among names sources (not `override`, `pack:*` or `romanized:*`)."""
+    return sorted({s for s in sources if s != OVERRIDE and not s.startswith(("pack:", COMPUTED_PREFIX))})
 
 
 class Encoder:
