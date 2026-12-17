@@ -43,7 +43,7 @@ MB = 1_000_000
 
 BUDGETS = {
     "uc1": {"scaling": 0.8, "pts_per_core": 50_000, "pts_per_core_no_near": 500_000, "rss_mb": 2000},
-    "uc2": {"world_admin_mb": 5.0, "rss_mb": 100, "first_lookup_ms": 150, "install_mb": 150},
+    "uc2": {"world_admin_mb": 8.0, "rss_mb": 100, "first_lookup_ms": 150, "install_mb": 150},
     "uc3": {"cold_start_ms": 1000, "p50_ms": 2.0, "p99_ms": 20.0, "rss_mb": 1000},
 }
 # what the prebuilt indexes must at least buy, against the same packs without them (--against):

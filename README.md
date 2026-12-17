@@ -90,7 +90,7 @@ taken):
 |---|---|---|
 | Bulk, all packs: points/s per core, every field / `near=False` | 15,000 / 16,500 | ≥ 50,000 / 500,000, not met |
 | Bulk, all packs: memory, 4 processes | 6.0 GB (5.0 GB inflated) | ≤ 2 GB, not met |
-| Phone: bundled `world-admin` pack | 4.75 MB | ≤ 5 MB |
+| Phone: bundled `world-admin` pack (country and admin1 equal `world`'s beyond 40 m of a border) | 7.29 MB | ≤ 8 MB |
 | Phone: `world-admin` + a country pack, resident / first lookup | 89–91 MB / 70 ms | ≤ 100 MB / 150 ms |
 | Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |
 | Service, all packs: cold start | about 1.45 s (0.75 s inflated); 2.9 s (1.8 s) before prebuilt indexes | ≤ 1 s, met inflated |

@@ -43,7 +43,7 @@ of installing them whole. Memory, disk, first-lookup latency and battery are all
 
 | Budget | Target |
 |---|---|
-| Bundled `world-admin` pack (#16) | ≤ 5 MB compressed |
+| Bundled `world-admin` pack (#16) | ≤ 8 MB compressed |
 | Resident memory, `world-admin` + one country pack | ≤ 100 MB |
 | First lookup after opening | ≤ 150 ms |
 | A regional install (country + its names) | ≤ 150 MB on disk |
@@ -107,6 +107,7 @@ requests.
 | First lookup after page load | ≤ 300 ms |
 | Tab memory | ≤ 250 MB |
 | Data fetched before the Sandbox's first paint | ≤ 10 MB |
+| `world-admin`, when an app bundles it | ≤ 8 MB compressed (UC2's) |
 
 Technical challenges:
 
@@ -130,7 +131,7 @@ lighter load.
 | | ≥ 50,000 pts/s per core, every field | 5,700 / 9,000 | 15,000 / 14,800 per CPU second, warm | **fail**, 3.3× short |
 | | ≥ 500,000 pts/s per core, `near=False` | 7,300 / 12,800 | 16,500 / 17,600 per CPU second, warm | **fail**, 30× short |
 | | ≤ 2 GB resident (4 processes, PSS) | 5.7 / 4.9 GB | 6.03 / 5.02 GB (6.11 / 5.16 without, same run) | **fail** |
-| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.76 MB | 4.75 MB (no prebuilt indexes) | pass |
+| UC2, world-admin + `can` | world-admin ≤ 8 MB (5 MB before #16's curve) | 4.76 MB | 7.29 MB at 25 m (was 400 m; 0 faults outside 40 m of a border, #16) | pass |
 | | resident ≤ 100 MB | 89 MB x86; 94 MB arm64 (CI) | 91 MB x86 | pass |
 | | first lookup ≤ 150 ms | 66–71 ms x86; 91 ms arm64 (CI) | 133 ms x86 at a load of 40 | pass |
 | | regional install ≤ 150 MB | 48 MB | 49 MB | pass |
