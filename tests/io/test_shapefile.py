@@ -57,6 +57,26 @@ def test_strips_nul_padding_in_text_fields(tmp_path):
     assert read_shapefile(shp)[1].properties["name"] == "Two islands"
 
 
+@pytest.mark.parametrize(
+    "encoded, driver, cpg",
+    [
+        ("Memphrémagog".encode("cp1252"), 0x57, None),  # StatCan 2021: Windows-1252, no .cpg
+        ("Memphrémagog".encode("cp1252"), 0x00, None),  # no driver recorded: Windows-1252
+        ("Memphrémagog".encode(), 0x57, None),  # decodes as UTF-8: UTF-8
+        ("Memphrémagog".encode("latin-1"), 0x00, "ISO-8859-1"),  # the .cpg decides
+    ],
+)
+def test_text_without_a_cpg_is_decoded_by_the_dbf(tmp_path, encoded, driver, cpg):
+    shp = _write(tmp_path)
+    dbf = shp.with_suffix(".dbf")
+    data = bytearray(dbf.read_bytes().replace(b"Two islands".ljust(50), encoded.ljust(50)))
+    data[29] = driver
+    dbf.write_bytes(bytes(data))
+    if cpg:
+        shp.with_suffix(".cpg").write_text(cpg)
+    assert read_shapefile(shp)[1].properties["name"] == "Memphrémagog"
+
+
 NAD83_PRJ = (
     'GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",SPHEROID["GRS_1980",6378137,'
     '298.257222101]],PRIMEM["Greenwich",0],UNIT["Degree",0.017453292519943295]]'

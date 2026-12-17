@@ -125,6 +125,25 @@ def pinned(source, file, path=None):
 # --- builds read only locked bytes ---
 
 
+def _entries(lock, url, source, name):
+    return [
+        e
+        for e in load(lock)
+        if (url is None or url in (e["url"], (e.get("fetch") or {}).get("service")))  # pages: the service
+        and (source is None or e["source"] == source)
+        and (name is None or e["file"].rsplit("/", 1)[-1] == name)
+    ]
+
+
+def lists(url, source=None, name=None, lock=None):
+    """Whether sources.lock.json has an entry for the input (verify's matching); True when locking
+    is off."""
+    if not ENFORCE:
+        return True
+    lock = Path(lock) if lock is not None else default_path()
+    return lock.exists() and bool(_entries(lock, url, source, name))
+
+
 def verify(path, url, source=None, name=None, parts=None, lock=None):
     """Check that the input at `path` (a file, or a folder of service pages), fetched from `url`, has
     the SHA-256 sources.lock.json accepts for it, record it as read by this build (`read`), and
@@ -141,13 +160,7 @@ def verify(path, url, source=None, name=None, parts=None, lock=None):
             f"no {NAME} at {lock}: packbuild builds only from the inputs it locks. Check out "
             f"placewise-data beside placewise, or set ${ENV_LOCKFILE}"
         )
-    entries = [
-        e
-        for e in load(lock)
-        if (url is None or url in (e["url"], (e.get("fetch") or {}).get("service")))  # pages: the service
-        and (source is None or e["source"] == source)
-        and (name is None or e["file"].rsplit("/", 1)[-1] == name)
-    ]
+    entries = _entries(lock, url, source, name)
     what = f"{source or 'input'} {url or path}" + (f" ({name})" if name else "")
     if not entries:
         raise LockError(

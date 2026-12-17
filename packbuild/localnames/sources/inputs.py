@@ -1,10 +1,13 @@
 """The raw inputs of the names prototype: read in place from the archive, and only the bytes
 sources.lock.json accepts (packbuild.lockfile.verify), like every build."""
 
+import logging
 from pathlib import Path
 
 from ... import archive, lockfile
 from ...sources import url
+
+log = logging.getLogger(__name__)
 
 
 class MissingInputError(LookupError):
@@ -26,7 +29,13 @@ def path(source, download, name=None):
 
 
 def optional(source, download, name=None):
-    """path(), or None when the input is not archived (a source the build machine cannot reach)."""
+    """path(), or None when the input is not archived (a source the build machine cannot reach) or
+    not in sources.lock.json (a lookup archived but not yet reviewed into it: a build reads what the
+    lockfile lists, whatever else the archive holds)."""
+    if not lockfile.lists(url(source, download), source, name=name):
+        log.warning("%s.%s%s: archived or not, not in the lockfile; left out", source, download,
+                    f" ({name})" if name else "")  # fmt: skip
+        return None
     try:
         return path(source, download, name)
     except MissingInputError:

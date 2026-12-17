@@ -144,3 +144,20 @@ def test_hashes_are_of_the_bytes_not_the_sidecar(tmp_path, raw, lock):  # noqa: 
     _locked(lock, _lock_entry("alpha", "raw", "raw/raw.zip", ZIP, sha=_sha(b"zip bytes")))
     with pytest.raises(lockfile.LockError, match="accepts only"):
         fetch.fetch(ZIP, tmp_path / "cache")
+
+
+def test_lists_says_whether_the_lockfile_has_an_entry(lock, monkeypatch):
+    _locked(lock, _lock_entry("alpha", "table", "table/table.csv", CSV))
+    assert lockfile.lists(CSV, "alpha") and not lockfile.lists(CSV, "beta")
+    assert not lockfile.lists("https://example.org/other.csv")
+    monkeypatch.setattr(lockfile, "ENFORCE", False)
+    assert lockfile.lists("https://example.org/other.csv")
+
+
+def test_an_optional_input_archived_but_not_locked_is_left_out(lock, monkeypatch):
+    # the names build's QLever lookups: archived by one run, not yet reviewed into the lockfile
+    from packbuild.localnames.sources import inputs
+
+    monkeypatch.setattr(inputs, "url", lambda source, download: CSV)
+    monkeypatch.setattr(inputs, "path", lambda *a, **k: pytest.fail("an unlocked input was read"))
+    assert inputs.optional("alpha", "table") is None
