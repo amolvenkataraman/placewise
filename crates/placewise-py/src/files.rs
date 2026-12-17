@@ -42,6 +42,10 @@ impl ByteSource for Mapped {
     }
 
     /// The map's own pages, shared with every process mapping the file.
+    fn in_place(&self) -> bool {
+        true
+    }
+
     fn shared(&self, offset: u64, len: usize) -> Option<placewise_pack::Shared> {
         let Self::Map(m) = self else { return None };
         let start = usize::try_from(offset).ok()?;
@@ -213,6 +217,10 @@ impl placewise_pack::Container for AnyContainer {
 
     fn shared(&self, name: &str) -> Result<Option<placewise_pack::Shared>, Error> {
         each!(self, c => c.shared(name))
+    }
+
+    fn in_place(&self, name: &str) -> Result<bool, Error> {
+        each!(self, c => c.in_place(name))
     }
 
     fn array_frames(

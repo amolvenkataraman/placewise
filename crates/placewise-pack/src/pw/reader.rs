@@ -817,6 +817,13 @@ impl<S: ByteSource> Container for Pw<S> {
         Ok(Some(StringTable::terminated(blob, Cow::Borrowed(starts))))
     }
 
+    fn in_place(&self, name: &str) -> Result<bool, Error> {
+        Ok(self.by_name.get(&*section_name(name)).is_some_and(|&i| {
+            let s = &self.dir.sections[i];
+            s.codec == Codec::Raw && !self.str_columns.contains_key(&i) && self.src.in_place()
+        }))
+    }
+
     fn shared(&self, name: &str) -> Result<Option<crate::source::Shared>, Error> {
         match self.by_name.get(name) {
             Some(&i) => self.section_shared(i),

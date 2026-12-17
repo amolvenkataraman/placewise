@@ -118,6 +118,13 @@ pub trait ByteSource {
         None
     }
 
+    /// Whether the source holds every byte in place (in memory or memory-mapped), so
+    /// [`ByteSource::bytes`] borrows any range without fetching or copying it. False for a range
+    /// reader, which fetches what it is asked for.
+    fn in_place(&self) -> bool {
+        false
+    }
+
     /// A hint that these `(offset, len)` ranges are about to be read, so a ranged source can fetch
     /// them together. Sources that hold every byte ignore it.
     fn prefetch(&self, ranges: &[(u64, usize)]) -> Result<(), ReadError> {
@@ -148,6 +155,10 @@ impl ByteSource for [u8] {
         self.len() as u64
     }
 
+    fn in_place(&self) -> bool {
+        true
+    }
+
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
         let range = slice_range(self.size(), offset, len)?;
         Ok(Cow::Borrowed(&self[range]))
@@ -161,6 +172,10 @@ impl<T: ByteSource + ?Sized> ByteSource for &T {
 
     fn shared(&self, offset: u64, len: usize) -> Option<Shared> {
         (**self).shared(offset, len)
+    }
+
+    fn in_place(&self) -> bool {
+        (**self).in_place()
     }
 
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
@@ -185,6 +200,10 @@ impl<T: ByteSource + ?Sized> ByteSource for Box<T> {
         (**self).shared(offset, len)
     }
 
+    fn in_place(&self) -> bool {
+        (**self).in_place()
+    }
+
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
         (**self).bytes(offset, len)
     }
@@ -201,6 +220,10 @@ impl<T: ByteSource + ?Sized> ByteSource for Box<T> {
 impl ByteSource for Vec<u8> {
     fn size(&self) -> u64 {
         self.as_slice().size()
+    }
+
+    fn in_place(&self) -> bool {
+        true
     }
 
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {

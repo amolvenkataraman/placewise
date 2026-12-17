@@ -28,6 +28,11 @@ pub(crate) struct LayerCache {
     pub(crate) stored: OnceLock<Stored>,
     /// a point layer's prebuilt k-d tree, copied: its pack hands out copies, not its bytes
     pub(crate) kd: OnceLock<crate::points::PointIndex<'static>>,
+    /// whether a polygon layer's per-feature prebuilt indexes (border trees, bands) are read
+    /// from the pack, decided once
+    pub(crate) per_feature: OnceLock<(bool, bool)>,
+    /// each feature's stored bands, checked on first use: 0 not yet, 1 good, 2 not (built)
+    pub(crate) band_checks: OnceLock<Box<[std::sync::atomic::AtomicU8]>>,
 }
 
 /// An array with its shape.

@@ -6,7 +6,12 @@
 //!   (f4, m x 6) and `<layer>/kd/node` (u4, m x 4);
 //! - a polygon layer's tree over its features' border caps ([`crate::PolygonLayer`]'s distances):
 //!   `<layer>/edges/cap` (f8, m x 4), `<layer>/edges/node` (u4, m x 3) and `<layer>/edges/kids`
-//!   (u4).
+//!   (u4);
+//! - every feature's own border tree, one tree's arrays over the layer: `<layer>/ftree/start` (u4,
+//!   n + 1), `<layer>/ftree/cap` (f8, m x 4), `<layer>/ftree/node` (u4, m x 3) and
+//!   `<layer>/ftree/kids` (u4);
+//! - every banded feature's point-in-polygon bands: `<layer>/pip/feature` (u4, n + 1),
+//!   `<layer>/pip/start` (u4) and `<layer>/pip/edges` (u4).
 
 use crate::array::Dtype;
 use crate::container::Container;
@@ -25,27 +30,33 @@ pub struct Section {
     pub data: Vec<u8>,
 }
 
+/// A prebuilt index section's name within its layer.
+const NAMES: [&str; 13] = [
+    "kd/order",
+    "kd/box",
+    "kd/node",
+    "edges/cap",
+    "edges/node",
+    "edges/kids",
+    "ftree/start",
+    "ftree/cap",
+    "ftree/node",
+    "ftree/kids",
+    "pip/feature",
+    "pip/start",
+    "pip/edges",
+];
+
 /// Every name a prebuilt index section of `layer` may have.
-pub fn section_names(layer: &str) -> [String; 6] {
-    [
-        "kd/order",
-        "kd/box",
-        "kd/node",
-        "edges/cap",
-        "edges/node",
-        "edges/kids",
-    ]
-    .map(|r| format!("{layer}/{r}"))
+pub fn section_names(layer: &str) -> [String; 13] {
+    NAMES.map(|r| format!("{layer}/{r}"))
 }
 
-/// Whether section `name` is a prebuilt index section (`<layer>/kd/*`, `<layer>/edges/*`).
+/// Whether section `name` is a prebuilt index section (`<layer>/kd/*`, `<layer>/edges/*`,
+/// `<layer>/ftree/*`, `<layer>/pip/*`).
 pub fn is_prebuilt(name: &str) -> bool {
-    name.split_once('/').is_some_and(|(_, rest)| {
-        matches!(
-            rest,
-            "kd/order" | "kd/box" | "kd/node" | "edges/cap" | "edges/node" | "edges/kids"
-        )
-    })
+    name.split_once('/')
+        .is_some_and(|(_, rest)| NAMES.contains(&rest))
 }
 
 fn bytes_u32(v: &[u32]) -> Vec<u8> {
@@ -99,6 +110,11 @@ pub fn sections<C: Container>(pack: &Pack<C>) -> Result<Vec<Section>, Error> {
                 if let Some(e) = pack.take_read_error() {
                     return Err(e);
                 }
+                let features = layer.built_features();
+                let bands = layer.built_bands();
+                if let Some(e) = pack.take_read_error() {
+                    return Err(e);
+                }
                 let (cap, meta, kids) = tree.arrays();
                 let m = (meta.len() / META) as u64;
                 if m == 0 {
@@ -122,6 +138,29 @@ pub fn sections<C: Container>(pack: &Pack<C>) -> Result<Vec<Section>, Error> {
                     vec![kids.len() as u64],
                     bytes_u32(kids),
                 ));
+                let u4 = |rel: &str, v: &[u32]| section(rel, Dtype::U4, vec![v.len() as u64], bytes_u32(v));
+                let (start, fcap, fmeta, fkids) = features.arrays();
+                let fm = (fmeta.len() / META) as u64;
+                out.push(u4("ftree/start", start));
+                out.push(section(
+                    "ftree/cap",
+                    Dtype::F8,
+                    vec![fm, CAP as u64],
+                    bytes_f64(fcap),
+                ));
+                out.push(section(
+                    "ftree/node",
+                    Dtype::U4,
+                    vec![fm, META as u64],
+                    bytes_u32(fmeta),
+                ));
+                out.push(u4("ftree/kids", fkids));
+                let (feature, bstart, edges) = &bands;
+                if !edges.is_empty() {
+                    out.push(u4("pip/feature", feature));
+                    out.push(u4("pip/start", bstart));
+                    out.push(u4("pip/edges", edges));
+                }
             }
             _ => {}
         }
