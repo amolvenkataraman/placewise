@@ -208,7 +208,10 @@ review. Per pack it gives:
   archives.
 
 The writer builds one `.pw` per planned pack from its units. Its measured sizes replace the
-planned ones in the index.
+planned ones in the index. `python -m packbuild.planner compare plan-<version>.json DIR [--class
+names] [--tolerance 0.05]` checks the plan against the packs written in `DIR`: per class, the
+planned and written totals and the largest error, then every pack whose written size is more than
+the tolerance from its planned size. It exits 1 if any is.
 
 ```
 uv run python -m packbuild.planner estimate --index …/2026.11.1/index.json \
@@ -287,19 +290,41 @@ them; 37.9 MB more to download. The resolver adds them only when `share_alike` i
 
 ### Names, measured (2026.11.1)
 
-`python -m packbuild.localnames units` measures one names unit per target location unit, language
-and country by writing its names-pack sections (zstd 19), from the names tables of
-`python -m packbuild.localnames tables`: 175,956 units, 123.8 MB stored (262 MB inflated).
-Planned with `estimate --names units.json` over the 2026.11.1 schema-3 packs, they give **142
-names packs, 123.8 MB** (smallest 0.26 MB, median 0.52, largest 4.19, against 101 packs and 42 MB
-of placeholder). 126 are one language's own pack (`world-names-de` 1.39 MB, `world-names-ja` 1.0,
-`world-names-zh-hans` 1.13); 16 are pools (`world-names-misc-1`…`5`, `usa-names-misc` 2.78,
-`ind-names-misc` 0.63, …). The plan has 220 release assets of 800 (212 packs).
+`python -m packbuild.localnames units --search-from DIR` measures the names units from the names
+tables of `python -m packbuild.localnames tables` (175,955 units in 3,228 families: a target pack's
+names in one language). A unit is too small to measure alone: written as a pack of its own, a
+few names pay for their sections' framing and compress worse than among their language's other
+names, and its share of the search index isn't written at all. So
+(`packbuild.localnames.ship.measure`):
 
-Written, the 142 packs come to 194.6 MB (smallest 0.23 MB, median 1.01, largest 7.34,
-`world-notable-names-misc-3`): each carries the search index over its names (`search/*`, keyed
-`nfkc1`, [search.md](search.md)), which the units do not measure yet, so the planned sizes are
-the names sections alone and the written ones are 57% larger.
+1. **Each family is written once** as a names pack, with the search index over its names that
+   `localnames packs --search-from` will write (`search/*`, keyed `nfkc1`, [search.md](search.md)),
+   and its sections' stored and raw bytes are shared out among its units: the names sections by
+   the raw bytes of each unit's entries (17 a name plus its UTF-8), the search sections by the raw
+   index bytes its names give (24 an entry plus the key; a key several languages give is shared
+   among them, so a country named alike in 500 languages isn't charged 500 times).
+2. **Thin families** (under `names.own`, which the planner pools) are written again, every thin
+   family of a target in one pool, and shared out from it, each family's units at its own
+   compression ratios (Thai compresses to a quarter of its raw bytes, a pool to a third).
+3. **With `--plan`**, the units are measured again in the names packs a plan made from them, each
+   pack written as planned. Planned again, every pack whose units stay together is planned at its
+   written size. Only the boundary between a target's pools (`world-names-misc-1` and `-2`, the
+   planner's greedy `pool` bins) moves a little from one plan to the next; after three rounds,
+   every pack is within 1.5% of its written size.
+
+A names pack's own bytes (header, directory, manifest: 5–27 KB, 11.5 KB on average) are no
+unit's: the planner adds `NAMES_PACK_BYTES` (8 KiB) once per measured names pack.
+
+Over the 2026.11.1 schema-3 packs (`estimate --names units.json`), the plan gives **179 names
+packs, 201.6 MB**; written, they come to **202.1 MB**, every pack within 1.5% of its plan
+(`planner compare --class names`; smallest 0.27 MB, median 0.79, largest 4.27,
+`world-towns-names-misc-2`). 169 are one language's own pack (`world-names-de` 3.06 MB,
+`world-names-ja` 2.28, `world-names-zh-hans` 2.16); 10 are pools (`world-names-misc-1`, `-2`,
+`usa-names-misc`, `ind-names-misc`, …). The plan has 258 release assets of 800 (251 packs).
+Before the search index was measured, the plan gave 142 names packs and 123.8 MB of names
+sections alone, and the packs written from it came to 194.6 MB: 57% more, 133 of 142 packs more
+than 5% off (up to +145%, `world-notable-names-fr`). Measuring takes about 3 minutes and 4.6 GB
+per pass on 4 threads.
 
 Names in the location packs (their names tables of local and English names, and the search index
 over every one of them) add 31.1 MB to the 14 converted packs (307.7 MB to 338.8 MB): `world`

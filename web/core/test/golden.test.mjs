@@ -248,6 +248,14 @@ function goldenSearches() {
   return out;
 }
 
+/** An Entity as the golden corpus keeps it: places without their `names` lists. */
+const entityOf = (v) =>
+  Array.isArray(v)
+    ? v.map(entityOf)
+    : v && typeof v === "object"
+      ? Object.fromEntries(Object.keys(v).sort().filter((k) => k !== "names").map((k) => [k, entityOf(v[k])]))
+      : v;
+
 /** A search as the golden corpus asks it: limit 10, its options as `find`'s keywords. */
 async function search(e, q) {
   const options = { limit: 10, ...q.options };
@@ -287,13 +295,28 @@ test("wasm searches match the native engine and the Python golden answers", {
     console.log(`native: ${records.length} of ${records.length} searches identical`);
   }
 
-  // the Python package: the same places in the same order (its Entities carry more of each)
-  const ids = (r) => (Array.isArray(r) ? r.map((x) => x.place?.id ?? x.id) : `error`);
+  // the Python package: the same Entities, whole (places without their `names` lists, as the
+  // corpus keeps them), under the same rules: the repo layer (aliases.toml: "GTA", "Bay Area" ...)
+  // the engine embeds and applies by default, as the Python package reads it from its files
   const differ = [];
+  const fields = new Map();
   records.forEach((rec, i) => {
-    if (JSON.stringify(ids(answers[i])) !== JSON.stringify(ids(rec.r))) differ.push(rec.q);
+    if (rec.r.error !== undefined && answers[i].error !== undefined) return; // both refuse it
+    const w = entityOf(answers[i]);
+    const p = entityOf(rec.r);
+    if (JSON.stringify(w) === JSON.stringify(p)) return;
+    differ.push(rec.q);
+    if (!Array.isArray(w) || !Array.isArray(p) || w.length !== p.length) {
+      fields.set("entities", (fields.get("entities") ?? 0) + 1);
+      return;
+    }
+    w.forEach((x, k) => {
+      for (const f of new Set([...Object.keys(x), ...Object.keys(p[k])])) {
+        if (JSON.stringify(x[f]) !== JSON.stringify(p[k][f])) fields.set(f, (fields.get(f) ?? 0) + 1);
+      }
+    });
   });
-  console.log(`python: ${records.length - differ.length} of ${records.length} searches answer the same places`);
+  console.log(`python: ${records.length - differ.length} of ${records.length} searches answer the same Entities;`, Object.fromEntries(fields));
   for (const q of differ.slice(0, 20)) console.log("  ", JSON.stringify(q));
   assert.deepEqual(differ, [], "wasm searches differ from the Python golden corpus");
 });

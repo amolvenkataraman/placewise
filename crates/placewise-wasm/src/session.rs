@@ -19,15 +19,16 @@ use std::sync::{Arc, OnceLock};
 use placewise_engine::Engine;
 use placewise_engine::consts::{ADMIN1, CITIES, DE_FACTO, DISPUTED};
 use placewise_engine::naming::Tables;
-use placewise_engine::results::label::{Label, PLACE_FIELDS};
-use placewise_engine::results::places::{Facts, PlaceRef};
-use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
+use placewise_engine::results::label::Label;
+use placewise_engine::results::places::Facts;
+use placewise_engine::results::{AirportReach, Point, Settings};
 use placewise_engine::worldview::Order;
 use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Container, DirContainer, Error, Pack, PackFiles};
 use placewise_search::args::{self, Arg};
-use placewise_search::{Answer, CitiesLayer, Context, Found, Host, Search, SearchData, Where};
-use serde_json::{Map, Value, json};
+use placewise_search::entities::{self, Builder, Contexts, EngineLookups, Lookups, Pick};
+use placewise_search::{Answer, CitiesLayer, Context, Host, Search, SearchData, Where};
+use serde_json::{Value, json};
 
 use crate::parks::ParkNames;
 
@@ -111,6 +112,9 @@ pub struct FindOptions {
     pub bbox: Option<[f64; 4]>,
     /// A place id or name results must lie in ("GTA", "iso:CA-ON").
     pub within: Option<String>,
+    /// The languages the query wants names in (`local` or BCP-47 tags; empty: `local`): names
+    /// in other languages rank below the places' own (docs/search.md, "Every name").
+    pub languages: Vec<String>,
 }
 
 impl Default for FindOptions {
@@ -126,6 +130,7 @@ impl Default for FindOptions {
             radius_km: None,
             bbox: None,
             within: None,
+            languages: Vec::new(),
         }
     }
 }
@@ -175,6 +180,9 @@ impl FindOptions {
         if let Some(w) = v["within"].as_str() {
             self.within = Some(w.to_string());
         }
+        if !v["languages"].is_null() {
+            self.languages = strings(&v["languages"]);
+        }
         self
     }
 }
@@ -189,6 +197,28 @@ fn strings(v: &Value) -> Vec<String> {
     match v {
         Value::Array(a) => a.iter().filter_map(one).collect(),
         other => one(other).into_iter().collect(),
+    }
+}
+
+/// How a search's Entities are made: the worldview their context is looked up under, how places
+/// are named (as [`LookupOptions`]), and whether they carry their outlines.
+#[derive(Clone, Debug)]
+pub struct EntityOptions {
+    pub worldview: Vec<String>,
+    pub languages: Vec<String>,
+    pub regions: Vec<(String, Vec<String>)>,
+    /// the places' outlines (`Entity.outline`), as `find(geometry=True)`
+    pub geometry: bool,
+}
+
+impl Default for EntityOptions {
+    fn default() -> Self {
+        Self {
+            worldview: vec![DE_FACTO.to_string()],
+            languages: Vec::new(),
+            regions: Vec::new(),
+            geometry: false,
+        }
     }
 }
 
@@ -264,6 +294,13 @@ pub struct Session<C: Container> {
     search: SearchData,
     /// Override rules (docs/overrides.md), applied to every answer and read by search.
     overrides: Option<placewise_engine::overrides::Overrides>,
+    /// points' contexts for Entities, cached
+    contexts: Contexts,
+    /// Whether the rules start with the repo layer the core embeds (as the Python package's
+    /// `repo_dir`); on unless [`Session::set_repo_layer`] turns it off.
+    repo_layer: bool,
+    /// The documents and GeoJSON areas last given to [`Session::set_overrides`].
+    given: (Value, Value),
 }
 
 /// A failure, as text (the bindings hand it to JavaScript as an Error).
@@ -287,7 +324,8 @@ impl<F: PackFiles> Session<DirContainer<F>> {
 
 impl<C: Container> Session<C> {
     /// Open `packs`. `country_names`: the countries layer's Place names per row; empty: the
-    /// engine's own (the ISO short names, as the Python package has them).
+    /// engine's own (the ISO short names, as the Python package has them). The repo layer's
+    /// override rules apply from the start ([`Session::set_repo_layer`]).
     pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Failure> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
@@ -307,14 +345,19 @@ impl<C: Container> Session<C> {
                 layer: CITIES.to_string(),
             });
         let search = SearchData::new(packs.len(), BTreeSet::new(), cities);
-        Ok(Self {
+        let mut session = Self {
             packs,
             engine,
             settings: default_settings(),
             park_names: OnceLock::new(),
             search,
             overrides: None,
-        })
+            contexts: Contexts::default(),
+            repo_layer: true,
+            given: (Value::Null, Value::Null),
+        };
+        session.apply_overrides()?;
+        Ok(session)
     }
 
     /// The packs: `[{"name", "version", "layers"}]`.
@@ -347,6 +390,11 @@ impl<C: Container> Session<C> {
     /// A worldview order as the Python package normalises it: "de_facto" and "disputed" as they
     /// are, ISO alpha-3 view codes as their alpha-2, others upper case.
     pub fn order(&self, worldview: &[String]) -> Result<Order, Failure> {
+        Ok(Order::new(&self.order_entries(worldview)?))
+    }
+
+    /// A worldview order's entries as [`Session::order`] normalises them.
+    pub fn order_entries(&self, worldview: &[String]) -> Result<Vec<String>, Failure> {
         let wv = self.engine.admin.worldviews.as_ref();
         let mut out = Vec::new();
         for entry in worldview {
@@ -371,7 +419,7 @@ impl<C: Container> Session<C> {
         if out.is_empty() {
             return Err("a worldview order needs at least one entry".into());
         }
-        Ok(Order::new(&out))
+        Ok(out)
     }
 
     /// The first read that failed inside a query (a range read whose fetch failed), as a failure:
@@ -431,193 +479,113 @@ impl<C: Container> Session<C> {
     }
 
     fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
-        let mut r = Map::new();
-        r.insert("lat".into(), json!(lat));
-        r.insert("lon".into(), json!(lon));
-        r.insert("label".into(), json!(p.label));
-        for (k, field) in PLACE_FIELDS.iter().enumerate() {
-            let v = match p.fields[k] {
-                Some(pr) => self.place(facts, pr)?,
-                // admin3 (the share-alike packs' only) is left out when empty, so answers
-                // without those packs read as before
-                None if *field == "admin3" => continue,
-                None => Value::Null,
-            };
-            r.insert((*field).into(), v);
-        }
-        r.insert("tz".into(), json!(p.tz.as_deref()));
-        let places = |facts: &mut Facts<'_, _>, list: &[PlaceRef]| -> Result<Value, Error> {
-            list.iter()
-                .map(|&pr| self.place(facts, pr))
-                .collect::<Result<Vec<_>, _>>()
-                .map(Value::Array)
-        };
-        r.insert("regions".into(), places(facts, &p.regions)?);
-        r.insert("within".into(), places(facts, &p.within)?);
-        let near = p
-            .near
-            .iter()
-            .map(|n| self.nearby(facts, n))
-            .collect::<Result<Vec<_>, _>>()?;
-        r.insert("near".into(), Value::Array(near));
-        for (key, n) in [("airport", &p.airport), ("water", &p.water)] {
-            let v = match n {
-                Some(n) => self.nearby(facts, n)?,
-                None => Value::Null,
-            };
-            r.insert(key.into(), v);
-        }
-        r.insert("disputed".into(), self.disputed(facts, &p)?);
-        let mut sources = Map::new();
-        for (k, v) in &p.sources.0 {
-            sources.insert((*k).into(), json!(v));
-        }
-        r.insert("sources".into(), Value::Object(sources));
-        let mut matches = Map::new();
-        for &(k, rel, km) in &p.matches {
-            let km = if rel.as_str() == "within" { Some(0.0) } else { km };
-            matches.insert(
-                PLACE_FIELDS[k].into(),
-                json!({"distance_km": km, "relation": rel.as_str()}),
-            );
-        }
-        r.insert("matches".into(), Value::Object(matches));
-        Ok(Value::Object(r))
-    }
-
-    /// A Place as the Python package's `Place.to_dict()` has it (the engine's makers), plus the
-    /// layer row it is made from (`layer`, `row`) and how (`make`, when not the layer's own).
-    fn place(&self, facts: &mut Facts<'_, C>, pr: PlaceRef) -> Result<Value, Error> {
-        let mut v = facts.place(pr)?.to_json();
+        let mut v = self.engine.result_json(facts, lat, lon, p)?;
+        // admin3 (the share-alike packs' only) is left out when empty, so answers without those
+        // packs read as before
         if let Value::Object(m) = &mut v {
-            m.insert("layer".into(), json!(self.engine.catalog.key(pr.layer)));
-            m.insert("row".into(), json!(pr.row));
-            if !pr.make.code().is_empty() {
-                m.insert("make".into(), json!(pr.make.code()));
+            if m.get("admin3").is_some_and(Value::is_null) {
+                m.remove("admin3");
             }
         }
         Ok(v)
     }
 
-    fn nearby(&self, facts: &mut Facts<'_, C>, n: &Nearby) -> Result<Value, Error> {
-        let mut m = Map::new();
-        if let Some(b) = n.bearing {
-            m.insert("bearing_deg".into(), json!(b));
-        }
-        if let Some(c) = n.compass {
-            m.insert("compass".into(), json!(c));
-        }
-        m.insert("distance_km".into(), json!(n.km));
-        m.insert("place".into(), self.place(facts, n.place)?);
-        m.insert("relation".into(), json!(n.relation.as_str()));
-        Ok(Value::Object(m))
-    }
-
-    fn disputed(&self, facts: &mut Facts<'_, C>, p: &Point) -> Result<Value, Error> {
-        let Some(d) = &p.disputed else {
-            return Ok(Value::Null);
-        };
-        let admin1 = self.engine.admin.admin1;
-        let mut admin1_name = String::new();
-        if d.sub >= 0 || d.foreign >= 0 {
-            let row = if d.sub >= 0 { d.sub } else { d.aidx };
-            if let Some(pr) = PlaceRef::of(admin1, row) {
-                admin1_name = facts.name(pr)?.to_string();
-            }
-        }
-        let found = self
-            .engine
-            .admin
-            .disputed(d.cidx, d.area, d.sub, d.foreign, &d.applied, || admin1_name);
-        Ok(match found {
-            Some(x) => {
-                let mut views = Map::new();
-                for (k, v) in x.views {
-                    views.insert(k, json!(v));
-                }
-                let mut names = Map::new();
-                for (k, v) in x.names {
-                    names.insert(k, json!(v));
-                }
-                let by = (!x.administered_by.is_empty()).then_some(x.administered_by);
-                json!({
-                    "administered_by": by,
-                    "applied_view": d.applied,
-                    "claimants": x.claimants.into_iter().collect::<Vec<_>>(),
-                    "decision": x.decision,
-                    "locked": false,
-                    "name": x.name,
-                    "names": names,
-                    "views": views,
-                })
-            }
-            None => Value::Null,
-        })
-    }
-
-    /// Places `text` names, best first: `[{"id", "name", "kind", "layer", "row", "point",
-    /// "radius_km", "score"}]`; text written as coordinates answers that point.
+    /// Places `text` names, best first, as `Entity.to_dict()` each (the Python package's
+    /// `find`); text written as coordinates answers that point.
     pub fn find(&self, text: &str, opt: &FindOptions) -> Result<Value, Failure> {
+        self.find_entities(text, opt, &EntityOptions::default())
+    }
+
+    /// [`Session::find`], its Entities made as `how` says.
+    pub fn find_entities(
+        &self,
+        text: &str,
+        opt: &FindOptions,
+        how: &EntityOptions,
+    ) -> Result<Value, Failure> {
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
         let ctx = find_context(&search, opt)?;
         let answer = search.find(text, &ctx, opt.limit, opt.prefix).map_err(fail)?;
-        let found = self.entities(&search, answer, opt.limit)?;
+        let found = self.entities(&search, answer, how)?;
         let found = self.with_override_entities(found, text, &ctx, opt.limit);
         self.read_error()?;
         Ok(found)
     }
 
-    /// The place with placewise id `ident` (`[]` when no pack has it).
+    /// The place with placewise id `ident` (`[]` when no pack has it), as `[Entity.to_dict()]`.
     pub fn get(&self, ident: &str) -> Result<Value, Failure> {
+        self.get_entity(ident, &EntityOptions::default())
+    }
+
+    /// [`Session::get`], its Entity made as `how` says.
+    pub fn get_entity(&self, ident: &str, how: &EntityOptions) -> Result<Value, Failure> {
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
-        let (_, answer) = search.get(ident).map_err(fail)?;
-        self.entities(&search, answer, 1)
+        let (ident, answer) = search.get(ident).map_err(fail)?;
+        let mut found = self.entities(&search, answer, how)?;
+        if let Value::Array(a) = &mut found {
+            a.truncate(1);
+            // a place an add rule gives, unless a rule hides it
+            if a.is_empty()
+                && !self.search.hidden.contains(&ident)
+                && let Some((kind, name, (lat, lon), radius_m)) =
+                    self.overrides.as_ref().and_then(|o| o.added(&ident))
+            {
+                a.push(entities::added(&ident, name, kind, lat, lon, radius_m).to_json());
+            }
+        }
+        self.read_error()?;
+        Ok(found)
     }
 
-    fn entities(&self, search: &Search<'_, C>, answer: Answer, limit: usize) -> Result<Value, Failure> {
-        let found: Found = match answer {
-            Answer::Point(lat, lon) => {
-                return Ok(json!([{
-                    "id": format!("geo:{lat},{lon}"),
-                    "kind": "point",
-                    "point": {"lat": lat, "lon": lon},
-                }]));
-            }
-            Answer::Found(f) => f,
+    /// The Entities of a search's answer, built by the core (`placewise_search::entities`) as the
+    /// Python package builds them, with the session's override rules.
+    fn entities(
+        &self,
+        search: &Search<'_, C>,
+        answer: Answer,
+        how: &EntityOptions,
+    ) -> Result<Value, Failure> {
+        let order = self.order_entries(&how.worldview)?;
+        let prefs = placewise_engine::names::Prefs::parse(&how.languages, &how.regions)?;
+        let parks = self.park_names()?.map(ParkNames::names);
+        let rules = self.overrides.as_ref();
+        let lookups = EngineLookups {
+            engine: &self.engine,
+            settings: &self.settings,
+            park_names: parks.as_ref(),
+            prefs: &prefs,
+            overrides: rules,
+            rules_read_parks: entities::rules_read_parks(rules),
         };
-        let mut out = Vec::new();
-        for group in found.groups.iter().take(limit) {
-            let Some(&best) = group.first() else { continue };
-            let c = &found.pool[best];
-            let Some(index) = search.index(c.pack) else {
-                continue;
-            };
-            let layer_name = &index.layers()[c.layer as usize];
-            let layer = index.layer(c.layer).map_err(fail)?;
-            let row = usize::try_from(c.row).map_err(fail)?;
-            let id = layer.id(row).map_err(fail)?;
-            let name = if layer.meta().fields.iter().any(|f| f.name == "name") {
-                layer.string("name", row).map_err(fail)?
-            } else {
-                String::new()
-            };
-            let pack = &self.packs[c.pack as usize].manifest().name;
-            out.push(json!({
-                "id": id,
-                "name": if name.is_empty() { id.clone() } else { name },
-                "kind": placewise_search::consts::PLACE_KINDS[c.kind as usize],
-                "layer": format!("{pack}/{layer_name}"),
-                "row": row,
-                "point": {"lat": c.lat, "lon": c.lon},
-                "radius_km": f64::from(c.radius_km),
-                "score": found.scores[best],
-            }));
-        }
-        Ok(Value::Array(out))
+        let renames = entities::renames(rules);
+        let languages = vec![format!("{prefs:?}")];
+        let b = Builder {
+            engine: &self.engine,
+            contexts: &self.contexts,
+            lookups: &lookups,
+            renames: &renames,
+            order: &order,
+            languages: &languages,
+            prefs: &prefs,
+            geometry: how.geometry,
+        };
+        let found = match answer {
+            Answer::Point(lat, lon) => {
+                let view: Vec<String> = order.clone();
+                let seen = lookups.seen(&[lat], &[lon], &view, true).map_err(fail)?;
+                let seen = seen.into_iter().next().unwrap_or_default();
+                vec![b.point(lat, lon, &seen).map_err(fail)?]
+            }
+            Answer::Found(f) => {
+                let picks: Vec<Pick> = f.pool.iter().map(Pick::from).collect();
+                b.entities(search, &picks, &f.scores, &f.groups).map_err(fail)?
+            }
+        };
+        Ok(Value::Array(found.iter().map(|e| e.to_json()).collect()))
     }
 }
 
@@ -658,6 +626,7 @@ fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Resu
         within,
         kinds,
         strict: opt.strict,
+        languages: opt.languages.clone(),
     })
 }
 

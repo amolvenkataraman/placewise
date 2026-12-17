@@ -1,0 +1,30 @@
+[
+ {
+  "layer": "repo",
+  "origin": "repo:aliases.toml",
+  "rules": {
+   "alias": [
+    {
+     "text": "GTA",
+     "means": "region:gta",
+     "country": "CA"
+    },
+    {
+     "text": "Greater Toronto Area",
+     "means": "region:gta",
+     "country": "CA"
+    },
+    {
+     "text": "Bay Area",
+     "means": "region:sf-bay-area",
+     "country": "US"
+    },
+    {
+     "text": "SF Bay Area",
+     "means": "region:sf-bay-area",
+     "country": "US"
+    }
+   ]
+  }
+ }
+]

@@ -142,6 +142,34 @@ No display name that a feature had before changes. Weighted by population, StatC
 world's locality shares stay at 79.8% and 74.7%: they count a cell when any locality layer
 covering it has a name, so `world/cities` already counted Lucknow and Bengaluru.
 
+A feature's region, which decides its local languages, is the first-level unit its point lies in.
+Where that point finds no unit of the feature's country, the province or state its pack states
+stands in. A box's centre can lie in a river, at sea or across a border: Montréal's subdivision
+had Canada's order (English first) instead of Quebec's, so once it had an English name, that was
+its local name. 755 features of 2026.11.1 change region, mostly Quebec's and New Brunswick's
+coastal places. The stated unit is not used everywhere, because the India pack states some former
+ISO codes (IN-OR for IN-OD).
+
+GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
+Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same
+GeoNames id to another item, Natural Earth's wins when all of these hold:
+
+- its place is in the feature's country, within 10 km;
+- its place is named as the feature, accents aside;
+- its item is the feature's place too. The archived Wikidata labels carry no country (P17) or
+  coordinates (P625), so the item is placed by the GeoNames places that name it (their `wkdt`
+  name, or the item's GeoNames id, P1566): one of them must lie in the feature's country within
+  10 km. Where no GeoNames place in `cities1000` locates the item, one of its labels in the
+  feature's local languages must be a name GeoNames gives the feature in that language.
+
+Natural Earth also gives some places a neighbour's GeoNames id (East Providence for Providence,
+Prague, Oklahoma for Prague) or a neighbour's item (Busia, Uganda carries Busia, Kenya's, whose
+GeoNames place is 2 km away across the border), and those checks keep GeoNames' link there. Of
+the 373 world features where the two disagree, 14 change. Delhi's local name is दिल्ली again, not
+पुरानी दिल्ली, for `world/cities` and India's city alike; Busia keeps its own item and names. The
+other 359 keep GeoNames' link, most because Natural Earth's items have no archived labels (a new
+Wikidata fetch, locked in `sources.lock.json`, would let them be judged).
+
 English display names of countries are CLDR `en`'s default, with " & " as " and " and a leading
 "St. " as "Saint " (decision 0001), unless an override replaces them. Excluded aliases
 (decision 0054: characterising epithets such as "Red China") are dropped, as is any alias matching

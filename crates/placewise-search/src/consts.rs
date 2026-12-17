@@ -132,10 +132,16 @@ pub const FACILITY_KINDS: [u8; 5] = [
     kind("building"),
     kind("landmark"),
 ];
-/// A match by a name of an attached names pack (a language neither local nor English) is worth
-/// this much of one by the place's own names: "Atlánta", the Atlantic in Northern Sami, keys as
-/// "atlanta" and must not outrank Atlanta.
+/// A match by a foreign name (an attached names pack's, in a language outside the query's
+/// `languages`, docs/search.md "Every name") is worth this much of one by the place's own names or
+/// a name in a wanted language: "Atlánta", the Atlantic in Northern Sami, keys as "atlanta" and
+/// must not outrank Atlanta.
 pub const TRANSLATION_FACTOR: f64 = 0.7;
+/// A foreign match ranks after every other match that scores (rank::foreign_last): a long-tail
+/// language's name never beats a place's own name or code, however short the prefix typed ("Poo"
+/// is not the United States by its Vai name); below the least other match, it scores at most this
+/// share of it.
+pub const FOREIGN_BELOW: f64 = 0.5;
 pub const SHADOW_MIN_RANK: f64 = 0.3;
 /// An admin 2 unit shadows its namesakes only from this rank: the admin 2 packs rank every unit
 /// 0.45, not knowing its size, so a small unit called "Gran" leaves Gran Paradiso alone, while a
@@ -208,4 +214,51 @@ pub fn settlement(kind: u8) -> Option<u8> {
         .iter()
         .find(|(k, _)| *k == kind)
         .map(|&(_, p)| p)
+}
+
+// -- entities (placewise.constants.search) -----------------------------------------------------------
+
+/// The columns whose values an Entity's place carries as codes, in this order.
+pub const CODE_COLUMNS: [&str; 9] = [
+    "iata",
+    "icao",
+    "iso2",
+    "iso3",
+    "usps",
+    "code",
+    "pincode",
+    "wikidata",
+    "state_code",
+];
+/// Entity contexts (city, region, country) kept per worldview.
+pub const REVERSE_CACHE_SIZE: usize = 4096;
+/// Entity.context_certain is False within this of another country's or region's outline (the
+/// world pack's Natural Earth 1:10m borders).
+pub const CONTEXT_BORDER_KM: f64 = 5.0;
+/// Which context an Entity carries, by its kind's level: country (level >= 0), region (>= 2),
+/// city (>= 4).
+pub const CONTEXT_LEVEL: [(&str, u8); 13] = [
+    ("country", 0),
+    ("admin1", 1),
+    ("admin2", 2),
+    ("region", 2),
+    ("park", 2),
+    ("water", 2),
+    ("island", 2),
+    ("peak", 2),
+    ("trail", 2),
+    ("highway", 2),
+    ("ski_area", 2),
+    ("timezone", 1),
+    ("locality", 3),
+];
+/// Neighbourhoods, postal codes, airports, landmarks ... carry a city.
+pub const CONTEXT_LEVEL_DEFAULT: u8 = 4;
+
+/// The context level of a kind.
+pub fn context_level(kind: &str) -> u8 {
+    CONTEXT_LEVEL
+        .iter()
+        .find(|(k, _)| *k == kind)
+        .map_or(CONTEXT_LEVEL_DEFAULT, |&(_, l)| l)
 }

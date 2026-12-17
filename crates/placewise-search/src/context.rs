@@ -26,6 +26,10 @@ pub struct Context {
     pub within: Option<Within>,
     pub kinds: Option<BTreeSet<u8>>,
     pub strict: bool,
+    /// The languages the query wants names in, in order (`local` or BCP-47 tags; empty:
+    /// `local`): the per-query `languages`, else the setting's. Names in other languages rank
+    /// below the place's own names and names in these ([`crate::Languages`]).
+    pub languages: Vec<String>,
 }
 
 impl Default for Context {
@@ -39,6 +43,7 @@ impl Default for Context {
             within: None,
             kinds: None,
             strict: true,
+            languages: Vec::new(),
         }
     }
 }
