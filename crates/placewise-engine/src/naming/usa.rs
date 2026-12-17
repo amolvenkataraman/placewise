@@ -410,6 +410,7 @@ pub fn sublocality_inside<C: Container>(
     let found = geonames_inside(
         x.cat,
         x.cities,
+        (x.lat, x.lon),
         key,
         pts,
         feature,

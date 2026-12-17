@@ -493,8 +493,7 @@ impl<C: Container> Session<C> {
         s.near = opt.near;
         let names = self.park_names()?;
         let names = names.map(ParkNames::names);
-        // rules that change answers apply after the engine, where no probe sees them
-        let overridden = self.overrides.as_ref().is_some_and(|o| o.changes_answers());
+        // the override rules apply over each area afterwards (overridden_area)
         let found = self
             .engine
             .results_area(
@@ -504,27 +503,42 @@ impl<C: Container> Session<C> {
                 names.as_ref(),
                 &prefs,
                 placewise_pack::probe::Limits::default(),
-                overridden,
+                false,
             )
             .map_err(fail)?;
         self.read_error()?;
         let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
         let mut out = Vec::with_capacity(found.len());
-        for a in found {
+        for (a, area) in found.into_iter().zip(areas) {
             let (lat, lon) = a.at[0];
             let result = self.result(&mut facts, lat, lon, a.point).map_err(fail)?;
-            let mut distances = serde_json::Map::new();
+            let mut ranges = std::collections::BTreeMap::new();
             if let Some(r) = a.airport_km {
-                distances.insert("airport".into(), json!(r));
+                ranges.insert("airport".to_string(), r);
             }
             if let Some(r) = a.water_km {
-                distances.insert("water".into(), json!(r));
+                ranges.insert("water".to_string(), r);
             }
-            for (k, r) in a.near_km.iter().enumerate() {
+            for (k, &r) in a.near_km.iter().enumerate() {
+                ranges.insert(format!("near.{k}"), r);
+            }
+            let straddles: Vec<String> = a.straddles.iter().map(|s| s.to_string()).collect();
+            let (result, straddles, ranges) = self.overridden_area(result, area, straddles, ranges)?;
+            let mut distances = serde_json::Map::new();
+            // in the engine's order: airport, water, near.<k>
+            for k in ["airport", "water"] {
+                if let Some(r) = ranges.get(k) {
+                    distances.insert(k.into(), json!(r));
+                }
+            }
+            for k in 0.. {
+                let Some(r) = ranges.get(&format!("near.{k}")) else {
+                    break;
+                };
                 distances.insert(format!("near.{k}"), json!(r));
             }
             let at: Vec<[f64; 2]> = a.at.iter().map(|&(y, x)| [y, x]).collect();
-            let mut v = json!({ "result": result, "straddles": a.straddles, "at": at });
+            let mut v = json!({ "result": result, "straddles": straddles, "at": at });
             if !distances.is_empty() {
                 v["distances"] = Value::Object(distances);
             }

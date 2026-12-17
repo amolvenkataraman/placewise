@@ -138,8 +138,8 @@ readers answer at that point is checked against the whole part:
   - The area is covered by a quadtree of cells, each inside a cap of radius
     R·(half-height + half-width·cos(least |lat|)), plus a 2e-7° slack.
   - Each cell is searched out to r plus its radius.
-- **Unbounded nearest** (the nearest of anything, however far): the query can't be proven, so it
-  fails.
+- **Unbounded nearest** (the nearest of anything, however far): the query can't be proven by
+  itself, so it fails, unless the step proves what it reads from the answer (below).
 
 A failed check fails the *stage* the query belongs to:
 
@@ -150,6 +150,9 @@ A failed check fails the *stage* the query belongs to:
 | bounds | the country packs' boundaries |
 | zones | time zone polygons |
 | cities | the GeoNames city search |
+| local | the nearest cities the country packs' names read (places inside a unit) |
+| city_tz | the time zone of the nearest city the country allows |
+| near_cities | the notable cities listed in near |
 | towns | the towns pack |
 | names | the country packs' naming rules |
 | units | the country packs' unit lookups (US ZCTAs, Canadian FSAs, Indian districts) |
@@ -160,6 +163,7 @@ A failed check fails the *stage* the query belongs to:
 | parks | parks a point is within |
 | parks_near | parks near a point |
 | water | water bodies and shores |
+| water_near | water near a point (only near reads it) |
 | notable | notable places |
 | results | fields made from other answers (the nautical time zone) |
 
@@ -172,18 +176,86 @@ Each field depends on a set of stages, chosen by how the point's answer was made
 For example, city on land with no country pack depends on country, admin1, bounds, zones, cities
 and towns. A field is uniform only if all its stages passed.
 
+### Scores and nearest places
+
+City, postal, airport, notable places, the notable cities in near, and the city that gives a time
+zone are each chosen by a score or by nearness. A field like that is proven by a margin, not by an
+empty neighbourhood:
+
+1. **Distance ranges.** For every candidate that may be within reach, the engine bounds its
+   distance from every point of the area: `[least, greatest]` km, refining a quadtree of the
+   area's cells until each cell's cap is within 5 m (`probe::distance_range`).
+2. **Score ranges.** Each score is monotone in distance, and distance changes by no more than the
+   point moves (it is 1-Lipschitz). So a candidate's worst score over the area is its score at
+   its greatest distance, and its best is its score at its least distance.
+   - The city score is weight / (km + 2), times the other-admin1 factor.
+   - An airport's cost is its weighted distance, and an airport the point is AT always beats one
+     it is NEAR.
+   - A notable place's score is fame · (1 − km / band).
+   - A postcode is the nearest of the point's country within its own reach.
+3. **The winner is proven** only when all of these hold:
+   - its worst score beats every rival's best, by more than float rounding;
+   - it stays within its reach everywhere;
+   - it stays among the candidates the step reads (the 16 nearest cities, the 8 nearest airports
+     or postcodes, ...);
+   - for an airport, it keeps the same relation (AT or NEAR) everywhere.
+   With no winner, no valid candidate may come within reach of any point.
+4. **Lists** (the notable cities and places in near) are proven when every member stays in reach
+   and listed, no outsider can score into the list, and the members' distance ranges don't
+   overlap, so the list keeps its order.
+5. **Nearest-value queries** (a time zone from the nearest allowed city) are proven when every city
+   that may be nearest somewhere has the same zone.
+6. **Shore margins** (on a lake, on the sea) are proven when the point's distance to the shore,
+   plus or minus the area's spread, stays on one side of the margin.
+
+The queries these proofs replace (the candidate lists and the shore distances) run quietly: the
+probe doesn't check them, because the proof covers what the step reads from them.
+
 What this means in practice:
 
 - **Usually uniform**, unless the area crosses one of their borders: country, admin1, admin2,
   admin3, disputed, tz, and within (the parks a point is in).
-- **Usually straddling** on land: city, locality, postal, airport, water and near.
-  - These are chosen by score or by nearness (the GeoNames city score, the nearest postcode,
-    airport or shore). The engine does not yet prove a score margin, so such a field straddles
-    whenever a candidate lies within reach of the area.
-  - Far from any candidate, these fields are uniform too. Water, for example, is uniform well out
-    at sea or well inland.
-- **Override rules** that change answers (rename, relabel, add, hide, tune) are not proven over
-  areas. With such rules loaded, every field straddles. Alias-only rules are fine.
+- **Uniform where the winner leads clearly:** city, locality, postal, airport, water and near.
+  - In small areas the winner usually leads by more than the area's width, so these fields are
+    uniform about as often as the borders allow.
+  - Over large areas, or midway between two candidates, they straddle.
+- **Not proven:** the country packs' named points (US and Canadian named places) and parks near a
+  point. Their fields straddle whenever a candidate lies within reach of the area.
+
+### Override rules
+
+Override rules (docs/overrides.md) apply over the area. Each rule's area is tested against the
+whole lookup area: it lies inside it everywhere, outside it everywhere, or crosses it.
+
+| Rule area | Inside or outside when |
+|---|---|
+| circle (`point` + `km`, and add rules' `radius_m`) | the area's distance range from the point is clear of the radius |
+| `bbox` | the area's box is inside it, or the area doesn't meet it (both with 1e-6° to spare) |
+| `geojson` | no outline comes within 1e-6° of the area, so the looked-up point decides |
+| `country` | country is uniform |
+| `place` | the admin chain, regions and within are uniform |
+
+- A rule that doesn't cross applies as it does at the looked-up point.
+- A rule that crosses is not applied, and only the fields it writes straddle:
+
+  | Rule | Fields |
+  |---|---|
+  | label | its fields (`region` is regions; the label text is composed from the uniform fields) |
+  | city | city |
+  | region | regions |
+  | add | the field it adds to (airport, water, within or regions), and near |
+
+- A city rule without an area reads locality, and a region rule's members read the admin chain.
+  If those fields straddle, the rule crosses.
+- Rename and hide rules apply everywhere.
+- A tune rule's `near_km` drops an entry everywhere when its least distance is beyond the limit,
+  and keeps it when its greatest is within. Otherwise the field straddles.
+- An airport or water an add rule puts in over the whole area is uniform, whatever the engine
+  found, and its distance range is measured to its point.
+- A field never stops straddling because of a rule, except by that full replacement.
+
+An `overrides` object with only a plain `apply(result, lat, lon)` hook can't be tested against an
+area. With one, every field straddles.
 
 **Work caps** (`Limits`) bound the work per check. A check that would exceed one fails, so its
 fields straddle. The engine never answers wrongly; it answers less.
@@ -208,7 +280,11 @@ areas and checks them at 1,000 random points inside each:
 - at every point, `lookup` must give each uniform field's answer;
 - every distance must fall in its range.
 
-The same test also covers validation, determinism, the polygon forms, overrides and worldviews.
+The same test also covers validation, determinism, the polygon forms and worldviews.
+`tests/engine/test_lookup_area_overrides.py` runs the property test with random override rules
+loaded: circles, boxes, GeoJSON, country and place areas; label, city, add, rename, hide, region
+and tune rules. It also has targeted cases: a rule inside, outside and across the area; an added
+airport; tune limits.
 `web/core/test/area.test.mjs` checks the wasm engine the same way over the real world pack.
 
 ## Uniform rates over real packs
@@ -225,40 +301,46 @@ Method:
   300 areas.
 
 Each cell is how many of the 25 areas had the field uniform. A field that is empty everywhere
-(for example, no admin3) counts as uniform.
+(for example, no admin3) counts as uniform. "12 → 22" is before → after the score-margin proofs
+(the same areas and points); a single number is unchanged. Locality follows city, and sublocality
+follows admin2.
 
 **World**, land points between 60° S and 75° N:
 
 | Area | country | admin1 | admin2 | city | postal | tz | regions | airport | water | within | near | ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 24 | 22 | 22 | 12 | 14 | 19 | 20 | 25 | 21 | 24 | 7 | 50 |
-| polygon 0.01° | 24 | 24 | 24 | 12 | 15 | 21 | 21 | 25 | 22 | 25 | 7 | 2 |
-| box 0.1° | 24 | 20 | 20 | 11 | 11 | 17 | 20 | 25 | 18 | 24 | 5 | 2 |
-| polygon 0.1° | 24 | 21 | 20 | 12 | 12 | 18 | 20 | 25 | 18 | 24 | 5 | 14 |
-| box 1° | 16 | 9 | 9 | 2 | 3 | 7 | 9 | 16 | 3 | 23 | 1 | 4 |
-| polygon 1° | 21 | 12 | 12 | 4 | 8 | 9 | 12 | 20 | 5 | 23 | 2 | 2 |
+| box 0.01° | 24 | 22 | 22 | 12 → 22 | 14 → 21 | 19 → 22 | 20 → 22 | 25 | 21 → 22 | 24 | 7 → 16 | 51 |
+| polygon 0.01° | 24 | 24 | 24 | 12 → 24 | 15 → 22 | 21 → 24 | 21 → 24 | 25 | 22 → 24 | 25 | 7 → 17 | 2 |
+| box 0.1° | 24 | 20 | 20 | 11 → 16 | 11 → 13 | 17 → 20 | 20 | 25 | 18 → 21 | 24 | 5 → 8 | 3 |
+| polygon 0.1° | 24 | 21 | 20 | 12 → 17 | 12 → 17 | 18 → 21 | 20 | 25 | 18 → 22 | 24 | 5 → 11 | 15 |
+| box 1° | 16 | 9 | 9 | 2 → 3 | 3 | 7 → 9 | 9 | 16 | 3 → 6 | 23 | 1 | 20 |
+| polygon 1° | 21 | 12 | 12 | 4 → 7 | 8 | 9 → 12 | 12 | 20 → 22 | 5 → 10 | 23 | 2 → 3 | 21 |
 
 **United States**, land points in 25–49° N, 125–67° W, where the US packs' counties, ZCTAs and
 names apply:
 
 | Area | country | admin1 | admin2 | city | postal | tz | regions | airport | water | within | near | ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 25 | 25 | 20 | 5 | 18 | 23 | 7 | 22 | 22 | 22 | 3 | 36 |
-| polygon 0.01° | 25 | 25 | 20 | 5 | 18 | 23 | 7 | 22 | 22 | 22 | 3 | 2 |
-| box 0.1° | 25 | 17 | 4 | 2 | 2 | 15 | 4 | 22 | 16 | 13 | 1 | 3 |
-| polygon 0.1° | 25 | 21 | 8 | 3 | 6 | 19 | 5 | 22 | 19 | 20 | 2 | 2 |
-| box 1° | 21 | 1 | 1 | 0 | 0 | 0 | 1 | 9 | 1 | 3 | 0 | 11 |
-| polygon 1° | 23 | 1 | 1 | 0 | 0 | 0 | 1 | 15 | 4 | 4 | 0 | 16 |
+| box 0.01° | 25 | 25 | 20 | 5 → 20 | 18 → 19 | 23 → 24 | 7 → 20 | 22 → 24 | 22 → 25 | 22 | 3 → 8 | 37 |
+| polygon 0.01° | 25 | 25 | 20 | 5 → 20 | 18 → 20 | 23 → 24 | 7 → 20 | 22 → 24 | 22 → 25 | 22 | 3 → 9 | 3 |
+| box 0.1° | 25 | 17 | 4 | 2 → 3 | 2 | 15 → 16 | 4 | 22 → 23 | 16 → 22 | 13 | 1 | 5 |
+| polygon 0.1° | 25 | 21 | 8 | 3 → 5 | 6 | 19 → 20 | 5 → 6 | 22 → 23 | 19 → 23 | 20 | 2 | 4 |
+| box 1° | 21 | 1 | 1 | 0 | 0 | 0 → 1 | 1 | 9 → 10 | 1 → 8 | 3 | 0 | 52 |
+| polygon 1° | 23 | 1 | 1 | 0 | 0 | 0 → 1 | 1 | 15 | 4 → 12 | 4 | 0 | 46 |
 
 - The ms column is the mean time per area lookup, in Python on one core. The first row's includes
   the run's first lookups, which build the packs' indexes. In the Sandbox over world-admin, the
-  page's first area lookup takes 300–350 ms for the same reason, and later ones 1–26 ms. UC4's
-  budgets still hold with area lookup in (2026-12-17: first lookup 43–78 ms, 5.9 MB before first
-  paint, renderer 199–201 MB).
+  page's first area lookup takes 300–350 ms for the same reason, and later ones 2–26 ms. UC4's
+  budgets still hold with area lookup and its proofs in (2026-12-17: first lookup 48–51 ms,
+  6.0 MB before first paint, renderer 199–203 MB).
+- The proofs cost time over large areas, where they bound many candidates' distances: 1° areas
+  take 20–52 ms instead of 2–16 ms. Small areas are unchanged.
 - In the US, admin1 is rarely uniform over 1° areas. The state comes from the US pack's county
   boundaries ("bounds"), and a 1° area almost always crosses a county line.
-- City and near need the score-margin proofs described above; they are the main room for
-  improvement.
+- The proofs lift city from 12 to 22 of 25 small world boxes (and 5 to 20 in the US), postal from
+  14 to 21 and near from 7 to 16. City now straddles in small areas mostly where a border does.
+  What remains is near over larger areas (two candidates' distance ranges overlap once the area is
+  wider than the gap between them) and US named places.
 
 Reproduce with `tests/engine/area_rates.py`, which samples and checks as the property test does
 and prints one row per area kind and size:

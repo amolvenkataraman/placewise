@@ -99,6 +99,29 @@ class OverrideEngine:
                 out = dataclasses.replace(out, label=label, sources=sources)
         return out
 
+    def apply_area(self, result, area, straddles, distances, relabel=None):
+        """An area lookup's answer with every rule applied over the area (docs/area-lookup.md,
+        "Override rules"): (Result, straddles, distances). `area` is the engine's ("box" or
+        "polygons", value); a rule whose area crosses it makes only the fields it writes straddle."""
+        core = self._compiled()
+        if not core.changes_answers():
+            return dataclasses.replace(result), tuple(straddles), dict(distances)
+        answer = result.to_dict()
+        args = (answer, area[0], area[1], list(straddles), dict(distances))
+        try:
+            found, names_changed, label_set, straddles, distances = core.apply_area(*args)
+        except _core.OverrideAreaError as e:
+            path, base_dir, _ = e.args
+            core.set_shapes(base_dir, path, _outlines(_geojson_features(_resolve(path, base_dir))))
+            found, names_changed, label_set, straddles, distances = core.apply_area(*args)
+        out = Result.from_dict(found)
+        if relabel is not None and names_changed is not None and not label_set:
+            label = relabel(out)
+            if label != out.label:
+                sources = {**out.sources, "label": tag(names_changed)}
+                out = dataclasses.replace(out, label=label, sources=sources)
+        return out, tuple(straddles), dict(distances)
+
     def tuning(self, place=None, *, id=None, kind=None):
         """Merged Tune knobs ({"tier", "near_km", "fame", "boost"}, only those set) for a place, or for
         rules targeting exactly an id or a kind. Higher layers and later rules win knob by knob."""

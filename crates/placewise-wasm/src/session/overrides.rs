@@ -126,6 +126,33 @@ impl<C: Container> Session<C> {
         Ok(applied.result)
     }
 
+    /// An area's answer with the rules applied over the area (docs/area-lookup.md, "Override
+    /// rules"): (answer, straddles, distance ranges).
+    #[allow(clippy::type_complexity)]
+    pub(super) fn overridden_area(
+        &self,
+        answer: Value,
+        area: &placewise_engine::area::Area,
+        straddles: Vec<String>,
+        distances: std::collections::BTreeMap<String, [f64; 2]>,
+    ) -> Result<(Value, Vec<String>, std::collections::BTreeMap<String, [f64; 2]>), Failure> {
+        let Some(rules) = self.overrides.as_ref().filter(|r| r.changes_answers()) else {
+            return Ok((answer, straddles, distances));
+        };
+        let limits = placewise_pack::probe::Limits::default();
+        let mut found = rules
+            .apply_area(&answer, &area.parts, &limits, &straddles, &distances)
+            .map_err(fail)?;
+        found.applied.relabel(|r| {
+            if r["country"].is_null() && r["admin1"].is_null() {
+                r["label"].as_str().unwrap_or_default().to_string()
+            } else {
+                compose_label(&self.settings.label, r)
+            }
+        });
+        Ok((found.applied.result, found.straddles, found.distances))
+    }
+
     /// Search's Entities after those of the places add rules give the text (renamed places are
     /// renamed as the Entities are built), as the Python package's `Search.find`.
     pub(super) fn with_override_entities(

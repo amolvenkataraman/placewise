@@ -336,7 +336,7 @@ pub fn results<'py>(
 
 /// An area as Python gives it: ("box", (south, west, north, east)) or ("polygons", [polygon:
 /// [ring: [(lon, lat), ...], hole, ...], ...]).
-fn area_of(kind: &str, value: &Bound<'_, PyAny>) -> PyResult<Area> {
+pub(crate) fn area_of(kind: &str, value: &Bound<'_, PyAny>) -> PyResult<Area> {
     match kind {
         "box" => {
             let (s, w, n, e): (f64, f64, f64, f64) = value.extract()?;
