@@ -102,6 +102,20 @@ def test_a_pack_derived_from_a_released_pack_needs_no_schema_2_form(tmp_path, bu
     assert "world-admin-2026.12.pw" in {p.name for p in plan.pw}
 
 
+def test_attribution_credits_what_the_published_packs_cite(tmp_path, built, monkeypatch):
+    # the conversion adds sources of its own (worldview and names tables): a .pw citing one its
+    # schema-2 pack doesn't is credited in ATTRIBUTION.md
+    real = release._pw_manifest
+
+    def with_cldr(path):
+        m = real(path)
+        return {**m, "sources": [*m["sources"], "cldr"]} if m["name"] == "world" else m
+
+    monkeypatch.setattr(release, "_pw_manifest", with_cldr)
+    plan = _release(built, tmp_path / "release")
+    assert "Unicode CLDR" in plan.attribution.read_text()
+
+
 @pytest.mark.parametrize(
     "sources, derived_from",
     [

@@ -159,9 +159,20 @@ def prepare_release(
             _check_share_alike(path, m, known)
         open_pack(path, verify=True)
     released = {f"{m['name']}-{m['version']}{PACK_FILE_SUFFIX}" for m in manifests}
-    sources_of = {f"{m['name']}-{m['version']}": set(m["sources"]) for m in manifests}
     given = [p.name for p in pw]
     pw_manifests = {p: _pw_manifest(p) for p in pw}
+    # what each published pack cites: its .pw's sources (the conversion adds the worldview tables'
+    # and names tables' own)
+    sources_of = {f"{m['name']}-{m['version']}": set(m.get("sources", ())) for m in pw_manifests.values()}
+    for p, m in pw_manifests.items():
+        if unknown := [s for s in m.get("sources", ()) if s not in known]:
+            raise ValueError(f"{p}: source(s) {', '.join(unknown)} are not in the source registry")
+        share_alike = [s for s in m.get("sources", ()) if known[s].share_alike]
+        if share_alike and not m["name"].endswith(consts.SHARE_ALIKE_SUFFIX):
+            raise ValueError(
+                f"{p}: pack {m['name']!r} carries share-alike source(s) {', '.join(share_alike)}; "
+                f"they may only go in a share-alike pack, named <name>{consts.SHARE_ALIKE_SUFFIX}"
+            )
     # names packs have no schema-2 form: they are checked by their targets and their own decisions;
     # nor has a pack derived from one given here (world-admin, `derived_from` the world pack): it is
     # checked by that pack's inputs and its own worldview tables
@@ -205,7 +216,7 @@ def prepare_release(
     index = out_dir / frozen.FROZEN_INDEX
     shutil.copyfile(frozen.POINTER, index)
     attr = out_dir / ATTRIBUTION_FILE
-    used = dict.fromkeys(s for m in manifests for s in m["sources"])
+    used = dict.fromkeys(s for m in [*manifests, *pw_manifests.values()] for s in m.get("sources", ()))
     attr.write_text(attribution.render_markdown(only=used), encoding="utf-8")
     disclaimer = out_dir / DISCLAIMER_FILE
     shutil.copyfile(DISCLAIMER, disclaimer)
