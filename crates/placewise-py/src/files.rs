@@ -22,7 +22,7 @@ impl DirFiles {
 
 /// One mapped file (an empty file has nothing to map).
 pub enum Mapped {
-    Map(Mmap),
+    Map(std::sync::Arc<Mmap>),
     Empty,
 }
 
@@ -39,6 +39,14 @@ impl ByteSource for Mapped {
             Self::Map(m) => m[..].bytes(offset, len),
             Self::Empty => [].bytes(offset, len),
         }
+    }
+
+    /// The map's own pages, shared with every process mapping the file.
+    fn shared(&self, offset: u64, len: usize) -> Option<placewise_pack::Shared> {
+        let Self::Map(m) = self else { return None };
+        let start = usize::try_from(offset).ok()?;
+        let owner: std::sync::Arc<dyn AsRef<[u8]> + Send + Sync> = m.clone();
+        placewise_pack::Shared::new(owner, start, start.checked_add(len)?)
     }
 
     /// Drop the pages wholly inside these ranges from the resident set (compressed frames the
@@ -89,7 +97,7 @@ impl PackFiles for DirFiles {
         // verified directory into place and never writes to it), as NumPy's mmap_mode="r", which
         // this replaces, also assumed; a file truncated underneath would fault, as there.
         let map = unsafe { Mmap::map(&file) }.map_err(|e| io_error(&full, &e))?;
-        Ok(Some(Mapped::Map(map)))
+        Ok(Some(Mapped::Map(std::sync::Arc::new(map))))
     }
 }
 
@@ -107,7 +115,7 @@ pub fn map_file(path: &std::path::Path) -> Result<Mapped, Error> {
     // SAFETY: as for DirFiles::open: an installed pack file is never written to in place (the
     // store renames a verified file into place, and replaces rather than rewrites it).
     let map = unsafe { Mmap::map(&file) }.map_err(|e| io_error(path, &e))?;
-    Ok(Mapped::Map(map))
+    Ok(Mapped::Map(std::sync::Arc::new(map)))
 }
 
 /// A range fetcher the Python host supplies: a callable `fetch(offset, length) -> bytes` (HTTP
@@ -201,6 +209,10 @@ impl placewise_pack::Container for AnyContainer {
 
     fn framed(&self, name: &str) -> Result<bool, Error> {
         each!(self, c => c.framed(name))
+    }
+
+    fn shared(&self, name: &str) -> Result<Option<placewise_pack::Shared>, Error> {
+        each!(self, c => c.shared(name))
     }
 
     fn array_frames(

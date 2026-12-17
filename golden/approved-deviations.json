@@ -4524,6 +4524,13 @@
       ],
       "reason": "Revised TW view (placewise-data 0051, directed by the maintainer 2026-12-16; docs/worldviews.md, \"The TW view\"): de facto outside Taiwan, Taiwan keeping Kinmen, Matsu, the Spratlys, Paracels and Diaoyutai. The country nearest Matsu's e2e point (off Fuzhou) under TW is the mainland, now China rather than Taiwan; a nearby place is not traced to a decision, so it is approved by its point.",
       "issue": "#19"
+    },
+    {
+      "field": "near[]*",
+      "op": "lookup_many",
+      "near": false,
+      "issue": "#11",
+      "reason": "Decided by the maintainer (2026-12-16, #11): near=False computes no distance only `near` reads, so `near` no longer lists the lakes, seas and rivers beside a point (the water's near searches, the costliest per-point work with near=False). A point on the sea keeps its offshore-country entry. 120 of 1,326,079 golden queries, all lookup_many with near=False: 123 water entries (38 rivers, 25 seas, 21 bays, 20 lakes, 11 oceans, 4 channels, a gulf, a lagoon, a reservoir, a strait, one untyped); every other field and every query with near is the same."
     }
   ]
 }

@@ -331,8 +331,7 @@ impl<'a> PolygonLayer<'a> {
     /// twice). None when its vertices can't be read.
     fn with_shape<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>, Option<&Bands>) -> R) -> Option<R> {
         let [south, _, north, _] = self.bbox(f);
-        let banded =
-            |rings: &Rings<'_>| rings.edge_count(f) > SCAN_EDGES && self.vertices <= u32::MAX as usize;
+        let banded = |rings: &Rings<'_>| rings.edge_count(f) > SCAN_EDGES && Bands::fits(self.vertices);
         if let Verts::Whole { .. } = self.verts {
             return self.with_rings(f, |rings| {
                 if !banded(rings) {
@@ -573,6 +572,19 @@ impl<'a> PolygonLayer<'a> {
     /// Distance (km) from each point to the borders of the feature given for it, outer rings and
     /// holes, inside or out; infinite for a non-finite point or a feature with no borders.
     pub fn nearest_edge_km(&self, lat: &[f64], lon: &[f64], features: &[i64]) -> Result<Vec<f64>, Error> {
+        self.nearest_edge_km_within(lat, lon, features, None)
+    }
+
+    /// [`PolygonLayer::nearest_edge_km`] where it is within `max_km`; elsewhere some distance over
+    /// `max_km` (None: any distance, exact). The search then opens only the caps within reach:
+    /// for a test "within km?", far cheaper far from a large feature.
+    pub fn nearest_edge_km_within(
+        &self,
+        lat: &[f64],
+        lon: &[f64],
+        features: &[i64],
+        max_km: Option<f64>,
+    ) -> Result<Vec<f64>, Error> {
         if let Some(bad) = features.iter().find(|&&f| f < 0 || f >= self.count() as i64) {
             return Err(Error::NotFound(format!(
                 "row {bad} out of range for layer {:?} with {} rows",
@@ -582,13 +594,18 @@ impl<'a> PolygonLayer<'a> {
         }
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
+        let limit = match max_km {
+            Some(km) if km >= 0.0 => km_to_angle(km) * (1.0 + 1e-9) + 1e-12,
+            Some(_) => 0.0,
+            None => f64::INFINITY,
+        };
         Ok(lat
             .iter()
             .zip(lon)
             .zip(features)
             .map(|((&y, &x), &f)| {
                 if y.is_finite() && x.is_finite() {
-                    angle_to_km(tree.feature_angle(rings, unit(y, x), f as usize))
+                    angle_to_km(tree.feature_angle_within(rings, unit(y, x), f as usize, limit))
                 } else {
                     f64::INFINITY
                 }

@@ -121,7 +121,7 @@ pub struct Pw<S> {
     pack_json: Value,
     options: Options,
     decoders: OnceLock<Result<Decoders, Error>>,
-    whole: Vec<OnceLock<Box<[u8]>>>,
+    whole: Vec<OnceLock<Arc<[u8]>>>,
     /// str columns (and id exceptions) as string-table indexes, i4
     translated: Vec<OnceLock<Box<[u8]>>>,
     /// section -> its layer, for str columns
@@ -343,9 +343,24 @@ impl<S: ByteSource> Pw<S> {
         if let Some(b) = self.whole[i].get() {
             return Ok(Cow::Borrowed(b));
         }
-        let decoded = self.decode_section(i)?.into_boxed_slice();
+        let decoded: Arc<[u8]> = self.decode_section(i)?.into();
         let _ = self.whole[i].set(decoded);
         Ok(Cow::Borrowed(self.whole[i].get().expect("just set")))
+    }
+
+    /// Section i whole, held by a shared owner ([`Container::shared`]): a raw section where the
+    /// source maps it, else the section decoded once and kept (None for a raw section the source
+    /// can only borrow or copy).
+    pub fn section_shared(&self, i: usize) -> Result<Option<crate::source::Shared>, Error> {
+        let s = &self.dir.sections[i];
+        if s.codec == Codec::Raw {
+            return Ok(self.src.shared(s.offset, s.raw_length as usize));
+        }
+        self.section_bytes(i)?;
+        let whole = Arc::clone(self.whole[i].get().expect("decoded just now"));
+        let end = whole.len();
+        let owner: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(whole);
+        Ok(crate::source::Shared::new(owner, 0, end))
     }
 
     /// The section called `name`, whole, as [`Pw::section_bytes`].
@@ -800,6 +815,13 @@ impl<S: ByteSource> Container for Pw<S> {
         let blob = self.bytes_of(&format!("{layer}/strings"))?;
         let starts = self.starts(layer)?;
         Ok(Some(StringTable::terminated(blob, Cow::Borrowed(starts))))
+    }
+
+    fn shared(&self, name: &str) -> Result<Option<crate::source::Shared>, Error> {
+        match self.by_name.get(name) {
+            Some(&i) => self.section_shared(i),
+            None => Ok(None),
+        }
     }
 
     fn verify(&self) -> Result<(), Error> {

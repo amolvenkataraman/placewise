@@ -19,7 +19,7 @@ use std::collections::BinaryHeap;
 use std::sync::OnceLock;
 
 use crate::geometry::{Rings, RingsOf};
-use crate::sphere::{HALF_TURN, Vec3, add_scaled, angle, nearest_on_arc, normalise, unit};
+use crate::sphere::{HALF_TURN, Vec3, add_scaled, angle, dot, nearest_on_arc, normalise, unit};
 
 /// Edges per leaf.
 pub const LEAF_EDGES: usize = 16;
@@ -357,8 +357,40 @@ fn arc_cap(a: Vec3, b: Vec3) -> (Vec3, f64) {
     }
 }
 
+/// A lower bound of the angle (radians) from p to everything in a node's cap. The angle between
+/// p and the centre is 2 asin(c / 2) for their chord c, a series of positive terms, so its first
+/// two, c + c³ / 24, never exceed it (they fall short by 3c⁵ / 640 and less: under a metre within
+/// 500 km, 0.6% of the angle at 6,000 km); less the radius and SLACK. A query weighs ten nodes
+/// for every edge it measures, and this costs a square root where the exact angle costs an
+/// arctangent. A bound only ever below the exact one prunes no cap that could hold an answer; it
+/// changes only the order caps are visited in, which no answer depends on (the nearest border
+/// keeps the lowest angle, then the lowest rank, wherever it was found).
+#[inline]
 fn bound(p: Vec3, node: &Node) -> f64 {
-    (angle(p, node.centre) - node.radius - SLACK).max(0.0)
+    let c = node.centre;
+    let d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+    let chord = dot(d, d).sqrt();
+    (chord + chord * chord * chord / 24.0 - node.radius - SLACK).max(0.0)
+}
+
+/// An upper bound of the angle (radians) from p to the nearest border inside a feature tree's
+/// node: every node's cap holds a point of its borders (an arc's own cap is centred on its
+/// midpoint, and a node's cap holds its children's centres), so the nearest border is no
+/// farther than the centre's angle plus the radius. The angle 2 asin(x), x = c / 2, is at most 2 (x + x³/6 + 3x⁵ / (40 (1 - x²))):
+/// the series' later coefficients only shrink, so its tail is below that geometric one; plus
+/// SLACK, so rounding never makes it short.
+#[inline]
+fn reach(p: Vec3, node: &Node) -> f64 {
+    let c = node.centre;
+    let d = [p[0] - c[0], p[1] - c[1], p[2] - c[2]];
+    let x = dot(d, d).sqrt() / 2.0;
+    let x2 = x * x;
+    let angle = if x < 0.9 {
+        2.0 * (x + x * x2 / 6.0 + 0.075 * x * x2 * x2 / (1.0 - x2))
+    } else {
+        HALF_TURN
+    };
+    angle + node.radius + SLACK
 }
 
 impl EdgeTree {
@@ -425,21 +457,32 @@ impl EdgeTree {
 
     /// Visit the leaves of feature trees nearest first, from feature `from`'s root (None: from
     /// the layer's root: `top`, else the layer's own tree), while their bound is within
-    /// `limit()`; `leaf` measures each.
+    /// `limit()`; `leaf` measures each. `upper`: the caller wants only the nearest border, so a
+    /// cap whose bound is beyond some feature cap's farthest reach ([`reach`]: a border lies
+    /// within it) is never opened either. Its borders are all farther than one already in sight,
+    /// so it can hold neither the nearest border nor one as near (no tie is lost).
+    #[allow(clippy::too_many_arguments)]
     fn search<'s>(
         &'s self,
         rings: &dyn RingsOf,
         p: Vec3,
         from: Option<usize>,
         top: Option<&Tree<'_>>,
+        upper: bool,
         limit: impl Fn() -> f64,
         mut leaf: impl FnMut(usize, &'s FeatureTree, Node),
     ) {
         let mut heap = BinaryHeap::new();
-        let push_feature = |heap: &mut BinaryHeap<Visit>, f: usize, limit: f64| {
+        // the least reach of a feature cap considered so far: some border is within it
+        let mut sure = f64::INFINITY;
+        let push_feature = |heap: &mut BinaryHeap<Visit>, sure: &mut f64, f: usize, limit: f64| {
             if let Some(t) = self.feature(rings, f) {
-                let b = bound(p, &t.tree.node(t.tree.root));
-                if b <= limit {
+                let root = t.tree.node(t.tree.root);
+                if upper {
+                    *sure = sure.min(reach(p, &root));
+                }
+                let b = bound(p, &root);
+                if b <= limit.min(*sure) {
                     heap.push(Visit {
                         bound: b,
                         feature: f as u32,
@@ -450,7 +493,7 @@ impl EdgeTree {
         };
         let top = match from {
             Some(f) => {
-                push_feature(&mut heap, f, f64::INFINITY);
+                push_feature(&mut heap, &mut sure, f, f64::INFINITY);
                 None
             }
             None => {
@@ -471,19 +514,19 @@ impl EdgeTree {
             node,
         }) = heap.pop()
         {
-            if b > limit() {
+            if b > limit().min(sure) {
                 break;
             }
             if feature == NONE {
                 let top = top.expect("layer nodes come from the layer's tree");
                 let node = top.node(node);
                 if node.is_leaf() {
-                    push_feature(&mut heap, node.start as usize, limit());
+                    push_feature(&mut heap, &mut sure, node.start as usize, limit());
                     continue;
                 }
                 for &kid in top.kids(&node) {
                     let b = bound(p, &top.node(kid));
-                    if b <= limit() {
+                    if b <= limit().min(sure) {
                         heap.push(Visit {
                             bound: b,
                             feature: NONE,
@@ -503,8 +546,12 @@ impl EdgeTree {
                 continue;
             }
             for &kid in t.tree.kids(&node) {
-                let b = bound(p, &t.tree.node(kid));
-                if b <= limit() {
+                let kid_node = t.tree.node(kid);
+                if upper {
+                    sure = sure.min(reach(p, &kid_node));
+                }
+                let b = bound(p, &kid_node);
+                if b <= limit().min(sure) {
                     heap.push(Visit {
                         bound: b,
                         feature,
@@ -515,15 +562,19 @@ impl EdgeTree {
         }
     }
 
-    /// Angle (radians) from p to feature f's borders; infinite when it has none.
-    pub fn feature_angle(&self, rings: &dyn RingsOf, p: Vec3, f: usize) -> f64 {
+    /// Angle (radians) from p to feature f's borders (infinite when it has none) where it is at
+    /// most `limit`; beyond, some angle over `limit` (infinity for none). Only the caps within
+    /// `limit` are opened: an unlimited search opens every cap nearer than the border, far from
+    /// a large feature thousands of them.
+    pub fn feature_angle_within(&self, rings: &dyn RingsOf, p: Vec3, f: usize, limit: f64) -> f64 {
         let best = core::cell::Cell::new(f64::INFINITY);
         self.search(
             rings,
             p,
             Some(f),
             None,
-            || best.get(),
+            true,
+            || best.get().min(limit),
             |_, t, leaf| {
                 for near in t.nearest_in(p, &leaf) {
                     if near.angle < best.get() {
@@ -553,6 +604,7 @@ impl EdgeTree {
             p,
             None,
             top,
+            false,
             || reach,
             |f, t, leaf| {
                 let best = t.nearest_in(p, &leaf).fold(f64::INFINITY, |b, n| b.min(n.angle));
@@ -580,7 +632,7 @@ impl EdgeTree {
         let r = |f: usize| rank.map_or(f as u64, |r| u64::from(r[f]));
         let best: core::cell::Cell<Option<Nearest>> = core::cell::Cell::new(None);
         let bound = || best.get().map_or(limit, |b| b.angle);
-        self.search(rings, p, None, top, bound, |f, t, leaf| {
+        self.search(rings, p, None, top, true, bound, |f, t, leaf| {
             for near in t.nearest_in(p, &leaf) {
                 let better = match best.get() {
                     None => near.angle <= limit,
@@ -747,10 +799,18 @@ mod tests {
             let all = brute(&rings, count, p);
             for &(f, want, _) in &all {
                 assert_eq!(
-                    tree.feature_angle(&rings, p, f),
+                    tree.feature_angle_within(&rings, p, f, f64::INFINITY),
                     want,
                     "feature {f} from ({y}, {x})"
                 );
+                for limit in [0.0, 1e-3, 0.05, 0.5] {
+                    let got = tree.feature_angle_within(&rings, p, f, limit);
+                    if want <= limit {
+                        assert_eq!(got, want, "feature {f} from ({y}, {x}) within {limit}");
+                    } else {
+                        assert!(got > limit, "feature {f} from ({y}, {x}) within {limit}");
+                    }
+                }
             }
             let mut by = all.clone();
             by.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
@@ -788,7 +848,10 @@ mod tests {
             tree.nearest(&rings, p, 1.0, None, None).unwrap().feature,
             count - 2
         );
-        assert!(angle_to_km(tree.feature_angle(&rings, unit(15.0, 179.99), count - 2)) > 500.0);
+        assert!(
+            angle_to_km(tree.feature_angle_within(&rings, unit(15.0, 179.99), count - 2, f64::INFINITY))
+                > 500.0
+        );
         let (at_lat, at_lon) = lat_lon(
             tree.nearest(&rings, unit(15.0, 175.0), 1.0, None, None)
                 .unwrap()

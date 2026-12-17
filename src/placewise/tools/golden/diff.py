@@ -11,7 +11,8 @@ narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon],
 (numbers differing by at most this much: a class of tiny differences approved without letting
 larger ones through) or "decisions" (ids of placewise-data's decision register: only answers that
 decision governs, by `sources["worldview"]` or `disputed.decision` on either side) and "views"
-(the queries' worldview: a view code, or "default" for a query without one). Every entry needs a
+(the queries' worldview: a view code, or "default" for a query without one) and "near" (true or
+false: only lookups asked with or without `near`). Every entry needs a
 reason; a difference it covers is listed as approved and doesn't fail the diff.
 """
 
@@ -30,7 +31,7 @@ TOLERANT = re.compile(r"(_km|_m|_deg|^score)$")
 MISSING = "<missing>"
 RECORD = "<record>"  # a query only one corpus has
 ENTRY_KEYS = frozenset(
-    ("field", "reason", "op", "set", "text", "points", "within", "decisions", "views", "issue")
+    ("field", "reason", "op", "set", "text", "points", "within", "decisions", "views", "near", "issue")
 )
 
 
@@ -45,6 +46,7 @@ class Deviation:
     within: float | None = None
     decisions: frozenset | None = None
     views: frozenset | None = None
+    near: bool | None = None
     issue: str | None = None
     used: int = 0
 
@@ -54,6 +56,10 @@ class Deviation:
         if self.decisions is not None and not self.decisions & traced:
             return False
         if self.views is not None and _view(query) not in self.views:
+            return False
+        if self.near is not None and (
+            query.get("op") in ("find", "suggest") or query.get("near", True) != self.near
+        ):
             return False
         if self.within is not None and not (_number(a) and _number(b) and abs(a - b) <= self.within):
             return False
@@ -79,6 +85,8 @@ def load_deviations(path):
         for key, value in (("decisions", decisions), ("views", views)):
             if value is not None and not (isinstance(value, list) and all(isinstance(x, str) for x in value)):
                 raise ValueError(f"{path}: deviation {i}: {key} must be a list of strings")
+        if entry.get("near") is not None and not isinstance(entry["near"], bool):
+            raise ValueError(f"{path}: deviation {i}: near must be true or false")
         if within is not None and not (_number(within) and within >= 0):
             raise ValueError(f"{path}: deviation {i}: within must be a number, at least 0")
         found.append(
@@ -87,7 +95,7 @@ def load_deviations(path):
                 text=entry.get("text"), issue=entry.get("issue"), within=within,
                 points=None if pts is None else frozenset((float(a), float(b)) for a, b in pts),
                 decisions=None if decisions is None else frozenset(decisions),
-                views=None if views is None else frozenset(views),
+                views=None if views is None else frozenset(views), near=entry.get("near"),
             )
         )  # fmt: skip
     return found
