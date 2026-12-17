@@ -148,7 +148,7 @@ def polygons(rng, k, size):
             r = size / 2 * rng.uniform(0.4, 1.0)
             ring.append((x + r * math.cos(t), y + r * math.sin(t)))
         poly = [ring]
-        if rng.random() < 0.4:  # a hole
+        if m >= 5 and rng.random() < 0.6:  # a hole: 5+ vertices keep the centre well inside
             h = size / 30
             poly.append([(x + h * math.cos(t), y + h * math.sin(t)) for t in (0, 2.1, 4.2)])
         out.append([poly])

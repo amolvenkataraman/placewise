@@ -23,6 +23,7 @@ const result = await engine.lookup(48.8566, 2.3522, { worldview: ["IN", "de_fact
 const places = await engine.find("Toronto", { limit: 5 }); // Entity.to_dict() each
 const typed = await engine.suggest("San Fr");
 const place = await engine.get("iso:FR");
+const area = await engine.lookupArea([45.0, -76.0, 45.1, -75.9]); // a box or polygon: area-lookup.md
 
 // any other host: a schema-3 .pw by range (or its bytes), or a schema-2 pack's files
 const url = "https://example.org/packs/world-admin-2026.11.1.pw";

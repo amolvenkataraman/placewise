@@ -31,7 +31,8 @@ geo.lookup_area_many([(45, -76, 45.1, -75.9), {"type": "Polygon", "coordinates":
 - a list of polygons;
 - a GeoJSON `Polygon`, `MultiPolygon` or `Feature` dict.
 
-`AreaResult` is a `Model`: `to_dict` and `from_dict` round-trip it.
+`AreaResult` is a `Model`: `to_dict` and `from_dict` round-trip it. In auto mode the packs the
+area's corners and centre need are fetched first, as `lookup` fetches a point's.
 
 npm (`placewise`, the wasm engine):
 
@@ -193,8 +194,8 @@ fields straddle. The engine never answers wrongly; it answers less.
 | feature edges tested, per check | 4,000,000 |
 | quadtree cells, per distance check | 1,024 |
 
-Area lookup is deterministic: the same packs, area and options give the same answer, natively and
-in wasm. Point lookups are unchanged: the probe hooks do nothing outside an area lookup, and the
+Area lookup is deterministic: the same packs, area and options give the same answer every time,
+and the wasm engine runs the same Rust code. Point lookups are unchanged: the probe hooks do nothing outside an area lookup, and the
 golden corpus is identical.
 
 ## Tests
@@ -230,31 +231,37 @@ Each cell is how many of the 25 areas had the field uniform. A field that is emp
 
 | Area | country | admin1 | admin2 | city | postal | tz | regions | airport | water | within | near | ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 24 | 22 | 22 | 12 | 14 | 19 | 20 | 25 | 21 | 24 | 7 | 2 |
+| box 0.01° | 24 | 22 | 22 | 12 | 14 | 19 | 20 | 25 | 21 | 24 | 7 | 50 |
 | polygon 0.01° | 24 | 24 | 24 | 12 | 15 | 21 | 21 | 25 | 22 | 25 | 7 | 2 |
 | box 0.1° | 24 | 20 | 20 | 11 | 11 | 17 | 20 | 25 | 18 | 24 | 5 | 2 |
-| polygon 0.1° | 24 | 20 | 20 | 12 | 11 | 17 | 20 | 25 | 19 | 24 | 5 | 15 |
-| box 1° | 16 | 9 | 9 | 2 | 3 | 7 | 9 | 16 | 3 | 23 | 1 | 5 |
-| polygon 1° | 21 | 14 | 14 | 4 | 7 | 11 | 14 | 20 | 5 | 23 | 2 | 2 |
+| polygon 0.1° | 24 | 21 | 20 | 12 | 12 | 18 | 20 | 25 | 18 | 24 | 5 | 14 |
+| box 1° | 16 | 9 | 9 | 2 | 3 | 7 | 9 | 16 | 3 | 23 | 1 | 4 |
+| polygon 1° | 21 | 12 | 12 | 4 | 8 | 9 | 12 | 20 | 5 | 23 | 2 | 2 |
 
 **United States**, land points in 25–49° N, 125–67° W, where the US packs' counties, ZCTAs and
 names apply:
 
 | Area | country | admin1 | admin2 | city | postal | tz | regions | airport | water | within | near | ms |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 25 | 25 | 20 | 5 | 18 | 23 | 7 | 22 | 22 | 22 | 3 | 2 |
+| box 0.01° | 25 | 25 | 20 | 5 | 18 | 23 | 7 | 22 | 22 | 22 | 3 | 36 |
 | polygon 0.01° | 25 | 25 | 20 | 5 | 18 | 23 | 7 | 22 | 22 | 22 | 3 | 2 |
 | box 0.1° | 25 | 17 | 4 | 2 | 2 | 15 | 4 | 22 | 16 | 13 | 1 | 3 |
-| polygon 0.1° | 25 | 19 | 6 | 3 | 4 | 17 | 5 | 22 | 18 | 19 | 2 | 3 |
-| box 1° | 21 | 1 | 1 | 0 | 0 | 0 | 1 | 9 | 1 | 3 | 0 | 12 |
-| polygon 1° | 22 | 1 | 1 | 0 | 0 | 0 | 1 | 11 | 5 | 5 | 0 | 5 |
+| polygon 0.1° | 25 | 21 | 8 | 3 | 6 | 19 | 5 | 22 | 19 | 20 | 2 | 2 |
+| box 1° | 21 | 1 | 1 | 0 | 0 | 0 | 1 | 9 | 1 | 3 | 0 | 11 |
+| polygon 1° | 23 | 1 | 1 | 0 | 0 | 0 | 1 | 15 | 4 | 4 | 0 | 16 |
 
-- The ms column is the mean time per area lookup on one core. The first lookup of a run also builds
-  indexes (about 40 ms more).
+- The ms column is the mean time per area lookup, in Python on one core. The first row's includes
+  the run's first lookups, which build the packs' indexes. In the Sandbox over world-admin, the
+  page's first area lookup takes about 300 ms for the same reason, and later ones 1–25 ms.
 - In the US, admin1 is rarely uniform over 1° areas. The state comes from the US pack's county
   boundaries ("bounds"), and a 1° area almost always crosses a county line.
 - City and near need the score-margin proofs described above; they are the main room for
   improvement.
 
-Reproduce with the scripts in the property test, pointed at real packs. The sampling and checking
-are the same as the test's `check`.
+Reproduce with `tests/engine/area_rates.py`, which samples and checks as the property test does
+and prints one row per area kind and size:
+
+```sh
+uv run python tests/engine/area_rates.py PACK...                                     # world
+uv run python tests/engine/area_rates.py PACK... --seed 12 --within 25,-125,49,-67   # United States
+```
