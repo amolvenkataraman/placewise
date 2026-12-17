@@ -252,7 +252,9 @@ names apply:
 
 - The ms column is the mean time per area lookup, in Python on one core. The first row's includes
   the run's first lookups, which build the packs' indexes. In the Sandbox over world-admin, the
-  page's first area lookup takes about 300 ms for the same reason, and later ones 1–25 ms.
+  page's first area lookup takes 300–350 ms for the same reason, and later ones 1–26 ms. UC4's
+  budgets still hold with area lookup in (2026-12-17: first lookup 43–78 ms, 5.9 MB before first
+  paint, renderer 199–201 MB).
 - In the US, admin1 is rarely uniform over 1° areas. The state comes from the US pack's county
   boundaries ("bounds"), and a 1° area almost always crosses a county line.
 - City and near need the score-margin proofs described above; they are the main room for
