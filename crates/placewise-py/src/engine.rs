@@ -634,9 +634,11 @@ impl Engine {
     /// What a point's Disputed says: (name, claimants sorted, administered_by or "",
     /// [(view, code)], [(view, name)], decision or None), or None. `sub`: the admin1 row whose
     /// worldview entries decide (-1: none); `admin1_name` names it (else admin1 `ai` when the
-    /// dispute is an admin1's foreign code).
-    #[allow(clippy::type_complexity)]
-    #[pyo3(signature = (ci, area, sub, foreign, applied, admin1_name))]
+    /// dispute is an admin1's foreign code). With `prefs` and names tables, `name` is the view's
+    /// name in the languages they list where the worldview tables have one ("藏南" under CN for
+    /// zh-Hans), `local` those of admin1 row `ai` (else countries row `ci`); else its English.
+    #[allow(clippy::type_complexity, clippy::too_many_arguments)]
+    #[pyo3(signature = (ci, area, sub, foreign, applied, admin1_name, ai=-1, prefs=None))]
     fn disputed(
         &self,
         ci: i64,
@@ -645,26 +647,48 @@ impl Engine {
         foreign: i64,
         applied: &str,
         admin1_name: String,
-    ) -> Option<(
-        String,
-        Vec<String>,
-        String,
-        Vec<(String, String)>,
-        Vec<(String, String)>,
-        Option<String>,
-    )> {
-        let d = self
-            .inner
-            .admin
-            .disputed(ci, area, sub, foreign, applied, || admin1_name)?;
-        Some((
+        ai: i64,
+        prefs: Option<PyRef<'_, NamePrefs>>,
+    ) -> PyResult<
+        Option<(
+            String,
+            Vec<String>,
+            String,
+            Vec<(String, String)>,
+            Vec<(String, String)>,
+            Option<String>,
+        )>,
+    > {
+        let e = &self.inner;
+        let Some(mut d) = e.admin.disputed(ci, area, sub, foreign, applied, || admin1_name) else {
+            return Ok(None);
+        };
+        if let (Some(prefs), false) = (prefs, d.languages.is_empty()) {
+            let row = |layer: Option<placewise_engine::catalog::LayerId>, r: i64| {
+                layer.zip(usize::try_from(r).ok())
+            };
+            let anchor = row(e.admin.admin1, ai).or_else(|| row(e.admin.countries, ci));
+            let over: Vec<(&str, &str)> = d
+                .languages
+                .iter()
+                .map(|(t, s)| (t.as_str(), s.as_str()))
+                .collect();
+            if let Some(n) = e
+                .names
+                .resolve_over(&e.catalog, anchor, &prefs.inner, &over)
+                .map_err(py_err)?
+            {
+                d.name = n;
+            }
+        }
+        Ok(Some((
             d.name,
             d.claimants.into_iter().collect(),
             d.administered_by,
             d.views,
             d.names,
             d.decision,
-        ))
+        )))
     }
 
     /// View-only admin-1 unit `k` of the worldview tables (a Place made "unit:<k>"): (id, name,

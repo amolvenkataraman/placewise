@@ -30,7 +30,9 @@ _RU = _pairs(
     "абвгджзийклмнопрстуфхцчшщъыьэюя",
     "a b v g d zh z i y k l m n o p r s t u f kh ts ch sh shch _ y _ e yu ya",
 )
-_UK = _pairs("абвгґджзиіклмнопрстуфхцчшщь", "a b v h g d zh z y i k l m n o p r s t u f kh ts ch sh shch _")
+_UK = _pairs(
+    "абвгґдежзиіклмнопрстуфхцчшщь", "a b v h g d e zh z y i k l m n o p r s t u f kh ts ch sh shch _"
+)
 _UK_INITIAL = {"є": "ye", "ї": "yi", "й": "y", "ю": "yu", "я": "ya"}
 _UK_INNER = {"є": "ie", "ї": "i", "й": "i", "ю": "iu", "я": "ia"}
 _BG = _pairs(

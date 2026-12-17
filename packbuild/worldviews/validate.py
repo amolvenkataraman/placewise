@@ -178,7 +178,10 @@ def _known_id(ctx, place_id, areas):
         return None if ctx.packs.water is None else place_id in ctx.packs.water
     if place_id in areas or place_id in ctx.packs.areas:
         return place_id in ctx.packs.areas
-    return place_id in ctx.packs.countries or place_id in ctx.packs.admin1
+    if place_id in ctx.packs.countries or place_id in ctx.packs.admin1:
+        return True
+    # Natural Earth's marine features (the ocean halves, `ne:1159115079`) are world-water's
+    return None if ctx.packs.water is None else place_id in ctx.packs.water
 
 
 def _check_names(ctx, doc, areas, overrides):

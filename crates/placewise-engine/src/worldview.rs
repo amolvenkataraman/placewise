@@ -591,6 +591,7 @@ impl Worldviews {
             let name = sub_name();
             return Some(Dispute {
                 names: vec![(DE_FACTO.to_string(), name.clone())],
+                languages: Vec::new(),
                 name,
                 claimants,
                 administered_by: by,
@@ -605,11 +606,19 @@ impl Worldviews {
             let k = area as usize;
             let key = a.fids[k];
             let base = &a.names[k];
-            let name = self
-                .tables
-                .name(key, view)
-                .map_or(base.as_str(), |n| n.text.as_str())
+            let at = self.tables.name_index(key, view);
+            let name = at
+                .map(|i| self.tables.names[i].text.as_str())
+                .map_or(base.as_str(), |n| n)
                 .to_string();
+            // the view's name in its other languages ("藏南" under CN), for the query's languages
+            let languages: Vec<(String, String)> = at
+                .map(|i| self.tables.names_in_languages(i))
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|(t, _)| *t != crate::viewtables::EN)
+                .map(|(t, s)| (t.to_string(), s.to_string()))
+                .collect();
             let mut names: Vec<(String, String)> = Vec::new();
             for n in self
                 .tables
@@ -650,6 +659,7 @@ impl Worldviews {
                 .and_then(|f| self.tables.traced(f.disputed.map_or(f.decision, |d| d.1)));
             return Some(Dispute {
                 name,
+                languages,
                 names,
                 claimants,
                 administered_by: by,
@@ -662,6 +672,7 @@ impl Worldviews {
         }
         Some(Dispute {
             name: self.names[ci].clone(),
+            languages: Vec::new(),
             names: Vec::new(),
             claimants: self.claimant_rows[ci]
                 .iter()
@@ -722,8 +733,10 @@ impl Worldviews {
 /// What a point's `Disputed` says (before the admin1 of another sovereign adds its country).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Dispute {
-    /// the name under the applied view
+    /// the name under the applied view, in English
     pub name: String,
+    /// that view's name in other languages, (tag, text): resolved for the query's languages
+    pub languages: Vec<(String, String)>,
     /// {view: name}: "de_facto" (the default) first, then every view naming it otherwise
     pub names: Vec<(String, String)>,
     pub claimants: BTreeSet<String>,

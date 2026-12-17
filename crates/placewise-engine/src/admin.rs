@@ -569,6 +569,7 @@ impl Admin {
             let name = admin1_name();
             found = Some(Dispute {
                 names: Vec::new(),
+                languages: Vec::new(),
                 name,
                 claimants,
                 administered_by: wv.code[c].clone(),

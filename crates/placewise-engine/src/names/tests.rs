@@ -290,3 +290,30 @@ fn an_english_transliteration_answers_english_after_the_list_before_local() {
     let real = cands(&[("en", "Sansha City", "local"), ("zh-Hans", "三沙市", "local")]);
     assert_eq!(name(&real, "CN", &prefs(&["en"])), "Sansha City");
 }
+
+#[test]
+fn a_views_name_in_other_languages_answers_only_the_languages_listed() {
+    // Zangnan under CN (0012): its English and Chinese names, nothing else
+    let zangnan = [("en", "Zangnan"), ("zh-Hans", "藏南")];
+    let p = policy();
+    let pick = |region: &str, langs: &[&str]| over_pick(&zangnan, region, &p, &prefs(langs));
+    assert_eq!(pick("", &["zh-Hans"]), Some("藏南"));
+    assert_eq!(pick("", &["zh"]), Some("藏南")); // a more specific tag answers
+    assert_eq!(pick("", &["zh-Hans-CN"]), Some("藏南")); // a region of it too
+    assert_eq!(pick("", &["en"]), Some("Zangnan"));
+    // `local` is the region's languages: zh-Hans in China, none at sea
+    assert_eq!(pick("CN", &[]), Some("藏南"));
+    assert_eq!(pick("", &[]), None);
+    // a language the view has no name in gets None (the caller keeps the English view name),
+    // not a fallback to local: Korean in China is not Chinese
+    assert_eq!(pick("CN", &["ko"]), None);
+    assert_eq!(pick("CN", &["ko", "zh-Hans"]), Some("藏南"));
+    // the list's order decides
+    assert_eq!(pick("", &["en", "zh-Hans"]), Some("Zangnan"));
+    // a script is not a region: zh-Hant does not take the zh-Hans name
+    assert_eq!(pick("", &["zh-Hant"]), None);
+    // East Sea under KO (0033): Korean in Korean, else nothing
+    let east_sea = [("en", "East Sea"), ("ko", "동해")];
+    assert_eq!(over_pick(&east_sea, "", &p, &prefs(&["ko"])), Some("동해"));
+    assert_eq!(over_pick(&east_sea, "", &p, &prefs(&["ja"])), None);
+}

@@ -98,6 +98,21 @@ Uruguay, is Barbados and not flagged, 0051), though the answer is still traced
 kept as aliases ("East Sea" under KO, "Gulf of America" under US, 0035). The view whose names
 apply is the first of the order the tables know (`de_facto` first: the defaults).
 
+**A view's names in its own languages.** Where the view's government names the place in its own
+language (its first, `datasets/languages/world.json`), the tables carry that name too, citing the
+decision of the English one (placewise-data `datasets/worldviews/names.json`, `languages`):
+동해 under KO (0033), 日本海 under JP, الخليج العربي under SA, PS, EG and MA (0034), 藏南 under
+CN (0012), 钓鱼岛 under CN and 釣魚臺列嶼 under TW (0029), 竹島 (0030) and 北方領土 (0031) under JP,
+the Spratly and Paracel Islands under CN, TW and VN and 黄岩岛 under CN (0032), Islas Malvinas
+under AR (0024). Each cites its government's own page. The water body's Place and the disputed
+area's name (`Disputed.name`) follow the query's languages over them like any other name
+(docs/naming.md): 동해 under KO with `languages=["ko"]`, 藏南 under CN with `["zh-Hans"]` or the
+default `local` there, the view's English name for any other language ("East Sea" under KO with
+`["ja"]`). Only the languages asked for match, not the local languages again: a view's name
+written for its government is not the place's local name. Views whose government has no other
+name keep the English one in every language ("Gulf of America" under US with `["es"]`, as the US
+government's Spanish pages are not cited).
+
 **Tracing.** `Result.sources["worldview"]` is `"<pack>/worldview:<decision>"` whenever the tables
 decided anything about the answer (the feature deciding the country and admin-1, or the water body
 the point is on); `Disputed.decision` names it for a flagged point. Every contested string an

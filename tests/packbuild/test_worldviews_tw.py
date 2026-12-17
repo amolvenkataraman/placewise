@@ -1,9 +1,9 @@
-"""packbuild.worldviews: names in other languages (`languages`) and the TW view of decision 0051,
-over test_worldviews' synthetic documents and, when a placewise-data checkout is beside this one,
-the real dataset."""
+"""packbuild.worldviews: names in other languages (`languages`), the TW view of decision 0051 and
+overrides of water features' names, over test_worldviews' synthetic documents and, when a
+placewise-data checkout is beside this one, the real dataset."""
 
 from datasets_kit import needs_datasets
-from test_worldviews import _real, check, docs, register
+from test_worldviews import _real, check, docs, packs, register
 
 from packbuild.worldviews.tables import compile_tables
 
@@ -38,3 +38,10 @@ def test_the_real_tw_view_is_de_facto_outside_taiwan():
     china = docs_["names"]["names"]["iso:CN"]
     assert china["views"] == {"TW": "People's Republic of China"}
     assert china["languages"]["TW"]["zh-Hant"] == "中華人民共和國"
+
+
+def test_an_override_may_name_a_water_feature_natural_earth_ids():
+    d, w = docs(), "overrides.json ne:7 en: not an id of the packs"
+    d["overrides"]["overrides"].append(dict(d["overrides"]["overrides"][0], id="ne:7", name="N"))
+    assert w not in check(d, register(), packs(water=frozenset({"wikidata:Q1", "ne:7"})))
+    assert w in check(d, register(), packs())
