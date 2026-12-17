@@ -4,7 +4,7 @@
 // served, an old browser), or with ?engine=http, the server's /v1 API answers lookups instead (the
 // Python engine), and the map has no tiles.
 
-import type { Entity, FindOptions, LookupOptions, PlaceNames, Result, TileLayer, TileOptions } from "placewise";
+import type { Area, AreaResult, Entity, FindOptions, LookupOptions, PlaceNames, Result, TileLayer, TileOptions } from "placewise";
 
 export interface PageEngine {
   /** Which engine answers: "wasm", "http", or "starting". */
@@ -15,6 +15,8 @@ export interface PageEngine {
   readonly started: Promise<string>;
   packs(): Promise<{ name: string; version: string; layers?: string[] }[]>;
   lookup(lat: number, lon: number, options?: LookupOptions): Promise<Result>;
+  /** The answer for a whole box or polygon (the wasm engine only). */
+  lookupArea(area: Area, options?: LookupOptions): Promise<AreaResult>;
   find(query: string, options?: FindOptions): Promise<Entity[]>;
   suggest(query: string, options?: Omit<FindOptions, "prefix">): Promise<Entity[]>;
   names(layer: string, row: number, languages?: string[]): Promise<PlaceNames | null>;
@@ -101,6 +103,10 @@ export function pageEngine(mode: string | null): PageEngine {
     lastMs,
     packs: async () => ((await wasm()) ? call("packs", []) : httpEngine.packs()),
     lookup: async (lat, lon, options) => ((await wasm()) ? call("lookup", [lat, lon, options]) : httpEngine.lookup(lat, lon, options)),
+    lookupArea: async (area, options) => {
+      if (!(await wasm())) throw new Error("area lookups need the wasm engine");
+      return call("lookupArea", [area, options]);
+    },
     find: async (query, options) => ((await wasm()) ? call("find", [query, options]) : httpEngine.find(query, options)),
     suggest: async (query, options) =>
       (await wasm()) ? call("suggest", [query, options]) : httpEngine.find(query, { ...options, prefix: true }),

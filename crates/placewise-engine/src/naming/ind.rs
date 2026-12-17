@@ -138,7 +138,9 @@ impl Ind {
             out.put(POSTAL, p, self.pin, pin[j], b.rules[j], Make::Own);
         }
         if let Some(d) = self.district {
+            placewise_pack::probe::stage(crate::area::stage::UNITS);
             let (district, rule) = self.rows(x, d, pts, x.tables.shore_km)?;
+            placewise_pack::probe::stage(crate::area::stage::NAMES);
             for (j, &p) in pts.iter().enumerate() {
                 out.put(ADMIN2, p, d, district[j], rule[j], Make::Own);
             }

@@ -312,6 +312,9 @@ impl<'a> PointIndex<'a> {
     /// lower index; fewer when there are fewer. Longitudes beyond ±180 wrap; a non-finite
     /// point, or one beyond ±90, finds nothing.
     pub fn nearest(&self, lat: f64, lon: f64, k: usize, max_km: Option<f64>) -> Vec<Found> {
+        if k > 0 {
+            self.probe(lat, lon, max_km.unwrap_or(f64::INFINITY));
+        }
         let Some((lat, lon)) = query_point(lat, lon) else {
             return Vec::new();
         };
@@ -346,6 +349,7 @@ impl<'a> PointIndex<'a> {
 
     /// Every point within `radius_km`, nearest first, ties to the lower index.
     pub fn within(&self, lat: f64, lon: f64, radius_km: f64) -> Vec<Found> {
+        self.probe(lat, lon, radius_km);
         let Some((lat, lon)) = query_point(lat, lon) else {
             return Vec::new();
         };
@@ -364,6 +368,22 @@ impl<'a> PointIndex<'a> {
         });
         out.sort_by(|a, b| by_distance(a, b, self.rank.as_deref()));
         out
+    }
+}
+
+impl PointIndex<'_> {
+    /// For an area probe ([`crate::probe`]): a search from the probed point within `km` must
+    /// find nothing from any point of the area.
+    fn probe(&self, lat: f64, lon: f64, km: f64) {
+        crate::probe::check(&[lat], &[lon], |_, region, limits| {
+            if self.is_empty() {
+                return Ok(());
+            }
+            crate::probe::reaches(region, limits, km, |y, x, reach| {
+                !self.nearest(y, x, 1, Some(reach)).is_empty()
+            })
+            .map_err(|why| format!("points: {why}"))
+        });
     }
 }
 

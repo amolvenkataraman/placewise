@@ -165,6 +165,7 @@ impl Parks {
         for (l, o) in self.layers.iter().enumerate().filter(|(_, o)| !o.point) {
             let polygons = cat.polygons(o.layer)?;
             let named = names.named[l];
+            placewise_pack::probe::stage(crate::area::stage::PARKS);
             let (pts, features) = polygons.query_every(lat, lon);
             for (&q, &f) in pts.iter().zip(&features) {
                 let (q, row) = (q as usize, f as usize);
@@ -186,6 +187,7 @@ impl Parks {
             } else {
                 nan_max((0..o.tier.len()).map(|r| near_km(o, r)))
             };
+            placewise_pack::probe::stage(crate::area::stage::PARKS_NEAR);
             if near && radius > 0.0 {
                 let (pts, features, km) = polygons.near_boundary(lat, lon, radius);
                 for ((&q, &f), &d) in pts.iter().zip(&features).zip(&km) {
@@ -197,6 +199,7 @@ impl Parks {
                 }
             }
         }
+        placewise_pack::probe::stage(crate::area::stage::PARKS_NEAR);
         if near {
             // per point, the folded names of the outline parks found for it, when first needed
             let mut drawn: Vec<Option<Vec<i64>>> = vec![None; n];

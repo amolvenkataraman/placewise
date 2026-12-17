@@ -11,6 +11,7 @@ use crate::error::Error;
 use crate::geometry::{Bands, BandsRef, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
 use crate::layer::{Layer, Stored};
 use crate::manifest::{GridMeta, Kind};
+use crate::probe::{self, Limits, Region};
 use crate::source::Shared;
 use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
 
@@ -33,7 +34,13 @@ fn world_shape(cell_deg: f64) -> (i64, i64) {
 
 /// The stored cell of e7 point p in a cut grid, None off the grid (docs/pack-format.md, "Grid
 /// index").
-pub(crate) fn grid_cell(meta: &GridMeta, (lat, lon): (i32, i32)) -> Option<usize> {
+pub(crate) fn grid_cell(meta: &GridMeta, p: (i32, i32)) -> Option<usize> {
+    let (row, col) = world_cell(meta, p);
+    stored_cell(meta, row, col)
+}
+
+/// The world grid's (row, col) of e7 point p, clamped to the grid.
+fn world_cell(meta: &GridMeta, (lat, lon): (i32, i32)) -> (i64, i64) {
     let (world_rows, world_cols) = world_shape(meta.cell_deg);
     let e7 = meta.cell_deg * 1e7;
     let cell_e7 = ((e7 - e7.round()).abs() < 1e-6 && e7 >= 1.0).then(|| e7.round() as i64);
@@ -48,8 +55,14 @@ pub(crate) fn grid_cell(meta: &GridMeta, (lat, lon): (i32, i32)) -> Option<usize
             (at(lat, 90.0), at(lon, 180.0))
         }
     };
-    let row = row.clamp(0, world_rows - 1) - meta.row0 as i64;
-    let col = (col.clamp(0, world_cols - 1) - meta.col0 as i64).rem_euclid(world_cols);
+    (row.clamp(0, world_rows - 1), col.clamp(0, world_cols - 1))
+}
+
+/// The stored cell of the world grid's (row, col), None off the cut grid.
+fn stored_cell(meta: &GridMeta, row: i64, col: i64) -> Option<usize> {
+    let (_, world_cols) = world_shape(meta.cell_deg);
+    let row = row - meta.row0 as i64;
+    let col = (col - meta.col0 as i64).rem_euclid(world_cols);
     let (rows, cols) = (meta.rows as i64, meta.cols as i64);
     (row >= 0 && row < rows && col < cols).then(|| (row * cols + col) as usize)
 }
@@ -612,6 +625,9 @@ impl<'a> PolygonLayer<'a> {
     /// Index of the first feature containing each point (degrees), or -1. `use_inside`: answer
     /// from the grid's `inside` cells without geometry (the same answers; off for checks).
     pub fn query(&self, lat: &[f64], lon: &[f64], use_inside: bool) -> Vec<i64> {
+        probe::check(lat, lon, |_, region, limits| {
+            self.probe_pure(region, limits, None, use_inside)
+        });
         lat.iter()
             .zip(lon)
             .map(|(&y, &x)| self.first(e7_point(y, x), use_inside))
@@ -620,6 +636,9 @@ impl<'a> PolygonLayer<'a> {
 
     /// Every feature containing one point, ascending.
     pub fn query_all(&self, lat: f64, lon: f64) -> Vec<i64> {
+        probe::check(&[lat], &[lon], |_, region, limits| {
+            self.probe_pure(region, limits, None, false)
+        });
         let mut out = Vec::new();
         self.each(e7_point(lat, lon), |f| out.push(f as i64));
         out
@@ -637,6 +656,9 @@ impl<'a> PolygonLayer<'a> {
 
     /// Every feature containing each point: (point, feature) pairs sorted by point then feature.
     pub fn query_every(&self, lat: &[f64], lon: &[f64]) -> (Vec<i64>, Vec<i64>) {
+        probe::check(lat, lon, |_, region, limits| {
+            self.probe_pure(region, limits, None, false)
+        });
         let (mut points, mut features) = (Vec::new(), Vec::new());
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             self.each(e7_point(y, x), |f| {
@@ -655,6 +677,13 @@ impl<'a> PolygonLayer<'a> {
                 self.count()
             )));
         }
+        probe::check(lat, lon, |at, region, limits| {
+            let only: Vec<usize> = at
+                .iter()
+                .filter_map(|&i| usize::try_from(features[i]).ok())
+                .collect();
+            self.probe_pure(region, limits, Some(&only), false)
+        });
         Ok(lat
             .iter()
             .zip(lon)
@@ -817,6 +846,11 @@ impl<'a> PolygonLayer<'a> {
                 self.count()
             )));
         }
+        // every feature's borders: the callers' candidates may depend on where the point is
+        probe::check(lat, lon, |_, region, limits| match max_km {
+            Some(km) => self.probe_clear(region, limits, km),
+            None => Err(format!("{}: a distance at any range", self.layer.name())),
+        });
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
         let pre = Prebuilt {
@@ -849,6 +883,9 @@ impl<'a> PolygonLayer<'a> {
         if radius_km.is_nan() || radius_km < 0.0 || self.count() == 0 {
             return (points, features, km);
         }
+        probe::check(lat, lon, |_, region, limits| {
+            self.probe_clear(region, limits, radius_km)
+        });
         let top = self.stored_top();
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
@@ -892,6 +929,9 @@ impl<'a> PolygonLayer<'a> {
         if cap.is_nan() || cap < 0.0 || self.count() == 0 {
             return out;
         }
+        probe::check(lat, lon, |_, region, limits| {
+            self.probe_clear(region, limits, cap)
+        });
         let top = self.stored_top();
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
@@ -917,6 +957,130 @@ impl<'a> PolygonLayer<'a> {
             }
         }
         out
+    }
+}
+
+/// Area probes ([`crate::probe`]).
+impl PolygonLayer<'_> {
+    /// For a probe: check that every point of the region within `km` of the batch's probed point
+    /// would find no border within km either (a caller's own test, before a search it may skip).
+    pub fn probe_near(&self, lat: &[f64], lon: &[f64], km: f64) {
+        probe::check(lat, lon, |_, region, limits| self.probe_clear(region, limits, km));
+    }
+
+    /// For a probe: check that no point of the region lies within `km` of the borders of
+    /// `features`.
+    pub fn probe_near_features(&self, lat: &[f64], lon: &[f64], km: f64, features: &[i64]) {
+        probe::check(lat, lon, |_, region, limits| {
+            let mut wanted: Vec<i64> = features.to_vec();
+            wanted.sort_unstable();
+            probe::reaches(region, limits, km, |y, x, reach| {
+                self.near_boundary(&[y], &[x], reach)
+                    .1
+                    .iter()
+                    .any(|f| wanted.binary_search(f).is_ok())
+            })
+            .map_err(|why| format!("{}: {why}", self.layer.name()))
+        });
+    }
+
+    /// Ok when no border of any feature lies within `km` of the region.
+    fn probe_clear(&self, region: &Region, limits: &Limits, km: f64) -> Result<(), String> {
+        if self.count() == 0 {
+            return Ok(());
+        }
+        probe::reaches(region, limits, km, |lat, lon, reach| {
+            !self.near_boundary(&[lat], &[lon], reach).0.is_empty()
+        })
+        .map_err(|why| format!("{}: {why}", self.layer.name()))
+    }
+
+    /// Ok when every point of the region lies in the same features (of `only`, when given): no
+    /// feature's edge meets it. `first`: only the first feature containing a point matters (a
+    /// `query` with the grid's inside cells), so it is enough that every grid cell the region
+    /// touches is inside the same feature.
+    fn probe_pure(
+        &self,
+        region: &Region,
+        limits: &Limits,
+        only: Option<&[usize]>,
+        first: bool,
+    ) -> Result<(), String> {
+        let name = self.layer.name();
+        if first && only.is_none() && self.inside_one(region, limits) {
+            return Ok(());
+        }
+        let all: Vec<usize>;
+        let features: &[usize] = match only {
+            Some(f) => f,
+            None => {
+                all = (0..self.count()).collect();
+                &all
+            }
+        };
+        let (mut near, mut edges) = (0usize, 0usize);
+        for &f in features {
+            if !probe::plain_boxes(self.bbox(f)).into_iter().any(|b| {
+                b[0] <= region.bbox[2]
+                    && region.bbox[0] <= b[2]
+                    && b[1] <= region.bbox[3]
+                    && region.bbox[1] <= b[3]
+            }) {
+                continue;
+            }
+            near += 1;
+            if near > limits.features {
+                return Err(format!(
+                    "{name}: more than {} features near the area",
+                    limits.features
+                ));
+            }
+            let met = self
+                .with_rings(f, |r| {
+                    let mut met = false;
+                    for (a, b) in r.edges(f) {
+                        edges += 1;
+                        if region.meets_segment(r.vertex(a), r.vertex(b)) {
+                            met = true;
+                            break;
+                        }
+                    }
+                    met
+                })
+                .ok_or_else(|| format!("{name}: feature {f} could not be read"))?;
+            if met {
+                return Err(format!("{name}: feature {f} has an edge in the area"));
+            }
+            if edges > limits.edges {
+                return Err(format!("{name}: more than {} edges near the area", limits.edges));
+            }
+        }
+        Ok(())
+    }
+
+    /// Whether every grid cell the region's box touches is inside one and the same feature.
+    fn inside_one(&self, region: &Region, limits: &Limits) -> bool {
+        let meta = &self.grid.meta;
+        let [s, w, n, e] = region.bbox;
+        let (r0, c0) = world_cell(meta, (s, w));
+        let (r1, c1) = world_cell(meta, (n, e));
+        if (r1 - r0 + 1).saturating_mul(c1 - c0 + 1) > limits.cells as i64 * 16 {
+            return false;
+        }
+        let mut found: Option<i32> = None;
+        for row in r0..=r1 {
+            for col in c0..=c1 {
+                let Some(cell) = stored_cell(meta, row, col) else {
+                    return false;
+                };
+                let f = self.grid.inside[cell];
+                if f < 0 || found.is_some_and(|g| g != f) {
+                    return false;
+                }
+                found = Some(f);
+            }
+        }
+        found.is_some()
     }
 }
 

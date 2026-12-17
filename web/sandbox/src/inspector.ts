@@ -4,7 +4,7 @@
 // decision linked to the decision panel with its computed status; and every place's names in
 // every language, each with its source.
 
-import type { Result } from "placewise";
+import type { Area, AreaResult, Result } from "placewise";
 
 import type { Register } from "./decisions";
 import type { PageEngine } from "./engine";
@@ -129,11 +129,32 @@ function shortPlace(id: string | null, names: Map<string, string>): string {
   return name ? `<span title="${escapeHtml(id)}">${escapeHtml(name)}</span>` : `<code>${escapeHtml(id)}</code>`;
 }
 
-/** The main answer: label, every field with its source and licence. */
-function renderAnswer(ctx: Context, r: Result, wv: string): string {
+/** Every field an area answer holds or straddles, with its label (docs/area-lookup.md). */
+const AREA_FIELDS: [string, string][] = [
+  ...FIELDS.slice(0, 3),
+  ["admin3", "Admin 3"],
+  ...FIELDS.slice(3),
+  ["tz", "Time zone"],
+  ["regions", "Regions"],
+  ["within", "Within"],
+  ["near", "Near"],
+  ["airport", "Airport"],
+  ["water", "Water"],
+  ["disputed", "Disputed"],
+];
+
+/** The km of a nearby entry: the point's, or an area's least to greatest. */
+function km(n: NearJson, range?: [number, number]): string {
+  return range ? `${range[0].toFixed(1)}–${range[1].toFixed(1)} km` : `${n.distance_km.toFixed(1)} km`;
+}
+
+/** The main answer: label, every field with its source and licence; for an area, the fields that
+ * straddle it too. */
+function renderAnswer(ctx: Context, r: Result, wv: string, area?: AreaResult): string {
   const sources = (r.sources ?? {}) as Record<string, string>;
   const rows: string[] = [];
-  for (const [field, label] of FIELDS) {
+  const range = (key: string) => area?.distances?.[key];
+  for (const [field, label] of area ? [...FIELDS.slice(0, 3), ["admin3", "Admin 3"] as [string, string], ...FIELDS.slice(3)] : FIELDS) {
     const p = r[field] as PlaceJson | null;
     if (!p) continue;
     rows.push(`<tr data-field="${field}"><th>${label}</th><td>${place(p)}</td><td>${provenance(ctx, sources[field])}</td></tr>`);
@@ -146,12 +167,12 @@ function renderAnswer(ctx: Context, r: Result, wv: string): string {
   for (const [field, label] of [["water", "Water"], ["airport", "Airport"]] as const) {
     const n = r[field] as NearJson | null;
     if (n) {
-      rows.push(`<tr data-field="${field}"><th>${label}</th><td>${place(n.place)} <span class="muted">${escapeHtml(n.relation)}, ${n.distance_km.toFixed(1)} km</span></td><td>${provenance(ctx, sources[field])}</td></tr>`);
+      rows.push(`<tr data-field="${field}"><th>${label}</th><td>${place(n.place)} <span class="muted">${escapeHtml(n.relation)}, ${km(n, range(field))}</span></td><td>${provenance(ctx, sources[field])}</td></tr>`);
     }
   }
   const near = (r.near ?? []) as NearJson[];
   if (near.length) {
-    rows.push(`<tr data-field="near"><th>Near</th><td>${near.map((n) => `${place(n.place)} <span class="muted">${n.distance_km.toFixed(1)} km</span>`).join("<br>")}</td><td>${provenance(ctx, sources.near)}</td></tr>`);
+    rows.push(`<tr data-field="near"><th>Near</th><td>${near.map((n, k) => `${place(n.place)} <span class="muted">${km(n, range(`near.${k}`))}</span>`).join("<br>")}</td><td>${provenance(ctx, sources.near)}</td></tr>`);
   }
   const d = r.disputed as { name: string; claimants: string[]; administered_by: string | null; applied_view: string; decision: string | null } | null;
   if (d) {
@@ -164,7 +185,12 @@ function renderAnswer(ctx: Context, r: Result, wv: string): string {
     const id = sources.worldview.slice(sources.worldview.lastIndexOf(":") + 1);
     rows.push(`<tr data-field="worldview"><th>Worldview</th><td><code>${escapeHtml(sources.worldview)}</code></td><td>decision ${decisionLink(ctx, id, wv)}</td></tr>`);
   }
-  return `<p class="answer-label" id="answer-label">${escapeHtml(String(r.label ?? ""))}</p>
+  for (const field of area?.straddles ?? []) {
+    const label = AREA_FIELDS.find(([f]) => f === field)?.[1] ?? field;
+    rows.push(`<tr data-field="${escapeHtml(field)}" class="straddles"><th>${escapeHtml(label)}</th>
+      <td colspan="2"><span class="straddle" title="Not the same everywhere in the area, or not proven to be">straddles the area</span></td></tr>`);
+  }
+  return `<p class="answer-label" id="answer-label">${escapeHtml(String(r.label ?? "")) || '<span class="none">no label: its fields straddle</span>'}</p>
     <table class="fields" aria-label="Every field of the answer, its source and licence">
       <thead><tr><th scope="col">Field</th><th scope="col">Answer</th><th scope="col">Source and licence</th></tr></thead>
       <tbody>${rows.join("")}</tbody></table>`;
@@ -281,4 +307,53 @@ export async function inspect(
   if (!isCurrent()) return;
   root.querySelector("#names-box")!.innerHTML = namesHtml ? `<h3>Names in every language</h3>${namesHtml}` : "";
   root.dataset.state = "done";
+}
+
+/** The heading of an area: its box, or its polygon's vertices. */
+export function areaTitle(area: Area): string {
+  if (Array.isArray(area)) {
+    const [s, w, n, e] = area.map((v) => v.toFixed(4));
+    return `Box ${s}, ${w} to ${n}, ${e}${area[1] > area[3] ? " (across the antimeridian)" : ""}`;
+  }
+  const ring = ((area as { coordinates?: number[][][] }).coordinates ?? [[]])[0];
+  return `Polygon of ${ring.length} vertices`;
+}
+
+/** Inspects an area into `root` (docs/area-lookup.md): each field the same everywhere in it, with
+ * its source and licence, and the fields that straddle it. */
+export async function inspectArea(
+  root: HTMLElement,
+  ctx: Context,
+  area: Area,
+  wv: string,
+  lang: string,
+  isCurrent: () => boolean,
+): Promise<void> {
+  const heading = `<h2 id="inspect-title">${escapeHtml(areaTitle(area))}</h2>`;
+  root.innerHTML = `${heading}<p class="muted" id="inspect-state" role="status">Looking up the area under ${escapeHtml(wv)}…</p>`;
+  root.dataset.state = "pending";
+  let answer: AreaResult;
+  const started = performance.now();
+  try {
+    answer = await ctx.engine.lookupArea(area, { worldview: [wv], languages: [lang] });
+  } catch (error) {
+    if (isCurrent()) {
+      root.innerHTML = `${heading}<p class="error">${escapeHtml(String(error instanceof Error ? error.message : error))}</p>`;
+      root.dataset.state = "error";
+    }
+    return;
+  }
+  if (!isCurrent()) return;
+  const total = AREA_FIELDS.length;
+  const straddle = answer.straddles.length;
+  const summary = straddle
+    ? `${total - straddle} of ${total} fields are the same everywhere in the area; ${straddle} straddle it (or can't be proven not to).`
+    : `Every field is the same everywhere in the area.`;
+  root.innerHTML = `${heading}<p class="area-summary" id="area-summary">${escapeHtml(summary)}
+      <span class="muted">Looked up at ${answer.at.map(([y, x]) => `${y.toFixed(4)}, ${x.toFixed(4)}`).join("; ")} and proven for the whole area.</span></p>
+    ${renderAnswer(ctx, answer.result, wv, answer)}
+    <details class="raw"><summary>The answer as JSON</summary><pre id="inspector-json">${escapeHtml(JSON.stringify(answer, null, 2))}</pre></details>`;
+  root.dataset.state = "done";
+  root.dataset.areaMs = (performance.now() - started).toFixed(0);
+  root.dataset.engineMs = (ctx.engine.lastMs.lookupArea ?? -1).toFixed(0);
 }

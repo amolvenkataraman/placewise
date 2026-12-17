@@ -300,6 +300,8 @@ impl Admin {
         lon: &[f64],
     ) -> Result<(), Error> {
         let n = lat.len();
+        self.probe_subs(cat, lat, lon)?;
+        placewise_pack::probe::stage(crate::area::stage::ADMIN1);
         self.admin1_of(cat, a, lat, lon)?;
         a.sub = a
             .aidx
@@ -339,6 +341,31 @@ impl Admin {
                 }
             })
             .collect();
+        Ok(())
+    }
+
+    /// For an area probe, in the country's stage: the admin-1 features with worldview entries,
+    /// which can decide the country, must be the same everywhere in the area: it lies in the same
+    /// ones throughout (and, inside one, the admin1 found is the same throughout), or comes no
+    /// nearer to any than the admin1's offshore reach.
+    fn probe_subs<C: Container>(&self, cat: &Catalog<C>, lat: &[f64], lon: &[f64]) -> Result<(), Error> {
+        let (Some(admin1), false) = (self.admin1, self.subs.is_empty()) else {
+            return Ok(());
+        };
+        if !placewise_pack::probe::holds(lat, lon) {
+            return Ok(());
+        }
+        let i = (0..lat.len())
+            .find(|&i| placewise_pack::probe::holds(&lat[i..=i], &lon[i..=i]))
+            .expect("the probe's point");
+        let layer = cat.polygons(admin1)?;
+        let subs: Vec<i64> = self.subs.keys().map(|&k| k as i64).collect();
+        let (y, x) = (vec![lat[i]; subs.len()], vec![lon[i]; subs.len()]);
+        if layer.contains(&y, &x, &subs)?.into_iter().any(|inside| inside) {
+            layer.query(&lat[i..=i], &lon[i..=i], true);
+        } else {
+            layer.probe_near_features(&lat[i..=i], &lon[i..=i], TERRITORIAL_KM, &subs);
+        }
         Ok(())
     }
 
