@@ -252,7 +252,9 @@ impl Can {
         }
         self.sublocality(x, out, pts, &lat, &lon, &locality)?;
         if let Some(k) = self.postal {
+            placewise_pack::probe::stage(crate::area::stage::UNITS);
             let fsa = cat.polygons(k)?.query(&lat, &lon, true);
+            placewise_pack::probe::stage(crate::area::stage::NAMES);
             for (j, &p) in pts.iter().enumerate() {
                 out.put(POSTAL, p, k, fsa[j], Rule::Polygon, Make::Own);
             }

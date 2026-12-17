@@ -133,3 +133,13 @@ ul.legend li { margin: 3px 0; }
   #map { inset: 45% 0 0 0; }
   #panel { width: 100%; bottom: 55%; border-right: 0; border-bottom: 1px solid #d5d0c6; }
 }
+
+/* area lookup (#12) */
+.area-tools { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 0 0 8px; }
+.area-tools button { font: inherit; font-size: 12px; cursor: pointer; border: 1px solid #c9c3b8; border-radius: 3px; background: #fff; padding: 2px 8px; }
+.area-tools button[aria-pressed="true"] { background: #fde7d9; border-color: #c2410c; }
+#draw-hint { font-size: 11px; flex-basis: 100%; }
+.maplibregl-canvas-container.drawing { cursor: crosshair; }
+.area-summary { margin: 2px 0 6px; }
+table.fields tr.straddles th, table.fields tr.straddles td { background: #fdf3ec; }
+.straddle { color: #9a3412; font-style: italic; }
