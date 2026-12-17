@@ -71,7 +71,8 @@ def find(entries, region):
 
 def extend(entries, region):
     """`entries` with the fallback added (after the last entry tagged `en` or before, by tag), and
-    the feature's class."""
+    the feature's class. An English alias of the same text gives way to it (a names table holds a
+    (tag, text) once): the name stays searchable, now marked as the fallback."""
     if any(kind in DISPLAY and _english(tag) for tag, _t, kind, _s, _w in entries):
         return entries, ENGLISH
     found = find(entries, region)
@@ -80,6 +81,7 @@ def extend(entries, region):
         latin = got is not None and tags.detect_script(got[1]) == "Latn"
         return entries, LATIN if latin else MISSING
     text, source = found
+    entries = [e for e in entries if (e[0], e[1]) != ("en", text)]
     at = 0
     for i, (tag, *_rest) in enumerate(entries):
         if tag <= "en":

@@ -267,3 +267,14 @@ def test_every_release_reports_the_gap(tmp_path):
     (tmp_path / "2026.12.json").write_text(json.dumps(doc), encoding="utf-8")
     line = release._english_notes(tmp_path / "2026.12.json")
     assert "English-name gap (4 named features): english 3 (75.0%), source 1 (25.0%)" in line
+
+
+def test_an_english_alias_of_the_same_text_gives_way():
+    entries = [
+        _e("ar", "عنيزة"),
+        _e("en", "Unaizah", "alias", "geonames"),
+        _e("und", "Unaizah", source="pack:world"),
+    ]
+    out, cls = fallback.extend(entries, "SA")
+    assert cls == fallback.SOURCE
+    assert [e[:3] for e in out if e[0] == "en"] == [("en", "Unaizah", "transliteration")]
