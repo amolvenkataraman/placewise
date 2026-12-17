@@ -1,7 +1,8 @@
 """python -m packbuild.worldviews check [--world-pack DIR [--water-pack DIR]] [--register PATH]
                                      [--natural-earth COUNTRIES_SHP DISPUTED_SHP | --no-natural-earth]
 python -m packbuild.worldviews builtin [--out PATH]      # the engine's built-in worldview tables
-python -m packbuild.worldviews gate [--register PATH]   # may placewise be released with them?"""
+python -m packbuild.worldviews gate [--register PATH]   # may placewise be released with them?
+python -m packbuild.worldviews trace [--register PATH] [--list]  # every contested string's decision"""
 
 import argparse
 import sys
@@ -38,7 +39,14 @@ def main(argv=None):
         "gate", help="refuse a package release whose built-in tables apply unapproved decisions"
     )
     g.add_argument("--register", type=Path, help="decisions/index.json (default: beside the datasets)")
+    t = sub.add_parser(
+        "trace", help="list every contested string with its decision; fail on any citing none (G3)"
+    )
+    t.add_argument("--register", type=Path, help="decisions/index.json (default: beside the datasets)")
+    t.add_argument("--list", action="store_true", help="print every string, not only the untraced")
     args = parser.parse_args(argv)
+    if args.command == "trace":
+        return _trace(args)
 
     if args.command == "gate":
         from .. import decisions, lockfile
@@ -88,6 +96,35 @@ def main(argv=None):
     )
     print(f"{counts}: " + (f"{len(problems)} problems" if problems else "valid"))
     return 1 if problems else 0
+
+
+def _trace(args):
+    import json
+
+    from .. import datasets
+    from . import trace
+
+    root = Path(datasets.root())
+    index = args.register or root.parent / "decisions" / "index.json"
+    statuses = trace.statuses(index)
+    found = trace.trace(
+        load(),
+        set(statuses),
+        trace.load_extra(root),
+        trace.repo_rules(),
+        trace.country_table(),
+        trace.register_strings(json.loads(Path(index).read_text(encoding="utf-8"))),
+    )
+    missing = trace.untraced(found, set(statuses))
+    for t in found if args.list else missing:
+        print(t.line(statuses))
+    cited = sorted({t.decision for t in found if t not in missing})
+    by_status = {}
+    for d in cited:
+        by_status.setdefault(statuses[d], []).append(d)
+    summary = "; ".join(f"{s} {len(ids)}" for s, ids in sorted(by_status.items()))
+    print(f"{len(found)} contested strings, {len(missing)} untraced; decisions cited: {summary}")
+    return 1 if missing else 0
 
 
 if __name__ == "__main__":

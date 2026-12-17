@@ -235,11 +235,35 @@ before an admin-2 pack's or the `twn` pack's township; de facto, the township is
 
 ## Per-view expectations
 
-`tests/e2e/test_e2e_worldview_quicklinks.py` holds, for every Sandbox quick-link point (62), each
-view's country, admin-1, admin-2, disputed name and decision, and water name
-(`worldview_quicklinks.json`: the de facto answer, and per view only what differs), and checks that
-every contested answer names a decision. Matsu has an entry per kind of world pack: with
-Lienchiang (data 2026.12) and without it (2026.11, which CI's e2e job uses).
+`tests/e2e/worldview_quicklinks.json` holds, for every Sandbox quick-link point (62), what each
+view answers, and both `tests/e2e/test_e2e_worldview_quicklinks.py` (CI's e2e job) and the
+Sandbox's quick-link spec (CI's `sandbox-quicklinks` job) check it. Per point:
+
+- `answers`: each view's country and its name, admin-1, admin-2, disputed name and decision, water
+  name, worldview decision and English label (the de facto answer, and per view only what
+  differs); every contested answer names a decision;
+- `decisions`: per view, every decision of placewise-data's register the answer rests on (the
+  worldview rule, the disputed area's, and the records of the names it shows), so each expectation
+  that depends on a proposed decision is tied to its id; the e2e job checks them against
+  placewise-data's main and that each is in the register;
+- `names`: the names shown in the languages of the view's government and of the answering country
+  (`datasets/languages/world.json`), for de facto and the views that differ. They need the names
+  packs, which no release carries yet, so they are checked only with `E2E_NAMES_PACKS_DIR`, not
+  in CI.
+
+Matsu has an entry per kind of world pack: with Lienchiang (data 2026.12) and without it (2026.11,
+which CI's e2e job uses).
+
+### Traceability of contested strings
+
+Every contested string the engine can emit traces to a decision record of placewise-data's
+register: `python -m packbuild.worldviews trace` (CI's e2e job, over placewise-data's main) lists
+the view-specific names, dual water names, contested assignments, the TW/CN renames, label
+overrides and the names and aliases of contested places in the other name files, placewise's
+override rules and its country table, each with the decision it cites, and fails on any citing
+none or an id the register lacks (`--list` prints them all; `packbuild/worldviews/trace.py` says
+what counts as contested). It never invents a decision: an untraced string is for the maintainer,
+with a proposed record drafted where one is plainly missing (0066, the country table's aliases).
 
 `tests/e2e/test_e2e_china_family.py` holds the China family's boundaries (#24): points on both
 sides of Shenzhen-Hong Kong and Zhuhai-Macao, Xiamen and Kinmen, Fuzhou and Matsu, Taipei and

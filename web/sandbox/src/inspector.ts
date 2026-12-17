@@ -65,6 +65,8 @@ export interface ViewAnswer {
   disputed: [string, string | null] | null;
   water: string | null;
   decision: string | null;
+  /** the label, in the inspector's language (English over packs without names) */
+  label: string | null;
 }
 
 export function viewAnswer(r: Result): ViewAnswer {
@@ -82,6 +84,7 @@ export function viewAnswer(r: Result): ViewAnswer {
     disputed: d ? [d.name, d.decision ?? null] : null,
     water: water?.place?.name ?? null,
     decision: decision || null,
+    label: (r.label as string | null | undefined) ?? null,
   };
 }
 
