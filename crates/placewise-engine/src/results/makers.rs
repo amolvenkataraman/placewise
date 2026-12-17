@@ -308,6 +308,9 @@ impl<C: Container> Facts<'_, C> {
                 out.point = base.point;
                 out.bbox = base.bbox;
                 out.source = Some(WORLDVIEWS_SOURCE.into());
+                if let Some(names) = self.unit_names(k)? {
+                    out.set_names(names);
+                }
                 return Ok(out);
             }
             Make::Named(k) => {
