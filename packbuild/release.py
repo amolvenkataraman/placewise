@@ -159,11 +159,18 @@ def prepare_release(
             _check_share_alike(path, m, known)
         open_pack(path, verify=True)
     released = {f"{m['name']}-{m['version']}{PACK_FILE_SUFFIX}" for m in manifests}
+    sources_of = {f"{m['name']}-{m['version']}": set(m["sources"]) for m in manifests}
     given = [p.name for p in pw]
     pw_manifests = {p: _pw_manifest(p) for p in pw}
-    # names packs have no schema-2 form: they are checked by their targets and their own decisions
+    # names packs have no schema-2 form: they are checked by their targets and their own decisions;
+    # nor has a pack derived from one given here (world-admin, `derived_from` the world pack): it is
+    # checked by that pack's inputs and its own worldview tables
     if strays := sorted(
-        p.name for p in pw if p.name not in released and pw_manifests[p].get("kind") != "names"
+        p.name
+        for p in pw
+        if p.name not in released
+        and pw_manifests[p].get("kind") != "names"
+        and not _derived_from(pw_manifests[p], sources_of)
     ):
         raise ValueError(
             f"schema-3 pack(s) with no schema-2 pack of the same version here: {', '.join(strays)}"
@@ -270,6 +277,14 @@ def _pw_manifest(path):
     from placewise import _core
 
     return json.loads(_core.Pack(str(path)).manifest)
+
+
+def _derived_from(manifest, sources_of):
+    """Whether a schema-3 pack is derived from a pack of this release (`derived_from`, as
+    packbuild.world_admin writes it, names `<name>-<version>` of one; `sources_of` maps each to its
+    sources) and cites only that pack's sources."""
+    origin = manifest.get("derived_from")
+    return origin in sources_of and set(manifest.get("sources", ())) <= sources_of[origin]
 
 
 def _copy_into(path, out_dir):

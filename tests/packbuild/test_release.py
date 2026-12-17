@@ -89,6 +89,36 @@ def _sha(path):
 # --- prepare_release ---------------------------------------------------------------------------
 
 
+def _derived(tmp_path, sources, derived_from="world-2026.12"):
+    """A schema-3 pack derived from the world pack (as packbuild.world_admin writes world-admin),
+    with no schema-2 pack of its own in the release."""
+    about = {"kind": "admin", "derived_from": derived_from} if derived_from else {"kind": "admin"}
+    return _pw([_pack(tmp_path / "derived", "world-admin", sources=sources, about=about)])[0]
+
+
+def test_a_pack_derived_from_a_released_pack_needs_no_schema_2_form(tmp_path, built):
+    derived = _derived(tmp_path, ("naturalearth",))
+    plan = _release(built, tmp_path / "release", pw=[*_pw(built), derived])
+    assert "world-admin-2026.12.pw" in {p.name for p in plan.pw}
+
+
+@pytest.mark.parametrize(
+    "sources, derived_from",
+    [
+        (("naturalearth", "uscensus"), "world-2026.12"),
+        (("naturalearth",), "world-2026.11"),
+        (("naturalearth",), None),
+    ],
+)
+def test_a_derived_pack_is_refused_unless_its_origin_and_sources_are_released(
+    tmp_path, built, sources, derived_from
+):
+    # a source its origin lacks, an origin not in this release, or no origin named
+    derived = _derived(tmp_path, sources, derived_from)
+    with pytest.raises(ValueError, match="no schema-2 pack of the same version"):
+        _release(built, tmp_path / "release", pw=[*_pw(built), derived])
+
+
 def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, built):
     out = tmp_path / "release"
     plan = _release(built, out)
