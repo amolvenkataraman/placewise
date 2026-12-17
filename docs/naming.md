@@ -154,20 +154,20 @@ ISO codes (IN-OR for IN-OD).
 
 A Wikidata item a feature reaches through another source (GeoNames' link or P1566, an airport or
 FIPS code, a place found by name) must name it: when none of the item's names, in any language,
-resembles one of the feature's names from its other sources (equal, a word in common, one inside
-the other, or nearly the same spelling), its names are dropped. GeoNames links 166 features of
-2026.11.1 to another item: Blagoveshchensk (Bashkortostan) to Nizhnekamsk, Raška to a hamlet,
-dozens of Philippine towns to government agencies ("Board of Investments" for Japitan), Hunucmá
-to a person. A feature that is the item (its own stored id) keeps them; an item several features
-of a layer reach, with names of their own that differ, stays only with those it names (the Leeward
+resembles one of the feature's names from its other sources (equal, a word in common, one inside the
+other, or nearly the same spelling), its names are dropped. The check drops 219 features' items in
+the 2026.12 build: GeoNames links Blagoveshchensk (Bashkortostan) to Nizhnekamsk, Raška to a hamlet,
+dozens of Philippine towns to government agencies ("Board of Investments" for Japitan), Hunucmá to a
+person. A feature that is the item (its own stored id) keeps them; an item several features of a
+layer reach, with names of their own that differ, stays only with those it names (the Leeward
 Islands lost the Windward Islands' item, Malabon Caloocan's). In the same way CLDR's names of a
-subdivision code join a unit only if CLDR's English name is, or nearly is, one of the unit's
-names from its other sources: Natural Earth codes Central Darfur SD-DE (East Darfur's) and shifts
-some 30 Ugandan districts' codes by one, and CLDR calls UA-26 "Prykarpattia"; those units keep
-Natural Earth's names. Natural Earth's
-pseudo-units that carry their sovereign's ISO code (Clipperton Island, Baikonur, the Coral Sea
-Islands ...) are keyed by their own id, so they keep Natural Earth's names and not the
-sovereign's (decision 0001 rule 2b).
+subdivision code join a unit only if CLDR's English name is, or nearly is, one of the unit's names
+from its other sources: Natural Earth codes Central Darfur SD-DE (East Darfur's) and shifts some 30
+Ugandan districts' codes by one, and CLDR calls UA-26 "Prykarpattia" (35 units); those units keep
+Natural Earth's names. Natural Earth's pseudo-units that carry their sovereign's ISO code
+(Clipperton Island, Baikonur, the Coral Sea Islands ...) are keyed by their own id, so they keep
+Natural Earth's names and not the sovereign's (decision 0001 rule 2b). deviations.md, "English names
+in 0.3.0", lists what these change.
 
 GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
 Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same
