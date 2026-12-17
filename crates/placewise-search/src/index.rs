@@ -6,7 +6,9 @@
 
 use std::borrow::Cow;
 use std::cell::OnceCell;
-use std::sync::OnceLock;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
 
 use placewise_pack::{
     Container, ContainerExt, Dtype, Error, FieldType, Kind, Layer, NameIndex, NamesTable, Pack,
@@ -59,6 +61,51 @@ pub struct IndexCache {
     sizes: OnceLock<Vec<u32>>,
     built: OnceLock<trigram::Built>,
     kept: trigram::Kept,
+    /// A names pack's entries resolved to its target's rows ([`PackIndex::attach`]).
+    attached: OnceLock<Arc<Resolved>>,
+    /// A target pack's layers' fid -> row, shared by every names pack attached to them.
+    fid_rows: Mutex<BTreeMap<String, Arc<HashMap<u64, i32>>>>,
+    /// How many times this cache built an attachment or a layer's fid -> row map.
+    builds: AtomicUsize,
+}
+
+impl IndexCache {
+    /// How many attachments and fid -> row maps this cache has built: each is built once per
+    /// session, so later queries add none.
+    pub fn attach_builds(&self) -> usize {
+        self.builds.load(Ordering::Relaxed)
+    }
+
+    /// Layer `layer`'s fid -> row map, built on first use and kept.
+    fn fid_rows(&self, layer: &Layer<'_>) -> Result<Arc<HashMap<u64, i32>>, Error> {
+        let mut maps = self
+            .fid_rows
+            .lock()
+            .map_err(|_| Error::Format("fid map lock".into()))?;
+        if let Some(m) = maps.get(layer.name()) {
+            return Ok(Arc::clone(m));
+        }
+        let m = Arc::new(fid_rows(layer)?);
+        self.builds.fetch_add(1, Ordering::Relaxed);
+        maps.insert(layer.name().to_string(), Arc::clone(&m));
+        Ok(m)
+    }
+}
+
+/// A names pack's search entries, resolved once per session against its target's index: each
+/// entry's own layer and fid, the target's layer and row (-1: no row has the fid), kind, rank
+/// and name kind; and the pack's languages.
+#[derive(Debug, Default)]
+struct Resolved {
+    tags: Vec<String>,
+    own_layer: Vec<u16>,
+    fid: Vec<u64>,
+    layer: Vec<u16>,
+    row: Vec<i32>,
+    /// PLACE_KINDS index
+    kind: Vec<u8>,
+    rank: Vec<f32>,
+    name_kind: Vec<u8>,
 }
 
 /// A point layer's columns that give its radius.
@@ -154,24 +201,15 @@ struct Extra<'a, C: Container> {
     /// the names pack, its languages (`names.tags` of its manifest) and its layers' names
     /// tables, opened when a query wants some of its languages but not all
     pack: &'a Pack<C>,
-    tags: Vec<String>,
     tables: OnceCell<Vec<Option<NamesTable>>>,
-    /// the names pack's own layer and fid of each entry
-    own_layer: Cow<'a, [u16]>,
-    fid: Cow<'a, [u64]>,
     base: i64,
-    /// the target index's layer of each entry
-    layer: Vec<u16>,
-    row: Vec<i32>,
-    /// PLACE_KINDS index
-    kind: Vec<u8>,
-    rank: Vec<f32>,
-    name_kind: Vec<u8>,
+    /// its entries, resolved once per session (kept in the names pack's [`IndexCache`])
+    res: Arc<Resolved>,
 }
 
 impl<C: Container> Extra<'_, C> {
     fn len(&self) -> i64 {
-        self.row.len() as i64
+        self.res.row.len() as i64
     }
 
     /// Whether entry `i`, matched on `key` (in `form`), is a name in a language `langs` wants:
@@ -184,11 +222,11 @@ impl<C: Container> Extra<'_, C> {
                 .map(|l| self.pack.names_table(l).ok().flatten())
                 .collect()
         });
-        let Some(Some(table)) = tables.get(usize::from(self.own_layer[i])) else {
+        let Some(Some(table)) = tables.get(usize::from(self.res.own_layer[i])) else {
             return false;
         };
         table
-            .entries(table.fid_run(self.fid[i]))
+            .entries(table.fid_run(self.res.fid[i]))
             .any(|n| langs.wants(n.tag) && form.index_keys(n.text, false).iter().any(|k| k == key))
     }
 }
@@ -290,7 +328,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// [`prefix`](Self::prefix) as this pack's own, for the rows whose fid it names. Entries
     /// whose layer this index lacks, or whose fid no row has, are left out. A names pack without
     /// a search index attaches nothing.
-    pub fn attach(&mut self, names_pack: &'a Pack<C>) -> Result<(), Error> {
+    pub fn attach(&mut self, names_pack: &'a Pack<C>, names_cache: &IndexCache) -> Result<(), Error> {
         let Some(names) = names_pack.names()? else {
             return Ok(());
         };
@@ -303,6 +341,28 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 self.form.name()
             )));
         }
+        let res = match names_cache.attached.get() {
+            Some(r) => Arc::clone(r),
+            None => {
+                let r = Arc::new(self.resolve(names_pack, &names)?);
+                names_cache.builds.fetch_add(1, Ordering::Relaxed);
+                Arc::clone(names_cache.attached.get_or_init(|| r))
+            }
+        };
+        let base = self.entries.row.len() as i64 + self.extras.iter().map(Extra::len).sum::<i64>();
+        self.extras.push(Extra {
+            names,
+            pack: names_pack,
+            tables: OnceCell::new(),
+            base,
+            res,
+        });
+        Ok(())
+    }
+
+    /// A names pack's entries resolved against this index (its layers' fid -> row maps kept in
+    /// this pack's cache, shared by every names pack attached to them).
+    fn resolve(&self, names_pack: &'a Pack<C>, names: &NameIndex<'_>) -> Result<Resolved, Error> {
         let c = names_pack.container();
         let fid = c.vector::<u64>("names/fid", None)?;
         let layer = c.vector::<u16>("names/layer", None)?;
@@ -331,24 +391,19 @@ impl<'a, C: Container> PackIndex<'a, C> {
         for name in names.layers() {
             let mine = self.names.layers().iter().position(|l| l == name);
             let map = match mine {
-                Some(_) => Some(fid_rows(&self.pack.layer(name)?)?),
+                Some(_) => Some(self.cache.fid_rows(&self.pack.layer(name)?)?),
                 None => None,
             };
             maps.push(mine.map(|m| m as u16).zip(map));
         }
-        let mut x = Extra {
-            names,
-            pack: names_pack,
+        let mut x = Resolved {
             tags,
-            tables: OnceCell::new(),
-            base: self.entries.row.len() as i64 + self.extras.iter().map(Extra::len).sum::<i64>(),
             layer: Vec::with_capacity(n),
             row: Vec::with_capacity(n),
             kind: Vec::with_capacity(n),
             rank: Vec::with_capacity(n),
             name_kind: Vec::with_capacity(n),
-            own_layer: Cow::Borrowed(&[]),
-            fid: Cow::Borrowed(&[]),
+            ..Resolved::default()
         };
         // every entry keeps its place (the key table's ranges index them); an unmatched one gets
         // row -1 and is skipped when found
@@ -363,10 +418,9 @@ impl<'a, C: Container> PackIndex<'a, C> {
             x.rank.push(rank[e]);
             x.name_kind.push(name_kind[e]);
         }
-        x.own_layer = layer;
-        x.fid = fid;
-        self.extras.push(x);
-        Ok(())
+        x.own_layer = layer.into_owned();
+        x.fid = fid.into_owned();
+        Ok(x)
     }
 
     /// (layer, row, PLACE_KINDS kind, rank, name_kind) of entry `e`, own or attached; None for
@@ -391,10 +445,11 @@ impl<'a, C: Container> PackIndex<'a, C> {
         for x in &self.extras {
             if e >= x.base && e < x.base + x.len() {
                 let i = (e - x.base) as usize;
-                if x.row[i] < 0 {
+                let r = &x.res;
+                if r.row[i] < 0 {
                     return Ok(None);
                 }
-                return Ok(Some((x.layer[i], x.row[i], x.kind[i], x.rank[i], x.name_kind[i])));
+                return Ok(Some((r.layer[i], r.row[i], r.kind[i], r.rank[i], r.name_kind[i])));
             }
         }
         Err(Error::Format(format!("names: entry {e} out of range")))
@@ -433,7 +488,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// Each table's languages against `langs`: None for this pack's own names.
     fn classes(&self, langs: &Languages) -> Vec<Option<Wanted>> {
         core::iter::once(None)
-            .chain(self.extras.iter().map(|x| Some(wanted(&x.tags, langs))))
+            .chain(self.extras.iter().map(|x| Some(wanted(&x.res.tags, langs))))
             .collect()
     }
 
@@ -803,7 +858,7 @@ fn key_of(table: &placewise_pack::KeyTable<'_>, entry: i64) -> String {
 
 /// A layer's stable feature id -> row: its `fid` section (schema 3), else each row's id hashed
 /// as the writer hashes it (docs/pack-format.md, "Stable feature ids").
-fn fid_rows(layer: &Layer<'_>) -> Result<std::collections::HashMap<u64, i32>, Error> {
+fn fid_rows(layer: &Layer<'_>) -> Result<HashMap<u64, i32>, Error> {
     let name = format!("{}/fid", layer.name());
     let fids: Vec<u64> = match layer_fids(layer, &name)? {
         Some(f) => f,
