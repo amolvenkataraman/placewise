@@ -294,7 +294,7 @@ jobs:
       - run: uv run pytest -q
 
   # The use cases' budgets (#11, docs/use-cases.md) on the latest data release: world-admin is
-  # built from its world pack and must fit 5 MB and pass its golden check (no difference beyond its
+  # built from its world pack and must fit 8 MB and pass its golden check (no difference beyond its
   # outline tolerance); UC1 and UC3 are measured on schema-3 packs converted from the release, with
   # their prebuilt indexes (#32) and against the same packs without them (benchmarks/budgets.py).
   # Enforced where a shared runner can measure them: UC3's lookup latency and memory, and the

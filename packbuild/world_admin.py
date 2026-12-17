@@ -1,7 +1,7 @@
 """world-admin: the small base pack an app bundles to name any point by country and first-level
 region with no download (#16; docs/pack-format.md, "world-admin").
 
-    python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--tolerance-m 400] [--quantum-e7 4096] [--check]
+    python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--tolerance-m 25] [--quantum-e7 1024] [--check]
         [--populated-tolerance-m M [--population-threshold 10]] [--check [--weighted]]
 
 It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw`:
@@ -40,10 +40,10 @@ LAYERS = ("countries", "admin1", "worldviews", "country_facts")
 SIMPLIFIED = ("countries", "admin1")
 OVERVIEW = ("countries", "admin1", "worldviews")
 E7_PER_METRE = 1e7 / 111_320.0  # at the equator
-# bands 0 and 1 (to z3): band 2 would take 2.4 MB of the 5 MB budget
+# bands 0 and 1 (to z3): band 2 would take 2.4 MB of the 8 MB budget
 OVERVIEW_BANDS = 2
-DEFAULT_TOLERANCE_M = 400.0
-DEFAULT_QUANTUM_E7 = 4096  # 4.1e-4 degrees, 46 m; a power of two compresses best
+DEFAULT_TOLERANCE_M = 25.0
+DEFAULT_QUANTUM_E7 = 1024  # 1.0e-4 degrees, 11 m; a power of two compresses best
 
 
 def _subset(src):
@@ -66,21 +66,25 @@ def simplify(src, tolerance_m, quantum_e7, adaptive=None):
         for n in SIMPLIFIED
     ]
     tol_e7 = tolerance_m * E7_PER_METRE
+    arcs = topology.Arcs(layers)
     if adaptive is None:
-        rings, vlat, vlon = topology.simplify(layers, tol_e7)
+        kept = arcs.simplify(tol_e7)
     else:
-        arcs = topology.Arcs(layers)
         near = adaptive.near(arcs.lat, arcs.lon)
         kept = arcs.simplify_split(tol_e7, adaptive.tolerance_m * E7_PER_METRE, near)
-        rings, vlat, vlon = arcs.rings(kept), arcs.lat, arcs.lon
+    # the engine reads an edge as a great-circle arc: long ones near the poles stray from the
+    # segment the tolerance was measured on, so they keep vertices until within a quarter of it
+    tight = adaptive.tolerance_m if adaptive is not None else tolerance_m
+    kept = topology.refine_great_circle(arcs, kept, tight / 4000)
+    rings, vlat, vlon = arcs.rings(kept), arcs.lat, arcs.lon
     if quantum_e7 > 1:
         q = quantum_e7
         vlat = np.clip(np.round(vlat / q) * q, -900_000_000, 900_000_000).astype(np.int64)
         vlon = np.clip(np.round(vlon / q) * q, -1_800_000_000, 1_800_000_000).astype(np.int64)
     for name, per in zip(SIMPLIFIED, rings, strict=True):
         _rebuild(src, name, per, vlat, vlon)
-    # half a quantum each way, both axes
-    return tol_e7 + quantum_e7 * 0.75
+    # the arcs' quarter of the tolerance, and half a quantum each way, both axes
+    return tol_e7 * 1.25 + quantum_e7 * 0.75
 
 
 def _rebuild(src, name, rings, vlat, vlon):
@@ -153,7 +157,7 @@ def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEF
         manifest["layers"][name]["outline"] = {"from": world, "tolerance_e7": round(tol, 1)}
         if adaptive is not None:  # where people live, outlines lie within this of the world pack's
             manifest["layers"][name]["outline"]["populated_tolerance_e7"] = round(
-                adaptive.tolerance_m * E7_PER_METRE + quantum_e7 * 0.75, 1
+                adaptive.tolerance_m * E7_PER_METRE * 1.25 + quantum_e7 * 0.75, 1
             )
     manifest["derived_from"] = world
     # overviews from the world pack's full outlines, so the disputed areas' vertices match
