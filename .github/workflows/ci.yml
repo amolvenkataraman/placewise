@@ -493,7 +493,14 @@ jobs:
           uv run pytest -q -rs tests/test_licence_gate.py tests/packbuild/test_packbuild_datasets.py
           tests/packbuild/test_world.py tests/packbuild/test_worldviews.py tests/packbuild/test_languages.py
           tests/packbuild/test_release_decisions.py tests/service/sandbox/test_sandbox_decisions.py
-          tests/packbuild/test_frozen.py
+          tests/packbuild/test_frozen.py tests/packbuild/test_worldviews_trace.py
+      # G3: every contested string the engine can emit (view-specific names, dual water names,
+      # contested assignments, the TW/CN renames, contested countries' aliases) cites a decision
+      # of placewise-data's register; lists the untraced and fails on any
+      - name: Contested strings trace to decisions
+        env:
+          PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
+        run: uv run python -m packbuild.worldviews trace
       - name: Latest data release
         id: data
         run: |

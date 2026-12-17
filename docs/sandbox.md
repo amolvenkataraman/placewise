@@ -168,7 +168,8 @@ cd web/sandbox && pnpm uc4 http://127.0.0.1:8779
   with `SANDBOX_URL`, search over real packs.
 - `web/sandbox/e2e/quicklinks.spec.ts` (CI's `sandbox-quicklinks` job, the latest release's world
   and world-water): clicks every quick-link (62 points) and checks the page's answer under every
-  view against `tests/e2e/worldview_quicklinks.json`, the Python engine's expectations.
+  view, label included, against `tests/e2e/worldview_quicklinks.json`'s `answers`, the Python
+  engine's expectations ([worldviews.md](worldviews.md#per-view-expectations)).
 
 ```sh
 placewise sandbox --port 8771 --packs <world pack> <world-water pack>
