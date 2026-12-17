@@ -3,10 +3,11 @@ each budget with its number and whether it passes. A development experiment, run
 controlled machine (docs/use-cases.md, "Checking the budgets"), not in CI: timings and memory
 on shared runners vary too much to hold a budget.
 
-    python benchmarks/budgets.py uc2 --packs world-admin-V.pw can-V.pw [--enforce]
+    python benchmarks/budgets.py uc2 --packs world-admin-V.pw can-V.pw [--cap 100M] [--enforce]
     python benchmarks/budgets.py uc3 --packs DIR [--against DIR] [--enforce [KEY,...]]
     python benchmarks/budgets.py uc1 --packs DIR [--processes 1,4] [--against DIR] [--enforce [KEY,...]]
     python benchmarks/budgets.py uc1 --packs DIR --baseline release [--baseline-packs DIR] [--rounds 3]
+    python benchmarks/budgets.py micro [--enforce]
 
 --baseline: side by side with another version of placewise on the same machine, the two run
 alternately for --rounds rounds; the report holds both (each key's best round) and their ratios
@@ -18,10 +19,15 @@ With no release to compare against (`release` finds none), the report is this tr
 
 - uc2 (mobile, offline): the bundled world-admin plus one country pack. Its size, the regional
   install (the packs' bytes), resident memory after 1,000 lookups and the first lookup's time, in
-  a fresh process. CI runs it on arm64 inside a cgroup (scripts/ci/uc2-cgroup.sh) that caps memory
-  and CPU like a mid-range phone.
+  a fresh process. --cap 100M runs each probe in a systemd user scope capped like a mid-range
+  phone (that memory, no swap, two CPUs): a probe that outgrows it is killed, and fails the
+  resident budget. benchmarks/uc2-cgroup.sh does the same with a root cgroup.
 - uc3 (a service): cold start (open and first lookup, fresh process), single-lookup p50 and p99,
   peak resident memory, over every pack given.
+- micro: the engine's guards against regressions that once cost seconds or gigabytes, in this
+  process (no packs): `validate` on plain numbers (µs per call), and nearest-point queries far
+  from every point of a 200,000-point index, the worst of three cases (seconds, traced MB).
+  tests/geo/test_coords.py and tests/packs/test_pack_nearest.py check their answers.
 - uc1 (batch): points per CPU-second once warm, every field and near=False: each process passes
   over its batch twice to warm it, then --passes more, timed; the budget takes a process's best
   pass (the median is reported). How throughput scales across processes reading the same packs,
@@ -44,6 +50,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import os
 import shlex
 import shutil
@@ -69,6 +76,8 @@ BUDGETS = {
     },
     "uc2": {"world_admin_mb": 8.0, "rss_mb": 100, "first_lookup_ms": 150, "install_mb": 150},
     "uc3": {"cold_start_ms": 1000, "p50_ms": 2.0, "p99_ms": 20.0, "rss_mb": 1000},
+    # once 25 s and 13 GB for 20,000 mid-ocean queries (tests/packs/test_pack_nearest.py)
+    "micro": {"validate_us": 2.0, "nearest_s": 2.0, "nearest_mb": 200},
 }
 # what the prebuilt indexes must at least buy, against the same packs without them (--against):
 # lower is better for a time or memory ratio, higher for throughput. On the reference machine,
@@ -254,11 +263,35 @@ def _check(report, name):
     return report
 
 
-def uc2(packs, runs=3):
-    """world-admin plus one country pack (or what is given)."""
+def _cap_wrap(cap):
+    """A command prefix running a probe in a systemd user scope capped like a phone."""
+    return f"systemd-run --user --scope --quiet -p MemoryMax={cap} -p MemorySwapMax=0 -p CPUQuota=200%"
+
+
+def uc2(packs, runs=3, cap=None):
+    """world-admin plus one country pack (or what is given); with `cap` (`100M`), each probe in a
+    scope capped at that memory, no swap and two CPUs."""
     packs = _packs(packs)
     admin = [p for p in packs if p.name.startswith("world-admin")]
-    probes = [_probe(packs, (45.4215, -75.6972)) for _ in range(runs)]  # Ottawa: the country pack answers
+    saved = os.environ.get("UC2_WRAP")
+    if cap:
+        os.environ["UC2_WRAP"] = _cap_wrap(cap)
+    try:
+        probes = []
+        for _ in range(runs):  # Ottawa: the country pack answers
+            try:
+                probes.append(_probe(packs, (45.4215, -75.6972)))
+            except subprocess.CalledProcessError as e:
+                if not cap:
+                    raise
+                # killed by the cap: over the resident budget
+                probes.append({"open_ms": math.inf, "first_ms": math.inf, "hwm_mb": math.inf,
+                               "killed": e.returncode})  # fmt: skip
+    finally:
+        if saved is None:
+            os.environ.pop("UC2_WRAP", None)
+        else:
+            os.environ["UC2_WRAP"] = saved
     return _check(
         {
             "use_case": "uc2",
@@ -267,9 +300,81 @@ def uc2(packs, runs=3):
             "install_mb": sum(_size(p) for p in packs) / MB,
             "first_lookup_ms": min(p["open_ms"] + p["first_ms"] for p in probes),
             "rss_mb": max(p["hwm_mb"] for p in probes),
+            "cap": cap,
             "runs": probes,
         },
         "uc2",
+    )
+
+
+def _mixed_points(rng, n):
+    """Uniform over the sphere plus tight clusters (tests/packs/test_pack_nearest.py's)."""
+    u = n // 2
+    lat, lon = np.degrees(np.arcsin(rng.uniform(-1, 1, u))), rng.uniform(-180, 180, u)
+    centres = [(48.8, 2.3), (35.7, 139.7), (-17.5, 179.95), (89.5, 0.0), (-89.0, 45.0), (0.0, -179.99)]
+    per = (n - u) // len(centres)
+    for clat, clon in centres:
+        lat = np.concatenate([lat, np.clip(clat + rng.normal(0, 0.3, per), -90, 90)])
+        lon = np.concatenate([lon, (clon + rng.normal(0, 0.3, per) + 180) % 360 - 180])
+    return lat, lon
+
+
+def micro(repeats=5):
+    """`validate` per call, and remote nearest-point queries' time and traced memory: each the
+    best of `repeats`, the queries the worst of three cases."""
+    import tracemalloc
+
+    from placewise.geo import coords, haversine
+    from placewise.packs import PointIndex
+
+    lat0, lon0 = 43.6425662, -79.3870568
+    coords.validate(lat0, lon0)
+    per_call = []
+    for _ in range(repeats):
+        t = time.perf_counter()
+        for _ in range(20_000):
+            coords.validate(lat0, lon0)
+            coords.validate(90, -180)
+        per_call.append((time.perf_counter() - t) / 40_000 * 1e6)
+    # a world of points with an empty ocean, and queries far out in it
+    ocean, empty_km = (-35.0, -125.0), 3000.0
+    rng = np.random.default_rng(21)
+    lat, lon = _mixed_points(rng, 215_000)
+    keep = haversine(ocean[0], ocean[1], lat, lon) > empty_km
+    index = PointIndex(lat[keep][:200_000], lon[keep][:200_000])
+    qlat, qlon = np.degrees(np.arcsin(rng.uniform(-1, 1, 800_000))), rng.uniform(-180, 180, 800_000)
+    far = haversine(ocean[0], ocean[1], qlat, qlon) < empty_km - 500
+    rng = np.random.default_rng(22)
+    world = np.degrees(np.arcsin(rng.uniform(-1, 1, 20_000))), rng.uniform(-180, 180, 20_000)
+    cases = {
+        "ocean k=1": (qlat[far][:20_000], qlon[far][:20_000], 1, None),
+        "ocean k=8": (qlat[far][:20_000], qlon[far][:20_000], 8, None),
+        "world k=8 within 500 km": (*world, 8, 500.0),
+    }
+    runs = {}
+    for name, (ql, qo, k, max_km) in cases.items():
+        index.nearest(ql[:10], qo[:10], k=k, max_km=max_km)  # the index built outside the timing
+        seconds, peaks = [], []
+        for _ in range(repeats):
+            tracemalloc.start()
+            t = time.perf_counter()
+            try:
+                index.nearest(ql, qo, k=k, max_km=max_km)
+                seconds.append(time.perf_counter() - t)
+                peaks.append(tracemalloc.get_traced_memory()[1] / MB)
+            finally:
+                tracemalloc.stop()
+        runs[name] = {"seconds": min(seconds), "traced_mb": min(peaks)}
+    return _check(
+        {
+            "use_case": "micro",
+            "validate_us": min(per_call),
+            "nearest_s": max(r["seconds"] for r in runs.values()),
+            "nearest_mb": max(r["traced_mb"] for r in runs.values()),
+            "nearest": runs,
+            "cpu": _cpu_model(),
+        },
+        "micro",
     )
 
 
@@ -505,8 +610,11 @@ def side_by_side(measure, name, packs, baseline_packs, baseline, rounds):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="budgets.py", description=__doc__.split("\n\n")[0])
-    parser.add_argument("use_case", choices=("uc1", "uc2", "uc3"))
-    parser.add_argument("--packs", nargs="+", required=True, help="packs, or folders of them")
+    parser.add_argument("use_case", choices=("uc1", "uc2", "uc3", "micro"))
+    parser.add_argument("--packs", nargs="+", help="packs, or folders of them (every use case but micro)")
+    parser.add_argument(
+        "--cap", help="uc2: each probe in a scope capped at this memory (100M), no swap, 2 CPUs"
+    )
     parser.add_argument(
         "--processes",
         default="1,4",
@@ -534,8 +642,14 @@ def main(argv=None):
         measure = lambda p: uc1(p, procs, args.points, args.against, args.passes)  # noqa: E731
     elif args.use_case == "uc3":
         measure = lambda p: uc3(p, against=args.against)  # noqa: E731
+    elif args.use_case == "uc2":
+        measure = lambda p: uc2(p, cap=args.cap)  # noqa: E731
     else:
-        measure = uc2
+        measure = lambda p: micro()  # noqa: E731
+    if args.use_case != "micro" and not args.packs:
+        parser.error(f"{args.use_case} needs --packs")
+    if args.use_case == "micro" and args.baseline:
+        parser.error("micro measures this process: no --baseline")
     baseline = baseline_python(args.baseline, args.baseline_env) if args.baseline else None
     if baseline and baseline[0]:
         report = side_by_side(measure, args.use_case, args.packs, args.baseline_packs or args.packs, baseline,

@@ -107,6 +107,11 @@
   CPU of its own and names the CPU; `--baseline release` (or a version, wheel, `git:REF` or
   Python) runs the latest release alternately on the same machine and reports both, with ratios.
   docs/use-cases.md, "Checking the budgets", has the procedure and the reference machine's results.
+- **CI keeps deterministic checks only** (maintainer, 2026-12-17): `uc2-arm64` checks the answers
+  and sizes on arm64, no longer the 100 MB cgroup cap or the 150 ms first lookup
+  (`budgets.py uc2 --cap 100M` measures those); the unit tests' timing and memory asserts
+  (`validate` per call; remote nearest-point queries' 2 s and 200 MB) moved to `budgets.py micro`,
+  the tests keeping their answers.
 - **Per-feature indexes shared** (schema 3, docs/pack-format.md, "Per-feature indexes"): every
   feature's border tree and point-in-polygon bands as raw sections (`<layer>/ftree/*`,
   `<layer>/pip/*`), read in place from the map, each feature's checked on first use and built as
