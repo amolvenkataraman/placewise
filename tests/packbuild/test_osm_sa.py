@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pytest
 
-from packbuild import datasets, release
+from packbuild import datasets, release, release_notes
 from packbuild.osm import extract, report, sa
 from placewise.attribution import load_sources
 from placewise.packs import open_pack
@@ -103,7 +103,7 @@ def test_the_release_refuses_a_share_alike_pack_without_notices_or_with_other_da
         release._check_share_alike(tmp_path, {**good, "licence": ""}, known)
     with pytest.raises(ValueError, match="fallback"):
         release._check_share_alike(tmp_path, {**good, "fallback": ["world"]}, known)
-    notes = release._share_alike_notes(
+    notes = release_notes.share_alike_notes(
         ["world", "x-sa"], {"world": {}, "x-sa": {**good, "share_alike": True}}
     )
     assert "Share-alike packs** (x-sa)" in "".join(notes) and "data.share_alike = true" in "".join(notes)

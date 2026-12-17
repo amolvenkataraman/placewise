@@ -248,6 +248,16 @@ def inputs_path(pack_dir):
     return pack_dir.parent / INPUTS_DIR / f"{pack_dir.name}.json"
 
 
+def copy_inputs(pack_dir, target):
+    """Give the pack at `target`, a rewrite of the one at `pack_dir`, the same inputs record (if it
+    has one), so packbuild.release can check what it was built from."""
+    record = inputs_path(pack_dir)
+    if record.is_file():
+        dst = inputs_path(target)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        dst.write_bytes(record.read_bytes())
+
+
 def write_inputs(pack_dir, inputs=None):
     """Write the inputs record of the pack at `pack_dir` (default: what this process read)."""
     target = inputs_path(pack_dir)
