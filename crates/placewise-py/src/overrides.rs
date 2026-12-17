@@ -116,7 +116,7 @@ pub struct Overrides {
 }
 
 impl Overrides {
-    fn read(&self) -> std::sync::RwLockReadGuard<'_, Core> {
+    pub(crate) fn read(&self) -> std::sync::RwLockReadGuard<'_, Core> {
         self.inner
             .read()
             .unwrap_or_else(std::sync::PoisonError::into_inner)
@@ -163,6 +163,15 @@ impl Overrides {
         Ok(Self {
             inner: std::sync::RwLock::new(Core::new(out, s)),
         })
+    }
+
+    /// The repo layer the core embeds (`placewise_engine::overrides::repo`, written from the
+    /// package's repo directory by `python -m placewise.tools.repo_layer`).
+    #[staticmethod]
+    fn repo() -> Self {
+        Self {
+            inner: std::sync::RwLock::new(placewise_engine::overrides::repo::overrides()),
+        }
     }
 
     /// The answer (`Result.to_dict()`) with every rule applied: (dict, origin of the last rule

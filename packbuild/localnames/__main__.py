@@ -10,8 +10,9 @@
     tables PACK_DIR ... [--out DIR] [--candidates FILE]
                                    the names tables: every feature's final entries, region and
                                    where they go (names-<version>.tsv.gz, packbuild.localnames.ship.tables)
-    units --names FILE --index INDEX_V3 --out FILE
-                                   measured names units for the planner (packbuild.localnames.ship.packs)
+    units --names FILE --index INDEX_V3 --out FILE [--search-from SCHEMA2_DIR] [--plan PLAN]
+                                   measured names units for the planner, search indexes included
+                                   (packbuild.localnames.ship.measure)
     packs --names FILE --plan PLAN --index INDEX_V3 --out DIR [--search-from SCHEMA2_DIR]
                                    the planned names packs, one .pw each
 
@@ -55,6 +56,11 @@ def main(argv=None):
     u.add_argument("--names", type=Path, required=True)
     u.add_argument("--index", type=Path, required=True, help="index-v3.json of the location packs")
     u.add_argument("--out", type=Path, required=True)
+    u.add_argument("--threads", type=int, default=4)
+    u.add_argument("--plan", type=Path, help="a plan from these units: measure each names pack as planned")
+    u.add_argument(
+        "--search-from", type=Path, help="the target packs as schema-2 directories: size the search indexes"
+    )
     k = sub.add_parser("packs", help="write the planned names packs")
     k.add_argument("--names", type=Path, required=True)
     k.add_argument("--plan", type=Path, required=True)
@@ -74,10 +80,17 @@ def main(argv=None):
         print(f"wrote {tables.build(args.packs, cands, args.out, args.data)}")
         return 0
     if args.command in ("units", "packs"):
-        from .ship import packs
+        from .ship import measure, packs
 
         if args.command == "units":
-            n = packs.write_units(args.names, args.index, args.out)
+            n = measure.write_units(
+                args.names,
+                args.index,
+                args.out,
+                threads=args.threads,
+                search_from=args.search_from,
+                plan=args.plan,
+            )
             print(f"{n} names units -> {args.out}")
         else:
             for path in packs.write_packs(

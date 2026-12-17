@@ -23,7 +23,7 @@ type F64s<'py> = PyReadonlyArray1<'py, f64>;
 /// The engine over a set of packs (in the Geocoder's order).
 #[pyclass(frozen, module = "placewise._core")]
 pub struct Engine {
-    inner: Arc<Inner>,
+    pub(crate) inner: Arc<Inner>,
 }
 
 /// A dict's items as (key, value) pairs, in its order.

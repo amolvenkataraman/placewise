@@ -37,6 +37,28 @@ def geonames_wikidata(path, wanted):
     return out
 
 
+def geonames_claims(path, qids):
+    """{qid: {geonameid}}: the GeoNames places whose "wkdt" alternate name is one of `qids`."""
+    out = {}
+    with zipfile.ZipFile(path) as z, z.open(ALTERNATE_MEMBER) as raw:
+        for line in io.TextIOWrapper(raw, encoding="utf-8", newline=""):
+            row = line.split("\t", 4)
+            if len(row) > 3 and row[2] == "wkdt" and row[3] in qids:
+                out.setdefault(row[3], set()).add(row[1])
+    return out
+
+
+def geonames_places(cities_zip, wanted):
+    """{geonameid: (country, lat, lon)} of the ids in `wanted` that GeoNames' cities1000 holds."""
+    out = {}
+    with zipfile.ZipFile(cities_zip) as z, z.open("cities1000.txt") as raw:
+        for line in io.TextIOWrapper(raw, encoding="utf-8", newline=""):
+            row = line.split("\t", 9)
+            if len(row) > 8 and row[0] in wanted:
+                out[row[0]] = (row[8], float(row[4]), float(row[5]))
+    return out
+
+
 # --- Natural Earth ---
 
 

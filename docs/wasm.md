@@ -20,7 +20,7 @@ import { connect, fileRangeReader, openPacks, rangeReader } from "placewise";
 // the packs a `placewise sandbox` serves, read with HTTP Range requests
 const engine = await connect({ baseUrl: "http://127.0.0.1:8771" });
 const result = await engine.lookup(48.8566, 2.3522, { worldview: ["IN", "de_facto"] });
-const places = await engine.find("Toronto", { limit: 5 });
+const places = await engine.find("Toronto", { limit: 5 }); // Entity.to_dict() each
 const typed = await engine.suggest("San Fr");
 const place = await engine.get("iso:FR");
 
@@ -102,8 +102,8 @@ These differ from the Python package:
   California), city aliases (Bombay), curated regions (GTA) and coordinates (text and map URLs)
   come from the core's reference tables, and `find`'s `countries`, `admin1` / `state`, `kinds`,
   `near`, `radius_km`, `bbox` and `within` are the Python keywords, read by the same code. Override
-  rules apply to search as to lookups. Entities are `{id, name, kind, layer, row, point, radius_km,
-  score}`.
+  rules apply to search as to lookups. Entities are `Entity.to_dict()`, built by the core as the
+  Python package builds them (`placewise_search::entities`; see "Search's Entities" below).
 
 The `wasm-golden` CI job checks these differences stay the only ones. It asks the Python golden
 corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) and its 2,930 searches (every
@@ -118,6 +118,35 @@ the packs through the range callback.
   (each field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it,
   sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
   2026.11.1.
+- **Searches against Python.** The corpus's searches (the e2e search cases, `find` and `suggest`)
+  equal native `placewise-canon answer` and Python's whole Entities, with no documents given
+  (both apply the repo layer, `aliases.toml`). On 2026.11.1 all 2,930 do.
+
+## Search's Entities
+
+`find`, `suggest` and `get` answer `Entity.to_dict()`, built by the core as the Python package
+builds them (`placewise_search::entities`): the place made from its layer row, its point, box,
+radius and (`geometry: true`) outline, its city, region and country with `context_matches` and
+`context_certain`, the alternates merged into it and its score. The context is looked up under the
+options' `worldview` and named in their `languages` / `regions`, with the session's override rules
+applied, as in Python.
+
+Migrating from the answers before 0.3.0 (`{id, name, kind, layer, row, point, radius_km, score}`):
+
+| Before | Now |
+|---|---|
+| `id`, `name`, `kind` | `place.id`, `place.name`, `place.kind` (with the place's `codes`, `aliases`, `source`, `tier`, `names`) |
+| `point`, `radius_km` | `point`, `radius_km` |
+| `score` | `score`, rounded to 6 decimals |
+| `layer`, `row` | gone; `place.source` names the dataset |
+| coordinates: `{id: "geo:<lat>,<lon>", kind: "point", point}` | `place: {id: "geo:<lat>,<lon>"` (6 decimals), `name`: the point's label, `kind: "custom"}` |
+| (none) | `bbox`, `city`, `region`, `country`, `context_matches`, `context_certain`, `alternates`; `outline` with `geometry: true` |
+
+```ts
+const [top] = await engine.find("Paris", { limit: 5, worldview: ["IN"], languages: ["fr"] });
+console.log(top.place.id, top.place.name, top.country, top.context_certain);
+const one = await engine.get("iso:FR", { geometry: true }); // its outline too
+```
 
 ## Override rules
 
@@ -140,8 +169,18 @@ One document is the app layer, cited as `app` (`override:app#2`), as the Python 
 rule for a whole kind sets the engine's reach (localities' `near`, every airport's) as the
 Geocoder does. Search reads them as Python's does: alias, rename, region and add rules name
 places, hidden places are left out, renamed places carry their new name, and added places come
-first. The package ships no rules of its own: the Python package's repo layer (`aliases.toml`)
-only names places for search, so pass it as a `repo` document to search by its aliases.
+first.
+
+The rules start with the repo layer, the rules the Python package ships (`aliases.toml`: "GTA",
+"Bay Area" ...), embedded in the engine and cited as Python cites them
+(`override:repo:aliases.toml#1`); the documents given apply after it. `repoLayer: false` (to
+`openPacks` or `connect`) or `engine.setRepoLayer(false)` leaves it out, as the Python package
+with an empty `repo_dir` does.
+
+```js
+const engine = await openPacks(packs);   // the repo layer: "GTA" finds the Greater Toronto Area
+engine.setRepoLayer(false);              // only the documents given (none here)
+```
 
 Measured on 1,504 points in Ontario and Quebec (2026.11.1, five packs) with one document of every
 rule type (547 answers changed): every answer equals the Python package's in its label, places,
@@ -156,7 +195,7 @@ Measured 2026-12-16 on data 2026.11.1, with the module as `pnpm build:wasm` make
 
 | Budget | Target | Measured |
 |---|---|---|
-| wasm module | ≤ 1.5 MB gzip | **663 KB gzip** (2.03 MB raw; the tile encoder, names, the reference tables and overrides included) |
+| wasm module | ≤ 1.5 MB gzip | **689 KB gzip** (2.10 MB raw; the tile encoder, names, the reference tables and overrides included) |
 | first lookup after load | ≤ 300 ms | Chromium over HTTP, once the map is up: **94–125 ms** |
 | data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of the pack, the rest the page, MapLibre and the module |
 | tab memory | ≤ 250 MB | renderer PSS **207–209 MB**: page, map, engine worker, two lookups under all 32 views and a worldview switch |
