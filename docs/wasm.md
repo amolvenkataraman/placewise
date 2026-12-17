@@ -217,7 +217,7 @@ Measured 2026-12-16 on data 2026.11.1, with the module as `pnpm build:wasm` make
 
 | Budget | Target | Measured |
 |---|---|---|
-| wasm module | ≤ 1.5 MB gzip | **756 KB gzip** (2.32 MB raw; the tile encoder, names, the reference tables, overrides and area lookup included; 2026-12-17) |
+| wasm module | ≤ 1.5 MB gzip | **780 KB gzip** (2.39 MB raw; the tile encoder, names, the reference tables, overrides and area lookup with its score-margin proofs included; 2026-12-17) |
 | first lookup after load | ≤ 300 ms | Chromium over HTTP, once the map is up: **94–125 ms** |
 | data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of the pack, the rest the page, MapLibre and the module |
 | tab memory | ≤ 250 MB | renderer PSS **207–209 MB**: page, map, engine worker, two lookups under all 32 views and a worldview switch |
