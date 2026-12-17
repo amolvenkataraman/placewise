@@ -196,6 +196,40 @@ with the multilingual key form (`docs/search.md`, "Keys"): NFKC, full case foldi
 full-width Latin too), and Han variant folding (Traditional and Simplified, and Japanese shinjitai
 forms, folded to one form) for matching only; the name shown is never changed.
 
+### English fallback
+
+A place with no English name (no `en` or `en-*` display name) and shown in a script other than
+Latin gets one **English fallback**: a name tagged `en` of kind `transliteration`, which is never a
+display name, never `name_en` and never a label's English. It answers a request for English only
+when no language of the caller's list has a display name, before the local languages again:
+Sansha (CN) is "三沙市" by default and "Sansha" with `languages=["en"]`, and "三沙市" with
+`languages=["en", "zh-Hans"]`. `Place.names` lists it with its kind and source, so it can always
+be told from a real English name. A place shown in Latin script (a Brazilian village, a French
+commune) has no fallback: its own name answers.
+
+The fallback is, first found (placewise-data decisions 0056-0065, proposed):
+
+1. the place's source romanisation: its GeoNames main name when that is in Latin script (mostly
+   the BGN/PCGN or national system), GeoNames' pinyin, a national romanisation (Japan Post's
+   romaji, Taiwan MOI's list); source kept (`pack:world`, `geonames`, `japanpost-ken-all-rome` ...);
+2. the build's romanisation by the region's scheme, source `romanized:<scheme>`: Hanyu Pinyin in
+   China (`hanyu-pinyin`, generic apart: "Sansha Shi") and Taiwan (`hanyu-pinyin-tw`, generic in
+   English: "Xinying District"); Cyrillic by the name's language (Russian `bgn-pcgn-ru`, Ukrainian
+   `ua-national-2010` first of all, Bulgarian `bg-streamlined`, Serbian `sr-latin`, Macedonian
+   `mk-ungegn-1977`); Korean in South Korea (`rr-2000`); kana-only Japanese (`ja-romaji-2025`).
+   Arabic script, Thai, Hebrew, Greek, Indic scripts, Japanese with kanji, Korean in North Korea
+   and Chinese in Hong Kong and Macao have no computed scheme: the source's romanisation or none.
+
+Which scheme a region takes is a contested call: each is a proposed record in placewise-data's
+register, and the build cites them in the names tables' decisions like any other. Before the
+fallback, the names build links more places to Wikidata by name and place
+(`packbuild.localnames.english.nearby`: the item carrying one of the place's names, in its country,
+within 10 km for a city, of a settlement or administrative class, and the only such item), so a
+real English name is found where one exists. Every data release reports the remaining gap
+(placewise-data `coverage/computed/<version>.json`, `english_names`): features and their people
+with an English name, a source romanisation, the build's romanisation, a Latin-script name only,
+or nothing.
+
 ## How each name was found
 
 `Result.matches` says, for every place field (`country`, `admin1`, `admin2`, `city`, `locality`,
