@@ -19,6 +19,7 @@
 //! The answer is plain data: layer rows (and how a naming rule makes their Place), which Python
 //! turns into Places with the layers' makers.
 
+pub mod json;
 pub mod label;
 pub mod makers;
 pub mod matches;

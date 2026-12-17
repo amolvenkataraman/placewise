@@ -25,6 +25,7 @@ use crate::dedupe;
 use crate::gather::{Ask, Gatherer, Tag};
 use crate::host::Host;
 use crate::index::{Cand, IndexCache, PackIndex, numeric};
+use crate::languages::Languages;
 use crate::query::{Query, Reading};
 use crate::rank;
 
@@ -243,6 +244,7 @@ impl<'a, C: Container> Search<'a, C> {
         }
         let mut contexts: Vec<Vec<Reading>> = vec![text_context(&q.context, &ctx)];
         let mut g = Gatherer::new(self.all());
+        g.langs = Languages::new(&ctx.languages);
         g.each(Ask::Exact(&q.key), &Tag::group(0))?;
         if prefix {
             let spatial = ctx.within.is_some() || ctx.bbox.is_some() || ctx.radius_km.is_some();
@@ -340,7 +342,8 @@ impl<'a, C: Container> Search<'a, C> {
         let mut scores = self.score(&pool, &contexts, &ctx)?;
         let word = q.raw.chars().any(char::is_lowercase); // "Goa" is a name, "GOA" may be a code
         rank::namesakes_after(&mut scores, &pool, |i| self.key_of(&pool[i]), word);
-        let (pool, scores) = self.served(q, &ctx, pool, scores)?;
+        let (pool, mut scores) = self.served(q, &ctx, pool, scores)?;
+        rank::foreign_last(&mut scores, &pool);
         let mut order: Vec<usize> = rank::best_first(&scores, &pool)
             .into_iter()
             .filter(|&i| scores[i] > 0.0)

@@ -242,6 +242,31 @@ impl<'a> PolygonLayer<'a> {
         self.grid.meta
     }
 
+    /// Feature f's rings, every part's in order (outer ring, then its holes), each as its stored
+    /// (lat, lon) vertices in degrees; None when they can't be read (the error kept for
+    /// [`crate::Pack::take_read_error`]).
+    pub fn rings_of(&self, f: usize) -> Option<Vec<Vec<(f64, f64)>>> {
+        if f >= self.count() {
+            return None;
+        }
+        self.with_rings(f, |rings| {
+            rings
+                .rings(f)
+                .map(|r| {
+                    let (vs, ve) = (rings.ring[r] as usize, rings.ring[r + 1] as usize);
+                    (vs..ve)
+                        .map(|i| {
+                            (
+                                f64::from(rings.lat.get(i)) / 1e7,
+                                f64::from(rings.lon.get(i)) / 1e7,
+                            )
+                        })
+                        .collect()
+                })
+                .collect()
+        })
+    }
+
     /// Call `body` with rings holding feature f's vertices (all of them when they are whole);
     /// None when they can't be read, the error kept for [`crate::Pack::take_read_error`].
     fn with_rings<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>) -> R) -> Option<R> {

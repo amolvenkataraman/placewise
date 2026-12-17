@@ -46,7 +46,7 @@ fn label_settings(style: &str, template: Option<&str>, parks: bool) -> PyResult<
 /// rules), read once: the label, how far `near` looks, the airports' reach, the parks' distances.
 #[pyclass(frozen, module = "placewise._core")]
 pub struct LookupSettings {
-    inner: Settings,
+    pub(crate) inner: Settings,
 }
 
 #[pymethods]

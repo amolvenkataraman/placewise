@@ -8,10 +8,13 @@ use std::borrow::Cow;
 use std::cell::OnceCell;
 use std::sync::OnceLock;
 
-use placewise_pack::{Container, ContainerExt, Dtype, Error, FieldType, Kind, Layer, NameIndex, Pack};
+use placewise_pack::{
+    Container, ContainerExt, Dtype, Error, FieldType, Kind, Layer, NameIndex, NamesTable, Pack,
+};
 
 use crate::consts::{self, CODE, PLACE_KINDS};
 use crate::keys::KeyForm;
+use crate::languages::{Languages, Wanted, wanted};
 use crate::trigram::{self, Postings};
 
 /// A candidate: one (matched name, feature) of one pack, and how it was gathered.
@@ -44,6 +47,9 @@ pub struct Cand {
     pub factor: f64,
     /// Matched by a name of an attached names pack: a language neither local nor English.
     pub translated: bool,
+    /// Matched by such a name in a language outside the query's ([`Languages`]): it ranks below
+    /// the place's own names and names in the user's languages.
+    pub foreign: bool,
 }
 
 /// What a pack's index keeps across queries (built on first use).
@@ -143,8 +149,16 @@ type EntryFields = (u16, i32, u8, f32, u8);
 /// A names pack's search index attached to its target's index (docs/search.md, "Names packs"):
 /// its own keys, and its entries with their features mapped from `fid` to the target's rows and
 /// layers. Its entries follow the target's own in entry numbering, from `base`.
-struct Extra<'a> {
+struct Extra<'a, C: Container> {
     names: NameIndex<'a>,
+    /// the names pack, its languages (`names.tags` of its manifest) and its layers' names
+    /// tables, opened when a query wants some of its languages but not all
+    pack: &'a Pack<C>,
+    tags: Vec<String>,
+    tables: OnceCell<Vec<Option<NamesTable>>>,
+    /// the names pack's own layer and fid of each entry
+    own_layer: Cow<'a, [u16]>,
+    fid: Cow<'a, [u64]>,
     base: i64,
     /// the target index's layer of each entry
     layer: Vec<u16>,
@@ -155,9 +169,27 @@ struct Extra<'a> {
     name_kind: Vec<u8>,
 }
 
-impl Extra<'_> {
+impl<C: Container> Extra<'_, C> {
     fn len(&self) -> i64 {
         self.row.len() as i64
+    }
+
+    /// Whether entry `i`, matched on `key` (in `form`), is a name in a language `langs` wants:
+    /// one of its feature's names in this pack with a wanted tag has that key.
+    fn wants(&self, i: usize, key: &str, form: KeyForm, langs: &Languages) -> bool {
+        let tables = self.tables.get_or_init(|| {
+            self.names
+                .layers()
+                .iter()
+                .map(|l| self.pack.names_table(l).ok().flatten())
+                .collect()
+        });
+        let Some(Some(table)) = tables.get(usize::from(self.own_layer[i])) else {
+            return false;
+        };
+        table
+            .entries(table.fid_run(self.fid[i]))
+            .any(|n| langs.wants(n.tag) && form.index_keys(n.text, false).iter().any(|k| k == key))
     }
 }
 
@@ -173,7 +205,7 @@ pub struct PackIndex<'a, C: Container> {
     entries: Entries<'a>,
     polygon: Vec<bool>,
     located: Vec<OnceCell<Located<'a>>>,
-    extras: Vec<Extra<'a>>,
+    extras: Vec<Extra<'a, C>>,
 }
 
 impl<'a, C: Container> PackIndex<'a, C> {
@@ -274,6 +306,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         let c = names_pack.container();
         let fid = c.vector::<u64>("names/fid", None)?;
         let layer = c.vector::<u16>("names/layer", None)?;
+        let tags = names_pack.names_meta()?.map(|m| m.tags).unwrap_or_default();
         let kind = c.vector::<u8>("names/kind", None)?;
         let rank = c.vector::<f32>("names/rank", None)?;
         let name_kind = c.vector::<u8>("names/name_kind", None)?;
@@ -305,12 +338,17 @@ impl<'a, C: Container> PackIndex<'a, C> {
         }
         let mut x = Extra {
             names,
+            pack: names_pack,
+            tags,
+            tables: OnceCell::new(),
             base: self.entries.row.len() as i64 + self.extras.iter().map(Extra::len).sum::<i64>(),
             layer: Vec::with_capacity(n),
             row: Vec::with_capacity(n),
             kind: Vec::with_capacity(n),
             rank: Vec::with_capacity(n),
             name_kind: Vec::with_capacity(n),
+            own_layer: Cow::Borrowed(&[]),
+            fid: Cow::Borrowed(&[]),
         };
         // every entry keeps its place (the key table's ranges index them); an unmatched one gets
         // row -1 and is skipped when found
@@ -325,6 +363,8 @@ impl<'a, C: Container> PackIndex<'a, C> {
             x.rank.push(rank[e]);
             x.name_kind.push(name_kind[e]);
         }
+        x.own_layer = layer;
+        x.fid = fid;
         self.extras.push(x);
         Ok(())
     }
@@ -360,17 +400,41 @@ impl<'a, C: Container> PackIndex<'a, C> {
         Err(Error::Format(format!("names: entry {e} out of range")))
     }
 
-    /// An entry's rank as candidates are ordered and pooled: an attached index's entry (a names
-    /// pack's translation) counts `TRANSLATION_FACTOR` of it, as it scores, so a place's own name
-    /// is its candidate unless a translation matches much better ("Aust" finds Austria by
-    /// "Austria", not by a translation's "Austri", a longer share of it typed but worth x0.7).
-    fn rank_of(&self, e: i64) -> f32 {
-        let factor = if e >= self.entries.row.len() as i64 {
-            consts::TRANSLATION_FACTOR as f32
-        } else {
-            1.0
+    /// An entry's rank as candidates are ordered and pooled: a foreign entry (an attached names
+    /// pack's name in a language the query doesn't want) counts `TRANSLATION_FACTOR` of it, as it
+    /// scores, so a place's own name is its candidate unless a translation matches much better
+    /// ("Aust" finds Austria by "Austria", not by a translation's "Austri", a longer share of it
+    /// typed but worth x0.7), and after every other entry, so foreign names can't crowd out
+    /// the places a prefix names by their own (ranks are in [0, 1]).
+    fn rank_of(&self, e: i64, foreign: bool) -> f32 {
+        let Some(f) = self.fields(e).ok().flatten() else {
+            return f32::MIN;
         };
-        self.fields(e).ok().flatten().map_or(f32::MIN, |f| f.3 * factor)
+        if foreign {
+            f.3 * consts::TRANSLATION_FACTOR as f32 - 2.0
+        } else {
+            f.3
+        }
+    }
+
+    /// Whether entries of table `t` (0: this pack's own, then each attached names pack's) found
+    /// under key `k` are foreign to `langs`, given how the table's languages stand to them.
+    fn foreign_in(&self, t: usize, class: Option<Wanted>, k: &[u8], e: usize, langs: &Languages) -> bool {
+        match class {
+            None | Some(Wanted::All) => false,
+            Some(Wanted::None) => true,
+            Some(Wanted::Some) => {
+                let key = core::str::from_utf8(k).unwrap_or("");
+                !self.extras[t - 1].wants(e, key, self.form, langs)
+            }
+        }
+    }
+
+    /// Each table's languages against `langs`: None for this pack's own names.
+    fn classes(&self, langs: &Languages) -> Vec<Option<Wanted>> {
+        core::iter::once(None)
+            .chain(self.extras.iter().map(|x| Some(wanted(&x.tags, langs))))
+            .collect()
     }
 
     /// The pack.
@@ -400,23 +464,30 @@ impl<'a, C: Container> PackIndex<'a, C> {
 
     // -- lookups ---------------------------------------------------------------------------------
 
-    /// Entries whose name key equals the text's, highest rank first.
+    /// Entries whose name key equals the text's, highest rank first; attached names in a
+    /// language outside the query's are foreign ([`exact_in`](Self::exact_in) with `local`).
     pub fn exact(&self, text: &str) -> Result<Vec<Cand>, Error> {
+        self.exact_in(text, &Languages::default())
+    }
+
+    /// [`exact`](Self::exact) for a query wanting `langs`.
+    pub fn exact_in(&self, text: &str, langs: &Languages) -> Result<Vec<Cand>, Error> {
         let key = self.form.city_key(text);
-        let mut found: Vec<i64> = Vec::new();
-        let table = self.names.names();
-        if let Some(k) = table.find(&key) {
-            found.extend(table.entries(k).map(|e| e as i64));
-        }
-        for x in &self.extras {
-            let t = x.names.names();
-            if let Some(k) = t.find(&key) {
-                found.extend(t.entries(k).map(|e| x.base + e as i64));
+        let mut found: Vec<(i64, bool)> = Vec::new();
+        let classes = self.classes(langs);
+        let tables = core::iter::once((self.names.names(), 0))
+            .chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
+        for (t, (table, base)) in tables.enumerate() {
+            if let Some(k) = table.find(&key) {
+                for e in table.entries(k) {
+                    let foreign = self.foreign_in(t, classes[t], key.as_bytes(), e, langs);
+                    found.push((base + e as i64, foreign));
+                }
             }
         }
         let mut out = Vec::with_capacity(found.len());
-        for e in found {
-            if let Some(c) = self.cand(e, 1.0, None)? {
+        for (e, foreign) in found {
+            if let Some(c) = self.cand(e, 1.0, None, foreign)? {
                 out.push(c);
             }
         }
@@ -424,20 +495,31 @@ impl<'a, C: Container> PackIndex<'a, C> {
     }
 
     /// Up to `limit` features with a name key starting with the text's, highest rank first, one
-    /// per feature; match_score = the share of the key typed (bytes).
+    /// per feature; match_score = the share of the key typed (bytes). Attached names in a
+    /// language outside the query's are foreign ([`prefix_in`](Self::prefix_in) with `local`).
     pub fn prefix(&self, text: &str, limit: usize) -> Result<Vec<Cand>, Error> {
+        self.prefix_in(text, limit, &Languages::default())
+    }
+
+    /// [`prefix`](Self::prefix) for a query wanting `langs`: foreign entries are pooled after
+    /// every other ([`rank_of`](Self::rank_of)).
+    pub fn prefix_in(&self, text: &str, limit: usize, langs: &Languages) -> Result<Vec<Cand>, Error> {
         let q = self.form.city_key(text);
         if q.is_empty() || limit == 0 {
             return Ok(Vec::new());
         }
-        let mut found: Vec<(i64, f64)> = Vec::new();
+        let classes = self.classes(langs);
+        let mut found: Vec<(i64, f64, bool)> = Vec::new();
         let tables = core::iter::once((self.names.names(), 0))
             .chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
-        for (table, base) in tables {
+        for (t, (table, base)) in tables.enumerate() {
             for k in table.prefix_range(&q) {
-                let len = table.key_bytes(k).len().max(1) as f64;
-                let score = (q.len() as f64 / len).min(1.0);
-                found.extend(table.entries(k).map(|e| (base + e as i64, score)));
+                let key = table.key_bytes(k);
+                let score = (q.len() as f64 / key.len().max(1) as f64).min(1.0);
+                for e in table.entries(k) {
+                    let foreign = self.foreign_in(t, classes[t], key, e, langs);
+                    found.push((base + e as i64, score, foreign));
+                }
             }
         }
         if found.is_empty() {
@@ -447,7 +529,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         if found.len() > pool {
             // the best `pool` by rank, ties to the lower entry; then back in entry order
             found.sort_by(|a, b| {
-                let (ra, rb) = (self.rank_of(a.0), self.rank_of(b.0));
+                let (ra, rb) = (self.rank_of(a.0, a.2), self.rank_of(b.0, b.2));
                 rb.total_cmp(&ra).then(a.0.cmp(&b.0))
             });
             found.truncate(pool);
@@ -467,7 +549,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         let near = trigram::near(&q, table, self.lengths(), self.sizes()?, &self.postings()?);
         let mut found = Vec::new();
         for (k, score) in near {
-            found.extend(table.entries(k).map(|e| (e as i64, score)));
+            found.extend(table.entries(k).map(|e| (e as i64, score, false)));
         }
         self.best_per_feature(found, limit, true, None)
     }
@@ -486,7 +568,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         let mut found = Vec::new();
         for v in &variants {
             if let Some(k) = table.find(&self.form.key(v)) {
-                found.extend(table.entries(k).map(|e| (e as i64, 1.0)));
+                found.extend(table.entries(k).map(|e| (e as i64, 1.0, false)));
             }
         }
         for name in self.names.layers() {
@@ -498,7 +580,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
                     .vector::<i32>(&format!("names/entry/{name}"), None)?;
                 let e = entry[row];
                 if e >= 0 {
-                    found.push((i64::from(e), 1.0));
+                    found.push((i64::from(e), 1.0, false));
                 }
             }
         }
@@ -532,17 +614,17 @@ impl<'a, C: Container> PackIndex<'a, C> {
     // -- internals -------------------------------------------------------------------------------
 
     /// One candidate per feature, by rank (`by_score`: by score, then rank), then entry; at most
-    /// `limit`.
+    /// `limit`. `found`: (entry, match score, foreign).
     fn best_per_feature(
         &self,
-        mut found: Vec<(i64, f64)>,
+        mut found: Vec<(i64, f64, bool)>,
         limit: usize,
         by_score: bool,
         name_kind: Option<u8>,
     ) -> Result<Vec<Cand>, Error> {
-        let rank = |e: i64| self.rank_of(e);
+        let rank = |f: &(i64, f64, bool)| self.rank_of(f.0, f.2);
         found.sort_by(|a, b| {
-            let (ra, rb) = (rank(a.0), rank(b.0));
+            let (ra, rb) = (rank(a), rank(b));
             let by_rank = rb.total_cmp(&ra);
             let by_match = b.1.total_cmp(&a.1);
             if by_score {
@@ -554,7 +636,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         });
         let mut seen = std::collections::BTreeSet::new();
         let mut out = Vec::new();
-        for (e, score) in found {
+        for (e, score, foreign) in found {
             if out.len() >= limit {
                 break;
             }
@@ -562,7 +644,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 continue;
             };
             if seen.insert((layer, row)) {
-                if let Some(c) = self.cand(e, score, name_kind)? {
+                if let Some(c) = self.cand(e, score, name_kind, foreign)? {
                     out.push(c);
                 }
             }
@@ -570,7 +652,13 @@ impl<'a, C: Container> PackIndex<'a, C> {
         Ok(out)
     }
 
-    fn cand(&self, entry: i64, score: f64, name_kind: Option<u8>) -> Result<Option<Cand>, Error> {
+    fn cand(
+        &self,
+        entry: i64,
+        score: f64,
+        name_kind: Option<u8>,
+        foreign: bool,
+    ) -> Result<Option<Cand>, Error> {
         let Some((layer, row, kind, rank, own_name_kind)) = self.fields(entry)? else {
             return Ok(None);
         };
@@ -593,6 +681,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
             group: -1,
             factor: 1.0,
             translated: entry >= self.entries.row.len() as i64,
+            foreign,
         }))
     }
 

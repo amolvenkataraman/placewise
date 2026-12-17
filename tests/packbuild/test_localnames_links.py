@@ -61,3 +61,66 @@ def test_far_ambiguous_or_already_linked_places_are_left_alone():
                 "can/populated_places/cgndb:B", "can/cd/statcan:2466"):  # fmt: skip
         assert fid not in lnk.qid and fid not in lnk.gn
     assert lnk.gn["ind/cities/lgd:ulb:1"] == ("999", "gn")
+
+
+def test_natural_earths_item_wins_where_its_place_and_its_item_are_the_feature():
+    feats = _features([
+        ("world/cities/geonames:1273294", "city", "IN", 28.6519, 77.2315, {"gn": "1273294"}, "Delhi"),
+        # Natural Earth's GeoNames id is another place's (Prague, Oklahoma is not Prague)
+        ("world/cities/geonames:4548393", "city", "US", 35.4876, -96.6850, {"gn": "4548393"}, "Prague"),
+        ("world/cities/geonames:2643123", "city", "GB", 53.4809, -2.2374, {"gn": "2643123"}, "Manchester"),
+        # Natural Earth's Busia, Uganda carries the item of Busia, Kenya, 2 km away
+        ("world/cities/geonames:234077", "city", "UG", 0.4669, 34.09, {"gn": "234077"}, "Busia"),
+        ("world/cities/geonames:3042030", "city", "LI", 47.1415, 9.5215, {"gn": "3042030"}, "Vaduz"),
+        # Natural Earth's Providence has its neighbour's GeoNames id: near, but not named so
+        ("world/cities/geonames:5221931", "city", "US", 41.81, -71.37, {"gn": "5221931"}, "East Providence"),
+    ])  # fmt: skip
+    gn_wkdt = {
+        "1273294": "Q3242297",
+        "4548393": "Q1953283",
+        "2643123": "Q2166304",
+        "5221931": "Q54268",
+        "234077": "Q1280038",
+        "3042030": "Q27439086",
+    }
+    ne_places = {
+        "1273294": "Q1353",
+        "4548393": "Q1085",
+        "2643123": "Q18125",
+        "5221931": "Q18383",
+        "234077": "Q1111957",
+        "3042030": "Q1844",
+    }
+    ne_points = {
+        "1273294": (28.67, 77.23, ("Delhi",), "IN"),
+        "4548393": (50.08, 14.43, ("Prague", "Praha"), "CZ"),
+        "2643123": (53.50, -2.25, ("Manchester",), "GB"),
+        "5221931": (41.82, -71.41, ("Providence",), "US"),
+        "234077": (0.46, 34.10, ("Busia",), "UG"),
+        "3042030": (47.13, 9.52, ("Vaduz",), "LI"),
+    }
+    # GeoNames places that name the items (their "wkdt", or the item's P1566)
+    item_places = {"Q1111957": [("KE", 0.4636, 34.1117)], "Q1844": [("LI", 47.1416, 9.5217)]}
+    delhi = links.plain("दिल्ली")
+    item_labels = {
+        "Q1353": {("en", "delhi"), ("hi", delhi)},
+        "Q1085": {("cs", "praha")},
+        "Q18383": {("en", "providence")},
+        "Q1111957": {("en", "busia")},
+        "Q18125": {("ur", "manchester")},
+    }
+    local_names = {
+        "world/cities/geonames:1273294": {("hi", delhi)},
+        "world/cities/geonames:234077": {("en", "busia")},
+        "world/cities/geonames:2643123": {("en", "manchester")},
+    }
+    lnk = links.build(feats, gn_wkdt, {}, {}, ne_places, {}, ne_points=ne_points, item_places=item_places,
+                      item_labels=item_labels, local_names=local_names)  # fmt: skip
+    assert lnk.qid["world/cities/geonames:1273294"] == ("Q1353", "qid<-ne")  # Delhi, not Old Delhi
+    assert lnk.qid["world/cities/geonames:4548393"] == ("Q1953283", "qid<-gn")  # 7,500 km away
+    assert lnk.qid["world/cities/geonames:5221931"] == ("Q54268", "qid<-gn")
+    # the item's GeoNames place is in Kenya, though its label is the feature's local name
+    assert lnk.qid["world/cities/geonames:234077"] == ("Q1280038", "qid<-gn")
+    assert lnk.qid["world/cities/geonames:3042030"] == ("Q1844", "qid<-ne")
+    # no GeoNames place locates the item, and no label in a local language is the feature's name
+    assert lnk.qid["world/cities/geonames:2643123"] == ("Q2166304", "qid<-gn")
