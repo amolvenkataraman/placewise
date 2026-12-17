@@ -87,3 +87,14 @@ Baseline golden for master: `golden-base.jsonl.gz`, done (queries from
 - A "proposed UC1 budgets" section in docs/use-cases.md.
 - Docs: use-cases, the `near=False` semantics, approved-deviations.
 - `--no-ff` merge with CI green, and a comment on #11.
+
+## Update 22:15 (resumed)
+- Merged master d03ecd0 (11f4605). Read string tables in place (32f3b0c); stored bands as 4-byte edges (d161661).
+  Golden corpus for the branch after both, sha256 6c47bf9d…: byte for byte b4's, so both changes
+  are exact.
+- docs/use-cases.md: "Proposed UC1 budgets" (c92e72b), with every measurement; budgets unchanged.
+- Still waiting: the maintainer's decision on the `near=False` water change; no merge to master
+  until then. When it comes: an approved-deviation class (diff.py needs a `near` filter), drop
+  this file, `--no-ff` merge with CI green, and the #11 comment.
+- Next for memory: prebuild per-feature border trees and bands into packs (or a shared cache
+  file). They are about 450 of the 842 MB a process holds.

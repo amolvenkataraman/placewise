@@ -253,7 +253,7 @@ UC1 should keep its packs `inflated` (twice the disk, shared pages).
 | Budget | Measured (branch) | Proposed |
 |---|---|---|
 | Throughput, every field | 32,400–34,000 per CPU-second, warm | **≥ 25,000 points/s per core**, warm, either storage |
-| Throughput, `near=False` | 47,300–48,200 | **≥ 35,000**, if the water change stands; about 25,000 without it |
+| Throughput, `near=False` | 47,300–48,200 | **≥ 35,000**, if the water change stands; without it, to measure (estimated 25,000–30,000) |
 | Scaling | 0.84–0.89 at 4 processes, about 0.85 at 8 | keep **≥ 0.8 × linear** |
 | Memory | 842 MB own per process; 3.9–4.05 GB for 4 inflated | **≤ 1 GB own memory per process** with inflated packs now; ≤ 2 GB for 4 processes once per-feature indexes are shared |
 
