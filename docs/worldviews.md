@@ -68,7 +68,7 @@ row) and per view:
 |---|---|
 | `country` | the country (a countries row) |
 | `suppress` | no country (Bir Tawil; the Southern Patagonian Ice Field) |
-| `admin1` | the admin-1: an admin-1 row, a unit only the view has (`iso:CN-HK` Hong Kong, `iso:CN-MO`, `iso:CN-TW`, `iso:RS-KM`, `iso:NP-P7`), or none |
+| `admin1` | the admin-1: an admin-1 row, a unit only the view has (`iso:CN-HK` Hong Kong, `iso:CN-MO`, `iso:CN-TW`, `iso:RS-KM`, `iso:NP-P7`), or none. A unit named as a country (Taiwan, Hong Kong, Macao under CN) has that country's names in every language, with names tables (台灣, 香港, 澳門 in `zh-Hant`); the others are named in English |
 | `demote` | the admin-1 polygon becomes the admin-2 (Kinmen under the views giving China: Fujian / Kinmen) |
 | `disputed` | whether the feature is flagged (`Result.disputed`) |
 | `claimant` | who claims it |
@@ -113,7 +113,8 @@ India and Bhutan in Taiwan; placewise answers them as who holds the ground. A po
 TW is China / Beijing, not flagged, as by default.
 
 - **Kept as Taiwan's** (the places the ROC holds or presses its claim to in practice, as the dataset
-  had them): Taiwan itself with Penghu, Kinmen (`iso:TW-KIN`), Matsu (`iso:TW-LIE`) and Pratas; the
+  had them; the maintainer endorsed keeping the ROC's claims on 2026-12-17, 0051 still formally
+  proposed until the freeze): Taiwan itself with Penghu, Kinmen (`iso:TW-KIN`), Matsu (`iso:TW-LIE`) and Pratas; the
   Spratly Islands and the Paracel Islands, Taiwan / Kaohsiung, named Nansha and Xisha Islands
   (0032); the Diaoyutai Islands, Taiwan / Yilan (0029); and their waters (0052: the South China
   Sea's overlapping claims, the Senkaku waters).
@@ -245,10 +246,13 @@ sides of Shenzhen-Hong Kong and Zhuhai-Macao, Xiamen and Kinmen, Fuzhou and Mats
 Beijing, each with its default and CN answer (country, admin-1, label), over the world pack alone
 and with the `chn`, `hkg` and `twn` packs. Under TW each answers as the default view does, with
 China named "People's Republic of China" (中華人民共和國 with `languages=["zh-Hant"]`, over a world
-pack with names tables); Aksai Chin and Shaksgam answer China under TW, flagged (0010). Left
-unasserted until the maintainer decides: the islands 0051 keeps as the ROC's practical contests
-(only their flags are checked), and the city of a Hong Kong point under CN (0055: Sheung Shui is
-"Shenzhen, Hong Kong, China" today).
+pack with names tables); Aksai Chin and Shaksgam answer China under TW, flagged (0010). The ROC's
+claims TW keeps (0051) answer Taiwan under TW: Woody Island (Paracels) and Taiping Island
+(Spratlys) Taiwan / Kaohsiung, named Xisha and Nansha Islands (0032), and Uotsuri Taiwan / Yilan,
+named the Diaoyutai Islands (0029); not Taiwan by default or under CN. Under CN, Taiwan's, Hong
+Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`). Left
+unasserted until the maintainer decides: the city of a Hong Kong point under CN (0055: Sheung Shui
+is "Shenzhen, Hong Kong, China" today).
 
 ## Known gaps
 
