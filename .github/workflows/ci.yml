@@ -334,9 +334,10 @@ jobs:
             ${{ runner.temp }}/pw/world-admin-*.check.json
             ${{ runner.temp }}/pw/can-*.pw
 
-  # UC2 on arm64 Linux in a cgroup capped like a phone (benchmarks/uc2-cgroup.sh): world-admin plus
-  # one country pack within 100 MB resident, the first lookup within 150 ms, the install within
-  # 150 MB. Enforced.
+  # UC2's packs on arm64 Linux: the package builds there and answers from world-admin plus one
+  # country pack as on x86_64; the install is within 150 MB and world-admin within 8 MB (sizes,
+  # enforced). Resident memory and the first lookup are timings and memory, measured on the
+  # reference machine (benchmarks/budgets.py uc2 --cap 100M, docs/use-cases.md), not here.
   uc2-arm64:
     needs: uc2-packs
     runs-on: ubuntu-24.04-arm
@@ -350,7 +351,24 @@ jobs:
         with:
           name: uc2-packs
           path: ${{ runner.temp }}/pw
-      - run: benchmarks/uc2-cgroup.sh "$RUNNER_TEMP"/pw/world-admin-*.pw "$RUNNER_TEMP"/pw/can-*.pw
+      - name: Answers (Ottawa from can, Paris and Sydney from world-admin)
+        run: |
+          uv run python - "$RUNNER_TEMP"/pw/world-admin-*.pw "$RUNNER_TEMP"/pw/can-*.pw <<'PY'
+          import sys
+          import placewise
+          geo = placewise.Geocoder(packs=sys.argv[1:])
+          want = {(45.4215, -75.6972): ("iso:CA", "iso:CA-ON"), (48.8566, 2.3522): ("iso:FR", "iso:FR-75"),
+                  (-33.8688, 151.2093): ("iso:AU", "ne:AUS-2654")}
+          for (lat, lon), (country, admin1) in want.items():
+              r = geo.lookup(lat, lon)
+              got = (r.country.id, r.admin1.id)
+              print(lat, lon, got, r.label)
+              assert got == (country, admin1), f"{lat}, {lon}: {got}, not {(country, admin1)}"
+          PY
+      - name: Sizes (world-admin within 8 MB, the install within 150 MB)
+        run: >-
+          uv run python benchmarks/budgets.py uc2 --packs "$RUNNER_TEMP"/pw/world-admin-*.pw
+          "$RUNNER_TEMP"/pw/can-*.pw --enforce world_admin_mb,install_mb
 
   # The Sandbox: the web workspace typechecks and builds (with the wasm job's module), then the
   # decision-review smoke test runs in Chromium against `placewise sandbox` over a synthetic pack

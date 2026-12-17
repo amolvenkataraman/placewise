@@ -58,21 +58,24 @@ of installing them whole. Memory, disk, first-lookup latency and battery are all
 | First lookup after opening | ≤ 150 ms |
 | A regional install (country + its names) | ≤ 150 MB on disk |
 
-CI measures these on GitHub's arm64 Linux runner (`uc2-arm64`): `benchmarks/uc2-cgroup.sh` runs
-`benchmarks/budgets.py uc2 --enforce` in a systemd scope capped at 100 MB of memory with no swap
-and two CPUs, so a process that outgrows the cap is killed and the job fails.
+CI checks what is deterministic, on GitHub's arm64 Linux runner (`uc2-arm64`): the package
+answers from world-admin and `can` as on x86_64, world-admin is within 8 MB and the install within
+150 MB. Resident memory and the first lookup are measured on the reference machine
+([Checking the budgets](#checking-the-budgets)): `benchmarks/budgets.py uc2 --cap 100M` runs each
+probe in a systemd user scope capped at 100 MB with no swap and two CPUs, so a probe whose own
+memory outgrows the cap is killed and fails the resident budget (`benchmarks/uc2-cgroup.sh` does
+the same with a root cgroup).
 
 **On a device.** The same measurement on a phone (Termux on Android, or any arm64 Linux board),
 without CI's cgroup:
 
 1. Install Python and `placewise` (`pip install --pre placewise`), and copy
-   `world-admin-<version>.pw` and one country pack's `.pw` to the device (the `budgets` CI job
+   `world-admin-<version>.pw` and one country pack's `.pw` to the device (the `uc2-packs` CI job
    uploads both as the `uc2-packs` artifact; `python -m packbuild.world_admin` builds world-admin).
 2. Reboot, or drop the page cache (`echo 3 > /proc/sys/vm/drop_caches` as root) for a cold read.
 3. Run `python benchmarks/budgets.py uc2 --packs world-admin-<version>.pw <country>-<version>.pw`.
    The JSON line gives each budget's number, and stderr says pass or fail. Where cgroups are
-   available (`systemd-run --user --scope -p MemoryMax=100M -p MemorySwapMax=0 -p CPUQuota=200%`
-   in front of the command), the cap is the CI job's.
+   available, `--cap 100M` adds the phone-sized cap.
 
 The engine on the device is the same compiled core as on a desktop, so answers are the same
 (#13). Only the numbers differ, and those are what the budgets check.
@@ -355,12 +358,17 @@ uv run python benchmarks/budgets.py uc1 --packs $I --processes 1,4 --points 2000
 uv run python benchmarks/budgets.py uc1 --packs $P --processes 1,4 --points 20000 $B
 uv run python benchmarks/budgets.py uc3 --packs $I $B
 uv run python benchmarks/budgets.py uc3 --packs $P $B
-uv run python benchmarks/budgets.py uc2 --packs world-admin-V.pw $P/can-V.pw \
+uv run python benchmarks/budgets.py uc2 --packs world-admin-V.pw $P/can-V.pw --cap 100M \
   --baseline release --baseline-packs $S2/world-V $S2/can-V --rounds 3
+uv run python benchmarks/budgets.py micro
 ```
 
-`--enforce` makes a failed budget exit 1, for scripting a check. UC2 on arm64 in a phone-sized
-cgroup is `benchmarks/uc2-cgroup.sh`; UC4 in a browser is `pnpm uc4` (docs/wasm.md).
+`--enforce` makes a failed budget exit 1, for scripting a check. `--cap 100M` runs UC2's probes in
+a phone-sized systemd scope (memory, no swap, two CPUs); on an arm64 device it is the same
+command. `micro` is the engine's regression guards that used to be timing asserts in the unit
+tests: `validate` on plain numbers ≤ 2 µs a call, and 20,000 nearest-point queries far from every
+point of a 200,000-point index ≤ 2 s and ≤ 200 MB traced, the worst of three cases (the tests
+still check their answers). UC4 in a browser is `pnpm uc4` (docs/wasm.md).
 
 **The reference machine's results** (2026-12-17, master 6f31ef8 with this procedure, data
 2026.11.1, all 14 location packs; AMD Ryzen 7 7800X3D, 8 cores, 16 threads, a desktop shared
@@ -381,10 +389,12 @@ published):
 | UC2 | world-admin + `can`: resident ≤ 100 MB | 84 MB | | 781 MB (world + can) | pass |
 | | first lookup ≤ 150 ms | 59 ms | | 250 ms | pass |
 | | install ≤ 150 MB; world-admin ≤ 8 MB | 49.4 MB; 4.76 MB | | 141 MB | pass |
+| micro | `validate` ≤ 2 µs a call | 0.12 µs | | | pass |
+| | remote nearest queries ≤ 2 s, ≤ 200 MB traced | 0.09 s, 0.006 MB | | | pass |
 
 Compressed packs fail UC1's four-process memory and UC3's cold start; the storage policy keeps
 packs `inflated` for both. UC1 inflated is the best of three alternating rounds; the other rows
-one round.
+one round; UC2 with `--cap 100M` gave the same (84 MB, 62 ms).
 
 ## What every use case shares
 
