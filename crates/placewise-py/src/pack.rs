@@ -254,14 +254,31 @@ impl Pack {
     }
 
     /// Schema 3: write the inflated form to `out` (a new file), recording `published_sha256`;
-    /// returns its size.
-    #[pyo3(signature = (out, published_sha256=None))]
-    fn inflate(&self, py: Python<'_>, out: PathBuf, published_sha256: Option<String>) -> PyResult<u64> {
+    /// returns its size. With `prebuilt`, add the prebuilt indexes the pack lacks, as the store
+    /// does when it installs a pack inflated (docs/pack-format.md, "Per-feature indexes").
+    #[pyo3(signature = (out, published_sha256=None, prebuilt=false))]
+    fn inflate(
+        &self,
+        py: Python<'_>,
+        out: PathBuf,
+        published_sha256: Option<String>,
+        prebuilt: bool,
+    ) -> PyResult<u64> {
+        let extra = if prebuilt {
+            pw_of(&self.inner)?;
+            py.detach(|| {
+                placewise_pack::prebuilt::sections(&self.inner, placewise_pack::prebuilt::Which::MISSING)
+            })
+            .map_err(py_err)?
+        } else {
+            Vec::new()
+        };
         let file = std::fs::File::create_new(&out)
             .map_err(|e| PyOSError::new_err(format!("{}: {e}", out.display())))?;
         let mut w = std::io::BufWriter::new(file);
-        let n = py
-            .detach(|| with_pw!(&self.inner, p => Ok::<_, PyErr>(p.inflate(published_sha256.as_deref(), &mut w).map_err(py_err)?)))?;
+        let n = py.detach(|| {
+            with_pw!(&self.inner, p => Ok::<_, PyErr>(p.inflate_with(published_sha256.as_deref(), extra, &mut w).map_err(py_err)?))
+        })?;
         use std::io::Write;
         w.flush().map_err(|e| PyOSError::new_err(e.to_string()))?;
         w.into_inner()
