@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 # UC2's budgets with each measured process inside a cgroup sized like a mid-range phone's share for
 # one app (docs/use-cases.md, "On a device"): memory capped at 100 MB with no swap, two cores'
-# worth of CPU. A process that outgrows the cap is killed, which fails the job as surely as the
+# worth of CPU, run on a reference machine or device, not in CI (`budgets.py uc2 --cap` does the
+# same without root). A process that outgrows the cap is killed, which fails as surely as the
 # RSS budget does. budgets.py itself runs outside the cap; UC2_WRAP starts each probe inside it.
 #
 #   benchmarks/uc2-cgroup.sh world-admin-V.pw can-V.pw

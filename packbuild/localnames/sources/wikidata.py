@@ -14,7 +14,11 @@ an input of kind "pages" (packbuild.archive), one folder per lookup:
 
 Folders: `geonames` (keys: GeoNames ids; rows gn, qid), `codes` (keys "<property> <code>": US
 county FIPS P882, India's LGD district P12746, state P12747 and local body P6425 codes; rows
-property, code, qid) and `labels` (keys: Q-ids; rows qid, kind, name). The sidecar's `fetch`
+property, code, qid), `labels` (keys: Q-ids; rows qid, kind, name), `nearby` (keys: names as
+"<text>@<Wikidata language>"; rows name, qid, point, countries, classes, English and `mul`
+labels: the items with coordinates carrying that name as a label, alias, official name P1448,
+name P2561 or native label P1705; packbuild.localnames.english.nearby) and `classes` (keys: root
+classes; rows root, class: every subclass, P279*). The sidecar's `fetch`
 recipe ({"method": "wikidata-values", "folder": ...}) lets `python -m packbuild.sources fetch
 wikidata` ask again for the same keys (from the newest archived ids.txt).
 """
@@ -34,6 +38,7 @@ from ...sources import url
 log = logging.getLogger(__name__)
 SOURCE, DOWNLOAD = "wikidata", "names_labels"
 LABELS, GEONAMES, CODES = "labels", "geonames", "codes"
+NEARBY, CLASSES = "nearby", "classes"
 METHOD = "wikidata-values"
 BATCH = 2000
 PAUSE_S = 1.0
@@ -84,6 +89,39 @@ CODES_QUERY = (
 )
 
 
+NEARBY_QUERY = (
+    _PREFIXES
+    + """SELECT ?name ?q (SAMPLE(?coord) AS ?point) (GROUP_CONCAT(DISTINCT ?cc; separator=" ") AS ?ccs)
+  (GROUP_CONCAT(DISTINCT ?k; separator=" ") AS ?classes) (SAMPLE(?en) AS ?label_en)
+  (SAMPLE(?mul) AS ?label_mul) WHERE {
+  VALUES ?name { %s }
+  { ?item rdfs:label ?name } UNION { ?item skos:altLabel ?name } UNION { ?item wdt:P1448 ?name }
+  UNION { ?item wdt:P2561 ?name } UNION { ?item wdt:P1705 ?name }
+  ?item wdt:P625 ?coord .
+  OPTIONAL { ?item wdt:P17/wdt:P297 ?cc }
+  OPTIONAL { ?item wdt:P31 ?cl BIND(STRAFTER(STR(?cl), "entity/") AS ?k) }
+  OPTIONAL { ?item rdfs:label ?en FILTER(LANG(?en) = "en") }
+  OPTIONAL { ?item rdfs:label ?mul FILTER(LANG(?mul) = "mul") }
+  BIND(STRAFTER(STR(?item), "entity/") AS ?q)
+} GROUP BY ?name ?q"""
+)
+CLASSES_QUERY = (
+    _PREFIXES
+    + """SELECT ?root ?c WHERE {
+  VALUES ?r { %s }
+  ?class wdt:P279* ?r .
+  BIND(STRAFTER(STR(?r), "entity/") AS ?root)
+  BIND(STRAFTER(STR(?class), "entity/") AS ?c)
+}"""
+)
+
+
+def literal(key):
+    """The SPARQL literal of a `nearby` key "<text>@<language>"."""
+    text, lang = key.rsplit("@", 1)
+    return _quoted([text]) + "@" + lang
+
+
 def _quoted(values):
     return " ".join('"' + v.replace("\\", "\\\\").replace('"', '\\"') + '"' for v in values)
 
@@ -97,6 +135,11 @@ def queries(folder, keys, batch=BATCH):
     elif folder == GEONAMES:
         for s in range(0, len(keys), batch):
             out.append(GEONAMES_QUERY % _quoted(keys[s : s + batch]))
+    elif folder == NEARBY:
+        for s in range(0, len(keys), batch):
+            out.append(NEARBY_QUERY % " ".join(literal(k) for k in keys[s : s + batch]))
+    elif folder == CLASSES:
+        out.append(CLASSES_QUERY % " ".join(f"wd:{q}" for q in keys))
     elif folder == CODES:
         by_prop = {}
         for k in keys:
@@ -112,7 +155,7 @@ def queries(folder, keys, batch=BATCH):
 
 
 def _sort_key(folder):
-    if folder == LABELS:
+    if folder in (LABELS, CLASSES):
         return lambda q: int(q[1:])
     if folder == GEONAMES:
         return lambda g: int(g)
@@ -254,3 +297,46 @@ def parse_literal(literal):
         for k, v in _ESCAPES.items():
             text = text.replace(k, v)
     return text, literal[at + 2 :]
+
+
+def read_classes(folder):
+    """{root: {class}} of a classes folder (each root among its own classes)."""
+    out = {}
+    for parts in rows(folder):
+        root, cls = (_unquote(p) for p in parts[:2])
+        out.setdefault(root, {root}).add(cls)
+    return out
+
+
+def read_nearby(folder):
+    """Yield (key "<text>@<language>", qid, (lat, lon), {iso2}, {class}, en label, mul label) of a
+    nearby folder; labels None when the item has none."""
+    for parts in rows(folder):
+        if len(parts) != 7:
+            continue
+        name, q, point, ccs, classes, en, mul = parts
+        text, lang = parse_literal(name)
+        at = _point(point)
+        if text is None or at is None:
+            continue
+        yield (
+            f"{text}@{lang}",
+            _unquote(q),
+            at,
+            set(_unquote(ccs).split()),
+            set(_unquote(classes).split()),
+            parse_literal(en)[0],
+            parse_literal(mul)[0],
+        )
+
+
+def _point(value):
+    """(lat, lon) of a WKT "POINT(lon lat)" (possibly typed), None otherwise."""
+    value = _unquote(value.split("^^")[0])
+    if not value.startswith("POINT(") or not value.endswith(")"):
+        return None
+    try:
+        lon, lat = (float(v) for v in value[6:-1].split())
+    except ValueError:
+        return None
+    return lat, lon

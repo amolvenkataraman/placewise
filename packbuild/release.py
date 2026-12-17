@@ -226,7 +226,8 @@ def prepare_release(
     listed = sorted((index_v3, index, attr, disclaimer, manifest, *pw_out), key=lambda p: p.name)
     sums.write_text("".join(f"{build_manifest.sha256(p)}  {p.name}\n" for p in listed), encoding="utf-8")
     notes = out_dir / NOTES_FILE
-    notes.write_text(_notes(names, version, index_doc["packs"]), encoding="utf-8")
+    english = _english_notes(lock.parent / "coverage" / "computed" / f"{version}.json")
+    notes.write_text(_notes(names, version, index_doc["packs"]) + english, encoding="utf-8")
     return ReleasePlan(
         out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes
     )
@@ -337,6 +338,24 @@ def _share_alike_notes(names, entries):
         "Derivative Database, offered here free; whoever redistributes one (bundled in an app, say) "
         "keeps it under the ODbL and offers it too. See placewise's docs/share-alike.md.",
     ]
+
+
+def _english_notes(coverage_json):
+    """The release's English-name gap (placewise-data coverage/computed/<version>.json,
+    `english_names`: python -m packbuild.coverage english), reported on every release."""
+    from .localnames.english import fallback, gap
+
+    doc = json.loads(coverage_json.read_text(encoding="utf-8")) if coverage_json.is_file() else {}
+    section = doc.get(gap.SECTION)
+    if not section:
+        return (
+            "\nEnglish-name gap: not measured for this release (python -m packbuild.coverage english "
+            "--names names-<version>.tsv.gz).\n"
+        )
+    f = section["world"]["features"]
+    total = sum(f.values()) or 1
+    parts = ", ".join(f"{c} {f[c]:,} ({f[c] / total:.1%})" for c in fallback.CLASSES)
+    return f"\nEnglish-name gap ({total:,} named features): {parts}. By country: {coverage_json.name}.\n"
 
 
 def _notes(names, version, entries):

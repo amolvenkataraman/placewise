@@ -2,6 +2,10 @@
 
     wikidata PACK_DIR ...          link the packs' features to Wikidata items and fetch the items'
                                    names into the archive (QLever, batched; once, unless --refresh)
+    english PACK_DIR ... --candidates FILE
+                                   look up, by name and place, the Wikidata items of the features
+                                   the candidate table gives no English name (packbuild.localnames.
+                                   english.nearby); lock, then build again
     build PACK_DIR ... [--out DIR] the candidate names table of every feature (candidates.tsv.gz)
     report PACK_DIR ... [--out DIR] [--data PLACEWISE_DATA] [--block KM]
                                    conflicts, coverage (feature counts, and population-weighted
@@ -37,6 +41,10 @@ def main(argv=None):
     w = sub.add_parser("wikidata", help="fetch the Wikidata names of the packs' items into the archive")
     w.add_argument("packs", nargs="+", type=Path)
     w.add_argument("--refresh", action="store_true")
+    e = sub.add_parser("english", help="fetch the name-and-place lookups for features without English")
+    e.add_argument("packs", nargs="+", type=Path)
+    e.add_argument("--candidates", type=Path, required=True)
+    e.add_argument("--refresh", action="store_true")
     b = sub.add_parser("build", help="write the candidate names table")
     b.add_argument("packs", nargs="+", type=Path)
     b.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -108,6 +116,11 @@ def main(argv=None):
     if args.command == "wikidata":
         folder = pipeline.fetch_wikidata(args.packs, refresh=args.refresh)
         print(f"archived {folder}; now run python -m packbuild.sources lock")
+        return 0
+    if args.command == "english":
+        for folder in pipeline.fetch_english(args.packs, args.candidates, refresh=args.refresh):
+            print(f"archived {folder}")
+        print("now run python -m packbuild.sources lock, then build again")
         return 0
     if args.command == "build":
         path = pipeline.build(args.packs, args.out)

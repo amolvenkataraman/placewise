@@ -46,11 +46,17 @@ browser = [
     "playwright>=1.66.0",
 ]
 dev = [
+    { include-group = "names" },
     "pytest>=8",
     "ruff>=0.6",
     "geographiclib>=2.0",
     "pyshp>=3.1.9",
     "fitdecode>=0.11.0",
+]
+# the English fallback names of packbuild.localnames.english.schemes: pinned, so a build's
+# romanisations are reproducible (pypinyin: MIT)
+names = [
+    "pypinyin==0.55.0",
 ]
 osm = [
     "osmium>=4.0",
