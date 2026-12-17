@@ -117,8 +117,14 @@ def test_requests_must_be_addressed_to_localhost(sandbox):
 
 def test_the_pack_index(sandbox):
     index = call(sandbox, "GET", "/packs/index.json").json
-    expected = {"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"]}
+    expected = {"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"],
+                "sources": ["synthetic"], "layer_sources": {"spots": ["synthetic"]}}  # fmt: skip
     assert index["packs"] == [expected]
+    # the sources' registry entries, for the inspector's licences: the packs' (none registered
+    # here) and the names tables'
+    assert "synthetic" not in index["sources"]
+    cldr = index["sources"]["cldr"]
+    assert cldr["licence"] and cldr["licence_name"] and cldr["name"] and cldr["url"]
     assert index["country_names"] == []  # no world pack: the wasm engine's labels use the layer's names
 
 
@@ -130,6 +136,14 @@ def test_share_alike_packs_are_served_only_with_the_opt_in(fake, web, pack):
     assert sorted(pack_mounts([pack, sa], share_alike=True)) == ["rus-sa", "test"]
 
 
+def test_source_info_names_share_alike_licences():
+    from placewise.service.sandbox.server import source_info
+
+    osm = source_info({"openstreetmap", "not-a-source"})
+    assert list(osm) == ["openstreetmap"]
+    assert osm["openstreetmap"]["licence"] == "ODbL-1.0" and osm["openstreetmap"]["family"] == "share-alike"
+
+
 def test_a_schema_3_pack_is_one_file_with_what_opening_it_needs(fake, web, pack):
     pw = pack.parent / "test-2026.11.pw"
     convert(pack, pw, threads=1)
@@ -138,7 +152,8 @@ def test_a_schema_3_pack_is_one_file_with_what_opening_it_needs(fake, web, pack)
         entry = call(server, "GET", "/packs/index.json").json["packs"][0]
         head = _core.Pack(str(pw)).head_bytes
         assert entry == {"name": "test", "version": "2026.11", "url": "/packs/test/", "layers": ["spots"],
-                         "file": pw.name, "size": pw.stat().st_size, "head_bytes": head}  # fmt: skip
+                         "file": pw.name, "size": pw.stat().st_size, "head_bytes": head,
+                         "sources": ["synthetic"], "layer_sources": {"spots": ["synthetic"]}}  # fmt: skip
         reply = call(server, "GET", f"/packs/test/{pw.name}", headers={"Range": f"bytes=0-{head - 1}"})
         assert reply.status == 206 and reply.body == pw.read_bytes()[:head]
         assert call(server, "GET", "/packs/test/pack.json").status == 404

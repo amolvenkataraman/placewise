@@ -96,18 +96,24 @@ def add_sandbox(commands):
         help="placewise-data's decisions/ folder, served read-only for review (default: "
         "$PLACEWISE_DECISIONS, else ../placewise-data/decisions beside a source checkout)",
     )
+    sub.add_argument(
+        "--coverage",
+        metavar="FILE",
+        help="a placewise-data coverage report (coverage/computed/<version>.json), the map's coverage "
+        "overlay (default: $PLACEWISE_COVERAGE, else the newest beside a source checkout)",
+    )
     sub.add_argument("--open", action="store_true", help="open the Sandbox in the default browser")
     add_packs_option(sub)
     sub.set_defaults(handler=_cmd_sandbox)
 
 
 def _cmd_sandbox(args):
-    import threading
-
     from placewise.service.sandbox import (
         WEB_DIR,
+        check_coverage,
         check_decisions,
         check_loopback,
+        default_coverage,
         default_decisions,
         make_sandbox_server,
     )
@@ -118,6 +124,9 @@ def _cmd_sandbox(args):
     decisions = args.decisions or default_decisions()
     if decisions is not None:
         decisions = check_decisions(decisions)
+    coverage = args.coverage or default_coverage()
+    if coverage is not None:
+        coverage = check_coverage(coverage)
     if args.packs:
         served = pack_dirs(args.packs)
     else:
@@ -130,13 +139,16 @@ def _cmd_sandbox(args):
         web=args.web_dir or WEB_DIR,
         packs=served,
         decisions=decisions,
+        coverage=coverage,
         host=args.host,
         port=args.port,
     )
-    # the map's interim GeoJSON takes seconds to make: start before the first page asks
-    threading.Thread(target=server.interim.warm, daemon=True).start()
     register = f"decisions: {decisions}" if decisions else "no decision register (--decisions DIR)"
-    print(f"placewise sandbox: {server.url}/ ({len(served)} packs; {register}; Ctrl-C stops)", flush=True)
+    report = f"coverage: {coverage}" if coverage else "no coverage report (--coverage FILE)"
+    print(
+        f"placewise sandbox: {server.url}/ ({len(served)} packs; {register}; {report}; Ctrl-C stops)",
+        flush=True,
+    )
     if args.open:
         import webbrowser
 

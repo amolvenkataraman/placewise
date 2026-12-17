@@ -195,30 +195,28 @@ give its ids.
 
 ## Budgets (UC4, docs/use-cases.md)
 
-Measured 2026-12-15 on data 2026.11.1, with the module as `pnpm build:wasm` makes it, against
-`placewise sandbox --packs world-admin-2026.11.1.pw` (schema 3, read by range):
+Measured 2026-12-16 on data 2026.11.1, with the module as `pnpm build:wasm` makes it, against
+`placewise sandbox --packs world-admin-2026.11.1.pw` (schema 3, read by range), in the Sandbox
+(the map drawn from the engine's own vector tiles, [sandbox.md](sandbox.md)):
 
 | Budget | Target | Measured |
 |---|---|---|
-| wasm module | ≤ 1.5 MB gzip | **465 KB gzip** (1.36 MB raw) |
-| first lookup after load | ≤ 300 ms | Chromium over HTTP: **55–88 ms**; later lookups 4–23 ms |
-| data before first paint | ≤ 10 MB | **0.57 MB** of the pack; 7.2 MB in all with the page, the module and the interim map's gzipped GeoJSON |
-| tab memory | ≤ 250 MB | renderer PSS **114–118 MB** for the page and engine; **360–390 MB** with the Sandbox's interim map |
+| wasm module | ≤ 1.5 MB gzip | **689 KB gzip** (2.10 MB raw; the tile encoder, names, the reference tables and overrides included) |
+| first lookup after load | ≤ 300 ms | Chromium over HTTP, once the map is up: **94–125 ms** |
+| data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of the pack, the rest the page, MapLibre and the module |
+| tab memory | ≤ 250 MB | renderer PSS **207–209 MB**: page, map, engine worker, two lookups under all 32 views and a worldview switch |
 
-The engine meets every UC4 budget. The Sandbox's interim map does not meet the tab budget. It
-tiles countries and admin1 from GeoJSON in the page, and it stays that way until the map draws
-world-admin's overview bands (docs/sandbox-rendering.md). With all 14 packs of 2026.11.1 read by
-range in Node, every lookup still matches native and Python (the `wasm-golden` test over `.pw`
-files). The first lookup there takes about 14 s, because it builds every layer's indexes. The UC4
-budgets count `world-admin` only.
+The Sandbox meets every UC4 budget. With all 14 packs of 2026.11.1 read by range in Node, every
+lookup still matches native and Python (the `wasm-golden` test over `.pw` files). The first
+lookup there takes about 14 s, because it builds every layer's indexes. The UC4 budgets count
+`world-admin` only; [sandbox.md](sandbox.md#performance-uc4) has the numbers over every pack.
 
 Reproduce:
 
 - the module: `pnpm build:wasm` in `web/core` prints `src/wasm/size.json`;
 - Node: the `wasm-golden` test prints open and first-lookup times;
 - the browser: `placewise sandbox --port 8779 --packs world-admin-<version>.pw`, then `pnpm uc4`
-  in `web/sandbox` (Playwright, Chromium headless; `UC4_NO_INTERIM=1` leaves out the interim
-  map).
+  in `web/sandbox` (Playwright, Chromium headless).
 
 ## Build
 

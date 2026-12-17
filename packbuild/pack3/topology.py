@@ -259,3 +259,54 @@ def _simplify_arcs(arcs, vlat, vlon, tolerances, plane):
         span = np.concatenate([np.arange(s, s + n) for s, n in zip(starts[which], lens[which], strict=True)])
         keep[span] = mask[span]
     return [flat[s : s + n][keep[s : s + n]] for s, n in zip(starts.tolist(), lens.tolist(), strict=True)]
+
+
+def _units(lat_e7, lon_e7):
+    la, lo = np.radians(np.asarray(lat_e7) / 1e7), np.radians(np.asarray(lon_e7) / 1e7)
+    return np.stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)], axis=-1)
+
+
+def sagitta_km(lat0, lon0, lat1, lon1):
+    """How far (km) the great-circle arc of each edge (e7 ends) strays from its straight
+    latitude/longitude segment, at the middle: the engine reads an edge as the arc, the simplifier
+    measures on the segment."""
+    m = _units(lat0, lon0) + _units(lat1, lon1)
+    m /= np.maximum(np.linalg.norm(m, axis=-1, keepdims=True), 1e-300)
+    mid = _units((np.asarray(lat0, np.float64) + lat1) / 2, (np.asarray(lon0, np.float64) + lon1) / 2)
+    return np.arccos(np.clip((m * mid).sum(-1), -1.0, 1.0)) * 6371.0088
+
+
+def refine_great_circle(arcs, kept, max_km):
+    """`kept` (Arcs.simplify's) with original vertices put back until no kept edge's great-circle
+    arc strays more than `max_km` from its latitude/longitude segment: an edge that does keeps the
+    original vertex halfway along it (by position), and again, so the arcs the engine reads stay
+    within the simplification's tolerance (plus `max_km`) of the outlines."""
+    out = []
+    for idx, v in enumerate(kept):
+        key = arcs.keys[idx]
+        line = np.asarray((*key, key[0]) if arcs.closed[idx] else key, dtype=np.int64)
+        if len(v) < 2 or len(v) == len(line):
+            out.append(v)
+            continue
+        mask = np.zeros(len(line), dtype=bool)
+        at = 0
+        for vid in v.tolist():  # kept is a subsequence of the line
+            while line[at] != vid:
+                at += 1
+            mask[at] = True
+            at = min(at + 1, len(line) - 1)
+        mask[-1] = True
+        while True:
+            p = np.flatnonzero(mask)
+            a, b = p[:-1], p[1:]
+            wide = b - a >= 2
+            a, b = a[wide], b[wide]
+            if not len(a):
+                break
+            va, vb = line[a], line[b]
+            bad = sagitta_km(arcs.lat[va], arcs.lon[va], arcs.lat[vb], arcs.lon[vb]) > max_km
+            if not bad.any():
+                break
+            mask[(a[bad] + b[bad]) // 2] = True
+        out.append(line[mask])
+    return out

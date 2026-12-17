@@ -7,7 +7,7 @@
                                  names), which the wasm engine's labels use
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
-    GET /interim/geojson/...     countries, admin1 and disputed areas as GeoJSON (interim.py)
+    GET /coverage/report.json    placewise-data's coverage report, when one is given (coverage.py)
     /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
 
 The page answers lookups itself with the wasm build of the core (#17, the `placewise` npm
@@ -36,8 +36,8 @@ from placewise.service.server.servers import PlacewiseHTTPServer
 from placewise.service.server.validation import ApiError
 from placewise.store.resolve.share_alike import pack_is_share_alike
 
+from .coverage import COVERAGE_REPORT, CoverageReport
 from .decisions import DECISIONS_PREFIX, served_name
-from .interim import INTERIM_PREFIX, InterimLayers
 
 PACKS_PREFIX = "/packs/"
 PACKS_INDEX = "/packs/index.json"
@@ -85,6 +85,32 @@ def pack_mounts(pack_paths, share_alike=False):
             continue
         mounts.setdefault(pack.name, (path, pack.version, list(pack.layers)))
     return mounts
+
+
+def source_info(ids):
+    """{id: {name, url, licence, licence_name, licence_url, family, credit}} for the source ids
+    the packs name that the shipped registry knows (placewise.attribution), so the page can show
+    each field's licence."""
+    from placewise.attribution import load_sources
+    from placewise.constants.licences import LICENCES
+
+    out = {}
+    registry = load_sources()
+    for source_id in sorted(ids):
+        s = registry.get(source_id)
+        if s is None:
+            continue
+        lic = LICENCES.get(s.licence)
+        out[source_id] = {
+            "name": s.name,
+            "url": s.url,
+            "licence": s.licence,
+            "licence_name": lic.name if lic else s.licence,
+            "licence_url": lic.url if lic else None,
+            "family": lic.family if lic else None,
+            "credit": s.credit,
+        }
+    return out
 
 
 def _index_entry(name, path, version, layers):
@@ -144,28 +170,31 @@ class SandboxHandler(Handler):
             raise ApiError(405, "method_not_allowed", "use GET or HEAD", {"Allow": "GET, HEAD"})
         if path == PACKS_INDEX:
             return self._write_json(
-                200, {"packs": self.server.pack_index(), "country_names": self.server.country_names()}
+                200,
+                {
+                    "packs": self.server.pack_index(),
+                    "country_names": self.server.country_names(),
+                    "sources": self.server.source_info(),
+                },
             )
-        if path.startswith(INTERIM_PREFIX):
-            return self._interim(path[len(INTERIM_PREFIX) :])
+        if path == COVERAGE_REPORT:
+            return self._coverage()
         found = self.server.resolve(unquote(path))
         if found is None:
             raise ApiError(404, "not_found", "no such file")
         self._send_file(found, cache="no-cache")
 
-    def _interim(self, rest):
-        layers = self.server.interim
-        if rest == "index.json":
-            return self._write_json(200, {"layers": layers.available()})
+    def _coverage(self):
         gzip = "gzip" in self.headers.get("Accept-Encoding", "")
-        name = rest.removesuffix(".json")
-        body = (layers.gzipped(name) if gzip else layers.body(name)) if rest.endswith(".json") else None
+        body = self.server.coverage.body(zipped=gzip)
         if body is None:
-            raise ApiError(404, "not_found", "no such layer")
+            raise ApiError(
+                404, "not_found", "no coverage report is served (placewise sandbox --coverage FILE)"
+            )
         self._settle_body()
         self.send_response(200)
-        self.send_header("Content-Type", "application/geo+json")
-        if gzip:  # the countries and admin1 layers are 11 MB as text, about a quarter of it zipped
+        self.send_header("Content-Type", "application/json")
+        if gzip:  # 1.5 MB of JSON, a tenth of it zipped
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
@@ -223,20 +252,21 @@ class SandboxHandler(Handler):
 class SandboxServer(PlacewiseHTTPServer):
     """The API server with file mounts: `web` at /, each pack at /packs/<name>/ (a `.pw` pack as
     /packs/<name>/<name>-<version>.pw), the decision
-    register (a folder, or None) at /decisions/, interim GeoJSON of the packs' polygon layers at
-    /interim/geojson/, and `extra` URL prefixes ("/spike/") mapped to folders."""
+    register (a folder, or None) at /decisions/, a coverage report (a file, or None) at
+    /coverage/report.json, and `extra` URL prefixes ("/spike/") mapped to folders."""
 
     handler_class = SandboxHandler
 
-    def __init__(self, address, *, web, packs, decisions=None, extra=None, **app):
+    def __init__(self, address, *, web, packs, decisions=None, coverage=None, extra=None, **app):
         check_loopback(address[0])
         self.web = Path(web)
         self.packs = dict(packs)
         self.decisions = None if decisions is None else Path(decisions)
-        self.interim = InterimLayers(path for path, _, _ in self.packs.values())
+        self.coverage = CoverageReport(coverage)
         self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         self._country_names = None
         self._pack_index = None
+        self._source_info = None
         super().__init__(address, **app)
 
     def handle_error(self, request, client_address):
@@ -248,7 +278,24 @@ class SandboxServer(PlacewiseHTTPServer):
     def pack_index(self):
         if self._pack_index is None:  # a .pw entry opens the file for its head_bytes: once
             self._pack_index = [_index_entry(name, *mount) for name, mount in sorted(self.packs.items())]
+            for entry in self._pack_index:  # each layer's sources, for the page's licences
+                pack = open_pack(self.packs[entry["name"]][0])
+                entry["sources"] = list(pack.sources)
+                entry["layer_sources"] = {n: list(getattr(pack[n], "sources", ()) or ()) for n in pack.layers}
         return self._pack_index
+
+    def source_info(self):
+        """The registry's entries for every source a served pack names (made once)."""
+        if self._source_info is None:
+            ids = set()
+            for path, _, _ in self.packs.values():
+                pack = open_pack(path)
+                ids.update(pack.sources)
+                for name in pack.layers:
+                    ids.update(getattr(pack[name], "sources", ()) or ())
+            ids.update(("cldr", "wikidata", "geonames", "naturalearth"))  # names tables' sources
+            self._source_info = source_info(ids)
+        return self._source_info
 
     def country_names(self):
         """The world pack's (else world-admin's) countries' names per row, as the Python Places
@@ -300,6 +347,7 @@ def make_sandbox_server(
     web,
     packs,
     decisions=None,
+    coverage=None,
     host="127.0.0.1",
     port=const.SANDBOX_PORT,
     extra=None,
@@ -307,7 +355,8 @@ def make_sandbox_server(
 ):
     """A bound Sandbox server on a loopback address. web: the built Sandbox (a folder holding
     index.html). packs: packs to serve (directories, or schema-3 `.pw` files). decisions:
-    placewise-data's decisions/ folder (served read-only), or None. extra: {"/prefix/": folder}
+    placewise-data's decisions/ folder (served read-only), or None. coverage: a placewise-data
+    coverage report (served read-only), or None. extra: {"/prefix/": folder}
     more mounts."""
     host = check_loopback(host)
     web = Path(web)
@@ -321,6 +370,7 @@ def make_sandbox_server(
         web=web,
         packs=pack_mounts(packs, getattr(getattr(settings, "data", None), "share_alike", False)),
         decisions=decisions,
+        coverage=coverage,
         extra=extra,
         geocoder=geocoder,
         settings=settings,

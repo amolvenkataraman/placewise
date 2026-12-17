@@ -57,3 +57,4 @@ DEFAULT_FIND_LIMIT = 10
 SANDBOX_PORT = 8771
 SANDBOX_FILE_CHUNK = 1 << 20  # bytes per write when streaming a served file
 ENV_DECISIONS = "PLACEWISE_DECISIONS"  # placewise-data's decisions/ folder, for `placewise sandbox`
+ENV_COVERAGE = "PLACEWISE_COVERAGE"  # a placewise-data coverage report, for `placewise sandbox`

@@ -287,8 +287,8 @@ impl<F: PackFiles, S: ByteSource> Container for AnyPack<F, S> {
 /// The engine and search over a set of packs, in the order given (the world pack first, as the
 /// Geocoder reads them).
 pub struct Session<C: Container> {
-    packs: Packs<C>,
-    engine: Engine<C>,
+    pub(crate) packs: Packs<C>,
+    pub(crate) engine: Engine<C>,
     settings: Settings,
     park_names: OnceLock<Option<ParkNames>>,
     search: SearchData,

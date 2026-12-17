@@ -108,8 +108,14 @@ impl<C: Container> Engine<C> {
         let mut admin1_name = String::new();
         if d.sub >= 0 || d.foreign >= 0 {
             let row = if d.sub >= 0 { d.sub } else { d.aidx };
-            if let Some(pr) = PlaceRef::of(admin1, row) {
-                admin1_name = facts.name(pr)?.to_string();
+            // the admin1's stored name, as the Python engine names a disputed area after it (not
+            // the name the names tables resolve for the query's languages)
+            if let (Some(layer), Ok(row)) = (admin1, usize::try_from(row)) {
+                let cat = facts.cat();
+                admin1_name = match cat.strs_or_empty(layer, "name")?.get(row) {
+                    "" => cat.strs_or_empty(layer, "id")?.get(row).to_string(),
+                    n => n.to_string(),
+                };
             }
         }
         let found = self

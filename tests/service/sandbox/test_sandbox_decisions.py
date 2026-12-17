@@ -1,9 +1,6 @@
 """The Sandbox's decision register (/decisions/, read-only, only index.json and markdown directly in
-the folder; the records' text comes in index.json) and its interim map geometry (/interim/geojson/,
-GeoJSON made from the served packs)."""
+the folder; the records' text comes in index.json)."""
 
-import gzip
-import json
 import shutil
 from pathlib import Path
 
@@ -14,7 +11,6 @@ from server_kit import call, running
 from placewise.model import Feature, Outline
 from placewise.packs import LayerData, write_pack
 from placewise.service.sandbox import check_decisions, default_decisions, make_sandbox_server
-from placewise.service.sandbox.interim import INTERIM_LAYERS
 
 FIXTURE = Path(__file__).resolve().parent / "decisions"
 CREATED = "2026-11-17T00:00:00Z"
@@ -147,35 +143,3 @@ def test_a_folder_without_an_index_is_refused(tmp_path):
     with pytest.raises(ValueError, match="no decision register"):
         check_decisions(tmp_path)
     assert check_decisions(FIXTURE) == FIXTURE
-
-
-# -- interim geometry -------------------------------------------------------------------------------------
-
-
-def test_the_interim_layers_the_packs_hold(sandbox):
-    assert call(sandbox, "GET", "/interim/geojson/index.json").json == {"layers": ["countries", "worldviews"]}
-
-
-def test_a_layer_as_geojson_with_every_view(sandbox):
-    reply = call(sandbox, "GET", "/interim/geojson/worldviews.json")
-    assert reply.status == 200 and reply.headers["Content-Type"] == "application/geo+json"
-    (feature,) = json.loads(reply.body)["features"]
-    want = {"id": "area:Crimea", "name": "Crimea", "adm0_a3": "RUS", "adm0_a3_ua": "UKR"}
-    assert feature["properties"] == want
-    assert feature["geometry"]["type"] == "Polygon"
-    lons = [p[0] for p in feature["geometry"]["coordinates"][0]]
-    assert min(lons) == pytest.approx(33.2) and max(lons) == pytest.approx(35.2)
-
-
-def test_a_layer_is_gzipped_for_a_browser_that_takes_it(sandbox):
-    plain = call(sandbox, "GET", "/interim/geojson/worldviews.json").body
-    reply = call(sandbox, "GET", "/interim/geojson/worldviews.json", headers={"Accept-Encoding": "gzip, br"})
-    assert reply.headers["Content-Encoding"] == "gzip" and reply.headers["Vary"] == "Accept-Encoding"
-    assert gzip.decompress(reply.body) == plain
-
-
-@pytest.mark.parametrize("name", ["admin1", "spots", "nope", "countries", "../countries"])
-def test_layers_not_served_are_404(sandbox, name):
-    path = f"/interim/geojson/{name}" + ("" if name == "countries" else ".json")
-    assert call(sandbox, "GET", path).status == 404
-    assert "admin1" in INTERIM_LAYERS

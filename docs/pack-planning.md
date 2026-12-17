@@ -315,12 +315,17 @@ names, and its share of the search index isn't written at all. So
 A names pack's own bytes (header, directory, manifest: 5–27 KB, 11.5 KB on average) are no
 unit's: the planner adds `NAMES_PACK_BYTES` (8 KiB) once per measured names pack.
 
-Over the 2026.11.1 schema-3 packs (`estimate --names units.json`), the plan gives **179 names
-packs, 201.6 MB**; written, they come to **202.1 MB**, every pack within 1.5% of its plan
-(`planner compare --class names`; smallest 0.27 MB, median 0.79, largest 4.27,
-`world-towns-names-misc-2`). 169 are one language's own pack (`world-names-de` 3.06 MB,
-`world-names-ja` 2.28, `world-names-zh-hans` 2.16); 10 are pools (`world-names-misc-1`, `-2`,
-`usa-names-misc`, `ind-names-misc`, …). The plan has 258 release assets of 800 (251 packs).
+Over the 2026.11.1 schema-3 packs (`estimate --names units.json`), with the names table that
+links the national packs' places to their world cities (`tables5`, CHANGELOG 0.3.0, "Names reach
+the national packs' places"), the plan gives **217 names packs, 220.5 MB**; written, they come to
+**220.9 MB** (+0.2%), every pack within 1.6% of its plan (`planner compare --class names`;
+smallest 0.27 MB, median 0.64, largest 4.27, `world-towns-names-misc-2`), after a first pass and
+three `--plan` rounds (211 of 217 packs keep their units between the last two; the `misc-1` and
+`misc-2` pools of a target trade units at their boundary). 205 are one language's own pack
+(`world-names-de` 3.06 MB, `world-names-ja` 2.28, `world-names-zh-hans` 2.16); 12 are pools
+(`world-names-misc-1`, `-2`, `usa-names-misc-1`, `can-names-misc`, `ind-names-misc`, …). The plan
+has 297 release assets of 800 (289 packs and 8 other files). With the #14 names table it gave 179
+names packs, 201.6 MB planned and 202.1 MB written.
 Before the search index was measured, the plan gave 142 names packs and 123.8 MB of names
 sections alone, and the packs written from it came to 194.6 MB: 57% more, 133 of 142 packs more
 than 5% off (up to +145%, `world-notable-names-fr`). Measuring takes about 3 minutes and 4.6 GB
