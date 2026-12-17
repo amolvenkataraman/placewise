@@ -3,8 +3,10 @@
 //! Each edge is the great-circle arc between its vertices, and edges along ±180 (where features
 //! crossing the antimeridian are cut) are not borders. Each feature's borders sit in a tree of
 //! spherical caps: a leaf holds up to [`LEAF_EDGES`] consecutive edges of one ring, a node up to
-//! [`FANOUT`] nodes, up to the feature's root. A feature's tree is built on first use, so a layer
-//! holds the vertices (as unit vectors) of only the features asked about. Questions about every
+//! [`FANOUT`] nodes, up to the feature's root. A pack may store every feature's tree
+//! (docs/pack-format.md, "Prebuilt indexes"), read in place; otherwise a feature's is built on
+//! first use. Either way the tree holds only caps: a query computes the unit vectors of the
+//! vertices of the leaves it measures, from the stored e7 integers. Questions about every
 //! feature (the nearest border, the borders within a distance) read the layer's tree over the
 //! features' root caps, grouped in an order that keeps neighbours together, built once; it keeps
 //! only the caps, and a query descends into a feature's own tree when its cap can hold an answer.
@@ -17,6 +19,7 @@ use std::borrow::Cow;
 use std::cmp::Ordering;
 use std::collections::BinaryHeap;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering as AtomicOrdering};
 
 use crate::geometry::{Rings, RingsOf};
 use crate::sphere::{HALF_TURN, Vec3, add_scaled, angle, dot, nearest_on_arc, normalise, unit};
@@ -205,49 +208,26 @@ impl<'a> Tree<'a> {
     }
 }
 
-/// One feature's borders: the unit vectors of its vertices and its tree of caps.
-struct FeatureTree {
-    /// the layer's number of its first vertex
-    base: u32,
-    vertex: Vec<Vec3>,
-    /// its rings' vertex offsets (the layer's numbering), from ring `first_ring`
-    first_ring: u32,
-    ring: Vec<u32>,
-    tree: Tree<'static>,
+/// A vertex as a unit vector.
+#[inline]
+fn vertex(rings: &Rings<'_>, i: usize) -> Vec3 {
+    unit(
+        f64::from(rings.lat.get(i)) * 1e-7,
+        f64::from(rings.lon.get(i)) * 1e-7,
+    )
 }
 
-impl FeatureTree {
-    fn build(rings: &Rings<'_>, f: usize) -> Self {
-        let rs = rings.rings(f);
-        let (vs, ve) = (rings.ring[rs.start] as usize, rings.ring[rs.end] as usize);
-        let mut out = Self {
-            base: vs as u32,
-            vertex: (vs..ve)
-                .map(|i| {
-                    unit(
-                        f64::from(rings.lat.get(i)) * 1e-7,
-                        f64::from(rings.lon.get(i)) * 1e-7,
-                    )
-                })
-                .collect(),
-            first_ring: rs.start as u32,
-            ring: rings.ring[rs.start..=rs.end].iter().map(|&r| r as u32).collect(),
-            tree: Tree::default(),
-        };
-        let (mut build, mut level) = (Build::default(), Vec::new());
-        for r in rs {
-            out.leaves(rings, r, &mut build, &mut level);
-        }
-        out.tree = build.group(level);
-        out
-    }
-
-    fn v(&self, i: usize) -> Vec3 {
-        self.vertex[i - self.base as usize]
-    }
-
-    /// Leaves over the borders of ring r: runs of consecutive borders, up to LEAF_EDGES each.
-    fn leaves(&self, rings: &Rings<'_>, r: usize, build: &mut Build, out: &mut Vec<u32>) {
+/// Feature f's own tree: a leaf per run of up to [`LEAF_EDGES`] consecutive borders of one ring,
+/// grouped up to its root (NONE when it has no borders). The vertices' unit vectors are computed
+/// here and dropped: a query computes those of the leaves it measures ([`arcs`]), so a layer
+/// keeps only the caps, and its vertices are read where the pack holds them.
+fn feature_tree(rings: &Rings<'_>, f: usize) -> Tree<'static> {
+    let rs = rings.rings(f);
+    let base = rings.ring[rs.start] as usize;
+    let units: Vec<Vec3> = rings.vertices(f).map(|i| vertex(rings, i)).collect();
+    let v = |i: usize| units[i - base];
+    let (mut build, mut level) = (Build::default(), Vec::new());
+    for r in rs {
         let (vs, ve) = (rings.ring[r] as usize, rings.ring[r + 1] as usize);
         let next = |i: usize| if i + 1 == ve { vs } else { i + 1 };
         let mut i = vs;
@@ -260,9 +240,9 @@ impl FeatureTree {
             while i < ve && i - start < LEAF_EDGES && !is_cut(rings, i, next(i)) {
                 i += 1;
             }
-            let caps = (start..i).map(|e| arc_cap(self.v(e), self.v(next(e))));
+            let caps = (start..i).map(|e| arc_cap(v(e), v(next(e))));
             let (centre, radius) = enclose(caps);
-            out.push(build.nodes.len() as u32);
+            level.push(build.nodes.len() as u32);
             build.nodes.push(Node {
                 centre,
                 radius,
@@ -272,26 +252,147 @@ impl FeatureTree {
             });
         }
     }
+    build.group(level)
+}
 
-    /// The borders of a leaf, as vertex pairs (the layer's numbering).
-    fn edges(&self, node: &Node) -> impl Iterator<Item = (usize, usize)> + '_ {
-        let r = (node.ring - self.first_ring) as usize;
-        let (vs, ve) = (self.ring[r] as usize, self.ring[r + 1] as usize);
-        let start = node.start as usize;
-        (start..start + node.len as usize).map(move |i| (i, if i + 1 == ve { vs } else { i + 1 }))
+/// The nearest point to p of each border of a leaf of a feature's tree (`rings` holding that
+/// feature's vertices), in order.
+fn arcs<'r>(
+    rings: &'r Rings<'_>,
+    p: Vec3,
+    leaf: &Node,
+) -> impl Iterator<Item = crate::sphere::ArcPoint> + 'r {
+    let r = leaf.ring as usize;
+    let (vs, ve) = (rings.ring[r] as usize, rings.ring[r + 1] as usize);
+    let start = leaf.start as usize;
+    let mut a = vertex(rings, start);
+    (start..start + leaf.len as usize).map(move |i| {
+        let b = vertex(rings, if i + 1 == ve { vs } else { i + 1 });
+        let near = nearest_on_arc(p, a, b);
+        a = b;
+        near
+    })
+}
+
+/// Every feature's own tree as a pack stores them (docs/pack-format.md, "Prebuilt indexes"): the
+/// arrays of one [`Tree`] over the whole layer (children by their number in it), feature f's nodes
+/// `start[f]..start[f + 1]`, its root the last of them.
+pub(crate) struct Features<'a> {
+    start: Cow<'a, [u32]>,
+    tree: Tree<'a>,
+}
+
+impl<'a> Features<'a> {
+    /// The stored trees of a layer of `count` features, the arrays consistent with each other;
+    /// each feature's nodes are checked when it is first used ([`Features::check`]).
+    pub(crate) fn stored(
+        count: usize,
+        start: Cow<'a, [u32]>,
+        cap: Cow<'a, [f64]>,
+        meta: Cow<'a, [u32]>,
+        kids: Cow<'a, [u32]>,
+    ) -> Result<Self, String> {
+        let m = meta.len() / META;
+        if !cap.len().is_multiple_of(CAP) || !meta.len().is_multiple_of(META) || cap.len() / CAP != m {
+            return Err(format!("{} cap values for {} node values", cap.len(), meta.len()));
+        }
+        if start.len() != count + 1
+            || start.first().is_some_and(|&s| s != 0)
+            || start.windows(2).any(|w| w[0] > w[1])
+            || start.last().is_some_and(|&e| e as usize != m)
+        {
+            return Err("feature node offsets are not ascending over the nodes".into());
+        }
+        Ok(Self {
+            start,
+            tree: Tree {
+                cap,
+                meta,
+                kids,
+                root: NONE,
+            },
+        })
     }
 
-    /// The nearest point of a leaf's borders to p: (angle, point), the first edge on ties.
-    fn nearest_in(&self, p: Vec3, leaf: &Node) -> impl Iterator<Item = crate::sphere::ArcPoint> + '_ {
-        self.edges(leaf)
-            .map(move |(a, b)| nearest_on_arc(p, self.v(a), self.v(b)))
+    /// Trees [`Features::stored`] has checked already.
+    pub(crate) fn trusted(
+        start: Cow<'a, [u32]>,
+        cap: Cow<'a, [f64]>,
+        meta: Cow<'a, [u32]>,
+        kids: Cow<'a, [u32]>,
+    ) -> Self {
+        Self {
+            start,
+            tree: Tree {
+                cap,
+                meta,
+                kids,
+                root: NONE,
+            },
+        }
+    }
+
+    /// Feature f's root, None when it has no borders.
+    fn root(&self, f: usize) -> Option<u32> {
+        let (s, e) = (self.start[f], self.start[f + 1]);
+        (e > s).then(|| e - 1)
+    }
+
+    /// Whether feature f's nodes form a tree over its own borders (`offsets`: the layer's rings,
+    /// no vertex is read): every leaf a run of one of its rings, every node's children among its
+    /// nodes before it. A search then reads only f's vertices and always ends.
+    fn check(&self, offsets: &Rings<'_>, f: usize) -> bool {
+        let (s, e) = (self.start[f], self.start[f + 1]);
+        let rs = offsets.rings(f);
+        (s..e).all(|i| {
+            let n = self.tree.node(i);
+            if n.is_leaf() {
+                let r = n.ring as usize;
+                rs.contains(&r)
+                    && n.len > 0
+                    && i64::from(n.start) >= offsets.ring[r]
+                    && i64::from(n.start) + i64::from(n.len) <= offsets.ring[r + 1]
+            } else {
+                let (k, len) = (n.start as usize, n.len as usize);
+                len > 0
+                    && k + len <= self.tree.kids.len()
+                    && self.tree.kids[k..k + len].iter().all(|&c| s <= c && c < i)
+            }
+        })
+    }
+
+    /// Their arrays: node offsets (u4, count + 1), caps (f8, m x [`CAP`]), nodes (u4, m x
+    /// [`META`]) and children (u4).
+    pub(crate) fn arrays(&self) -> (&[u32], &[f64], &[u32], &[u32]) {
+        (&self.start, &self.tree.cap, &self.tree.meta, &self.tree.kids)
+    }
+
+    /// Whether every array is borrowed.
+    pub(crate) fn is_borrowed(&self) -> bool {
+        matches!(self.start, Cow::Borrowed(_)) && self.tree.is_borrowed()
     }
 }
 
-/// The borders of a polygon layer, ready for distance queries: each feature's tree built on
-/// first use, the layer's tree over them on the first question about every feature.
+/// The prebuilt trees a search may read instead of building them: the layer's tree, and every
+/// feature's own.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Prebuilt<'t> {
+    pub top: Option<&'t Tree<'t>>,
+    pub features: Option<&'t Features<'t>>,
+}
+
+/// A feature's tree built on first use (None: it has no borders).
+type Built = OnceLock<Option<Box<Tree<'static>>>>;
+
+/// The borders of a polygon layer, ready for distance queries: each feature's tree read from the
+/// pack or built on first use, the layer's tree over them on the first question about every
+/// feature.
 pub struct EdgeTree {
-    features: Box<[OnceLock<Option<Box<FeatureTree>>>]>,
+    count: usize,
+    /// the features' trees built here
+    features: OnceLock<Box<[Built]>>,
+    /// the stored features' trees, checked on first use: 0 not yet, 1 good, 2 not (built instead)
+    checked: OnceLock<Box<[AtomicU8]>>,
     layer: OnceLock<Tree<'static>>,
 }
 
@@ -394,24 +495,50 @@ fn reach(p: Vec3, node: &Node) -> f64 {
 }
 
 impl EdgeTree {
-    /// The (empty) tree of a layer of `count` features; everything is built on first use.
+    /// The (empty) tree of a layer of `count` features; everything is read or built on first use.
     pub fn new(count: usize) -> Self {
         Self {
-            features: (0..count).map(|_| OnceLock::new()).collect(),
+            count,
+            features: OnceLock::new(),
+            checked: OnceLock::new(),
             layer: OnceLock::new(),
         }
     }
 
-    /// Feature f's tree (None when it has no borders, or its vertices can't be read), built on
-    /// first use.
-    fn feature(&self, rings: &dyn RingsOf, f: usize) -> Option<&FeatureTree> {
-        self.features[f]
+    fn built(&self) -> &[Built] {
+        self.features
+            .get_or_init(|| (0..self.count).map(|_| OnceLock::new()).collect())
+    }
+
+    /// Feature f's tree and its root, None when it has no borders (or its vertices can't be read):
+    /// the pack's, once checked, else built on first use.
+    fn feature<'t>(
+        &'t self,
+        rings: &dyn RingsOf,
+        stored: Option<&'t Features<'t>>,
+        f: usize,
+    ) -> Option<(&'t Tree<'t>, u32)> {
+        if let Some(st) = stored {
+            let state = &self
+                .checked
+                .get_or_init(|| (0..self.count).map(|_| AtomicU8::new(0)).collect())[f];
+            let mut s = state.load(AtomicOrdering::Relaxed);
+            if s == 0 {
+                s = if st.check(&rings.offsets(), f) { 1 } else { 2 };
+                state.store(s, AtomicOrdering::Relaxed);
+            }
+            if s == 1 {
+                return st.root(f).map(|root| (&st.tree, root));
+            }
+        }
+        self.built()[f]
             .get_or_init(|| {
                 let mut t = None;
-                rings.with_feature(f, &mut |r| t = Some(FeatureTree::build(r, f)));
-                t.filter(|t| t.tree.root != NONE).map(Box::new)
+                rings.with_feature(f, &mut |r| t = Some(feature_tree(r, f)));
+                t.filter(|t| t.root != NONE).map(Box::new)
             })
             .as_deref()
+            .map(|t| (t, t.root))
     }
 
     /// The layer's tree: a leaf per feature with borders, its cap the root cap of the
@@ -425,12 +552,13 @@ impl EdgeTree {
     /// "Prebuilt indexes").
     pub(crate) fn layer_tree(&self, rings: &dyn RingsOf) -> Tree<'static> {
         let mut tree = Build::default();
-        for (f, slot) in self.features.iter().enumerate() {
-            let cap = match slot.get() {
-                Some(built) => built.as_ref().and_then(|t| t.tree.cap()),
+        let built = self.features.get();
+        for f in 0..self.count {
+            let cap = match built.and_then(|b| b[f].get()) {
+                Some(t) => t.as_ref().and_then(|t| t.cap()),
                 None => {
                     let mut cap = None;
-                    rings.with_feature(f, &mut |r| cap = FeatureTree::build(r, f).tree.cap());
+                    rings.with_feature_once(f, &mut |r| cap = feature_tree(r, f).cap());
                     cap
                 }
             };
@@ -450,43 +578,73 @@ impl EdgeTree {
         tree.group(leaves)
     }
 
+    /// Every feature's own tree as a pack stores them ([`Features`]), built from the vertices.
+    pub(crate) fn feature_trees(rings: &dyn RingsOf, count: usize) -> Features<'static> {
+        let (mut start, mut cap, mut meta, mut kids) = (vec![0u32], Vec::new(), Vec::new(), Vec::new());
+        for f in 0..count {
+            let mut tree = None;
+            rings.with_feature_once(f, &mut |r| tree = Some(feature_tree(r, f)));
+            if let Some(t) = tree.filter(|t| t.root != NONE) {
+                let (base, kbase) = ((meta.len() / META) as u32, kids.len() as u32);
+                let (c, m, k) = t.arrays();
+                cap.extend_from_slice(c);
+                for n in m.chunks_exact(META) {
+                    let inner = n[2] == NONE;
+                    meta.extend_from_slice(&[if inner { n[0] + kbase } else { n[0] }, n[1], n[2]]);
+                }
+                kids.extend(k.iter().map(|&x| x + base));
+            }
+            start.push((meta.len() / META) as u32);
+        }
+        Features {
+            start: Cow::Owned(start),
+            tree: Tree {
+                cap: Cow::Owned(cap),
+                meta: Cow::Owned(meta),
+                kids: Cow::Owned(kids),
+                root: NONE,
+            },
+        }
+    }
+
     /// Use `tree` (read from a pack, owned) as the layer's tree; false when there is one already.
     pub(crate) fn set_layer(&self, tree: Tree<'static>) -> bool {
         self.layer.set(tree).is_ok()
     }
 
     /// Visit the leaves of feature trees nearest first, from feature `from`'s root (None: from
-    /// the layer's root: `top`, else the layer's own tree), while their bound is within
-    /// `limit()`; `leaf` measures each. `upper`: the caller wants only the nearest border, so a
-    /// cap whose bound is beyond some feature cap's farthest reach ([`reach`]: a border lies
-    /// within it) is never opened either. Its borders are all farther than one already in sight,
-    /// so it can hold neither the nearest border nor one as near (no tie is lost).
+    /// the layer's root: `pre.top`, else the layer's own tree), while their bound is within
+    /// `limit()`; `leaf` measures each, given rings holding its feature's vertices. `upper`: the
+    /// caller wants only the nearest border, so a cap whose bound is beyond some feature cap's
+    /// farthest reach ([`reach`]: a border lies within it) is never opened either. Its borders
+    /// are all farther than one already in sight, so it can hold neither the nearest border nor
+    /// one as near (no tie is lost).
     #[allow(clippy::too_many_arguments)]
-    fn search<'s>(
-        &'s self,
+    fn search<'t>(
+        &'t self,
         rings: &dyn RingsOf,
         p: Vec3,
         from: Option<usize>,
-        top: Option<&Tree<'_>>,
+        pre: Prebuilt<'t>,
         upper: bool,
         limit: impl Fn() -> f64,
-        mut leaf: impl FnMut(usize, &'s FeatureTree, Node),
+        mut leaf: impl FnMut(usize, &Rings<'_>, &Node),
     ) {
         let mut heap = BinaryHeap::new();
         // the least reach of a feature cap considered so far: some border is within it
         let mut sure = f64::INFINITY;
         let push_feature = |heap: &mut BinaryHeap<Visit>, sure: &mut f64, f: usize, limit: f64| {
-            if let Some(t) = self.feature(rings, f) {
-                let root = t.tree.node(t.tree.root);
+            if let Some((t, root)) = self.feature(rings, pre.features, f) {
+                let node = t.node(root);
                 if upper {
-                    *sure = sure.min(reach(p, &root));
+                    *sure = sure.min(reach(p, &node));
                 }
-                let b = bound(p, &root);
+                let b = bound(p, &node);
                 if b <= limit.min(*sure) {
                     heap.push(Visit {
                         bound: b,
                         feature: f as u32,
-                        node: t.tree.root,
+                        node: root,
                     });
                 }
             }
@@ -497,7 +655,7 @@ impl EdgeTree {
                 None
             }
             None => {
-                let top = top.unwrap_or_else(|| self.layer(rings));
+                let top = pre.top.unwrap_or_else(|| self.layer(rings));
                 if top.root != NONE {
                     heap.push(Visit {
                         bound: bound(p, &top.node(top.root)),
@@ -537,16 +695,16 @@ impl EdgeTree {
                 continue;
             }
             let f = feature as usize;
-            let t = self
-                .feature(rings, f)
+            let (t, _) = self
+                .feature(rings, pre.features, f)
                 .expect("only features with borders are visited");
-            let node = t.tree.node(node);
+            let node = t.node(node);
             if node.is_leaf() {
-                leaf(f, t, node);
+                rings.with_feature(f, &mut |r| leaf(f, r, &node));
                 continue;
             }
-            for &kid in t.tree.kids(&node) {
-                let kid_node = t.tree.node(kid);
+            for &kid in t.kids(&node) {
+                let kid_node = t.node(kid);
                 if upper {
                     sure = sure.min(reach(p, &kid_node));
                 }
@@ -566,17 +724,24 @@ impl EdgeTree {
     /// most `limit`; beyond, some angle over `limit` (infinity for none). Only the caps within
     /// `limit` are opened: an unlimited search opens every cap nearer than the border, far from
     /// a large feature thousands of them.
-    pub fn feature_angle_within(&self, rings: &dyn RingsOf, p: Vec3, f: usize, limit: f64) -> f64 {
+    pub(crate) fn feature_angle_within(
+        &self,
+        rings: &dyn RingsOf,
+        p: Vec3,
+        f: usize,
+        limit: f64,
+        pre: Prebuilt<'_>,
+    ) -> f64 {
         let best = core::cell::Cell::new(f64::INFINITY);
         self.search(
             rings,
             p,
             Some(f),
-            None,
+            pre,
             true,
             || best.get().min(limit),
-            |_, t, leaf| {
-                for near in t.nearest_in(p, &leaf) {
+            |_, r, leaf| {
+                for near in arcs(r, p, leaf) {
                     if near.angle < best.get() {
                         best.set(near.angle);
                     }
@@ -589,25 +754,25 @@ impl EdgeTree {
     /// Every feature with a border within `within(angle)` of p, each at its nearest angle,
     /// in feature order (by `rank` when given: a schema-3 layer's priority). `reach` bounds the
     /// angles `within` accepts.
-    pub fn near(
+    pub(crate) fn near(
         &self,
         rings: &dyn RingsOf,
         p: Vec3,
         reach: f64,
         within: impl Fn(f64) -> bool,
         rank: Option<&[u32]>,
-        top: Option<&Tree<'_>>,
+        pre: Prebuilt<'_>,
     ) -> Vec<(usize, f64)> {
         let mut found: Vec<(usize, f64)> = Vec::new();
         self.search(
             rings,
             p,
             None,
-            top,
+            pre,
             false,
             || reach,
-            |f, t, leaf| {
-                let best = t.nearest_in(p, &leaf).fold(f64::INFINITY, |b, n| b.min(n.angle));
+            |f, r, leaf| {
+                let best = arcs(r, p, leaf).fold(f64::INFINITY, |b, n| b.min(n.angle));
                 if within(best) {
                     found.push((f, best));
                 }
@@ -621,19 +786,19 @@ impl EdgeTree {
 
     /// The border nearest p within `limit` radians, ties to the lower feature (the lower
     /// `rank` when given).
-    pub fn nearest(
+    pub(crate) fn nearest(
         &self,
         rings: &dyn RingsOf,
         p: Vec3,
         limit: f64,
         rank: Option<&[u32]>,
-        top: Option<&Tree<'_>>,
+        pre: Prebuilt<'_>,
     ) -> Option<Nearest> {
         let r = |f: usize| rank.map_or(f as u64, |r| u64::from(r[f]));
         let best: core::cell::Cell<Option<Nearest>> = core::cell::Cell::new(None);
         let bound = || best.get().map_or(limit, |b| b.angle);
-        self.search(rings, p, None, top, true, bound, |f, t, leaf| {
-            for near in t.nearest_in(p, &leaf) {
+        self.search(rings, p, None, pre, true, bound, |f, rr, leaf| {
+            for near in arcs(rr, p, leaf) {
                 let better = match best.get() {
                     None => near.angle <= limit,
                     Some(b) => near.angle < b.angle || (near.angle == b.angle && r(f) < r(b.feature)),
@@ -770,6 +935,46 @@ mod tests {
         .unwrap();
         assert!(top.is_borrowed() && top.root == built.root);
         let stored = EdgeTree::new(count);
+        // every feature's tree as a pack stores them, read in place
+        let made = EdgeTree::feature_trees(&rings, count);
+        let (fs, fc, fm, fk) = made.arrays();
+        let features = Features::stored(
+            count,
+            Cow::Borrowed(fs),
+            Cow::Borrowed(fc),
+            Cow::Borrowed(fm),
+            Cow::Borrowed(fk),
+        )
+        .unwrap();
+        assert!(features.is_borrowed() && (0..count).all(|f| features.check(&rings, f)));
+        let mut wrong = fm.to_vec();
+        let leaf = wrong.chunks(META).position(|n| n[2] != NONE).unwrap() * META;
+        wrong[leaf + 1] = 100_000; // a leaf past its ring
+        let wrong = Features::stored(
+            count,
+            Cow::Borrowed(fs),
+            Cow::Borrowed(fc),
+            Cow::Owned(wrong),
+            Cow::Borrowed(fk),
+        )
+        .unwrap();
+        assert!(!(0..count).all(|f| wrong.check(&rings, f)));
+        let every = Prebuilt {
+            top: Some(&top),
+            features: Some(&features),
+        };
+        let (none, read_top) = (
+            Prebuilt::default(),
+            Prebuilt {
+                top: Some(&top),
+                features: None,
+            },
+        );
+        let (from_pack, damaged) = (EdgeTree::new(count), EdgeTree::new(count));
+        let with_wrong = Prebuilt {
+            top: Some(&top),
+            features: Some(&wrong),
+        };
         let mut bad = meta.to_vec();
         let last = bad.len() - META;
         bad[last] = (kids.len() + 1) as u32; // the root's children past the end
@@ -799,12 +1004,16 @@ mod tests {
             let all = brute(&rings, count, p);
             for &(f, want, _) in &all {
                 assert_eq!(
-                    tree.feature_angle_within(&rings, p, f, f64::INFINITY),
+                    tree.feature_angle_within(&rings, p, f, f64::INFINITY, none),
                     want,
                     "feature {f} from ({y}, {x})"
                 );
+                assert_eq!(
+                    from_pack.feature_angle_within(&rings, p, f, f64::INFINITY, every),
+                    want
+                );
                 for limit in [0.0, 1e-3, 0.05, 0.5] {
-                    let got = tree.feature_angle_within(&rings, p, f, limit);
+                    let got = tree.feature_angle_within(&rings, p, f, limit, none);
                     if want <= limit {
                         assert_eq!(got, want, "feature {f} from ({y}, {x}) within {limit}");
                     } else {
@@ -814,12 +1023,12 @@ mod tests {
             }
             let mut by = all.clone();
             by.sort_by(|a, b| a.1.total_cmp(&b.1).then(a.0.cmp(&b.0)));
-            let got = tree.nearest(&rings, p, f64::INFINITY, None, None).unwrap();
+            let got = tree.nearest(&rings, p, f64::INFINITY, None, none).unwrap();
             assert_eq!((got.feature, got.angle, got.at), by[0]);
-            let read = stored
-                .nearest(&rings, p, f64::INFINITY, None, Some(&top))
-                .unwrap();
-            assert_eq!((read.feature, read.angle, read.at), by[0]);
+            for (t, pre) in [(&stored, read_top), (&from_pack, every), (&damaged, with_wrong)] {
+                let read = t.nearest(&rings, p, f64::INFINITY, None, pre).unwrap();
+                assert_eq!((read.feature, read.angle, read.at), by[0]);
+            }
             for km in [0.0, 50.0, 600.0, 3000.0] {
                 let want: Vec<(usize, f64)> = all
                     .iter()
@@ -828,32 +1037,51 @@ mod tests {
                     .collect();
                 let reach = km / crate::sphere::MEAN_RADIUS_KM * (1.0 + 1e-9) + 1e-12;
                 assert_eq!(
-                    tree.near(&rings, p, reach, |a| angle_to_km(a) <= km, None, None),
+                    tree.near(&rings, p, reach, |a| angle_to_km(a) <= km, None, none),
                     want
                 );
-                assert_eq!(
-                    stored.near(&rings, p, reach, |a| angle_to_km(a) <= km, None, Some(&top)),
-                    want
-                );
+                for (t, pre) in [(&stored, read_top), (&from_pack, every), (&damaged, with_wrong)] {
+                    assert_eq!(
+                        t.near(&rings, p, reach, |a| angle_to_km(a) <= km, None, pre),
+                        want
+                    );
+                }
                 let limited = tree
-                    .nearest(&rings, p, reach, None, None)
+                    .nearest(&rings, p, reach, None, none)
                     .filter(|n| angle_to_km(n.angle) <= km);
                 assert_eq!(limited.map(|n| n.feature), want.first().map(|_| by[0].0));
             }
         }
         assert!(stored.layer.get().is_none(), "a stored tree is read, not built");
+        assert!(
+            from_pack.features.get().is_none(),
+            "stored feature trees are read, not built"
+        );
+        assert!(
+            damaged
+                .features
+                .get()
+                .is_some_and(|b| b.iter().any(|s| s.get().is_some()))
+        );
         // on the shared edge: both at 0, the lower feature nearest; the cut is no border
         let p = unit(15.0, 170.0);
         assert_eq!(
-            tree.nearest(&rings, p, 1.0, None, None).unwrap().feature,
+            tree.nearest(&rings, p, 1.0, None, Prebuilt::default())
+                .unwrap()
+                .feature,
             count - 2
         );
         assert!(
-            angle_to_km(tree.feature_angle_within(&rings, unit(15.0, 179.99), count - 2, f64::INFINITY))
-                > 500.0
+            angle_to_km(tree.feature_angle_within(
+                &rings,
+                unit(15.0, 179.99),
+                count - 2,
+                f64::INFINITY,
+                Prebuilt::default()
+            )) > 500.0
         );
         let (at_lat, at_lon) = lat_lon(
-            tree.nearest(&rings, unit(15.0, 175.0), 1.0, None, None)
+            tree.nearest(&rings, unit(15.0, 175.0), 1.0, None, Prebuilt::default())
                 .unwrap()
                 .at,
         );

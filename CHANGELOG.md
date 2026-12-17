@@ -71,8 +71,21 @@
 - **Less memory per process**: string tables are read in place from the pack (shared through the
   page cache when inflated), and the point-in-polygon bands take 4 bytes an edge. After 20,000
   points: 842 MB (was 991) inflated, 1,245 MB (was 1,387) compressed.
-- `golden diff` approvals may narrow by `"near": true|false`. docs/use-cases.md proposes UC1
-  budgets from these measurements; the budgets themselves are unchanged.
+- `golden diff` approvals may narrow by `"near": true|false`.
+- **UC1's budgets set** (maintainer, 2026-12-17): ≥ 25,000 points per CPU-second per core with
+  every field and ≥ 35,000 with `near=False`, warm; scaling ≥ 0.8; ≤ 1 GB own memory per process
+  and ≤ 2 GB summed PSS for four processes, inflated. `benchmarks/budgets.py uc1` measures them
+  with the processes started together and sampled while all are alive; CI enforces them all
+  (docs/use-cases.md, "UC1 budgets").
+- **Per-feature indexes shared** (schema 3, docs/pack-format.md, "Per-feature indexes"): every
+  feature's border tree and point-in-polygon bands as raw sections (`<layer>/ftree/*`,
+  `<layer>/pip/*`), read in place from the map, each feature's checked on first use and built as
+  before where missing, invalid or read by range. The store adds them when it installs a pack
+  inflated (847 MB to 1,480 MB over the 14 packs); published packs leave them out
+  (`pack3 prebuilt --per-feature` writes them). String columns, names tables and derived ids are
+  read in place too. Four processes over all 14 packs, inflated: 1.70 GB summed PSS (was 3.87),
+  230 MB own each (was 846). UC3's cold start 0.64–0.76 s inflated (was 1.48). Answers unchanged:
+  golden corpus 0 differences.
 
 ### Prebuilt indexes (#32)
 

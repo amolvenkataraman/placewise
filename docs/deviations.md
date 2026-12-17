@@ -398,7 +398,7 @@ With `near=False`, `Result.near` no longer lists the lakes, seas and rivers besi
 The engine skips those searches, which were the costliest per-point work left to `near=False`. A
 point on the sea keeps its offshore-country entry. The water a point is on (`water`) and every
 label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/use-cases.md,
-"Proposed UC1 budgets").
+"UC1 budgets").
 
 - **Corpus.** The 1,326,079 queries of data 2026.11.1 (14 packs, inflated), at master (da580ea) and
   on this change. **120 records differ**, all `lookup_many` e2e queries with `near=False`. They lose

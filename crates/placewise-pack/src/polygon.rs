@@ -3,13 +3,15 @@
 
 use std::borrow::Cow;
 use std::sync::OnceLock;
+use std::sync::atomic::{AtomicU8, Ordering};
 
 use crate::container::{ContainerExt, Frames};
-use crate::edges::{EdgeTree, Tree};
+use crate::edges::{EdgeTree, Features, Prebuilt, Tree};
 use crate::error::Error;
-use crate::geometry::{Bands, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
+use crate::geometry::{Bands, BandsRef, Coord, Rings, RingsOf, SCAN_EDGES, e7_point};
 use crate::layer::{Layer, Stored};
 use crate::manifest::{GridMeta, Kind};
+use crate::source::Shared;
 use crate::sphere::{angle_to_km, cross, dot, km_to_angle, lat_lon, unit};
 
 /// The cut grid of a polygon layer, with the world grid it is cut from.
@@ -82,13 +84,58 @@ enum Axis<'a> {
     Framed(String),
 }
 
-/// One feature of a layer read by range, decoded: its vertices `base..base + lat.len()`, and
-/// its bands when it has more than [`SCAN_EDGES`] edges.
+/// One feature of a layer read by range, decoded: its vertices `base..base + lat.len()`.
 pub(crate) struct Shape {
     base: usize,
     lat: Box<[i32]>,
     lon: Box<[i32]>,
-    bands: Option<Bands>,
+}
+
+/// A layer's bands as a pack stores them (docs/pack-format.md, "Prebuilt indexes"): feature f's
+/// band starts are `start[feature[f]..feature[f + 1]]` (none: not stored), offsets into `edges`.
+struct StoredBands<'a> {
+    feature: Cow<'a, [u32]>,
+    start: Cow<'a, [u32]>,
+    edges: Cow<'a, [u32]>,
+}
+
+/// A layer's per-feature prebuilt indexes, read in place: every feature's border tree and bands.
+#[derive(Default)]
+struct PerFeature<'a> {
+    trees: Option<Features<'a>>,
+    bands: Option<StoredBands<'a>>,
+}
+
+/// How a layer's per-feature indexes are read, decided once per layer ([`crate::layer::LayerCache`]).
+#[derive(Default)]
+pub(crate) struct Held {
+    trees: Hold,
+    bands: Hold,
+}
+
+#[derive(Default)]
+enum Hold {
+    /// none, or not valid ones: built per feature
+    #[default]
+    Absent,
+    /// the sections' shared owners (a memory map), checked
+    Shared(Vec<Shared>),
+    /// borrowed from the pack's bytes, read again by each layer opened (bytes in memory)
+    Borrowed,
+}
+
+/// A raw section's elements, in place (aligned, as raw sections are).
+fn view<T: crate::array::Element>(s: &Shared) -> Cow<'_, [T]> {
+    crate::array::cast::<T>(Cow::Borrowed(s.bytes()))
+}
+
+/// Whether stored bands' feature offsets fit a layer of `n` features (each feature's bands are
+/// checked when first used: [`BandsRef::check`]).
+fn bands_valid(n: usize, feature: &[u32], start: &[u32], _edges: &[u32]) -> bool {
+    feature.len() == n + 1
+        && feature.first().is_some_and(|&s| s == 0)
+        && feature.windows(2).all(|w| w[0] <= w[1])
+        && feature.last().is_some_and(|&e| e as usize == start.len())
 }
 
 impl Shape {
@@ -117,6 +164,7 @@ pub struct PolygonLayer<'a> {
     grid: Grid<'a>,
     /// schema 3: each row's rank where the lower row used to win
     priority: Option<Cow<'a, [u32]>>,
+    per_feature: OnceLock<PerFeature<'a>>,
 }
 
 impl<'a> PolygonLayer<'a> {
@@ -201,6 +249,7 @@ impl<'a> PolygonLayer<'a> {
             },
             priority: layer.priority()?,
             layer,
+            per_feature: OnceLock::new(),
         };
         let checked = out.layer.cache.checked.get_or_init(|| out.check());
         checked.clone().map_err(Error::Format)?;
@@ -325,28 +374,12 @@ impl<'a> PolygonLayer<'a> {
             .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect())
     }
 
-    /// Call `body` with rings holding feature f's vertices and, for a feature of more than
-    /// [`SCAN_EDGES`] edges, its bands; both kept for the layer's life (a layer read by range keeps
-    /// a decoded copy of the vertices of each feature it has tested, so a test never decodes
-    /// twice). None when its vertices can't be read.
-    fn with_shape<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>, Option<&Bands>) -> R) -> Option<R> {
-        let [south, _, north, _] = self.bbox(f);
-        let banded = |rings: &Rings<'_>| rings.edge_count(f) > SCAN_EDGES && Bands::fits(self.vertices);
+    /// Call `body` with rings holding feature f's vertices, kept for the layer's life where they
+    /// are decoded (a layer read by range keeps a decoded copy of the vertices of each feature it
+    /// has tested or measured, so neither decodes twice). None when they can't be read.
+    fn with_vertices<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>) -> R) -> Option<R> {
         if let Verts::Whole { .. } = self.verts {
-            return self.with_rings(f, |rings| {
-                if !banded(rings) {
-                    return body(rings, None);
-                }
-                let all = self
-                    .layer
-                    .cache
-                    .bands
-                    .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect());
-                body(
-                    rings,
-                    Some(all[f].get_or_init(|| Bands::build(rings, f, south, north))),
-                )
-            });
+            return self.with_rings(f, body);
         }
         let slot = &self.shapes()[f];
         if slot.get().is_none() {
@@ -356,7 +389,6 @@ impl<'a> PolygonLayer<'a> {
                     base: vs.start,
                     lat: vs.clone().map(|i| rings.lat.get(i)).collect(),
                     lon: vs.map(|i| rings.lon.get(i)).collect(),
-                    bands: banded(rings).then(|| Bands::build(rings, f, south, north)),
                 }
             })?;
             let _ = slot.set(made);
@@ -364,7 +396,175 @@ impl<'a> PolygonLayer<'a> {
         let shape = slot.get().expect("just set");
         let mut rings = Rings::flat(&[], &[], &self.ring, &self.part, &self.feature);
         shape.fill(&mut rings);
-        Some(body(&rings, shape.bands.as_ref()))
+        Some(body(&rings))
+    }
+
+    /// Call `body` with rings holding feature f's vertices and, for a feature of more than
+    /// [`SCAN_EDGES`] edges, its bands: the pack's (checked on first use), else built on first
+    /// use and kept for the layer's life. None when its vertices can't be read.
+    fn with_shape<R>(&self, f: usize, body: impl FnOnce(&Rings<'_>, Option<BandsRef<'_>>) -> R) -> Option<R> {
+        let [south, _, north, _] = self.bbox(f);
+        self.with_vertices(f, |rings| {
+            if rings.edge_count(f) <= SCAN_EDGES || !Bands::fits(self.vertices) {
+                return body(rings, None);
+            }
+            if let Some(stored) = self.stored_bands(rings, f, south, north) {
+                return body(rings, Some(stored));
+            }
+            let all = self
+                .layer
+                .cache
+                .bands
+                .get_or_init(|| (0..self.count()).map(|_| OnceLock::new()).collect());
+            body(
+                rings,
+                Some(
+                    all[f]
+                        .get_or_init(|| Bands::build(rings, f, south, north))
+                        .as_ref(),
+                ),
+            )
+        })
+    }
+
+    /// Feature f's bands as the pack stores them, None when it stores none for it (or not
+    /// valid ones: they are then built).
+    fn stored_bands(&self, rings: &Rings<'_>, f: usize, south: i32, north: i32) -> Option<BandsRef<'_>> {
+        let stored = self.per_feature().bands.as_ref()?;
+        let (s, e) = (stored.feature[f] as usize, stored.feature[f + 1] as usize);
+        if s == e {
+            return None;
+        }
+        let start = &stored.start[s..e];
+        let state = &self
+            .layer
+            .cache
+            .band_checks
+            .get_or_init(|| (0..self.count()).map(|_| AtomicU8::new(0)).collect())[f];
+        let mut ok = state.load(Ordering::Relaxed);
+        if ok == 0 {
+            ok = if BandsRef::check(rings, f, south, north, start, &stored.edges) {
+                1
+            } else {
+                2
+            };
+            state.store(ok, Ordering::Relaxed);
+        }
+        (ok == 1).then(|| BandsRef::of(rings, f, south, north, start, &stored.edges))
+    }
+
+    /// The layer's per-feature prebuilt indexes, read in place where the pack stores them and
+    /// its source holds them (a memory map, bytes in memory): a range reader builds each
+    /// feature's instead, so it never fetches them whole. Checked once per layer, and held by
+    /// the sections' shared owner where the container hands one out, so a layer opened again
+    /// finds them without a lookup.
+    fn per_feature(&self) -> &PerFeature<'a> {
+        self.per_feature.get_or_init(|| {
+            let held: &'a Held = self.layer.cache.per_feature.get_or_init(|| self.hold());
+            let trees = match &held.trees {
+                Hold::Shared(v) => Some(Features::trusted(
+                    view(&v[0]),
+                    view(&v[1]),
+                    view(&v[2]),
+                    view(&v[3]),
+                )),
+                Hold::Borrowed => self.read_trees().ok().flatten(),
+                Hold::Absent => None,
+            };
+            let bands = match &held.bands {
+                Hold::Shared(v) => Some(StoredBands {
+                    feature: view(&v[0]),
+                    start: view(&v[1]),
+                    edges: view(&v[2]),
+                }),
+                Hold::Borrowed => self.read_bands().ok().flatten(),
+                Hold::Absent => None,
+            };
+            PerFeature { trees, bands }
+        })
+    }
+
+    /// How the layer's per-feature indexes are read: decided, and checked, once.
+    fn hold(&self) -> Held {
+        let l = &self.layer;
+        let hold = |names: &[&str],
+                    valid: &dyn Fn(&[Shared]) -> bool,
+                    read: &dyn Fn() -> bool|
+         -> Result<Hold, Error> {
+            for rel in names {
+                if !l.c.in_place(&l.path(rel))? {
+                    return Ok(Hold::Absent);
+                }
+            }
+            let mut shared = Vec::new();
+            for rel in names {
+                match l.c.shared(&l.path(rel))? {
+                    Some(s) => shared.push(s),
+                    None => return Ok(if read() { Hold::Borrowed } else { Hold::Absent }),
+                }
+            }
+            Ok(if valid(&shared) {
+                Hold::Shared(shared)
+            } else {
+                Hold::Absent
+            })
+        };
+        let n = self.count();
+        let trees = hold(
+            &["ftree/start", "ftree/cap", "ftree/node", "ftree/kids"],
+            &|v| {
+                Features::stored(n, view(&v[0]), view(&v[1]), view(&v[2]), view(&v[3]))
+                    .is_ok_and(|f| f.is_borrowed())
+            },
+            &|| self.read_trees().is_ok_and(|t| t.is_some()),
+        );
+        let bands = hold(
+            &["pip/feature", "pip/start", "pip/edges"],
+            &|v| bands_valid(n, &view(&v[0]), &view(&v[1]), &view(&v[2])),
+            &|| self.read_bands().is_ok_and(|b| b.is_some()),
+        );
+        Held {
+            trees: trees.unwrap_or(Hold::Absent),
+            bands: bands.unwrap_or(Hold::Absent),
+        }
+    }
+
+    /// The stored feature trees, borrowed from the pack (None when not stored or not valid).
+    fn read_trees(&self) -> Result<Option<Features<'a>>, Error> {
+        let l = &self.layer;
+        let (Some((_, start)), Some((_, cap)), Some((_, meta)), Some((_, kids))) = (
+            l.stored::<u32>("ftree/start")?,
+            l.stored::<f64>("ftree/cap")?,
+            l.stored::<u32>("ftree/node")?,
+            l.stored::<u32>("ftree/kids")?,
+        ) else {
+            return Ok(None);
+        };
+        Ok(Features::stored(self.count(), start, cap, meta, kids)
+            .ok()
+            .filter(Features::is_borrowed))
+    }
+
+    /// The stored bands, borrowed from the pack (None when not stored or not valid).
+    fn read_bands(&self) -> Result<Option<StoredBands<'a>>, Error> {
+        let l = &self.layer;
+        let (Some((_, feature)), Some((_, start)), Some((_, edges))) = (
+            l.stored::<u32>("pip/feature")?,
+            l.stored::<u32>("pip/start")?,
+            l.stored::<u32>("pip/edges")?,
+        ) else {
+            return Ok(None);
+        };
+        let borrowed = [&feature, &start, &edges]
+            .iter()
+            .all(|c| matches!(c, Cow::Borrowed(_)));
+        Ok(
+            (borrowed && bands_valid(self.count(), &feature, &start, &edges)).then_some(StoredBands {
+                feature,
+                start,
+                edges,
+            }),
+        )
     }
 
     /// Feature f's bbox (south, west, north, east) in e7.
@@ -528,6 +728,31 @@ impl<'a> PolygonLayer<'a> {
         EdgeTree::new(self.count()).layer_tree(self)
     }
 
+    /// Every feature's own border tree built from its vertices ([`crate::prebuilt`]).
+    pub(crate) fn built_features(&self) -> Features<'static> {
+        EdgeTree::feature_trees(self, self.count())
+    }
+
+    /// Every banded feature's bands built from its vertices ([`crate::prebuilt`]): feature
+    /// offsets into the band starts (n + 1), the band starts (offsets into the edges), the edges.
+    pub(crate) fn built_bands(&self) -> (Vec<u32>, Vec<u32>, Vec<u32>) {
+        let (mut feature, mut start, mut edges) = (vec![0u32], Vec::new(), Vec::new());
+        for f in 0..self.count() {
+            let [south, _, north, _] = self.bbox(f);
+            self.with_rings(f, |rings| {
+                if rings.edge_count(f) > SCAN_EDGES && Bands::fits(self.vertices) {
+                    let bands = Bands::build(rings, f, south, north);
+                    let (s, e) = bands.parts();
+                    let base = edges.len() as u32;
+                    start.extend(s.iter().map(|&k| k + base));
+                    edges.extend_from_slice(e);
+                }
+            });
+            feature.push(start.len() as u32);
+        }
+        (feature, start, edges)
+    }
+
     /// The layer's border tree as the pack stores it (`<layer>/edges/*`, docs/pack-format.md,
     /// "Prebuilt indexes"), read in place; None when the pack has none (or not a valid one: the
     /// tree is then built from the vertices, as before), and when the pack hands out copies of
@@ -594,6 +819,10 @@ impl<'a> PolygonLayer<'a> {
         }
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
+        let pre = Prebuilt {
+            top: None,
+            features: self.per_feature().trees.as_ref(),
+        };
         let limit = match max_km {
             Some(km) if km >= 0.0 => km_to_angle(km) * (1.0 + 1e-9) + 1e-12,
             Some(_) => 0.0,
@@ -605,7 +834,7 @@ impl<'a> PolygonLayer<'a> {
             .zip(features)
             .map(|((&y, &x), &f)| {
                 if y.is_finite() && x.is_finite() {
-                    angle_to_km(tree.feature_angle_within(rings, unit(y, x), f as usize, limit))
+                    angle_to_km(tree.feature_angle_within(rings, unit(y, x), f as usize, limit, pre))
                 } else {
                     f64::INFINITY
                 }
@@ -623,6 +852,10 @@ impl<'a> PolygonLayer<'a> {
         let top = self.stored_top();
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
+        let pre = Prebuilt {
+            top: top.as_ref(),
+            features: self.per_feature().trees.as_ref(),
+        };
         let reach = km_to_angle(radius_km) * (1.0 + 1e-9) + 1e-12;
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
@@ -634,7 +867,7 @@ impl<'a> PolygonLayer<'a> {
                 reach,
                 |a| angle_to_km(a) <= radius_km,
                 self.priority.as_deref(),
-                top.as_ref(),
+                pre,
             ) {
                 points.push(i as i64);
                 features.push(f as i64);
@@ -662,13 +895,16 @@ impl<'a> PolygonLayer<'a> {
         let top = self.stored_top();
         let tree = self.edge_tree();
         let rings: &dyn RingsOf = self;
+        let pre = Prebuilt {
+            top: top.as_ref(),
+            features: self.per_feature().trees.as_ref(),
+        };
         let limit = km_to_angle(cap) * (1.0 + 1e-9) + 1e-12;
         for (i, (&y, &x)) in lat.iter().zip(lon).enumerate() {
             if !(y.is_finite() && x.is_finite() && y.abs() <= 90.0) {
                 continue;
             }
-            let Some(near) = tree.nearest(rings, unit(y, x), limit, self.priority.as_deref(), top.as_ref())
-            else {
+            let Some(near) = tree.nearest(rings, unit(y, x), limit, self.priority.as_deref(), pre) else {
                 continue;
             };
             let km = angle_to_km(near.angle);
@@ -686,7 +922,15 @@ impl<'a> PolygonLayer<'a> {
 
 impl RingsOf for PolygonLayer<'_> {
     fn with_feature(&self, f: usize, body: &mut dyn FnMut(&Rings<'_>)) {
+        self.with_vertices(f, body);
+    }
+
+    fn with_feature_once(&self, f: usize, body: &mut dyn FnMut(&Rings<'_>)) {
         self.with_rings(f, body);
+    }
+
+    fn offsets(&self) -> Rings<'_> {
+        Rings::flat(&[], &[], &self.ring, &self.part, &self.feature)
     }
 }
 

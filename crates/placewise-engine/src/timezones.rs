@@ -600,11 +600,11 @@ impl Timezones {
         let zones = cat.strs_or_empty(cities, "timezone")?;
         let every = self.zones(cat, key)?;
         let allowed: Vec<&str> = every.every[f].split(TZ_SEPARATOR).collect();
-        let ok = zones.table_flags(|z| allowed.contains(&z));
+        let ok = zones.rows_where(|z| allowed.contains(&z));
         let coords = cat.coords(cities)?;
         let [south, west, north, east] = cat.bboxes(key)?[f];
         let mut rows: Vec<usize> = (0..zones.len())
-            .filter(|&r| ok[zones.code(r) as usize])
+            .filter(|&r| ok[r])
             .filter(|&r| {
                 let (y, x) = (coords.lat[r], coords.lon[r]);
                 let in_lon = if west <= east {

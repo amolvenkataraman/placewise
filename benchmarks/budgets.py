@@ -3,7 +3,7 @@ each budget with its number and whether it passes. `--enforce` exits 1 when one 
 
     python benchmarks/budgets.py uc2 --packs world-admin-V.pw can-V.pw [--enforce]
     python benchmarks/budgets.py uc3 --packs DIR [--against DIR] [--enforce [KEY,...]]
-    python benchmarks/budgets.py uc1 --packs DIR [--processes 1,2,4] [--against DIR]
+    python benchmarks/budgets.py uc1 --packs DIR [--processes 1,4] [--against DIR] [--enforce [KEY,...]]
 
 - uc2 (mobile, offline): the bundled world-admin plus one country pack. Its size, the regional
   install (the packs' bytes), resident memory after 1,000 lookups and the first lookup's time, in
@@ -11,9 +11,11 @@ each budget with its number and whether it passes. `--enforce` exits 1 when one 
   and CPU like a mid-range phone.
 - uc3 (a service): cold start (open and first lookup, fresh process), single-lookup p50 and p99,
   peak resident memory, over every pack given.
-- uc1 (batch): points per second per core, every field and near=False, and how throughput
-  scales across N processes reading the same packs (memory maps shared through the page cache:
-  the sum of the processes' PSS, against N times one).
+- uc1 (batch): points per CPU-second once warm (a second pass over the same batch), every field
+  and near=False; how throughput scales across processes reading the same packs, up to the
+  machine's physical cores (wall clock, the processes started together); each process's own
+  memory (anonymous PSS: what it holds that no other process shares) and the summed PSS of the
+  most processes (memory maps shared through the page cache), sampled while all are alive.
 
 Timings are wall clock (and, for the cold start, the CPU time it took, which a busy machine
 inflates less); points are seeded (uniform on land-heavy latitudes plus populated places).
@@ -42,7 +44,15 @@ SEED = 2026
 MB = 1_000_000
 
 BUDGETS = {
-    "uc1": {"scaling": 0.8, "pts_per_core": 50_000, "pts_per_core_no_near": 500_000, "rss_mb": 2000},
+    # own_mb holds for inflated packs (the storage policy's choice for UC1); pss_mb is for 4
+    # processes
+    "uc1": {
+        "scaling": 0.8,
+        "pts_per_core": 25_000,
+        "pts_per_core_no_near": 35_000,
+        "own_mb": 1000,
+        "pss_mb": 2000,
+    },
     "uc2": {"world_admin_mb": 8.0, "rss_mb": 100, "first_lookup_ms": 150, "install_mb": 150},
     "uc3": {"cold_start_ms": 1000, "p50_ms": 2.0, "p99_ms": 20.0, "rss_mb": 1000},
 }
@@ -83,7 +93,9 @@ print(json.dumps({"open_ms": (t1 - t0) * 1e3, "first_ms": (t2 - t1) * 1e3, "cpu_
                   "rss_mb": kb("VmRSS") / 1e3, "hwm_mb": kb("VmHWM") / 1e3}))
 """
 
-# a worker for uc1: a batch through the packs; prints points per second and its PSS
+# a worker for uc1: a batch through the packs twice (the first warms it), the second when the
+# parent says go; prints points per second (wall clock and CPU time), then waits for the parent to
+# sample its memory
 BATCH = r"""
 import json, sys, time
 import numpy as np
@@ -93,13 +105,46 @@ n = int(sys.argv[2])
 geo = placewise.Geocoder(packs=sys.argv[3:])
 rng = np.random.default_rng(2026 + n)
 lat, lon = rng.uniform(-60, 70, n), rng.uniform(-180, 180, n)
-geo.lookup_many(lat[:1000], lon[:1000], near=near)  # warm: indexes built
-t = time.perf_counter()
 geo.lookup_many(lat, lon, near=near)
-pts = n / (time.perf_counter() - t)
-pss = sum(int(l.split()[1]) for l in open("/proc/self/smaps_rollup") if l.startswith("Pss:")) / 1e3
-print(json.dumps({"pts_per_s": pts, "pss_mb": pss}))
+print("ready", flush=True)
+sys.stdin.readline()
+t, c = time.perf_counter(), time.process_time()
+geo.lookup_many(lat, lon, near=near)
+wall, cpu = time.perf_counter() - t, time.process_time() - c
+print(json.dumps({"pts_per_s": n / wall, "pts_per_cpu_s": n / cpu}), flush=True)
+sys.stdin.read()
 """
+
+
+def _physical_cores():
+    """Physical cores (Linux: distinct core ids per package), else the CPU count."""
+    try:
+        seen, core = set(), {}
+        with open("/proc/cpuinfo") as f:
+            lines = f.read().splitlines()
+        for line in lines:
+            key, _, value = line.partition(":")
+            core[key.strip()] = value.strip()
+            if not line.strip():
+                seen.add((core.get("physical id"), core.get("core id")))
+                core = {}
+        if core:
+            seen.add((core.get("physical id"), core.get("core id")))
+        seen.discard((None, None))
+        return len(seen) or os.cpu_count() or 1
+    except OSError:
+        return os.cpu_count() or 1
+
+
+def _memory(pid):
+    roll = {}
+    with open(f"/proc/{pid}/smaps_rollup") as f:
+        lines = f.read().splitlines()
+    for line in lines:
+        key, _, value = line.partition(":")
+        if value.split() and value.split()[0].isdigit():
+            roll[key] = int(value.split()[0]) / 1e3
+    return roll
 
 
 def _python():
@@ -184,36 +229,64 @@ def uc3(packs, runs=3, against=None):
 
 
 def _batch(packs, mode, points, n):
+    """n processes warm the packs, then run one batch each, started together; their memory is
+    sampled while all are alive."""
     command = [*_python(), BATCH, mode, str(points), *packs]
-    procs = [subprocess.Popen(command, stdout=subprocess.PIPE, text=True) for _ in range(n)]
-    got = [json.loads(p.communicate()[0].strip().splitlines()[-1]) for p in procs]
-    return {"pts_per_s": sum(g["pts_per_s"] for g in got), "pss_mb": sum(g["pss_mb"] for g in got)}
+    procs = [
+        subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, text=True) for _ in range(n)
+    ]
+    try:
+        for p in procs:
+            if p.stdout.readline().strip() != "ready":
+                raise RuntimeError("a uc1 worker failed")
+        for p in procs:
+            p.stdin.write("go\n")
+            p.stdin.flush()
+        got = [json.loads(p.stdout.readline()) for p in procs]
+        mem = [_memory(p.pid) for p in procs]
+    finally:
+        for p in procs:
+            p.stdin.close()
+            p.wait()
+    return {
+        "pts_per_s": sum(g["pts_per_s"] for g in got),
+        "pts_per_cpu_s": min(g["pts_per_cpu_s"] for g in got),
+        "pss_mb": sum(m["Pss"] for m in mem),
+        "own_mb": max(m["Pss_Anon"] for m in mem),
+    }
 
 
-def uc1(packs, processes=(1, 2, 4), points=50_000, against=None):
+def uc1(packs, processes=(1, 4), points=50_000, against=None):
     packs = [str(p) for p in _packs(packs)]
     report = {"use_case": "uc1", "packs": [Path(p).name for p in packs], "points": points, "scaling_runs": {}}
+    cores = _physical_cores()
+    # scaling up to the physical cores: the most processes asked for, or the cores when fewer
+    wide = min(max(processes), cores)
+    counts = sorted({*processes, wide})
     if against:
         other = [str(p) for p in _packs(against)]
-        most = processes[-1]
+        most = counts[-1]
         mine, theirs = _batch(packs, "near", points, most), _batch(other, "near", points, most)
         report["against"] = {"packs": [Path(p).name for p in other], "processes": most, "near": theirs}
-        report["pts_ratio"] = mine["pts_per_s"] / theirs["pts_per_s"]
+        report["pts_ratio"] = mine["pts_per_cpu_s"] / theirs["pts_per_cpu_s"]
         report["pss_ratio"] = mine["pss_mb"] / theirs["pss_mb"]
     for mode in ("near", "no_near"):
-        per = {}
-        for n in processes:
-            per[n] = _batch(packs, mode, points, n)
+        per = {n: _batch(packs, mode, points, n) for n in counts}
         report["scaling_runs"][mode] = per
-        one, most = per[processes[0]], per[processes[-1]]
+        one = per[counts[0]]
         if mode == "near":
-            report["pts_per_core"] = one["pts_per_s"]
-            report["scaling"] = most["pts_per_s"] / (one["pts_per_s"] * processes[-1] / processes[0])
-            report["rss_mb"] = most["pss_mb"]
-            report["pss_shared"] = most["pss_mb"] / (one["pss_mb"] * processes[-1] / processes[0])
+            report["pts_per_core"] = one["pts_per_cpu_s"]
+            report["scaling"] = per[wide]["pts_per_s"] / (one["pts_per_s"] * wide / counts[0])
+            report["scaling_processes"] = wide
+            report["own_mb"] = max(r["own_mb"] for r in per.values())
+            report["pss_mb"] = per[counts[-1]]["pss_mb"]
+            report["pss_processes"] = counts[-1]
+            report["pss_shared"] = per[counts[-1]]["pss_mb"] / (one["pss_mb"] * counts[-1] / counts[0])
         else:
-            report["pts_per_core_no_near"] = one["pts_per_s"]
+            report["pts_per_core_no_near"] = one["pts_per_cpu_s"]
     report["cores"] = os.cpu_count()
+    report["physical_cores"] = cores
+    report["load"] = round(os.getloadavg()[0], 1)
     return _check(report, "uc1")
 
 
@@ -230,7 +303,11 @@ def main(argv=None):
     parser = argparse.ArgumentParser(prog="budgets.py", description=__doc__.split("\n\n")[0])
     parser.add_argument("use_case", choices=("uc1", "uc2", "uc3"))
     parser.add_argument("--packs", nargs="+", required=True, help="packs, or folders of them")
-    parser.add_argument("--processes", default="1,2,4", help="uc1: process counts")
+    parser.add_argument(
+        "--processes",
+        default="1,4",
+        help="uc1: process counts (scaling also at the physical cores, when fewer)",
+    )
     parser.add_argument("--points", type=int, default=50_000, help="uc1: points per process")
     parser.add_argument("--against", nargs="+", help="uc1, uc3: the same packs without prebuilt indexes")
     parser.add_argument("--enforce", nargs="?", const="", default=None,

@@ -221,8 +221,10 @@ A downloaded pack is kept on disk in one of two forms, both valid schema 3:
   frame at a time, into a bounded **frame cache** (an LRU of decoded frames per pack, in bytes).
 - **inflated** (flag bit 0): the installer rewrites every section raw, 64-byte aligned. The
   directory stays the same apart from codec, `dict`, offsets and lengths, and the section hashes
-  stay the same. Every array is then zero-copy from `mmap` and shared across processes, at about
-  2–2.5× the disk space of the compressed form.
+  stay the same; the installer appends the [per-feature indexes](#per-feature-indexes) a pack
+  lacks, each with its own hash. Every array is then zero-copy from `mmap` and shared across
+  processes, at about 2–2.5× the disk space of the compressed form (3.9× with the per-feature
+  indexes).
 
 The published hash identifies the pack in both forms. The inflated file records the published
 file's SHA-256 in a section of its own, `inflated_from` (utf8, 64 hex characters), so the manifest
@@ -331,6 +333,7 @@ New sections:
 | `<layer>/pcell/start` | u4, (4^L + 1,) | point layers: where each level-L Hilbert cell's points start (below) |
 | `<layer>/overview/<band>/...` | | optional, polygon layers: zoom-banded simplified geometry ([Overview geometry](#overview-geometry)) |
 | `<layer>/kd/...`, `<layer>/edges/...` | | optional: the prebuilt k-d tree of a point layer, the border tree of a polygon layer ([Prebuilt indexes](#prebuilt-indexes)) |
+| `<layer>/ftree/...`, `<layer>/pip/...` | | optional, polygon layers: every feature's own border tree and its point-in-polygon bands ([Per-feature indexes](#per-feature-indexes)) |
 | `dict/<kind>` | bytes | a zstd dictionary for codecs 3 and 4 |
 | `<layer>/names/...` | | names tables (#14), below |
 | `worldview/...` | | worldview tables (#20), below |
@@ -346,9 +349,9 @@ the writer's choice):
    features it needs: `grid/*`, `pcell/start`, `geom/bbox`, `priority`, `geom/feature`,
    `geom/part`, `geom/ring`, `fid.order`. They are contiguous, so a reader can prefetch all of
    them in one request (below);
-3. the [prebuilt indexes](#prebuilt-indexes) (`kd/*`, `edges/*`), per layer, always raw. They are
-   not index sections in the prefetch's sense: a range reader fetches each by range when a query
-   first needs it;
+3. the [prebuilt indexes](#prebuilt-indexes) (`kd/*`, `edges/*`, and `ftree/*`, `pip/*` where
+   present), per layer, always raw. They are not index sections in the prefetch's sense: a range
+   reader fetches each by range when a query first needs it (and never the per-feature ones);
 4. overview geometry, coarsest band first, every layer's band before the next band;
 5. per layer, the row groups (columns, `fid`, point coordinates);
 6. per layer, polygon coordinates;
@@ -368,7 +371,9 @@ of the layer followed by a NUL. A `str` column holds, per row, the **byte offset
 string, 0 for the empty string (accepted; schema 2 held an index into `strings.idx`). Reading
 a string is reading from its offset to the next NUL. It saves the offsets table (8 bytes a string:
 3 MB in `world`'s cities) and a dependent read per lookup. Names never contain U+0000; the writer
-checks. A layer whose strings pass 4 GiB would need u8 offsets: none is within a factor of 100.
+checks. A reader can take the offsets themselves as the strings' codes (distinct strings are
+stored once, so two rows share an offset exactly when they share a string): the engine reads the
+blob and the columns in place and builds no table of starts. A layer whose strings pass 4 GiB would need u8 offsets: none is within a factor of 100.
 
 ### Spatial order
 
@@ -465,6 +470,65 @@ A pack may store them, in sections of their own:
   identical over 1,326,079 golden queries; the cold start (open and the first lookup) takes 0.50
   of the time compressed and 0.42 inflated; once warm, lookups take as long as before (the same
   trees); resident memory falls 70 to 150 MB per process.
+
+#### Per-feature indexes
+
+The layers' trees above only say which features to look at. Each feature then needs its own
+index: its border tree (a leaf per run of up to 16 border edges of one ring, grouped by 8 up to
+its root, the caps the layer tree's leaves bound) for distances, and its **bands** (its edges
+listed by latitude band: `Bands` in `crates/placewise-pack/src/geometry.rs`) for point-in-polygon
+tests of features of more than 32 edges. A reader builds them on first use, per feature; over a long batch that touches most large
+features they were most of a process's own memory (307 and 140 MB of about 840 MB after 20,000
+points, #11), and each process built its own. A pack may store them, so that every process maps
+the same bytes:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `<layer>/ftree/start` | u4, (n + 1,) | feature f's nodes are `ftree/node[start[f]..start[f + 1]]`, its root the last of them; none when it has no borders |
+| `<layer>/ftree/cap` | f8, (m, 4) | each node's cap, as `edges/cap` |
+| `<layer>/ftree/node` | u4, (m, 3) | each node's `start`, `len`, `ring`. A leaf (`ring` ≠ 2³² − 1) holds the border edges `start .. start + len` of ring `ring` (the layer's vertex and ring numbers); an inner node's children are `ftree/kids[start..start + len]` |
+| `<layer>/ftree/kids` | u4, (k,) | the inner nodes' children, by node number in the layer; every node comes after its children |
+| `<layer>/pip/feature` | u4, (n + 1,) | feature f's band starts are `pip/start[feature[f]..feature[f + 1]]`: one more than its bands, or none (a feature of 32 edges or fewer, scanned whole) |
+| `<layer>/pip/start` | u4, (b,) | where each band's edges start in `pip/edges` (a feature's last entry ends its last band) |
+| `<layer>/pip/edges` | u4, (e,) | each band's edges, by first vertex a (the layer's numbering): the edge a → a + 1, or with bit 31 set the closing edge of the ring a ends (a → the ring's first vertex) |
+
+- **The same indexes.** They are what the reader would build, computed by its own code
+  (`placewise_pack::prebuilt`, `prebuilt::Which`), from the pack's own vertices. A feature has
+  `⌊edges / 8⌋` bands, at least 1 and at most 65,536, of equal height over its bbox's latitudes,
+  so a reader can check their count; an edge is listed in every band its latitudes span (a
+  horizontal edge in none). A tree decides only which edges to measure and bands only which edges
+  to test, so the answers are the same with or without them: the golden diff over 1,326,079
+  queries is empty, inflated and compressed.
+- **Caps, not vectors.** A feature's tree holds no vertex: a query computes the unit vectors of
+  the edges it measures from the e7 integers, as the reader's own build does (built per process,
+  the trees held them, 24 bytes a vertex, most of the 307 MB).
+- **Read in place, or not at all.** A reader uses them only where its source holds the pack's
+  bytes in place (a memory map, bytes in memory: `ByteSource::in_place`) and the sections are
+  raw. A range reader builds each feature's indexes as before, from that feature's vertices, so
+  it never fetches the sections whole.
+- **Checked, then trusted, a feature at a time.** On opening, the offsets are checked to ascend
+  over the nodes and the band starts; each feature's tree and bands are checked when a query
+  first needs them, in one pass over that feature's own (every leaf a run of one of its rings,
+  every child one of its nodes before its parent; as many bands as the rule above gives, every
+  edge one of its own, a closing edge the last vertex of one of its rings), so a query reads only
+  that feature's vertices and always ends. A feature that fails is built instead; the others are
+  still read.
+- **Not in published packs.** They cost bytes: 237.8 MB of trees and 395.6 MB of bands over the
+  fourteen 2026.11.1 location packs, raw, 1.66× the packs' published 382.5 MB (`can` alone
+  44.6 MB to 200.8 MB, beyond UC2's 150 MB regional install). So published packs leave them out
+  (`pack3 prebuilt` writes the layers' trees only), and the store adds them when it inflates a pack
+  ([the storage policy](#installed-form-and-the-storage-policy)): computed from the pack's own
+  vertices, appended raw after its sections (`Pw::inflate_with`, `prebuilt::Which::MISSING`), each
+  hashed in the directory. An inflated install of every pack grows from 847 MB to 1,480 MB and
+  takes about 17 s to inflate them all. `pack3 prebuilt --per-feature` writes them at build time, for
+  a pack set made for bulk work.
+- **Naming.** Prebuilt indexes are `<layer>/kd/*`, `<layer>/edges/*`, `<layer>/ftree/*` and
+  `<layer>/pip/*` (`prebuilt::is_prebuilt`): under a layer, beside its `col/`, `geom/` and
+  `names/`, so they meet no field name, and the writer's role `prebuilt` keeps them raw. `pip/`
+  is the point-in-polygon bands, not the [overview](#overview-geometry)'s zoom bands
+  (`overview/<band>/`). The names pack's proposed `search/row` ([below](#proposal-the-targets-row-in-the-names-pack-not-implemented))
+  is in the search index's own namespace (`search/*`, role `search`), with no layer prefix, so the
+  two don't meet.
 
 ### Overview geometry
 
@@ -881,7 +945,8 @@ Per pack, what the resolver (#21) needs without opening anything:
   `["*"]`; `bbox` (south, west, north, east) for bbox regions;
 - `languages`: BCP-47 tag → entry count; `worldviews`: the views it carries data for;
 - `requires`, `fallback`, `targets`, `caveats`: as in the manifest;
-- sizes: `size_bytes` (the download), `installed_bytes` (inflated), `head_bytes` (what a range
+- sizes: `size_bytes` (the download), `installed_bytes` (inflated, as the store installs it: with the
+  [per-feature indexes](#per-feature-indexes) it adds), `head_bytes` (what a range
   reader fetches to open it), so `placewise data plan` shows the cost of a set before fetching;
 - integrity: `sha256` of the file and `dir_sha256` of its directory.
 

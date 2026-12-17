@@ -588,6 +588,27 @@ impl<S: ByteSource> Pw<S> {
         published_sha256: Option<&str>,
         out: &mut dyn std::io::Write,
     ) -> Result<u64, Error> {
+        self.inflate_with(published_sha256, Vec::new(), out)
+    }
+
+    /// [`Pw::inflate`], adding `extra` sections after the pack's own (raw, each hashed): the
+    /// prebuilt indexes an installer computes for a pack that lacks them
+    /// ([`crate::prebuilt::Which::MISSING`]). A name the pack has already is an error.
+    pub fn inflate_with(
+        &self,
+        published_sha256: Option<&str>,
+        extra: Vec<crate::prebuilt::Section>,
+        out: &mut dyn std::io::Write,
+    ) -> Result<u64, Error> {
+        if let Some(e) = extra
+            .iter()
+            .find(|e| self.by_name.contains_key(&e.name) || e.name == INFLATED_FROM)
+        {
+            return Err(Error::Format(format!(
+                "inflate: the pack has a section {:?} already",
+                e.name
+            )));
+        }
         let mut sections: Vec<Section> = self
             .dir
             .sections
@@ -602,6 +623,23 @@ impl<S: ByteSource> Pw<S> {
                 ..s.clone()
             })
             .collect();
+        let mut added: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+        for e in extra {
+            sections.push(Section {
+                name: e.name.clone(),
+                ty: SectionType::Array(e.dtype),
+                codec: Codec::Raw,
+                shape: e.shape,
+                dict: 0,
+                offset: 0,
+                stored_length: e.data.len() as u64,
+                raw_length: e.data.len() as u64,
+                frame_bytes: 0,
+                frames: Vec::new(),
+                sha256: Sha256::digest(&e.data).into(),
+            });
+            added.insert(e.name, e.data);
+        }
         let from = published_sha256.map(|h| h.as_bytes().to_vec());
         if let Some(h) = &from {
             sections.push(Section {
@@ -632,6 +670,10 @@ impl<S: ByteSource> Pw<S> {
             w.pad_to(s.offset)?;
             if s.name == INFLATED_FROM {
                 w.put(from.as_deref().unwrap_or_default())?;
+                continue;
+            }
+            if let Some(data) = added.get(&s.name) {
+                w.put(data)?;
                 continue;
             }
             let i = self.index(&s.name)?;
@@ -815,6 +857,13 @@ impl<S: ByteSource> Container for Pw<S> {
         let blob = self.bytes_of(&format!("{layer}/strings"))?;
         let starts = self.starts(layer)?;
         Ok(Some(StringTable::terminated(blob, Cow::Borrowed(starts))))
+    }
+
+    fn in_place(&self, name: &str) -> Result<bool, Error> {
+        Ok(self.by_name.get(&*section_name(name)).is_some_and(|&i| {
+            let s = &self.dir.sections[i];
+            s.codec == Codec::Raw && !self.str_columns.contains_key(&i) && self.src.in_place()
+        }))
     }
 
     fn shared(&self, name: &str) -> Result<Option<crate::source::Shared>, Error> {

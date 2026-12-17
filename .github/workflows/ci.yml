@@ -297,9 +297,11 @@ jobs:
   # built from its world pack and must fit 8 MB and pass its golden check (no difference beyond its
   # outline tolerance); UC1 and UC3 are measured on schema-3 packs converted from the release, with
   # their prebuilt indexes (#32) and against the same packs without them (benchmarks/budgets.py).
-  # Enforced where a shared runner can measure them: UC3's lookup latency and memory, and the
-  # ratios the prebuilt indexes must buy (cold start, UC1 memory). The absolute cold start and
-  # throughput are reported; their reference-machine numbers are in docs/use-cases.md.
+  # Enforced where a shared runner can measure them: UC3's lookup latency and memory, the ratios
+  # the prebuilt indexes must buy (cold start, UC1 memory), and every UC1 budget on inflated packs
+  # with the per-feature indexes, as installed for bulk work: throughput, scaling, memory per
+  # process and for four. UC3's absolute cold start is reported; the reference-machine numbers
+  # are in docs/use-cases.md.
   budgets:
     runs-on: ubuntu-latest
     env:
@@ -340,7 +342,10 @@ jobs:
           done
           cp "$RUNNER_TEMP"/pw/world-2*.pw "$RUNNER_TEMP"/pw/can-2*.pw "$RUNNER_TEMP/plain/"
           uv run python -m packbuild.pack3 prebuilt "$RUNNER_TEMP"/plain/*.pw --out "$RUNNER_TEMP/pre" --threads 4
-          ls -l "$RUNNER_TEMP/plain" "$RUNNER_TEMP/pre"
+          # inflated with every feature's border tree and bands, as the store installs them
+          uv run python -m packbuild.pack3 prebuilt "$RUNNER_TEMP"/plain/*.pw --out "$RUNNER_TEMP/inflated" \
+            --threads 4 --inflated --per-feature
+          ls -l "$RUNNER_TEMP/plain" "$RUNNER_TEMP/pre" "$RUNNER_TEMP/inflated"
       - name: UC1 and UC3 (enforced where a runner can measure them)
         run: |
           set -euo pipefail
@@ -349,6 +354,8 @@ jobs:
             --enforce p50_ms,p99_ms,rss_mb,cold_start_cpu_ratio
           uv run python benchmarks/budgets.py uc1 --packs "$pre" --processes 1,4 --points 20000 \
             --against "$plain" --enforce pss_ratio
+          uv run python benchmarks/budgets.py uc1 --packs "$RUNNER_TEMP/inflated" --processes 1,4 --points 20000 \
+            --enforce pts_per_core,pts_per_core_no_near,scaling,own_mb,pss_mb
       - uses: actions/upload-artifact@v7
         with:
           name: uc2-packs

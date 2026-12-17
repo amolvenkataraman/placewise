@@ -52,8 +52,7 @@ impl Notable {
                 .f64s(layer, "fame")?
                 .ok_or_else(|| Error::Format(format!("layer {:?} has no fame", cat.key(layer))))?;
             let kind = cat.strs_or_empty(layer, "kind")?;
-            let flags = kind.table_flags(|k| NOTABLE_NOT_NEAR.contains(&k));
-            let unlisted = kind.by_row(&flags);
+            let unlisted = kind.rows_where(|k| NOTABLE_NOT_NEAR.contains(&k));
             let coords = cat.coords(layer)?;
             let mut upper = f64::INFINITY;
             for (lowest, km) in NOTABLE_NEAR_KM_BY_FAME {
