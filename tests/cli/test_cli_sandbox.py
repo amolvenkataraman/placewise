@@ -64,9 +64,10 @@ def _get(server, path, headers=None):
 
 def test_defaults():
     args = _build_parser().parse_args(["sandbox"])
-    assert (args.host, args.port, args.web_dir, args.decisions, args.open, args.packs) == (
+    assert (args.host, args.port, args.web_dir, args.decisions, args.coverage, args.open, args.packs) == (
         "127.0.0.1",
         server_const.SANDBOX_PORT,
+        None,
         None,
         None,
         False,
@@ -136,4 +137,22 @@ def test_a_folder_that_is_no_register_is_refused(capsys, started, web, packs, tm
     argv += ["--decisions", str(tmp_path)]
     assert main(argv) == 1
     assert "no decision register" in capsys.readouterr().err
+    assert not started
+
+
+def test_it_serves_the_coverage_report(capsys, started, web, packs, tmp_path, monkeypatch):
+    monkeypatch.delenv("PLACEWISE_COVERAGE", raising=False)
+    report = tmp_path / "2026.11.1.json"
+    report.write_text('{"schema": 1}')
+    argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs), "--coverage", str(report)]
+    assert main(argv) == 0
+    assert f"coverage: {report}" in capsys.readouterr().out
+    assert _get(started[0], "/coverage/report.json")[2] == b'{"schema": 1}'
+
+
+def test_a_missing_coverage_report_is_refused(capsys, started, web, packs, tmp_path):
+    argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs)]
+    argv += ["--coverage", str(tmp_path / "none.json")]
+    assert main(argv) == 1
+    assert "no coverage report" in capsys.readouterr().err
     assert not started

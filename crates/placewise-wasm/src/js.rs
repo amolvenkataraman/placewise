@@ -322,7 +322,10 @@ impl PackSet {
     /// row (empty: the layer's own).
     pub fn open(self, country_names: Vec<String>) -> Result<Engine, JsError> {
         let session = Session::open(self.packs, country_names).map_err(|e| JsError::new(&e))?;
-        Ok(Engine { session })
+        Ok(Engine {
+            session,
+            tiles: crate::tiles::TileState::default(),
+        })
     }
 }
 
@@ -330,6 +333,7 @@ impl PackSet {
 #[wasm_bindgen]
 pub struct Engine {
     session: Session<JsPack>,
+    tiles: crate::tiles::TileState,
 }
 
 fn options<T>(json: &str, read: impl FnOnce(&serde_json::Value, &mut T), mut base: T) -> Result<T, JsError> {
@@ -459,6 +463,72 @@ impl Engine {
             "target": "wasm32-unknown-unknown",
         })
         .to_string()
+    }
+
+    /// The layers the vector tiles draw, as JSON (`crate::tiles::TileState::catalog`);
+    /// `zooms`: work out every layer's first zooms now (else only those tiles have needed).
+    #[wasm_bindgen(js_name = tileLayers)]
+    pub fn tile_layers(&self, zooms: bool) -> Result<String, JsError> {
+        let found = self
+            .tiles
+            .catalog(&self.session, zooms)
+            .map_err(|e| JsError::new(&e))?;
+        Ok(found.to_string())
+    }
+
+    /// Vector tile z/x/y (Mapbox Vector Tile bytes) of the packs' layers. `options`: JSON
+    /// `{"geometry": bool, "labels": bool, "pack": name, "layers": [key..], "worldview": [..],
+    /// "languages": [..], "regions": {..}}` (or "": geometry of every layer).
+    pub fn tile(&self, z: u8, x: u32, y: u32, options: &str) -> Result<Vec<u8>, JsError> {
+        let opt = self::options(
+            options,
+            |v, o: &mut crate::tiles::TileOptions| {
+                let strings = |v: &serde_json::Value| -> Vec<String> {
+                    v.as_array()
+                        .into_iter()
+                        .flatten()
+                        .filter_map(|x| x.as_str().map(String::from))
+                        .collect()
+                };
+                if let Some(g) = v["geometry"].as_bool() {
+                    o.geometry = g;
+                }
+                if let Some(l) = v["labels"].as_bool() {
+                    o.labels = l;
+                }
+                if let Some(p) = v["pack"].as_str() {
+                    o.pack = Some(p.to_string());
+                }
+                if v["layers"].is_array() {
+                    o.layers = Some(strings(&v["layers"]).into_iter().collect());
+                }
+                o.worldview = strings(&v["worldview"]);
+                o.languages = strings(&v["languages"]);
+                if let Some(r) = v["regions"].as_object() {
+                    o.regions = r.iter().map(|(k, l)| (k.clone(), strings(l))).collect();
+                }
+            },
+            crate::tiles::TileOptions {
+                geometry: true,
+                ..Default::default()
+            },
+        )?;
+        self.tiles
+            .tile(&self.session, z, x, y, &opt)
+            .map_err(|e| JsError::new(&e))
+    }
+
+    /// Every name of row `row` of layer `key` with its language, kind and source, as JSON
+    /// (`crate::tiles::place_names`); `languages`: JSON array (or "").
+    pub fn names(&self, key: &str, row: usize, languages: &str) -> Result<String, JsError> {
+        let langs: Vec<String> = if languages.is_empty() {
+            Vec::new()
+        } else {
+            serde_json::from_str(languages).map_err(|e| JsError::new(&format!("languages: {e}")))?
+        };
+        crate::tiles::place_names(&self.session, key, row, &langs)
+            .map(|v| v.to_string())
+            .map_err(|e| JsError::new(&e))
     }
 
     /// The place with placewise id `ident`, as a JSON array of none or one `Entity.to_dict()`.

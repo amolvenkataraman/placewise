@@ -345,9 +345,17 @@ master at b6ab4c6:
 | 14 packs, no names | 0.997 | 1.000 |
 | every names pack open, before | 0.992 | 0.995 |
 | every names pack open, after | 0.992 | 0.995 |
+| final names build, location packs only (14) | 0.995 | 0.997 |
+| final names build, every names pack open (14 + 217) | 0.995 | 0.997 |
 
   The three misses with names are the same before and after: "Manali", "San Fransisco" and
-  "Monteal".
+  "Monteal". The final names build (the national places linked to their world cities, `tables5`,
+  and the 217 names packs planned from it; measured at d03ecd0) misses two with every names pack
+  open or none: "Manali" (Manali in Tamil Nadu first, by its local name மணலி) and "San
+  Fransisco" (San Francisco by its GeoNames record, not the census one the case names). "Monteal"
+  now finds Montréal, whose national record has its English name. Location packs built with
+  names tables answer in local names, so they score below the 2026.11.1 packs as released (0.997
+  and 1.000, which have no names tables).
 - **Decision.** Accepted: what changes is what the rule says.
 
 ### Names reach the national packs' places

@@ -7,6 +7,7 @@
 
 from pathlib import Path
 
+from .coverage import check_coverage, default_coverage
 from .decisions import check_decisions, default_decisions
 from .server import SandboxError, SandboxServer, byte_range, check_loopback, make_sandbox_server
 
@@ -18,8 +19,10 @@ __all__ = [
     "SandboxError",
     "SandboxServer",
     "byte_range",
+    "check_coverage",
     "check_decisions",
     "check_loopback",
+    "default_coverage",
     "default_decisions",
     "make_sandbox_server",
 ]

@@ -43,7 +43,7 @@ of installing them whole. Memory, disk, first-lookup latency and battery are all
 
 | Budget | Target |
 |---|---|
-| Bundled `world-admin` pack (#16) | ≤ 5 MB compressed |
+| Bundled `world-admin` pack (#16) | ≤ 8 MB compressed |
 | Resident memory, `world-admin` + one country pack | ≤ 100 MB |
 | First lookup after opening | ≤ 150 ms |
 | A regional install (country + its names) | ≤ 150 MB on disk |
@@ -107,6 +107,7 @@ requests.
 | First lookup after page load | ≤ 300 ms |
 | Tab memory | ≤ 250 MB |
 | Data fetched before the Sandbox's first paint | ≤ 10 MB |
+| `world-admin`, when an app bundles it | ≤ 8 MB compressed (UC2's) |
 
 Technical challenges:
 
@@ -130,16 +131,16 @@ lighter load.
 | | ≥ 50,000 pts/s per core, every field | 5,700 / 9,000 | 15,000 / 14,800 per CPU second, warm | **fail**, 3.3× short |
 | | ≥ 500,000 pts/s per core, `near=False` | 7,300 / 12,800 | 16,500 / 17,600 per CPU second, warm | **fail**, 30× short |
 | | ≤ 2 GB resident (4 processes, PSS) | 5.7 / 4.9 GB | 6.03 / 5.02 GB (6.11 / 5.16 without, same run) | **fail** |
-| UC2, world-admin + `can` | world-admin ≤ 5 MB | 4.76 MB | 4.75 MB (no prebuilt indexes) | pass |
+| UC2, world-admin + `can` | world-admin ≤ 8 MB (5 MB before #16's curve) | 4.76 MB | 7.29 MB at 25 m (was 400 m; 0 faults outside 40 m of a border, #16) | pass |
 | | resident ≤ 100 MB | 89 MB x86; 94 MB arm64 (CI) | 91 MB x86 | pass |
 | | first lookup ≤ 150 ms | 66–71 ms x86; 91 ms arm64 (CI) | 133 ms x86 at a load of 40 | pass |
 | | regional install ≤ 150 MB | 48 MB | 49 MB | pass |
 | UC3, all 14 packs | cold start ≤ 1 s | 2.9 / 1.8 s | 2.52 / 1.12 s at a load of 35–50, where the packs without took 5.05 / 2.68 s: 0.50× / 0.42×, so about 1.45 / 0.75 s at the load of "before" | **fail** compressed, pass inflated |
 | | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.47 / 1.3 ms; 0.49 / 1.0 ms | 0.98 / 7.8 ms; 0.92 / 6.7 ms, under load | pass |
 | | resident ≤ 1 GB | 619 / 667 MB | 621 / 557 MB (700 / 711 without) | pass |
-| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | 59–295 ms under load (the code before: 73–321 ms, interleaved) | pass |
-| | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | 0.57 MB of pack | pass |
-| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | 90–121 MB engine; 366 MB with the interim map | see below |
+| UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | 94–125 ms from the click, the map drawn from engine tiles (engine 13–22 ms; 150–330 ms at a load of 30–44) | pass |
+| | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | 1.8 MB of pack; 5.9 MB in all, tiles included | pass |
+| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | 207–209 MB, the map included (docs/sandbox.md) | pass |
 
 UC1's "before" throughput was measured right after a 1,000-point warm-up, so it still paid for
 building trees; "now" is CPU time over 20,000 points once warm, the measure the load leaves
@@ -178,10 +179,9 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
   of 1.9 s over those five packs, 380 MB resident). Absolute cold start and throughput are
   reported, not enforced: a shared runner's timings vary too much, and these are the reference
   numbers. UC2 is enforced on arm64 (`uc2-arm64`).
-- UC4's tab: the engine and its pack stay at 90–121 MB. The Sandbox's interim map takes the rest
-  (countries and admin1 as GeoJSON, tiled in the page), until the map draws world-admin's
-  overview bands instead (docs/sandbox-rendering.md). `pnpm uc4` with `UC4_NO_INTERIM=1`
-  measures the engine alone.
+- UC4's tab: the Sandbox draws the map from vector tiles the engine makes in a worker, from
+  world-admin's overview bands (docs/sandbox.md, docs/sandbox-rendering.md); the interim GeoJSON
+  map is gone. Page, map, engine worker and two lookups under all 32 views stay at 207–209 MB.
 - Compressed is slower than inflated, because sections are decoded on demand, and it holds what
   it decodes on the heap: 621 MB peak for UC3 against 557 MB inflated.
 

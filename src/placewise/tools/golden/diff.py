@@ -57,7 +57,9 @@ class Deviation:
             return False
         if self.views is not None and _view(query) not in self.views:
             return False
-        if self.near is not None and (query.get("op") in ("find", "suggest") or query.get("near", True) != self.near):
+        if self.near is not None and (
+            query.get("op") in ("find", "suggest") or query.get("near", True) != self.near
+        ):
             return False
         if self.within is not None and not (_number(a) and _number(b) and abs(a - b) <= self.within):
             return False
