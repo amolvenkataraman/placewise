@@ -87,8 +87,9 @@
   measured"): `localnames units --search-from` writes each language's names pack with its index
   and shares the bytes out among its units (thin languages in their target's pool, `--plan` again
   in the packs a plan makes), and the planner adds a names pack's own bytes once. Planned sizes
-  now match written ones: 179 names packs, 201.6 MB planned and 202.1 MB written, every pack
-  within 1.5% (they were 57% larger than planned). `python -m packbuild.planner compare` checks a
+  now match written ones: 217 names packs over 2026.11.1 with the national places' names linked,
+  220.5 MB planned and 220.9 MB written, every pack within 1.6% (they were 57% larger than
+  planned). `python -m packbuild.planner compare` checks a
   plan against the packs written from it.
 - **Names reach the national packs' places** (data gaps found by #14). A municipality or
   locality of a national pack that stores no GeoNames id or Wikidata item (StatCan's
