@@ -8,6 +8,10 @@
 //! display name of the same tag, then of a more specific tag, then of a less specific one; ties
 //! go to table order. `und` is never matched. Only `en` and `en-*` display names are English.
 //!
+//! English fallback (docs/naming.md): an `en` name of kind `transliteration` (a source's or the
+//! build's romanisation) is never a display name and never `name_en`; it answers an English tag
+//! of the list only when no tag of the list has a display name, before the local languages again.
+//!
 //! [`Names`] indexes, per layer, its own table (a location pack's) and the tables of names packs
 //! that target it (joined on fid), built on first use.
 
@@ -159,6 +163,13 @@ fn dedup(list: Vec<String>) -> Vec<String> {
 
 /// The tags to try, in order: the list with `local` expanded, then the local languages again.
 pub fn wanted(region: &str, policy: &BTreeMap<String, Vec<String>>, prefs: &Prefs) -> Vec<String> {
+    let (mut out, local) = listed(region, policy, prefs);
+    out.extend(local);
+    dedup(out)
+}
+
+/// (the list with `local` expanded, the local languages).
+fn listed(region: &str, policy: &BTreeMap<String, Vec<String>>, prefs: &Prefs) -> (Vec<String>, Vec<String>) {
     let local = local_languages(region, policy, prefs);
     let mut out = Vec::new();
     for t in &prefs.languages {
@@ -167,8 +178,23 @@ pub fn wanted(region: &str, policy: &BTreeMap<String, Vec<String>>, prefs: &Pref
             Token::Tag(t) => out.push(t.clone()),
         }
     }
-    out.extend(local);
-    dedup(out)
+    (dedup(out), local)
+}
+
+/// The kind of an English fallback name (a romanisation, never a display name).
+pub const TRANSLITERATION: &str = "transliteration";
+
+/// The English fallback name answering `want` (its index in `cands`): an English tag's
+/// transliteration of the same or a more specific `en` tag, in table order.
+pub fn fallback(cands: &[Cand<'_>], want: &str) -> Option<usize> {
+    if match_level("en", want).is_none_or(|l| l > 1) {
+        return None;
+    }
+    cands.iter().position(|c| {
+        c.entry.kind == TRANSLITERATION
+            && match_level("en", c.entry.tag).is_some_and(|l| l < 2)
+            && match_level(want, c.entry.tag).is_some()
+    })
 }
 
 /// How well a name tagged `have` answers a request for `want`: 0 the same tag, 1 a more specific
@@ -235,7 +261,11 @@ pub fn resolve(
     policy: &BTreeMap<String, Vec<String>>,
     prefs: &Prefs,
 ) -> Option<usize> {
-    wanted(region, policy, prefs).iter().find_map(|w| best(cands, w))
+    let (list, local) = listed(region, policy, prefs);
+    list.iter()
+        .find_map(|w| best(cands, w))
+        .or_else(|| list.iter().find_map(|w| fallback(cands, w)))
+        .or_else(|| local.iter().find_map(|w| best(cands, w)))
 }
 
 /// The English display name's index in `cands`: an `en` or `en-*` display name only.
