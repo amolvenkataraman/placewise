@@ -282,6 +282,21 @@ COUNTRIES = (
 )
 # fmt: on
 
+# Names and aliases of contested countries that no worldview dataset entry or decision record
+# already says, with the placewise-data decision that asks about them (`python -m
+# packbuild.worldviews trace` fails on a contested string citing none). 0066 is proposed: the
+# strings stay as they are until the maintainer decides.
+DECISIONS = {
+    "0066": {
+        "CN": ("PRC", "Mainland China"),
+        "FK": ("Falkland Islands (Malvinas)",),
+        "HK": ("Hong Kong Special Administrative Region of China", "Hong Kong SAR"),
+        "IL": ("Israel", "State of Israel"),
+        "MO": ("Macao Special Administrative Region of China", "Macau", "Macao SAR"),
+        "TW": ("Taiwan, Province of China",),
+    },
+}
+
 BY_ALPHA2 = {c.alpha2: c for c in COUNTRIES}
 BY_ALPHA3 = {c.alpha3: c for c in COUNTRIES}
 BY_NUMERIC = {c.numeric: c for c in COUNTRIES}

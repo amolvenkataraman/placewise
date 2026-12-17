@@ -1,8 +1,10 @@
 // The quick-links over real packs: each one, clicked in the Quick links panel, opens its point in
 // the inspector, and the page's answer under every view (the wasm engine's, in the page) is the one
 // tests/e2e/test_e2e_worldview_quicklinks.py expects of the Python engine
-// (tests/e2e/worldview_quicklinks.json): country, admin-1, admin-2, the disputed area and its
-// decision, the water, and the worldview decision.
+// (tests/e2e/worldview_quicklinks.json, each point's `answers`): country, admin-1, admin-2, the
+// disputed area and its decision, the water, the worldview decision and the English label. The
+// file's `decisions` (checked against placewise-data by the Python test) and `names` (the names
+// packs, which no release carries yet) are not the page's to check here.
 //
 // It needs a `placewise sandbox` over the world and world-water packs:
 //   placewise sandbox --port 8771 --packs <folder with world and world-water>
@@ -14,9 +16,11 @@ import { expect, test } from "@playwright/test";
 import { GROUPS } from "../src/quicklinks";
 
 type Answer = Record<string, unknown>;
-const EXPECTED = JSON.parse(
-  readFileSync(new URL("../../../tests/e2e/worldview_quicklinks.json", import.meta.url), "utf-8"),
-) as Record<string, Record<string, Answer>>;
+const EXPECTED = (
+  JSON.parse(readFileSync(new URL("../../../tests/e2e/worldview_quicklinks.json", import.meta.url), "utf-8")) as {
+    points: Record<string, { answers: Record<string, Answer> }>;
+  }
+).points;
 
 test.skip(!process.env.SANDBOX_QUICKLINKS, "needs a sandbox over the world and world-water packs (SANDBOX_QUICKLINKS=1)");
 
@@ -31,7 +35,7 @@ test("the quick-links are the e2e test's points", () => {
 function expectations(name: string): Record<string, Answer>[] {
   return Object.entries(EXPECTED)
     .filter(([k]) => k === name || k.startsWith(`${name} (world without `))
-    .map(([, v]) => v);
+    .map(([, v]) => v.answers);
 }
 
 function agrees(page: Record<string, Answer>, expected: Record<string, Answer>): string[] {
