@@ -63,7 +63,24 @@ def prj_datum(text, name=".prj"):
 
 
 def _encoding(cpg):
-    return cpg.read_text().strip() if cpg.exists() else "utf-8"
+    """The .cpg's code page, else None: the .dbf decides (_dbf_encoding)."""
+    return cpg.read_text().strip() if cpg.exists() else None
+
+
+# dBASE language driver ids (header byte 29) of the Windows code pages; 0 means none was recorded
+_LANGUAGE_DRIVERS = {0x01: "cp437", 0x02: "cp850", 0x03: "cp1252", 0x57: "cp1252", 0x58: "cp1252",
+                     0x59: "cp1252", 0x64: "cp852", 0x65: "cp866", 0xC8: "cp1250", 0xC9: "cp1251",
+                     0xCA: "cp1254", 0xCB: "cp1253"}  # fmt: skip
+
+
+def _dbf_encoding(data, header_len):
+    """A .dbf with no .cpg beside it: UTF-8 if its records decode as UTF-8, else its language
+    driver's code page (StatCan's 2021 boundary files: 0x57, Windows-1252), else Windows-1252."""
+    try:
+        data[header_len:].decode("utf-8")
+        return "utf-8"
+    except UnicodeDecodeError:
+        return _LANGUAGE_DRIVERS.get(data[29], "cp1252")
 
 
 def _read_shp(path):
@@ -122,6 +139,7 @@ def _ring_contains(ring, point):
 def _read_dbf(path, encoding):
     data = path.read_bytes()
     n_records, header_len, record_len = struct.unpack("<IHH", data[4:12])
+    encoding = encoding or _dbf_encoding(data, header_len)
     fields, pos = [], 32
     while data[pos] != 0x0D:
         name = data[pos : pos + 11].split(b"\x00")[0].decode("ascii")
