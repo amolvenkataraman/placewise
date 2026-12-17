@@ -706,6 +706,42 @@ target's index locates the features), and its manifest `search` object names the
 the key form (`"keys": "nfkc1"`, the target's). A reader attaches it to the target's index
 ([search.md](search.md#names-packs)).
 
+**Attaching costs once per session.** A reader resolves each names pack's entries to its target's
+rows the first time a query needs them and keeps them, with each target layer's fid -> row map,
+which every names pack on that layer shares (`IndexCache`; 0.3.0). Before, every query did both,
+for every names pack: 0.4–1.1 s a query with all 217 names packs of 2026.11.1 open.
+
+#### Proposal: the target's row in the names pack (not implemented)
+
+Resolving still needs, once per session, each names pack's whole `search/fid` and `search/layer`
+columns and each target layer's `fid` (or its ids). On a range reader that is most of the bytes a
+names pack's search sections hold, fetched before the first answer. Schema 3 isn't released, so
+this is the cheapest time to change it:
+
+- **Sections.** A names pack's search entries gain `search/row` (i4, (E,)): the target layer's row
+  of the entry's feature, -1 where the target lacks it, written by the builder from the target
+  pack it was built against. `search/fid` stays: the names table is keyed by fid, and a reader
+  checks it.
+- **Version.** The manifest's `search` object gains `"rows": "<target name>-<version>"`, the
+  exact target the rows are for. Names packs and their targets are released in lockstep
+  (`requires`, CalVer), so a reader whose open target has that name and version uses the rows; any
+  other target (a mixed install, a newer location pack) falls back to joining on `fid` as now. A
+  reader that doesn't know `rows` ignores it, so no format flag or schema bump is needed: the
+  field is additive.
+- **Reading.** With rows, attaching reads nothing up front. A matched entry's layer, row, kind,
+  rank and name kind are read for that entry only (ranged, a frame at a time), and its fid only
+  when the query's languages need the names table. No target fid map is built.
+- **Size cost.** 8,104,342 search entries over the 217 names packs: 32.4 MB raw as i4. Rows follow
+  the key order, so they compress poorly; we estimate 20–30 MB compressed, +9–14% on the
+  220.9 MB of names packs. Before deciding, measure it with u2/u4 per layer (most target layers
+  have fewer than 65,536 rows: every layer but `world/cities`, `world-notable/notable`,
+  `world-towns/towns`, `can/populated_places` and `usa/places`).
+- **Range-read saving.** Before the first answer, a browser with every names pack open no longer
+  fetches each names pack's `search/fid` and `search/layer` (8.1 million entries: 64.8 MB of fid
+  and 16.2 MB of layer, raw) or the targets' fid columns (3.9 MB raw over the 19 target layers).
+  It fetches the frames its matches fall in. With one language's pack (`world-names-de`), the
+  saving is that pack's share and `world/cities`' 1.4 MB of fid.
+
 The schema-2 string columns `name`, `asciiname`, `aliases`, `former_names` stay as they are: the
 **stored name** (`name`) is the last fallback of every lookup, and what every reader without
 names tables shows. The names table is additional.

@@ -186,6 +186,12 @@ impl Search {
         Self { packs, data }
     }
 
+    /// How many names-pack attachments and fid -> row maps this search has built: once per
+    /// session, so a second query adds none.
+    fn attach_builds(&self) -> usize {
+        self.data.attach_builds()
+    }
+
     /// The places `text` names: (lat, lon) for coordinates, else {"pool", "scores", "groups"}.
     /// `languages`: the languages the query wants names in (`local` or BCP-47 tags; None:
     /// `local`); names in others rank below the place's own (placewise_search::Languages).

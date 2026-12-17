@@ -57,6 +57,12 @@ impl SearchData {
             cities_index: OnceLock::new(),
         }
     }
+
+    /// How many names-pack attachments and fid -> row maps the packs' caches have built (each
+    /// once per session: a query after the first adds none).
+    pub fn attach_builds(&self) -> usize {
+        self.caches.iter().map(IndexCache::attach_builds).sum()
+    }
 }
 
 /// Ranked candidates: `groups` index `pool` (each group one place, its representative first),
@@ -96,19 +102,19 @@ impl<'a, C: Container> Search<'a, C> {
                 .get(pos)
                 .ok_or_else(|| Error::Value("one cache per pack is needed".into()))?;
             if PackIndex::is_names_pack(pack) {
-                names_packs.push(*pack);
+                names_packs.push((*pack, cache));
             } else if let Some(index) = PackIndex::open(pack, cache, pos as u32)? {
                 indexes.push(index);
             }
         }
         // a names pack's names are searched as its target's (docs/search.md, "Names packs")
-        for names in names_packs {
+        for (names, names_cache) in names_packs {
             let target = PackIndex::target_of(names);
             if let Some(index) = indexes
                 .iter_mut()
                 .find(|x| Some(&x.pack().manifest().name) == target.as_ref())
             {
-                index.attach(names)?;
+                index.attach(names, names_cache)?;
             }
         }
         Ok(Self {
