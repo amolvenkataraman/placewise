@@ -480,8 +480,9 @@ against it, so all three agree case by case.
 The port was checked against the Python reference over 46,341 cases: the matrix, and every
 combination of 8 language lists, 10 region lists, 3 view lists, 4 kind lists, overrides,
 share-alike, two installed sets and `allow_replace` over three real indexes (2026.11.1's 156-pack
-`index-v3.json` and two planner outputs of 195 and 222 packs). Every resolution and every
-refusal is the same, message included. Where the reference crashed or accepted what it shouldn't,
+`index-v3.json` and two planner outputs of 195 and 222 packs). Every resolution (25,062) and every
+refusal (21,279: mostly bbox regions over planner packs without a bbox, and mixed installed sets
+with `allow_replace` off) is the same, message included. Where the reference crashed or accepted what it shouldn't,
 the port refuses with a `ResolveError` instead:
 
 | Input | Python reference | Rust |
