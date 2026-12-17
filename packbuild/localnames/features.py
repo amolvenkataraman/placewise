@@ -8,7 +8,8 @@ A feature's stable id is `<pack>/<layer>/<id>` with the pack's own id ("world/ci
 Keys (`Feature.keys`, {kind: value}):
 
 - `gn`: GeoNames id ("2988507"), `qid`: Wikidata item ("Q90");
-- `iso2`: ISO 3166-1 alpha-2 (countries), `iso2_sub`: ISO 3166-2 ("US-CA", admin1 of any pack);
+- `iso2`: ISO 3166-1 alpha-2 (countries with a code of their own), `adm0_a3`: Natural Earth's
+  unit (countries), `iso2_sub`: ISO 3166-2 ("US-CA", admin1 of any pack);
 - `iata`, `icao`: airport codes;
 - `fips_county`: US county FIPS; `lgd_state`, `lgd_district`, `lgd_local`: India's LGD codes;
   `sgc`: Statistics Canada's code (packbuild.localnames.sources.wikidata.CODE_PROPERTIES names the Wikidata
@@ -58,7 +59,10 @@ class Spec:
 _ID = ("id",)
 _US, _CA, _IN = ("state", "US-"), ("province", "CA-"), ("state_code", "")
 LAYERS = {
-    "world/countries": Spec(COUNTRY, "en", (("iso2", "iso2", ""),), "iso2"),
+    # the unit's own code from its id: Natural Earth's pseudo-units (`ne:CLP` Clipperton Island,
+    # `ne:KAB` Baikonur, `ne:CSI` Coral Sea Islands ...) store their sovereign's in `iso2`, and
+    # would take the sovereign's names (decision 0001 rule 2b: they keep Natural Earth's)
+    "world/countries": Spec(COUNTRY, "en", (("iso2", "id", "iso:"), ("adm0_a3", "adm0_a3", "")), "iso2"),
     "world/admin1": Spec(
         ADMIN1, "en", (("iso2_sub", "id", "iso:"), ("gn", "geonames", "geonames:")), "country"
     ),

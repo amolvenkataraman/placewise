@@ -259,3 +259,11 @@ def test_release_takes_a_names_pack_without_a_schema_2_form(tmp_path, world_pw, 
     v3 = json.loads(out.index_v3.read_text())
     assert v3["packs"]["world-names-de"]["requires"] == ["world"]
     assert v3["packs"]["world-names-de"]["targets"] == {"spots": "world"}
+
+
+def test_attributed_leaves_out_what_the_build_computes():
+    from packbuild.localnames.english import fallback
+
+    assert nm.COMPUTED_PREFIX == fallback.PREFIX
+    sources = ["wikidata", "override", "pack:world", f"{fallback.PREFIX}ua-national-2010", "cldr"]
+    assert nm.attributed(sources) == ["cldr", "wikidata"]

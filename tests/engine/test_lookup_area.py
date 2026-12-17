@@ -280,17 +280,6 @@ def test_a_box_or_a_polygon_not_both(geo):
         geo.lookup_area(0, -139, 1)
 
 
-def test_overrides_that_change_answers_straddle_everything(world):
-    from placewise.model import Layer
-    from placewise.overrides import OverrideEngine
-
-    rename = OverrideEngine.from_documents(
-        [(Layer.APP, {"rename": [{"id": "iso:XA", "name": "Alpha"}]}, "t")]
-    )
-    a = Geocoder(packs=[world], overrides=rename).lookup_area(0.6, -139.9, 0.9, -139.7)
-    assert set(a.straddles) == set(FIELDS) and a.result.country is None
-
-
 def test_worldview_and_languages_as_in_lookup(geo):
     for view in (None, ["xa"], ["xb"]):
         a = geo.lookup_area(0.6, -138.4, 0.9, -138.1, worldview=view)  # Zed Peninsula

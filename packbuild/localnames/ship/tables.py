@@ -25,8 +25,9 @@ Per feature:
 6. **Order.** Entries are grouped by tag (ascending); in each group the display candidates
    (`official`, `local`) come first: those written in the tag's script before the others (a
    Latin `Tōkyō-to` is not a Japanese display name while 東京都 is there, nor a kana reading),
-   then in the proposed ranking's order (analysis.RANK_ADMIN for countries and admin-1,
-   RANK_PLACE for the rest; unlisted sources after, by name), ties in the candidates' order; then
+   then in the proposed ranking's order (analysis.RANK_ADMIN for countries and admin-1, in
+   English RANK_ADMIN_EN: Natural Earth's English name before Wikidata's label, decision 0001 rule
+   3; RANK_PLACE for the rest; unlisted sources after, by name), ties in the candidates' order; then
    the other kinds. A (tag, text) pair appears once, from its best-ranked candidate.
 7. **Region** (`names/region`): a country's own code; an admin-1 unit's own ISO 3166-2 code when
    the language policy has an entry for it; for other features the first-level region their point
@@ -53,8 +54,8 @@ from pathlib import Path
 
 from .. import features as feat
 from .. import tags
-from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_PLACE, Local, language_key
-from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read
+from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_ADMIN_EN, RANK_PLACE, Local, language_key
+from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read, write_gz
 from .curated import STATUS_SHORT, Curated, status_short
 
 log = logging.getLogger("packbuild.localnames")
@@ -68,7 +69,7 @@ HANT_REGIONS = frozenset({"TW", "HK", "MO"})
 _ADMIN = frozenset({feat.COUNTRY, feat.ADMIN1})
 _RANKS = {
     kind: {pair: i for i, pair in enumerate(rule)}
-    for kind, rule in (("admin", RANK_ADMIN), ("place", RANK_PLACE))
+    for kind, rule in (("admin", RANK_ADMIN), ("admin-en", RANK_ADMIN_EN), ("place", RANK_PLACE))
 }
 
 
@@ -137,11 +138,11 @@ def normalise_en_country(text):
     return "Saint " + text[4:] if text.startswith("St. ") else text
 
 
-def _rank(group, source, kind, mul=False, fit=0):
+def _rank(group, source, kind, mul=False, fit=0, english=False):
     """Sort key of an entry within its tag: display candidates first, those written in the tag's
-    script (`fit` 0) before the others, then by the ranking."""
+    script (`fit` 0) before the others, then by the ranking (`english`: an English tag's)."""
     if kind in DISPLAY:
-        table = _RANKS["admin" if group in _ADMIN else "place"]
+        table = _RANKS[("admin-en" if english else "admin") if group in _ADMIN else "place"]
         if source == OVERRIDE:
             return (0, -1, -1, 0, source)
         pos = table.get((source, kind))
@@ -234,7 +235,8 @@ class Builder:
             if kind in (ALIAS, TRANSLIT) and CHARACTERISING.search(text):
                 continue
             key = (tag, text)
-            rank = (*_rank(group, source, kind, mul, script_fit(tag, text, self.likely)), i)
+            en = language_key(tag) == "en"
+            rank = (*_rank(group, source, kind, mul, script_fit(tag, text, self.likely), en), i)
             if key not in best or rank < best[key][0]:
                 best[key] = (rank, kind, source)
         ordered = sorted(best.items(), key=lambda kv: (kv[0][0], kv[1][0]))
@@ -253,15 +255,16 @@ class Builder:
         win = {}  # language key -> (rank without position, text)
         for tag, text, kind, source, mul in cands:
             if kind in DISPLAY:
-                r = _rank(group, source, kind, mul, script_fit(tag, text, self.likely))
                 key = language_key(tag)
+                r = _rank(group, source, kind, mul, script_fit(tag, text, self.likely), key == "en")
                 if key not in win or r < win[key][0]:
                     win[key] = (r, text)
         for c in cands:
             tag, text, kind, source, mul = c
             if kind not in DISPLAY or not tags.split(tag)[2]:
                 continue
-            r = _rank(group, source, kind, mul, script_fit(tag, text, self.likely))
+            en = language_key(tag) == "en"
+            r = _rank(group, source, kind, mul, script_fit(tag, text, self.likely), en)
             best_rank, best_text = win[language_key(tag)]
             if text != best_text and r[:3] > best_rank[:3]:
                 c[2] = ALIAS
@@ -340,7 +343,7 @@ def build(pack_dirs, candidates_path, out, data_root=None):
     log.info("%d features with candidates", len(per))
     path = out / f"names-{version}.tsv.gz"
     counts = defaultdict(int)
-    with gzip.open(path, "wt", encoding="utf-8", compresslevel=6) as f:
+    with write_gz(path) as f:
         f.write("\t".join(COLUMNS) + "\n")
         for fid in sorted(per, key=split_fid):
             group, country, admin1 = place.get(fid, ("", "", ""))

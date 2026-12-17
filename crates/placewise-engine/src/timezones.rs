@@ -576,14 +576,23 @@ impl Timezones {
             .first(CITIES)
             .expect("a candidate index comes from the cities");
         let zones = cat.strs_or_empty(cities, "timezone")?;
+        let coords = cat.coords(cities)?;
+        let at = |r: usize| (coords.lat[r], coords.lon[r]);
         Ok(lat
             .iter()
             .zip(lon)
             .map(|(&y, &x)| {
-                index
-                    .nearest(y, x, 1, Some(TZ_SEARCH_KM))
-                    .first()
-                    .map(|&(r, _)| Arc::from(zones.get(r)))
+                // at any distance: an area probe proves the zone itself
+                let found = placewise_pack::probe::quiet(|| index.nearest(y, x, 1, Some(TZ_SEARCH_KM)));
+                let found = found.first().map(|&(r, _)| r);
+                placewise_pack::probe::check(&[y], &[x], |_, region, limits| {
+                    let zone = found.map(|r| zones.get(r));
+                    let within = |a, b, d| index.within(a, b, d);
+                    crate::margins::nearest_holds(region, limits, TZ_SEARCH_KM, within, at, found, |r| {
+                        Some(zones.get(r)) == zone
+                    })
+                });
+                found.map(|r| Arc::from(zones.get(r)))
             })
             .collect())
     }

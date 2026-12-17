@@ -13,6 +13,7 @@
 //! - Near, for points on neither: per layer, the feature whose edge is nearest within reach (a
 //!   lake's reach by its area, LAKE_NEAR_KM; SEA_NEAR_KM; RIVER_NEAR_KM).
 
+use placewise_pack::probe;
 use placewise_pack::{Container, Error};
 
 use crate::answer::{Coast, Rule};
@@ -127,6 +128,8 @@ impl Water {
         searches.extend(self.marine.map(|m| (m, SEA_NEAR_KM, None)));
         searches.extend(self.rivers.map(|r| (r, RIVER_NEAR_KM, None)));
         let (rl, ro) = crate::admin::pick(lat, lon, &rest);
+        // only `near` reads these
+        probe::stage(crate::area::stage::WATER_NEAR);
         for (layer, radius, limit) in searches {
             let (q, f, d) = cat.polygons(layer)?.near_boundary(&rl, &ro, radius);
             let keep: Vec<usize> = (0..q.len())
@@ -177,10 +180,15 @@ impl Water {
         if !todo.is_empty() {
             let pts: Vec<usize> = todo.iter().map(|&j| cand[j]).collect();
             let (tl, to) = crate::admin::pick(lat, lon, &pts);
-            let near = cat.polygons(countries)?.nearest_boundary(&tl, &to, None);
+            // at any distance: an area probe proves the margin itself (below)
+            let polygons = cat.polygons(countries)?;
+            let near = probe::quiet(|| polygons.nearest_boundary(&tl, &to, None));
             for (t, &j) in todo.iter().enumerate() {
                 (km[j], at[j]) = (near.km[t], (near.lat[t], near.lon[t]));
             }
+        }
+        for (j, &i) in cand.iter().enumerate() {
+            margin_holds(lat, lon, i, km[j], SEA_SHORE_MARGIN_KM, "the coast");
         }
         let keep: Vec<usize> = (0..cand.len())
             .filter(|&j| km[j] >= SEA_SHORE_MARGIN_KM)
@@ -285,16 +293,18 @@ impl Lakes {
             return Ok(());
         }
         let (hl, ho) = crate::admin::pick(lat, lon, &hit);
-        let shore = polygons.nearest_boundary(&hl, &ho, None);
+        // at any distance: an area probe proves the margin itself (margin_holds)
+        let shore = probe::quiet(|| polygons.nearest_boundary(&hl, &ho, None));
         for (j, &i) in hit.iter().enumerate() {
             let r = row[j];
             let (km, at) = if shore.feature[j] == r {
                 (shore.km[j], (shore.lat[j], shore.lon[j]))
             } else {
                 // another lake's shore is nearer (a lake on an island)
-                let km = polygons.nearest_edge_km(&[lat[i]], &[lon[i]], &[r])?[0];
+                let km = probe::quiet(|| polygons.nearest_edge_km(&[lat[i]], &[lon[i]], &[r]))?[0];
                 (km, (f64::NAN, f64::NAN))
             };
+            margin_holds(lat, lon, i, km, self.margin[r as usize], "the shore");
             if km >= self.margin[r as usize] {
                 a.layer[i] = Some(self.layer);
                 (a.row[i], a.km[i], a.at[i]) = (r, km, at);
@@ -303,4 +313,17 @@ impl Lakes {
         }
         Ok(())
     }
+}
+
+/// For an area probe: a point `km` from a shore (the distance to it moves by no more than the
+/// point does) is on the same side of `margin` everywhere in the area.
+fn margin_holds(lat: &[f64], lon: &[f64], i: usize, km: f64, margin: f64, what: &str) {
+    probe::check(&lat[i..=i], &lon[i..=i], |_, region, _| {
+        let r = crate::margins::spread(region) + 1e-6;
+        if km - r >= margin || km + r < margin {
+            Ok(())
+        } else {
+            Err(format!("the area may come within {margin} km of {what}"))
+        }
+    });
 }

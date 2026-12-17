@@ -82,9 +82,9 @@ took 6.7 s for the first lookup with every pack, 5.6 ms per lookup, and peaked a
 installed most of the time goes to `near`: distances to the nearest park, lake, landmark and
 postcode outline. `near=False` skips it when only the containing places are needed.
 
-**Budgets** (`benchmarks/budgets.py`, data 2026.11.1, schema-3 packs with their prebuilt
-indexes; `docs/use-cases.md`, "Where the budgets stand", has the rest, and how the numbers were
-taken):
+**Budgets** (`benchmarks/budgets.py` on a controlled machine during development, not in CI;
+data 2026.11.1, schema-3 packs with their prebuilt indexes; `docs/use-cases.md`, "Checking the
+budgets", has the procedure, and "Where the budgets stand" the rest):
 
 | Use case | Measured | Budget |
 |---|---|---|

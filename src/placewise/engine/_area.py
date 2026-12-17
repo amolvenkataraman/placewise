@@ -37,25 +37,28 @@ def lookup_area_many(geo, areas, worldview, near, languages):
     parks = geo.parks is not None
     found, straddles, distances, at, _why = geo._engine.results_area(
         specs, list(order), bool(near), parks, geo._lookup_settings,
-        geo.parks.names if parks else None, prefs, _overrides_change_answers(geo.overrides),
+        geo.parks.names if parks else None, prefs, _opaque_overrides(geo.overrides),
     )  # fmt: skip
     geo._registered()
     lat = np.array([points[0][0] for points in at], dtype=np.float64)
     lon = np.array([points[0][1] for points in at], dtype=np.float64)
     results = build_results(geo, lat, lon, found, locked, prefs)
-    return [
-        AreaResult(r, tuple(s), {k: tuple(v) for k, v in d.items()})
-        for r, s, d in zip(results, straddles, distances, strict=True)
-    ]
+    out = []
+    for r, s, d, spec in zip(results, straddles, distances, specs, strict=True):
+        s, d = tuple(s), {k: tuple(v) for k, v in d.items()}
+        if geo.overrides is not None and not _opaque_overrides(geo.overrides):
+            relabel = geo._relabel if geo._overrides_relabel else None
+            r, s, d = geo.overrides.apply_area(r, spec, s, d, relabel=relabel)
+            d = {k: tuple(v) for k, v in d.items()}
+        out.append(AreaResult(r, s, d))
+    return out
 
 
-def _overrides_change_answers(overrides):
-    """Whether the override rules can change an answer (anything but aliases): area lookups can't
-    prove those rules' areas, so every field then straddles."""
-    if overrides is None:
-        return False
-    compiled = getattr(overrides, "_compiled", None)
-    return True if compiled is None else bool(compiled().changes_answers())
+def _opaque_overrides(overrides):
+    """Whether overrides could change answers in ways an area can't be tested against: a plain
+    `apply(result, lat, lon)` hook (every field then straddles). placewise.overrides' engine
+    applies its rules over the area itself (`apply_area`)."""
+    return overrides is not None and not hasattr(overrides, "apply_area")
 
 
 def _area_spec(area):

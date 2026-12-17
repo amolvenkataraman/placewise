@@ -1,1867 +1,5276 @@
 {
- "Srinagar (Kashmir, Indian-held)": {
-  "de_facto": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-JK",
-   "admin2": null,
-   "disputed": [
-    "Jammu and Kashmir",
-    "0007"
-   ],
-   "water": null,
-   "decision": "0007"
-  },
-  "PK": {
-   "country": "iso:PK",
-   "country_name": "Pakistan",
-   "admin1": null
-  },
-  "TR": {
-   "country": "iso:PK",
-   "country_name": "Pakistan",
-   "admin1": null
-  }
- },
- "Muzaffarabad (Kashmir, Pakistani-held)": {
-  "de_facto": {
-   "country": "iso:PK",
-   "country_name": "Pakistan",
-   "admin1": "iso:PK-JK",
-   "admin2": null,
-   "disputed": [
-    "Azad Kashmir",
-    "0009"
-   ],
-   "water": null,
-   "decision": "0009"
-  },
-  "IN": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-JK"
-  },
-  "NP": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-JK"
-  },
-  "RU": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-JK"
-  }
- },
- "Gilgit (Kashmir, Pakistani-held)": {
-  "de_facto": {
-   "country": "iso:PK",
-   "country_name": "Pakistan",
-   "admin1": "iso:PK-GB",
-   "admin2": null,
-   "disputed": [
-    "Gilgit-Baltistan",
-    "0008"
-   ],
-   "water": null,
-   "decision": "0008"
-  },
-  "IN": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-LA"
-  },
-  "NP": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-LA"
-  },
-  "RU": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-LA"
-  }
- },
- "Aksai Chin": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-XJ",
-   "admin2": null,
-   "disputed": [
-    "Aksai Chin",
-    "0010"
-   ],
-   "water": null,
-   "decision": "0010"
-  },
-  "IN": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-LA"
-  },
-  "TW": {
-   "country_name": "People's Republic of China",
-   "decision": "0051"
-  }
- },
- "Shaksgam Valley": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-XJ",
-   "admin2": null,
-   "disputed": [
-    "Shaksgam Valley",
-    "0010"
-   ],
-   "water": null,
-   "decision": "0010"
-  },
-  "IN": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-LA"
-  },
-  "TW": {
-   "country_name": "People's Republic of China",
-   "decision": "0051"
-  }
- },
- "Siachen Glacier": {
-  "de_facto": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-LA",
-   "admin2": null,
-   "disputed": [
-    "Siachen Glacier",
-    "0011"
-   ],
-   "water": null,
-   "decision": "0011"
-  },
-  "PK": {
-   "country": "iso:PK",
-   "country_name": "Pakistan",
-   "admin1": "iso:PK-GB"
-  },
-  "TR": {
-   "country": "iso:PK",
-   "country_name": "Pakistan",
-   "admin1": "iso:PK-GB"
-  }
- },
- "Tawang (Arunachal Pradesh)": {
-  "de_facto": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-AR",
-   "admin2": null,
-   "disputed": [
-    "Arunachal Pradesh",
-    "0012"
-   ],
-   "water": null,
-   "decision": "0012"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-XZ",
-   "disputed": [
-    "Zangnan",
-    "0012"
-   ]
-  },
-  "TW": {
-   "decision": "0051"
-  }
- },
- "Kalapani": {
-  "de_facto": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-UT",
-   "admin2": null,
-   "disputed": [
-    "Near Om Parvat",
-    "0013"
-   ],
-   "water": null,
-   "decision": "0013"
-  },
-  "NP": {
-   "country": "iso:NP",
-   "country_name": "Nepal",
-   "admin1": "iso:NP-P7"
-  }
- },
- "Lipulekh Pass": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-XZ",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": "0051"
-  },
-  "TW": {
-   "country_name": "People's Republic of China"
-  }
- },
- "Doklam": {
-  "de_facto": {
-   "country": "iso:BT",
-   "country_name": "Bhutan",
-   "admin1": "iso:BT-13",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "New Delhi (India PIN/LGD)": {
-  "de_facto": {
-   "country": "iso:IN",
-   "country_name": "India",
-   "admin1": "iso:IN-DL",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Shenzhen": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-GD",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": "0051"
-  },
-  "TW": {
-   "country_name": "People's Republic of China"
-  }
- },
- "Hong Kong": {
-  "de_facto": {
-   "country": "iso:HK",
-   "country_name": "Hong Kong",
-   "admin1": "ne:HKG-5153",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": "0005"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-HK",
-   "admin2": "ne:HKG-5153"
-  }
- },
- "Zhuhai": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-GD",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": "0051"
-  },
-  "TW": {
-   "country_name": "People's Republic of China"
-  }
- },
- "Macau": {
-  "de_facto": {
-   "country": "iso:MO",
-   "country_name": "Macao",
-   "admin1": "iso:MO-M",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": "0006"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-MO"
-  }
- },
- "Taipei": {
-  "de_facto": {
-   "country": "iso:TW",
-   "country_name": "Taiwan",
-   "admin1": "iso:TW-TPE",
-   "admin2": null,
-   "disputed": [
-    "Taiwan",
-    "0004"
-   ],
-   "water": null,
-   "decision": "0004"
-  },
-  "BD": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "EG": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "ID": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "MA": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "NP": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "PK": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  },
-  "RU": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW"
-  }
- },
- "Kinmen": {
-  "de_facto": {
-   "country": "iso:TW",
-   "country_name": "Taiwan",
-   "admin1": "iso:TW-KIN",
-   "admin2": null,
-   "disputed": [
-    "Kinmen",
-    "0004"
-   ],
-   "water": null,
-   "decision": "0004"
-  },
-  "BD": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "EG": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "ID": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "MA": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "NP": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "PK": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  },
-  "RU": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-KIN"
-  }
- },
- "Matsu (Nangan)": {
-  "de_facto": {
-   "country": "iso:TW",
-   "admin1": "iso:TW-LIE",
-   "admin2": null,
-   "disputed": [
-    "Lienchiang",
-    "0004"
-   ],
-   "water": null,
-   "decision": "0004"
-  },
-  "BD": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "EG": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "ID": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "MA": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "NP": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "PK": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  },
-  "RU": {
-   "country": "iso:CN",
-   "admin1": "iso:CN-FJ",
-   "admin2": "iso:TW-LIE"
-  }
- },
- "Matsu (Nangan) (world without iso:TW-LIE)": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-FJ",
-   "admin2": null,
-   "disputed": null,
-   "water": "East China Sea",
-   "decision": "0051"
-  },
-  "TW": {
-   "country_name": "People's Republic of China"
-  }
- },
- "Spratly Islands (Itu Aba)": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": [
-    "Spratly Islands",
-    "0032"
-   ],
-   "water": null,
-   "decision": "0032"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-HI",
-   "disputed": [
-    "Nansha Islands",
-    "0032"
-   ]
-  },
-  "TW": {
-   "country": "iso:TW",
-   "country_name": "Taiwan",
-   "admin1": "iso:TW-KHH",
-   "disputed": [
-    "Nansha Islands",
-    "0032"
-   ]
-  },
-  "VN": {
-   "country": "iso:VN",
-   "country_name": "Vietnam",
-   "admin1": "iso:VN-34",
-   "disputed": [
-    "Truong Sa Islands",
-    "0032"
-   ]
-  }
- },
- "Paracel Islands (Woody Island)": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-HI",
-   "admin2": null,
-   "disputed": [
-    "Paracel Islands",
-    "0032"
-   ],
-   "water": null,
-   "decision": "0032"
-  },
-  "CN": {
-   "disputed": [
-    "Xisha Islands",
-    "0032"
-   ]
-  },
-  "TW": {
-   "country": "iso:TW",
-   "country_name": "Taiwan",
-   "admin1": "iso:TW-KHH",
-   "disputed": [
-    "Xisha Islands",
-    "0032"
-   ]
-  },
-  "VN": {
-   "country": "iso:VN",
-   "country_name": "Vietnam",
-   "admin1": "iso:VN-DN",
-   "disputed": [
-    "Hoang Sa Islands",
-    "0032"
-   ]
-  }
- },
- "Scarborough Shoal": {
-  "de_facto": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-HI",
-   "admin2": null,
-   "disputed": [
-    "Scarborough Shoal",
-    "0032"
-   ],
-   "water": null,
-   "decision": "0032"
-  },
-  "CN": {
-   "disputed": [
-    "Huangyan Island",
-    "0032"
-   ]
-  },
-  "TW": {
-   "country_name": "People's Republic of China"
-  }
- },
- "Senkaku / Diaoyu Islands": {
-  "de_facto": {
-   "country": "iso:JP",
-   "country_name": "Japan",
-   "admin1": "iso:JP-47",
-   "admin2": null,
-   "disputed": [
-    "Senkaku Islands",
-    "0029"
-   ],
-   "water": "East China Sea",
-   "decision": "0029"
-  },
-  "CN": {
-   "country": "iso:CN",
-   "country_name": "China",
-   "admin1": "iso:CN-TW",
-   "disputed": [
-    "Diaoyu Islands",
-    "0029"
-   ]
-  },
-  "TW": {
-   "country": "iso:TW",
-   "country_name": "Taiwan",
-   "admin1": "iso:TW-ILA",
-   "disputed": [
-    "Diaoyutai Islands",
-    "0029"
-   ]
-  }
- },
- "Dokdo / Takeshima": {
-  "de_facto": {
-   "country": "iso:KR",
-   "country_name": "South Korea",
-   "admin1": "iso:KR-47",
-   "admin2": null,
-   "disputed": [
-    "Dokdo",
-    "0030"
-   ],
-   "water": null,
-   "decision": "0030"
-  },
-  "JP": {
-   "country": "iso:JP",
-   "country_name": "Japan",
-   "admin1": "iso:JP-32",
-   "disputed": [
-    "Takeshima",
-    "0030"
-   ]
-  }
- },
- "Kuril Islands (Iturup)": {
-  "de_facto": {
-   "country": "iso:RU",
-   "country_name": "Russia",
-   "admin1": "iso:RU-SAK",
-   "admin2": null,
-   "disputed": [
-    "Southern Kuril Islands",
-    "0031"
-   ],
-   "water": "Sea of Okhotsk",
-   "decision": "0031"
-  },
-  "CN": {
-   "country": "iso:JP",
-   "country_name": "Japan",
-   "admin1": "iso:JP-01"
-  },
-  "JP": {
-   "country": "iso:JP",
-   "country_name": "Japan",
-   "admin1": "iso:JP-01",
-   "disputed": [
-    "Northern Territories",
-    "0031"
-   ]
-  },
-  "TW": {
-   "decision": "0051"
-  }
- },
- "Sea of Japan / East Sea": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": null,
-   "water": "Sea of Japan (East Sea)",
-   "decision": "0033"
-  },
-  "JP": {
-   "water": "Sea of Japan"
-  },
-  "KO": {
-   "water": "East Sea"
-  }
- },
- "Simferopol (Crimea)": {
-  "de_facto": {
-   "country": "iso:RU",
-   "country_name": "Russia",
-   "admin1": "iso:UA-43",
-   "admin2": null,
-   "disputed": [
-    "Crimea",
-    "0014"
-   ],
-   "water": null,
-   "decision": "0014"
-  },
-  "AR": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "BD": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "BR": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "CN": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "DE": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "EG": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "ES": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "FR": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "GB": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "GR": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "ID": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "IL": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "IN": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "IT": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "JP": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "KO": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "MA": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "NL": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "NP": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "PK": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "PL": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "PS": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "PT": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "SA": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "SE": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "TR": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "UA": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "US": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  },
-  "VN": {
-   "country": "iso:UA",
-   "country_name": "Ukraine"
-  }
- },
- "Donetsk (occupied Ukraine)": {
-  "de_facto": {
-   "country": "iso:UA",
-   "country_name": "Ukraine",
-   "admin1": "iso:UA-14",
-   "admin2": null,
-   "disputed": [
-    "Donets'k",
-    "0014"
-   ],
-   "water": null,
-   "decision": "0014"
-  },
-  "RU": {
-   "country": "iso:RU",
-   "country_name": "Russia",
-   "admin1": null
-  }
- },
- "Mariupol (occupied Ukraine)": {
-  "de_facto": {
-   "country": "iso:UA",
-   "country_name": "Ukraine",
-   "admin1": "iso:UA-14",
-   "admin2": null,
-   "disputed": [
-    "Donets'k",
-    "0014"
-   ],
-   "water": null,
-   "decision": "0014"
-  },
-  "RU": {
-   "country": "iso:RU",
-   "country_name": "Russia",
-   "admin1": null
-  }
- },
- "Pristina (Kosovo)": {
-  "de_facto": {
-   "country": "iso:XK",
-   "country_name": "Kosovo",
-   "admin1": "ne:KOS-5902",
-   "admin2": null,
-   "disputed": [
-    "Kosovo",
-    "0015"
-   ],
-   "water": null,
-   "decision": "0015"
-  },
-  "AR": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "CN": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "ES": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "GR": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "ID": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "IN": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "MA": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "NP": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "PS": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "RU": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "UA": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  },
-  "VN": {
-   "country": "iso:RS",
-   "country_name": "Serbia",
-   "admin1": "iso:RS-KM"
-  }
- },
- "Kyrenia (Northern Cyprus)": {
-  "de_facto": {
-   "country": "ne:CYN",
-   "country_name": "Turkish Republic of Northern Cyprus",
-   "admin1": "ne:CYN+00?",
-   "admin2": null,
-   "disputed": [
-    "N. Cyprus",
-    "0016"
-   ],
-   "water": null,
-   "decision": "0016"
-  },
-  "AR": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "BD": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "BR": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "CN": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "DE": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "EG": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "ES": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "FR": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "GB": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "GR": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "ID": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "IL": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "IN": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "IT": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "JP": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "KO": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "MA": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "NL": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "NP": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "PK": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "PL": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "PS": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "PT": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "RU": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "SA": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "SE": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "TW": {
-   "decision": "0051"
-  },
-  "UA": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "US": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  },
-  "VN": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": null
-  }
- },
- "Cyprus Green Line (UN buffer zone)": {
-  "de_facto": {
-   "country": "iso:CY",
-   "country_name": "Cyprus",
-   "admin1": "iso:CY-01",
-   "admin2": null,
-   "disputed": [
-    "Cyprus U.N. Buffer Zone",
-    "0016"
-   ],
-   "water": null,
-   "decision": "0016"
-  }
- },
- "Tiraspol (Transnistria)": {
-  "de_facto": {
-   "country": "iso:MD",
-   "country_name": "Moldova",
-   "admin1": "iso:MD-BD",
-   "admin2": null,
-   "disputed": [
-    "Transnistria",
-    "0022"
-   ],
-   "water": null,
-   "decision": "0022"
-  }
- },
- "Sukhumi (Abkhazia)": {
-  "de_facto": {
-   "country": "iso:GE",
-   "country_name": "Georgia",
-   "admin1": "iso:GE-AB",
-   "admin2": null,
-   "disputed": [
-    "Abkhazia",
-    "0023"
-   ],
-   "water": null,
-   "decision": "0023"
-  }
- },
- "Tskhinvali (South Ossetia)": {
-  "de_facto": {
-   "country": "iso:GE",
-   "country_name": "Georgia",
-   "admin1": "iso:GE-SK",
-   "admin2": null,
-   "disputed": [
-    "South Ossetia",
-    "0023"
-   ],
-   "water": null,
-   "decision": "0023"
-  }
- },
- "Katzrin (Golan Heights)": {
-  "de_facto": {
-   "country": "iso:IL",
-   "country_name": "Israel",
-   "admin1": "iso:IL-Z",
-   "admin2": null,
-   "disputed": [
-    "Golan Heights",
-    "0018"
-   ],
-   "water": null,
-   "decision": "0018"
-  },
-  "AR": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "BD": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "CN": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "EG": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "ID": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "IN": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "KO": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "MA": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "NP": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "PK": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "PS": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "RU": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "SA": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "TR": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  },
-  "TW": {
-   "decision": "0051"
-  },
-  "VN": {
-   "country": "iso:SY",
-   "country_name": "Syria",
-   "admin1": "iso:SY-QU"
-  }
- },
- "Ramallah (West Bank)": {
-  "de_facto": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": "iso:PS-WBK",
-   "admin2": null,
-   "disputed": [
-    "West Bank",
-    "0019"
-   ],
-   "water": null,
-   "decision": "0019"
-  }
- },
- "East Jerusalem (Old City)": {
-  "de_facto": {
-   "country": "iso:IL",
-   "country_name": "Israel",
-   "admin1": "iso:IL-JM",
-   "admin2": null,
-   "disputed": [
-    "East Jerusalem",
-    "0019"
-   ],
-   "water": null,
-   "decision": "0019"
-  },
-  "BD": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": null
-  },
-  "ID": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": null
-  },
-  "PK": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": null
-  },
-  "PS": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": null
-  },
-  "SA": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": null
-  }
- },
- "Gaza": {
-  "de_facto": {
-   "country": "iso:PS",
-   "country_name": "Palestine",
-   "admin1": "iso:PS-GZZ",
-   "admin2": null,
-   "disputed": [
-    "Gaza",
-    "0019"
-   ],
-   "water": null,
-   "decision": "0019"
-  }
- },
- "Laayoune (Western Sahara)": {
-  "de_facto": {
-   "country": "iso:MA",
-   "country_name": "Morocco",
-   "admin1": "iso:MA-15",
-   "admin2": null,
-   "disputed": [
-    "W. Sahara",
-    "0017"
-   ],
-   "water": null,
-   "decision": "0017"
-  },
-  "AR": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "BD": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "BR": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "CN": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "DE": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "EG": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "ES": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "GB": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "GR": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "IL": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "IT": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "JP": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "KO": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "NP": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "PK": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "PT": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "RU": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "SE": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "TW": {
-   "decision": "0051"
-  },
-  "UA": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  },
-  "VN": {
-   "country": "iso:EH",
-   "country_name": "Western Sahara"
-  }
- },
- "Hargeisa (Somaliland)": {
-  "de_facto": {
-   "country": "ne:SOL",
-   "country_name": "Somaliland",
-   "admin1": "ne:SOL+00?",
-   "admin2": null,
-   "disputed": [
-    "Somaliland",
-    "0021"
-   ],
-   "water": null,
-   "decision": "0021"
-  },
-  "AR": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "BD": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "BR": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "CN": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "DE": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "EG": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "ES": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "FR": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "GB": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "GR": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "ID": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "IN": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "IT": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "JP": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "KO": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "MA": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "NL": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "NP": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "PK": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "PL": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "PS": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "PT": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "RU": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "SA": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "SE": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "TR": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "UA": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "US": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  },
-  "VN": {
-   "country": "iso:SO",
-   "country_name": "Somalia",
-   "admin1": null
-  }
- },
- "Hala'ib Triangle": {
-  "de_facto": {
-   "country": "iso:EG",
-   "country_name": "Egypt",
-   "admin1": "iso:EG-BA",
-   "admin2": null,
-   "disputed": [
-    "Halayib Triangle",
-    "0026"
-   ],
-   "water": null,
-   "decision": "0026"
-  }
- },
- "Bir Tawil": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": [
-    "Bir Tawil",
-    "0026"
-   ],
-   "water": null,
-   "decision": "0026"
-  }
- },
- "Abyei": {
-  "de_facto": {
-   "country": "iso:SD",
-   "country_name": "Sudan",
-   "admin1": null,
-   "admin2": null,
-   "disputed": [
-    "Abyei",
-    "0027"
-   ],
-   "water": null,
-   "decision": "0027"
-  }
- },
- "Ilemi Triangle": {
-  "de_facto": {
-   "country": "iso:KE",
-   "country_name": "Kenya",
-   "admin1": "iso:KE-700",
-   "admin2": null,
-   "disputed": [
-    "Ilemi Triangle",
-    "0028"
-   ],
-   "water": null,
-   "decision": "0028"
-  },
-  "CN": {
-   "country": "iso:SS",
-   "country_name": "South Sudan",
-   "admin1": null
-  },
-  "ES": {
-   "country": "iso:SS",
-   "country_name": "South Sudan",
-   "admin1": null
-  },
-  "RU": {
-   "country": "iso:SS",
-   "country_name": "South Sudan",
-   "admin1": null
-  },
-  "TW": {
-   "decision": "0051"
-  }
- },
- "Persian / Arabian Gulf": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": null,
-   "water": "Persian Gulf (Arabian Gulf)",
-   "decision": "0034"
-  },
-  "EG": {
-   "water": "Arabian Gulf"
-  },
-  "MA": {
-   "water": "Arabian Gulf"
-  },
-  "PS": {
-   "water": "Arabian Gulf"
-  },
-  "SA": {
-   "water": "Arabian Gulf"
-  }
- },
- "Stanley (Falklands / Malvinas)": {
-  "de_facto": {
-   "country": "iso:FK",
-   "country_name": "Falkland Islands",
-   "admin1": "ne:FLK-5152",
-   "admin2": null,
-   "disputed": [
-    "Falkland Islands",
-    "0024"
-   ],
-   "water": null,
-   "decision": "0024"
-  },
-  "AR": {
-   "country": "iso:AR",
-   "country_name": "Argentina",
-   "admin1": "iso:AR-V",
-   "disputed": [
-    "Malvinas Islands",
-    "0024"
-   ]
-  }
- },
- "Essequibo": {
-  "de_facto": {
-   "country": "iso:GY",
-   "country_name": "Guyana",
-   "admin1": "iso:GY-PM",
-   "admin2": null,
-   "disputed": [
-    "West of Essequibo River",
-    "0025"
-   ],
-   "water": null,
-   "decision": "0025"
-  }
- },
- "Point Roberts": {
-  "de_facto": {
-   "country": "iso:US",
-   "country_name": "United States",
-   "admin1": "iso:US-WA",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Northwest Angle": {
-  "de_facto": {
-   "country": "iso:US",
-   "country_name": "United States",
-   "admin1": "iso:US-MN",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Baarle": {
-  "de_facto": {
-   "country": "iso:NL",
-   "country_name": "Netherlands",
-   "admin1": "iso:NL-NB",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Taveuni (antimeridian, Fiji)": {
-  "de_facto": {
-   "country": "iso:FJ",
-   "country_name": "Fiji",
-   "admin1": "iso:FJ-N",
-   "admin2": null,
-   "disputed": null,
-   "water": "South Pacific Ocean",
-   "decision": null
-  }
- },
- "Kiritimati (antimeridian, Kiribati)": {
-  "de_facto": {
-   "country": "iso:KI",
-   "country_name": "Kiribati",
-   "admin1": "ne:KIR+00?",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "North Pole": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": null,
-   "water": "Arctic Ocean",
-   "decision": null
-  }
- },
- "South Pole": {
-  "de_facto": {
-   "country": "iso:AQ",
-   "country_name": "Antarctica",
-   "admin1": "ne:ATA+00?",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Nautical time zones (central Pacific)": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": null,
-   "water": "South Pacific Ocean",
-   "decision": null
-  }
- },
- "San Francisco (US ZIP and metro)": {
-  "de_facto": {
-   "country": "iso:US",
-   "country_name": "United States",
-   "admin1": "iso:US-CA",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Toronto (Canada CMA)": {
-  "de_facto": {
-   "country": "iso:CA",
-   "country_name": "Canada",
-   "admin1": "iso:CA-ON",
-   "admin2": null,
-   "disputed": null,
-   "water": null,
-   "decision": null
-  }
- },
- "Gulf of Mexico / America": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": null,
-   "water": "Gulf of Mexico",
-   "decision": "0035"
-  },
-  "US": {
-   "water": "Gulf of America"
-  }
- },
- "Lake Ontario (US side)": {
-  "de_facto": {
-   "country": "iso:US",
-   "country_name": "United States",
-   "admin1": "iso:US-NY",
-   "admin2": null,
-   "disputed": null,
-   "water": "Lake Ontario",
-   "decision": "0036"
-  },
-  "US": {
-   "water": "Lake America"
-  }
- },
- "Lake Ontario (Canadian side)": {
-  "de_facto": {
-   "country": "iso:CA",
-   "country_name": "Canada",
-   "admin1": "iso:CA-ON",
-   "admin2": null,
-   "disputed": null,
-   "water": "Lake Ontario",
-   "decision": "0036"
-  },
-  "US": {
-   "water": "Lake America"
-  }
- },
- "Salish Sea": {
-  "de_facto": {
-   "country": "iso:US",
-   "country_name": "United States",
-   "admin1": "iso:US-WA",
-   "admin2": null,
-   "disputed": null,
-   "water": "Salish Sea",
-   "decision": null
-  }
- },
- "Gulf of Maine": {
-  "de_facto": {
-   "country": null,
-   "country_name": null,
-   "admin1": null,
-   "admin2": null,
-   "disputed": null,
-   "water": "Gulf of Maine",
-   "decision": null
+ "_comment": "Generated by tests/e2e/test_e2e_worldview_quicklinks.py, whose docstring says what it holds",
+ "names_packs": "world-2026.11.1.pw and 140 names packs",
+ "points": {
+  "Srinagar (Kashmir, Indian-held)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-JK",
+     "admin2": null,
+     "disputed": [
+      "Jammu and Kashmir",
+      "0007"
+     ],
+     "water": null,
+     "decision": "0007",
+     "label": "Srinagar, Jammu and Kashmir, India"
+    },
+    "PK": {
+     "country": "iso:PK",
+     "country_name": "Pakistan",
+     "admin1": null,
+     "label": "Srinagar, Pakistan"
+    },
+    "TR": {
+     "country": "iso:PK",
+     "country_name": "Pakistan",
+     "admin1": null,
+     "label": "Srinagar, Pakistan"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0007"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "जम्मू और कश्मीर",
+      "disputed": "Jammu and Kashmir"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "پاکستان",
+      "disputed": "Jammu and Kashmir"
+     }
+    },
+    "TR": {
+     "tr": {
+      "country": "Pakistan",
+      "disputed": "Jammu and Kashmir"
+     },
+     "ur": {
+      "country": "پاکستان",
+      "disputed": "Jammu and Kashmir"
+     }
+    }
+   }
+  },
+  "Muzaffarabad (Kashmir, Pakistani-held)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:PK",
+     "country_name": "Pakistan",
+     "admin1": "iso:PK-JK",
+     "admin2": null,
+     "disputed": [
+      "Azad Kashmir",
+      "0009"
+     ],
+     "water": null,
+     "decision": "0009",
+     "label": "Muzaffarābād, Azad Kashmir, Pakistan"
+    },
+    "IN": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-JK",
+     "label": "Muzaffarābād, Jammu and Kashmir, India"
+    },
+    "NP": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-JK",
+     "label": "Muzaffarābād, Jammu and Kashmir, India"
+    },
+    "RU": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-JK",
+     "label": "Muzaffarābād, Jammu and Kashmir, India"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0009"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ur": {
+      "country": "پاکستان",
+      "admin1": "آزاد جموں کشمیر",
+      "disputed": "Azad Kashmir"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "जम्मू और कश्मीर",
+      "disputed": "Azad Kashmir"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "भारत",
+      "admin1": "जम्मु कश्मीर",
+      "disputed": "Azad Kashmir"
+     },
+     "hi": {
+      "country": "भारत",
+      "admin1": "जम्मू और कश्मीर",
+      "disputed": "Azad Kashmir"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Индия",
+      "admin1": "Джамму и Кашмир",
+      "disputed": "Azad Kashmir"
+     },
+     "hi": {
+      "country": "भारत",
+      "admin1": "जम्मू और कश्मीर",
+      "disputed": "Azad Kashmir"
+     }
+    }
+   }
+  },
+  "Gilgit (Kashmir, Pakistani-held)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:PK",
+     "country_name": "Pakistan",
+     "admin1": "iso:PK-GB",
+     "admin2": null,
+     "disputed": [
+      "Gilgit-Baltistan",
+      "0008"
+     ],
+     "water": null,
+     "decision": "0008",
+     "label": "Gilgit, Northern Areas, Pakistan"
+    },
+    "IN": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-LA",
+     "label": "Gilgit, Ladakh, India"
+    },
+    "NP": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-LA",
+     "label": "Gilgit, Ladakh, India"
+    },
+    "RU": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-LA",
+     "label": "Gilgit, Ladakh, India"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0008"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ur": {
+      "country": "پاکستان",
+      "admin1": "گلگت بلتستان",
+      "disputed": "Gilgit-Baltistan"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "लद्दाख़",
+      "disputed": "Gilgit-Baltistan"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "भारत",
+      "admin1": "लदाख",
+      "disputed": "Gilgit-Baltistan"
+     },
+     "hi": {
+      "country": "भारत",
+      "admin1": "लद्दाख़",
+      "disputed": "Gilgit-Baltistan"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Индия",
+      "admin1": "Ладакх",
+      "disputed": "Gilgit-Baltistan"
+     },
+     "hi": {
+      "country": "भारत",
+      "admin1": "लद्दाख़",
+      "disputed": "Gilgit-Baltistan"
+     }
+    }
+   }
+  },
+  "Aksai Chin": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-XJ",
+     "admin2": null,
+     "disputed": [
+      "Aksai Chin",
+      "0010"
+     ],
+     "water": null,
+     "decision": "0010",
+     "label": "Xinjiang, China"
+    },
+    "IN": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-LA",
+     "label": "Ladakh, India"
+    },
+    "TW": {
+     "country_name": "People's Republic of China",
+     "decision": "0051",
+     "label": "Xinjiang, People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0010"
+    ],
+    "TW": [
+     "0010",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "新疆维吾尔自治区",
+      "disputed": "Aksai Chin"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "लद्दाख़",
+      "disputed": "Aksai Chin"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "新疆維吾爾自治區",
+      "disputed": "Aksai Chin"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "新疆维吾尔自治区",
+      "disputed": "Aksai Chin"
+     }
+    }
+   }
+  },
+  "Shaksgam Valley": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-XJ",
+     "admin2": null,
+     "disputed": [
+      "Shaksgam Valley",
+      "0010"
+     ],
+     "water": null,
+     "decision": "0010",
+     "label": "Xinjiang, China"
+    },
+    "IN": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-LA",
+     "label": "Ladakh, India"
+    },
+    "TW": {
+     "country_name": "People's Republic of China",
+     "decision": "0051",
+     "label": "Xinjiang, People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0010"
+    ],
+    "TW": [
+     "0010",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "新疆维吾尔自治区",
+      "disputed": "Shaksgam Valley"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "लद्दाख़",
+      "disputed": "Shaksgam Valley"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "新疆維吾爾自治區",
+      "disputed": "Shaksgam Valley"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "新疆维吾尔自治区",
+      "disputed": "Shaksgam Valley"
+     }
+    }
+   }
+  },
+  "Siachen Glacier": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-LA",
+     "admin2": null,
+     "disputed": [
+      "Siachen Glacier",
+      "0011"
+     ],
+     "water": null,
+     "decision": "0011",
+     "label": "Ladakh, India"
+    },
+    "PK": {
+     "country": "iso:PK",
+     "country_name": "Pakistan",
+     "admin1": "iso:PK-GB",
+     "label": "Northern Areas, Pakistan"
+    },
+    "TR": {
+     "country": "iso:PK",
+     "country_name": "Pakistan",
+     "admin1": "iso:PK-GB",
+     "label": "Northern Areas, Pakistan"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0011"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "लद्दाख़",
+      "disputed": "Siachen Glacier"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "پاکستان",
+      "admin1": "گلگت بلتستان",
+      "disputed": "Siachen Glacier"
+     }
+    },
+    "TR": {
+     "tr": {
+      "country": "Pakistan",
+      "admin1": "Gilgit-Baltistan",
+      "disputed": "Siachen Glacier"
+     },
+     "ur": {
+      "country": "پاکستان",
+      "admin1": "گلگت بلتستان",
+      "disputed": "Siachen Glacier"
+     }
+    }
+   }
+  },
+  "Tawang (Arunachal Pradesh)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-AR",
+     "admin2": null,
+     "disputed": [
+      "Arunachal Pradesh",
+      "0012"
+     ],
+     "water": null,
+     "decision": "0012",
+     "label": "Tawang Town, Arunachal Pradesh, India"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-XZ",
+     "disputed": [
+      "Zangnan",
+      "0012"
+     ],
+     "label": "Tawang Town, Xizang, China"
+    },
+    "TW": {
+     "decision": "0051"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0012"
+    ],
+    "TW": [
+     "0012",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "अरुणाचल प्रदेश",
+      "disputed": "Arunachal Pradesh"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "西藏自治区",
+      "disputed": "藏南"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "印度",
+      "admin1": "阿魯納恰爾邦",
+      "disputed": "Arunachal Pradesh"
+     },
+     "hi": {
+      "country": "भारत",
+      "admin1": "अरुणाचल प्रदेश",
+      "disputed": "Arunachal Pradesh"
+     }
+    }
+   }
+  },
+  "Kalapani": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-UT",
+     "admin2": null,
+     "disputed": [
+      "Near Om Parvat",
+      "0013"
+     ],
+     "water": null,
+     "decision": "0013",
+     "label": "Uttarakhand, India"
+    },
+    "NP": {
+     "country": "iso:NP",
+     "country_name": "Nepal",
+     "admin1": "iso:NP-P7",
+     "label": "Sudurpashchim, Nepal"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0013"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "उत्तराखण्ड",
+      "disputed": "Near Om Parvat"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "नेपाल",
+      "admin1": "Sudurpashchim",
+      "disputed": "Near Om Parvat"
+     }
+    }
+   }
+  },
+  "Lipulekh Pass": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-XZ",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": "0051",
+     "label": "Burang, Xizang, China"
+    },
+    "TW": {
+     "country_name": "People's Republic of China",
+     "label": "Burang, Xizang, People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "西藏自治区"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "西藏自治區"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "西藏自治区"
+     }
+    }
+   }
+  },
+  "Doklam": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:BT",
+     "country_name": "Bhutan",
+     "admin1": "iso:BT-13",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Ha, Bhutan"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "dz": {
+      "country": "འབྲུག",
+      "admin1": "ཧཱ་རྫོང་ཁག"
+     }
+    }
+   }
+  },
+  "New Delhi (India PIN/LGD)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IN",
+     "country_name": "India",
+     "admin1": "iso:IN-DL",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Delhi, India"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "hi": {
+      "country": "भारत",
+      "admin1": "दिल्ली"
+     }
+    }
+   }
+  },
+  "Shenzhen": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-GD",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": "0051",
+     "label": "Shenzhen, Guangdong, China"
+    },
+    "TW": {
+     "country_name": "People's Republic of China",
+     "label": "Shenzhen, Guangdong, People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "广东省"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "廣東省"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "广东省"
+     }
+    }
+   }
+  },
+  "Hong Kong": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:HK",
+     "country_name": "Hong Kong",
+     "admin1": "ne:HKG-5153",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": "0005",
+     "label": "Hong Kong, Central and Western, Hong Kong"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-HK",
+     "admin2": "ne:HKG-5153",
+     "label": "Hong Kong, China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0005"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hant-HK": {
+      "country": "香港",
+      "admin1": "中西區"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "香港",
+      "admin2": "中西区"
+     }
+    }
+   }
+  },
+  "Zhuhai": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-GD",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": "0051",
+     "label": "Zhuhai, Guangdong, China"
+    },
+    "TW": {
+     "country_name": "People's Republic of China",
+     "label": "Zhuhai, Guangdong, People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "广东省"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "廣東省"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "广东省"
+     }
+    }
+   }
+  },
+  "Macau": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:MO",
+     "country_name": "Macao",
+     "admin1": "iso:MO-M",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": "0006",
+     "label": "Macau, Macao"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-MO",
+     "label": "Macau, Macao, China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0006"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hant-MO": {
+      "country": "澳門",
+      "admin1": "澳門"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "澳门"
+     }
+    }
+   }
+  },
+  "Taipei": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:TW",
+     "country_name": "Taiwan",
+     "admin1": "iso:TW-TPE",
+     "admin2": null,
+     "disputed": [
+      "Taiwan",
+      "0004"
+     ],
+     "water": null,
+     "decision": "0004",
+     "label": "Taipei, Taipei City, Taiwan"
+    },
+    "BD": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "EG": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "ID": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "MA": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "NP": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "PK": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    },
+    "RU": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "label": "Taipei, Taiwan, China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0004"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hant-TW": {
+      "country": "台灣",
+      "admin1": "臺北市",
+      "disputed": "Taiwan"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "চীন",
+      "admin1": "তাইওয়ান",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "الصين",
+      "admin1": "تايوان",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Tiongkok",
+      "admin1": "Taiwan",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "الصين",
+      "admin1": "تايوان",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "चीन",
+      "admin1": "ताइवान",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "چین",
+      "admin1": "تائیوان",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Китай",
+      "admin1": "Тайвань",
+      "disputed": "Taiwan"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "Taiwan"
+     }
+    }
+   }
+  },
+  "Kinmen": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:TW",
+     "country_name": "Taiwan",
+     "admin1": "iso:TW-KIN",
+     "admin2": null,
+     "disputed": [
+      "Kinmen",
+      "0004"
+     ],
+     "water": null,
+     "decision": "0004",
+     "label": "Jincheng, Kinmen, Taiwan"
+    },
+    "BD": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "EG": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "ID": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "MA": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "NP": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "PK": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    },
+    "RU": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-KIN",
+     "label": "Jincheng, Fujian, China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0004"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hant-TW": {
+      "country": "台灣",
+      "admin1": "金門縣",
+      "disputed": "Kinmen"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "চীন",
+      "admin1": "ফুচিয়েন",
+      "admin2": "কোয়েময়",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "الصين",
+      "admin1": "فوجيان",
+      "admin2": "كنمن",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Tiongkok",
+      "admin1": "Fujian",
+      "admin2": "County Kinmen",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "الصين",
+      "admin1": "فوجيان",
+      "admin2": "كنمن",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "चीन",
+      "admin1": "फुजियान",
+      "admin2": "金門縣",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "چین",
+      "admin1": "فوجیان",
+      "admin2": "کنمن",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Китай",
+      "admin1": "Фуцзянь",
+      "admin2": "Цзиньмэнь",
+      "disputed": "Kinmen"
+     },
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "admin2": "金门县",
+      "disputed": "Kinmen"
+     }
+    }
+   }
+  },
+  "Matsu (Nangan)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:TW",
+     "country_name": "Taiwan",
+     "admin1": "iso:TW-LIE",
+     "admin2": null,
+     "disputed": [
+      "Lienchiang",
+      "0004"
+     ],
+     "water": null,
+     "decision": "0004",
+     "label": "Jieshoucun, Lienchiang, Taiwan"
+    },
+    "BD": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "EG": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "ID": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "MA": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "NP": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "PK": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    },
+    "RU": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": "iso:TW-LIE",
+     "label": "Jieshoucun, Fujian, China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0004"
+    ]
+   }
+  },
+  "Matsu (Nangan) (world without iso:TW-LIE)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-FJ",
+     "admin2": null,
+     "disputed": null,
+     "water": "East China Sea",
+     "decision": "0051",
+     "label": "On the East China Sea"
+    },
+    "TW": {
+     "country_name": "People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "福建省",
+      "water": "东海"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "福建省",
+      "water": "東海"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "福建省",
+      "water": "东海"
+     }
+    }
+   }
+  },
+  "Spratly Islands (Itu Aba)": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": [
+      "Spratly Islands",
+      "0032"
+     ],
+     "water": null,
+     "decision": "0032",
+     "label": ""
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-HI",
+     "disputed": [
+      "Nansha Islands",
+      "0032"
+     ],
+     "label": "Hainan, China"
+    },
+    "TW": {
+     "country": "iso:TW",
+     "country_name": "Taiwan",
+     "admin1": "iso:TW-KHH",
+     "disputed": [
+      "Nansha Islands",
+      "0032"
+     ],
+     "label": "Kaohsiung City, Taiwan"
+    },
+    "VN": {
+     "country": "iso:VN",
+     "country_name": "Vietnam",
+     "admin1": "iso:VN-34",
+     "disputed": [
+      "Truong Sa Islands",
+      "0032"
+     ],
+     "label": "Khánh Hòa, Vietnam"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0032"
+    ]
+   },
+   "names": {
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "海南省",
+      "disputed": "南沙群岛"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "台灣",
+      "admin1": "高雄市",
+      "disputed": "南沙群島"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Việt Nam",
+      "admin1": "Khánh Hòa",
+      "disputed": "Quần đảo Trường Sa"
+     }
+    }
+   }
+  },
+  "Paracel Islands (Woody Island)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-HI",
+     "admin2": null,
+     "disputed": [
+      "Paracel Islands",
+      "0032"
+     ],
+     "water": null,
+     "decision": "0032",
+     "label": "Sansha, Hainan, China"
+    },
+    "CN": {
+     "disputed": [
+      "Xisha Islands",
+      "0032"
+     ]
+    },
+    "TW": {
+     "country": "iso:TW",
+     "country_name": "Taiwan",
+     "admin1": "iso:TW-KHH",
+     "disputed": [
+      "Xisha Islands",
+      "0032"
+     ],
+     "label": "Sansha, Kaohsiung City, Taiwan"
+    },
+    "VN": {
+     "country": "iso:VN",
+     "country_name": "Vietnam",
+     "admin1": "iso:VN-DN",
+     "disputed": [
+      "Hoang Sa Islands",
+      "0032"
+     ],
+     "label": "Hoàng Sa, Đà Nẵng, Vietnam"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0032"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "海南省",
+      "disputed": "Paracel Islands"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "海南省",
+      "disputed": "西沙群岛"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "台灣",
+      "admin1": "高雄市",
+      "disputed": "西沙群島"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Việt Nam",
+      "admin1": "Đà Nẵng",
+      "disputed": "Quần đảo Hoàng Sa"
+     }
+    }
+   }
+  },
+  "Scarborough Shoal": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-HI",
+     "admin2": null,
+     "disputed": [
+      "Scarborough Shoal",
+      "0032"
+     ],
+     "water": null,
+     "decision": "0032",
+     "label": "Hainan, China"
+    },
+    "CN": {
+     "disputed": [
+      "Huangyan Island",
+      "0032"
+     ]
+    },
+    "TW": {
+     "country_name": "People's Republic of China",
+     "label": "Hainan, People's Republic of China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0032"
+    ],
+    "TW": [
+     "0032",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "海南省",
+      "disputed": "Scarborough Shoal"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "海南省",
+      "disputed": "黄岩岛"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "中華人民共和國",
+      "admin1": "海南省",
+      "disputed": "Scarborough Shoal"
+     },
+     "zh-Hans": {
+      "country": "中华人民共和国",
+      "admin1": "海南省",
+      "disputed": "Scarborough Shoal"
+     }
+    }
+   }
+  },
+  "Senkaku / Diaoyu Islands": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:JP",
+     "country_name": "Japan",
+     "admin1": "iso:JP-47",
+     "admin2": null,
+     "disputed": [
+      "Senkaku Islands",
+      "0029"
+     ],
+     "water": "East China Sea",
+     "decision": "0029",
+     "label": "On the East China Sea"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-TW",
+     "disputed": [
+      "Diaoyu Islands",
+      "0029"
+     ]
+    },
+    "TW": {
+     "country": "iso:TW",
+     "country_name": "Taiwan",
+     "admin1": "iso:TW-ILA",
+     "disputed": [
+      "Diaoyutai Islands",
+      "0029"
+     ]
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0029"
+    ],
+    "CN": [
+     "0004",
+     "0029"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ja": {
+      "country": "日本",
+      "admin1": "沖縄県",
+      "disputed": "Senkaku Islands",
+      "water": "東シナ海"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "中国",
+      "admin1": "台湾",
+      "disputed": "钓鱼岛",
+      "water": "东海"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "台灣",
+      "admin1": "宜蘭縣",
+      "disputed": "釣魚臺列嶼",
+      "water": "東海"
+     }
+    }
+   }
+  },
+  "Dokdo / Takeshima": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:KR",
+     "country_name": "South Korea",
+     "admin1": "iso:KR-47",
+     "admin2": null,
+     "disputed": [
+      "Dokdo",
+      "0030"
+     ],
+     "water": null,
+     "decision": "0030",
+     "label": "North Gyeongsang, South Korea"
+    },
+    "JP": {
+     "country": "iso:JP",
+     "country_name": "Japan",
+     "admin1": "iso:JP-32",
+     "disputed": [
+      "Takeshima",
+      "0030"
+     ],
+     "label": "Shimane, Japan"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0030"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ko": {
+      "country": "대한민국",
+      "admin1": "경상북도",
+      "disputed": "Dokdo"
+     }
+    },
+    "JP": {
+     "ja": {
+      "country": "日本",
+      "admin1": "島根県",
+      "disputed": "竹島"
+     }
+    }
+   }
+  },
+  "Kuril Islands (Iturup)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:RU",
+     "country_name": "Russia",
+     "admin1": "iso:RU-SAK",
+     "admin2": null,
+     "disputed": [
+      "Southern Kuril Islands",
+      "0031"
+     ],
+     "water": "Sea of Okhotsk",
+     "decision": "0031",
+     "label": "On the Sea of Okhotsk"
+    },
+    "CN": {
+     "country": "iso:JP",
+     "country_name": "Japan",
+     "admin1": "iso:JP-01"
+    },
+    "JP": {
+     "country": "iso:JP",
+     "country_name": "Japan",
+     "admin1": "iso:JP-01",
+     "disputed": [
+      "Northern Territories",
+      "0031"
+     ]
+    },
+    "TW": {
+     "decision": "0051"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0031"
+    ],
+    "TW": [
+     "0031",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ru": {
+      "country": "Россия",
+      "admin1": "Сахалинская область",
+      "disputed": "Southern Kuril Islands",
+      "water": "Охотское море"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "日本",
+      "admin1": "北海道",
+      "disputed": "Southern Kuril Islands",
+      "water": "鄂霍次克海"
+     },
+     "ja": {
+      "country": "日本",
+      "admin1": "北海道",
+      "disputed": "Southern Kuril Islands",
+      "water": "オホーツク海"
+     }
+    },
+    "JP": {
+     "ja": {
+      "country": "日本",
+      "admin1": "北海道",
+      "disputed": "北方領土",
+      "water": "オホーツク海"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "俄羅斯",
+      "admin1": "薩哈林州",
+      "disputed": "Southern Kuril Islands",
+      "water": "Sea of Okhotsk"
+     },
+     "ru": {
+      "country": "Россия",
+      "admin1": "Сахалинская область",
+      "disputed": "Southern Kuril Islands",
+      "water": "Охотское море"
+     }
+    }
+   }
+  },
+  "Sea of Japan / East Sea": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": null,
+     "water": "Sea of Japan (East Sea)",
+     "decision": "0033",
+     "label": "On the Sea of Japan (East Sea), 330 km NW of Japan"
+    },
+    "JP": {
+     "water": "Sea of Japan",
+     "label": "On the Sea of Japan, 330 km NW of Japan"
+    },
+    "KO": {
+     "water": "East Sea",
+     "label": "On the East Sea, 330 km NW of Japan"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0033"
+    ]
+   },
+   "names": {
+    "JP": {
+     "ja": {
+      "water": "日本海"
+     }
+    },
+    "KO": {
+     "ko": {
+      "water": "동해"
+     }
+    }
+   }
+  },
+  "Simferopol (Crimea)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:RU",
+     "country_name": "Russia",
+     "admin1": "iso:UA-43",
+     "admin2": null,
+     "disputed": [
+      "Crimea",
+      "0014"
+     ],
+     "water": null,
+     "decision": "0014",
+     "label": "Simferopol, Crimea, Russia"
+    },
+    "AR": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "BD": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "BR": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "CN": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "DE": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "EG": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "ES": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "FR": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "GB": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "GR": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "ID": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "IL": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "IN": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "IT": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "JP": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "KO": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "MA": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "NL": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "NP": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "PK": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "PL": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "PS": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "PT": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "SA": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "SE": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "TR": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "UA": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "US": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    },
+    "VN": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "label": "Simferopol, Crimea, Ukraine"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0014"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ru": {
+      "country": "Россия",
+      "admin1": "Автономная Республика Крым",
+      "disputed": "Crimea"
+     }
+    },
+    "AR": {
+     "es": {
+      "country": "Ucrania",
+      "admin1": "República autónoma de Crimea",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "ইউক্রেন",
+      "admin1": "স্বায়ত্তশাসিত প্রজাতন্ত্রী ক্রিমিয়া",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "BR": {
+     "pt": {
+      "country": "Ucrânia",
+      "admin1": "República Autónoma da Crimeia",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "乌克兰",
+      "admin1": "克里米亞自治共和國",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "DE": {
+     "de": {
+      "country": "Ukraine",
+      "admin1": "Autonome Republik Krim",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "أوكرانيا",
+      "admin1": "جمهورية القرم ذاتية الحكم",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "ES": {
+     "es": {
+      "country": "Ucrania",
+      "admin1": "República autónoma de Crimea",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "FR": {
+     "fr": {
+      "country": "Ukraine",
+      "admin1": "république autonome de Crimée",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "GB": {
+     "en": {
+      "country": "Ukraine",
+      "admin1": "Crimea",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "GR": {
+     "el": {
+      "country": "Ουκρανία",
+      "admin1": "Αυτόνομη Δημοκρατία της Κριμαίας",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Ukraina",
+      "admin1": "Republik Otonom Krimea",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "IL": {
+     "he": {
+      "country": "אוקראינה",
+      "admin1": "הרפובליקה האוטונומית של קרים",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "यूक्रेन",
+      "admin1": "क्रीमिया",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "IT": {
+     "it": {
+      "country": "Ucraina",
+      "admin1": "Repubblica autonoma di Crimea",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "JP": {
+     "ja": {
+      "country": "ウクライナ共和国",
+      "admin1": "クリミア自治共和国",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "KO": {
+     "ko": {
+      "country": "우크라이나",
+      "admin1": "크림 자치 공화국",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "أوكرانيا",
+      "admin1": "جمهورية القرم ذاتية الحكم",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "NL": {
+     "nl": {
+      "country": "Oekraïne",
+      "admin1": "Autonome Republiek van de Krim",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "युक्रेन",
+      "admin1": "Автономная Республика Крым",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "یوکرین",
+      "admin1": "خود مختار جمہوریہ کریمیا",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "PL": {
+     "pl": {
+      "country": "Ukraina",
+      "admin1": "Autonomiczna Republika Krymu",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "PS": {
+     "ar": {
+      "country": "أوكرانيا",
+      "admin1": "جمهورية القرم ذاتية الحكم",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "PT": {
+     "pt": {
+      "country": "Ucrânia",
+      "admin1": "República Autónoma da Crimeia",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "SA": {
+     "ar": {
+      "country": "أوكرانيا",
+      "admin1": "جمهورية القرم ذاتية الحكم",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "SE": {
+     "sv": {
+      "country": "Ukraina",
+      "admin1": "Autonoma republiken Krim",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "TR": {
+     "tr": {
+      "country": "Ukrayna",
+      "admin1": "Kırım Özerk Cumhuriyeti",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "UA": {
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "US": {
+     "en": {
+      "country": "Ukraine",
+      "admin1": "Crimea",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Ukraina",
+      "admin1": "Cộng hòa Tự trị Krym",
+      "disputed": "Crimea"
+     },
+     "uk": {
+      "country": "Україна",
+      "admin1": "Автономна Республіка Крим",
+      "disputed": "Crimea"
+     }
+    }
+   }
+  },
+  "Donetsk (occupied Ukraine)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "admin1": "iso:UA-14",
+     "admin2": null,
+     "disputed": [
+      "Donets'k",
+      "0014"
+     ],
+     "water": null,
+     "decision": "0014",
+     "label": "Donetsk, Donets'k, Ukraine"
+    },
+    "RU": {
+     "country": "iso:RU",
+     "country_name": "Russia",
+     "admin1": null,
+     "label": "Donetsk, Russia"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0014"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "uk": {
+      "country": "Україна",
+      "admin1": "Донецька область",
+      "disputed": "Donets'k"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Россия",
+      "disputed": "Donets'k"
+     }
+    }
+   }
+  },
+  "Mariupol (occupied Ukraine)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:UA",
+     "country_name": "Ukraine",
+     "admin1": "iso:UA-14",
+     "admin2": null,
+     "disputed": [
+      "Donets'k",
+      "0014"
+     ],
+     "water": null,
+     "decision": "0014",
+     "label": "Mariupol, Donets'k, Ukraine"
+    },
+    "RU": {
+     "country": "iso:RU",
+     "country_name": "Russia",
+     "admin1": null,
+     "label": "Mariupol, Russia"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0014"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "uk": {
+      "country": "Україна",
+      "admin1": "Донецька область",
+      "disputed": "Donets'k"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Россия",
+      "disputed": "Donets'k"
+     }
+    }
+   }
+  },
+  "Pristina (Kosovo)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:XK",
+     "country_name": "Kosovo",
+     "admin1": "ne:KOS-5902",
+     "admin2": null,
+     "disputed": [
+      "Kosovo",
+      "0015"
+     ],
+     "water": null,
+     "decision": "0015",
+     "label": "Pristina, Priština, Kosovo"
+    },
+    "AR": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "CN": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "ES": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "GR": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "ID": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "IN": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "MA": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "NP": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "PS": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "RU": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "UA": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    },
+    "VN": {
+     "country": "iso:RS",
+     "country_name": "Serbia",
+     "admin1": "iso:RS-KM",
+     "label": "Pristina, Kosovo-Metohija, Serbia"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0015"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "sq": {
+      "country": "Kosovë",
+      "admin1": "Komuna e Prishtinës",
+      "disputed": "Kosovo"
+     }
+    },
+    "AR": {
+     "es": {
+      "country": "Serbia",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "塞尔维亚",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "ES": {
+     "es": {
+      "country": "Serbia",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "GR": {
+     "el": {
+      "country": "Σερβία",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Serbia",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "सर्बिया",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "صربيا",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "सर्बिया",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "PS": {
+     "ar": {
+      "country": "صربيا",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Сербия",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "UA": {
+     "uk": {
+      "country": "Сербія",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Serbia",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     },
+     "sr-Cyrl": {
+      "country": "Србија",
+      "admin1": "Kosovo-Metohija",
+      "disputed": "Kosovo"
+     }
+    }
+   }
+  },
+  "Kyrenia (Northern Cyprus)": {
+   "answers": {
+    "de_facto": {
+     "country": "ne:CYN",
+     "country_name": "Turkish Republic of Northern Cyprus",
+     "admin1": "ne:CYN+00?",
+     "admin2": null,
+     "disputed": [
+      "N. Cyprus",
+      "0016"
+     ],
+     "water": null,
+     "decision": "0016",
+     "label": "Kyrenia, Northern Cyprus, Turkish Republic of Northern Cyprus"
+    },
+    "AR": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "BD": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "BR": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "CN": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "DE": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "EG": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "ES": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "FR": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "GB": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "GR": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "ID": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "IL": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "IN": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "IT": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "JP": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "KO": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "MA": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "NL": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "NP": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "PK": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "PL": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "PS": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "PT": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "RU": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "SA": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "SE": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "TW": {
+     "decision": "0051"
+    },
+    "UA": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "US": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    },
+    "VN": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": null,
+     "label": "Kyrenia, Cyprus"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0016"
+    ],
+    "TW": [
+     "0016",
+     "0051"
+    ]
+   },
+   "names": {
+    "AR": {
+     "es": {
+      "country": "Chipre",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "সাইপ্রাস",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "BR": {
+     "pt": {
+      "country": "Chipre",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "塞浦路斯",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "DE": {
+     "de": {
+      "country": "Zypern",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "قبرص",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "ES": {
+     "es": {
+      "country": "Chipre",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "FR": {
+     "fr": {
+      "country": "Chypre",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "GB": {
+     "en": {
+      "country": "Cyprus",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "GR": {
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Siprus",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "IL": {
+     "he": {
+      "country": "קפריסין",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "साइप्रस",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "IT": {
+     "it": {
+      "country": "Cipro",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "JP": {
+     "ja": {
+      "country": "キプロス共和国",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "KO": {
+     "ko": {
+      "country": "키프로스",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "قبرص",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "NL": {
+     "nl": {
+      "country": "Cyprus",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "साइप्रस",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "قبرص",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "PL": {
+     "pl": {
+      "country": "Cypr",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "PS": {
+     "ar": {
+      "country": "قبرص",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "PT": {
+     "pt": {
+      "country": "Chipre",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Кипр",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "SA": {
+     "ar": {
+      "country": "قبرص",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "SE": {
+     "sv": {
+      "country": "Cypern",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "Turkish Republic of Northern Cyprus",
+      "admin1": "Northern Cyprus",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "UA": {
+     "uk": {
+      "country": "Кіпр",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "US": {
+     "en": {
+      "country": "Cyprus",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Síp",
+      "disputed": "N. Cyprus"
+     },
+     "el": {
+      "country": "Κύπρος",
+      "disputed": "N. Cyprus"
+     }
+    }
+   }
+  },
+  "Cyprus Green Line (UN buffer zone)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CY",
+     "country_name": "Cyprus",
+     "admin1": "iso:CY-01",
+     "admin2": null,
+     "disputed": [
+      "Cyprus U.N. Buffer Zone",
+      "0016"
+     ],
+     "water": null,
+     "decision": "0016",
+     "label": "Stróvolos, Nicosia, Cyprus"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0016"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "el": {
+      "country": "Κύπρος",
+      "admin1": "Επαρχία Λευκωσίας",
+      "disputed": "Cyprus U.N. Buffer Zone"
+     }
+    }
+   }
+  },
+  "Tiraspol (Transnistria)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:MD",
+     "country_name": "Moldova",
+     "admin1": "iso:MD-BD",
+     "admin2": null,
+     "disputed": [
+      "Transnistria",
+      "0022"
+     ],
+     "water": null,
+     "decision": "0022",
+     "label": "Tiraspol, Bender, Moldova"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0022"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ro": {
+      "country": "Republica Moldova",
+      "admin1": "Tighina",
+      "disputed": "Transnistria"
+     }
+    }
+   }
+  },
+  "Sukhumi (Abkhazia)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:GE",
+     "country_name": "Georgia",
+     "admin1": "iso:GE-AB",
+     "admin2": null,
+     "disputed": [
+      "Abkhazia",
+      "0023"
+     ],
+     "water": null,
+     "decision": "0023",
+     "label": "Sokhumi, Abkhazia, Georgia"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0023"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ka": {
+      "country": "საქართველო",
+      "admin1": "აფხაზეთი",
+      "disputed": "Abkhazia"
+     }
+    }
+   }
+  },
+  "Tskhinvali (South Ossetia)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:GE",
+     "country_name": "Georgia",
+     "admin1": "iso:GE-SK",
+     "admin2": null,
+     "disputed": [
+      "South Ossetia",
+      "0023"
+     ],
+     "water": null,
+     "decision": "0023",
+     "label": "Ts’khinvali, Shida Kartli, Georgia"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0023"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ka": {
+      "country": "საქართველო",
+      "admin1": "შიდა ქართლის მხარე",
+      "disputed": "South Ossetia"
+     }
+    }
+   }
+  },
+  "Katzrin (Golan Heights)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IL",
+     "country_name": "Israel",
+     "admin1": "iso:IL-Z",
+     "admin2": null,
+     "disputed": [
+      "Golan Heights",
+      "0018"
+     ],
+     "water": null,
+     "decision": "0018",
+     "label": "Katzrin, HaZafon, Israel"
+    },
+    "AR": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "BD": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "CN": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "EG": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "ID": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "IN": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "KO": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "MA": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "NP": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "PK": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "PS": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "RU": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "SA": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "TR": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    },
+    "TW": {
+     "decision": "0051"
+    },
+    "VN": {
+     "country": "iso:SY",
+     "country_name": "Syria",
+     "admin1": "iso:SY-QU",
+     "label": "Katzrin, Quneitra, Syria"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0018"
+    ],
+    "TW": [
+     "0018",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "he": {
+      "country": "ישראל",
+      "admin1": "מחוז הצפון",
+      "disputed": "Golan Heights"
+     }
+    },
+    "AR": {
+     "es": {
+      "country": "Siria",
+      "admin1": "Gobernación de Quneitra",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "সিরিয়া",
+      "admin1": "কুনিত্রা গভর্নোরেট",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "叙利亚",
+      "admin1": "库奈特拉省",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Suriah",
+      "admin1": "Kegubernuran Quneitra",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "सीरिया",
+      "admin1": "क़ुनेइत्राह प्रान्त",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "KO": {
+     "ko": {
+      "country": "시리아",
+      "admin1": "쿠네이트라주",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "सिरिया",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "شام",
+      "admin1": "صوبہ القنیطرہ",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "PS": {
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Сирия",
+      "admin1": "Эль-Кунейтра",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "SA": {
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "TR": {
+     "tr": {
+      "country": "Suriye",
+      "admin1": "Kuneytire",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "以色列",
+      "admin1": "北部區",
+      "disputed": "Golan Heights"
+     },
+     "he": {
+      "country": "ישראל",
+      "admin1": "מחוז הצפון",
+      "disputed": "Golan Heights"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Syria",
+      "admin1": "Quneitra",
+      "disputed": "Golan Heights"
+     },
+     "ar": {
+      "country": "سوريا",
+      "admin1": "محافظة القنيطرة",
+      "disputed": "Golan Heights"
+     }
+    }
+   }
+  },
+  "Ramallah (West Bank)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": "iso:PS-WBK",
+     "admin2": null,
+     "disputed": [
+      "West Bank",
+      "0019"
+     ],
+     "water": null,
+     "decision": "0019",
+     "label": "Ramallah, West Bank, Palestine"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0019",
+     "0020",
+     "0053"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "admin1": "الضفة الغربية",
+      "disputed": "West Bank"
+     }
+    }
+   }
+  },
+  "East Jerusalem (Old City)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:IL",
+     "country_name": "Israel",
+     "admin1": "iso:IL-JM",
+     "admin2": null,
+     "disputed": [
+      "East Jerusalem",
+      "0019"
+     ],
+     "water": null,
+     "decision": "0019",
+     "label": "Jerusalem, Israel"
+    },
+    "BD": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": null,
+     "label": "Jerusalem, Palestine"
+    },
+    "ID": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": null,
+     "label": "Jerusalem, Palestine"
+    },
+    "PK": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": null,
+     "label": "Jerusalem, Palestine"
+    },
+    "PS": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": null,
+     "label": "Jerusalem, Palestine"
+    },
+    "SA": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": null,
+     "label": "Jerusalem, Palestine"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0019"
+    ],
+    "BD": [
+     "0019",
+     "0020",
+     "0053"
+    ],
+    "ID": [
+     "0019",
+     "0020",
+     "0053"
+    ],
+    "PK": [
+     "0019",
+     "0020",
+     "0053"
+    ],
+    "PS": [
+     "0019",
+     "0020",
+     "0053"
+    ],
+    "SA": [
+     "0019",
+     "0020",
+     "0053"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "he": {
+      "country": "ישראל",
+      "admin1": "מחוז ירושלים",
+      "disputed": "East Jerusalem"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "ফিলিস্তিনি ভূখণ্ড",
+      "disputed": "East Jerusalem"
+     },
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "disputed": "East Jerusalem"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Wilayah Palestina",
+      "disputed": "East Jerusalem"
+     },
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "disputed": "East Jerusalem"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "فلسطینی خطے",
+      "disputed": "East Jerusalem"
+     },
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "disputed": "East Jerusalem"
+     }
+    },
+    "PS": {
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "disputed": "East Jerusalem"
+     }
+    },
+    "SA": {
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "disputed": "East Jerusalem"
+     }
+    }
+   }
+  },
+  "Gaza": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:PS",
+     "country_name": "Palestine",
+     "admin1": "iso:PS-GZZ",
+     "admin2": null,
+     "disputed": [
+      "Gaza",
+      "0019"
+     ],
+     "water": null,
+     "decision": "0019",
+     "label": "Gaza, Gaza Strip, Palestine"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0019",
+     "0020",
+     "0053"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ar": {
+      "country": "الأراضي الفلسطينية",
+      "admin1": "قطاع غزة",
+      "disputed": "Gaza"
+     }
+    }
+   }
+  },
+  "Laayoune (Western Sahara)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:MA",
+     "country_name": "Morocco",
+     "admin1": "iso:MA-15",
+     "admin2": null,
+     "disputed": [
+      "W. Sahara",
+      "0017"
+     ],
+     "water": null,
+     "decision": "0017",
+     "label": "Laâyoune - Boujdour - Sakia El Hamra, Morocco"
+    },
+    "AR": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "BD": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "BR": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "CN": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "DE": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "EG": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "ES": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "GB": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "GR": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "IL": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "IT": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "JP": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "KO": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "NP": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "PK": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "PT": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "RU": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "SE": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "TW": {
+     "decision": "0051"
+    },
+    "UA": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    },
+    "VN": {
+     "country": "iso:EH",
+     "country_name": "Western Sahara",
+     "label": "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Western Sahara"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0017"
+    ],
+    "TW": [
+     "0017",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ar": {
+      "country": "المغرب",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "AR": {
+     "es": {
+      "country": "Sáhara Occidental",
+      "admin1": "El Aaiún-Bojador-Saguia el Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "পশ্চিম সাহারা",
+      "admin1": "লয়োনি বুজদোর সাকিয়া এল হামরা",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "BR": {
+     "pt": {
+      "country": "Saara Ocidental",
+      "admin1": "Laâyoune-Boujdour-Sakia El Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "西撒哈拉",
+      "admin1": "阿尤恩-布支杜爾-薩基亞-阿姆拉大區",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "DE": {
+     "de": {
+      "country": "Westsahara",
+      "admin1": "Laâyoune-Boujdour",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "ES": {
+     "es": {
+      "country": "Sáhara Occidental",
+      "admin1": "El Aaiún-Bojador-Saguia el Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "GB": {
+     "en": {
+      "country": "Western Sahara",
+      "admin1": "Laâyoune-Boujdour-Sakia El Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "GR": {
+     "el": {
+      "country": "Δυτική Σαχάρα",
+      "admin1": "Λααγιούν-Μπουζντούρ-Σάκια Ελ Χάμρα",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "IL": {
+     "he": {
+      "country": "סהרה המערבית",
+      "admin1": "לא'איונה - בוג'דור - סאקיה אלחמרה",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "IT": {
+     "it": {
+      "country": "Sahara Occidentale",
+      "admin1": "Laâyoune-Boujdour-Sakia El Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "JP": {
+     "ja": {
+      "country": "西サハラ",
+      "admin1": "アイウン＝ブジュール＝サキア・エル・ハムラ地方",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "KO": {
+     "ko": {
+      "country": "서사하라",
+      "admin1": "라윤부즈두르사키아엘함라 지방",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "पश्चिमी साहारा",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "مغربی صحارا",
+      "admin1": "لایونی-بوجڈور-ساکیا الحمراء",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "PT": {
+     "pt": {
+      "country": "Saara Ocidental",
+      "admin1": "Laâyoune-Boujdour-Sakia El Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Западная Сахара",
+      "admin1": "Эль-Аюн — Буждур — Сегиет-эль-Хамра",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "SE": {
+     "sv": {
+      "country": "Västsahara",
+      "admin1": "El-Aaiún-Bujur-al-Saqiyya al-Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "摩洛哥",
+      "admin1": "阿尤恩-布支杜爾-薩基亞-阿姆拉大區",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "المغرب",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "UA": {
+     "uk": {
+      "country": "Західна Сахара",
+      "admin1": "Регіон Ель-Аюн-Буждур-Сегієт-эль-Хамра",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Tây Sahara",
+      "admin1": "Laâyoune-Boujdour-Sakia El Hamra",
+      "disputed": "W. Sahara"
+     },
+     "ar": {
+      "country": "الصحراء الغربية",
+      "admin1": "جهة العيون بوجدور الساقية الحمراء",
+      "disputed": "W. Sahara"
+     }
+    }
+   }
+  },
+  "Hargeisa (Somaliland)": {
+   "answers": {
+    "de_facto": {
+     "country": "ne:SOL",
+     "country_name": "Somaliland",
+     "admin1": "ne:SOL+00?",
+     "admin2": null,
+     "disputed": [
+      "Somaliland",
+      "0021"
+     ],
+     "water": null,
+     "decision": "0021",
+     "label": "Hargeysa, Somaliland"
+    },
+    "AR": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "BD": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "BR": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "CN": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "DE": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "EG": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "ES": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "FR": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "GB": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "GR": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "ID": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "IN": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "IT": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "JP": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "KO": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "MA": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "NL": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "NP": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "PK": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "PL": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "PS": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "PT": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "RU": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "SA": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "SE": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "TR": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "UA": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "US": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    },
+    "VN": {
+     "country": "iso:SO",
+     "country_name": "Somalia",
+     "admin1": null,
+     "label": "Hargeysa, Somalia"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0021"
+    ]
+   },
+   "names": {
+    "AR": {
+     "es": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "BD": {
+     "bn": {
+      "country": "সোমালিয়া",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "BR": {
+     "pt": {
+      "country": "Somália",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "索马里",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "DE": {
+     "de": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "EG": {
+     "ar": {
+      "country": "الصومال",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "ES": {
+     "es": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "FR": {
+     "fr": {
+      "country": "Somalie",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "GB": {
+     "en": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "GR": {
+     "el": {
+      "country": "Σομαλία",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "ID": {
+     "id": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "IN": {
+     "hi": {
+      "country": "सोमालिया",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "IT": {
+     "it": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "JP": {
+     "ja": {
+      "country": "ソマリア",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "KO": {
+     "ko": {
+      "country": "소말리아",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "MA": {
+     "ar": {
+      "country": "الصومال",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "NL": {
+     "nl": {
+      "country": "Somalië",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "NP": {
+     "ne": {
+      "country": "सोमालिया",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "PK": {
+     "ur": {
+      "country": "صومالیہ",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "PL": {
+     "pl": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "PS": {
+     "ar": {
+      "country": "الصومال",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "PT": {
+     "pt": {
+      "country": "Somália",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Сомали",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "SA": {
+     "ar": {
+      "country": "الصومال",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "SE": {
+     "sv": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "TR": {
+     "tr": {
+      "country": "Somali",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "UA": {
+     "uk": {
+      "country": "Сомалі",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "US": {
+     "en": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    },
+    "VN": {
+     "vi": {
+      "country": "Somalia",
+      "disputed": "Somaliland"
+     },
+     "so": {
+      "country": "Soomaaliya",
+      "disputed": "Somaliland"
+     }
+    }
+   }
+  },
+  "Hala'ib Triangle": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:EG",
+     "country_name": "Egypt",
+     "admin1": "iso:EG-BA",
+     "admin2": null,
+     "disputed": [
+      "Halayib Triangle",
+      "0026"
+     ],
+     "water": null,
+     "decision": "0026",
+     "label": "Al Bahr al Ahmar, Egypt"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0026"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ar": {
+      "country": "مصر",
+      "admin1": "محافظة البحر الأحمر",
+      "disputed": "Halayib Triangle"
+     }
+    }
+   }
+  },
+  "Bir Tawil": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": [
+      "Bir Tawil",
+      "0026"
+     ],
+     "water": null,
+     "decision": "0026",
+     "label": ""
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0026"
+    ]
+   }
+  },
+  "Abyei": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:SD",
+     "country_name": "Sudan",
+     "admin1": null,
+     "admin2": null,
+     "disputed": [
+      "Abyei",
+      "0027"
+     ],
+     "water": null,
+     "decision": "0027",
+     "label": "Abyei, Sudan"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0027"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "ar": {
+      "country": "السودان",
+      "disputed": "Abyei"
+     }
+    }
+   }
+  },
+  "Ilemi Triangle": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:KE",
+     "country_name": "Kenya",
+     "admin1": "iso:KE-700",
+     "admin2": null,
+     "disputed": [
+      "Ilemi Triangle",
+      "0028"
+     ],
+     "water": null,
+     "decision": "0028",
+     "label": "Rift Valley, Kenya"
+    },
+    "CN": {
+     "country": "iso:SS",
+     "country_name": "South Sudan",
+     "admin1": null,
+     "label": "South Sudan"
+    },
+    "ES": {
+     "country": "iso:SS",
+     "country_name": "South Sudan",
+     "admin1": null,
+     "label": "South Sudan"
+    },
+    "RU": {
+     "country": "iso:SS",
+     "country_name": "South Sudan",
+     "admin1": null,
+     "label": "South Sudan"
+    },
+    "TW": {
+     "decision": "0051"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0028"
+    ],
+    "TW": [
+     "0028",
+     "0051"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "sw": {
+      "country": "Kenya",
+      "admin1": "Mkoa wa Bonde la Ufa",
+      "disputed": "Ilemi Triangle"
+     }
+    },
+    "CN": {
+     "zh-Hans": {
+      "country": "南苏丹",
+      "disputed": "Ilemi Triangle"
+     },
+     "en": {
+      "country": "South Sudan",
+      "disputed": "Ilemi Triangle"
+     }
+    },
+    "ES": {
+     "es": {
+      "country": "Sudán del Sur",
+      "disputed": "Ilemi Triangle"
+     },
+     "en": {
+      "country": "South Sudan",
+      "disputed": "Ilemi Triangle"
+     }
+    },
+    "RU": {
+     "ru": {
+      "country": "Южный Судан",
+      "disputed": "Ilemi Triangle"
+     },
+     "en": {
+      "country": "South Sudan",
+      "disputed": "Ilemi Triangle"
+     }
+    },
+    "TW": {
+     "zh-Hant-TW": {
+      "country": "肯亞",
+      "admin1": "Mkoa wa Bonde la Ufa",
+      "disputed": "Ilemi Triangle"
+     },
+     "sw": {
+      "country": "Kenya",
+      "admin1": "Mkoa wa Bonde la Ufa",
+      "disputed": "Ilemi Triangle"
+     }
+    }
+   }
+  },
+  "Persian / Arabian Gulf": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": null,
+     "water": "Persian Gulf (Arabian Gulf)",
+     "decision": "0034",
+     "label": "On Persian Gulf (Arabian Gulf), 100 km N of Ar Ruways"
+    },
+    "EG": {
+     "water": "Arabian Gulf",
+     "label": "On the Arabian Gulf, 100 km N of Ar Ruways"
+    },
+    "MA": {
+     "water": "Arabian Gulf",
+     "label": "On the Arabian Gulf, 100 km N of Ar Ruways"
+    },
+    "PS": {
+     "water": "Arabian Gulf",
+     "label": "On the Arabian Gulf, 100 km N of Ar Ruways"
+    },
+    "SA": {
+     "water": "Arabian Gulf",
+     "label": "On the Arabian Gulf, 100 km N of Ar Ruways"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0034"
+    ]
+   },
+   "names": {
+    "EG": {
+     "ar": {
+      "water": "الخليج العربي"
+     }
+    },
+    "MA": {
+     "ar": {
+      "water": "الخليج العربي"
+     }
+    },
+    "PS": {
+     "ar": {
+      "water": "الخليج العربي"
+     }
+    },
+    "SA": {
+     "ar": {
+      "water": "الخليج العربي"
+     }
+    }
+   }
+  },
+  "Stanley (Falklands / Malvinas)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:FK",
+     "country_name": "Falkland Islands",
+     "admin1": "ne:FLK-5152",
+     "admin2": null,
+     "disputed": [
+      "Falkland Islands",
+      "0024"
+     ],
+     "water": null,
+     "decision": "0024",
+     "label": "Stanley, Falkland Islands"
+    },
+    "AR": {
+     "country": "iso:AR",
+     "country_name": "Argentina",
+     "admin1": "iso:AR-V",
+     "disputed": [
+      "Malvinas Islands",
+      "0024"
+     ],
+     "label": "Stanley, Tierra del Fuego, Argentina"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0024"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Falkland Islands",
+      "admin1": "Falkland Islands",
+      "disputed": "Falkland Islands"
+     }
+    },
+    "AR": {
+     "es": {
+      "country": "Argentina",
+      "admin1": "Provincia de Tierra del Fuego, Antártida e Islas del Atlántico Sur",
+      "disputed": "Islas Malvinas"
+     }
+    }
+   }
+  },
+  "Essequibo": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:GY",
+     "country_name": "Guyana",
+     "admin1": "iso:GY-PM",
+     "admin2": null,
+     "disputed": [
+      "West of Essequibo River",
+      "0025"
+     ],
+     "water": null,
+     "decision": "0025",
+     "label": "Pomeroon-Supenaam, Guyana"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0025"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Guyana",
+      "admin1": "Pomeroon-Supenaam",
+      "disputed": "West of Essequibo River"
+     }
+    }
+   }
+  },
+  "Point Roberts": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:US",
+     "country_name": "United States",
+     "admin1": "iso:US-WA",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Point Roberts, Washington, United States"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "United States",
+      "admin1": "Washington"
+     }
+    }
+   }
+  },
+  "Northwest Angle": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:US",
+     "country_name": "United States",
+     "admin1": "iso:US-MN",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Minnesota, United States"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "United States",
+      "admin1": "Minnesota"
+     }
+    }
+   }
+  },
+  "Baarle": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:NL",
+     "country_name": "Netherlands",
+     "admin1": "iso:NL-NB",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Baarle-Nassau, Noord-Brabant, Netherlands"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "nl": {
+      "country": "Nederland",
+      "admin1": "Noord-Brabant"
+     }
+    }
+   }
+  },
+  "Taveuni (antimeridian, Fiji)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:FJ",
+     "country_name": "Fiji",
+     "admin1": "iso:FJ-N",
+     "admin2": null,
+     "disputed": null,
+     "water": "South Pacific Ocean",
+     "decision": null,
+     "label": "On the South Pacific Ocean"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0001"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Fiji",
+      "admin1": "Northern",
+      "water": "Pacific Ocean"
+     }
+    }
+   }
+  },
+  "Kiritimati (antimeridian, Kiribati)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:KI",
+     "country_name": "Kiribati",
+     "admin1": "ne:KIR+00?",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Banana, Kiribati"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Kiribati",
+      "admin1": "Kiribati"
+     }
+    }
+   }
+  },
+  "North Pole": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": null,
+     "water": "Arctic Ocean",
+     "decision": null,
+     "label": "On the Arctic Ocean"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   }
+  },
+  "South Pole": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:AQ",
+     "country_name": "Antarctica",
+     "admin1": "ne:ATA+00?",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Antarctica"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Antarctica",
+      "admin1": "Antarctica"
+     }
+    }
+   }
+  },
+  "Nautical time zones (central Pacific)": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": null,
+     "water": "South Pacific Ocean",
+     "decision": null,
+     "label": "On the South Pacific Ocean, 41 km N of United States Minor Outlying Islands"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0001"
+    ]
+   }
+  },
+  "San Francisco (US ZIP and metro)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:US",
+     "country_name": "United States",
+     "admin1": "iso:US-CA",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "San Francisco, California, United States"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "United States",
+      "admin1": "California"
+     }
+    }
+   }
+  },
+  "Toronto (Canada CMA)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CA",
+     "country_name": "Canada",
+     "admin1": "iso:CA-ON",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": null,
+     "label": "Toronto, Ontario, Canada"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Canada",
+      "admin1": "Ontario"
+     }
+    }
+   }
+  },
+  "Gulf of Mexico / America": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": null,
+     "water": "Gulf of Mexico",
+     "decision": "0035",
+     "label": "On the Gulf of Mexico, 270 km N of Mexico"
+    },
+    "US": {
+     "water": "Gulf of America",
+     "label": "On the Gulf of America, 270 km N of Mexico"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0035"
+    ]
+   },
+   "names": {
+    "US": {
+     "en": {
+      "water": "Gulf of America"
+     }
+    }
+   }
+  },
+  "Lake Ontario (US side)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:US",
+     "country_name": "United States",
+     "admin1": "iso:US-NY",
+     "admin2": null,
+     "disputed": null,
+     "water": "Lake Ontario",
+     "decision": "0036",
+     "label": "On Lake Ontario"
+    },
+    "US": {
+     "water": "Lake America",
+     "label": "On Lake America"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0036"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "United States",
+      "admin1": "New York",
+      "water": "Lake Ontario"
+     }
+    },
+    "US": {
+     "en": {
+      "country": "United States",
+      "admin1": "New York",
+      "water": "Lake America"
+     }
+    }
+   }
+  },
+  "Lake Ontario (Canadian side)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:CA",
+     "country_name": "Canada",
+     "admin1": "iso:CA-ON",
+     "admin2": null,
+     "disputed": null,
+     "water": "Lake Ontario",
+     "decision": "0036",
+     "label": "On Lake Ontario"
+    },
+    "US": {
+     "water": "Lake America",
+     "label": "On Lake America"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0036"
+    ]
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "Canada",
+      "admin1": "Ontario",
+      "water": "Lake Ontario"
+     }
+    },
+    "US": {
+     "en": {
+      "country": "Canada",
+      "admin1": "Ontario",
+      "water": "Lake America"
+     }
+    }
+   }
+  },
+  "Salish Sea": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:US",
+     "country_name": "United States",
+     "admin1": "iso:US-WA",
+     "admin2": null,
+     "disputed": null,
+     "water": "Salish Sea",
+     "decision": null,
+     "label": "On the Salish Sea"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   },
+   "names": {
+    "de_facto": {
+     "en": {
+      "country": "United States",
+      "admin1": "Washington",
+      "water": "Salish Sea"
+     }
+    }
+   }
+  },
+  "Gulf of Maine": {
+   "answers": {
+    "de_facto": {
+     "country": null,
+     "country_name": null,
+     "admin1": null,
+     "admin2": null,
+     "disputed": null,
+     "water": "Gulf of Maine",
+     "decision": null,
+     "label": "On the Gulf of Maine, 113 km S of United States"
+    }
+   },
+   "decisions": {
+    "de_facto": []
+   }
   }
  }
 }

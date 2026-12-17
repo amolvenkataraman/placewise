@@ -151,6 +151,7 @@ def test_hanyu_pinyin_place_names():
         ("Згурівка", "uk", "Zghurivka"),
         ("Київ", "uk", "Kyiv"),
         ("Ізюм", "uk", "Izium"),
+        ("Зелений Гай", "uk", "Zelenyi Hai"),  # е was left in Cyrillic (Zеlеnyi Hai)
         ("София", "bg", "Sofia"),
         ("Шумадија", "sr", "Šumadija"),
         ("Ѓорче Петров", "mk", "Gjorche Petrov"),
@@ -159,6 +160,24 @@ def test_hanyu_pinyin_place_names():
 )
 def test_cyrillic_by_language(text, language, out):
     assert cyrillic.romanize(text, language) == out
+
+
+@pytest.mark.parametrize(
+    ("language", "alphabet"),
+    [
+        ("ru", "абвгдеёжзийклмнопрстуфхцчшщъыьэюя"),
+        ("uk", "абвгґдеєжзиіїйклмнопрстуфхцчшщьюя"),
+        ("bg", "абвгдежзийклмнопрстуфхцчшщъьюя"),
+        ("sr", "абвгдђежзијклљмнњопрстћуфхцчџш"),
+        ("mk", "абвгдѓежзѕијклљмнњопрстќуфхцчџш"),
+    ],
+)
+def test_every_letter_of_an_alphabet_becomes_latin(language, alphabet):
+    import unicodedata
+
+    for text in (alphabet, alphabet.upper(), " ".join(alphabet)):
+        out = cyrillic.romanize(text, language)
+        assert all("LATIN" in unicodedata.name(c) for c in out if c.isalpha()), (language, out)
 
 
 @pytest.mark.parametrize(
@@ -192,6 +211,12 @@ def test_the_scheme_by_script_and_region():
 
 def _e(tag, text, kind="local", source="geonames", where="location"):
     return (tag, text, kind, source, where)
+
+
+def test_a_source_romanisation_in_another_script_is_none():
+    # GeoNames tags 巴蒂法 (Batifa, Iraq) zh-Latn-pinyin
+    entries = [_e("ar", "باطوفة"), _e("zh-Latn-pinyin", "巴蒂法")]
+    assert fallback.find(entries, "IQ") is None
 
 
 def test_a_source_romanisation_is_the_fallback_before_the_build_s():
@@ -266,14 +291,14 @@ def test_the_gap_by_class_and_country(tmp_path):
 
 
 def test_every_release_reports_the_gap(tmp_path):
-    from packbuild import release
+    from packbuild import release_notes
 
-    missing = release._english_notes(tmp_path / "2026.12.json")
+    missing = release_notes.english_notes(tmp_path / "2026.12.json")
     assert "not measured" in missing
     doc = {gap.SECTION: {"world": {"features": {"english": 3, "source": 1, "romanized": 0, "latin": 0,
                                                 "missing": 0}}}}  # fmt: skip
     (tmp_path / "2026.12.json").write_text(json.dumps(doc), encoding="utf-8")
-    line = release._english_notes(tmp_path / "2026.12.json")
+    line = release_notes.english_notes(tmp_path / "2026.12.json")
     assert "English-name gap (4 named features): english 3 (75.0%), source 1 (25.0%)" in line
 
 
@@ -286,3 +311,23 @@ def test_an_english_alias_of_the_same_text_gives_way():
     out, cls = fallback.extend(entries, "SA")
     assert cls == fallback.SOURCE
     assert [e[:3] for e in out if e[0] == "en"] == [("en", "Unaizah", "transliteration")]
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "tag", "kind", "source", "cls"),
+    [
+        ("Turkish Republic of Northern Cyprus", "Northern Cyprus", "en", "official", "override", "curated"),
+        ("Sao Tome and Principe", "São Tomé and Príncipe", "en", "local", "cldr", "cldr"),
+        ("Lima", "Lima", "en", "local", "naturalearth", "naturalearth"),
+        ("Sansha", "Sansha Shi", "en", "transliteration", "romanized:hanyu-pinyin", "fallback"),
+        ("Pilsen", "Plzeň", "cs", "local", "wikidata", "local"),
+        ("Côte d'Ivoire", "Côte d’Ivoire", "en", "local", "wikidata", "spelling"),
+        ("Gulf St Vincent", "Gulf St. Vincent", "en", "local", "wikidata", "spelling"),
+        ("Lisboa", "Lisbon", "en", "local", "wikidata", "english"),
+        ("Twin Lakes ​", "Twin Lakes", "en", "official", "pack:usa-parks-local", "pack"),
+    ],
+)
+def test_english_diff_classes(old, new, tag, kind, source, cls):
+    from packbuild.localnames.english import diff
+
+    assert diff.classify(old, new, tag, kind, source) == cls

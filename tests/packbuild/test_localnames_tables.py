@@ -51,6 +51,20 @@ def test_ranking_picks_cldr_for_countries_and_wikidata_official_is_an_alias():
     ]
 
 
+def test_an_admin1_units_english_name_is_natural_earths_before_wikidatas():
+    rows = [
+        ("en", "Lima Department", "local", "wikidata"),
+        ("en", "Lima", "local", "naturalearth"),
+        ("es", "Departamento de Lima", "local", "wikidata"),
+        ("es", "Lima", "local", "naturalearth"),
+    ]
+    _, entries = _builder().entries("ne:PER-591", "admin1", "PE", "", rows)
+    # decision 0001 rule 3: CLDR, else Natural Earth's English name; other languages keep the
+    # proposed ranking (Wikidata first)
+    assert [t for t, *_ in _tags(entries, "en")] == ["Lima", "Lima Department"]
+    assert [t for t, *_ in _tags(entries, "es")] == ["Departamento de Lima", "Lima"]
+
+
 def test_places_rank_national_packs_then_wikidata():
     rows = [
         ("en", "Springfield Town", "local", "geonames"),

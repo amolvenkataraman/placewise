@@ -149,7 +149,7 @@ def build(pack_dirs, out):
     """Write <out>/candidates.tsv.gz and <out>/matches.json; returns the table's path."""
     import json
 
-    from . import candidates
+    from . import candidates, checks
     from .sources import national
 
     out.mkdir(parents=True, exist_ok=True)
@@ -185,6 +185,10 @@ def build(pack_dirs, out):
     log.info("+ national gazetteers: %d", len(joiner.T))
     steps["english"] = _nearby(joiner, local)
     log.info("+ English names by name and place: %d", len(joiner.T))
+    steps["other_items"] = checks.other_items(joiner)
+    log.info("- Wikidata items naming another place: %d features", steps["other_items"])
+    steps["other_codes"] = checks.other_codes(joiner)
+    log.info("- CLDR names of another unit's code: %d features", steps["other_codes"])
     path = out / "candidates.tsv.gz"
     joiner.T.write(path)
     links_summary = {
@@ -300,6 +304,7 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
         "characterising": analysis.characterising(cands),
         "ranking": {
             "admin": [f"{s}/{k}" for s, k in analysis.RANK_ADMIN],
+            "admin_en": [f"{s}/{k}" for s, k in analysis.RANK_ADMIN_EN],
             "place": [f"{s}/{k}" for s, k in analysis.RANK_PLACE],
         },
         "feature_coverage": {

@@ -29,6 +29,7 @@ pub mod catalog;
 pub mod cities;
 pub mod consts;
 pub mod index;
+pub mod margins;
 pub mod names;
 pub mod naming;
 pub mod notable;

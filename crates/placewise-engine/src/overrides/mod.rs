@@ -15,6 +15,7 @@ pub mod document;
 mod handlers;
 pub mod index;
 pub mod names;
+pub mod over_area;
 pub mod repo;
 pub mod rules;
 pub mod state;

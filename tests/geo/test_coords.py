@@ -97,13 +97,7 @@ def test_validate_scalars_raise_exactly_as_before(lat, lon):
     assert _outcome(c.validate, lat, lon) == _outcome(_validate_as_arrays, lat, lon)
 
 
-def test_validate_is_cheap_for_plain_numbers():
-    import time
-
-    c.validate(LAT, LON)
-    t = time.perf_counter()
-    for _ in range(20_000):
-        c.validate(LAT, LON)
-        c.validate(90, -180)
-    per_call = (time.perf_counter() - t) / 40_000
-    assert per_call < 2e-6, f"{per_call * 1e6:.1f} µs per call"
+def test_validate_takes_plain_numbers():
+    # its cost per call (≤ 2 µs) is measured by benchmarks/budgets.py micro, not here
+    assert c.validate(LAT, LON) is None
+    assert c.validate(90, -180) is None

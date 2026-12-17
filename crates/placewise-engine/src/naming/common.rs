@@ -155,8 +155,19 @@ pub fn within<C: Container>(
     if !group.is_empty() {
         let (gl, go) = pick(lat, lon, &group);
         let feats: Vec<i64> = group.iter().map(|&i| out[i]).collect();
-        let d = cat.polygons(key)?.nearest_edge_km(&gl, &go, &feats)?;
+        // at any distance: an area probe proves the side of km itself (the distance to an edge
+        // moves by no more than the point does)
+        let layer = cat.polygons(key)?;
+        let d = placewise_pack::probe::quiet(|| layer.nearest_edge_km(&gl, &go, &feats))?;
         for (&i, dd) in group.iter().zip(d) {
+            placewise_pack::probe::check(&lat[i..=i], &lon[i..=i], |_, region, _| {
+                let r = crate::margins::spread(region) + 1e-6;
+                if dd - r > km || dd + r <= km {
+                    Ok(())
+                } else {
+                    Err(format!("the area may come within {km} km of a boundary"))
+                }
+            });
             dist[i] = dd;
             if dd > km {
                 out[i] = -1;
@@ -173,6 +184,7 @@ pub fn within<C: Container>(
 pub fn geonames_inside<C: Container>(
     cat: &Catalog<C>,
     cities: &Cities,
+    (lat, lon): (&[f64], &[f64]),
     key: LayerId,
     pts: &[usize],
     feature: &[i64],
@@ -183,6 +195,7 @@ pub fn geonames_inside<C: Container>(
 ) -> Result<Vec<i64>, Error> {
     let k = c.local.len() / c.city.len().max(1);
     let mut out = vec![-1i64; pts.len()];
+    let eligible = |r: usize| !excluded.iter().any(|e| e == cities.feature_code.get(r));
     let mut ask: Vec<(usize, usize)> = Vec::new();
     for (j, &p) in pts.iter().enumerate() {
         if feature[j] < 0 {
@@ -190,19 +203,20 @@ pub fn geonames_inside<C: Container>(
         }
         for s in 0..k {
             let (r, km) = (c.local[p * k + s], c.local_km[p * k + s]);
-            if r >= 0 && km <= max_km && !excluded.iter().any(|e| e == cities.feature_code.get(r as usize)) {
+            if r >= 0 && km <= max_km && eligible(r as usize) {
                 ask.push((j, s));
             }
         }
-    }
-    if ask.is_empty() {
-        return Ok(out);
     }
     let rows: Vec<usize> = ask
         .iter()
         .map(|&(j, s)| c.local[pts[j] * k + s] as usize)
         .collect();
-    let inside = cities.inside(cat, key, &rows)?;
+    let inside = if rows.is_empty() {
+        Vec::new()
+    } else {
+        cities.inside(cat, key, &rows)?
+    };
     let names = cat.strs_or_empty(cities.layer, "name")?;
     for ((&(j, _), &r), f) in ask.iter().zip(&rows).zip(inside) {
         if out[j] >= 0 || f != feature[j] {
@@ -211,6 +225,59 @@ pub fn geonames_inside<C: Container>(
         if !skip(j, names.get(r)) {
             out[j] = r as i64;
         }
+    }
+    // an area probe: the place found (or none) is every point's: it stays within max_km and
+    // among the nearest read, and every other eligible place in the feature is farther everywhere
+    for (j, &p) in pts.iter().enumerate() {
+        if feature[j] < 0 {
+            continue;
+        }
+        let _s = crate::margins::Stage::set(crate::area::stage::LOCAL);
+        placewise_pack::probe::check(&lat[p..=p], &lon[p..=p], |_, region, limits| {
+            let all = cities.spans(
+                cat,
+                region,
+                limits,
+                crate::consts::CITY_RADIUS_KM.max(max_km),
+                None,
+            )?;
+            let near: Vec<&crate::margins::Span> = all
+                .iter()
+                .filter(|s| s.lo <= max_km && eligible(s.row) && s.row as i64 != out[j])
+                .collect();
+            let rows: Vec<usize> = near.iter().map(|s| s.row).collect();
+            let inside = if rows.is_empty() {
+                Vec::new()
+            } else {
+                cities.inside(cat, key, &rows).map_err(|e| e.to_string())?
+            };
+            let rivals = near
+                .iter()
+                .zip(inside)
+                .filter(|(s, f)| *f == feature[j] && !skip(j, names.get(s.row)));
+            let Ok(w) = usize::try_from(out[j]) else {
+                return match rivals.map(|(s, _)| s.row).next() {
+                    None => Ok(()),
+                    Some(r) => Err(format!("local: place {r} may be within {max_km} km")),
+                };
+            };
+            let me = all
+                .iter()
+                .find(|s| s.row == w)
+                .ok_or("local: the place is out of reach")?;
+            let others = all.iter().filter(|s| s.row != w).map(|s| s.lo);
+            // the list read holds the k nearest within CITY_RADIUS_KM
+            let reach = max_km.min(crate::consts::CITY_RADIUS_KM);
+            if me.hi > reach || !crate::margins::stays_listed(me.hi, k, others) {
+                return Err(format!("local: place {w} may be beyond {max_km} km or unlisted"));
+            }
+            for (s, _) in rivals {
+                if !crate::margins::clearly_below(me.hi, s.lo) {
+                    return Err(format!("local: place {} may be nearer than {w}", s.row));
+                }
+            }
+            Ok(())
+        });
     }
     Ok(out)
 }
