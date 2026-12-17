@@ -45,6 +45,7 @@ def main(argv=None):
     e.add_argument("packs", nargs="+", type=Path)
     e.add_argument("--candidates", type=Path, required=True)
     e.add_argument("--refresh", action="store_true")
+    e.add_argument("--pause", type=float, help="seconds between QLever requests (default 1)")
     b = sub.add_parser("build", help="write the candidate names table")
     b.add_argument("packs", nargs="+", type=Path)
     b.add_argument("--out", type=Path, default=DEFAULT_OUT)
@@ -118,7 +119,16 @@ def main(argv=None):
         print(f"archived {folder}; now run python -m packbuild.sources lock")
         return 0
     if args.command == "english":
-        for folder in pipeline.fetch_english(args.packs, args.candidates, refresh=args.refresh):
+        from .sources import wikidata
+
+        try:
+            folders = pipeline.fetch_english(
+                args.packs, args.candidates, refresh=args.refresh, pause=args.pause
+            )
+        except wikidata.ThrottledError as err:
+            print(f"{err}: stopped; the pages fetched are kept, run it again later to resume")
+            return 75
+        for folder in folders:
             print(f"archived {folder}")
         print("now run python -m packbuild.sources lock, then build again")
         return 0
