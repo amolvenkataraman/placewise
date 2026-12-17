@@ -2,6 +2,24 @@
 
 ## Unreleased (0.3.0)
 
+### Names packs give their target's rows (`search/row`)
+
+- **Format.** A names pack built against its published target carries `search/row`, each search
+  entry's row in that target (u2 when every target layer it uses has fewer than 65,536 rows, else
+  u4), and its manifest's `search.rows` names the target (`"world-2026.11.1"`). The field is
+  additive: readers that don't know it join on fid as before (docs/pack-format.md, "The target's
+  row in the names pack").
+- **Reading.** When `search.rows` names the open target, attaching reads nothing up front: an
+  entry is read when a query reaches it, a frame at a time, and a candidate's fid is checked
+  against its row's. Any other target, or a failed check, joins on fid as before.
+- **Size.** The 217 names packs of 2026.11.1 grow from 220.9 MB to 237.0 MB (+7.3%): 43 packs u2,
+  163 u4.
+- **Range reads before the first answer** (wasm, every pack open, one `find`): 270.4 MB to
+  213.2 MB; with one language's names packs, 55.6 MB to 54.0 MB.
+- **Time** (Python, every pack open, one thread): the first query 2.66 s to 2.24 s, no attach
+  built (224 before); a warm query 10.2 to 11.8 ms on average. The golden search set (2,930
+  queries) is identical: 0 differences, with rows, and with the old names packs.
+
 ### The pack resolver in Rust; `placewise data plan` (#21)
 
 - **One resolver for every client.** The pack resolver (docs/pack-planning.md, "Resolver") is now

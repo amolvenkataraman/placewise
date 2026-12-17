@@ -14,6 +14,7 @@ use placewise_pack::{
     Container, ContainerExt, Dtype, Error, FieldType, Kind, Layer, NameIndex, NamesTable, Pack,
 };
 
+use crate::attach::{ByRow, Checked, Col, Rows, TargetFrames, Targets};
 use crate::consts::{self, CODE, PLACE_KINDS};
 use crate::keys::KeyForm;
 use crate::languages::{Languages, Wanted, wanted};
@@ -67,6 +68,10 @@ pub struct IndexCache {
     fid_rows: Mutex<BTreeMap<String, Arc<HashMap<u64, i32>>>>,
     /// How many times this cache built an attachment or a layer's fid -> row map.
     builds: AtomicUsize,
+    /// A names pack attached by row: the frames of its entry columns read so far.
+    by_row: Arc<ByRow>,
+    /// A target pack's layers' fid columns' frames, read to check entries attached by row.
+    target_frames: TargetFrames,
 }
 
 impl IndexCache {
@@ -194,8 +199,8 @@ struct Entries<'a> {
 type EntryFields = (u16, i32, u8, f32, u8);
 
 /// A names pack's search index attached to its target's index (docs/search.md, "Names packs"):
-/// its own keys, and its entries with their features mapped from `fid` to the target's rows and
-/// layers. Its entries follow the target's own in entry numbering, from `base`.
+/// its own keys, and its entries with their features' rows and layers in the target. Its entries
+/// follow the target's own in entry numbering, from `base`.
 struct Extra<'a, C: Container> {
     names: NameIndex<'a>,
     /// the names pack, its languages (`names.tags` of its manifest) and its layers' names
@@ -203,13 +208,40 @@ struct Extra<'a, C: Container> {
     pack: &'a Pack<C>,
     tables: OnceCell<Vec<Option<NamesTable>>>,
     base: i64,
-    /// its entries, resolved once per session (kept in the names pack's [`IndexCache`])
-    res: Arc<Resolved>,
+    /// the names pack's cache: its join on fid, once built
+    cache: &'a IndexCache,
+    src: Src<'a, C>,
+}
+
+/// How an attached names pack's entries find their rows.
+enum Src<'a, C: Container> {
+    /// joined on fid, once per session (kept in the names pack's [`IndexCache`])
+    Joined(Arc<Resolved>),
+    /// by its `search/row`, written for this very target ([`crate::attach`])
+    Rows(Rows<'a, C>),
 }
 
 impl<C: Container> Extra<'_, C> {
     fn len(&self) -> i64 {
-        self.res.row.len() as i64
+        match &self.src {
+            Src::Joined(r) => r.row.len() as i64,
+            Src::Rows(r) => r.len() as i64,
+        }
+    }
+
+    fn tags(&self) -> &[String] {
+        match &self.src {
+            Src::Joined(r) => &r.tags,
+            Src::Rows(r) => &r.tags,
+        }
+    }
+
+    /// Entry `i`'s layer in the names pack and its fid.
+    fn own(&self, i: usize) -> Result<(u16, u64), Error> {
+        match &self.src {
+            Src::Joined(r) => Ok((r.own_layer[i], r.fid[i])),
+            Src::Rows(r) => Ok((r.own_layer(i)?, r.fid(i)?)),
+        }
     }
 
     /// Whether entry `i`, matched on `key` (in `form`), is a name in a language `langs` wants:
@@ -222,11 +254,14 @@ impl<C: Container> Extra<'_, C> {
                 .map(|l| self.pack.names_table(l).ok().flatten())
                 .collect()
         });
-        let Some(Some(table)) = tables.get(usize::from(self.res.own_layer[i])) else {
+        let Ok((own_layer, fid)) = self.own(i) else {
+            return false;
+        };
+        let Some(Some(table)) = tables.get(usize::from(own_layer)) else {
             return false;
         };
         table
-            .entries(table.fid_run(self.res.fid[i]))
+            .entries(table.fid_run(fid))
             .any(|n| langs.wants(n.tag) && form.index_keys(n.text, false).iter().any(|k| k == key))
     }
 }
@@ -244,6 +279,8 @@ pub struct PackIndex<'a, C: Container> {
     polygon: Vec<bool>,
     located: Vec<OnceCell<Located<'a>>>,
     extras: Vec<Extra<'a, C>>,
+    /// this pack's layers' row counts and fid columns, for names packs attached by row
+    targets: OnceCell<Targets<'a, C>>,
 }
 
 impl<'a, C: Container> PackIndex<'a, C> {
@@ -305,6 +342,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
             polygon,
             located,
             extras: Vec::new(),
+            targets: OnceCell::new(),
         }))
     }
 
@@ -328,7 +366,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// [`prefix`](Self::prefix) as this pack's own, for the rows whose fid it names. Entries
     /// whose layer this index lacks, or whose fid no row has, are left out. A names pack without
     /// a search index attaches nothing.
-    pub fn attach(&mut self, names_pack: &'a Pack<C>, names_cache: &IndexCache) -> Result<(), Error> {
+    pub fn attach(&mut self, names_pack: &'a Pack<C>, names_cache: &'a IndexCache) -> Result<(), Error> {
         let Some(names) = names_pack.names()? else {
             return Ok(());
         };
@@ -341,13 +379,9 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 self.form.name()
             )));
         }
-        let res = match names_cache.attached.get() {
-            Some(r) => Arc::clone(r),
-            None => {
-                let r = Arc::new(self.resolve(names_pack, &names)?);
-                names_cache.builds.fetch_add(1, Ordering::Relaxed);
-                Arc::clone(names_cache.attached.get_or_init(|| r))
-            }
+        let src = match self.by_row(names_pack, &names, names_cache)? {
+            Some(rows) => Src::Rows(rows),
+            None => Src::Joined(self.joined(names_pack, &names, names_cache)?),
         };
         let base = self.entries.row.len() as i64 + self.extras.iter().map(Extra::len).sum::<i64>();
         self.extras.push(Extra {
@@ -355,9 +389,73 @@ impl<'a, C: Container> PackIndex<'a, C> {
             pack: names_pack,
             tables: OnceCell::new(),
             base,
-            res,
+            cache: names_cache,
+            src,
         });
         Ok(())
+    }
+
+    /// A names pack's entries joined on fid, built once per session.
+    fn joined(
+        &self,
+        names_pack: &'a Pack<C>,
+        names: &NameIndex<'_>,
+        names_cache: &IndexCache,
+    ) -> Result<Arc<Resolved>, Error> {
+        Ok(match names_cache.attached.get() {
+            Some(r) => Arc::clone(r),
+            None => {
+                let r = Arc::new(self.resolve(names_pack, names)?);
+                names_cache.builds.fetch_add(1, Ordering::Relaxed);
+                Arc::clone(names_cache.attached.get_or_init(|| r))
+            }
+        })
+    }
+
+    /// A names pack's entries by row, when its manifest's `search.rows` is this pack's name and
+    /// version and it has the columns (docs/pack-format.md, "The target's row in the names
+    /// pack"); None to join on fid instead.
+    fn by_row(
+        &self,
+        names_pack: &'a Pack<C>,
+        names: &NameIndex<'_>,
+        names_cache: &IndexCache,
+    ) -> Result<Option<Rows<'a, C>>, Error> {
+        let me = self.pack.manifest();
+        let wanted = format!("{}-{}", me.name, me.version);
+        let rows_for = names.meta().get("rows").and_then(serde_json::Value::as_str);
+        if rows_for != Some(wanted.as_str()) || names_cache.by_row.failed.load(Ordering::Relaxed) {
+            return Ok(None);
+        }
+        let layer_map = names
+            .layers()
+            .iter()
+            .map(|l| self.names.layers().iter().position(|m| m == l).map(|m| m as u16))
+            .collect();
+        let tags = names_pack.names_meta()?.map(|m| m.tags).unwrap_or_default();
+        Rows::open(
+            names_pack.container(),
+            Arc::clone(&names_cache.by_row),
+            tags,
+            layer_map,
+            kinds_of(names),
+            self.targets()?,
+        )
+    }
+
+    /// This pack's layers' row counts and fid columns, opened once per query.
+    fn targets(&self) -> Result<&Targets<'a, C>, Error> {
+        if let Some(t) = self.targets.get() {
+            return Ok(t);
+        }
+        let mut targets = Vec::with_capacity(self.names.layers().len());
+        for name in self.names.layers() {
+            let count = self.pack.layer(name)?.count();
+            let fid = format!("{name}/fid");
+            let col = Col::open(self.pack.container(), &fid, self.cache.target_frames.get(name))?;
+            targets.push((count, col));
+        }
+        Ok(self.targets.get_or_init(|| targets))
     }
 
     /// A names pack's entries resolved against this index (its layers' fid -> row maps kept in
@@ -374,18 +472,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         if [layer.len(), kind.len(), rank.len(), name_kind.len()] != [n; 4] {
             return Err(Error::Format("names pack search entries: lengths differ".into()));
         }
-        let str_list = |key: &str| -> Vec<String> {
-            names
-                .meta()
-                .get(key)
-                .and_then(serde_json::Value::as_array)
-                .map(|a| a.iter().filter_map(|v| v.as_str().map(String::from)).collect())
-                .unwrap_or_default()
-        };
-        let kinds: Vec<Option<u8>> = str_list("kinds")
-            .iter()
-            .map(|k| PLACE_KINDS.iter().position(|p| p == k).map(|p| p as u8))
-            .collect();
+        let kinds = kinds_of(names);
         // each of the names pack's layers: this index's layer and its fid -> row map
         let mut maps = Vec::new();
         for name in names.layers() {
@@ -442,17 +529,38 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 self.entries.name_kind[i],
             )));
         }
-        for x in &self.extras {
-            if e >= x.base && e < x.base + x.len() {
-                let i = (e - x.base) as usize;
-                let r = &x.res;
-                if r.row[i] < 0 {
-                    return Ok(None);
-                }
-                return Ok(Some((r.layer[i], r.row[i], r.kind[i], r.rank[i], r.name_kind[i])));
-            }
+        let (x, i) = self
+            .extra_of(e)
+            .ok_or_else(|| Error::Format(format!("names: entry {e} out of range")))?;
+        match &x.src {
+            Src::Joined(r) => Ok(joined_fields(r, i)),
+            Src::Rows(rows) => match rows.fields(i, self.targets()?)? {
+                Checked::Found(f) => Ok(Some(f)),
+                Checked::Missing => Ok(None),
+                // rows for another build of this pack: joined on fid from here on
+                Checked::Mismatch => Ok(joined_fields(&*self.joined(x.pack, &x.names, x.cache)?, i)),
+            },
         }
-        Err(Error::Format(format!("names: entry {e} out of range")))
+    }
+
+    /// The attached names pack holding entry `e`, and the entry's number in it.
+    fn extra_of(&self, e: i64) -> Option<(&Extra<'a, C>, usize)> {
+        let k = self.extras.partition_point(|x| x.base <= e).checked_sub(1)?;
+        let x = &self.extras[k];
+        (e < x.base + x.len()).then(|| (x, (e - x.base) as usize))
+    }
+
+    /// An entry's rank as [`fields`](Self::fields) gives it, None for an entry it gives none;
+    /// an entry attached by row isn't checked against its row's fid here (only candidates are).
+    fn entry_rank(&self, e: i64) -> Option<f32> {
+        if e >= self.entries.row.len() as i64 {
+            let (x, i) = self.extra_of(e)?;
+            return match &x.src {
+                Src::Joined(r) => (r.row[i] >= 0).then(|| r.rank[i]),
+                Src::Rows(rows) => self.targets().ok().and_then(|t| rows.rank(i, t).ok().flatten()),
+            };
+        }
+        self.fields(e).ok().flatten().map(|f| f.3)
     }
 
     /// An entry's rank as candidates are ordered and pooled: a foreign entry (an attached names
@@ -462,13 +570,13 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// typed but worth x0.7), and after every other entry, so foreign names can't crowd out
     /// the places a prefix names by their own (ranks are in [0, 1]).
     fn rank_of(&self, e: i64, foreign: bool) -> f32 {
-        let Some(f) = self.fields(e).ok().flatten() else {
+        let Some(rank) = self.entry_rank(e) else {
             return f32::MIN;
         };
         if foreign {
-            f.3 * consts::TRANSLATION_FACTOR as f32 - 2.0
+            rank * consts::TRANSLATION_FACTOR as f32 - 2.0
         } else {
-            f.3
+            rank
         }
     }
 
@@ -488,7 +596,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// Each table's languages against `langs`: None for this pack's own names.
     fn classes(&self, langs: &Languages) -> Vec<Option<Wanted>> {
         core::iter::once(None)
-            .chain(self.extras.iter().map(|x| Some(wanted(&x.res.tags, langs))))
+            .chain(self.extras.iter().map(|x| Some(wanted(x.tags(), langs))))
             .collect()
     }
 
@@ -583,11 +691,11 @@ impl<'a, C: Container> PackIndex<'a, C> {
         let pool = limit * consts::PREFIX_POOL;
         if found.len() > pool {
             // the best `pool` by rank, ties to the lower entry; then back in entry order
-            found.sort_by(|a, b| {
-                let (ra, rb) = (self.rank_of(a.0, a.2), self.rank_of(b.0, b.2));
-                rb.total_cmp(&ra).then(a.0.cmp(&b.0))
-            });
-            found.truncate(pool);
+            let mut ranked: Vec<(f32, (i64, f64, bool))> =
+                found.into_iter().map(|f| (self.rank_of(f.0, f.2), f)).collect();
+            ranked.sort_by(|(ra, a), (rb, b)| rb.total_cmp(ra).then(a.0.cmp(&b.0)));
+            ranked.truncate(pool);
+            found = ranked.into_iter().map(|(_, f)| f).collect();
             found.sort_by_key(|f| f.0);
         }
         self.best_per_feature(found, limit, false, None)
@@ -672,15 +780,16 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// `limit`. `found`: (entry, match score, foreign).
     fn best_per_feature(
         &self,
-        mut found: Vec<(i64, f64, bool)>,
+        found: Vec<(i64, f64, bool)>,
         limit: usize,
         by_score: bool,
         name_kind: Option<u8>,
     ) -> Result<Vec<Cand>, Error> {
-        let rank = |f: &(i64, f64, bool)| self.rank_of(f.0, f.2);
-        found.sort_by(|a, b| {
-            let (ra, rb) = (rank(a), rank(b));
-            let by_rank = rb.total_cmp(&ra);
+        // each entry's rank read once (an entry attached by row is read from its frames)
+        let mut found: Vec<(f32, (i64, f64, bool))> =
+            found.into_iter().map(|f| (self.rank_of(f.0, f.2), f)).collect();
+        found.sort_by(|(ra, a), (rb, b)| {
+            let by_rank = rb.total_cmp(ra);
             let by_match = b.1.total_cmp(&a.1);
             if by_score {
                 by_match.then(by_rank)
@@ -691,7 +800,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         });
         let mut seen = std::collections::BTreeSet::new();
         let mut out = Vec::new();
-        for (e, score, foreign) in found {
+        for (_, (e, score, foreign)) in found {
             if out.len() >= limit {
                 break;
             }
@@ -854,6 +963,28 @@ fn key_of(table: &placewise_pack::KeyTable<'_>, entry: i64) -> String {
         }
     }
     table.key(lo.saturating_sub(1)).to_string()
+}
+
+/// Entry `i` of a names pack joined on fid, None when no row has its fid.
+fn joined_fields(r: &Resolved, i: usize) -> Option<EntryFields> {
+    (r.row[i] >= 0).then(|| (r.layer[i], r.row[i], r.kind[i], r.rank[i], r.name_kind[i]))
+}
+
+/// A name index's `kinds` (names.json) as PLACE_KINDS indexes, None for one search doesn't know.
+fn kinds_of(names: &NameIndex<'_>) -> Vec<Option<u8>> {
+    names
+        .meta()
+        .get("kinds")
+        .and_then(serde_json::Value::as_array)
+        .map(|a| {
+            a.iter()
+                .map(|k| {
+                    let k = k.as_str().unwrap_or("");
+                    PLACE_KINDS.iter().position(|p| *p == k).map(|p| p as u8)
+                })
+                .collect()
+        })
+        .unwrap_or_default()
 }
 
 /// A layer's stable feature id -> row: its `fid` section (schema 3), else each row's id hashed

@@ -150,7 +150,9 @@ def write_units(names_path, index_path, out, threads=4, search_from=None, thin=N
     targets = {}
     if search_from is not None:
         for tpack in sorted({t for t, _ in fams}):
-            targets[tpack] = Target(Path(search_from) / f"{tpack}-{version}")
+            targets[tpack] = Target(
+                Path(search_from) / f"{tpack}-{version}", pw=packs.target_pw(index_path, tpack)
+            )
 
     with tempfile.TemporaryDirectory(dir=Path(out).parent) as tmp, ThreadPoolExecutor(threads) as pool:
 

@@ -28,6 +28,7 @@
 #![forbid(unsafe_code)]
 
 pub mod args;
+mod attach;
 pub mod consts;
 mod context;
 pub mod coords;
