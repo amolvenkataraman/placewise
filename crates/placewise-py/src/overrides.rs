@@ -197,6 +197,39 @@ impl Overrides {
         result_tuple(py, applied.map_err(unreadable)?)
     }
 
+    /// An area lookup's answer (`Result.to_dict()`, its straddling fields cleared) with every
+    /// rule applied over the area (`kind`, `value` as `Engine.results_area` takes one), given the
+    /// fields that `straddles` and the `distances` ranges: (dict, origin of the last rule that
+    /// changed a name or None, whether a label rule set the label, straddles, distances)
+    /// (docs/area-lookup.md, "Override rules").
+    fn apply_area<'py>(
+        &self,
+        py: Python<'py>,
+        result: &Bound<'py, PyAny>,
+        kind: String,
+        value: &Bound<'py, PyAny>,
+        straddles: Vec<String>,
+        distances: std::collections::BTreeMap<String, (f64, f64)>,
+    ) -> PyResult<Bound<'py, PyTuple>> {
+        let value_json = to_json(result)?;
+        let area = crate::results::area_of(&kind, value)?;
+        let distances = distances.into_iter().map(|(k, (a, b))| (k, [a, b])).collect();
+        let core = self.read();
+        let limits = placewise_pack::probe::Limits::default();
+        let found = py
+            .detach(|| core.apply_area(&value_json, &area.parts, &limits, &straddles, &distances))
+            .map_err(unreadable)?;
+        let d = PyDict::new(py);
+        for (k, [a, b]) in &found.distances {
+            d.set_item(k, (*a, *b))?;
+        }
+        let head = result_tuple(py, found.applied)?;
+        let mut items: Vec<Bound<'py, PyAny>> = head.iter().collect();
+        items.push(PyTuple::new(py, &found.straddles)?.into_any());
+        items.push(d.into_any());
+        PyTuple::new(py, items)
+    }
+
     /// Give a GeoJSON area's polygons (or why they can't be read) after the engine was made.
     fn set_shapes(&self, base_dir: Option<String>, path: String, shapes: Bound<'_, PyAny>) -> PyResult<()> {
         let found = match shapes.extract::<String>() {

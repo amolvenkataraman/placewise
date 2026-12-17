@@ -38,6 +38,18 @@ impl RowIndex {
             .map(|f| (self.rows[f.index], f.km))
             .collect()
     }
+
+    /// Every row within `km`, nearest first: (row, km).
+    pub fn within(&self, lat: f64, lon: f64, km: f64) -> Vec<(usize, f64)> {
+        let Some(index) = &self.index else {
+            return Vec::new();
+        };
+        index
+            .within(lat, lon, km)
+            .into_iter()
+            .map(|f| (self.rows[f.index], f.km))
+            .collect()
+    }
 }
 
 /// k nearest of a whole layer's index, padded: (rows, km) with -1 and inf where fewer.

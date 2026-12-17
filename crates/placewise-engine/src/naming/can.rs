@@ -207,6 +207,7 @@ impl Can {
         let found = geonames_inside(
             cat,
             x.cities,
+            (x.lat, x.lon),
             self.csd,
             &rp,
             &feats,
@@ -366,7 +367,9 @@ impl Can {
             // how far the point is from the city it rolled up to
             let (rl, ro) = pick(lat, lon, &rolled);
             let feats: Vec<i64> = rolled.iter().map(|&j| city[j]).collect();
-            let km = x.cat.polygons(self.csd)?.nearest_edge_km(&rl, &ro, &feats)?;
+            // only the answer's matches read it, which an area's answer leaves out
+            let csd = x.cat.polygons(self.csd)?;
+            let km = placewise_pack::probe::quiet(|| csd.nearest_edge_km(&rl, &ro, &feats))?;
             for (&j, d) in rolled.iter().zip(km) {
                 out.city_km[pts[j]] = Some(d);
             }
