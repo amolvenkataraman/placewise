@@ -15,7 +15,7 @@
 
 use placewise_pack::{Container, Error};
 
-use crate::answer::Rule;
+use crate::answer::{Coast, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
 use crate::consts::{
     COUNTRIES, ELEVATION, ELEVATION_NULL_BELOW_M, LAKE_LAYERS, LAKE_NEAR_KM, LAKE_SHORE_MARGIN_DEFAULT_KM,
@@ -78,9 +78,17 @@ impl Water {
         }))
     }
 
+    /// Whether the sea is answered (a marine layer); it reads the nearest country's border of
+    /// every point outside the country polygons.
+    pub fn has_sea(&self) -> bool {
+        self.marine.is_some()
+    }
+
     /// The water of each point. `cmode`: how its country was found (the sea only where not
     /// inside one); `water_km`, `water_at`: the nearest country's boundary where already known
-    /// (far offshore; inf elsewhere).
+    /// (far offshore; inf elsewhere); `coast`: the nearest country border at any distance where
+    /// it was measured (empty: nowhere). `near`: the water beside points on none (`Answer::near`),
+    /// which only `near` reads; without it, none is searched.
     pub fn answer<C: Container>(
         &self,
         cat: &Catalog<C>,
@@ -89,6 +97,8 @@ impl Water {
         cmode: &[Rule],
         water_km: &[f64],
         water_at: &[(f64, f64)],
+        coast: &[Option<Coast>],
+        near: bool,
     ) -> Result<Answer, Error> {
         let n = lat.len();
         let mut a = Answer {
@@ -103,9 +113,9 @@ impl Water {
         for lakes in &self.lakes {
             lakes.on(cat, &mut a, lat, lon)?;
         }
-        self.on_sea(cat, &mut a, lat, lon, cmode, water_km, water_at)?;
+        self.on_sea(cat, &mut a, lat, lon, cmode, water_km, water_at, coast)?;
         let rest: Vec<usize> = (0..n).filter(|&i| a.layer[i].is_none()).collect();
-        if rest.is_empty() {
+        if rest.is_empty() || !near {
             return Ok(a);
         }
         let lake_km = LAKE_NEAR_KM.iter().map(|&(_, km)| km).fold(0.0, f64::max);
@@ -144,6 +154,7 @@ impl Water {
         cmode: &[Rule],
         water_km: &[f64],
         water_at: &[(f64, f64)],
+        coast: &[Option<Coast>],
     ) -> Result<(), Error> {
         let (Some(marine), Some(countries)) = (self.marine, cat.first(COUNTRIES)) else {
             return Ok(());
@@ -156,6 +167,12 @@ impl Water {
         }
         let mut km: Vec<f64> = cand.iter().map(|&i| water_km[i]).collect();
         let mut at: Vec<(f64, f64)> = cand.iter().map(|&i| water_at[i]).collect();
+        for (j, &i) in cand.iter().enumerate() {
+            if let (false, Some(c)) = (km[j].is_finite(), coast.get(i).copied().flatten()) {
+                // the same search, made once already
+                (km[j], at[j]) = (c.km, c.at);
+            }
+        }
         let todo: Vec<usize> = (0..cand.len()).filter(|&j| !km[j].is_finite()).collect();
         if !todo.is_empty() {
             let pts: Vec<usize> = todo.iter().map(|&j| cand[j]).collect();

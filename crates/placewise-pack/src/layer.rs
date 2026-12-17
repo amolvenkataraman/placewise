@@ -98,6 +98,14 @@ impl StringTable<'_> {
         self.len() == 0
     }
 
+    /// Where string `k` lies in the blob (bytes `start..end`), None outside the table.
+    pub fn bounds(&self, k: usize) -> Option<(usize, usize)> {
+        let (a, b) = (*self.idx.get(k)?, *self.idx.get(k + 1)?);
+        let b = if self.terminated { b - 1 } else { b };
+        let (a, b) = (usize::try_from(a).ok()?, usize::try_from(b).ok()?);
+        (a <= b && b <= self.blob.len()).then_some((a, b))
+    }
+
     /// String `k`.
     pub fn get(&self, k: usize) -> Result<&str, Error> {
         let bad = || Error::Format(format!("string {k} is outside the string table"));
@@ -207,6 +215,12 @@ impl<'a> Layer<'a> {
     }
 
     /// The layer's string table.
+    /// The layer's string blob held by a shared owner ([`Container::shared`]): the strings
+    /// [`Layer::strings`] reads, without a copy (schema 3); None when the container can't.
+    pub fn strings_shared(&self) -> Result<Option<crate::source::Shared>, Error> {
+        self.c.shared(&self.path("strings"))
+    }
+
     pub fn strings(&self) -> Result<StringTable<'a>, Error> {
         self.c
             .strings(&self.meta.name)?
