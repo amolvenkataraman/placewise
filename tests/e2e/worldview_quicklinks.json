@@ -463,7 +463,7 @@
      "zh-Hans": {
       "country": "中国",
       "admin1": "西藏自治区",
-      "disputed": "Zangnan"
+      "disputed": "藏南"
      }
     },
     "TW": {
@@ -1317,21 +1317,21 @@
      "zh-Hans": {
       "country": "中国",
       "admin1": "海南省",
-      "disputed": "Nansha Islands"
+      "disputed": "南沙群岛"
      }
     },
     "TW": {
      "zh-Hant-TW": {
       "country": "台灣",
       "admin1": "高雄市",
-      "disputed": "Nansha Islands"
+      "disputed": "南沙群島"
      }
     },
     "VN": {
      "vi": {
       "country": "Việt Nam",
       "admin1": "Khánh Hòa",
-      "disputed": "Truong Sa Islands"
+      "disputed": "Quần đảo Trường Sa"
      }
     }
    }
@@ -1395,21 +1395,21 @@
      "zh-Hans": {
       "country": "中国",
       "admin1": "海南省",
-      "disputed": "Xisha Islands"
+      "disputed": "西沙群岛"
      }
     },
     "TW": {
      "zh-Hant-TW": {
       "country": "台灣",
       "admin1": "高雄市",
-      "disputed": "Xisha Islands"
+      "disputed": "西沙群島"
      }
     },
     "VN": {
      "vi": {
       "country": "Việt Nam",
       "admin1": "Đà Nẵng",
-      "disputed": "Hoang Sa Islands"
+      "disputed": "Quần đảo Hoàng Sa"
      }
     }
    }
@@ -1461,7 +1461,7 @@
      "zh-Hans": {
       "country": "中国",
       "admin1": "海南省",
-      "disputed": "Huangyan Island"
+      "disputed": "黄岩岛"
      }
     },
     "TW": {
@@ -1534,7 +1534,7 @@
      "zh-Hans": {
       "country": "中国",
       "admin1": "台湾",
-      "disputed": "Diaoyu Islands",
+      "disputed": "钓鱼岛",
       "water": "东海"
      }
     },
@@ -1542,7 +1542,7 @@
      "zh-Hant-TW": {
       "country": "台灣",
       "admin1": "宜蘭縣",
-      "disputed": "Diaoyutai Islands",
+      "disputed": "釣魚臺列嶼",
       "water": "東海"
      }
     }
@@ -1591,7 +1591,7 @@
      "ja": {
       "country": "日本",
       "admin1": "島根県",
-      "disputed": "Takeshima"
+      "disputed": "竹島"
      }
     }
    }
@@ -1665,7 +1665,7 @@
      "ja": {
       "country": "日本",
       "admin1": "北海道",
-      "disputed": "Northern Territories",
+      "disputed": "北方領土",
       "water": "オホーツク海"
      }
     },
@@ -1714,12 +1714,12 @@
    "names": {
     "JP": {
      "ja": {
-      "water": "Sea of Japan"
+      "water": "日本海"
      }
     },
     "KO": {
      "ko": {
-      "water": "East Sea"
+      "water": "동해"
      }
     }
    }
@@ -4783,22 +4783,22 @@
    "names": {
     "EG": {
      "ar": {
-      "water": "Arabian Gulf"
+      "water": "الخليج العربي"
      }
     },
     "MA": {
      "ar": {
-      "water": "Arabian Gulf"
+      "water": "الخليج العربي"
      }
     },
     "PS": {
      "ar": {
-      "water": "Arabian Gulf"
+      "water": "الخليج العربي"
      }
     },
     "SA": {
      "ar": {
-      "water": "Arabian Gulf"
+      "water": "الخليج العربي"
      }
     }
    }
@@ -4846,7 +4846,7 @@
      "es": {
       "country": "Argentina",
       "admin1": "Provincia de Tierra del Fuego, Antártida e Islas del Atlántico Sur",
-      "disputed": "Malvinas Islands"
+      "disputed": "Islas Malvinas"
      }
     }
    }
@@ -4971,7 +4971,9 @@
     }
    },
    "decisions": {
-    "de_facto": []
+    "de_facto": [
+     "0001"
+    ]
    },
    "names": {
     "de_facto": {
@@ -5064,7 +5066,9 @@
     }
    },
    "decisions": {
-    "de_facto": []
+    "de_facto": [
+     "0001"
+    ]
    }
   },
   "San Francisco (US ZIP and metro)": {
