@@ -35,6 +35,7 @@ from placewise.packs import NameData, open_pack
 from placewise.packs._names import write as names_write
 from placewise.packs.writer import _file_entry, _relative_files, _save, _write_json
 
+from . import lockfile
 from . import names as index_names
 
 COLUMNS = ("pack", "layer", "id", "region", "tag", "text", "kind", "source", "where")
@@ -204,6 +205,7 @@ def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):
     if not specs_for(name) or next(read_names(names_file, pack=name, where=LOCATION), None) is None:
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copytree(pack_dir, target, copy_function=os.link)
+        _carry_inputs(pack_dir, target)
         return target
     data, prepared, _ = index_data(pack_dir, names_file, form)
     plan = names_write.prepare(data, prepared)
@@ -224,7 +226,19 @@ def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):
     except BaseException:
         shutil.rmtree(tmp, ignore_errors=True)
         raise
+    _carry_inputs(pack_dir, target)
     return target
+
+
+def _carry_inputs(pack_dir, target):
+    """The pack's inputs record (packbuild.lockfile, in its output folder's `.inputs/`) beside the
+    rewritten pack too, so packbuild.release can check what it was built from: rewriting its index
+    reads no other raw input."""
+    record = lockfile.inputs_path(pack_dir)
+    if record.is_file():
+        dst = lockfile.inputs_path(target)
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(record, dst)
 
 
 # --- names packs -----------------------------------------------------------------------------------

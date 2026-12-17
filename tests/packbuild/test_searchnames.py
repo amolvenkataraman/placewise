@@ -147,6 +147,21 @@ def test_the_copy_verifies_and_keeps_every_other_file(built):
     }
 
 
+def test_the_inputs_record_goes_with_the_rewritten_pack(built, tmp_path):
+    # packbuild.release checks a pack's inputs record beside it (.inputs/<name>-<version>.json)
+    from packbuild import lockfile
+
+    _, world, names, _ = built
+    record = lockfile.inputs_path(world)
+    record.parent.mkdir(exist_ok=True)
+    record.write_text('{"inputs": []}')
+    try:
+        out = searchnames.augment(world, names, tmp_path / "out")
+        assert lockfile.inputs_path(out).read_text() == '{"inputs": []}'
+    finally:
+        record.unlink()
+
+
 def test_codes_and_ids_still_found(built):
     _, _, _, out = built
     idx = open_pack(out).names
