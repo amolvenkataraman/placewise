@@ -461,6 +461,7 @@ impl EdgeTree {
     /// cap whose bound is beyond some feature cap's farthest reach ([`reach`]: a border lies
     /// within it) is never opened either. Its borders are all farther than one already in sight,
     /// so it can hold neither the nearest border nor one as near (no tie is lost).
+    #[allow(clippy::too_many_arguments)]
     fn search<'s>(
         &'s self,
         rings: &dyn RingsOf,

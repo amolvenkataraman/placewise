@@ -16,15 +16,51 @@ impl LayerId {
     }
 }
 
-/// A layer's string table, decoded and checked once and shared by every string field of the
-/// layer: string k is `text[ends[k - 1]..ends[k]]` (0 for k = 0). One buffer and one offset per
-/// string, not a `String` per string per field.
+/// A layer's string table, checked once and shared by every string field of the layer. One buffer
+/// and one offset per string, not a `String` per string per field: string k is
+/// `text[ends[k - 1]..ends[k]]` (0 for k = 0), or, read in place, bytes `starts[k]..ends[k]` of
+/// the pack's own blob. In place (a schema-3 pack: a memory-mapped section, or a compressed one
+/// the reader decoded once), the text is the pack's, so a process holds no copy of it, and
+/// processes mapping the same pack share its pages.
 pub struct Table {
     text: String,
     ends: Vec<u32>,
+    /// read in place: the blob and where each string starts
+    shared: Option<(placewise_pack::Shared, Vec<u32>)>,
 }
 
 impl Table {
+    /// The strings of `strings` read in place from `blob`, its bytes: every string's bounds
+    /// checked and its text checked to be UTF-8 here, once. None when an offset passes 4 GiB.
+    fn in_place(
+        blob: placewise_pack::Shared,
+        strings: &placewise_pack::StringTable<'_>,
+    ) -> Result<Option<Self>, Error> {
+        let bytes = blob.bytes();
+        let (mut starts, mut ends) = (
+            Vec::with_capacity(strings.len()),
+            Vec::with_capacity(strings.len()),
+        );
+        for k in 0..strings.len() {
+            let (a, b) = strings
+                .bounds(k)
+                .filter(|&(_, b)| b <= bytes.len())
+                .ok_or_else(|| Error::Format(format!("string {k} is outside the string table")))?;
+            core::str::from_utf8(&bytes[a..b])
+                .map_err(|_| Error::Format(format!("string {k} is not UTF-8")))?;
+            let (Ok(a), Ok(b)) = (u32::try_from(a), u32::try_from(b)) else {
+                return Ok(None);
+            };
+            starts.push(a);
+            ends.push(b);
+        }
+        Ok(Some(Self {
+            text: String::new(),
+            ends,
+            shared: Some((blob, starts)),
+        }))
+    }
+
     fn new<'s>(strings: impl ExactSizeIterator<Item = Result<&'s str, Error>>) -> Result<Self, Error> {
         let mut text = String::new();
         let mut ends = Vec::with_capacity(strings.len());
@@ -35,10 +71,19 @@ impl Table {
             ends.push(end);
         }
         text.shrink_to_fit();
-        Ok(Self { text, ends })
+        Ok(Self {
+            text,
+            ends,
+            shared: None,
+        })
     }
 
     pub fn get(&self, k: usize) -> &str {
+        if let Some((blob, starts)) = &self.shared {
+            // checked UTF-8 when the table was made, so this never falls back
+            let bytes = &blob.bytes()[starts[k] as usize..self.ends[k] as usize];
+            return core::str::from_utf8(bytes).unwrap_or_default();
+        }
         let start = if k == 0 { 0 } else { self.ends[k - 1] as usize };
         &self.text[start..self.ends[k] as usize]
     }
@@ -286,8 +331,16 @@ impl<C: Container> Catalog<C> {
         if let Some(t) = self.tables[id.index()].get() {
             return Ok(t.clone());
         }
-        let strings = self.layer(id)?.strings()?;
-        let made = Arc::new(Table::new((0..strings.len()).map(|k| strings.get(k)))?);
+        let layer = self.layer(id)?;
+        let strings = layer.strings()?;
+        let shared = match layer.strings_shared()? {
+            Some(blob) => Table::in_place(blob, &strings)?,
+            None => None,
+        };
+        let made = Arc::new(match shared {
+            Some(t) => t,
+            None => Table::new((0..strings.len()).map(|k| strings.get(k)))?,
+        });
         Ok(self.tables[id.index()].get_or_init(|| made).clone())
     }
 
@@ -299,6 +352,7 @@ impl<C: Container> Catalog<C> {
                 table: Arc::new(Table {
                     text: String::new(),
                     ends: vec![0],
+                    shared: None,
                 }),
             })
         }))

@@ -62,6 +62,46 @@ impl From<OutOfRange> for ReadError {
     }
 }
 
+/// Bytes held by a shared owner (a memory map, a decoded section): cheap to clone, alive as long as
+/// any clone is, and never copied. What lets a reader keep a section it reads whole (a layer's
+/// string table) without a copy of its own: from a memory-mapped file, the page cache's pages,
+/// shared by every process mapping the pack.
+#[derive(Clone)]
+pub struct Shared {
+    owner: std::sync::Arc<dyn AsRef<[u8]> + Send + Sync>,
+    start: usize,
+    end: usize,
+}
+
+impl Shared {
+    /// Bytes `start..end` of `owner`; None when they are not all inside it.
+    pub fn new(
+        owner: std::sync::Arc<dyn AsRef<[u8]> + Send + Sync>,
+        start: usize,
+        end: usize,
+    ) -> Option<Self> {
+        (start <= end && end <= (*owner).as_ref().len()).then_some(Self { owner, start, end })
+    }
+
+    pub fn bytes(&self) -> &[u8] {
+        &(*self.owner).as_ref()[self.start..self.end]
+    }
+
+    pub fn len(&self) -> usize {
+        self.end - self.start
+    }
+
+    pub fn is_empty(&self) -> bool {
+        self.start == self.end
+    }
+}
+
+impl core::fmt::Debug for Shared {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        write!(f, "Shared({} bytes)", self.len())
+    }
+}
+
 /// Random-access bytes: a whole pack, one file of a pack directory, or a ranged view of either.
 pub trait ByteSource {
     /// Total size in bytes.
@@ -70,6 +110,13 @@ pub trait ByteSource {
     /// `len` bytes starting at `offset`: borrowed from the source where it holds them in one
     /// piece, else copied.
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError>;
+
+    /// `len` bytes at `offset` held by a shared owner, when the source holds them so (a memory
+    /// map); None when it can only borrow or copy them ([`ByteSource::bytes`]).
+    fn shared(&self, offset: u64, len: usize) -> Option<Shared> {
+        let _ = (offset, len);
+        None
+    }
 
     /// A hint that these `(offset, len)` ranges are about to be read, so a ranged source can fetch
     /// them together. Sources that hold every byte ignore it.
@@ -112,6 +159,10 @@ impl<T: ByteSource + ?Sized> ByteSource for &T {
         (**self).size()
     }
 
+    fn shared(&self, offset: u64, len: usize) -> Option<Shared> {
+        (**self).shared(offset, len)
+    }
+
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
         (**self).bytes(offset, len)
     }
@@ -128,6 +179,10 @@ impl<T: ByteSource + ?Sized> ByteSource for &T {
 impl<T: ByteSource + ?Sized> ByteSource for Box<T> {
     fn size(&self) -> u64 {
         (**self).size()
+    }
+
+    fn shared(&self, offset: u64, len: usize) -> Option<Shared> {
+        (**self).shared(offset, len)
     }
 
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, ReadError> {
