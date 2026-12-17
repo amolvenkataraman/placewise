@@ -129,6 +129,16 @@ def test_an_approval_by_view_covers_only_queries_under_that_view(tmp_path):
     assert report.counts == {"country.name": [2, 1]}
 
 
+def test_an_approval_by_near_covers_only_queries_asked_so(tmp_path):
+    path = tmp_path / "approved.json"
+    path.write_text(json.dumps({"deviations": [{"field": "country.name", "near": False, "reason": "n"}]}))
+    deviations = golden_diff.load_deviations(path)
+    a = [(P1 | {"near": False}, answer()), (P2, answer())]
+    b = [(P1 | {"near": False}, answer(name="X")), (P2, answer(name="X"))]
+    report, _ = run_diff(tmp_path, a, b, deviations)
+    assert report.counts == {"country.name": [2, 1]}
+
+
 @pytest.mark.parametrize(
     "entry",
     [
@@ -139,6 +149,7 @@ def test_an_approval_by_view_covers_only_queries_under_that_view(tmp_path):
         {"field": "x", "reason": "r", "within": -1},
         {"field": "x", "reason": "r", "decisions": "0014"},
         {"field": "x", "reason": "r", "views": [1]},
+        {"field": "x", "reason": "r", "near": "no"},
     ],
 )
 def test_malformed_approvals_are_refused(tmp_path, entry):

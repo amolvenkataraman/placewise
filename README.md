@@ -88,8 +88,8 @@ taken):
 
 | Use case | Measured | Budget |
 |---|---|---|
-| Bulk, all packs: points/s per core, every field / `near=False` | 15,000 / 16,500 | ≥ 50,000 / 500,000, not met |
-| Bulk, all packs: memory, 4 processes | 6.0 GB (5.0 GB inflated) | ≤ 2 GB, not met |
+| Bulk, all packs: points/s per core, every field / `near=False` | 32,000 / 47,000 (34,000 / 48,000 inflated) | ≥ 50,000 / 500,000, not met (revision proposed) |
+| Bulk, all packs: memory, 4 processes | 5.1 GB (3.9 GB inflated) | ≤ 2 GB, not met |
 | Phone: bundled `world-admin` pack | 4.75 MB | ≤ 5 MB |
 | Phone: `world-admin` + a country pack, resident / first lookup | 89–91 MB / 70 ms | ≤ 100 MB / 150 ms |
 | Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |

@@ -375,6 +375,26 @@ names sections, from 142 and 123.8 MB): `can-names-misc` and `usa-names-*`. Natu
 then corrects GeoNames' where both name the place ("Delhi" was Old Delhi, `पुरानी दिल्ली`); see
 naming.md. Decision: accepted.
 
+## `near=False` drops the water beside a point (#11)
+
+With `near=False`, `Result.near` no longer lists the lakes, seas and rivers beside a point on land.
+The engine skips those searches, which were the costliest per-point work left to `near=False`. A
+point on the sea keeps its offshore-country entry. The water a point is on (`water`) and every
+label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/use-cases.md,
+"Proposed UC1 budgets").
+
+- **Corpus.** The 1,326,079 queries of data 2026.11.1 (14 packs, inflated), at master (da580ea) and
+  on this change. **120 records differ**, all `lookup_many` e2e queries with `near=False`. They lose
+  123 water entries from `near`: 38 rivers, 25 seas, 21 bays, 20 lakes, 11 oceans, 4 channels, a
+  gulf, a lagoon, a reservoir, a strait and one without a type. Examples: the Rhine at 0.24 km from
+  (50.9375, 6.9603), San Francisco Bay at 4.3 km from (37.6155, -122.39). They are approved in
+  `golden/approved-deviations.json` by field `near[]*` on `lookup_many` with `"near": false` (a
+  filter added to the diff for it). Every other field and every query with `near` is unchanged.
+  The speed-ups of the same work (border distances measured with cheaper bounds, one coast search
+  per point at sea, the point-in-polygon bands at 4 bytes an edge, string tables read in place)
+  change no answer.
+- **Decision.** Accepted.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
