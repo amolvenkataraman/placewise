@@ -23,6 +23,14 @@
 - `placewise.store.resolve.index` is removed; `placewise.cli.data` is a package (`commands`,
   `plan`).
 
+### The China family's boundaries end to end (#24)
+
+- `tests/e2e/test_e2e_china_family.py`: Shenzhen-Hong Kong, Zhuhai-Macao, Kinmen, Matsu, Taipei
+  and Beijing under the default view, CN and TW. TW answers de facto outside Taiwan with China
+  named "People's Republic of China" (中華人民共和國 in Traditional Chinese); Aksai Chin and
+  Shaksgam answer China under TW, no longer a PRC unit labelled Taiwan. The city of a Hong Kong
+  point under CN (Shenzhen near the boundary today) goes to the maintainer as placewise-data 0055.
+
 ### OpenStreetMap share-alike packs, opt-in (placewise-data#10)
 
 - **`data.share_alike`** (default off; `[data] share_alike = true`, `PLACEWISE_DATA_SHARE_ALIKE=1`,
