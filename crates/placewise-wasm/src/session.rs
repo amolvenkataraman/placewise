@@ -17,6 +17,7 @@ use std::collections::BTreeSet;
 use std::sync::{Arc, OnceLock};
 
 use placewise_engine::Engine;
+use placewise_engine::area::Area;
 use placewise_engine::consts::{ADMIN1, CITIES, DE_FACTO, DISPUTED};
 use placewise_engine::naming::Tables;
 use placewise_engine::results::label::Label;
@@ -482,6 +483,56 @@ impl<C: Container> Session<C> {
         Ok(out)
     }
 
+    /// The answer of each area (docs/area-lookup.md) as `AreaResult.to_dict()`: `{"result",
+    /// "straddles", "distances"}` (`straddles` always, `distances` when there are any), and `at`,
+    /// the points looked up.
+    pub fn lookup_area(&self, areas: &[Area], opt: &LookupOptions) -> Result<Vec<Value>, Failure> {
+        let order = self.order(&opt.worldview)?;
+        let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
+        let mut s = self.settings.clone();
+        s.near = opt.near;
+        let names = self.park_names()?;
+        let names = names.map(ParkNames::names);
+        // rules that change answers apply after the engine, where no probe sees them
+        let overridden = self.overrides.as_ref().is_some_and(|o| o.changes_answers());
+        let found = self
+            .engine
+            .results_area(
+                &order,
+                areas,
+                &s,
+                names.as_ref(),
+                &prefs,
+                placewise_pack::probe::Limits::default(),
+                overridden,
+            )
+            .map_err(fail)?;
+        self.read_error()?;
+        let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
+        let mut out = Vec::with_capacity(found.len());
+        for a in found {
+            let (lat, lon) = a.at[0];
+            let result = self.result(&mut facts, lat, lon, a.point).map_err(fail)?;
+            let mut distances = serde_json::Map::new();
+            if let Some(r) = a.airport_km {
+                distances.insert("airport".into(), json!(r));
+            }
+            if let Some(r) = a.water_km {
+                distances.insert("water".into(), json!(r));
+            }
+            for (k, r) in a.near_km.iter().enumerate() {
+                distances.insert(format!("near.{k}"), json!(r));
+            }
+            let at: Vec<[f64; 2]> = a.at.iter().map(|&(y, x)| [y, x]).collect();
+            let mut v = json!({ "result": result, "straddles": a.straddles, "at": at });
+            if !distances.is_empty() {
+                v["distances"] = Value::Object(distances);
+            }
+            out.push(v);
+        }
+        Ok(out)
+    }
+
     fn result(&self, facts: &mut Facts<'_, C>, lat: f64, lon: f64, p: Point) -> Result<Value, Error> {
         let mut v = self.engine.result_json(facts, lat, lon, p)?;
         // admin3 (the share-alike packs' only) is left out when empty, so answers without those
@@ -678,6 +729,48 @@ impl<C: Container> Host for EngineHost<'_, C> {
             .as_ref()
             .map_or_else(Vec::new, |o| o.resolve_name(raw, country, near)))
     }
+}
+
+/// An area as JSON gives it: `[south, west, north, east]`, or a GeoJSON Polygon or MultiPolygon
+/// (a geometry, or a Feature holding one).
+pub fn area_of_json(v: &Value) -> Result<Area, Failure> {
+    if let Some(b) = v
+        .as_array()
+        .filter(|a| a.len() == 4 && a.iter().all(Value::is_number))
+    {
+        let f = |k: usize| b[k].as_f64().unwrap_or(f64::NAN);
+        return Area::rect(f(0), f(1), f(2), f(3));
+    }
+    let geometry = if v["type"] == "Feature" { &v["geometry"] } else { v };
+    let ring = |r: &Value| -> Result<Vec<(f64, f64)>, Failure> {
+        r.as_array()
+            .ok_or("a ring is an array of [lon, lat]")?
+            .iter()
+            .map(|p| match p.as_array().map(Vec::as_slice) {
+                Some([x, y, ..]) => Ok((x.as_f64().unwrap_or(f64::NAN), y.as_f64().unwrap_or(f64::NAN))),
+                _ => Err("a vertex is [lon, lat]".to_string()),
+            })
+            .collect()
+    };
+    let polygon = |p: &Value| -> Result<Vec<Vec<(f64, f64)>>, Failure> {
+        p.as_array()
+            .ok_or("a polygon is an array of rings")?
+            .iter()
+            .map(ring)
+            .collect()
+    };
+    let coords = &geometry["coordinates"];
+    let polygons = match geometry["type"].as_str() {
+        Some("Polygon") => vec![polygon(coords)?],
+        Some("MultiPolygon") => coords
+            .as_array()
+            .ok_or("a MultiPolygon's coordinates are an array of polygons")?
+            .iter()
+            .map(polygon)
+            .collect::<Result<_, _>>()?,
+        _ => return Err("an area is [south, west, north, east] or a GeoJSON Polygon or MultiPolygon".into()),
+    };
+    Area::polygons(&polygons)
 }
 
 #[cfg(test)]

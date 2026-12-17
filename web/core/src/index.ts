@@ -54,6 +54,23 @@ export interface LookupOptions {
   regions?: Record<string, string[]>;
 }
 
+/** An area for `lookupArea`: a box `[south, west, north, east]` (degrees, edges included; west >
+ * east crosses the antimeridian), or a GeoJSON Polygon or MultiPolygon ([lon, lat] rings, the
+ * first of each polygon its outer ring and the rest holes), as a geometry or a Feature. */
+export type Area = [number, number, number, number] | Record<string, unknown>;
+
+/** What `lookupArea` returns (docs/area-lookup.md): in `result`, the fields that are the same at
+ * every point of the area (proven, not sampled: the same place, in the same relation), its label
+ * made of them; the others empty and named in `straddles`. Nearby entries carry no bearing and the
+ * least distance; `distances` gives each one's [least, greatest] km from the area ("airport",
+ * "water", "near.<k>"); `at`, the point looked up in each part of the area. */
+export interface AreaResult {
+  result: Result;
+  straddles: string[];
+  distances?: Record<string, [number, number]>;
+  at: [number, number][];
+}
+
 export interface FindOptions {
   limit?: number;
   /** Type-ahead: the last word of the query may be unfinished. */
@@ -181,6 +198,9 @@ export interface Engine {
   dataVersion(): string;
   lookup(lat: number, lon: number, options?: LookupOptions): Promise<Result>;
   lookupMany(lats: ArrayLike<number>, lons: ArrayLike<number>, options?: LookupOptions): Promise<Result[]>;
+  /** The answer for a whole box or polygon: each field the same everywhere in it, or straddling. */
+  lookupArea(area: Area, options?: LookupOptions): Promise<AreaResult>;
+  lookupAreaMany(areas: Area[], options?: LookupOptions): Promise<AreaResult[]>;
   find(query: string, options?: FindEntityOptions): Promise<Entity[]>;
   suggest(query: string, options?: Omit<FindEntityOptions, "prefix">): Promise<Entity[]>;
   /** The place with this placewise id, or null. */
@@ -443,6 +463,14 @@ class LocalEngine implements Engine {
   async lookupMany(lats: ArrayLike<number>, lons: ArrayLike<number>, options: LookupOptions = {}): Promise<Result[]> {
     const json = this.inner.lookup(Float64Array.from(lats), Float64Array.from(lons), JSON.stringify(options));
     return JSON.parse(json) as Result[];
+  }
+
+  async lookupArea(area: Area, options: LookupOptions = {}): Promise<AreaResult> {
+    return (await this.lookupAreaMany([area], options))[0];
+  }
+
+  async lookupAreaMany(areas: Area[], options: LookupOptions = {}): Promise<AreaResult[]> {
+    return JSON.parse(this.inner.lookupArea(JSON.stringify(areas), JSON.stringify(options))) as AreaResult[];
   }
 
   async find(query: string, options: FindEntityOptions = {}): Promise<Entity[]> {

@@ -14,7 +14,7 @@ import threading
 
 from .geocoder import Geocoder
 
-__all__ = ["Geocoder", "default_geocoder", "lookup"]
+__all__ = ["Geocoder", "default_geocoder", "lookup", "lookup_area"]
 
 _default = None
 _lock = threading.Lock()
@@ -45,4 +45,12 @@ def lookup(lat, lon, *, worldview=None, near=True, altitude_m=None, languages=No
     """Geocoder.lookup on the default Geocoder (default_geocoder)."""
     return default_geocoder().lookup(
         lat, lon, worldview=worldview, near=near, altitude_m=altitude_m, languages=languages
+    )
+
+
+def lookup_area(south=None, west=None, north=None, east=None, *, polygon=None, worldview=None, near=True,
+                languages=None):  # fmt: skip
+    """Geocoder.lookup_area on the default Geocoder (default_geocoder)."""
+    return default_geocoder().lookup_area(
+        south, west, north, east, polygon=polygon, worldview=worldview, near=near, languages=languages
     )

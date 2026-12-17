@@ -46,7 +46,7 @@ from placewise.model import CityRule, PlaceKind, Relation, Settings
 from placewise.packs import Pack, once, open_pack
 from placewise.store.resolve.share_alike import check_packs
 
-from . import _ondemand
+from . import _area, _ondemand
 from ._admin import Admin
 from ._layers import Layers
 from ._names import Names
@@ -192,6 +192,19 @@ class Geocoder:
         prefs = self.names.prefs(languages)
         _ondemand.before_lookup(self, lats, lons, worldview)
         return self._lookup(lats, lons, worldview, near, everything=True, altitude=altitude_m, prefs=prefs)
+
+    def lookup_area(self, south=None, west=None, north=None, east=None, *, polygon=None, worldview=None,
+                    near=True, languages=None):  # fmt: skip
+        """The AreaResult for a box (WGS84 degrees, edges included; west > east crosses the
+        antimeridian) or a `polygon` (GeoJSON, or [lon, lat] rings): each field as `lookup` has it
+        at every point of the area, or empty and named in `straddles` (docs/area-lookup.md)."""
+        area = _area.one(south, west, north, east, polygon)
+        return self.lookup_area_many([area], worldview=worldview, near=near, languages=languages)[0]
+
+    def lookup_area_many(self, areas, *, worldview=None, near=True, languages=None):
+        """AreaResults for many areas, in order: each a (south, west, north, east) box or a
+        polygon as `lookup_area` takes it."""
+        return _area.lookup_area_many(self, areas, worldview, near, languages)
 
     def _lookup_places(self, lats, lons, *, worldview=None, languages=None):
         """Results whose country, admin1 ... postal and regions are as lookup_many(near=False) has

@@ -6,13 +6,15 @@
 //   fetched again;
 // - a point inspector: every field with its source and licence, every view's answer side by side,
 //   every name in every language;
+// - area lookup (#12): draw a box or a polygon and see the answer for the whole area, or which
+//   fields straddle it (draw.ts);
 // - search with type-ahead and fly-to;
 // - the coverage choropleth (the README map's grades, or any metric);
 // - quick-links to contested places;
 // - the decision register's review panel (decisions.ts).
 //
 // The hash is the page's state (route.ts): #decision=<id>, #ql=<quick-link>, #lat=..&lon=..&z=..,
-// with &wv=<view> and &lang=<language>.
+// #area=<box or polygon>, with &wv=<view> and &lang=<language>.
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
@@ -24,8 +26,9 @@ import type { TileLayer } from "placewise";
 
 import type { Report } from "./coverage";
 import { type Register, fullName, loadRegister, renderEntry, renderList } from "./decisions";
+import { type Drawn, setupDraw } from "./draw";
 import { pageEngine } from "./engine";
-import { type Context, type SourceInfo, inspect, viewName } from "./inspector";
+import { type Context, type SourceInfo, inspect, inspectArea, viewName } from "./inspector";
 import {
   SEA,
   VIEWS,
@@ -44,7 +47,7 @@ import {
 import { escapeHtml } from "./markdown";
 import { QUALITY, STRIPE_COLORS, applyOverlay, loadReport, renderOverlayPanel } from "./overlay";
 import { ALL as QUICKLINKS, GROUPS, quickHash } from "./quicklinks";
-import { DE_FACTO, LOCAL, type Route, formatHash, parseHash } from "./route";
+import { DE_FACTO, LOCAL, type Route, formatArea, formatHash, parseArea, parseHash } from "./route";
 import { setupSearch } from "./search";
 
 // MapLibre 6 runs its worker from a separate module; Vite emits it as an asset
@@ -293,7 +296,11 @@ async function main() {
 
   const ctx: Context = { engine, sources, layerSources, register };
   let inspected: { lat: number; lon: number; title: string | null } | null = null;
+  let inspectedArea: string | null = null;
   let inspecting = 0;
+  const draw = setupDraw(map);
+  const drawHint = $<HTMLSpanElement>("#draw-hint");
+  const drawButtons = { box: $<HTMLButtonElement>("#draw-box"), polygon: $<HTMLButtonElement>("#draw-polygon") };
   const showTab = setupTabs(() => {});
 
   /** Writes `next` to the URL without reacting to it (the page is already showing it). */
@@ -305,6 +312,12 @@ async function main() {
 
   const inspectPoint = async (lat: number, lon: number, title: string | null = null) => {
     inspected = { lat, lon, title };
+    if (inspectedArea || route.area) {
+      draw.show(null);
+      const c = map.getCenter();
+      setRoute({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
+    }
+    inspectedArea = null;
     const call = ++inspecting;
     marker.setLngLat([lon, lat]).addTo(map);
     showTab("inspect");
@@ -316,6 +329,68 @@ async function main() {
     }
     if (call === inspecting) inspector.dataset.totalMs = (performance.now() - started).toFixed(0);
   };
+
+  /** Inspects an area (the hash's text of it, route.ts): drawn on the map, answered as a whole. */
+  const inspectAreaText = async (text: string) => {
+    const area = parseArea(text);
+    if (!area) return;
+    inspected = null;
+    inspectedArea = text;
+    const call = ++inspecting;
+    marker.remove();
+    draw.show(Array.isArray(area) ? { kind: "box", box: area } : { kind: "polygon", ring: area.coordinates[0] });
+    showTab("inspect");
+    setRoute({ area: text, wv: route.wv, lang: route.lang });
+    await inspectArea(inspector, ctx, area, route.wv, lang(), () => call === inspecting);
+  };
+  const markDrawing = () => {
+    for (const [mode, button] of Object.entries(drawButtons)) button.setAttribute("aria-pressed", String(draw.mode === mode));
+    drawHint.textContent =
+      draw.mode === "box"
+        ? "Press and drag on the map. Escape stops."
+        : draw.mode === "polygon"
+          ? "Click each vertex; double-click, Enter or the first vertex closes it. Backspace takes one back; Escape stops."
+          : "";
+  };
+  const startDrawing = (mode: "box" | "polygon") => {
+    if (draw.mode === mode) {
+      draw.stop();
+      markDrawing();
+      return;
+    }
+    showTab("inspect");
+    draw.start(mode, (drawn: Drawn | null) => {
+      markDrawing();
+      if (!drawn) {
+        if (mode === "polygon") drawHint.textContent = "Not a polygon: it needs 3 vertices and can't cross the antimeridian (draw a box there).";
+        if (inspectedArea) inspectAreaText(inspectedArea);
+        return;
+      }
+      inspectAreaText(drawn.kind === "box" ? formatArea(drawn.box) : formatArea(drawn.ring));
+    });
+    markDrawing();
+  };
+  drawButtons.box.addEventListener("click", () => startDrawing("box"));
+  drawButtons.polygon.addEventListener("click", () => startDrawing("polygon"));
+  $<HTMLButtonElement>("#area-view").addEventListener("click", () => {
+    draw.stop();
+    markDrawing();
+    const b = map.getBounds();
+    const west = b.getWest(), east = b.getEast();
+    const box: [number, number, number, number] =
+      east - west >= 360 ? [b.getSouth(), -180, b.getNorth(), 180] : [b.getSouth(), ((((west + 180) % 360) + 360) % 360) - 180, b.getNorth(), ((((east + 180) % 360) + 360) % 360) - 180];
+    inspectAreaText(formatArea(box.map((v, i) => (i % 2 === 0 ? Math.max(-90, Math.min(90, v)) : v)) as [number, number, number, number]));
+  });
+  $<HTMLButtonElement>("#area-clear").addEventListener("click", () => {
+    draw.stop();
+    markDrawing();
+    draw.show(null);
+    inspectedArea = null;
+    inspecting++;
+    inspector.innerHTML = '<p class="muted">Click the map, or draw a box or a polygon.</p>';
+    const c = map.getCenter();
+    setRoute({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
+  });
 
   let opened = 0; // which openDecision call is the latest; older ones stop writing
   const openDecision = (id: string) => {
@@ -390,6 +465,7 @@ async function main() {
     }
     if (register && !listSection.hidden) renderList(list, register, undefined, wv);
     if (!entrySection.hidden && route.decision && viewChanged) markView(wv);
+    else if (inspectedArea && (langChanged || viewChanged)) inspectAreaText(inspectedArea);
     else if (inspected && (langChanged || viewChanged)) inspectPoint(inspected.lat, inspected.lon, inspected.title);
   };
 
@@ -410,6 +486,10 @@ async function main() {
     showList();
     if (route.ql) {
       if (route.ql !== previous.ql || !inspected) openQuick(route.ql);
+      return;
+    }
+    if (route.area) {
+      if (route.area !== inspectedArea) inspectAreaText(route.area);
       return;
     }
     if (route.lat !== undefined && route.lon !== undefined) {
@@ -449,7 +529,7 @@ async function main() {
   });
   // a place route follows the map; an entry's or a quick-link's route stays as it is
   map.on("moveend", () => {
-    if (route.decision || route.ql) return;
+    if (route.decision || route.ql || route.area) return;
     const c = map.getCenter();
     setRoute({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
   });
@@ -457,6 +537,7 @@ async function main() {
     if (route.ql) setRoute({ ...route, ql: undefined });
   });
   map.on("click", (event: maplibregl.MapMouseEvent) => {
+    if (draw.takeClick() || draw.mode) return; // drawing an area
     if (route.ql) setRoute({ ...route, ql: undefined });
     inspectPoint(event.lngLat.lat, event.lngLat.lng);
   });
@@ -480,6 +561,15 @@ async function main() {
   else {
     showList();
     if (route.ql) openQuick(route.ql);
+    else if (route.area) {
+      const area = parseArea(route.area)!;
+      const [s, w, n, e] = Array.isArray(area)
+        ? area
+        : [Math.min(...area.coordinates[0].map((p) => p[1])), Math.min(...area.coordinates[0].map((p) => p[0])),
+           Math.max(...area.coordinates[0].map((p) => p[1])), Math.max(...area.coordinates[0].map((p) => p[0]))];
+      if (w <= e) map.fitBounds([[w, s], [e, n]], { padding: 60, duration: 0, maxZoom: 14 });
+      inspectAreaText(route.area);
+    }
   }
   if (register) {
     const count = (s: string) => register.decisions.filter((d) => d.status === s).length;

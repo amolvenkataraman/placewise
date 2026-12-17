@@ -36,6 +36,7 @@ mod pack;
 mod points;
 mod polygon;
 pub mod prebuilt;
+pub mod probe;
 pub mod pw;
 mod source;
 pub mod sphere;

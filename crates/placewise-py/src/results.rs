@@ -8,6 +8,8 @@ use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use numpy::PyReadonlyArray1;
+use placewise_engine::area::Area;
+use placewise_engine::pack::probe::Limits;
 use placewise_engine::parks::Names;
 use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
 use placewise_engine::results::places::PlaceRef;
@@ -330,6 +332,96 @@ pub fn results<'py>(
         })
         .map_err(py_err)?;
     answer(py, e, points)
+}
+
+/// An area as Python gives it: ("box", (south, west, north, east)) or ("polygons", [polygon:
+/// [ring: [(lon, lat), ...], hole, ...], ...]).
+fn area_of(kind: &str, value: &Bound<'_, PyAny>) -> PyResult<Area> {
+    match kind {
+        "box" => {
+            let (s, w, n, e): (f64, f64, f64, f64) = value.extract()?;
+            Area::rect(s, w, n, e)
+        }
+        "polygons" => {
+            let polygons: Vec<Vec<Vec<(f64, f64)>>> = value.extract()?;
+            Area::polygons(&polygons)
+        }
+        _ => return Err(PyValueError::new_err(format!("area kind {kind:?}"))),
+    }
+    .map_err(PyValueError::new_err)
+}
+
+/// The answers of areas (see the Engine's `results_area`).
+#[allow(clippy::too_many_arguments)]
+pub fn results_area<'py>(
+    py: Python<'py>,
+    e: &Inner,
+    areas: Vec<(String, Bound<'py, PyAny>)>,
+    order: Vec<String>,
+    near: bool,
+    parks: bool,
+    settings: &LookupSettings,
+    park_names: Option<(Vec<Bools<'py>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
+    prefs: &placewise_engine::names::Prefs,
+    overridden: bool,
+) -> PyResult<Bound<'py, PyTuple>> {
+    let areas = areas
+        .iter()
+        .map(|(k, v)| area_of(k, v))
+        .collect::<PyResult<Vec<_>>>()?;
+    let order = Order::new(&order);
+    let mut s = settings.inner.clone();
+    s.near = near;
+    s.everything = true;
+    s.parks = parks;
+    let names = match &park_names {
+        Some((named, rows, ids)) if parks => ParkNames::read(e, named, rows, ids)?,
+        _ => None,
+    };
+    let found = py
+        .detach(|| {
+            let names = names.as_ref().map(ParkNames::names);
+            e.results_area(
+                &order,
+                &areas,
+                &s,
+                names.as_ref(),
+                prefs,
+                Limits::default(),
+                overridden,
+            )
+        })
+        .map_err(py_err)?;
+    let (straddles, distances, at, why) = (
+        PyList::empty(py),
+        PyList::empty(py),
+        PyList::empty(py),
+        PyList::empty(py),
+    );
+    let mut points = Vec::with_capacity(found.len());
+    for a in found {
+        straddles.append(PyTuple::new(py, &a.straddles)?)?;
+        let d = PyDict::new(py);
+        if let Some([lo, hi]) = a.airport_km {
+            d.set_item("airport", (lo, hi))?;
+        }
+        if let Some([lo, hi]) = a.water_km {
+            d.set_item("water", (lo, hi))?;
+        }
+        for (k, [lo, hi]) in a.near_km.iter().enumerate() {
+            d.set_item(format!("near.{k}"), (lo, hi))?;
+        }
+        distances.append(d)?;
+        at.append(PyList::new(py, &a.at)?)?;
+        let reasons = a
+            .why
+            .iter()
+            .map(|part| PyList::new(py, part.iter().map(|(k, w)| (*k, w.as_str()))))
+            .collect::<PyResult<Vec<_>>>()?;
+        why.append(PyList::new(py, reasons)?)?;
+        points.push(a.point);
+    }
+    (answer(py, e, points)?, straddles, distances, at, why).into_pyobject(py)
 }
 
 type PlaceArg<'a> = Option<(String, Option<(f64, f64)>)>;

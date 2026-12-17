@@ -9,7 +9,7 @@
 
 import { type Engine, connect, init } from "placewise";
 
-type Op = "packs" | "lookup" | "find" | "suggest" | "get" | "names" | "tileLayers" | "tile" | "dataVersion";
+type Op = "packs" | "lookup" | "lookupArea" | "find" | "suggest" | "get" | "names" | "tileLayers" | "tile" | "dataVersion";
 
 interface Job {
   id: number;
