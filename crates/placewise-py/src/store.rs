@@ -209,6 +209,12 @@ impl StoreIndex {
         &self.inner.source
     }
 
+    /// The release's version (index-v3.json), else None.
+    #[getter]
+    fn version(&self) -> Option<&str> {
+        self.inner.version.as_deref()
+    }
+
     #[getter]
     fn mirrors(&self) -> Vec<String> {
         self.inner.mirrors.clone()
@@ -245,6 +251,18 @@ impl StoreIndex {
     fn write_cache(&self, py: Python<'_>, path: PathBuf) -> PyResult<()> {
         let data = self.inner.to_cache_json();
         Ok(py.detach(|| placewise_store::write_atomic(&path, &data))?)
+    }
+
+    /// The pack resolver over this index (`Index::resolve`, #21): `preferences` and `installed`
+    /// (name -> version) as JSON text, the resolution as JSON text.
+    fn resolve(
+        &self,
+        py: Python<'_>,
+        preferences: &str,
+        installed: &str,
+        allow_replace: bool,
+    ) -> PyResult<String> {
+        crate::resolver::resolve_index(py, &self.inner, preferences, installed, allow_replace)
     }
 
     /// The packs not yet installed that would add answers: `placewise_store::resolve::plan`.

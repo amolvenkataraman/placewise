@@ -7,6 +7,7 @@
 //!   draws (docs/sandbox-rendering.md).
 //! - [`canon`]: the canonical corpus and its hash (#13), which the `placewise-canon` binary
 //!   computes natively and under wasmtime, and the browser build under Node.
+//! - [`resolver`]: the pack resolver (`placewise-store`, #21) over JSON, as npm's `resolvePacks`.
 //! - `js` (wasm32-unknown-unknown only): the wasm-bindgen bindings the `placewise` npm package
 //!   (`web/core`) wraps.
 //!
@@ -17,6 +18,7 @@
 pub mod canon;
 mod mvt;
 mod parks;
+pub mod resolver;
 pub mod session;
 pub mod tiles;
 
