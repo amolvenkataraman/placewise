@@ -89,6 +89,50 @@ def _sha(path):
 # --- prepare_release ---------------------------------------------------------------------------
 
 
+def _derived(tmp_path, sources, derived_from="world-2026.12"):
+    """A schema-3 pack derived from the world pack (as packbuild.world_admin writes world-admin),
+    with no schema-2 pack of its own in the release."""
+    about = {"kind": "admin", "derived_from": derived_from} if derived_from else {"kind": "admin"}
+    return _pw([_pack(tmp_path / "derived", "world-admin", sources=sources, about=about)])[0]
+
+
+def test_a_pack_derived_from_a_released_pack_needs_no_schema_2_form(tmp_path, built):
+    derived = _derived(tmp_path, ("naturalearth",))
+    plan = _release(built, tmp_path / "release", pw=[*_pw(built), derived])
+    assert "world-admin-2026.12.pw" in {p.name for p in plan.pw}
+
+
+def test_attribution_credits_what_the_published_packs_cite(tmp_path, built, monkeypatch):
+    # the conversion adds sources of its own (worldview and names tables): a .pw citing one its
+    # schema-2 pack doesn't is credited in ATTRIBUTION.md
+    real = release._pw_manifest
+
+    def with_cldr(path):
+        m = real(path)
+        return {**m, "sources": [*m["sources"], "cldr"]} if m["name"] == "world" else m
+
+    monkeypatch.setattr(release, "_pw_manifest", with_cldr)
+    plan = _release(built, tmp_path / "release")
+    assert "Unicode CLDR" in plan.attribution.read_text()
+
+
+@pytest.mark.parametrize(
+    "sources, derived_from",
+    [
+        (("naturalearth", "uscensus"), "world-2026.12"),
+        (("naturalearth",), "world-2026.11"),
+        (("naturalearth",), None),
+    ],
+)
+def test_a_derived_pack_is_refused_unless_its_origin_and_sources_are_released(
+    tmp_path, built, sources, derived_from
+):
+    # a source its origin lacks, an origin not in this release, or no origin named
+    derived = _derived(tmp_path, sources, derived_from)
+    with pytest.raises(ValueError, match="no schema-2 pack of the same version"):
+        _release(built, tmp_path / "release", pw=[*_pw(built), derived])
+
+
 def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, built):
     out = tmp_path / "release"
     plan = _release(built, out)

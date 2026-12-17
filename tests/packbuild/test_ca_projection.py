@@ -94,3 +94,33 @@ def test_inverse_rings_gives_the_numbers_of_ring_by_ring_inverse():
         want_lon, want_lat = STATCAN_LAMBERT.inverse(x[a:b], y[a:b])
         np.testing.assert_array_equal(lon[a:b], want_lon)
         np.testing.assert_array_equal(lat[a:b], want_lat)
+
+
+STATCAN_PRJ = (
+    'PROJCS["NAD83_Statistics_Canada_Lambert",GEOGCS["GCS_North_American_1983",DATUM["D_North_American_1983",'
+    'SPHEROID["{name}",6378137,{inv_f}]],PRIMEM["Greenwich",0],UNIT["Degree",0.017453292519943295]],'
+    'PROJECTION["Lambert_Conformal_Conic"],PARAMETER["standard_parallel_1",49],PARAMETER["standard_parallel_2",77],'
+    'PARAMETER["latitude_of_origin",63.390675],PARAMETER["central_meridian",-91.86666666666666],'
+    'PARAMETER["false_easting",6200000],PARAMETER["false_northing",3000000],UNIT["Meter",1]]'
+)
+
+
+@pytest.mark.parametrize(
+    "name, inv_f, ok",
+    [
+        ("GRS_1980", "298.257222101", True),
+        # StatCan's 2021 boundary files as the archive holds them spell the ellipsoid out
+        ("Geodetic_Reference_System_of_1980", "298.2572221008916", True),
+        ("Clarke_1866", "294.9786982", False),
+    ],
+)
+def test_statcan_prj_is_checked_for_grs_1980_by_name_or_axes(tmp_path, name, inv_f, ok):
+    from packbuild.sources.can import statcan
+
+    prj = tmp_path / "lpr_000b21a_e.prj"
+    prj.write_text(STATCAN_PRJ.format(name=name, inv_f=inv_f))
+    if ok:
+        statcan._check_prj(prj)
+    else:
+        with pytest.raises(ValueError, match="GRS 1980"):
+            statcan._check_prj(prj)
