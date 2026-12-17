@@ -154,6 +154,21 @@ console.log(top.place.id, top.place.name, top.country, top.context_certain);
 const one = await engine.get("iso:FR", { geometry: true }); // its outline too
 ```
 
+## Choosing packs
+
+`resolvePacks(index, preferences, installed, { allowReplace })` is the pack resolver (#21,
+[pack-planning.md](pack-planning.md#resolver)), the Rust code `placewise data plan` runs: from an
+`index-v3.json` document and a caller's `languages`, `regions` (codes or `[s, w, n, e]` boxes),
+`worldviews`, `kinds`, `region_languages` and `share_alike`, the packs to fetch in order, with
+sizes, actions and reasons, optional fallbacks and gaps. It needs `init()` first and fetches
+nothing. A refusal throws `ResolveError` (`mixedVersion` when releases would mix).
+
+```ts
+const index = await (await fetch(`${release}/index-v3.json`)).json();
+const plan = resolvePacks(index, { regions: ["HK"], languages: ["local", "zh-Hans"] });
+for (const pack of plan.packs) console.log(pack.name, pack.size_bytes, pack.reasons);
+```
+
 ## Override rules
 
 The rules of [overrides.md](overrides.md) run in the Rust core (`placewise_engine::overrides`), the

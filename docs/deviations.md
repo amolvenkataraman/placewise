@@ -169,6 +169,15 @@ The fields that differ most, out of 1,326,079 records:
 - **Why.** The Rust crates do that work now.
 - **Decision.** Accepted. The public changes are in the changelog.
 
+## The pack resolver in Rust (#21): none in the corpus
+
+The resolver chooses packs; it answers no lookup or search, so the golden corpus doesn't reach it
+and no engine, search or pack-reading code changed. Its port was compared with the Python reference
+it replaces instead: 46,341 resolutions over three real indexes and the test index, **0
+differences** in packs, order, sizes, actions, reasons, optional packs, gaps, stale packs and
+refusal messages. The inputs the reference crashed on or took loosely, which the port refuses, are
+listed in [pack-planning.md](pack-planning.md#differences-from-the-python-reference).
+
 ## Pack schema 3 (#10): none
 
 Schema 3 changes the pack layout, not the answers. The same corpus (1,326,079 queries, data

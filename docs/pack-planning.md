@@ -1,8 +1,9 @@
 # Pack planning and resolution
 
-Status: **design for #21**. The planner is built (`packbuild/planner/`). The resolver exists as
-a Python reference (`placewise.store.resolve`). The Rust `placewise-store` port follows after #8,
-and is held to the reference's tests. The pack format, `requires`/`fallback`, lockstep versions,
+Status: **built (#21)**. The planner is `packbuild/planner/`. The resolver is Rust,
+`placewise-store`'s `resolver` module, ported from the Python reference that preceded it and held
+to the same tests; `placewise.store.resolve`, `placewise data plan` and npm's `resolvePacks` all
+run it. The pack format, `requires`/`fallback`, lockstep versions,
 `index-v3.json` and the storage policy are specified in [pack-format.md](pack-format.md#schema-3).
 This page decides **which data goes in which pack** (build side) and **which packs a caller needs**
 (store side).
@@ -12,7 +13,7 @@ Three components, each with one job:
 | Component | Decides | Never decides |
 |---|---|---|
 | **Planner** (`packbuild.planner`) | pack boundaries, names, `requires`/`fallback`, the asset count | what a user installs |
-| **Resolver** (`placewise.store.resolve`, then `placewise-store`) | the ordered pack set for a caller's preferences | how a pack is kept on disk |
+| **Resolver** (`placewise-store`'s `resolver`; `placewise.store.resolve`, npm `resolvePacks`) | the ordered pack set for a caller's preferences | how a pack is kept on disk |
 | **Storage policy** (the store, pack-format.md "Installed form") | compressed or inflated, per pack | which packs |
 
 There are no built-in profiles. The four use cases in [use-cases.md](use-cases.md) are examples of
@@ -354,9 +355,10 @@ resolve(index, preferences, installed = {}, allow_replace = true) -> Resolution 
 ```
 
 The resolver is **pure**: no I/O, no clock, no randomness, and no hash-map order in its output. The
-same inputs give the same `Resolution`, byte for byte, on every platform. The Python reference is
-`placewise.store.resolve.resolve`, and `tests/store/resolve/` is the port's acceptance suite. Rust
-uses `BTreeMap`/`BTreeSet`, sorts every list, and breaks ties by name.
+same inputs give the same `Resolution`, byte for byte, on every platform. It is
+`placewise_store::resolver` (`resolve`, and `resolve_json` over JSON documents), which uses
+`BTreeMap`/`BTreeSet`, sorts every list, and breaks ties by name. `tests/store/resolve/` is its
+acceptance suite, run through the Python binding.
 
 **Inputs**
 
@@ -450,10 +452,51 @@ reader each find their cost there. The storage policy picks the form.
 
 ### Surfaces
 
-`placewise data plan --languages … --regions … --worldviews … --kinds …` prints the `Resolution`:
-packs, sizes, reasons, optional fallbacks and gaps. `placewise data install` with the same options
-installs `packs` in order. The npm package `placewise` (#17) is to expose the same call. All three use the Rust
-port once it exists. The Python reference stays as the test oracle.
+All of them call the one Rust function, over the same JSON:
+
+- **Python**: `placewise.store.resolve.resolve(index, Preferences.make(...), installed)` returns the
+  `Resolution` dataclasses; `resolve_json` returns the JSON. `Store.resolve(preferences)` resolves
+  against the store's index (`index-v3.json`; its offline cache keeps `bbox`, `languages` and
+  `worldviews` for this) and what's installed, with `allow_replace` false in locked mode.
+- **CLI**: `placewise data plan --regions … --languages … --worldviews … --kinds … [--bbox S,W,N,E]`
+  prints the `Resolution`: packs in order with action, size and reasons, the totals, optional
+  fallbacks, gaps and stale packs. Each option repeats or takes a comma-separated list (`--region`
+  and the other singular forms work too). `placewise data install` with the same options installs
+  `packs` in order, skipping those already at the release's version. Share-alike packs follow
+  `data.share_alike`.
+- **npm**: `resolvePacks(index, preferences, installed, { allowReplace })` returns the same JSON,
+  and throws a `ResolveError` (`mixedVersion` set for mixed releases) where Python raises.
+- **Rust**: `Index::resolve` for an app that already holds the store's parsed index.
+
+**Cross-client equality.** `tests/store/resolve/resolve-matrix.json` records 261 cases: 252
+preference sets (every language list with every region list, codes, bboxes and the antimeridian
+included, under four kind lists, with worldviews, operator overrides, share-alike, installed sets
+and `allow_replace` turning over) and 9 refusals. The Python test rewrites it and compares, the
+Rust test (`resolver/tests.rs`) and npm's (`web/core/test/resolve.test.mjs`) check every case
+against it, so all three agree case by case.
+
+### Differences from the Python reference
+
+The port was checked against the Python reference over 46,341 cases: the matrix, and every
+combination of 8 language lists, 10 region lists, 3 view lists, 4 kind lists, overrides,
+share-alike, two installed sets and `allow_replace` over three real indexes (2026.11.1's 156-pack
+`index-v3.json` and two planner outputs of 195 and 222 packs). Every resolution and every
+refusal is the same, message included. Where the reference crashed or accepted what it shouldn't,
+the port refuses with a `ResolveError` instead:
+
+| Input | Python reference | Rust |
+|---|---|---|
+| an index entry that isn't an object | `AttributeError` | `pack '<name>' must be an object` |
+| bbox values that aren't numbers | `float()` took numeric strings (`"1.5"`) and booleans; others raised `ValueError` | refused: bboxes are JSON numbers, in the index and in preferences |
+| a pack that `requires` a share-alike pack, without `share_alike` | `KeyError` | `pack '<name>' requires '<sa>', a share-alike pack: set data.share_alike to use it` |
+| a `fallback` to a share-alike pack, without `share_alike` | `KeyError` | that fallback is dropped, like the pack |
+| installed versions that aren't strings | compared as given (always `replace`) | refused |
+| two bboxes that print alike (`1.0000001` and `1.0000002` both write `1`) for one language | their wishes' order followed Python's set iteration | ordered by their numbers |
+
+`region_languages` crosses the boundary as `{scope: [tags]}` or `[[scope, [tags]], ...]`.
+`Preferences.to_json` writes the second, which keeps a scope given twice in two spellings
+(`in-tn`, `IN-TN`) as the reference did. `placewise.store.resolve.index` (the reference's
+`parse_index`) is gone; the index is parsed in Rust.
 
 ### Acceptance (#21)
 
