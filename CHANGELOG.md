@@ -75,8 +75,8 @@
 - **UC1's budgets set** (maintainer, 2026-12-17): ≥ 25,000 points per CPU-second per core with
   every field and ≥ 35,000 with `near=False`, warm; scaling ≥ 0.8; ≤ 1 GB own memory per process
   and ≤ 2 GB summed PSS for four processes, inflated. `benchmarks/budgets.py uc1` measures them
-  with the processes started together and sampled while all are alive; CI enforces the memory
-  budgets and scaling (docs/use-cases.md, "UC1 budgets").
+  with the processes started together and sampled while all are alive; CI enforces them all
+  (docs/use-cases.md, "UC1 budgets").
 - **Per-feature indexes shared** (schema 3, docs/pack-format.md, "Per-feature indexes"): every
   feature's border tree and point-in-polygon bands as raw sections (`<layer>/ftree/*`,
   `<layer>/pip/*`), read in place from the map, each feature's checked on first use and built as

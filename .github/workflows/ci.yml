@@ -298,10 +298,10 @@ jobs:
   # outline tolerance); UC1 and UC3 are measured on schema-3 packs converted from the release, with
   # their prebuilt indexes (#32) and against the same packs without them (benchmarks/budgets.py).
   # Enforced where a shared runner can measure them: UC3's lookup latency and memory, the ratios
-  # the prebuilt indexes must buy (cold start, UC1 memory), and UC1's budgets on inflated packs
-  # with the per-feature indexes, as installed for bulk work: memory per process and for four,
-  # and scaling. The absolute cold start and throughput are reported (a runner is about 0.6x the
-  # reference machine); their reference-machine numbers are in docs/use-cases.md.
+  # the prebuilt indexes must buy (cold start, UC1 memory), and every UC1 budget on inflated packs
+  # with the per-feature indexes, as installed for bulk work: throughput, scaling, memory per
+  # process and for four. UC3's absolute cold start is reported; the reference-machine numbers
+  # are in docs/use-cases.md.
   budgets:
     runs-on: ubuntu-latest
     env:
@@ -355,7 +355,7 @@ jobs:
           uv run python benchmarks/budgets.py uc1 --packs "$pre" --processes 1,4 --points 20000 \
             --against "$plain" --enforce pss_ratio
           uv run python benchmarks/budgets.py uc1 --packs "$RUNNER_TEMP/inflated" --processes 1,4 --points 20000 \
-            --enforce own_mb,pss_mb,scaling
+            --enforce pts_per_core,pts_per_core_no_near,scaling,own_mb,pss_mb
       - uses: actions/upload-artifact@v7
         with:
           name: uc2-packs

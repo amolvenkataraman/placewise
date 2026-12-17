@@ -171,11 +171,11 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
 - **What CI enforces** (the `budgets` job, on a GitHub runner, over world, can and the packs with
   the largest trees: world-water, usa-parks-local, world-postal): UC3's p50, p99 and resident
   memory; the cold start's CPU time with prebuilt indexes at most 0.85 of the time without; UC1's
-  four-process PSS no larger with them; UC1's own memory per process, four processes' PSS and
-  scaling, over those packs inflated with the per-feature indexes. The first run measured 0.69 and
-  0.97 there (a cold start of 1.9 s over those five packs, 380 MB resident). Absolute cold start
-  and throughput are reported, not enforced: a shared runner's timings vary too much, and these are the reference
-  numbers. UC2 is enforced on arm64 (`uc2-arm64`).
+  four-process PSS no larger with them; every UC1 budget, over those packs inflated with the
+  per-feature indexes. The first run measured 0.69 and
+  0.97 there (a cold start of 1.9 s over those five packs, 380 MB resident). UC3's absolute cold
+  start is reported, not enforced: a shared runner's timings vary too much, and these are the
+  reference numbers. UC2 is enforced on arm64 (`uc2-arm64`).
 - UC4's tab: the Sandbox draws the map from vector tiles the engine makes in a worker, from
   world-admin's overview bands (docs/sandbox.md, docs/sandbox-rendering.md); the interim GeoJSON
   map is gone. Page, map, engine worker and two lookups under all 32 views stay at 207–209 MB.
@@ -241,10 +241,10 @@ sections and builds each feature's indexes as before, and the published packs it
 same bytes.
 
 **What CI enforces** for UC1 (the `budgets` job, over world, can, world-water, usa-parks-local and
-world-postal, inflated with the per-feature indexes): own memory per process, the four processes'
-PSS, and scaling. Locally on four CPUs that set gives 192 MB, 1.18 GB and 1.03 (master: 734 MB,
-3.02 GB, 0.90). Throughput is reported there, not enforced: a runner is about 0.6× the reference
-machine, so both throughput budgets would fail on the runner's speed alone.
+world-postal, inflated with the per-feature indexes): every budget. The first run on a GitHub
+runner measured 34,100 and 40,500 points per CPU-second, scaling 1.00, 175 MB own memory and
+1.19 GB for four processes; the same packs without the per-feature indexes, compressed, 2.11 GB.
+`near=False`'s throughput has the least room there (16%).
 
 ### Proposed budgets (2026-12-16)
 
