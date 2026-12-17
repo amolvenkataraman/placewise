@@ -111,18 +111,21 @@ class Admin:
         iso2 = np.array([*self.worldviews.iso2, ""], dtype=object)
         return iso2[np.where(a["view"] >= 0, a["view"], len(iso2) - 1)]
 
-    def disputed(self, ci, area, ai, foreign, applied, sub, locked):
+    def disputed(self, ci, area, ai, foreign, applied, sub, locked, prefs=None):
         """The Disputed of a point on land or in territorial waters (countries row `ci`, disputed
         area, admin1 row `ai`, the foreign country its code names, the worldview entry `applied`,
         the admin1 row `sub` whose worldview entries decide or -1), or None when it is in no
         disputed area, in no admin1 the worldview tables flag and its admin1 is coded for its own
-        country. Made once per distinct answer."""
+        country. With `prefs` (placewise._core.NamePrefs, with names tables), its `name` is the
+        view's in the languages they list where the worldview tables have one ("藏南" under CN for
+        zh-Hans). Made once per distinct answer."""
         named = sub if sub >= 0 else (ai if foreign >= 0 else -1)
-        key = (ci, area, named, applied, locked)
+        langs = None if prefs is None else tuple(prefs.languages)
+        key = (ci, area, named, applied, locked, langs, ai if langs else -1)
         if key in self._disputes:
             return self._disputes[key]
         name = self.layers.place(const.ADMIN1, named).name if named >= 0 else ""
-        found = self._engine.disputed(ci, area, sub, foreign, applied, name)
+        found = self._engine.disputed(ci, area, sub, foreign, applied, name, ai, prefs)
         out = None
         if found is not None:
             name, claimants, by, views, names, decision = found

@@ -451,6 +451,32 @@ impl Names {
         Ok(resolve(&cands, region, &l.policy, prefs).map(|i| cands[i].entry.text.to_string()))
     }
 
+    /// A worldview's name for something only the worldview tables name in other languages (a
+    /// water body, a disputed area: "동해" under KO, "藏南" under CN), resolved among `over`
+    /// alone, (tag, text) pairs, for the languages `prefs` lists (`local` the languages of
+    /// `anchor`'s region, the row the point is in). None when no listed language has one: the
+    /// caller keeps the view's English name, never a table's name in that language, which would
+    /// be another view's (the Spanish "Golfo de México" under US).
+    pub fn resolve_over<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        anchor: Option<(LayerId, usize)>,
+        prefs: &Prefs,
+        over: &[(&str, &str)],
+    ) -> Result<Option<String>, Error> {
+        let none = BTreeMap::new();
+        let layer = match anchor {
+            Some((id, _)) => self.layer(cat, id)?,
+            None => None,
+        };
+        let (region, policy) = match (&layer, anchor) {
+            (Some(l), Some((_, row))) => (l.own.as_ref().map_or("", |own| own.region(row)), &l.policy),
+            (Some(l), None) => ("", &l.policy),
+            _ => ("", &none),
+        };
+        Ok(over_pick(over, region, policy, prefs).map(str::to_string))
+    }
+
     /// Row `row`'s names resolved with `prefs` when a worldview names it otherwise (China under
     /// TW): `over`, (tag, text) pairs, are display names ahead of the tables', and a table's
     /// display name of the same tag, or of a region of it (`zh-Hant-TW` for `zh-Hant`), is not
@@ -519,6 +545,32 @@ impl Names {
             .collect();
         Ok(PlaceNames { name, name_en, names })
     }
+}
+
+/// The name of `over` ((tag, text) pairs, a worldview's names of one thing) answering the first
+/// language `prefs` lists that one of them has (`local`: the policy's languages of `region`), or
+/// None: no fallback to another language, nor to `local` when the list does not name it
+/// ([`Names::resolve_over`]).
+pub fn over_pick<'o>(
+    over: &[(&str, &'o str)],
+    region: &str,
+    policy: &BTreeMap<String, Vec<String>>,
+    prefs: &Prefs,
+) -> Option<&'o str> {
+    let cands: Vec<Cand<'_>> = over
+        .iter()
+        .map(|&(tag, text)| Cand {
+            entry: NameEntry {
+                text,
+                tag,
+                kind: OVER_KIND,
+                source: OVER_SOURCE,
+            },
+            display: true,
+        })
+        .collect();
+    let (list, _) = listed(region, policy, prefs);
+    list.iter().find_map(|w| best(&cands, w)).map(|i| over[i].1)
 }
 
 /// The kind and source of a name a worldview gives ([`Names::place_over`]).

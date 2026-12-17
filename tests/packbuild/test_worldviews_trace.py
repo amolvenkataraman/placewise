@@ -161,6 +161,10 @@ def test_every_contested_string_of_the_real_datasets_cites_a_decision():
     assert k[("wikidata:Q12630", "name:US", "Gulf of America")]
     assert k[("iso:CN", "name:TW", "People's Republic of China")]
     assert k[("iso:CN-TW", "unit-name", "Taiwan")]
+    # a view's names in its own languages cite the decision of its English name
+    assert k[("ne:1159320857", "name:CN:zh-Hans", "藏南")] == "0012"
+    assert k[("wikidata:Q27092", "name:KO:ko", "동해")] == "0033"
+    assert k[("wikidata:Q34675", "name:SA:ar", "الخليج العربي")] == "0034"
 
 
 @needs_datasets

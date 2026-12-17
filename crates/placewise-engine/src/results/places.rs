@@ -140,8 +140,19 @@ impl<'e, C: Container> Facts<'e, C> {
             },
             Make::Named(k) => match self.view_names(p, k)? {
                 Some(n) => n.name.unwrap_or_default().into(),
-                None => match self.views.and_then(|v| v.names.get(k as usize)) {
-                    Some(n) => n.text.as_str().into(),
+                None => match self.views.and_then(|v| v.names.get(k as usize).map(|n| (v, n))) {
+                    Some((v, n)) => {
+                        // a water body the view names in other languages too ("동해" under KO)
+                        let over = v.names_in_languages(k as usize);
+                        let other = over.iter().any(|(t, _)| *t != crate::viewtables::EN);
+                        match other
+                            .then(|| self.over_name(Some((p.layer, p.row)), &over))
+                            .transpose()?
+                        {
+                            Some(Some(local)) => local.into(),
+                            _ => n.text.as_str().into(),
+                        }
+                    }
                     None => self.name(PlaceRef::own(p.layer, p.row))?,
                 },
             },
@@ -194,6 +205,20 @@ impl<'e, C: Container> Facts<'e, C> {
     pub(super) fn place_names(&self, p: PlaceRef) -> Result<Option<crate::names::PlaceNames>, Error> {
         match self.resolve {
             Some((names, prefs)) => names.place(self.cat, p.layer, p.row, prefs),
+            None => Ok(None),
+        }
+    }
+
+    /// A worldview's name in other languages (`over`, (tag, text)) resolved for the query's
+    /// languages, `local` those of `anchor`'s region ([`crate::names::Names::resolve_over`]);
+    /// None without names tables or when no listed language has one.
+    pub(super) fn over_name(
+        &self,
+        anchor: Option<(LayerId, usize)>,
+        over: &[(&str, &str)],
+    ) -> Result<Option<String>, Error> {
+        match self.resolve {
+            Some((names, prefs)) => names.resolve_over(self.cat, anchor, prefs, over),
             None => Ok(None),
         }
     }

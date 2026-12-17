@@ -25,7 +25,9 @@ def build(geo, lat, lon, found, locked, prefs=None):
     """One Result per point from placewise._core.Engine.results' answer `found`; `prefs` names
     the Places (placewise._core.NamePrefs, None: the settings')."""
     spec, fields, regions, within, near, airport, water, tz, disputed, sources, labels, matches = found
-    places = _places(geo, spec, prefs if prefs is not None else geo.names.prefs())
+    prefs = prefs if prefs is not None else geo.names.prefs()
+    places = _places(geo, spec, prefs)
+    view_prefs = prefs if geo.names.any else None  # a view's names in other languages need names tables
     places.append(None)  # index -1: no place
     admin, data_version = geo.admin, geo.data_version
 
@@ -46,7 +48,7 @@ def build(geo, lat, lon, found, locked, prefs=None):
                 borough=places[f[6]], postal=places[f[7]], admin3=places[f[8]], tz=tz[i],
                 regions=tuple(places[k] for k in regions[i]), within=tuple(places[k] for k in within[i]),
                 near=tuple(nearby(e) for e in near[i]), airport=nearby(airport[i]), water=nearby(water[i]),
-                disputed=None if d is None else admin.disputed(*d, locked), sources=sources[i],
+                disputed=None if d is None else admin.disputed(*d, locked, view_prefs), sources=sources[i],
                 matches={
                     k: _WITHIN if rel == "within" else Match(_RELATIONS[rel], km) for k, rel, km in matches[i]
                 },
