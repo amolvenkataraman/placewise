@@ -1,7 +1,9 @@
 """`python -m packbuild.coverage PACK_DIR ...`: measure the packs' coverage and write placewise-data's
 coverage/computed/<data version>.json and .md (and, with --seed-manual, coverage/manual.csv).
 `python -m packbuild.coverage map` draws placewise-data's README map and banner from them
-(packbuild.coverage.readme).
+(packbuild.coverage.readme). `python -m packbuild.coverage english PACK_DIR ... --names FILE
+[--candidates FILE]` adds the English-name gap (packbuild.localnames.english.gap) to the same
+files, from the release's names table.
 
 `local` names are counted against placewise-data's language policy (datasets/languages, read from the
 same checkout); the report records its digest.
@@ -27,7 +29,38 @@ def main(argv=None):
         from . import readme
 
         return readme.main(argv[1:])
+    if argv[:1] == ["english"]:
+        return english(argv[1:])
     return measure(argv)
+
+
+def english(argv):
+    """The English-name gap into coverage/computed/<version>.json and .md."""
+    from placewise.packs import open_pack
+
+    from .. import datasets
+    from ..localnames import features
+    from ..localnames.english import gap
+
+    parser = argparse.ArgumentParser(prog="python -m packbuild.coverage english", description=english.__doc__)
+    parser.add_argument("packs", nargs="+", type=Path, help="the pack directories the names table is of")
+    parser.add_argument("--names", type=Path, required=True, help="names-<version>.tsv.gz")
+    parser.add_argument("--candidates", type=Path, help="candidates.tsv.gz: count the names linking found")
+    parser.add_argument(
+        "--data", type=Path, help="placewise-data checkout (default: beside the datasets folder)"
+    )
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    versions = {open_pack(p).version for p in args.packs}
+    if len(versions) != 1:
+        parser.error(f"the packs have several versions: {sorted(versions)}")
+    version = versions.pop()
+    section = gap.measure(args.names, features.load(args.packs), args.candidates)
+    out = (args.data or datasets.root().parent) / "coverage" / "computed"
+    out.mkdir(parents=True, exist_ok=True)
+    gap.add_to(out / f"{version}.json", out / f"{version}.md", section, version)
+    log.info("wrote %s (english_names) and .md", out / f"{version}.json")
+    return 0
 
 
 def measure(argv):

@@ -33,6 +33,9 @@ Per feature:
    lies in when the policy has an entry for it; else the country, else "".
 8. **Where**: `location` when the tag's language is one of the region's local languages
    (analysis.Local), English, or `und`; else `names` (a names pack).
+9. **English fallback** (packbuild.localnames.english.fallback): a feature without an English
+   display name, shown in another script than Latin, gets one `en` entry of kind
+   `transliteration`, a source's romanisation or the build's (source `romanized:<scheme>`).
 
 The output, `names-<version>.tsv.gz`, has one row per entry: pack, layer, id, region, tag, text,
 kind, source, where; rows grouped by feature (sorted by pack, layer, id), each feature's entries
@@ -325,8 +328,12 @@ def build(pack_dirs, candidates_path, out, data_root=None):
     }
     canon, local, _ = pipeline.canon_and_languages()
     data_root = Path(data_root) if data_root else datasets.root().parent
-    builder = Builder(local, canon.likely, Curated.load(data_root),
-                      HanScripts.from_cldr(inputs.path("cldr", "common")))  # fmt: skip
+    from ..english import fallback, schemes
+
+    cldr = inputs.path("cldr", "common")
+    builder = Builder(local, canon.likely, Curated.load(data_root), HanScripts.from_cldr(cldr))
+    schemes.use_cldr(cldr)
+    classes = defaultdict(int)
     per = defaultdict(list)
     for r in read(candidates_path):
         per[r["fid"]].append((r["tag"], r["name"], r["kind"], r["source"]))
@@ -340,12 +347,17 @@ def build(pack_dirs, candidates_path, out, data_root=None):
             pack, layer, ident = split_fid(fid)
             builder.pack = pack
             region, entries = builder.entries(ident, group, country, admin1, per[fid])
+            entries, cls = fallback.extend(entries, region)
+            classes[cls] += 1
+            for decision in fallback.decisions(entries):
+                builder._cite(decision)
             for tag, text, kind, source, where in entries:
                 counts[where] += 1
                 f.write("\t".join((pack, layer, ident, region, tag, _tsv(text), kind, source, where)) + "\n")
     doc = {
         "version": version,
         "entries": dict(counts),
+        "english": {c: classes[c] for c in fallback.CLASSES},
         "decisions": {p: dict(sorted(d.items())) for p, d in sorted(builder.cited.items())},
     }
     (out / "decisions.json").write_text(json.dumps(doc, indent=1) + "\n", encoding="utf-8")
