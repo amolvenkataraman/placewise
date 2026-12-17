@@ -215,7 +215,7 @@ def _nearby(joiner, local):
     return {nearby.METHOD: n}
 
 
-def fetch_english(pack_dirs, candidates_path, refresh=False):
+def fetch_english(pack_dirs, candidates_path, refresh=False, pause=None):
     """Fetch the nearby and classes lookups for the features the candidate table (a build without
     them) gives no English name. Run `python -m packbuild.sources lock` after, then build again."""
     from . import candidates
@@ -235,8 +235,8 @@ def fetch_english(pack_dirs, candidates_path, refresh=False):
     log.info("%d features without English; %d names to look up", len(keys), len(wanted))
     roots = sorted({q for rs in nearby.ROOTS.values() for q in rs}, key=lambda q: int(q[1:]))
     return (
-        wikidata.fetch(wikidata.CLASSES, roots, refresh=refresh),
-        wikidata.fetch(wikidata.NEARBY, wanted, refresh=refresh),
+        wikidata.fetch(wikidata.CLASSES, roots, refresh=refresh, pause=pause or wikidata.PAUSE_S),
+        wikidata.fetch(wikidata.NEARBY, wanted, refresh=refresh, pause=pause or wikidata.PAUSE_S),
     )
 
 

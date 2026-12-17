@@ -17,6 +17,9 @@ An item is the feature's when (`match`):
 - one of its classes is a subclass of the group's roots (`ROOTS`: a human settlement for a city,
   town, locality or metro, so a city does not take its district's item; that or an administrative
   or human-geographic territorial entity for an admin area; a protected area or park);
+- for a city, town, locality or metro, its English label does not end in an administrative word
+  the feature's names lack (`ADMIN_WORDS`: "Cursino District" is a district of São Paulo, not the
+  place Cursino);
 - it is the only item that passes for the feature, and no other feature of the layer takes it or
   is already linked to it.
 
@@ -38,6 +41,10 @@ PLACE_ROOTS = (
     "Q56061",
     "Q15642541",
 )  # and administrative, human-geographic territorial entity
+ADMIN_WORDS = frozenset({
+    "district", "subdistrict", "municipality", "county", "township", "prefecture", "province",
+    "region", "department", "commune", "governorate", "parish", "raion", "rayon", "hromada",
+})  # fmt: skip
 PARK_ROOTS = ("Q473972", "Q22698")  # protected area; park
 ROOTS = {
     feat.CITY: SETTLEMENT_ROOTS, feat.TOWN: SETTLEMENT_ROOTS, feat.LOCALITY: SETTLEMENT_ROOTS,
@@ -96,6 +103,18 @@ def keys_for(feats, table, local, linked_rows=frozenset()):
     return out
 
 
+SETTLEMENTS = frozenset({feat.CITY, feat.TOWN, feat.LOCALITY, feat.METRO})
+
+
+def _admin_label(label, keys):
+    """Whether `label` ends in an administrative word none of the feature's names (`keys`, as
+    "text@lang") has."""
+    words = (label or "").lower().split()
+    if not words or words[-1] not in ADMIN_WORDS:
+        return False
+    return not any(words[-1] in k.rsplit("@", 1)[0].lower().split() for k in keys)
+
+
 def latin(text):
     return text if text and tags.detect_script(text) == "Latn" else None
 
@@ -117,6 +136,8 @@ def match(feats, keys, found, classes, linked=None):
                 if country not in ccs or not cls & allowed[group]:
                     continue
                 if _km(feats.lat[r], feats.lon[r], lat, lon) > RADIUS_KM[group]:
+                    continue
+                if group in SETTLEMENTS and _admin_label(en, ks):
                     continue
                 passing[qid] = latin(en)
         if len(passing) == 1:

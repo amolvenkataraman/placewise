@@ -84,6 +84,12 @@ def test_an_item_matches_in_the_country_near_enough_and_of_a_place_class():
     assert nearby.match(feats, keys, _found(mul_only), CLASSES) == {}
     a_district = (*good[:4], {"Q56061"}, *good[5:])  # a city takes no district's item
     assert nearby.match(feats, keys, _found(a_district), CLASSES) == {}
+    district_label = (*good[:5], "Sansha District", None)  # nor one labelled as a district
+    assert nearby.match(feats, keys, _found(district_label), CLASSES) == {}
+    named_so = {0: {"三沙市@zh", "Sansha District@en"}}
+    found = {k: [(*good[1:5], "Sansha District", None)] for k in named_so[0]}
+    assert nearby.match(feats, named_so, found, CLASSES) == {0: ("Q264818", "Sansha District")}
+    assert nearby.match(feats, keys, _found(a_district), CLASSES) == {}
 
 
 def test_two_items_or_two_features_or_an_item_already_taken_link_nothing():
