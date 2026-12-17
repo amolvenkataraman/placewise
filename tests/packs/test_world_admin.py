@@ -173,7 +173,7 @@ def test_world_admin_is_one_pw_with_the_admin_layers_and_overviews(built):
     assert list(manifest["layers"]) == list(world_admin.LAYERS)
     outline = manifest["layers"]["countries"]["outline"]
     assert outline["from"] == "world-2026.11"
-    assert outline["tolerance_e7"] == pytest.approx(100 * 1e7 / 111_320 + 192, abs=0.1)
+    assert outline["tolerance_e7"] == pytest.approx(125 * 1e7 / 111_320 + 192, abs=0.1)
     for name in world_admin.OVERVIEW:
         assert [b["zmax"] for b in manifest["layers"][name]["overview"]] == [1, 3]
     assert set(bands) == {0, 1}
@@ -184,7 +184,7 @@ def test_far_from_every_outline_it_answers_as_the_world_pack(built):
     a, b = open_pack(world), open_pack(path)
     rng = np.random.default_rng(6)
     lats, lons = rng.uniform(-0.5, 4.5, 20_000), rng.uniform(-0.5, 4.5, 20_000)
-    tol = 100 / 111_320 + 192e-7  # the manifest's tolerance, in degrees
+    tol = 125 / 111_320 + 192e-7  # the manifest's tolerance, in degrees
     edges = [np.abs(lons - 2.0) - 0.002, np.abs(lats - 2.0), np.abs(lats), np.abs(lats - 4), np.abs(lons),
              np.abs(lons - 4)]  # fmt: skip
     near = np.minimum.reduce(edges) < tol
@@ -239,6 +239,27 @@ def test_adaptive_build_records_both_tolerances(tmp_path):
     path, *_ = world_admin.build(world, tmp_path / "out", tolerance_m=400, quantum_e7=256, adaptive=adaptive)
     plain, *_ = world_admin.build(world, tmp_path / "plain", tolerance_m=400, quantum_e7=256)
     outline = json.loads(_core.Pack(str(path)).manifest)["layers"]["countries"]["outline"]
-    assert outline["tolerance_e7"] == pytest.approx(400 * 1e7 / 111_320 + 192, abs=0.1)
-    assert outline["populated_tolerance_e7"] == pytest.approx(10 * 1e7 / 111_320 + 192, abs=0.1)
+    assert outline["tolerance_e7"] == pytest.approx(500 * 1e7 / 111_320 + 192, abs=0.1)
+    assert outline["populated_tolerance_e7"] == pytest.approx(12.5 * 1e7 / 111_320 + 192, abs=0.1)
     assert path.stat().st_size > plain.stat().st_size  # every border is populated: more vertices kept
+
+
+def test_long_edges_near_a_pole_keep_vertices_until_their_arcs_follow_the_line():
+    # a parallel at 80°S over 40° of longitude: a straight line in latitude/longitude, which the
+    # simplifier keeps as one edge, but whose great-circle arc bulges far toward the pole
+    ring = [(-80.0, float(lon)) for lon in np.linspace(-60, -20, 401)] + [(-85.0, -20.0), (-85.0, -60.0)]
+    (layer,) = [_rings([(round(a, 7), round(b, 7)) for a, b in ring])]
+    arcs = topology.Arcs([layer])
+    kept = arcs.simplify(0.0003 * 1e7)
+    v = kept[0]
+    sag = topology.sagitta_km(arcs.lat[v[:-1]], arcs.lon[v[:-1]], arcs.lat[v[1:]], arcs.lon[v[1:]])
+    assert sag.max() > 10  # the simplified parallel's arc is kilometres off
+    fixed = topology.refine_great_circle(arcs, kept, 0.01)[0]
+    a, b = fixed[:-1], fixed[1:]
+    sag = topology.sagitta_km(arcs.lat[a], arcs.lon[a], arcs.lat[b], arcs.lon[b])
+    original = {(x, y) for x, y in zip(fixed[:-1].tolist(), fixed[1:].tolist(), strict=True)} & {
+        (x, y) for x, y in zip(arcs.keys[0], (*arcs.keys[0][1:], arcs.keys[0][0]), strict=True)
+    }
+    merged = np.array([(x, y) not in original for x, y in zip(a.tolist(), b.tolist(), strict=True)])
+    assert sag[merged].max() <= 0.01 and len(v) < len(fixed) < 401  # the pole's own edges stay as they are
+    assert set(v.tolist()) <= set(fixed.tolist()) and fixed[0] == fixed[-1]
