@@ -16,49 +16,34 @@ impl LayerId {
     }
 }
 
-/// A layer's string table, checked once and shared by every string field of the layer. One buffer
-/// and one offset per string, not a `String` per string per field: string k is
-/// `text[ends[k - 1]..ends[k]]` (0 for k = 0), or, read in place, bytes `starts[k]..ends[k]` of
-/// the pack's own blob. In place (a schema-3 pack: a memory-mapped section, or a compressed one
-/// the reader decoded once), the text is the pack's, so a process holds no copy of it, and
-/// processes mapping the same pack share its pages.
+/// A layer's string table, checked once and shared by every string field of the layer. Read in
+/// place (a schema-3 pack: a memory-mapped section, or a compressed one the reader decoded once),
+/// it is the pack's own blob: a NUL, then every distinct string followed by a NUL, and a string
+/// field's codes are its stored byte offsets (docs/pack-format.md, "Strings"), so a process
+/// holds no copy of the text or of the codes, and processes mapping the same pack share their
+/// pages. Otherwise one buffer and one offset per string: string k is `text[ends[k - 1]..ends[k]]`
+/// (0 for k = 0).
 pub struct Table {
     text: String,
     ends: Vec<u32>,
-    /// read in place: the blob and where each string starts
-    shared: Option<(placewise_pack::Shared, Vec<u32>)>,
+    /// read in place: the blob, codes its byte offsets
+    blob: Option<placewise_pack::Shared>,
 }
 
 impl Table {
-    /// The strings of `strings` read in place from `blob`, its bytes: every string's bounds
-    /// checked and its text checked to be UTF-8 here, once. None when an offset passes 4 GiB.
-    fn in_place(
-        blob: placewise_pack::Shared,
-        strings: &placewise_pack::StringTable<'_>,
-    ) -> Result<Option<Self>, Error> {
+    /// The strings of a schema-3 blob read in place: checked once to be NUL-delimited UTF-8 (so
+    /// any string between NULs is). None when it isn't (the caller decodes the table instead).
+    fn in_place(blob: placewise_pack::Shared) -> Option<Self> {
         let bytes = blob.bytes();
-        let (mut starts, mut ends) = (
-            Vec::with_capacity(strings.len()),
-            Vec::with_capacity(strings.len()),
-        );
-        for k in 0..strings.len() {
-            let (a, b) = strings
-                .bounds(k)
-                .filter(|&(_, b)| b <= bytes.len())
-                .ok_or_else(|| Error::Format(format!("string {k} is outside the string table")))?;
-            core::str::from_utf8(&bytes[a..b])
-                .map_err(|_| Error::Format(format!("string {k} is not UTF-8")))?;
-            let (Ok(a), Ok(b)) = (u32::try_from(a), u32::try_from(b)) else {
-                return Ok(None);
-            };
-            starts.push(a);
-            ends.push(b);
-        }
-        Ok(Some(Self {
+        let ok = bytes.first() == Some(&0)
+            && bytes.last() == Some(&0)
+            && u32::try_from(bytes.len()).is_ok()
+            && core::str::from_utf8(bytes).is_ok();
+        ok.then_some(Self {
             text: String::new(),
-            ends,
-            shared: Some((blob, starts)),
-        }))
+            ends: Vec::new(),
+            blob: Some(blob),
+        })
     }
 
     fn new<'s>(strings: impl ExactSizeIterator<Item = Result<&'s str, Error>>) -> Result<Self, Error> {
@@ -74,66 +59,89 @@ impl Table {
         Ok(Self {
             text,
             ends,
-            shared: None,
+            blob: None,
         })
     }
 
-    pub fn get(&self, k: usize) -> &str {
-        if let Some((blob, starts)) = &self.shared {
-            // checked UTF-8 when the table was made, so this never falls back
-            let bytes = &blob.bytes()[starts[k] as usize..self.ends[k] as usize];
-            return core::str::from_utf8(bytes).unwrap_or_default();
+    /// The string of `code`.
+    pub fn get(&self, code: usize) -> &str {
+        if let Some(blob) = &self.blob {
+            // a string's start (checked with the codes), up to its NUL; the blob is UTF-8
+            let bytes = &blob.bytes()[code..];
+            let end = bytes.iter().position(|&b| b == 0).unwrap_or(bytes.len());
+            return core::str::from_utf8(&bytes[..end]).unwrap_or_default();
         }
-        let start = if k == 0 { 0 } else { self.ends[k - 1] as usize };
-        &self.text[start..self.ends[k] as usize]
+        let start = if code == 0 {
+            0
+        } else {
+            self.ends[code - 1] as usize
+        };
+        &self.text[start..self.ends[code] as usize]
     }
 
-    pub fn len(&self) -> usize {
-        self.ends.len()
+    /// Whether `code` is a string's code.
+    fn holds(&self, code: u32) -> bool {
+        let c = code as usize;
+        match &self.blob {
+            Some(blob) => c < blob.len() && (c == 0 || blob.bytes()[c - 1] == 0),
+            None => c < self.ends.len(),
+        }
     }
+}
 
-    pub fn is_empty(&self) -> bool {
-        self.ends.is_empty()
-    }
+/// Each row's code: decoded, or the pack's own column read in place (u4, little-endian).
+enum Codes {
+    Owned(Vec<u32>),
+    InPlace(placewise_pack::Shared),
 }
 
 /// A string column: each row's code into its layer's [`Table`] (derived ids: one string per row).
 pub struct Strs {
-    codes: Vec<u32>,
+    codes: Codes,
     table: Arc<Table>,
 }
 
 impl Strs {
     pub fn get(&self, row: usize) -> &str {
-        self.table.get(self.codes[row] as usize)
+        self.table.get(self.code(row) as usize)
     }
 
     /// The code of a row: rows with the same string have the same code.
     pub fn code(&self, row: usize) -> u32 {
-        self.codes[row]
+        match &self.codes {
+            Codes::Owned(c) => c[row],
+            Codes::InPlace(c) => {
+                let b = &c.bytes()[row * 4..row * 4 + 4];
+                u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+            }
+        }
     }
 
     pub fn len(&self) -> usize {
-        self.codes.len()
+        match &self.codes {
+            Codes::Owned(c) => c.len(),
+            Codes::InPlace(c) => c.len() / 4,
+        }
     }
 
     pub fn is_empty(&self) -> bool {
-        self.codes.is_empty()
+        self.len() == 0
     }
 
     /// Every row's string, in row order.
     pub fn iter(&self) -> impl Iterator<Item = &str> + '_ {
-        self.codes.iter().map(|&c| self.table.get(c as usize))
+        (0..self.len()).map(|r| self.get(r))
     }
 
-    /// Per string of the table, whether it satisfies `f`.
-    pub fn table_flags(&self, f: impl Fn(&str) -> bool) -> Vec<bool> {
-        (0..self.table.len()).map(|k| f(self.table.get(k))).collect()
-    }
-
-    /// Per row, `flags[code]`.
-    pub fn by_row(&self, flags: &[bool]) -> Vec<bool> {
-        self.codes.iter().map(|&c| flags[c as usize]).collect()
+    /// Per row, whether its string satisfies `f` (asked once per distinct string).
+    pub fn rows_where(&self, f: impl Fn(&str) -> bool) -> Vec<bool> {
+        let mut seen: std::collections::HashMap<u32, bool> = std::collections::HashMap::new();
+        (0..self.len())
+            .map(|r| {
+                let c = self.code(r);
+                *seen.entry(c).or_insert_with(|| f(self.table.get(c as usize)))
+            })
+            .collect()
     }
 }
 
@@ -321,22 +329,57 @@ impl<C: Container> Catalog<C> {
                 let ids = layer.ids()?;
                 let table = Table::new(ids.iter().map(|s| Ok(s.as_str())))?;
                 Some(Arc::new(Strs {
-                    codes: (0..table.len() as u32).collect(),
+                    codes: Codes::Owned((0..table.ends.len() as u32).collect()),
                     table: Arc::new(table),
                 }))
             }
             Some(_) => {
                 let table = self.table(id)?;
-                let codes = layer
-                    .string_codes(field)?
-                    .iter()
-                    .map(|&c| {
-                        u32::try_from(c)
-                            .ok()
-                            .filter(|&c| (c as usize) < table.len())
-                            .ok_or_else(|| Error::Format(format!("string code {c} out of range")))
-                    })
-                    .collect::<Result<Vec<_>, _>>()?;
+                let bad = |c: i64| Error::Format(format!("string code {c} out of range"));
+                let codes = match (&table.blob, layer.string_offsets(field)?) {
+                    (Some(_), Some(offsets)) if offsets.len() == self.count(id) * 4 => {
+                        let codes = Codes::InPlace(offsets);
+                        let strs = Strs {
+                            codes,
+                            table: table.clone(),
+                        };
+                        if let Some(r) = (0..strs.len()).find(|&r| !table.holds(strs.code(r))) {
+                            return Err(bad(i64::from(strs.code(r))));
+                        }
+                        strs.codes
+                    }
+                    (Some(_), _) => {
+                        // the column can't be handed out (a range reader's raw section): its
+                        // string indexes, as each string's offset
+                        let strings = layer.strings()?;
+                        Codes::Owned(
+                            layer
+                                .string_codes(field)?
+                                .iter()
+                                .map(|&c| {
+                                    usize::try_from(c)
+                                        .ok()
+                                        .and_then(|k| strings.bounds(k))
+                                        .and_then(|(a, _)| u32::try_from(a).ok())
+                                        .filter(|&a| table.holds(a))
+                                        .ok_or_else(|| bad(i64::from(c)))
+                                })
+                                .collect::<Result<Vec<_>, _>>()?,
+                        )
+                    }
+                    (None, _) => Codes::Owned(
+                        layer
+                            .string_codes(field)?
+                            .iter()
+                            .map(|&c| {
+                                u32::try_from(c)
+                                    .ok()
+                                    .filter(|&c| table.holds(c))
+                                    .ok_or_else(|| bad(i64::from(c)))
+                            })
+                            .collect::<Result<Vec<_>, _>>()?,
+                    ),
+                };
                 Some(Arc::new(Strs { codes, table }))
             }
         };
@@ -350,14 +393,13 @@ impl<C: Container> Catalog<C> {
             return Ok(t.clone());
         }
         let layer = self.layer(id)?;
-        let strings = layer.strings()?;
-        let shared = match layer.strings_shared()? {
-            Some(blob) => Table::in_place(blob, &strings)?,
-            None => None,
-        };
-        let made = Arc::new(match shared {
+        let in_place = layer.strings_shared()?.and_then(Table::in_place);
+        let made = Arc::new(match in_place {
             Some(t) => t,
-            None => Table::new((0..strings.len()).map(|k| strings.get(k)))?,
+            None => {
+                let strings = layer.strings()?;
+                Table::new((0..strings.len()).map(|k| strings.get(k)))?
+            }
         });
         Ok(self.tables[id.index()].get_or_init(|| made).clone())
     }
@@ -366,11 +408,11 @@ impl<C: Container> Catalog<C> {
     pub fn strs_or_empty(&self, id: LayerId, field: &str) -> Result<Arc<Strs>, Error> {
         Ok(self.strs(id, field)?.unwrap_or_else(|| {
             Arc::new(Strs {
-                codes: vec![0; self.count(id)],
+                codes: Codes::Owned(vec![0; self.count(id)]),
                 table: Arc::new(Table {
                     text: String::new(),
                     ends: vec![0],
-                    shared: None,
+                    blob: None,
                 }),
             })
         }))

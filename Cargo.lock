@@ -416,6 +416,7 @@ dependencies = [
  "placewise-engine",
  "placewise-pack",
  "placewise-search",
+ "placewise-store",
  "serde_json",
  "sha2",
  "unicode-normalization",

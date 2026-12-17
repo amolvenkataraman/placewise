@@ -39,6 +39,9 @@ pub struct Entry {
     pub head_bytes: Option<u64>,
     /// SHA-256 of the pack's directory, lowercase hex (schema 3).
     pub dir_sha256: Option<String>,
+    /// What the pack resolver selects by besides coverage (schema 3): `bbox`, `languages` and
+    /// `worldviews` as the index gives them, kept for the cache ([`Index::resolve`]).
+    pub selection: Map<String, Value>,
 }
 
 /// A parsed, validated index.
@@ -167,6 +170,9 @@ impl Index {
         for e in names {
             let mut entry = Map::new();
             // sorted keys, as Python's json.dumps(sort_keys=True) wrote them
+            if let Some(b) = e.selection.get("bbox") {
+                entry.insert("bbox".into(), b.clone());
+            }
             entry.insert("covers".into(), json!(e.coverage.covers));
             if let Some(d) = &e.dir_sha256 {
                 entry.insert("dir_sha256".into(), json!(d));
@@ -181,6 +187,9 @@ impl Index {
                 entry.insert("installed_bytes".into(), json!(b));
             }
             entry.insert("kind".into(), json!(e.coverage.kind));
+            if let Some(l) = e.selection.get("languages") {
+                entry.insert("languages".into(), l.clone());
+            }
             entry.insert("requires".into(), json!(e.coverage.requires));
             entry.insert("schema".into(), json!(e.schema));
             entry.insert("sha256".into(), json!(e.sha256));
@@ -191,6 +200,9 @@ impl Index {
             entry.insert("sources".into(), json!(e.sources));
             entry.insert("url".into(), json!(e.url));
             entry.insert("version".into(), json!(e.version));
+            if let Some(w) = e.selection.get("worldviews") {
+                entry.insert("worldviews".into(), w.clone());
+            }
             packs.insert(e.name.clone(), Value::Object(entry));
         }
         let mut doc = Map::new();
@@ -205,7 +217,23 @@ impl Index {
         }
         serde_json::to_vec_pretty(&Value::Object(doc)).unwrap_or_default()
     }
+
+    /// The pack resolver ([`crate::resolver`], #21) over this index: the packs `preferences`
+    /// need, against `installed` (name -> version). An index.json (schema 1) is refused: only
+    /// index-v3.json describes what packs hold.
+    pub fn resolve(
+        &self,
+        preferences: &crate::resolver::Preferences,
+        installed: &BTreeMap<String, String>,
+        allow_replace: bool,
+    ) -> Result<crate::resolver::Resolution, crate::resolver::ResolveError> {
+        let doc: Value = serde_json::from_slice(&self.to_cache_json()).unwrap_or(Value::Null);
+        crate::resolver::resolve(&doc, preferences, installed, allow_replace)
+    }
 }
+
+/// The index-v3 keys only the pack resolver reads, which the cache keeps.
+const SELECTION: [&str; 3] = ["bbox", "languages", "worldviews"];
 
 fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -> Result<Entry, String> {
     check_name(name).map_err(|e| e.to_string())?;
@@ -290,5 +318,9 @@ fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -
         fallback,
         head_bytes,
         dir_sha256,
+        selection: SELECTION
+            .iter()
+            .filter_map(|k| entry.get(*k).map(|v| ((*k).to_owned(), v.clone())))
+            .collect(),
     })
 }

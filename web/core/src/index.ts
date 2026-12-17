@@ -20,7 +20,7 @@
  * Not here: the Python package's override rules (docs/wasm.md).
  */
 
-import initWasm, { type Engine as WasmEngine, PackSet } from "./wasm/placewise_wasm.js";
+import initWasm, { type Engine as WasmEngine, PackSet, resolvePacks as wasmResolvePacks } from "./wasm/placewise_wasm.js";
 
 /** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources).
  * `admin3` appears only when a share-alike (`-sa`) pack answered it, and then `sources.licence`
@@ -232,6 +232,71 @@ let ready: Promise<unknown> | undefined;
 export function init(source?: WasmSource): Promise<unknown> {
   ready ??= initWasm(source === undefined ? undefined : { module_or_path: source });
   return ready;
+}
+
+/** What a caller wants packs for (docs/pack-planning.md, "Resolver"); every key is optional.
+ * `regions`: `*`, ISO 3166-1 alpha-2 or ISO 3166-2 codes, or `[south, west, north, east]` boxes
+ * (west > east crosses 180°); none means only world-wide packs. `languages`: BCP-47 tags and
+ * `local` (default `["local"]`). `kinds`: location pack kinds (default `["base", "country"]`).
+ * `region_languages`: the operator's per-region overrides (`{"IN-TN": ["ta", "en"]}`). */
+export interface PackPreferences {
+  languages?: string[];
+  regions?: (string | [number, number, number, number])[];
+  worldviews?: string[];
+  kinds?: string[];
+  region_languages?: Record<string, string[]>;
+  share_alike?: boolean;
+}
+
+/** One pack of a resolution: its sizes, `download`/`keep`/`replace`, and why it is there. */
+export interface PackChoice {
+  name: string;
+  kind: string;
+  size_bytes: number;
+  installed_bytes: number;
+  head_bytes: number;
+  action: "download" | "keep" | "replace";
+  reasons: string[];
+}
+
+/** The ordered pack set of one release: dependencies first; fallbacks as `optional`; what no
+ * pack provides as `gaps`; installed packs of another version outside the set as `stale`. */
+export interface PackResolution {
+  version: string;
+  packs: PackChoice[];
+  optional: PackChoice[];
+  gaps: { what: string; value: string; region: string; note: string }[];
+  stale: [string, string][];
+  download_bytes: number;
+  installed_bytes: number;
+}
+
+/** A refusal of the resolver; `mixedVersion` when packs of two data releases would be used together. */
+export class ResolveError extends Error {
+  readonly mixedVersion: boolean;
+  constructor(message: string, mixedVersion: boolean) {
+    super(message);
+    this.name = "ResolveError";
+    this.mixedVersion = mixedVersion;
+  }
+}
+
+/** The packs of an index-v3.json release a caller needs (#21): placewise-store's resolver, the
+ * one `placewise data plan` runs, so both give the same answer. `installed`: pack name -> version
+ * on disk. `allowReplace: false` (a store that may not download) refuses a set mixing versions.
+ * Needs `init()` first. */
+export function resolvePacks(
+  index: unknown,
+  preferences: PackPreferences = {},
+  installed: Record<string, string> = {},
+  options: { allowReplace?: boolean } = {},
+): PackResolution {
+  const text = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v));
+  const out = JSON.parse(
+    wasmResolvePacks(text(index), text(preferences), text(installed), options.allowReplace ?? true),
+  ) as PackResolution | { error: string; mixed_version: boolean };
+  if ("error" in out) throw new ResolveError(out.error, out.mixed_version);
+  return out;
 }
 
 /** A share-alike pack (`<name>-sa`): OpenStreetMap data under the ODbL 1.0, opt-in only

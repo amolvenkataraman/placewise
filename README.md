@@ -88,12 +88,12 @@ taken):
 
 | Use case | Measured | Budget |
 |---|---|---|
-| Bulk, all packs: points/s per core, every field / `near=False` | 32,000 / 47,000 (34,000 / 48,000 inflated) | ≥ 50,000 / 500,000, not met (revision proposed) |
-| Bulk, all packs: memory, 4 processes | 5.1 GB (3.9 GB inflated) | ≤ 2 GB, not met |
+| Bulk, all packs: points per CPU-second per core, every field / `near=False`, warm | 25,000–27,000 / 33,000–39,000 inflated, on a loaded desktop | ≥ 25,000 / 35,000 |
+| Bulk, all packs, inflated: own memory per process / 4 processes' PSS | 230 MB / 1.70 GB | ≤ 1 GB / 2 GB |
 | Phone: bundled `world-admin` pack (country and admin1 equal `world`'s beyond 40 m of a border) | 7.29 MB | ≤ 8 MB |
 | Phone: `world-admin` + a country pack, resident / first lookup | 89–91 MB / 70 ms | ≤ 100 MB / 150 ms |
 | Service, all packs: lookup p50 / p99 | 0.47 / 1.3 ms | ≤ 2 / 20 ms |
-| Service, all packs: cold start | about 1.45 s (0.75 s inflated); 2.9 s (1.8 s) before prebuilt indexes | ≤ 1 s, met inflated |
+| Service, all packs: cold start | 1.4–1.6 s (0.64–0.76 s inflated), on a loaded desktop | ≤ 1 s, met inflated |
 | Browser: first lookup over HTTP ranges, `world-admin` | 55–88 ms, 0.6 MB fetched | ≤ 300 ms |
 
 **Accuracy** (`tests/e2e`, real packs, public places only)

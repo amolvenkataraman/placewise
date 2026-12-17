@@ -72,6 +72,15 @@ pub trait Container {
         Ok(None)
     }
 
+    /// Whether array `name` is read in place, its bytes borrowed from the source without decoding,
+    /// fetching or copying them (a raw section of a memory-mapped or in-memory pack): a reader
+    /// may then use a large prebuilt section a little at a time. False when the pack has no such
+    /// array.
+    fn in_place(&self, name: &str) -> Result<bool, Error> {
+        let _ = name;
+        Ok(false)
+    }
+
     /// An array's dtype and shape without reading it, None when the pack has none of that name.
     fn array_info(&self, name: &str) -> Result<Option<ArrayInfo>, Error> {
         Ok(self.array(name)?.map(|(info, _)| info))

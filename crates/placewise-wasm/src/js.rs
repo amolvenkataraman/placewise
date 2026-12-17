@@ -602,3 +602,10 @@ impl Engine {
         self.session.explain_overrides().to_string()
     }
 }
+
+/// The pack resolver (#21, docs/pack-planning.md): the ordered packs of an index-v3.json release
+/// for a caller's preferences, as JSON (a refusal as `{"error", "mixed_version"}`).
+#[wasm_bindgen(js_name = resolvePacks)]
+pub fn resolve_packs(index: &str, preferences: &str, installed: &str, allow_replace: bool) -> String {
+    crate::resolver::resolve_packs(index, preferences, installed, allow_replace)
+}

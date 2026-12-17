@@ -149,17 +149,26 @@ pub(crate) fn published_sha256(path: &Path) -> io::Result<Option<String>> {
 }
 
 /// Write the inflated form of the `.pw` at `from` to `to` (a new file), recording `sha256`, the
-/// published file's hash. Returns the bytes written.
+/// published file's hash, with the prebuilt indexes the pack lacks (docs/pack-format.md,
+/// "Prebuilt indexes"): every feature's border tree and point-in-polygon bands, which published
+/// packs leave out to stay small, computed from its own vertices by the reader's code, so every
+/// process mapping the inflated pack reads them in place. Returns the bytes written.
 pub(crate) fn inflate(from: &Path, to: &Path, sha256: &str) -> Result<u64, String> {
     let source = FileSource::open(from).map_err(|e| format!("{}: {e}", from.display()))?;
     let pw = Pw::open_with(source, small_cache()).map_err(|e| e.to_string())?;
+    let pack = placewise_pack::Pack::open(pw).map_err(|e| e.to_string())?;
+    let extra = placewise_pack::prebuilt::sections(&pack, placewise_pack::prebuilt::Which::MISSING)
+        .map_err(|e| format!("prebuilt indexes: {e}"))?;
+    let pw = pack.container();
     let file = fs::OpenOptions::new()
         .write(true)
         .create_new(true)
         .open(to)
         .map_err(|e| format!("{}: {e}", to.display()))?;
     let mut out = BufWriter::new(file);
-    let n = pw.inflate(Some(sha256), &mut out).map_err(|e| e.to_string())?;
+    let n = pw
+        .inflate_with(Some(sha256), extra, &mut out)
+        .map_err(|e| e.to_string())?;
     out.flush().map_err(|e| format!("{}: {e}", to.display()))?;
     out.into_inner()
         .map_err(|e| e.to_string())?

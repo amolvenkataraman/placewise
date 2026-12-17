@@ -8,6 +8,8 @@
 //!   ordered list of places to fetch it from ([`Index::candidates`]: the mirrors the caller adds,
 //!   then the index's URL, then its `mirrors`; #18);
 //! - [`resolve`]: which packs serve a set of countries and kinds, and the packs they require;
+//! - [`resolver`]: the pack resolver (#21): from languages, regions, worldviews and kinds, the
+//!   ordered pack set of an `index-v3.json` release, with sizes, actions, fallbacks and gaps;
 //! - [`PackDigest`], [`Pins`]: the digest each pack's published file has, from the index or an
 //!   installed pack ([`Store::published_sha256`]), and checks against `SHA256SUMS` or
 //!   `build-manifest.json` pinned at build time (#15);
@@ -40,38 +42,71 @@
 //! # }
 //! ```
 
+//! Without the default `install` feature the crate is [`resolver`] alone: pure, no files, which is
+//! what the wasm build takes.
+
 #![forbid(unsafe_code)]
 
+#[cfg(feature = "install")]
 mod archive;
+#[cfg(feature = "install")]
 pub mod consts;
+#[cfg(feature = "install")]
 mod countries;
+#[cfg(feature = "install")]
 mod coverage;
+#[cfg(feature = "install")]
 mod digest;
+#[cfg(feature = "install")]
 mod error;
+#[cfg(feature = "install")]
 mod fetch;
+#[cfg(feature = "install")]
 mod fsx;
+#[cfg(feature = "install")]
 mod index;
+#[cfg(feature = "install")]
 mod lock;
+#[cfg(feature = "install")]
 mod names;
+#[cfg(feature = "install")]
 mod pwfile;
+#[cfg(feature = "install")]
 pub mod resolve;
+pub mod resolver;
+#[cfg(feature = "install")]
 mod store;
+#[cfg(feature = "install")]
 mod url;
+#[cfg(feature = "install")]
 mod verify;
 
+#[cfg(feature = "install")]
 pub use archive::safe_parts;
+#[cfg(feature = "install")]
 pub use coverage::Coverage;
+#[cfg(feature = "install")]
 pub use digest::{PackDigest, Pins};
+#[cfg(feature = "install")]
 pub use error::Error;
+#[cfg(feature = "install")]
 pub use fetch::{FetchError, Fetcher, FileFetcher};
+#[cfg(feature = "install")]
 pub use fsx::write_atomic;
+#[cfg(feature = "install")]
 pub use index::{Entry, Index};
+#[cfg(feature = "install")]
 pub use lock::{DirLock, LockOptions};
+#[cfg(feature = "install")]
 pub use names::{check_name, check_version, parse_pack_dir, version_key};
+#[cfg(feature = "install")]
 pub use pwfile::{Form, StoragePolicy};
+#[cfg(feature = "install")]
 pub use store::{InstallOptions, Layout, Store};
+#[cfg(feature = "install")]
 pub use url::{file_path, location as mirror_url, resolve as resolve_url};
+#[cfg(feature = "install")]
 pub use verify::check_pack_dir;
 
-#[cfg(test)]
+#[cfg(all(test, feature = "install"))]
 mod tests;

@@ -271,6 +271,10 @@ impl<F: PackFiles, S: ByteSource> Container for AnyPack<F, S> {
         each!(self, c => c.framed(name))
     }
 
+    fn in_place(&self, name: &str) -> Result<bool, Error> {
+        each!(self, c => c.in_place(name))
+    }
+
     fn array_frames(
         &self,
         name: &str,

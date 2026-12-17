@@ -1,4 +1,4 @@
-"""`placewise data ...`: list, install, update, verify, prune and remove downloaded data packs;
+"""`placewise data ...`: list, plan, install, update, verify, prune and remove downloaded data packs;
 `mode` chooses how packs arrive (auto, manual, locked), `share-alike` opts in to the share-alike
 (`-sa`, ODbL) packs, and `status` shows what's installed, its size on disk and what auto mode
 would fetch."""
@@ -11,7 +11,8 @@ from placewise.store import StoreError
 from placewise.store.operations.ondemand import human_size
 from placewise.store.resolve.share_alike import is_share_alike
 
-from ._common import add_mirror_option, one_line, open_store, subparser
+from .._common import add_mirror_option, one_line, open_store, subparser
+from .plan import add_preference_options, cmd_plan, install_plan, wants_plan
 
 
 def add_data(commands):
@@ -51,8 +52,14 @@ def add_data(commands):
     )
     sa.set_defaults(handler=_cmd_share_alike)
 
-    install = subparser(actions, "install", "download and install packs")
-    install.add_argument("names", nargs="+", metavar="name")
+    plan = subparser(actions, "plan", "the packs some regions, languages, worldviews and kinds need")
+    add_preference_options(plan)
+    add_mirror_option(plan)
+    plan.set_defaults(handler=lambda args: cmd_plan(args, open_store))
+
+    install = subparser(actions, "install", "download and install packs, by name or as `data plan` chooses")
+    install.add_argument("names", nargs="*", metavar="name")
+    add_preference_options(install)
     install.add_argument("--version", dest="pack_version", help="a specific version (default: newest)")
     install.add_argument(
         "--share-alike",
@@ -147,6 +154,15 @@ def _list(store):
 def _cmd_install(args):
     store = open_store(args, share_alike=True) if args.share_alike else open_store(args)
     progress = _progress_printer() if sys.stderr.isatty() else None
+    if wants_plan(args) == bool(args.names):
+        args.usage_parser.print_usage(sys.stderr)
+        print(
+            "placewise: error: give pack names or plan options (--region, --language ...), not both",
+            file=sys.stderr,
+        )
+        return 2
+    if not args.names:
+        return install_plan(store, args, progress)
     for name in args.names:
         had = store.installed()
         path = store.install(name, args.pack_version, progress=progress)

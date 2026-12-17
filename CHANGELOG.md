@@ -2,6 +2,41 @@
 
 ## Unreleased (0.3.0)
 
+### The pack resolver in Rust; `placewise data plan` (#21)
+
+- **One resolver for every client.** The pack resolver (docs/pack-planning.md, "Resolver") is now
+  `placewise-store`'s `resolver` module, ported from the Python reference. `placewise.store.resolve`
+  is a binding of it (same API, same tests), and npm gains `resolvePacks(index, preferences,
+  installed, { allowReplace })` and `ResolveError`. A 261-case matrix
+  (`tests/store/resolve/resolve-matrix.json`) is checked by Python, Rust and npm alike.
+- **Checked against the reference** over 46,341 cases, three real indexes included: every resolution
+  and refusal is the same. Inputs the reference crashed on (a non-object index entry, a `requires`
+  of a share-alike pack left out) or took loosely (numeric strings as bbox values) are now refused
+  with a `ResolveError`; see "Differences from the Python reference".
+- **`placewise data plan --regions … --languages … --worldviews … --kinds … [--bbox S,W,N,E]`**
+  prints the packs a set of preferences needs from the release, in install order, with action,
+  size and reasons, then totals, optional fallbacks, gaps and stale packs. **`placewise data
+  install`** takes the same options instead of pack names and installs that set.
+  `Store.resolve(preferences)` is the same from Python.
+- The store's offline index cache keeps each pack's `bbox`, `languages` and `worldviews`, so a
+  locked store resolves as an online one does.
+- `placewise.store.resolve.index` is removed; `placewise.cli.data` is a package (`commands`,
+  `plan`).
+
+### The China family's boundaries end to end (#24)
+
+- `tests/e2e/test_e2e_china_family.py`: Shenzhen-Hong Kong, Zhuhai-Macao, Kinmen, Matsu, Taipei
+  and Beijing under the default view, CN and TW. TW answers de facto outside Taiwan with China
+  named "People's Republic of China" (中華人民共和國 in Traditional Chinese); Aksai Chin and
+  Shaksgam answer China under TW, no longer a PRC unit labelled Taiwan. The city of a Hong Kong
+  point under CN (Shenzhen near the boundary today) goes to the maintainer as placewise-data 0055.
+- Under TW the ROC's claims are kept (0051, endorsed by the maintainer on 2026-12-17) and tested:
+  the Paracels and Spratlys (Taiping Island included) answer Taiwan / Kaohsiung, the Diaoyutai
+  Islands Taiwan / Yilan.
+- **Fixed:** under CN (and the other views giving Taiwan to China), the admin-1 unit Taiwan, Hong
+  Kong or Macao was named in English whatever the languages asked ("臺北市, Taiwan, 中國"); it now
+  has the place's own names ("臺北市, 台灣, 中國"; "香港, 中國").
+
 ### OpenStreetMap share-alike packs, opt-in (placewise-data#10)
 
 - **`data.share_alike`** (default off; `[data] share_alike = true`, `PLACEWISE_DATA_SHARE_ALIKE=1`,
@@ -42,8 +77,21 @@
 - **Less memory per process**: string tables are read in place from the pack (shared through the
   page cache when inflated), and the point-in-polygon bands take 4 bytes an edge. After 20,000
   points: 842 MB (was 991) inflated, 1,245 MB (was 1,387) compressed.
-- `golden diff` approvals may narrow by `"near": true|false`. docs/use-cases.md proposes UC1
-  budgets from these measurements; the budgets themselves are unchanged.
+- `golden diff` approvals may narrow by `"near": true|false`.
+- **UC1's budgets set** (maintainer, 2026-12-17): ≥ 25,000 points per CPU-second per core with
+  every field and ≥ 35,000 with `near=False`, warm; scaling ≥ 0.8; ≤ 1 GB own memory per process
+  and ≤ 2 GB summed PSS for four processes, inflated. `benchmarks/budgets.py uc1` measures them
+  with the processes started together and sampled while all are alive; CI enforces them all
+  (docs/use-cases.md, "UC1 budgets").
+- **Per-feature indexes shared** (schema 3, docs/pack-format.md, "Per-feature indexes"): every
+  feature's border tree and point-in-polygon bands as raw sections (`<layer>/ftree/*`,
+  `<layer>/pip/*`), read in place from the map, each feature's checked on first use and built as
+  before where missing, invalid or read by range. The store adds them when it installs a pack
+  inflated (847 MB to 1,480 MB over the 14 packs); published packs leave them out
+  (`pack3 prebuilt --per-feature` writes them). String columns, names tables and derived ids are
+  read in place too. Four processes over all 14 packs, inflated: 1.70 GB summed PSS (was 3.87),
+  230 MB own each (was 846). UC3's cold start 0.64–0.76 s inflated (was 1.48). Answers unchanged:
+  golden corpus 0 differences.
 
 ### Prebuilt indexes (#32)
 

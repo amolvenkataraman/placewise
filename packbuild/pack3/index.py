@@ -38,7 +38,8 @@ def entry(path):
         raise ValueError(f"{path}: pack {name} {version} must be named {name}-{version}{PACK_FILE_SUFFIX}")
     sha = _sha256(path)
     with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
-        installed = pack.inflate(str(Path(tmp) / path.name), sha)
+        # as the store installs it inflated: with the per-feature indexes the pack leaves out
+        installed = pack.inflate(str(Path(tmp) / path.name), sha, prebuilt=True)
     out = {
         "url": path.name,
         "sha256": sha,

@@ -28,6 +28,11 @@ pub(crate) struct LayerCache {
     pub(crate) stored: OnceLock<Stored>,
     /// a point layer's prebuilt k-d tree, copied: its pack hands out copies, not its bytes
     pub(crate) kd: OnceLock<crate::points::PointIndex<'static>>,
+    /// how a polygon layer's per-feature prebuilt indexes (border trees, bands) are read,
+    /// decided once
+    pub(crate) per_feature: OnceLock<crate::polygon::Held>,
+    /// each feature's stored bands, checked on first use: 0 not yet, 1 good, 2 not (built)
+    pub(crate) band_checks: OnceLock<Box<[std::sync::atomic::AtomicU8]>>,
 }
 
 /// An array with its shape.
@@ -214,10 +219,26 @@ impl<'a> Layer<'a> {
             .vector::<i32>(&self.path(&format!("col/{field}")), Some(self.meta.count))
     }
 
-    /// The layer's string table.
+    /// A schema-3 string field as stored: each row's byte offset (u4, little-endian) into the
+    /// layer's strings blob ([`Layer::strings_shared`]; docs/pack-format.md, "Strings"), held by
+    /// a shared owner ([`Container::shared`]). None for other schemas, and when the container
+    /// can't hand it out (read [`Layer::string_codes`] then).
+    pub fn string_offsets(&self, field: &str) -> Result<Option<crate::source::Shared>, Error> {
+        if *self.field_type(field)? != FieldType::Str {
+            return Err(Error::Format(format!("field {field:?} is not a string field")));
+        }
+        if self.c.schema() != 3 {
+            return Ok(None);
+        }
+        self.c.shared(&self.path(&format!("col/{field}")))
+    }
+
     /// The layer's string blob held by a shared owner ([`Container::shared`]): the strings
     /// [`Layer::strings`] reads, without a copy (schema 3); None when the container can't.
     pub fn strings_shared(&self) -> Result<Option<crate::source::Shared>, Error> {
+        if self.c.schema() != 3 {
+            return Ok(None);
+        }
         self.c.shared(&self.path("strings"))
     }
 
@@ -259,6 +280,9 @@ impl<'a> Layer<'a> {
 
     /// Every row's id, in row order.
     pub fn ids(&self) -> Result<Vec<String>, Error> {
+        if let Some(ids) = self.ids_in_place()? {
+            return Ok(ids);
+        }
         let strings = self.strings()?;
         let Some(template) = self.template()? else {
             let codes = self.string_codes("id")?;
@@ -270,6 +294,72 @@ impl<'a> Layer<'a> {
         (0..self.count())
             .map(|row| self.derived_id(&template, row))
             .collect()
+    }
+
+    /// Every row's derived id, read from a schema-3 pack's strings by their stored byte offsets
+    /// (no string table built: docs/pack-format.md, "Strings"); None when the ids are stored, or
+    /// the container can't hand the sections out (read row by row then).
+    fn ids_in_place(&self) -> Result<Option<Vec<String>>, Error> {
+        let Some(template) = self.template()? else {
+            return Ok(None);
+        };
+        if template.repeats() {
+            return Ok(None);
+        }
+        let Some(blob) = self.strings_shared()? else {
+            return Ok(None);
+        };
+        let mut cols = Vec::new();
+        for f in template.fields() {
+            match self.string_offsets(f)? {
+                Some(c) if c.len() == self.count() * 4 => cols.push(c),
+                _ => return Ok(None),
+            }
+        }
+        let bytes = blob.bytes();
+        let text = |offset: u32| -> Result<&str, Error> {
+            let at = offset as usize;
+            let bad = || Error::Format(format!("{}: offset {at} is not a string", self.path("strings")));
+            if at >= bytes.len() || (at > 0 && bytes[at - 1] != 0) {
+                return Err(bad());
+            }
+            let end = bytes[at..]
+                .iter()
+                .position(|&b| b == 0)
+                .map_or(bytes.len(), |n| at + n);
+            core::str::from_utf8(&bytes[at..end]).map_err(|_| bad())
+        };
+        let u4 = |s: &crate::source::Shared, i: usize| {
+            let b = &s.bytes()[i * 4..i * 4 + 4];
+            u32::from_le_bytes([b[0], b[1], b[2], b[3]])
+        };
+        let spec = self.meta.field("id").and_then(|f| f.template.as_ref());
+        let (rows, ids) = if spec.is_some_and(|s| s.exceptions > 0) {
+            let rows = self.c.vector::<i32>(&self.path("col/id.except_rows"), None)?;
+            let Some(ids) = self.c.shared(&self.path("col/id.except_ids"))? else {
+                return Ok(None);
+            };
+            if ids.len() != rows.len() * 4 {
+                return Err(Error::Format("id exceptions differ in length".into()));
+            }
+            (rows, Some(ids))
+        } else {
+            (Cow::Borrowed(&[][..]), None)
+        };
+        let mut out = Vec::with_capacity(self.count());
+        let mut values = Vec::with_capacity(cols.len());
+        for row in 0..self.count() {
+            if let (Ok(at), Some(ids)) = (rows.binary_search(&(row as i32)), &ids) {
+                out.push(text(u4(ids, at))?.to_string());
+                continue;
+            }
+            values.clear();
+            for c in &cols {
+                values.push(text(u4(c, row))?);
+            }
+            out.push(template.render(&values, 1));
+        }
+        Ok(Some(out))
     }
 
     fn check_row(&self, row: usize) -> Result<(), Error> {

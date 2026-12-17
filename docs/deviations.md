@@ -169,6 +169,15 @@ The fields that differ most, out of 1,326,079 records:
 - **Why.** The Rust crates do that work now.
 - **Decision.** Accepted. The public changes are in the changelog.
 
+## The pack resolver in Rust (#21): none in the corpus
+
+The resolver chooses packs; it answers no lookup or search, so the golden corpus doesn't reach it
+and no engine, search or pack-reading code changed. Its port was compared with the Python reference
+it replaces instead: 46,341 resolutions over three real indexes and the test index, **0
+differences** in packs, order, sizes, actions, reasons, optional packs, gaps, stale packs and
+refusal messages. The inputs the reference crashed on or took loosely, which the port refuses, are
+listed in [pack-planning.md](pack-planning.md#differences-from-the-python-reference).
+
 ## Pack schema 3 (#10): none
 
 Schema 3 changes the pack layout, not the answers. The same corpus (1,326,079 queries, data
@@ -389,7 +398,7 @@ With `near=False`, `Result.near` no longer lists the lakes, seas and rivers besi
 The engine skips those searches, which were the costliest per-point work left to `near=False`. A
 point on the sea keeps its offshore-country entry. The water a point is on (`water`) and every
 label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/use-cases.md,
-"Proposed UC1 budgets").
+"UC1 budgets").
 
 - **Corpus.** The 1,326,079 queries of data 2026.11.1 (14 packs, inflated), at master (da580ea) and
   on this change. **120 records differ**, all `lookup_many` e2e queries with `near=False`. They lose

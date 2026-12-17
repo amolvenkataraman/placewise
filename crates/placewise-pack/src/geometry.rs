@@ -90,13 +90,27 @@ pub struct Rings<'g> {
 /// pack reading each feature's on demand.
 pub trait RingsOf {
     /// Call `body` with rings holding feature f's vertices; not at all when they can't be read
-    /// (the reader keeps the error, `crate::Pack::take_read_error`).
+    /// (the reader keeps the error, `crate::Pack::take_read_error`). A reader that decodes them
+    /// keeps them decoded: a distance asks for the same feature's again and again.
     fn with_feature(&self, f: usize, body: &mut dyn FnMut(&Rings<'_>));
+
+    /// [`RingsOf::with_feature`] for a single pass over every feature (building a layer's tree):
+    /// nothing kept.
+    fn with_feature_once(&self, f: usize, body: &mut dyn FnMut(&Rings<'_>)) {
+        self.with_feature(f, body);
+    }
+
+    /// The layer's offsets (rings, parts, features) without any vertex.
+    fn offsets(&self) -> Rings<'_>;
 }
 
 impl RingsOf for Rings<'_> {
     fn with_feature(&self, _f: usize, body: &mut dyn FnMut(&Rings<'_>)) {
         body(self);
+    }
+
+    fn offsets(&self) -> Rings<'_> {
+        *self
     }
 }
 
@@ -187,24 +201,33 @@ impl Rings<'_> {
 }
 
 /// Feature edges listed by latitude band, so a point's test reads only the edges whose latitude
-/// span can cross its ray. Built per feature on first use.
+/// span can cross its ray: built per feature on first use, or read from a pack that stores them
+/// (docs/pack-format.md, "Prebuilt indexes": [`BandsRef`]).
 ///
 /// An edge is stored as its first vertex a alone, the edge a -> a + 1 (4 bytes, not 8: the bands
 /// are most of what a long batch keeps per process). A ring's closing edge, last vertex -> first,
-/// has [`CLOSING`] set, and its end is in `closing`, sorted by a.
+/// has [`CLOSING`] set; its end is the ring's first vertex, found in the layer's ring offsets.
 pub struct Bands {
     south: i64,
     height: i64,
     /// edges of band k: `edges[start[k]..start[k + 1]]`
     start: Vec<u32>,
     edges: Vec<u32>,
-    /// each ring's closing edge (a, b), by a
-    closing: Vec<(u32, u32)>,
+}
+
+/// A feature's bands as a test reads them: built ([`Bands::as_ref`]) or stored in a pack, where
+/// `start` holds offsets into the layer's `edges`.
+#[derive(Clone, Copy)]
+pub struct BandsRef<'b> {
+    south: i64,
+    height: i64,
+    start: &'b [u32],
+    edges: &'b [u32],
 }
 
 /// The flag of a closing edge in [`Bands`]' edges (so a feature's vertices must number below it:
 /// [`Bands::fits`]).
-const CLOSING: u32 = 1 << 31;
+pub const CLOSING: u32 = 1 << 31;
 
 /// Features with at most this many edges are scanned whole.
 pub const SCAN_EDGES: usize = 32;
@@ -212,12 +235,19 @@ pub const SCAN_EDGES: usize = 32;
 const EDGES_PER_BAND: usize = 8;
 const MAX_BANDS: usize = 1 << 16;
 
+/// How many bands a feature of `edges` edges spanning latitudes south..=north has, and how tall
+/// each is (e7).
+fn layout(edges: usize, south: i64, north: i64) -> (usize, i64) {
+    let count = (edges / EDGES_PER_BAND).clamp(1, MAX_BANDS);
+    let height = ((north - south + 1) as u64).div_ceil(count as u64).max(1) as i64;
+    (count, height)
+}
+
 impl Bands {
     /// Bands over feature f, whose bbox spans latitudes south..=north.
     pub fn build(rings: &Rings<'_>, f: usize, south: i32, north: i32) -> Self {
         let (south, north) = (i64::from(south), i64::from(north));
-        let count = (rings.edge_count(f) / EDGES_PER_BAND).clamp(1, MAX_BANDS);
-        let height = ((north - south + 1) as u64).div_ceil(count as u64).max(1) as i64;
+        let (count, height) = layout(rings.edge_count(f), south, north);
         let band = |y: i64| band_of(y, south, height, count);
         let span = |(a, b): (usize, usize)| {
             let (ya, yb) = (i64::from(rings.lat.get(a)), i64::from(rings.lat.get(b)));
@@ -236,13 +266,11 @@ impl Bands {
         }
         let mut fill = start.clone();
         let mut edges = vec![0u32; start[count] as usize];
-        let mut closing = Vec::new();
         for e in rings.edges(f) {
             if let Some((lo, hi)) = span(e) {
                 let code = if e.1 == e.0 + 1 {
                     e.0 as u32
                 } else {
-                    closing.push((e.0 as u32, e.1 as u32));
                     e.0 as u32 | CLOSING
                 };
                 for k in lo..=hi {
@@ -251,13 +279,11 @@ impl Bands {
                 }
             }
         }
-        closing.sort_unstable();
         Self {
             south,
             height,
             start,
             edges,
-            closing,
         }
     }
 
@@ -266,15 +292,100 @@ impl Bands {
         vertices < CLOSING as usize
     }
 
+    /// The bands as a test reads them.
+    pub fn as_ref(&self) -> BandsRef<'_> {
+        BandsRef {
+            south: self.south,
+            height: self.height,
+            start: &self.start,
+            edges: &self.edges,
+        }
+    }
+
+    /// Its band starts (from 0) and its edges, as a pack stores them.
+    pub fn parts(&self) -> (&[u32], &[u32]) {
+        (&self.start, &self.edges)
+    }
+}
+
+impl<'b> BandsRef<'b> {
+    /// Feature f's bands as a pack stores them: `start`, its band starts as offsets into `edges`
+    /// (every edge code of the layer). None unless they are bands of feature f: as many as
+    /// [`Bands::build`] makes, ascending within `edges`, every edge one of f's (by `rings`' offsets;
+    /// no vertex is read), so a test reads within the feature's vertices and always ends.
+    pub fn stored(
+        rings: &Rings<'_>,
+        f: usize,
+        south: i32,
+        north: i32,
+        start: &'b [u32],
+        edges: &'b [u32],
+    ) -> Option<Self> {
+        Self::check(rings, f, south, north, start, edges)
+            .then(|| Self::of(rings, f, south, north, start, edges))
+    }
+
+    /// [`BandsRef::stored`] once checked.
+    pub(crate) fn of(
+        rings: &Rings<'_>,
+        f: usize,
+        south: i32,
+        north: i32,
+        start: &'b [u32],
+        edges: &'b [u32],
+    ) -> Self {
+        let south = i64::from(south);
+        let (_, height) = layout(rings.edge_count(f), south, i64::from(north));
+        Self {
+            south,
+            height,
+            start,
+            edges,
+        }
+    }
+
+    /// Whether they are feature f's bands, as [`BandsRef::stored`] checks them.
+    pub(crate) fn check(
+        rings: &Rings<'_>,
+        f: usize,
+        south: i32,
+        north: i32,
+        start: &[u32],
+        edges: &[u32],
+    ) -> bool {
+        let (south, north) = (i64::from(south), i64::from(north));
+        let (count, _) = layout(rings.edge_count(f), south, north);
+        if start.len() != count + 1
+            || start.windows(2).any(|w| w[0] > w[1])
+            || start.last().is_some_and(|&e| e as usize > edges.len())
+        {
+            return false;
+        }
+        let rs = rings.rings(f);
+        let (vs, ve) = (rings.ring[rs.start], rings.ring[rs.end]);
+        edges[start[0] as usize..start[count] as usize]
+            .iter()
+            .all(|&code| {
+                let a = i64::from(code & !CLOSING);
+                if code & CLOSING == 0 {
+                    // a -> a + 1 within one ring of f
+                    vs <= a && a + 1 < ve && rings.ring[rs.clone()].binary_search(&(a + 1)).is_err()
+                } else {
+                    // a is the last vertex of one of f's rings
+                    vs <= a && a < ve && rings.ring[rs.start + 1..=rs.end].binary_search(&(a + 1)).is_ok()
+                }
+            })
+    }
+
     /// The edge `code` stands for.
     #[inline]
-    fn edge(&self, code: u32) -> (usize, usize) {
+    fn edge(rings: &Rings<'_>, code: u32) -> (usize, usize) {
         if code & CLOSING == 0 {
             return (code as usize, code as usize + 1);
         }
         let a = code & !CLOSING;
-        let k = self.closing.partition_point(|&(x, _)| x < a);
-        (a as usize, self.closing[k].1 as usize)
+        let r = rings.ring.partition_point(|&x| x <= i64::from(a));
+        (a as usize, rings.ring[r - 1] as usize)
     }
 
     /// Even-odd test of p (inside the feature's bbox) against the edges of its band.
@@ -284,7 +395,7 @@ impl Bands {
         edges
             .iter()
             .filter(|&&code| {
-                let (a, b) = self.edge(code);
+                let (a, b) = Self::edge(rings, code);
                 crosses(p, rings.vertex(a), rings.vertex(b))
             })
             .count()
@@ -318,12 +429,20 @@ mod tests {
         let rings = Rings::flat(&lat, &lon, &ring, &part, &feature);
         let (south, north) = (*lat.iter().min().unwrap(), *lat.iter().max().unwrap());
         let bands = Bands::build(&rings, 0, south, north);
-        assert!(!bands.closing.is_empty() && bands.edges.iter().any(|&c| c & CLOSING != 0));
+        assert!(bands.edges.iter().any(|&c| c & CLOSING != 0));
+        let (start, edges) = bands.parts();
+        let stored = BandsRef::stored(&rings, 0, south, north, start, edges).expect("its own bands");
+        let mut bad = edges.to_vec();
+        bad[0] = 999 | CLOSING; // not a ring's last vertex
+        assert!(BandsRef::stored(&rings, 0, south, north, start, &bad).is_none());
+        assert!(BandsRef::stored(&rings, 0, south, north, &start[1..], edges).is_none());
         for y in (-100..=130).step_by(3) {
             for x in (-100..=100).step_by(3) {
                 let p = (y * 1_000_000 + 12_345, x * 1_000_000 + 6_789);
                 if (south..=north).contains(&p.0) {
-                    assert_eq!(bands.contains(&rings, p), rings.contains_scan(0, p), "{p:?}");
+                    let want = rings.contains_scan(0, p);
+                    assert_eq!(bands.as_ref().contains(&rings, p), want, "{p:?}");
+                    assert_eq!(stored.contains(&rings, p), want, "{p:?}");
                 }
             }
         }
@@ -381,7 +500,7 @@ mod tests {
         ] {
             assert_eq!(rings.contains_scan(0, p), inside, "{p:?}");
             if (0..=10 * e).contains(&p.0) {
-                assert_eq!(bands.contains(&rings, p), inside, "{p:?}");
+                assert_eq!(bands.as_ref().contains(&rings, p), inside, "{p:?}");
             }
         }
     }

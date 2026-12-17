@@ -750,7 +750,7 @@ fn with_prebuilt() -> (Vec<u8>, Vec<u8>) {
     let mut plain = Vec::new();
     write(&manifest, inputs.clone(), &small(), &mut plain).unwrap();
     let pack = Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap();
-    let extra = placewise_pack::prebuilt::sections(&pack).unwrap();
+    let extra = placewise_pack::prebuilt::sections(&pack, placewise_pack::prebuilt::Which::ALL).unwrap();
     let names: Vec<&str> = extra.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(
         names,
@@ -758,6 +758,13 @@ fn with_prebuilt() -> (Vec<u8>, Vec<u8>) {
             "areas/edges/cap",
             "areas/edges/node",
             "areas/edges/kids",
+            "areas/ftree/start",
+            "areas/ftree/cap",
+            "areas/ftree/node",
+            "areas/ftree/kids",
+            "areas/pip/feature",
+            "areas/pip/start",
+            "areas/pip/edges",
             "posts/kd/order",
             "posts/kd/box",
             "posts/kd/node"
@@ -828,6 +835,16 @@ fn prebuilt_indexes_are_raw_and_answer_as_built() {
     let want = lb.near_boundary(&ys, &xs, 25.0);
     assert_eq!(ls.near_boundary(&ys, &xs, 25.0), want);
     assert_eq!(lr.near_boundary(&ys, &xs, 25.0), want);
+    // every feature's border tree and bands: read in place, built by the range reader
+    let rows: Vec<i64> = (0..ys.len() as i64).map(|i| i % lb.count() as i64).collect();
+    let want = lb.nearest_edge_km(&ys, &xs, &rows).unwrap();
+    assert_eq!(ls.nearest_edge_km(&ys, &xs, &rows).unwrap(), want);
+    assert_eq!(lr.nearest_edge_km(&ys, &xs, &rows).unwrap(), want);
+    let want = lb.query_every(&ys, &xs);
+    assert!(!want.0.is_empty());
+    assert_eq!(ls.query_every(&ys, &xs), want);
+    assert_eq!(lr.query_every(&ys, &xs), want);
+    assert_eq!(ls.query(&ys, &xs, false), lb.query(&ys, &xs, false));
     // points: the stored tree, in place and copied from a range source, against one built
     let (lat, lon) = built.points("posts").unwrap();
     let deg = |v: &[i32]| v.iter().map(|&x| f64::from(x) / 1e7).collect::<Vec<_>>();
@@ -869,5 +886,104 @@ fn a_bad_prebuilt_index_is_built_instead() {
     // its hash no longer matches, and the tree is refused
     assert!(pack.container().verify().is_err());
     assert!(pack.point_index("posts").unwrap().is_none());
-    let _ = plain;
+    // a feature's stored tree whose leaf runs past its ring, and bands naming another feature's
+    // edges: those features' are built instead, and the answers stay the built ones
+    let pw = Pw::open(file.as_slice()).unwrap();
+    let mut bad = file.clone();
+    let poke = |bad: &mut Vec<u8>, name: &str, k: usize, v: u32| {
+        let at = pw.section(name).unwrap().offset as usize + 4 * k;
+        bad[at..at + 4].copy_from_slice(&v.to_le_bytes());
+    };
+    let node: Vec<u32> = pw
+        .read_rows(
+            "areas/ftree/node",
+            0,
+            pw.section("areas/ftree/node").unwrap().shape[0],
+        )
+        .unwrap();
+    let leaf = node.chunks(3).position(|n| n[2] != u32::MAX).unwrap();
+    poke(&mut bad, "areas/ftree/node", 3 * leaf + 1, 1 << 30);
+    let edges = pw.section("areas/pip/edges").unwrap().shape[0] as usize;
+    for k in 0..edges {
+        poke(&mut bad, "areas/pip/edges", k, 1 << 31); // the closing edge of no ring
+    }
+    let (built, broken) = (
+        Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap(),
+        Pack::open(Pw::open(bad.as_slice()).unwrap()).unwrap(),
+    );
+    let (lb, lx) = (
+        built.polygon_layer("areas").unwrap(),
+        broken.polygon_layer("areas").unwrap(),
+    );
+    let ys: Vec<f64> = (0..1500).map(|i| 4.0 + (i % 97) as f64 * 0.19).collect();
+    let xs: Vec<f64> = (0..1500).map(|i| -2.0 + (i % 211) as f64 * 0.113).collect();
+    let rows: Vec<i64> = (0..ys.len() as i64).map(|i| i % lb.count() as i64).collect();
+    assert_eq!(
+        lx.nearest_edge_km(&ys, &xs, &rows).unwrap(),
+        lb.nearest_edge_km(&ys, &xs, &rows).unwrap()
+    );
+    assert_eq!(lx.near_boundary(&ys, &xs, 25.0), lb.near_boundary(&ys, &xs, 25.0));
+    assert_eq!(lx.query_every(&ys, &xs), lb.query_every(&ys, &xs));
+}
+
+#[test]
+fn inflating_adds_the_prebuilt_indexes_a_pack_lacks() {
+    use placewise_pack::prebuilt::Which;
+    let (plain, file) = with_prebuilt();
+    // a published pack with the layers' trees only
+    let pack = Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap();
+    let trees = placewise_pack::prebuilt::sections(&pack, Which::LAYER_TREES).unwrap();
+    assert!(
+        trees
+            .iter()
+            .all(|s| !s.name.contains("/ftree/") && !s.name.contains("/pip/"))
+    );
+    let (manifest, inputs) = crate::inputs_with_prebuilt(pack.container(), trees).unwrap();
+    let mut published = Vec::new();
+    write(&manifest, inputs, &small(), &mut published).unwrap();
+    // inflated: the per-feature indexes are added, every section hashed
+    let pack = Pack::open(Pw::open(published.as_slice()).unwrap()).unwrap();
+    let missing = placewise_pack::prebuilt::sections(&pack, Which::MISSING).unwrap();
+    let names: Vec<&str> = missing.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "areas/ftree/start",
+            "areas/ftree/cap",
+            "areas/ftree/node",
+            "areas/ftree/kids",
+            "areas/pip/feature",
+            "areas/pip/start",
+            "areas/pip/edges"
+        ]
+    );
+    let mut inflated = Vec::new();
+    pack.container()
+        .inflate_with(Some(&"a".repeat(64)), missing, &mut inflated)
+        .unwrap();
+    let pw = Pw::open(inflated.as_slice()).unwrap();
+    assert!(pw.inflated());
+    pw.verify_sections().unwrap();
+    // what it now holds, the full set, answers as the pack built at runtime
+    let full = Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap();
+    assert!(
+        placewise_pack::prebuilt::sections(&full, Which::MISSING)
+            .unwrap()
+            .is_empty()
+    );
+    let pack = Pack::open(pw).unwrap();
+    let (la, lb) = (
+        pack.polygon_layer("areas").unwrap(),
+        Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap(),
+    );
+    let lb = lb.polygon_layer("areas").unwrap();
+    let ys: Vec<f64> = (0..1500).map(|i| 4.0 + (i % 97) as f64 * 0.19).collect();
+    let xs: Vec<f64> = (0..1500).map(|i| -2.0 + (i % 211) as f64 * 0.113).collect();
+    assert_eq!(la.near_boundary(&ys, &xs, 25.0), lb.near_boundary(&ys, &xs, 25.0));
+    assert_eq!(la.query_every(&ys, &xs), lb.query_every(&ys, &xs));
+    assert!(
+        placewise_pack::prebuilt::sections(&pack, Which::MISSING)
+            .unwrap()
+            .is_empty()
+    );
 }

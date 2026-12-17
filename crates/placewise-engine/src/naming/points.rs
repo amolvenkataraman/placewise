@@ -28,7 +28,7 @@ impl NamedPoints {
         polygons: LayerId,
     ) -> Result<Self, Error> {
         let generic = cat.strs_or_empty(key, "generic")?;
-        let flags = |terms: &[String]| generic.by_row(&generic.table_flags(|g| terms.iter().any(|x| x == g)));
+        let flags = |terms: &[String]| generic.rows_where(|g| terms.iter().any(|x| x == g));
         let scale: Vec<f64> = match cat.f64s(key, "scale")? {
             Some(s) => s.to_vec(),
             None => vec![0.0; cat.count(key)],
