@@ -750,7 +750,7 @@ fn with_prebuilt() -> (Vec<u8>, Vec<u8>) {
     let mut plain = Vec::new();
     write(&manifest, inputs.clone(), &small(), &mut plain).unwrap();
     let pack = Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap();
-    let extra = placewise_pack::prebuilt::sections(&pack).unwrap();
+    let extra = placewise_pack::prebuilt::sections(&pack, placewise_pack::prebuilt::Which::ALL).unwrap();
     let names: Vec<&str> = extra.iter().map(|s| s.name.as_str()).collect();
     assert_eq!(
         names,
@@ -924,4 +924,66 @@ fn a_bad_prebuilt_index_is_built_instead() {
     );
     assert_eq!(lx.near_boundary(&ys, &xs, 25.0), lb.near_boundary(&ys, &xs, 25.0));
     assert_eq!(lx.query_every(&ys, &xs), lb.query_every(&ys, &xs));
+}
+
+#[test]
+fn inflating_adds_the_prebuilt_indexes_a_pack_lacks() {
+    use placewise_pack::prebuilt::Which;
+    let (plain, file) = with_prebuilt();
+    // a published pack with the layers' trees only
+    let pack = Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap();
+    let trees = placewise_pack::prebuilt::sections(&pack, Which::LAYER_TREES).unwrap();
+    assert!(
+        trees
+            .iter()
+            .all(|s| !s.name.contains("/ftree/") && !s.name.contains("/pip/"))
+    );
+    let (manifest, inputs) = crate::inputs_with_prebuilt(pack.container(), trees).unwrap();
+    let mut published = Vec::new();
+    write(&manifest, inputs, &small(), &mut published).unwrap();
+    // inflated: the per-feature indexes are added, every section hashed
+    let pack = Pack::open(Pw::open(published.as_slice()).unwrap()).unwrap();
+    let missing = placewise_pack::prebuilt::sections(&pack, Which::MISSING).unwrap();
+    let names: Vec<&str> = missing.iter().map(|s| s.name.as_str()).collect();
+    assert_eq!(
+        names,
+        [
+            "areas/ftree/start",
+            "areas/ftree/cap",
+            "areas/ftree/node",
+            "areas/ftree/kids",
+            "areas/pip/feature",
+            "areas/pip/start",
+            "areas/pip/edges"
+        ]
+    );
+    let mut inflated = Vec::new();
+    pack.container()
+        .inflate_with(Some(&"a".repeat(64)), missing, &mut inflated)
+        .unwrap();
+    let pw = Pw::open(inflated.as_slice()).unwrap();
+    assert!(pw.inflated());
+    pw.verify_sections().unwrap();
+    // what it now holds, the full set, answers as the pack built at runtime
+    let full = Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap();
+    assert!(
+        placewise_pack::prebuilt::sections(&full, Which::MISSING)
+            .unwrap()
+            .is_empty()
+    );
+    let pack = Pack::open(pw).unwrap();
+    let (la, lb) = (
+        pack.polygon_layer("areas").unwrap(),
+        Pack::open(Pw::open(plain.as_slice()).unwrap()).unwrap(),
+    );
+    let lb = lb.polygon_layer("areas").unwrap();
+    let ys: Vec<f64> = (0..1500).map(|i| 4.0 + (i % 97) as f64 * 0.19).collect();
+    let xs: Vec<f64> = (0..1500).map(|i| -2.0 + (i % 211) as f64 * 0.113).collect();
+    assert_eq!(la.near_boundary(&ys, &xs, 25.0), lb.near_boundary(&ys, &xs, 25.0));
+    assert_eq!(la.query_every(&ys, &xs), lb.query_every(&ys, &xs));
+    assert!(
+        placewise_pack::prebuilt::sections(&pack, Which::MISSING)
+            .unwrap()
+            .is_empty()
+    );
 }

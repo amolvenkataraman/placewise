@@ -207,6 +207,7 @@ def add_prebuilt(
     compress: bool = True,
     dictionaries: bool = True,
     threads: int = 1,
+    per_feature: bool = False,
 ) -> str: ...
 def check_pack_dir(
     root: os.PathLike[str] | str, name: str, version: str, expected_from: str

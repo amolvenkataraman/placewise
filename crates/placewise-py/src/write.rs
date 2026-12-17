@@ -59,10 +59,12 @@ pub fn write_pw(
 }
 
 /// Write pack `src` (a `.pw` file) again to `out` (created new) with its prebuilt indexes
-/// (docs/pack-format.md, "Prebuilt indexes"), computed from its own points and vertices; every
-/// other section keeps its bytes. Returns the writer's report as JSON text, as `write_pw`.
+/// (docs/pack-format.md, "Prebuilt indexes"), computed from its own points and vertices: the
+/// layers' trees, and with `per_feature` every feature's border tree and bands too; every other
+/// section keeps its bytes. Returns the writer's report as JSON text, as `write_pw`.
 #[pyfunction]
-#[pyo3(signature = (src, out, level=19, compress=true, dictionaries=true, threads=1))]
+#[pyo3(signature = (src, out, level=19, compress=true, dictionaries=true, threads=1, per_feature=false))]
+#[allow(clippy::too_many_arguments)]
 pub fn add_prebuilt(
     py: Python<'_>,
     src: PathBuf,
@@ -71,6 +73,7 @@ pub fn add_prebuilt(
     compress: bool,
     dictionaries: bool,
     threads: usize,
+    per_feature: bool,
 ) -> PyResult<String> {
     use placewise_pack::pw::{Options as PwOptions, Pw};
     let options = Options {
@@ -86,7 +89,11 @@ pub fn add_prebuilt(
         };
         let pack =
             placewise_pack::Pack::open(open().map_err(crate::pack::py_err)?).map_err(crate::pack::py_err)?;
-        let prebuilt = placewise_pack::prebuilt::sections(&pack).map_err(crate::pack::py_err)?;
+        let which = placewise_pack::prebuilt::Which {
+            per_feature,
+            ..placewise_pack::prebuilt::Which::LAYER_TREES
+        };
+        let prebuilt = placewise_pack::prebuilt::sections(&pack, which).map_err(crate::pack::py_err)?;
         drop(pack);
         let pw = open().map_err(crate::pack::py_err)?;
         let (manifest, inputs) = placewise_packwrite::inputs_with_prebuilt(&pw, prebuilt)

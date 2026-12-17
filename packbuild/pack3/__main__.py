@@ -1,6 +1,6 @@
 """python -m packbuild.pack3 convert <schema-2 pack dir>... --out <dir> [--worldviews | --no-worldviews]
     [--names FILE] [--prebuilt]
-python -m packbuild.pack3 prebuilt <pack.pw>... --out <dir>
+python -m packbuild.pack3 prebuilt <pack.pw>... --out <dir> [--per-feature]
 
 Writes `<name>-<version>.pw` per pack into --out, and `<name>-<version>.report.json`, the writer's
 report (each section's role, codec, raw and stored bytes, and the sizes under every codec tried).
@@ -12,7 +12,8 @@ their location names tables (docs/pack-format.md, "Names tables").
 With --prebuilt, and for every pack `prebuilt` is given, the packs carry their prebuilt indexes
 (docs/pack-format.md, "Prebuilt indexes"): k-d trees of point layers and the border trees of
 polygon layers, computed from the pack by the reader's own code; every other section keeps its
-bytes, so the answers are the same.
+bytes, so the answers are the same. `prebuilt --per-feature` adds every feature's own border tree
+and point-in-polygon bands (left out of published packs: the store adds them when it inflates one).
 """
 
 import argparse
@@ -48,6 +49,7 @@ def main(argv=None):
     p.add_argument("--threads", type=int, default=os.cpu_count() or 1)
     p.add_argument("--inflated", action="store_true", help="write the inflated form (every section raw)")
     p.add_argument("--no-dictionaries", action="store_true")
+    p.add_argument("--per-feature", action="store_true", help="add every feature's border tree and bands")
     args = parser.parse_args(argv)
     if args.command == "prebuilt":
         return _prebuilt(args)
@@ -99,7 +101,8 @@ def _prebuilt(args):
             sys.exit(f"{out} exists")
         started = time.monotonic()
         report = with_prebuilt(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
-                               dictionaries=not args.no_dictionaries)  # fmt: skip
+                               dictionaries=not args.no_dictionaries,
+                               per_feature=args.per_feature)  # fmt: skip
         report_path = args.out / f"{src.name.removesuffix('.pw')}.report.json"
         report_path.write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
