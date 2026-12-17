@@ -2,8 +2,11 @@
 
 placewise is optimized for four use cases. Each one meets different limits: CPU, memory, disk,
 network, binary size. Each therefore has its own budgets. They are starting targets for 0.3.0
-(epic #19). CI enforces them once the Rust core lands (#11). They are refined once against
-measurements, then frozen for the release. The README's "By the numbers" reports what is measured.
+(epic #19). They are checked during development, as experiments on a quiet, controlled machine
+and side by side with the previous release where one can read the same data
+([Checking the budgets](#checking-the-budgets)), not in CI: timing and memory on shared CI
+runners vary too much to hold them. They are refined once against measurements, then frozen for
+the release. The README's "By the numbers" reports what is measured.
 
 A change that helps one use case must not break another's budget. When two pull in different
 directions (for example, a larger prebuilt index that speeds up bulk batches but grows a phone
@@ -168,14 +171,9 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
   and with the per-feature indexes shared ([UC1 budgets](#uc1-budgets)) inflated packs meet the
   memory budgets with room: 230 MB own per process and 1.70 GB for four. The throughput budgets
   sit at the edge of what this machine measures under load.
-- **What CI enforces** (the `budgets` job, on a GitHub runner, over world, can and the packs with
-  the largest trees: world-water, usa-parks-local, world-postal): UC3's p50, p99 and resident
-  memory; the cold start's CPU time with prebuilt indexes at most 0.85 of the time without; UC1's
-  four-process PSS no larger with them; every UC1 budget, over those packs inflated with the
-  per-feature indexes. The first run measured 0.69 and
-  0.97 there (a cold start of 1.9 s over those five packs, 380 MB resident). UC3's absolute cold
-  start is reported, not enforced: a shared runner's timings vary too much, and these are the
-  reference numbers. UC2 is enforced on arm64 (`uc2-arm64`).
+- **Not in CI** (since 2026-12-17): the `budgets` job that measured UC1 and UC3 on a GitHub
+  runner is gone, by the maintainer's decision; [Checking the budgets](#checking-the-budgets) is
+  how they are checked now.
 - UC4's tab: the Sandbox draws the map from vector tiles the engine makes in a worker, from
   world-admin's overview bands (docs/sandbox.md, docs/sandbox-rendering.md); the interim GeoJSON
   map is gone. Page, map, engine worker and two lookups under all 32 views stay at 207–209 MB.
@@ -240,11 +238,12 @@ UC4 is unchanged: a range reader, as the Sandbox and Node use, never reads the p
 sections and builds each feature's indexes as before, and the published packs it reads are the
 same bytes.
 
-**What CI enforces** for UC1 (the `budgets` job, over world, can, world-water, usa-parks-local and
-world-postal, inflated with the per-feature indexes): every budget. The first run on a GitHub
-runner measured 34,100 and 40,500 points per CPU-second, scaling 1.00, 175 MB own memory and
-1.19 GB for four processes; the same packs without the per-feature indexes, compressed, 2.11 GB.
-`near=False`'s throughput has the least room there (16%).
+**Why not CI.** CI enforced these for a day (2026-12-17) on a GitHub runner, over world, can,
+world-water, usa-parks-local and world-postal inflated with the per-feature indexes. Memory and
+scaling held on every run (175–190 MB own memory, 1.19–1.25 GB for four processes, scaling
+0.97–1.00), but `near=False`'s throughput measured 30,000 to 49,400 points per CPU-second on the
+same commit, runner to runner, while the passes within one run were within 2% of each other: the
+runners differ about 1.6× in speed. The job was dropped (see [Checking the budgets](#checking-the-budgets)).
 
 ### Proposed budgets (2026-12-16)
 
@@ -324,6 +323,68 @@ reporting these, not enforcing them, as it does now. 50,000 every field and 500,
 `near=False` would need the per-point work itself to change: a point on the sea needs its coast
 distance for the water field. Building the Python Results costs about 15% of the time (about 3 µs a
 point), a floor for any budget measured through `lookup_many`.
+
+## Checking the budgets
+
+The budgets are checked during development, as experiments, not in CI: on a GitHub runner the same
+commit measured 30,000 to 49,400 points per CPU-second (runners differ about 1.6× in speed), which
+no budget of ±25% survives. Check them when a change could move them, and record the result here.
+
+**The machine.** Quiet and controlled: nothing else running (a load under 1 is the aim; the report
+records it), the CPU named in the report, the same machine for every comparison. On a laptop, plug
+it in and fix its power profile. `benchmarks/budgets.py` pins each measuring process to a CPU of
+its own (one per physical core first), warms it with two passes over its batch, then times five
+and takes the best (the median is reported beside it).
+
+**Side by side with the previous release.** `--baseline release` installs the latest placewise on
+PyPI into its own environment (once, with uv, under `~/.cache/placewise-budgets`) and runs it and
+this tree alternately, `--rounds` times, on the same machine. The report holds each key's best
+round for both, and their ratios (this tree / the release). A release before schema 3 (0.2.x and
+earlier) reads the same data release as schema-2 directories: give them with `--baseline-packs`.
+`--baseline` also takes a version (`0.1.0a2`), a wheel, `git:REF` (built from this repository) or
+a Python with placewise installed. Where there is no release to compare against, the report is
+this tree's alone (`baseline.why` says so); a baseline that can't read its packs gives the same.
+
+```sh
+uv sync --reinstall-package placewise              # this tree, its extension built release
+P=…/2026.11.1                                       # the data release as .pw (schema 3)
+S2=…/2026.11.1-dirs                                 # the same as schema-2 directories, for the release
+I=…/inflated                                        # the .pw packs inflated as the store installs them
+B="--baseline release --baseline-packs $S2 --rounds 3"
+uv run python benchmarks/budgets.py uc1 --packs $I --processes 1,4 --points 20000 $B
+uv run python benchmarks/budgets.py uc1 --packs $P --processes 1,4 --points 20000 $B
+uv run python benchmarks/budgets.py uc3 --packs $I $B
+uv run python benchmarks/budgets.py uc3 --packs $P $B
+uv run python benchmarks/budgets.py uc2 --packs world-admin-V.pw $P/can-V.pw \
+  --baseline release --baseline-packs $S2/world-V $S2/can-V --rounds 3
+```
+
+`--enforce` makes a failed budget exit 1, for scripting a check. UC2 on arm64 in a phone-sized
+cgroup is `benchmarks/uc2-cgroup.sh`; UC4 in a browser is `pnpm uc4` (docs/wasm.md).
+
+**The reference machine's results** (2026-12-17, master 6f31ef8 with this procedure, data
+2026.11.1, all 14 location packs; AMD Ryzen 7 7800X3D, 8 cores, 16 threads, a desktop shared
+with other jobs at a load of 6 to 13, so not yet the quiet machine above. The baseline is placewise
+0.1.0a2, the latest on PyPI, over the same data as schema-2 directories: 0.2.0 was never
+published):
+
+| Use case | Budget | This tree, inflated | This tree, compressed | 0.1.0a2 | |
+|---|---|---|---|---|---|
+| UC1 | ≥ 25,000 pts per CPU-s, every field | 32,900 (median 32,400; rounds 32,600–32,900) | 31,700 | 22,000 | pass |
+| | ≥ 35,000, `near=False` | 46,700 (median 45,600; rounds 45,800–46,700) | 45,100 | 26,400 | pass |
+| | scaling ≥ 0.8, 4 processes | 0.99 | 0.99 | 0.91 | pass |
+| | ≤ 1 GB own memory per process | 230 MB | 866 MB | 2,818 MB | pass |
+| | ≤ 2 GB, 4 processes' PSS | 1.57 GB | 3.62 GB | 7.8 GB | pass inflated |
+| UC3 | cold start ≤ 1 s | 0.57 s | 1.24 s | 1.40–1.42 s | pass inflated |
+| | p50 ≤ 2 ms, p99 ≤ 20 ms | 0.53 / 0.94 ms | 0.53 / 1.37 ms | 5.3–5.4 / 8.9–9.8 ms | pass |
+| | resident ≤ 1 GB | 361 MB | 447 MB | 1,817 MB | pass |
+| UC2 | world-admin + `can`: resident ≤ 100 MB | 84 MB | | 781 MB (world + can) | pass |
+| | first lookup ≤ 150 ms | 59 ms | | 250 ms | pass |
+| | install ≤ 150 MB; world-admin ≤ 8 MB | 49.4 MB; 4.76 MB | | 141 MB | pass |
+
+Compressed packs fail UC1's four-process memory and UC3's cold start; the storage policy keeps
+packs `inflated` for both. UC1 inflated is the best of three alternating rounds; the other rows
+one round.
 
 ## What every use case shares
 

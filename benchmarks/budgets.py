@@ -1,9 +1,20 @@
 """The use cases' budgets (docs/use-cases.md), measured and checked: one JSON line per use case,
-each budget with its number and whether it passes. `--enforce` exits 1 when one fails (CI).
+each budget with its number and whether it passes. A development experiment, run on a quiet,
+controlled machine (docs/use-cases.md, "Checking the budgets"), not in CI: timings and memory
+on shared runners vary too much to hold a budget.
 
     python benchmarks/budgets.py uc2 --packs world-admin-V.pw can-V.pw [--enforce]
     python benchmarks/budgets.py uc3 --packs DIR [--against DIR] [--enforce [KEY,...]]
     python benchmarks/budgets.py uc1 --packs DIR [--processes 1,4] [--against DIR] [--enforce [KEY,...]]
+    python benchmarks/budgets.py uc1 --packs DIR --baseline release [--baseline-packs DIR] [--rounds 3]
+
+--baseline: side by side with another version of placewise on the same machine, the two run
+alternately for --rounds rounds; the report holds both (each key's best round) and their ratios
+(this tree / the baseline). The baseline is `release` (the latest on PyPI), a version (`0.1.0a2`),
+a wheel, `git:REF` (built from this repository), or a Python executable with placewise installed.
+Its environment is made once with uv, under --baseline-env. A release that can't read these
+packs (before schema 3: 0.2.x and earlier) takes --baseline-packs, the same data in its form.
+With no release to compare against (`release` finds none), the report is this tree's alone.
 
 - uc2 (mobile, offline): the bundled world-admin plus one country pack. Its size, the regional
   install (the packs' bytes), resident memory after 1,000 lookups and the first lookup's time, in
@@ -26,8 +37,7 @@ inflates less); points are seeded (uniform on land-heavy latitudes plus populate
 --against: the same packs without their prebuilt indexes (docs/pack-format.md, "Prebuilt
 indexes"), measured the same way: the report adds the ratios (cold start, throughput, memory),
 which hold on any machine where the absolute numbers don't. `--enforce` exits 1 when any budget
-fails; `--enforce KEY,...` only when one of those does (CI enforces what its runners can
-measure: docs/use-cases.md).
+fails; `--enforce KEY,...` only when one of those does.
 """
 
 from __future__ import annotations
@@ -36,6 +46,7 @@ import argparse
 import json
 import os
 import shlex
+import shutil
 import subprocess
 import sys
 import time
@@ -62,13 +73,22 @@ BUDGETS = {
 # what the prebuilt indexes must at least buy, against the same packs without them (--against):
 # lower is better for a time or memory ratio, higher for throughput. On the reference machine,
 # over packs whose trees are large (world-water, usa-parks-local, world-postal), the cold start
-# takes 0.4 to 0.6 of the time (docs/use-cases.md; 0.69 on a GitHub runner, hence 0.85 with room
-# for its noise); throughput once warm is the same trees' pass, so only a loss beyond noise fails
+# takes 0.4 to 0.6 of the time (docs/use-cases.md), hence 0.85 with room for noise; throughput
+# once warm is the same trees' pass, so only a loss beyond noise fails
 RATIOS = {
     "uc1": {"pts_ratio": 0.9, "pss_ratio": 1.0},
     "uc3": {"cold_start_ratio": 0.85, "cold_start_cpu_ratio": 0.85},
 }
-HIGHER = ("scaling", "pts_per_core", "pts_per_core_no_near", "pts_ratio")
+HIGHER = (
+    "scaling",
+    "pts_per_core",
+    "pts_per_core_median",
+    "pts_per_core_no_near",
+    "pts_per_core_no_near_median",
+    "pts_ratio",
+)
+# the interpreter the measuring processes run: this tree's, or a baseline's (--baseline)
+PYTHON = sys.executable
 
 # a fresh process: open, first lookup, then `n` more; prints what it measured
 PROBE = r"""
@@ -195,14 +215,23 @@ def _memory(pid):
 
 
 def _python():
-    return [sys.executable, "-c"]
+    return [PYTHON, "-c"]
+
+
+def _env():
+    """The measuring processes' environment: a baseline's interpreter must not import this tree's
+    placewise through PYTHONPATH."""
+    env = dict(os.environ)
+    if PYTHON != sys.executable:
+        env.pop("PYTHONPATH", None)
+    return env
 
 
 def _probe(packs, point):
     # UC2_WRAP: a command prefix that runs the probe (only it) inside a cgroup (uc2-cgroup.sh)
     wrap = shlex.split(os.environ.get("UC2_WRAP", ""))
     out = subprocess.run([*wrap, *_python(), PROBE, json.dumps(point), *map(str, packs)], capture_output=True,
-                         text=True, check=True)  # fmt: skip
+                         text=True, check=True, env=_env())  # fmt: skip
     return json.loads(out.stdout.strip().splitlines()[-1])
 
 
@@ -293,6 +322,7 @@ def _batch(packs, mode, points, n, passes=5):
             stdin=subprocess.PIPE,
             stdout=subprocess.PIPE,
             text=True,
+            env=_env(),
         )
         for i in range(n)
     ]
@@ -368,6 +398,111 @@ def _size(path):
     )
 
 
+def _uv():
+    return shutil.which("uv") or "uv"
+
+
+def _latest_release():
+    """The latest placewise on PyPI, or None (none, or PyPI unreachable)."""
+    import urllib.request
+
+    try:
+        with urllib.request.urlopen("https://pypi.org/pypi/placewise/json", timeout=20) as r:
+            return json.load(r)["info"]["version"]
+    except Exception:  # offline, or not published: no baseline
+        return None
+
+
+def baseline_python(spec, env_root):
+    """(python, label) for --baseline `spec`, making its environment once; (None, why) when there
+    is no such release."""
+    path = Path(spec)
+    if path.is_file() and path.suffix != ".whl":
+        return str(path), str(path)
+    if spec == "release":
+        version = _latest_release()
+        if version is None:
+            return None, "no placewise release found on PyPI"
+        spec = version
+    if path.suffix == ".whl":
+        key, requirement, label = path.stem, str(path.resolve()), path.name
+    elif spec.startswith("git:"):
+        repo = Path(__file__).resolve().parent.parent
+        sha = subprocess.run(["git", "-C", str(repo), "rev-parse", spec[4:]], capture_output=True, text=True,
+                             check=True).stdout.strip()  # fmt: skip
+        key, label = f"git-{sha[:12]}", f"{spec} ({sha[:12]})"
+        requirement = f"placewise @ git+file://{repo}@{sha}"
+    else:
+        key, requirement, label = f"pypi-{spec}", f"placewise=={spec}", f"placewise {spec}"
+    env = Path(env_root) / key
+    python = env / "bin" / "python"
+    if not (env / ".ready").exists():
+        version = f"{sys.version_info.major}.{sys.version_info.minor}"
+        subprocess.run([_uv(), "venv", "--quiet", "--python", version, str(env)], check=True)
+        subprocess.run([_uv(), "pip", "install", "--quiet", "--python", str(python), "numpy", requirement],
+                       check=True)  # fmt: skip
+        (env / ".ready").write_text(label + "\n")
+    return str(python), label
+
+
+def _best(reports, name):
+    """Each measured key's best value over rounds (the highest for throughput and scaling, the
+    lowest for times and memory)."""
+    keys = [*BUDGETS[name], *RATIOS.get(name, {})]
+    keys += [k for k in ("pts_per_core_median", "pts_per_core_no_near_median", "cold_start_cpu_ms")
+             if k in reports[0]]  # fmt: skip
+    best = {}
+    for key in keys:
+        values = [r[key] for r in reports if r.get(key) is not None]
+        if values:
+            best[key] = max(values) if key in HIGHER else min(values)
+    return best
+
+
+def side_by_side(measure, name, packs, baseline_packs, baseline, rounds):
+    """`measure(packs)` with this tree and with `baseline` (python, label), alternately. A baseline
+    that can't measure (it can't read its packs, say) leaves this tree's report alone, with why."""
+    global PYTHON
+    mine, theirs, why = [], [], None
+    for r in range(rounds):
+        order = [("mine", packs), ("theirs", baseline_packs)]
+        for who, p in order if r % 2 == 0 else order[::-1]:
+            if who == "theirs" and why:
+                continue
+            PYTHON = sys.executable if who == "mine" else baseline[0]
+            try:
+                (mine if who == "mine" else theirs).append(measure(p))
+            except (subprocess.CalledProcessError, RuntimeError, json.JSONDecodeError) as e:
+                if who == "mine":
+                    raise
+                why = f"{baseline[1]} could not measure {[Path(x).name for x in baseline_packs]}: {e}"
+            finally:
+                PYTHON = sys.executable
+    best = _best(mine, name)
+    context = (
+        "packs",
+        "points",
+        "passes",
+        "scaling_processes",
+        "pss_processes",
+        "cores",
+        "physical_cores",
+        "cpu",
+    )
+    report = _check({"use_case": name, **{k: mine[-1][k] for k in context if k in mine[-1]}, **best}, name)
+    report["load"] = round(os.getloadavg()[0], 1)
+    if why:
+        report["baseline"] = {"version": baseline[1], "why": why}
+        report["rounds"] = {"this": mine}
+        return report
+    base = _best(theirs, name)
+    names = [Path(p).name for p in _packs(baseline_packs)]
+    report["baseline"] = {"version": baseline[1], "packs": names, **base}
+    report["ratios"] = {k: v / base[k] for k, v in best.items() if base.get(k)}
+    report["rounds"] = {"this": mine, "baseline": theirs}
+    return report
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="budgets.py", description=__doc__.split("\n\n")[0])
     parser.add_argument("use_case", choices=("uc1", "uc2", "uc3"))
@@ -380,19 +515,38 @@ def main(argv=None):
     parser.add_argument("--points", type=int, default=50_000, help="uc1: points per process")
     parser.add_argument("--passes", type=int, default=5, help="uc1: timed passes per process, once warm")
     parser.add_argument("--against", nargs="+", help="uc1, uc3: the same packs without prebuilt indexes")
+    parser.add_argument(
+        "--baseline", help="side by side with: release, a version, a wheel, git:REF or a python"
+    )
+    parser.add_argument("--baseline-packs", nargs="+", help="the baseline's packs (default: --packs)")
+    parser.add_argument(
+        "--baseline-env",
+        default=Path(os.environ.get("XDG_CACHE_HOME", Path.home() / ".cache")) / "placewise-budgets",
+        help="where baseline environments are made",
+    )
+    parser.add_argument("--rounds", type=int, default=3, help="--baseline: alternating rounds")
     parser.add_argument("--enforce", nargs="?", const="", default=None,
                         help="exit 1 when a budget fails (KEY,...: one of these)")  # fmt: skip
     args = parser.parse_args(argv)
     started = time.monotonic()
     if args.use_case == "uc1":
         procs = tuple(int(n) for n in args.processes.split(","))
-        report = uc1(args.packs, procs, args.points, args.against, args.passes)
+        measure = lambda p: uc1(p, procs, args.points, args.against, args.passes)  # noqa: E731
     elif args.use_case == "uc3":
-        report = uc3(args.packs, against=args.against)
+        measure = lambda p: uc3(p, against=args.against)  # noqa: E731
     else:
-        report = uc2(args.packs)
+        measure = uc2
+    baseline = baseline_python(args.baseline, args.baseline_env) if args.baseline else None
+    if baseline and baseline[0]:
+        report = side_by_side(measure, args.use_case, args.packs, args.baseline_packs or args.packs, baseline,
+                              args.rounds)  # fmt: skip
+    else:
+        report = measure(args.packs)
+        if baseline:
+            report["baseline"] = {"version": None, "why": baseline[1]}
     report["seconds"] = round(time.monotonic() - started, 1)
     report["machine"] = os.uname().machine
+    report.setdefault("cpu", _cpu_model())
     print(json.dumps(report))
     keys = [k for k in (args.enforce or "").split(",") if k]
     unknown = [k for k in keys if k not in report["budgets"]]

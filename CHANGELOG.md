@@ -81,8 +81,14 @@
 - **UC1's budgets set** (maintainer, 2026-12-17): ≥ 25,000 points per CPU-second per core with
   every field and ≥ 35,000 with `near=False`, warm; scaling ≥ 0.8; ≤ 1 GB own memory per process
   and ≤ 2 GB summed PSS for four processes, inflated. `benchmarks/budgets.py uc1` measures them
-  with the processes started together and sampled while all are alive; CI enforces them all
-  (docs/use-cases.md, "UC1 budgets").
+  with the processes started together and sampled while all are alive.
+- **Budgets checked in development, not CI** (maintainer, 2026-12-17): the `budgets` CI job
+  (UC1 and UC3 on a GitHub runner, whose speed varied 1.6× on one commit) is gone; world-admin's
+  size and golden check stay, in the `uc2-packs` job. `benchmarks/budgets.py` warms each process
+  with two passes, takes the best of five timed passes (median reported), pins each process to a
+  CPU of its own and names the CPU; `--baseline release` (or a version, wheel, `git:REF` or
+  Python) runs the latest release alternately on the same machine and reports both, with ratios.
+  docs/use-cases.md, "Checking the budgets", has the procedure and the reference machine's results.
 - **Per-feature indexes shared** (schema 3, docs/pack-format.md, "Per-feature indexes"): every
   feature's border tree and point-in-polygon bands as raw sections (`<layer>/ftree/*`,
   `<layer>/pip/*`), read in place from the map, each feature's checked on first use and built as

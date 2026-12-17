@@ -621,7 +621,7 @@ the world pack's. So a point farther than T from every outline (and from the 12 
 territorial-sea line, and not at sea between two units about equally near) gets exactly the world
 pack's country and admin1; nearer, it may get the neighbour. `--check` asks the golden corpus
 through both packs and counts any other difference as a fault, and fails on one: that is the
-acceptance bound CI's `budgets` job runs.
+acceptance bound CI's `uc2-packs` job runs.
 
 2026.11.1: 7,286,464 bytes with the worldview tables, which it gets as `packbuild.pack3
 convert` gives them to `world` (`--worldviews`). Golden corpus against `world` converted the same
