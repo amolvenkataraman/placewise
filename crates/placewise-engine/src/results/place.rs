@@ -251,10 +251,11 @@ fn pairs_json(pairs: &[(String, String)]) -> Value {
 }
 
 /// The place fields of a [`Record`], in `Result`'s order.
-pub const FIELDS: [&str; 8] = [
+pub const FIELDS: [&str; 9] = [
     "country",
     "admin1",
     "admin2",
+    "admin3",
     "city",
     "locality",
     "sublocality",
@@ -269,7 +270,7 @@ pub struct Record {
     pub lon: f64,
     pub label: String,
     /// per [`FIELDS`]
-    pub fields: [Option<Place>; 8],
+    pub fields: [Option<Place>; 9],
     pub tz: Option<String>,
     pub regions: Vec<Place>,
     pub within: Vec<Place>,
