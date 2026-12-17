@@ -59,7 +59,7 @@ altitude changes nothing else in the Result.
 
 For points on land, `Result.near` gains up to three `near` entries (with `place.kind` "water"),
 merged with the notable cities by distance. The distance is to the feature's nearest edge; there
-is no bearing.
+is no bearing. Only with `near` (the default): `near=False` searches for none (#11).
 
 | | Near within |
 |---|---|

@@ -271,9 +271,16 @@ impl<C: Container> Engine<C> {
             _ => None,
         };
         let water = match (s.everything, self.water()?) {
-            (true, Some(w)) => {
-                Some(w.answer(cat, lat, lon, &a.cmode, &offshore.water_km, &offshore.water_at)?)
-            }
+            (true, Some(w)) => Some(w.answer(
+                cat,
+                lat,
+                lon,
+                &a.cmode,
+                &offshore.water_km,
+                &offshore.water_at,
+                &a.coast,
+                s.near,
+            )?),
             _ => None,
         };
         let notable = match (s.near, self.notable()?) {

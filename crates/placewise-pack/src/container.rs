@@ -62,6 +62,16 @@ pub trait Container {
         Ok(None)
     }
 
+    /// Section or blob `name`, whole, held by a shared owner rather than borrowed: a raw section
+    /// of a memory-mapped pack (the map's pages, shared across processes), or a compressed one
+    /// decoded once and kept by the reader (no second copy). None when the container can't hand
+    /// one out (a directory, a range reader, a pack without it): read it with
+    /// [`Container::blob`] or [`Container::strings`] then.
+    fn shared(&self, name: &str) -> Result<Option<crate::source::Shared>, Error> {
+        let _ = name;
+        Ok(None)
+    }
+
     /// An array's dtype and shape without reading it, None when the pack has none of that name.
     fn array_info(&self, name: &str) -> Result<Option<ArrayInfo>, Error> {
         Ok(self.array(name)?.map(|(info, _)| info))

@@ -242,7 +242,9 @@ impl<C: Container> Engine<C> {
         opt: Options,
     ) -> Result<Core, Error> {
         let cat = &self.catalog;
-        let mut a = self.admin_answer(order, lat, lon)?;
+        // the sea's coast is measured once, with the territorial sea (water reads it)
+        let coast = opt.everything && self.water()?.is_some_and(water::Water::has_sea);
+        let mut a = self.admin_answer_coast(order, lat, lon, coast)?;
         let naming = self.naming()?;
         let work = match naming {
             Some(n) if n.any() => {
@@ -382,7 +384,19 @@ impl<C: Container> Engine<C> {
         lat: &[f64],
         lon: &[f64],
     ) -> Result<answer::Admin, Error> {
-        let mut a = self.admin.places(&self.catalog, lat, lon)?;
+        self.admin_answer_coast(order, lat, lon, false)
+    }
+
+    /// [`Engine::admin_answer`], with each point's nearest country border at any distance
+    /// where it is outside every country polygon when `coast` ([`answer::Admin::coast`]).
+    pub fn admin_answer_coast(
+        &self,
+        order: &worldview::Order,
+        lat: &[f64],
+        lon: &[f64],
+        coast: bool,
+    ) -> Result<answer::Admin, Error> {
+        let mut a = self.admin.places_coast(&self.catalog, lat, lon, coast)?;
         self.borders
             .answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
         self.admin.finish(&self.catalog, order, &mut a, lat, lon)?;

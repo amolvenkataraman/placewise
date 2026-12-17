@@ -185,6 +185,85 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
 - Compressed is slower than inflated, because sections are decoded on demand, and it holds what
   it decodes on the heap: 621 MB peak for UC3 against 557 MB inflated.
 
+## Proposed UC1 budgets
+
+Measured 2026-12-16 on branch `uc1-throughput` (#11), against master as it stood (d03ecd0), on
+data 2026.11.1 with all 14 location packs and their prebuilt indexes, in both storage modes. The
+machine is the reference desktop above (x86-64, 16 cores), at a load of 6 to 13 from other jobs.
+Every figure is the best of interleaved runs with the load noted. The budgets in the UC1 table are
+unchanged; this section is for the maintainer to set them.
+
+What changed (the golden corpus, 1,326,079 queries, is byte for byte the same except as noted):
+
+- **Border distances.** A query weighs about ten tree nodes for every edge it measures. Each
+  node's bound now comes from the chord (a square root), not an arctangent. Nearest-border
+  searches also prune by an upper bound: every cap holds a border point. A "within km?" test
+  opens only the caps within reach.
+- **One coast search.** A point outside every country polygon used to search for its nearest
+  country border up to three times: for the territorial sea, the offshore reference and the sea's
+  coast. It now searches once.
+- **`near=False` skips the water beside a point.** The searches for lakes, seas and rivers near a
+  point are only for `near`. This is the one change to answers, and it awaits the maintainer's
+  decision. 120 golden queries differ, all `lookup_many` with `near=False`: 123 water entries are
+  no longer listed in `near`. A point on the sea keeps its offshore-country entry.
+- **Memory.** A layer's string table is read in place: from the map (inflated), or from the
+  section the reader decoded once (compressed), not copied. The per-feature point-in-polygon bands
+  hold 4 bytes per edge instead of 8.
+
+Points per second per core, from the CPU time of a 20,000-point batch once warm (`near` on /
+`near=False`). In parentheses, `budgets.py uc1`'s wall clock for the first pass after a 1,000-point
+warm-up, which still builds the per-feature trees the batch touches:
+
+| | master, inflated | branch, inflated | master, compressed | branch, compressed |
+|---|---|---|---|---|
+| every field | 19,400 (6,300–11,000) | **34,000** (13,500–13,800) | 19,000 (5,900–6,000) | **32,400** (6,500–6,600) |
+| `near=False` | 22,500 (12,900–13,300) | **48,200** (19,000–19,800) | 22,400 (7,700–7,800) | **47,300** (10,100–10,300) |
+| scaling, 4 processes | 0.83 | 0.84–0.88 | 0.83–0.84 | 0.71–0.89 |
+| 4 processes, summed PSS (`near` / `near=False`) | 4.5 / 3.8–4.1 GB | **3.9–4.05 / 2.9 GB** | 5.7 / 5.0 GB | 5.1–5.2 / 4.2 GB |
+| own memory per process after 20k points (`near`) | 991 MB | **842 MB** | 1,387 MB | 1,245 MB |
+
+On 8 processes the branch gives 91,000–97,000 points/s inflated (first pass) against 73,000 on
+master. UC3 is unchanged or better: cold start 1.14 s inflated and 1.77 s compressed, p50 0.53 ms,
+p99 1.0 / 1.4 ms, resident 500 / 565 MB (master: 532 / 585 MB). UC2 is unchanged: 89–92 MB and a
+53 ms first lookup.
+
+**Where a process's memory goes** (inflated, `near`, after 20,000 points, measured per structure):
+
+| Structure | MB |
+|---|---|
+| per-feature border trees (unit vectors and caps of every feature a distance touched) | 307 |
+| point-in-polygon bands (was 281 at 8 bytes an edge) | about 140 |
+| columns decoded per process: string codes, numbers as f64, point coordinates, derived ids | 100 |
+| string tables (now read in place) | 33 saved |
+| Python objects | 30 |
+| everything else (names and worldview tables, the engine's caches) | about 200 |
+
+The columns were not the main cost. The per-feature indexes are, and each process still builds
+its own. They can be shared like the layer trees, by storing them in the pack (`edges/*` and a
+bands section per feature, raw and read in place). Without a format change, a per-machine cache
+file of them, written once and memory-mapped by every process, would also share them. The 2 GB
+budget for four processes needs one of the two. The same is the answer for **compressed**
+storage: whatever a process decodes whole is its own. The reader now keeps one copy of what it
+decodes (strings included), but N processes hold N copies. A decoded-cache file shared by the
+processes is in effect the inflated form, so the storage policy's advice stands: a machine running
+UC1 should keep its packs `inflated` (twice the disk, shared pages).
+
+**Proposed budgets** (for the maintainer to set):
+
+| Budget | Measured (branch) | Proposed |
+|---|---|---|
+| Throughput, every field | 32,400–34,000 per CPU-second, warm | **≥ 25,000 points/s per core**, warm, either storage |
+| Throughput, `near=False` | 47,300–48,200 | **≥ 35,000**, if the water change stands; without it, to measure (estimated 25,000–30,000) |
+| Scaling | 0.84–0.89 at 4 processes, about 0.85 at 8 | keep **≥ 0.8 × linear** |
+| Memory | 842 MB own per process; 3.9–4.05 GB for 4 inflated | **≤ 1 GB own memory per process** with inflated packs now; ≤ 2 GB for 4 processes once per-feature indexes are shared |
+
+The headroom is about 25%: per-point CPU time moved by about 10% between runs here. A quieter
+reference machine is likely 10–20% faster per core, and a GitHub runner about 0.6×. CI should keep
+reporting these, not enforcing them, as it does now. 50,000 every field and 500,000 with
+`near=False` would need the per-point work itself to change: a point on the sea needs its coast
+distance for the water field. Building the Python Results costs about 15% of the time (about 3 µs a
+point), a floor for any budget measured through `lookup_many`.
+
 ## What every use case shares
 
 - The same answers on every platform for the same packs (#13).

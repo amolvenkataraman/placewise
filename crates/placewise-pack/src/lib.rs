@@ -54,4 +54,4 @@ pub use nametables::{NAME_KINDS, NameEntry, NamesMeta, NamesTable, fid_of};
 pub use pack::{Coords, Pack};
 pub use points::{Found, PointIndex};
 pub use polygon::{NearestBoundaries, PolygonLayer};
-pub use source::{ByteSource, OutOfRange, RangeFetch, RangeSource, ReadError};
+pub use source::{ByteSource, OutOfRange, RangeFetch, RangeSource, ReadError, Shared};

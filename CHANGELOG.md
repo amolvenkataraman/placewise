@@ -28,6 +28,23 @@
   `-sa` units enter about 1,100 search results. No country, admin 1, label or disputed answer
   changes.
 
+### UC1 throughput and memory (#11)
+
+- **Breaking (small): `near=False` no longer lists the water beside a point** in `Result.near`
+  (lakes, seas and rivers within reach of a point on land); the maintainer decided this on
+  2026-12-16. With `near`, answers are unchanged. 120 of 1,326,079 golden queries differ, all
+  with `near=False` (docs/deviations.md).
+- **Faster lookups**, the same answers: border distances bound their search with the chord
+  instead of an arctangent and stop at the nearest border in sight, shore tests stop at their
+  reach, and a point at sea searches for its nearest coast once instead of three times. Once warm,
+  over all 14 packs: 34,000 points/s per core with every field (was 19,400) and 48,200 with
+  `near=False` (was 22,500).
+- **Less memory per process**: string tables are read in place from the pack (shared through the
+  page cache when inflated), and the point-in-polygon bands take 4 bytes an edge. After 20,000
+  points: 842 MB (was 991) inflated, 1,245 MB (was 1,387) compressed.
+- `golden diff` approvals may narrow by `"near": true|false`. docs/use-cases.md proposes UC1
+  budgets from these measurements; the budgets themselves are unchanged.
+
 ### Prebuilt indexes (#32)
 
 - **Schema-3 packs may carry their k-d trees and border trees** (`<layer>/kd/*`, `<layer>/edges/*`:

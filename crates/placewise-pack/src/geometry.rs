@@ -188,13 +188,23 @@ impl Rings<'_> {
 
 /// Feature edges listed by latitude band, so a point's test reads only the edges whose latitude
 /// span can cross its ray. Built per feature on first use.
+///
+/// An edge is stored as its first vertex a alone, the edge a -> a + 1 (4 bytes, not 8: the bands
+/// are most of what a long batch keeps per process). A ring's closing edge, last vertex -> first,
+/// has [`CLOSING`] set, and its end is in `closing`, sorted by a.
 pub struct Bands {
     south: i64,
     height: i64,
     /// edges of band k: `edges[start[k]..start[k + 1]]`
     start: Vec<u32>,
-    edges: Vec<(u32, u32)>,
+    edges: Vec<u32>,
+    /// each ring's closing edge (a, b), by a
+    closing: Vec<(u32, u32)>,
 }
+
+/// The flag of a closing edge in [`Bands`]' edges (so a feature's vertices must number below it:
+/// [`Bands::fits`]).
+const CLOSING: u32 = 1 << 31;
 
 /// Features with at most this many edges are scanned whole.
 pub const SCAN_EDGES: usize = 32;
@@ -225,21 +235,46 @@ impl Bands {
             start[k + 1] += start[k];
         }
         let mut fill = start.clone();
-        let mut edges = vec![(0, 0); start[count] as usize];
+        let mut edges = vec![0u32; start[count] as usize];
+        let mut closing = Vec::new();
         for e in rings.edges(f) {
             if let Some((lo, hi)) = span(e) {
+                let code = if e.1 == e.0 + 1 {
+                    e.0 as u32
+                } else {
+                    closing.push((e.0 as u32, e.1 as u32));
+                    e.0 as u32 | CLOSING
+                };
                 for k in lo..=hi {
-                    edges[fill[k] as usize] = (e.0 as u32, e.1 as u32);
+                    edges[fill[k] as usize] = code;
                     fill[k] += 1;
                 }
             }
         }
+        closing.sort_unstable();
         Self {
             south,
             height,
             start,
             edges,
+            closing,
         }
+    }
+
+    /// Whether a layer of `vertices` vertices can be banded (each vertex number below [`CLOSING`]).
+    pub fn fits(vertices: usize) -> bool {
+        vertices < CLOSING as usize
+    }
+
+    /// The edge `code` stands for.
+    #[inline]
+    fn edge(&self, code: u32) -> (usize, usize) {
+        if code & CLOSING == 0 {
+            return (code as usize, code as usize + 1);
+        }
+        let a = code & !CLOSING;
+        let k = self.closing.partition_point(|&(x, _)| x < a);
+        (a as usize, self.closing[k].1 as usize)
     }
 
     /// Even-odd test of p (inside the feature's bbox) against the edges of its band.
@@ -248,7 +283,10 @@ impl Bands {
         let edges = &self.edges[self.start[k] as usize..self.start[k + 1] as usize];
         edges
             .iter()
-            .filter(|&&(a, b)| crosses(p, rings.vertex(a as usize), rings.vertex(b as usize)))
+            .filter(|&&code| {
+                let (a, b) = self.edge(code);
+                crosses(p, rings.vertex(a), rings.vertex(b))
+            })
             .count()
             % 2
             == 1
@@ -262,6 +300,34 @@ fn band_of(y: i64, south: i64, height: i64, count: usize) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn bands_answer_as_the_scan() {
+        // a star with a hole, then a tiny ring: closing edges in every ring
+        let (mut lat, mut lon, mut ring) = (Vec::new(), Vec::new(), vec![0i64]);
+        for (n, r0, r1) in [(90, 4.0, 9.0), (40, 1.0, 2.0), (3, 0.1, 0.1)] {
+            for i in 0..n {
+                let t = i as f64 / n as f64 * core::f64::consts::TAU;
+                let r = if i % 2 == 0 { r0 } else { r1 };
+                lat.push((r * libm::sin(t) * 1e7) as i32 + if n == 3 { 120_000_000 } else { 0 });
+                lon.push((r * libm::cos(t) * 1e7) as i32);
+            }
+            ring.push(lat.len() as i64);
+        }
+        let (part, feature) = (vec![0i64, 3], vec![0i64, 1]);
+        let rings = Rings::flat(&lat, &lon, &ring, &part, &feature);
+        let (south, north) = (*lat.iter().min().unwrap(), *lat.iter().max().unwrap());
+        let bands = Bands::build(&rings, 0, south, north);
+        assert!(!bands.closing.is_empty() && bands.edges.iter().any(|&c| c & CLOSING != 0));
+        for y in (-100..=130).step_by(3) {
+            for x in (-100..=100).step_by(3) {
+                let p = (y * 1_000_000 + 12_345, x * 1_000_000 + 6_789);
+                if (south..=north).contains(&p.0) {
+                    assert_eq!(bands.contains(&rings, p), rings.contains_scan(0, p), "{p:?}");
+                }
+            }
+        }
+    }
 
     #[test]
     fn rounds_half_to_even_like_numpy() {

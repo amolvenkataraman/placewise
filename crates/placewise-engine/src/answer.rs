@@ -101,6 +101,22 @@ pub struct Admin {
     pub unit: Vec<i64>,
     /// the admin1 row reported as the admin2 (Hong Kong's districts under CN), or -1
     pub demoted: Vec<i64>,
+    /// outside every country polygon, the nearest country border at any distance, when the
+    /// batch asked for it ([`crate::Engine::admin_answer_coast`]: the sea needs it); empty, or
+    /// None for a point, where it was not measured
+    pub coast: Vec<Option<Coast>>,
+}
+
+/// The nearest country border of a point outside every country polygon, at any distance
+/// ([`placewise_pack::PolygonLayer::nearest_boundary`] without a limit): one search that the
+/// territorial sea, the offshore reference and the sea's coast all read, instead of one each.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Coast {
+    /// the countries row
+    pub feature: i64,
+    pub km: f64,
+    /// the nearest point of that border (degrees)
+    pub at: (f64, f64),
 }
 
 impl Admin {
@@ -120,6 +136,7 @@ impl Admin {
             decision: vec![-1; n],
             unit: vec![-1; n],
             demoted: vec![-1; n],
+            coast: Vec::new(),
         }
     }
 

@@ -84,7 +84,7 @@ pub(crate) fn near_features<C: Container>(
             }
         }
         let (ql, qo) = pick(lat, lon, &q);
-        let d = layer.nearest_edge_km(&ql, &qo, &f)?;
+        let d = layer.nearest_edge_km_within(&ql, &qo, &f, Some(km))?;
         for ((&i, &fe), dd) in q.iter().zip(&f).zip(d) {
             if dd <= km {
                 qa.push(i as i64);
