@@ -25,9 +25,16 @@ and scaling across cores.
 | Budget | Target |
 |---|---|
 | Scaling across cores | ≥ 0.8 × linear up to the machine's physical cores |
-| Throughput, all fields | ≥ 50,000 points/s per core |
-| Throughput, `near=False` | ≥ 500,000 points/s per core |
-| Memory | packs memory-mapped and shared across processes; a batch of any size streams in ≤ 2 GB |
+| Throughput, all fields | ≥ 25,000 points per CPU-second per core, warm |
+| Throughput, `near=False` | ≥ 35,000 points per CPU-second per core, warm |
+| Memory, one process | ≤ 1 GB of its own (not shared) after a batch, packs inflated |
+| Memory, four processes | ≤ 2 GB summed PSS, packs inflated: pack data mapped and shared |
+
+Set by the maintainer on 2026-12-17 from the [measured proposal](#uc1-budgets) (they were 50,000
+and 500,000 points/s and 2 GB streamed). `benchmarks/budgets.py uc1` measures them over every
+pack: points per CPU-second on a 20,000-point batch once warm, one process; scaling at the
+physical cores or the most processes asked for, whichever is fewer; memory sampled while all the
+processes are alive, after the batch.
 
 Technical challenges:
 
@@ -127,10 +134,10 @@ lighter load.
 
 | Use case | Budget | Before: compressed / inflated | Now: compressed / inflated | |
 |---|---|---|---|---|
-| UC1, all 14 packs | scaling across 4 processes ≥ 0.8× | 0.98 / 1.02 | 0.87 / 0.62, at a load of 40 | not measurable here |
-| | ≥ 50,000 pts/s per core, every field | 5,700 / 9,000 | 15,000 / 14,800 per CPU second, warm | **fail**, 3.3× short |
-| | ≥ 500,000 pts/s per core, `near=False` | 7,300 / 12,800 | 16,500 / 17,600 per CPU second, warm | **fail**, 30× short |
-| | ≤ 2 GB resident (4 processes, PSS) | 5.7 / 4.9 GB | 6.03 / 5.02 GB (6.11 / 5.16 without, same run) | **fail** |
+| UC1, all 14 packs | scaling across 4 processes ≥ 0.8× | 0.98 / 1.02 | 0.96–1.08 / 0.94–0.98 (2026-12-17) | pass |
+| | ≥ 25,000 pts per CPU-s per core, every field (was 50,000 pts/s) | 5,700 / 9,000 | 24,600–26,600 / 25,100–26,100, warm, at a load of 15–22 (2026-12-17) | at the edge |
+| | ≥ 35,000 pts per CPU-s per core, `near=False` (was 500,000 pts/s) | 7,300 / 12,800 | 38,800–40,400 / 33,100–38,600 (2026-12-17) | at the edge inflated |
+| | ≤ 1 GB own per process; ≤ 2 GB for 4 processes (PSS) | 5.7 / 4.9 GB for 4 | 865 MB, 3.61 GB / **230 MB, 1.70 GB** (2026-12-17) | pass inflated |
 | UC2, world-admin + `can` | world-admin ≤ 8 MB (5 MB before #16's curve) | 4.76 MB | 7.29 MB at 25 m (was 400 m; 0 faults outside 40 m of a border, #16) | pass |
 | | resident ≤ 100 MB | 89 MB x86; 94 MB arm64 (CI) | 91 MB x86 | pass |
 | | first lookup ≤ 150 ms | 66–71 ms x86; 91 ms arm64 (CI) | 133 ms x86 at a load of 40 | pass |
@@ -157,27 +164,17 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
   (`storage = "inflated"`, the storage policy's choice for a service). For compressed, the next
   steps are: the park name keys written by packbuild instead of folded per process, and columns
   decoded a frame at a time where the engine now decodes whole sections.
-- **UC1's throughput: 3.3× short with every field, 30× with `near=False`.** Once warm, the trees
-  were already built, so prebuilding them changes nothing here. The time is per point: distances
-  to the borders of every water body, park and postcode area near the point (great-circle arcs),
-  which the engine computes even with `near=False` (water's near entries, offshore distances to
-  the nearest country), then building the Results. `near=False` reaching 500,000 points/s needs
-  the engine to skip that work when it isn't asked for, which changes what `near=False` returns
-  (a decision for #11, not made here). The all-fields budget needs the distance work itself made
-  cheaper (one pass over a batch's points sorted along the curve, instead of a search per point).
-  We propose revisiting both budgets once those land, rather than now.
-- **UC1's memory: the trees were not most of it.** A process holds about 1.0 GB of its own memory
-  inflated, 1.45 GB compressed, after 20,000 points: the columns and string tables the engine and
-  the Python layers decode and translate, and the border trees of the features the batch touched
-  (built per process, from the features' own vertices). Next steps: string columns stored as the
-  engine reads them, mapped and shared; and the per-feature border trees prebuilt like the layer
-  trees.
+- **UC1** (2026-12-17): the budgets are the ones the maintainer set from the measured proposal,
+  and with the per-feature indexes shared ([UC1 budgets](#uc1-budgets)) inflated packs meet the
+  memory budgets with room: 230 MB own per process and 1.70 GB for four. The throughput budgets
+  sit at the edge of what this machine measures under load.
 - **What CI enforces** (the `budgets` job, on a GitHub runner, over world, can and the packs with
   the largest trees: world-water, usa-parks-local, world-postal): UC3's p50, p99 and resident
   memory; the cold start's CPU time with prebuilt indexes at most 0.85 of the time without; UC1's
-  four-process PSS no larger with them. The first run measured 0.69 and 0.97 there (a cold start
-  of 1.9 s over those five packs, 380 MB resident). Absolute cold start and throughput are
-  reported, not enforced: a shared runner's timings vary too much, and these are the reference
+  four-process PSS no larger with them; UC1's own memory per process, four processes' PSS and
+  scaling, over those packs inflated with the per-feature indexes. The first run measured 0.69 and
+  0.97 there (a cold start of 1.9 s over those five packs, 380 MB resident). Absolute cold start
+  and throughput are reported, not enforced: a shared runner's timings vary too much, and these are the reference
   numbers. UC2 is enforced on arm64 (`uc2-arm64`).
 - UC4's tab: the Sandbox draws the map from vector tiles the engine makes in a worker, from
   world-admin's overview bands (docs/sandbox.md, docs/sandbox-rendering.md); the interim GeoJSON
@@ -185,7 +182,71 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
 - Compressed is slower than inflated, because sections are decoded on demand, and it holds what
   it decodes on the heap: 621 MB peak for UC3 against 557 MB inflated.
 
-## Proposed UC1 budgets
+## UC1 budgets
+
+### Shared per-feature indexes (2026-12-17)
+
+Measured on branch `uc1-shared` against master (032ef94), on data 2026.11.1 with all 14
+location packs, `benchmarks/budgets.py uc1 --processes 1,4 --points 20000`, two interleaved
+rounds on the reference desktop at a load of 15 to 22 from other jobs. Inflated means installed
+as the store now installs them, with the per-feature indexes added (docs/pack-format.md,
+"Per-feature indexes"); compressed is the published packs, unchanged.
+
+| Budget | master, inflated | branch, inflated | master, compressed | branch, compressed |
+|---|---|---|---|---|
+| ≥ 25,000 pts per CPU-s, every field | 25,700–29,800 | **25,100–26,100** (27,000–27,400 best of 2 interleaved) | 25,100–26,700 | 24,600–26,600 |
+| ≥ 35,000, `near=False` | 35,500–40,300 | **33,100–33,900** (38,500–38,600 best of 2) | 34,600–35,100 | 38,800–40,400 |
+| scaling ≥ 0.8, 4 processes | 0.85–0.94 | **0.94–0.98** | 0.78–0.95 | 0.96–1.08 |
+| ≤ 1 GB own memory per process | 846 MB | **230 MB** | 1,247 MB | 865 MB |
+| ≤ 2 GB summed PSS, 4 processes | 3.87 GB | **1.70 GB** | 5.14 GB | 3.61 GB |
+
+Inflated packs meet every budget but `near=False`'s throughput, which sits at the budget's edge
+in both trees: per-point CPU time moves by about 10% between runs at this load, and a flat
+profile of four passes over the batch takes 15% fewer samples on the branch than on master. The
+feature trees now compute their edges' unit vectors from the vertices for each measured leaf
+(a few percent of the time with `near`), where a process used to hold them. Compressed packs
+meet the memory budgets per process but not for four: what a process decodes is its own, so UC1
+should keep its packs `inflated`, as the storage policy says.
+
+What changed:
+
+- **Per-feature indexes shared.** Every feature's border tree and point-in-polygon bands are
+  stored as raw sections (`<layer>/ftree/*`, `<layer>/pip/*`) and read in place from the map, so
+  four processes hold one copy. The store adds them when it inflates a pack; published packs leave
+  them out, so downloads and UC2's install are unchanged (they would grow the 14 packs from
+  382.5 MB to 1,016 MB, `can` to 200.8 MB). Installed inflated, the 14 packs grow from 847 MB to
+  1,480 MB; inflating them all takes about 17 s.
+- **Strings read in place.** A string column's codes are its stored byte offsets, and the names
+  tables and derived ids are read from the map, so no process builds a table of starts or copies
+  codes.
+- **Answers.** The golden corpus (1,326,079 queries) is byte for byte the same, inflated and
+  compressed.
+
+Where a process's own memory went (inflated, `near`, after 20,000 points): 837 MB before; 355 MB
+with the per-feature indexes shared; 276 MB with string columns read in place; 225 MB with the
+names tables and derived ids read in place too. Most of the rest is columns decoded to f64 or
+translated per process (numbers, coordinates, the Python layers' arrays) and the engine's caches.
+
+The other use cases, same runs:
+
+| | master | branch |
+|---|---|---|
+| UC3 cold start, inflated / compressed | 1.48 / 2.08–2.22 s | **0.64–0.76 / 1.39–1.56 s** |
+| UC3 p50 / p99 | 0.55–0.66 / 1.0–1.8 ms | 0.57–0.82 / 1.1–1.6 ms |
+| UC3 resident, inflated / compressed | 501 / 566 MB | **362 / 446 MB** |
+| UC2 world-admin + `can`: resident, first lookup, install | 90 MB, 64–86 ms, 49.4 MB | 83 MB, 65–78 ms, 49.4 MB |
+
+UC4 is unchanged: a range reader, as the Sandbox and Node use, never reads the per-feature
+sections and builds each feature's indexes as before, and the published packs it reads are the
+same bytes.
+
+**What CI enforces** for UC1 (the `budgets` job, over world, can, world-water, usa-parks-local and
+world-postal, inflated with the per-feature indexes): own memory per process, the four processes'
+PSS, and scaling. Locally on four CPUs that set gives 192 MB, 1.18 GB and 1.03 (master: 734 MB,
+3.02 GB, 0.90). Throughput is reported there, not enforced: a runner is about 0.6× the reference
+machine, so both throughput budgets would fail on the runner's speed alone.
+
+### Proposed budgets (2026-12-16)
 
 Measured 2026-12-16 on branch `uc1-throughput` (#11), against master as it stood (d03ecd0), on
 data 2026.11.1 with all 14 location packs and their prebuilt indexes, in both storage modes. The
