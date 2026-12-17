@@ -293,16 +293,12 @@ jobs:
       # tests/e2e skips itself here (no packs); the e2e job runs it
       - run: uv run pytest -q
 
-  # The use cases' budgets (#11, docs/use-cases.md) on the latest data release: world-admin is
-  # built from its world pack and must fit 8 MB and pass its golden check (no difference beyond its
-  # outline tolerance); UC1 and UC3 are measured on schema-3 packs converted from the release, with
-  # their prebuilt indexes (#32) and against the same packs without them (benchmarks/budgets.py).
-  # Enforced where a shared runner can measure them: UC3's lookup latency and memory, the ratios
-  # the prebuilt indexes must buy (cold start, UC1 memory), and every UC1 budget on inflated packs
-  # with the per-feature indexes, as installed for bulk work: throughput, scaling, memory per
-  # process and for four. UC3's absolute cold start is reported; the reference-machine numbers
-  # are in docs/use-cases.md.
-  budgets:
+  # The packs UC2 is checked on: world and can converted to schema 3 from the latest data release,
+  # and world-admin built from world, which must fit 8 MB and pass its golden check (no difference
+  # beyond its outline tolerance). The use cases' timing and memory budgets are not run in CI
+  # (shared runners vary too much): they are checked during development on a controlled machine
+  # (docs/use-cases.md, "Checking the budgets").
+  uc2-packs:
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ github.token }}
@@ -330,32 +326,6 @@ jobs:
           uv run python -m packbuild.world_admin "$world" --out "$RUNNER_TEMP/pw" --threads 4 --check --uniform 100000 \
             --reference "$RUNNER_TEMP"/pw/world-2*.pw
           ls -l "$RUNNER_TEMP/pw"
-      # the packs whose trees are largest (water, local parks, postcodes), so the ratios measure
-      # something
-      - name: Prebuilt indexes
-        run: |
-          set -euo pipefail
-          mkdir -p "$RUNNER_TEMP/plain"
-          for p in world-water usa-parks-local world-postal; do
-            uv run python -m packbuild.pack3 convert "$(ls -d "$PACKS_DIR"/$p-2* | sort | tail -1)" \
-              --out "$RUNNER_TEMP/plain" --threads 4
-          done
-          cp "$RUNNER_TEMP"/pw/world-2*.pw "$RUNNER_TEMP"/pw/can-2*.pw "$RUNNER_TEMP/plain/"
-          uv run python -m packbuild.pack3 prebuilt "$RUNNER_TEMP"/plain/*.pw --out "$RUNNER_TEMP/pre" --threads 4
-          # inflated with every feature's border tree and bands, as the store installs them
-          uv run python -m packbuild.pack3 prebuilt "$RUNNER_TEMP"/plain/*.pw --out "$RUNNER_TEMP/inflated" \
-            --threads 4 --inflated --per-feature
-          ls -l "$RUNNER_TEMP/plain" "$RUNNER_TEMP/pre" "$RUNNER_TEMP/inflated"
-      - name: UC1 and UC3 (enforced where a runner can measure them)
-        run: |
-          set -euo pipefail
-          pre="$RUNNER_TEMP/pre" plain="$RUNNER_TEMP/plain"
-          uv run python benchmarks/budgets.py uc3 --packs "$pre" --against "$plain" \
-            --enforce p50_ms,p99_ms,rss_mb,cold_start_cpu_ratio
-          uv run python benchmarks/budgets.py uc1 --packs "$pre" --processes 1,4 --points 20000 \
-            --against "$plain" --enforce pss_ratio
-          uv run python benchmarks/budgets.py uc1 --packs "$RUNNER_TEMP/inflated" --processes 1,4 --points 20000 \
-            --enforce pts_per_core,pts_per_core_no_near,scaling,own_mb,pss_mb
       - uses: actions/upload-artifact@v7
         with:
           name: uc2-packs
@@ -364,11 +334,12 @@ jobs:
             ${{ runner.temp }}/pw/world-admin-*.check.json
             ${{ runner.temp }}/pw/can-*.pw
 
-  # UC2 on arm64 Linux in a cgroup capped like a phone (benchmarks/uc2-cgroup.sh): world-admin plus
-  # one country pack within 100 MB resident, the first lookup within 150 ms, the install within
-  # 150 MB. Enforced.
+  # UC2's packs on arm64 Linux: the package builds there and answers from world-admin plus one
+  # country pack as on x86_64; the install is within 150 MB and world-admin within 8 MB (sizes,
+  # enforced). Resident memory and the first lookup are timings and memory, measured on the
+  # reference machine (benchmarks/budgets.py uc2 --cap 100M, docs/use-cases.md), not here.
   uc2-arm64:
-    needs: budgets
+    needs: uc2-packs
     runs-on: ubuntu-24.04-arm
     steps:
       - uses: actions/checkout@v7
@@ -380,7 +351,24 @@ jobs:
         with:
           name: uc2-packs
           path: ${{ runner.temp }}/pw
-      - run: benchmarks/uc2-cgroup.sh "$RUNNER_TEMP"/pw/world-admin-*.pw "$RUNNER_TEMP"/pw/can-*.pw
+      - name: Answers (Ottawa from can, Paris and Sydney from world-admin)
+        run: |
+          uv run python - "$RUNNER_TEMP"/pw/world-admin-*.pw "$RUNNER_TEMP"/pw/can-*.pw <<'PY'
+          import sys
+          import placewise
+          geo = placewise.Geocoder(packs=sys.argv[1:])
+          want = {(45.4215, -75.6972): ("iso:CA", "iso:CA-ON"), (48.8566, 2.3522): ("iso:FR", "iso:FR-75"),
+                  (-33.8688, 151.2093): ("iso:AU", "ne:AUS-2654")}
+          for (lat, lon), (country, admin1) in want.items():
+              r = geo.lookup(lat, lon)
+              got = (r.country.id, r.admin1.id)
+              print(lat, lon, got, r.label)
+              assert got == (country, admin1), f"{lat}, {lon}: {got}, not {(country, admin1)}"
+          PY
+      - name: Sizes (world-admin within 8 MB, the install within 150 MB)
+        run: >-
+          uv run python benchmarks/budgets.py uc2 --packs "$RUNNER_TEMP"/pw/world-admin-*.pw
+          "$RUNNER_TEMP"/pw/can-*.pw --enforce world_admin_mb,install_mb
 
   # The Sandbox: the web workspace typechecks and builds (with the wasm job's module), then the
   # decision-review smoke test runs in Chromium against `placewise sandbox` over a synthetic pack

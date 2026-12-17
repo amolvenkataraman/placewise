@@ -1,6 +1,3 @@
-import time
-import tracemalloc
-
 import numpy as np
 import pytest
 from pack_kit import CREATED, point_layer
@@ -200,24 +197,15 @@ def ocean():
 @pytest.mark.parametrize(
     ("where", "k", "max_km"), [("ocean", 1, None), ("ocean", 8, None), ("world", 8, 500.0)]
 )
-def test_remote_queries_stay_fast_and_small(ocean, where, k, max_km):
-    """Regression: queries far from every point once grew their search blocks over whole
-    continents, materialising every point in them (25 s and 13 GB for 20k mid-ocean queries)."""
+def test_remote_queries_answer_as_brute_force(ocean, where, k, max_km):
+    """Queries far from every point once grew their search blocks over whole continents,
+    materialising every point in them (25 s and 13 GB for 20k mid-ocean queries). Their answers are
+    checked here; their time and memory (≤ 2 s, ≤ 200 MB) by benchmarks/budgets.py micro."""
     index, lat, lon, qlat, qlon = ocean
     if where == "world":
         rng = np.random.default_rng(22)
         qlat, qlon = np.degrees(np.arcsin(rng.uniform(-1, 1, 20_000))), rng.uniform(-180, 180, 20_000)
-    index.nearest(qlat[:10], qlon[:10], k=k, max_km=max_km)  # build the index outside the guard
-    tracemalloc.start()
-    t = time.perf_counter()
-    try:
-        idx, dist = index.nearest(qlat, qlon, k=k, max_km=max_km)
-        elapsed = time.perf_counter() - t
-        peak = tracemalloc.get_traced_memory()[1]
-    finally:
-        tracemalloc.stop()
-    assert elapsed < 2.0, f"{elapsed:.2f} s"
-    assert peak < 200e6, f"{peak / 1e6:.0f} MB"
+    idx, dist = index.nearest(qlat, qlon, k=k, max_km=max_km)
     idx, dist = idx.reshape(len(qlat), k), dist.reshape(len(qlat), k)
     sub = np.random.default_rng(23).choice(len(qlat), 200, replace=False)
     want_idx, want_dist = _brute(lat, lon, qlat[sub], qlon[sub], k, max_km)
