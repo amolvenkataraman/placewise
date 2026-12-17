@@ -332,5 +332,24 @@ class Result(_Card, Model):
         return self.country.codes.get("iso2") if self.country else None
 
 
+@dataclass(frozen=True, slots=True)
+class AreaResult(Model):
+    """What `lookup_area` returns for a box or polygon (docs/area-lookup.md). `result` holds the
+    fields that are the same over the whole area, proven, not sampled: the same place, in the same
+    relation (within, near, on ...); the fields that may differ inside it are empty there and named
+    in `straddles`. Its `lat` and `lon` are the point the engine looked up (in the area's first
+    part), its label is made of the uniform fields only, and its nearby entries carry no bearing and
+    the least distance from the area; `distances` gives each one's (least, greatest) km from any
+    point of the area, as "airport", "water" and "near.<k>". `uniform`: nothing straddles."""
+
+    result: Result
+    straddles: tuple[str, ...] = ()
+    distances: dict[str, tuple[float, float]] = field(default_factory=dict)
+
+    @property
+    def uniform(self):
+        return not self.straddles
+
+
 def _within(match):
     return match is not None and match.relation == Relation.WITHIN

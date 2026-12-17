@@ -336,6 +336,37 @@ pub struct Engine {
     tiles: crate::tiles::TileState,
 }
 
+/// [`Engine::lookup`]'s options JSON.
+fn lookup_options(json: &str) -> Result<LookupOptions, JsError> {
+    options(
+        json,
+        |v, o: &mut LookupOptions| {
+            if let Some(wv) = v["worldview"].as_array() {
+                o.worldview = wv.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+            }
+            if let Some(n) = v["near"].as_bool() {
+                o.near = n;
+            }
+            if let Some(l) = v["languages"].as_array() {
+                o.languages = l.iter().filter_map(|x| x.as_str().map(String::from)).collect();
+            }
+            if let Some(r) = v["regions"].as_object() {
+                o.regions = r
+                    .iter()
+                    .map(|(k, l)| {
+                        let tags = l.as_array().into_iter().flatten();
+                        (
+                            k.clone(),
+                            tags.filter_map(|x| x.as_str().map(String::from)).collect(),
+                        )
+                    })
+                    .collect();
+            }
+        },
+        LookupOptions::default(),
+    )
+}
+
 fn options<T>(json: &str, read: impl FnOnce(&serde_json::Value, &mut T), mut base: T) -> Result<T, JsError> {
     if json.is_empty() {
         return Ok(base);
@@ -395,36 +426,34 @@ impl Engine {
     /// bool, "languages": [..], "regions": {region: [..]}}` (or ""). `languages` and `regions`
     /// say how places are named (#14; default `local`); the engine resolves them.
     pub fn lookup(&self, lat: Vec<f64>, lon: Vec<f64>, options: &str) -> Result<String, JsError> {
-        let opt = self::options(
-            options,
-            |v, o: &mut LookupOptions| {
-                if let Some(wv) = v["worldview"].as_array() {
-                    o.worldview = wv.iter().filter_map(|x| x.as_str().map(String::from)).collect();
-                }
-                if let Some(n) = v["near"].as_bool() {
-                    o.near = n;
-                }
-                if let Some(l) = v["languages"].as_array() {
-                    o.languages = l.iter().filter_map(|x| x.as_str().map(String::from)).collect();
-                }
-                if let Some(r) = v["regions"].as_object() {
-                    o.regions = r
-                        .iter()
-                        .map(|(k, l)| {
-                            let tags = l.as_array().into_iter().flatten();
-                            (
-                                k.clone(),
-                                tags.filter_map(|x| x.as_str().map(String::from)).collect(),
-                            )
-                        })
-                        .collect();
-                }
-            },
-            LookupOptions::default(),
-        )?;
+        let opt = lookup_options(options)?;
         let found = self
             .session
             .lookup(&lat, &lon, &opt)
+            .map_err(|e| JsError::new(&e))?;
+        Ok(serde_json::Value::Array(found).to_string())
+    }
+
+    /// The answer of each area as a JSON array of `{"result", "straddles", "distances", "at"}`
+    /// (docs/area-lookup.md). `areas`: a JSON array, each `[south, west, north, east]` or a GeoJSON
+    /// Polygon or MultiPolygon (geometry or Feature); `options` as [`Engine::lookup`]'s.
+    #[wasm_bindgen(js_name = lookupArea)]
+    pub fn lookup_area(&self, areas: &str, options: &str) -> Result<String, JsError> {
+        let opt = lookup_options(options)?;
+        let list: serde_json::Value =
+            serde_json::from_str(areas).map_err(|e| JsError::new(&format!("areas: {e}")))?;
+        let areas = list
+            .as_array()
+            .ok_or_else(|| JsError::new("areas: a JSON array"))?
+            .iter()
+            .enumerate()
+            .map(|(i, a)| {
+                crate::session::area_of_json(a).map_err(|e| JsError::new(&format!("area {i}: {e}")))
+            })
+            .collect::<Result<Vec<_>, _>>()?;
+        let found = self
+            .session
+            .lookup_area(&areas, &opt)
             .map_err(|e| JsError::new(&e))?;
         Ok(serde_json::Value::Array(found).to_string())
     }
