@@ -2,6 +2,7 @@
 in the data directory for offline use. Parsing and validation are placewise-store's
 (crates/placewise-store, index.rs); fetching is urllib's (net.py)."""
 
+import json
 from dataclasses import dataclass, field
 
 from placewise import _core
@@ -56,6 +57,21 @@ class IndexMixin:
     def available(self) -> dict[str, PackInfo]:
         """The packs the index offers, by name."""
         return dict(self._get_index().packs)
+
+    def resolve(self, preferences=None):
+        """The packs `preferences` (placewise.store.resolve.Preferences) need from the index's
+        release, in install order, against what's installed (placewise.store.resolve.Resolution,
+        #21). A locked store may not replace packs, so a set mixing versions is refused there.
+        Needs an index-v3.json release."""
+        from ..resolve.preferences import Preferences
+        from ..resolve.resolve import from_json
+
+        prefs = preferences or Preferences.make(share_alike=self.settings.share_alike)
+        index = self._get_index()
+        release = index.core.version
+        installed = {n: release if release in vs else vs[-1] for n, vs in self.installed().items() if vs}
+        out = index.core.resolve(json.dumps(prefs.to_json()), json.dumps(installed), not self.settings.locked)
+        return from_json(json.loads(out))
 
     def coverage(self) -> dict:
         """What each pack the index offers covers (placewise.store.coverage.Coverage), by name."""
