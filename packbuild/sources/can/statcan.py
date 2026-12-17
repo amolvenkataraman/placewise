@@ -128,7 +128,7 @@ def _check_prj(prj):
     text = prj.read_text(encoding="utf-8", errors="replace")
     if "LAMBERT_CONFORMAL_CONIC" not in text.upper():
         raise ValueError(f"{prj.name}: not Lambert conformal conic (EPSG:3347, Statistics Canada Lambert)")
-    if "GRS_1980" not in text.upper() and "GRS 1980" not in text.upper():
+    if not _grs80(text):
         raise ValueError(f"{prj.name}: not on the GRS 1980 ellipsoid (NAD83)")
     params = {k.lower(): float(v) for k, v in re.findall(r'PARAMETER\["([^"]+)",\s*([-+0-9.eE]+)\]', text)}
     for name, attr in _PRJ_PARAMETERS.items():
@@ -136,6 +136,15 @@ def _check_prj(prj):
         got = params.get(name.lower())
         if got is None or abs(got - want) > 1e-5:
             raise ValueError(f"{prj.name}: {name} is {got}, expected {want} (EPSG:3347)")
+
+
+def _grs80(text):
+    """Whether a .prj's spheroid is GRS 1980: by name ("GRS_1980", "GRS 1980"), or by its axes,
+    since StatCan's files also spell it "Geodetic_Reference_System_of_1980"."""
+    if "GRS_1980" in text.upper() or "GRS 1980" in text.upper():
+        return True
+    m = re.search(r'SPHEROID\["[^"]*",\s*([-+0-9.eE]+),\s*([-+0-9.eE]+)', text)
+    return bool(m) and abs(float(m[1]) - 6378137.0) < 1e-3 and abs(float(m[2]) - 298.257222101) < 1e-6
 
 
 def _read_service_pages(folder):

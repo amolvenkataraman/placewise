@@ -260,14 +260,14 @@ def test_the_gap_by_class_and_country(tmp_path):
 
 
 def test_every_release_reports_the_gap(tmp_path):
-    from packbuild import release
+    from packbuild import release_notes
 
-    missing = release._english_notes(tmp_path / "2026.12.json")
+    missing = release_notes.english_notes(tmp_path / "2026.12.json")
     assert "not measured" in missing
     doc = {gap.SECTION: {"world": {"features": {"english": 3, "source": 1, "romanized": 0, "latin": 0,
                                                 "missing": 0}}}}  # fmt: skip
     (tmp_path / "2026.12.json").write_text(json.dumps(doc), encoding="utf-8")
-    line = release._english_notes(tmp_path / "2026.12.json")
+    line = release_notes.english_notes(tmp_path / "2026.12.json")
     assert "English-name gap (4 named features): english 3 (75.0%), source 1 (25.0%)" in line
 
 

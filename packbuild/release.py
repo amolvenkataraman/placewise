@@ -66,13 +66,11 @@ from placewise.packs import open_pack
 from . import build_manifest, decisions, frozen, lockfile
 from .pack3 import index as pack3_index
 from .planner.units import Policy
+from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
 ALLOW_PUBLISH_ENV = "PLACEWISE_ALLOW_PUBLISH"
-ATTRIBUTION_FILE = "ATTRIBUTION.md"
-DISCLAIMER_FILE = "DISCLAIMER.md"
 DISCLAIMER = Path(__file__).resolve().parents[1] / DISCLAIMER_FILE  # the repo's; every release ships it
-SUMS_FILE = "SHA256SUMS"
 NOTES_FILE = "release-notes.md"
 _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
@@ -161,9 +159,27 @@ def prepare_release(
     released = {f"{m['name']}-{m['version']}{PACK_FILE_SUFFIX}" for m in manifests}
     given = [p.name for p in pw]
     pw_manifests = {p: _pw_manifest(p) for p in pw}
-    # names packs have no schema-2 form: they are checked by their targets and their own decisions
+    # what each published pack cites: its .pw's sources (the conversion adds the worldview tables'
+    # and names tables' own)
+    sources_of = {f"{m['name']}-{m['version']}": set(m.get("sources", ())) for m in pw_manifests.values()}
+    for p, m in pw_manifests.items():
+        if unknown := [s for s in m.get("sources", ()) if s not in known]:
+            raise ValueError(f"{p}: source(s) {', '.join(unknown)} are not in the source registry")
+        share_alike = [s for s in m.get("sources", ()) if known[s].share_alike]
+        if share_alike and not m["name"].endswith(consts.SHARE_ALIKE_SUFFIX):
+            raise ValueError(
+                f"{p}: pack {m['name']!r} carries share-alike source(s) {', '.join(share_alike)}; "
+                f"they may only go in a share-alike pack, named <name>{consts.SHARE_ALIKE_SUFFIX}"
+            )
+    # names packs have no schema-2 form: they are checked by their targets and their own decisions;
+    # nor has a pack derived from one given here (world-admin, `derived_from` the world pack): it is
+    # checked by that pack's inputs and its own worldview tables
     if strays := sorted(
-        p.name for p in pw if p.name not in released and pw_manifests[p].get("kind") != "names"
+        p.name
+        for p in pw
+        if p.name not in released
+        and pw_manifests[p].get("kind") != "names"
+        and not _derived_from(pw_manifests[p], sources_of)
     ):
         raise ValueError(
             f"schema-3 pack(s) with no schema-2 pack of the same version here: {', '.join(strays)}"
@@ -198,7 +214,7 @@ def prepare_release(
     index = out_dir / frozen.FROZEN_INDEX
     shutil.copyfile(frozen.POINTER, index)
     attr = out_dir / ATTRIBUTION_FILE
-    used = dict.fromkeys(s for m in manifests for s in m["sources"])
+    used = dict.fromkeys(s for m in [*manifests, *pw_manifests.values()] for s in m.get("sources", ()))
     attr.write_text(attribution.render_markdown(only=used), encoding="utf-8")
     disclaimer = out_dir / DISCLAIMER_FILE
     shutil.copyfile(DISCLAIMER, disclaimer)
@@ -208,8 +224,8 @@ def prepare_release(
     listed = sorted((index_v3, index, attr, disclaimer, manifest, *pw_out), key=lambda p: p.name)
     sums.write_text("".join(f"{build_manifest.sha256(p)}  {p.name}\n" for p in listed), encoding="utf-8")
     notes = out_dir / NOTES_FILE
-    english = _english_notes(lock.parent / "coverage" / "computed" / f"{version}.json")
-    notes.write_text(_notes(names, version, index_doc["packs"]) + english, encoding="utf-8")
+    english = english_notes(lock.parent / "coverage" / "computed" / f"{version}.json")
+    notes.write_text(notes_markdown(names, version, index_doc["packs"]) + english, encoding="utf-8")
     return ReleasePlan(
         out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes
     )
@@ -273,6 +289,14 @@ def _pw_manifest(path):
     return json.loads(_core.Pack(str(path)).manifest)
 
 
+def _derived_from(manifest, sources_of):
+    """Whether a schema-3 pack is derived from a pack of this release (`derived_from`, as
+    packbuild.world_admin writes it, names `<name>-<version>` of one; `sources_of` maps each to its
+    sources) and cites only that pack's sources."""
+    origin = manifest.get("derived_from")
+    return origin in sources_of and set(manifest.get("sources", ())) <= sources_of[origin]
+
+
 def _copy_into(path, out_dir):
     target = out_dir / path.name
     if path.resolve() != target.resolve():
@@ -297,67 +321,6 @@ def _check_share_alike(path, m, known):
         raise ValueError(f"{path}: share-alike pack {m['name']!r} lacks {', '.join(missing)} in pack.json")
     if m.get("fallback"):
         raise ValueError(f"{path}: share-alike pack {m['name']!r} may not name a fallback")
-
-
-def _share_alike_notes(names, entries):
-    sa = [n for n in names if entries[n].get("share_alike")]
-    if not sa:
-        return []
-    first = entries[sa[0]]
-    return [
-        "",
-        f"**Share-alike packs** ({', '.join(sa)}): {first['attribution']}, under the "
-        f"{first['licence']} ({first['licence_url']}). {first['notice']} They are opt-in: placewise uses "
-        "them only with `data.share_alike = true` (`placewise data share-alike on`). Each is the whole "
-        "Derivative Database, offered here free; whoever redistributes one (bundled in an app, say) "
-        "keeps it under the ODbL and offers it too. See placewise's docs/share-alike.md.",
-    ]
-
-
-def _english_notes(coverage_json):
-    """The release's English-name gap (placewise-data coverage/computed/<version>.json,
-    `english_names`: python -m packbuild.coverage english), reported on every release."""
-    from .localnames.english import fallback, gap
-
-    doc = json.loads(coverage_json.read_text(encoding="utf-8")) if coverage_json.is_file() else {}
-    section = doc.get(gap.SECTION)
-    if not section:
-        return (
-            "\nEnglish-name gap: not measured for this release (python -m packbuild.coverage english "
-            "--names names-<version>.tsv.gz).\n"
-        )
-    f = section["world"]["features"]
-    total = sum(f.values()) or 1
-    parts = ", ".join(f"{c} {f[c]:,} ({f[c] / total:.1%})" for c in fallback.CLASSES)
-    return f"\nEnglish-name gap ({total:,} named features): {parts}. By country: {coverage_json.name}.\n"
-
-
-def _notes(names, version, entries):
-    lines = [
-        "Data packs for placewise 0.3 and later. Install with `placewise data install <pack>`; in auto",
-        "mode (the default) country packs also install when a lookup first needs them.",
-        "",
-        f"placewise 0.1.x and 0.2.x stay on data {frozen.FROZEN_TAG}: this release's index.json is the",
-        f"frozen one, whose packs download from the {frozen.FROZEN_TAG} release.",
-        "",
-    ]
-    lines += ["| Pack | Kind | Version | Download | Installed | Sources |", "|---|---|---|---|---|---|"]
-    for name in names:
-        entry = entries[name]
-        lines.append(
-            f"| {name} | {entry['kind']} | {version} | {entry['size_bytes'] / 1e6:.1f} MB "
-            f"| {entry['installed_bytes'] / 1e6:.1f} MB | {', '.join(entry['sources'])} |"
-        )
-    lines += _share_alike_notes(names, entries)
-    lines += [
-        "",
-        f"Credits and licences: {ATTRIBUTION_FILE}. Checksums: {SUMS_FILE} and index-v3.json. What it "
-        f"was built from (code and lockfile commits, every input's sha256): {build_manifest.NAME}. "
-        "The data stays under its sources' licences.",
-        "",
-        f'Provided "as is" and "where is", with no warranty and no legal liability: {DISCLAIMER_FILE}.',
-    ]
-    return "\n".join(lines) + "\n"
 
 
 def main(argv=None):
