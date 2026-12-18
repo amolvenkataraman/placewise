@@ -1,9 +1,10 @@
 //! Places made by the engine (crates/placewise-engine, results/makers.rs), as plain tuples for
 //! `placewise.engine._layers` to turn into `placewise.model.Place`.
 
+use placewise_engine::catalog::LayerId;
 use placewise_engine::naming::Make;
 use placewise_engine::results::place::Place;
-use placewise_engine::results::places::PlaceRef;
+use placewise_engine::results::places::{PlaceRef, Seen};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
@@ -11,25 +12,42 @@ use pyo3::types::{PyDict, PyList, PyTuple};
 use crate::engine::Inner;
 use crate::pack::py_err;
 
-/// The PlaceRefs of (layer key, row, make) specs.
-fn refs(e: &Inner, specs: &[(String, usize, String)]) -> PyResult<Vec<PlaceRef>> {
+/// A spec: (layer key, row, make, at), `at` the (layer key, row) of the point's admin 1 or
+/// country whose languages name the Place first, or None.
+pub type Spec = (String, usize, String, Option<(String, usize)>);
+
+/// A layer row of `key`, checked.
+fn row_of(e: &Inner, key: &str, row: usize) -> PyResult<LayerId> {
+    let layer = e
+        .catalog
+        .by_key(key)
+        .ok_or_else(|| PyValueError::new_err(format!("no layer {key:?}")))?;
+    if row >= e.catalog.count(layer) {
+        return Err(PyValueError::new_err(format!("{key}: no row {row}")));
+    }
+    Ok(layer)
+}
+
+/// The PlaceRefs of specs, each with the row it is seen from.
+fn refs(e: &Inner, specs: &[Spec]) -> PyResult<Vec<Seen>> {
     specs
         .iter()
-        .map(|(key, row, make)| {
-            let layer = e
-                .catalog
-                .by_key(key)
-                .ok_or_else(|| PyValueError::new_err(format!("no layer {key:?}")))?;
-            if *row >= e.catalog.count(layer) {
-                return Err(PyValueError::new_err(format!("{key}: no row {row}")));
-            }
+        .map(|(key, row, make, at)| {
+            let layer = row_of(e, key, *row)?;
             let make =
                 Make::parse(make).ok_or_else(|| PyValueError::new_err(format!("unknown make {make:?}")))?;
-            Ok(PlaceRef {
-                layer,
-                row: *row,
-                make,
-            })
+            let at = match at {
+                Some((k, r)) => Some((row_of(e, k, *r)?, *r)),
+                None => None,
+            };
+            Ok((
+                PlaceRef {
+                    layer,
+                    row: *row,
+                    make,
+                },
+                at,
+            ))
         })
         .collect()
 }
@@ -66,7 +84,7 @@ fn tuple<'py>(py: Python<'py>, p: Place) -> PyResult<Bound<'py, PyTuple>> {
 pub fn places<'py>(
     py: Python<'py>,
     e: &Inner,
-    specs: Vec<(String, usize, String)>,
+    specs: Vec<Spec>,
     prefs: Option<&placewise_engine::names::Prefs>,
 ) -> PyResult<Bound<'py, PyList>> {
     let refs = refs(e, &specs)?;

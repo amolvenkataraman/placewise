@@ -36,6 +36,10 @@ impl PlaceRef {
     }
 }
 
+/// A Place seen from a point: with the admin-1 or country row whose region's languages name it
+/// first ([`super::Point::at`]; None: in its own languages).
+pub type Seen = (PlaceRef, Option<(LayerId, usize)>);
+
 /// Regions' areas, computed once per row (placewise.engine.naming._common.region_area).
 pub type Areas = Mutex<BTreeMap<(LayerId, usize), f64>>;
 
@@ -49,9 +53,14 @@ pub struct Facts<'e, C> {
     pub(super) makers: Option<&'e super::makers::Makers>,
     areas: &'e Areas,
     strs: BTreeMap<(LayerId, &'static str), Option<Arc<Strs>>>,
-    names: BTreeMap<PlaceRef, Arc<str>>,
+    /// each Place's name, per point it is seen from (`at`)
+    names: BTreeMap<(PlaceRef, Option<(LayerId, usize)>), Arc<str>>,
     /// the names tables and how to read them (None: stored names only)
     resolve: Option<(&'e crate::names::Names, &'e crate::names::Prefs)>,
+    /// the point whose Places are named: its admin-1 row, else its country row, whose region's
+    /// languages come first for every Place (docs/naming.md, "A point's languages"); None: each
+    /// Place in its own languages (search, tiles)
+    at: Option<(LayerId, usize)>,
 }
 
 impl<'e, C: Container> Facts<'e, C> {
@@ -75,6 +84,7 @@ impl<'e, C: Container> Facts<'e, C> {
             strs: BTreeMap::new(),
             names: BTreeMap::new(),
             resolve: None,
+            at: None,
         }
     }
 
@@ -96,6 +106,17 @@ impl<'e, C: Container> Facts<'e, C> {
         self
     }
 
+    /// Name the Places that follow as seen from `at` ([`super::Point::at`]; None: each in its
+    /// own languages).
+    pub fn set_at(&mut self, at: Option<(LayerId, usize)>) {
+        self.at = at;
+    }
+
+    /// The point the Places are named for ([`Facts::set_at`]).
+    pub fn at(&self) -> Option<(LayerId, usize)> {
+        self.at
+    }
+
     pub fn cat(&self) -> &'e Catalog<C> {
         self.cat
     }
@@ -112,7 +133,7 @@ impl<'e, C: Container> Facts<'e, C> {
 
     /// The Place's name.
     pub fn name(&mut self, p: PlaceRef) -> Result<Arc<str>, Error> {
-        if let Some(n) = self.names.get(&p) {
+        if let Some(n) = self.names.get(&(p, self.at)) {
             return Ok(n.clone());
         }
         let name: Arc<str> = match p.make {
@@ -146,7 +167,7 @@ impl<'e, C: Container> Facts<'e, C> {
                         let over = v.names_in_languages(k as usize);
                         let other = over.iter().any(|(t, _)| *t != crate::viewtables::EN);
                         match other
-                            .then(|| self.over_name(Some((p.layer, p.row)), &over))
+                            .then(|| self.over_name(self.at.or(Some((p.layer, p.row))), &over))
                             .transpose()?
                         {
                             Some(Some(local)) => local.into(),
@@ -164,7 +185,7 @@ impl<'e, C: Container> Facts<'e, C> {
                 }
             }
         };
-        self.names.insert(p, name.clone());
+        self.names.insert((p, self.at), name.clone());
         Ok(name)
     }
 
@@ -204,7 +225,7 @@ impl<'e, C: Container> Facts<'e, C> {
     /// names to resolve).
     pub(super) fn place_names(&self, p: PlaceRef) -> Result<Option<crate::names::PlaceNames>, Error> {
         match self.resolve {
-            Some((names, prefs)) => names.place(self.cat, p.layer, p.row, prefs),
+            Some((names, prefs)) => names.place(self.cat, p.layer, p.row, prefs, self.at),
             None => Ok(None),
         }
     }
@@ -240,7 +261,7 @@ impl<'e, C: Container> Facts<'e, C> {
             None => (None, &default),
         };
         Ok(Some(match names {
-            Some(names) => names.place_over(self.cat, p.layer, p.row, prefs, &over)?,
+            Some(names) => names.place_over(self.cat, p.layer, p.row, prefs, &over, self.at)?,
             None => {
                 let en = over
                     .iter()
@@ -279,7 +300,7 @@ impl<'e, C: Container> Facts<'e, C> {
     /// The Place's name from the names tables, None when they don't answer.
     fn resolved(&self, p: PlaceRef) -> Result<Option<String>, Error> {
         match self.resolve {
-            Some((names, prefs)) => names.name(self.cat, p.layer, p.row, prefs),
+            Some((names, prefs)) => names.name(self.cat, p.layer, p.row, prefs, self.at),
             None => Ok(None),
         }
     }

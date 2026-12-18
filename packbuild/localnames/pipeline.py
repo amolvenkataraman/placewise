@@ -198,6 +198,9 @@ def build(pack_dirs, out):
     log.info("- Wikidata items naming another place: %d features", steps["other_items"])
     steps["other_codes"] = checks.other_codes(joiner)
     log.info("- CLDR names of another unit's code: %d features", steps["other_codes"])
+    dropped = checks.other_places_ne(joiner)
+    steps["other_places_ne"] = [f"{fid}: {name} (Natural Earth: {en})" for fid, name, en in dropped]
+    log.info("- Natural Earth populated places naming another place: %d features", len(dropped))
     path = out / "candidates.tsv.gz"
     joiner.T.write(path)
     links_summary = {

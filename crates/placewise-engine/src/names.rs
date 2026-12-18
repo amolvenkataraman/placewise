@@ -12,6 +12,10 @@
 //! build's romanisation) is never a display name and never `name_en`; it answers an English tag
 //! of the list only when no tag of the list has a display name, before the local languages again.
 //!
+//! A point's languages (docs/naming.md): a lookup resolves the order once, for the region of the
+//! point's admin 1 (else country), and names every Place of its answer along it first, then
+//! along the Place's own order ([`resolve_at`]), so Bengaluru's India is ಭಾರತ, not भारत.
+//!
 //! [`Names`] indexes, per layer, its own table (a location pack's) and the tables of names packs
 //! that target it (joined on fid), built on first use.
 
@@ -268,6 +272,29 @@ pub fn resolve(
         .or_else(|| local.iter().find_map(|w| best(cands, w)))
 }
 
+/// The point's languages, resolved once (docs/naming.md, "A point's languages"): the region of
+/// the unit a looked-up point lies in (its admin 1, else its country) and that layer's policy.
+pub type Point<'p> = (&'p str, &'p BTreeMap<String, Vec<String>>);
+
+/// The resolved name's index in `cands` for a place seen from `point`: the point's order first
+/// (its list, the list's English fallbacks, its local languages), then the place's own
+/// ([`resolve`]), so every part of a label is named in the point's languages where it has a
+/// name in them. None `point`: the place's own order alone.
+pub fn resolve_at(
+    cands: &[Cand<'_>],
+    point: Option<Point<'_>>,
+    region: &str,
+    policy: &BTreeMap<String, Vec<String>>,
+    prefs: &Prefs,
+) -> Option<usize> {
+    match point {
+        Some((at, at_policy)) if !at.is_empty() && at != region => {
+            resolve(cands, at, at_policy, prefs).or_else(|| resolve(cands, region, policy, prefs))
+        }
+        _ => resolve(cands, region, policy, prefs),
+    }
+}
+
 /// The English display name's index in `cands`: an `en` or `en-*` display name only.
 pub fn english(cands: &[Cand<'_>]) -> Option<usize> {
     best(cands, "en").filter(|&i| match_level("en", cands[i].entry.tag).is_some_and(|l| l < 2))
@@ -388,17 +415,40 @@ impl Names {
         Ok(self.layer(cat, id)?.is_some())
     }
 
-    /// Row `row`'s names resolved with `prefs`; None when the layer has no names tables.
+    /// The region of `at` (a looked-up point's admin-1 or country row) and its layer, whose
+    /// policy lists the region's languages; None without one (no names table of its own, no
+    /// region).
+    fn point_of<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        at: Option<(LayerId, usize)>,
+    ) -> Result<Option<(String, Arc<LayerNames>)>, Error> {
+        let Some((id, row)) = at else {
+            return Ok(None);
+        };
+        let Some(l) = self.layer(cat, id)? else {
+            return Ok(None);
+        };
+        let region = l.own.as_ref().map_or("", |own| own.region(row)).to_string();
+        Ok((!region.is_empty()).then_some((region, l)))
+    }
+
+    /// Row `row`'s names resolved with `prefs`, seen from `at` (a looked-up point's admin-1 or
+    /// country row, [`resolve_at`]; None: the row's own languages); None when the layer has no
+    /// names tables.
     pub fn place<C: Container>(
         &self,
         cat: &Catalog<C>,
         id: LayerId,
         row: usize,
         prefs: &Prefs,
+        at: Option<(LayerId, usize)>,
     ) -> Result<Option<PlaceNames>, Error> {
         let Some(l) = self.layer(cat, id)? else {
             return Ok(None);
         };
+        let point = self.point_of(cat, at)?;
+        let point = point.as_ref().map(|(r, pl)| (r.as_str(), &pl.policy));
         let mut cands = Vec::new();
         let mut region = "";
         if let Some(own) = &l.own {
@@ -411,7 +461,7 @@ impl Names {
             }
         }
         let text = |i: Option<usize>| i.map(|i| cands[i].entry.text.to_string());
-        let name = text(resolve(&cands, region, &l.policy, prefs));
+        let name = text(resolve_at(&cands, point, region, &l.policy, prefs));
         let name_en = text(english(&cands));
         // display names first, each list in table order
         let mut names: Vec<_> = cands.iter().filter(|c| c.display).collect();
@@ -426,17 +476,21 @@ impl Names {
         Ok(Some(PlaceNames { name, name_en, names }))
     }
 
-    /// Row `row`'s resolved name; None when the layer has no tables or no display name answers.
+    /// Row `row`'s resolved name, seen from `at` ([`Names::place`]); None when the layer has no
+    /// tables or no display name answers.
     pub fn name<C: Container>(
         &self,
         cat: &Catalog<C>,
         id: LayerId,
         row: usize,
         prefs: &Prefs,
+        at: Option<(LayerId, usize)>,
     ) -> Result<Option<String>, Error> {
         let Some(l) = self.layer(cat, id)? else {
             return Ok(None);
         };
+        let point = self.point_of(cat, at)?;
+        let point = point.as_ref().map(|(r, pl)| (r.as_str(), &pl.policy));
         let mut cands = Vec::new();
         let mut region = "";
         if let Some(own) = &l.own {
@@ -448,7 +502,7 @@ impl Names {
                 mark(t.entries(t.fid_run(fid)), &mut cands);
             }
         }
-        Ok(resolve(&cands, region, &l.policy, prefs).map(|i| cands[i].entry.text.to_string()))
+        Ok(resolve_at(&cands, point, region, &l.policy, prefs).map(|i| cands[i].entry.text.to_string()))
     }
 
     /// A worldview's name for something only the worldview tables name in other languages (a
@@ -489,6 +543,7 @@ impl Names {
         row: usize,
         prefs: &Prefs,
         over: &[(&str, &str)],
+        at: Option<(LayerId, usize)>,
     ) -> Result<PlaceNames, Error> {
         let mut cands: Vec<Cand<'_>> = over
             .iter()
@@ -531,8 +586,10 @@ impl Names {
             }
             cands.push(c);
         }
+        let point = self.point_of(cat, at)?;
+        let point = point.as_ref().map(|(r, pl)| (r.as_str(), &pl.policy));
         let text = |i: Option<usize>| i.map(|i| cands[i].entry.text.to_string());
-        let name = text(resolve(&cands, region, &l.policy, prefs));
+        let name = text(resolve_at(&cands, point, region, &l.policy, prefs));
         let name_en = english.or_else(|| text(self::english(&cands)));
         let mut names: Vec<_> = cands.iter().filter(|c| c.display).collect();
         names.extend(cands.iter().filter(|c| !c.display));

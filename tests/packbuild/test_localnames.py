@@ -317,3 +317,30 @@ def test_cldr_names_of_another_units_code_are_dropped():
     assert {(t.row[i], t.name[i]) for i in range(len(t)) if t.source[i].startswith("cldr")} == {(1, "Vienna")}
     words = checks.resemble_key
     assert not checks.resembles({words("East Darfur")}, {words("Central Darfur")}, words=False)
+
+
+def test_a_natural_earth_place_naming_another_place_is_dropped():
+    Feats = types.SimpleNamespace(  # noqa: N806
+        fid=["world/cities/geonames:731233", "world/cities/geonames:1816751", "world/cities/geonames:1"],
+        group=["city"] * 3,
+        country=["BG", "CN", "CN"],
+        admin1=["BG-04", "CN-GS", "CN-GS"],
+        stored=[[("und", "Gorna Oryahovitsa", "local")], [("und", "Beidao", "local")], []],
+    )
+
+    t = candidates.Table(Feats)
+    # Natural Earth's Veliko Tarnovo carries Gorna Oryahovitsa's GeoNames id
+    t.add(0, "und", "Gorna Oryahovitsa", "local", "pack:world", "stored")
+    t.add(0, "bg", "Горна Оряховица", "local", "geonames", "gn")
+    t.add(0, "en", "Veliko Tarnovo", "local", "naturalearth", "gn")
+    t.add(0, "bg", "Велико Търново", "local", "naturalearth", "gn")
+    # GeoNames gives Beidao the city's name in Chinese only: romanised, it is Tianshui
+    t.add(1, "und", "Beidao", "local", "pack:world", "stored")
+    t.add(1, "zh-Hans", "天水", "local", "geonames", "gn")
+    t.add(1, "en", "Tianshui", "local", "naturalearth", "gn")
+    # no names of its own to compare with: kept
+    t.add(2, "en", "Lanzhou", "local", "naturalearth", "qid")
+    dropped = checks.other_places_ne(types.SimpleNamespace(T=t, feats=Feats))
+    assert dropped == [("world/cities/geonames:731233", "Gorna Oryahovitsa", "Veliko Tarnovo")]
+    left = {(t.row[i], t.name[i]) for i in range(len(t)) if t.source[i] == "naturalearth"}
+    assert left == {(1, "Tianshui"), (2, "Lanzhou")}

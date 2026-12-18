@@ -29,7 +29,7 @@ class Curated:
             repl = e.get("replacement") if e.get("action") == "replace" else None
             self.excluded[e["id"]].append((e["lang"], e["name"], repl, e.get("decision")))
         for a in admin1:
-            self.overrides[a["id"]].append(("en", a["name"], a.get("ne_name_en"), None))
+            self.overrides[a["id"]].append(("en", a["name"], a.get("ne_name_en"), a.get("decision")))
         self.statuses = statuses or {}
 
     @classmethod
