@@ -40,3 +40,14 @@ def optional(source, download, name=None):
         return path(source, download, name)
     except MissingInputError:
         return None
+
+
+def wikidata_labels():
+    """The Wikidata names of the linked items (wikidata.read_labels): the locked `labels` folder,
+    then `labels-more` where it is locked."""
+    from . import wikidata
+
+    yield from wikidata.read_labels(path(wikidata.SOURCE, wikidata.DOWNLOAD, wikidata.LABELS))
+    more = optional(wikidata.SOURCE, wikidata.DOWNLOAD, wikidata.LABELS_MORE)
+    if more is not None:
+        yield from wikidata.read_labels(more)

@@ -1,5 +1,6 @@
 """Pure naming rules on plain values: no packs, no arrays (docs/naming.md)."""
 
+import re
 import unicodedata
 
 from placewise.constants import naming as const
@@ -16,13 +17,19 @@ def rolls_up(population, head_population):
     )
 
 
+_BRACKETS = re.compile(r"\([^()]*\)")
+
+
 def office_area_name(name):
-    """A post office's name without its type ("Whitefield S.O" -> "Whitefield"): the words before
-    the first type word, which may be followed by the town it reports to ("Gandhi Bazar SO
-    Amritsar") or a district in brackets ("Old Town S.O (Khorda)"). Nothing left: the name."""
-    words = name.split()
-    types = {t.upper() for t in const.OFFICE_SUFFIXES}
-    cut = next((i for i, w in enumerate(words) if i and w.upper() in types), len(words))
+    """A post office's name without its type ("Whitefield S.O" -> "Whitefield"): bracketed words
+    dropped (a district, "Old Town S.O (Khorda)", or the office it reports to, "Mahua (Ambah So)B.O"),
+    then the words before the first type (const.OFFICE_SUFFIXES, dots ignored: "S. O.", "SO.",
+    "Sub Post Office") after the first word, which may be followed by the town it reports to
+    ("Gandhi Bazar SO Amritsar"). Nothing left: the name. docs/naming.md, "India Post office names"."""
+    words = _BRACKETS.sub(" ", name).split()
+    keys = [w.upper().replace(".", "") for w in words]
+    types = [t.upper().replace(".", "").split() for t in const.OFFICE_SUFFIXES]
+    cut = next((i for i in range(1, len(words)) if any(keys[i : i + len(t)] == t for t in types)), len(words))
     area = " ".join(words[:cut]).strip()
     return area or name.strip()
 

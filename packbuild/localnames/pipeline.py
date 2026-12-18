@@ -40,7 +40,7 @@ def _item_checks(feats, gn_wkdt, ne_places, gn_items):
     located = readers.geonames_places(inputs.path("geonames", "cities"), set().union(*claims.values()))
     item_places = {q: [located[g] for g in sorted(gns) if g in located] for q, gns in claims.items()}
     item_labels = defaultdict(set)
-    for q, kind, lang, name in wikidata.read_labels(wikidata.locked(wikidata.LABELS)):
+    for q, kind, lang, name in inputs.wikidata_labels():
         if q in qids and kind in ("label", "native", "official"):
             item_labels[q].add((tags.language(lang), links.plain(name)))
     _, local, _ = canon_and_languages()
@@ -64,9 +64,10 @@ def _item_checks(feats, gn_wkdt, ne_places, gn_items):
 
 def fetch_wikidata(pack_dirs, refresh=False):
     """Fetch the lookups (GeoNames ids and national codes without an item yet), then the names of
-    every linked item. Each folder is fetched once and then read from the archive; run
-    `python -m packbuild.sources lock` after each new folder (the next step reads only locked
-    bytes)."""
+    every linked item: `labels`, and `labels-more` for the items linked since `labels` was archived
+    (the folder returned is the last one fetched). Each folder is fetched once and then read from
+    the archive; run `python -m packbuild.sources lock` after each new folder (the next step reads
+    only locked bytes)."""
     feats = features.load(pack_dirs)
     lnk = load_links(feats, lookups=False)
     missing_gn = sorted(
@@ -91,7 +92,15 @@ def fetch_wikidata(pack_dirs, refresh=False):
     )
     qids = lnk.qids()
     log.info("%d features linked to %d Wikidata items", len(lnk.qid), len(qids))
-    return wikidata.fetch(wikidata.LABELS, qids, refresh=refresh)
+    folder = wikidata.fetch(wikidata.LABELS, qids, refresh=refresh)
+    missing = sorted(set(qids) - wikidata.asked(folder))
+    if missing:  # linked since `labels` was archived: asked for alone, in `labels-more`
+        log.info("%d linked items not in %s", len(missing), folder)
+        more = wikidata.fetch(wikidata.LABELS_MORE, missing, refresh=refresh)
+        if not set(missing) <= wikidata.asked(more):
+            more = wikidata.fetch(wikidata.LABELS_MORE, missing, refresh=True)
+        return more
+    return folder
 
 
 def _wkdt_and_ne(feats):
@@ -162,7 +171,7 @@ def build(pack_dirs, out):
     log.info("stored names: %d", len(joiner.T))
     joiner.geonames(inputs.path("geonames", "alternate_names"))
     log.info("+ GeoNames: %d", len(joiner.T))
-    joiner.wikidata(wikidata.read_labels(wikidata.locked(wikidata.LABELS)))
+    joiner.wikidata(inputs.wikidata_labels())
     log.info("+ Wikidata: %d", len(joiner.T))
     joiner.naturalearth(
         inputs.path("naturalearth", "countries"),

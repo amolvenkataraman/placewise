@@ -4531,6 +4531,117 @@
       "near": false,
       "issue": "#11",
       "reason": "Decided by the maintainer (2026-12-16, #11): near=False computes no distance only `near` reads, so `near` no longer lists the lakes, seas and rivers beside a point (the water's near searches, the costliest per-point work with near=False). A point on the sea keeps its offshore-country entry. 120 of 1,326,079 golden queries, all lookup_many with near=False: 123 water entries (38 rivers, 25 seas, 21 bays, 20 lakes, 11 oceans, 4 channels, a gulf, a lagoon, a reservoir, a strait, one untyped); every other field and every query with near is the same."
+    },
+    {
+      "field": "*sublocality*",
+      "points": [
+        [
+          12.1134608,
+          93.0384738
+        ],
+        [
+          12.1135946,
+          93.0394648
+        ],
+        [
+          12.1137284,
+          93.0404558
+        ],
+        [
+          17.10041,
+          77.4623909
+        ],
+        [
+          18.2628666,
+          77.5854771
+        ],
+        [
+          18.9270294,
+          82.2459108
+        ],
+        [
+          19.5139121,
+          79.4645313
+        ],
+        [
+          23.8977384,
+          74.5597227
+        ],
+        [
+          24.1578174,
+          76.7200452
+        ],
+        [
+          24.1588065,
+          76.719898
+        ],
+        [
+          24.160688,
+          76.759794
+        ],
+        [
+          24.1607082,
+          76.7587942
+        ],
+        [
+          25.5862877,
+          92.6413218
+        ],
+        [
+          27.1094953,
+          88.4679448
+        ]
+      ],
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): one rule strips the office type wherever a name is shown, dots and brackets ignored (\"Jowai MDG\" -> \"Jowai\", \"Swaraj Dweep SO.\" -> \"Swaraj Dweep\", \"Mudhol (Kalaburagi)\" -> \"Mudhol\"); where the area's name is then the locality's (\"Rajgarh(Bia) H.O\" in Rajgarh, \"Aurad (B) S.O\" in Aurad) no sublocality is shown, as for any office named after its town.",
+      "issue": "#19"
+    },
+    {
+      "field": "*place.name",
+      "op": "find",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*place.aliases*",
+      "op": "find",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*alternates*.name",
+      "op": "find",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*alternates*.aliases*",
+      "op": "find",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*place.name",
+      "op": "suggest",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*place.aliases*",
+      "op": "suggest",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*alternates*.name",
+      "op": "suggest",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
+    },
+    {
+      "field": "*alternates*.aliases*",
+      "op": "suggest",
+      "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
+      "issue": "#19"
     }
   ]
 }

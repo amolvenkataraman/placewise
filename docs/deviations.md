@@ -458,8 +458,13 @@ another one:
   person; Natural Earth gives the Leeward Islands the Windward Islands' item and Malabon
   Caloocan's. A linked item must now name the feature (naming.md).
 - **The ocean halves** (4). Natural Earth links the North and South Atlantic and Pacific to the
-  whole ocean's item: "On the Pacific Ocean" for a point in the South Pacific. Four overrides
-  (0001 rule 2c) keep Natural Earth's names; the whole ocean's stays an alias.
+  whole ocean's item: "On the Pacific Ocean" for a point in the South Pacific, 太平洋 in Chinese.
+  Each half is now linked to its own item (placewise-data decision 0067: open-ocean names follow
+  IHO S-23, which divides both oceans at the equator), so its names are the half's in every
+  language ("North Pacific Ocean", as 2026.11.1 answered; 北太平洋); the whole ocean's English name
+  stays an alias. The labels of the items linked since the build's Wikidata labels were archived
+  (these four and 2,817 features of packs new in 2026.12) are a second locked lookup,
+  `labels-more`.
 - **Romanisations left in Cyrillic** (210 fallbacks, 138 of them back to the release's name).
   The Ukrainian scheme lacked `е`: "Zеlеnyi Hai" with two Cyrillic letters. A GeoNames name tagged pinyin but written in Han (巴蒂法 for Batifa,
   Iraq) was taken as a romanisation. Every scheme's alphabet is now tested to come out Latin.

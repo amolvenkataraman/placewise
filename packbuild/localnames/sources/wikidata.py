@@ -14,7 +14,9 @@ an input of kind "pages" (packbuild.archive), one folder per lookup:
 
 Folders: `geonames` (keys: GeoNames ids; rows gn, qid), `codes` (keys "<property> <code>": US
 county FIPS P882, India's LGD district P12746, state P12747 and local body P6425 codes; rows
-property, code, qid), `labels` (keys: Q-ids; rows qid, kind, name), `nearby` (keys: names as
+property, code, qid), `labels` (keys: Q-ids; rows qid, kind, name), `labels-more` (the same, for
+the linked items an archived `labels` folder lacks: links added since it was fetched, such as the
+ocean halves' own items), `nearby` (keys: names as
 "<text>@<Wikidata language>"; rows name, qid, point, countries, classes, English and `mul`
 labels: the items with coordinates carrying that name as a label, alias, official name P1448,
 name P2561 or native label P1705; packbuild.localnames.english.nearby) and `classes` (keys: root
@@ -38,6 +40,7 @@ from ...sources import url
 log = logging.getLogger(__name__)
 SOURCE, DOWNLOAD = "wikidata", "names_labels"
 LABELS, GEONAMES, CODES = "labels", "geonames", "codes"
+LABELS_MORE = "labels-more"
 NEARBY, CLASSES = "nearby", "classes"
 METHOD = "wikidata-values"
 BATCH = 2000
@@ -129,7 +132,7 @@ def _quoted(values):
 def queries(folder, keys, batch=BATCH):
     """[(query text)] for the keys of a folder, in batches."""
     out = []
-    if folder == LABELS:
+    if folder in (LABELS, LABELS_MORE):
         for s in range(0, len(keys), batch):
             out.append(LABELS_QUERY % " ".join(f"wd:{q}" for q in keys[s : s + batch]))
     elif folder == GEONAMES:
@@ -155,7 +158,7 @@ def queries(folder, keys, batch=BATCH):
 
 
 def _sort_key(folder):
-    if folder in (LABELS, CLASSES):
+    if folder in (LABELS, LABELS_MORE, CLASSES):
         return lambda q: int(q[1:])
     if folder == GEONAMES:
         return lambda g: int(g)
@@ -299,6 +302,11 @@ def rows(folder):
             for line in f:
                 parts = line.rstrip("\n").split("\t")
                 yield [_unquote(p) for p in parts[:-1]] + [parts[-1]]
+
+
+def asked(folder):
+    """The keys a page folder was fetched for (its ids.txt)."""
+    return set((Path(folder) / "ids.txt").read_text(encoding="utf-8").split())
 
 
 def read_labels(folder):

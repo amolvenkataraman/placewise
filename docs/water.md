@@ -23,7 +23,7 @@ as before. Rules: `crates/placewise-engine` (`water.rs`; the relation and label 
 | | When | `Result.water` | Label |
 |---|---|---|---|
 | a lake or reservoir | inside its outline, at least the shore margin from its shore (0.1 km for HydroLAKES and Global Dam Watch outlines, 0.5 km for Natural Earth's); a lake answers before a reservoir drawn over it | the lake, `on` (or `over`, below), distance and bearing to the nearest shore | "On Lake Tahoe", "On Lake Ontario" |
-| a sea or ocean | in no country polygon, at least 1 km from the nearest, inside a marine polygon (or within 25 km of one: the slivers Natural Earth's coarse coast leaves) | the sea, `on` (or `over`), distance and bearing to the nearest coast | "On the Arabian Sea"; far offshore with the old reference kept: "On the Pacific Ocean, 15 km S of ..." |
+| a sea or ocean | in no country polygon, at least 1 km from the nearest, inside a marine polygon (or within 25 km of one: the slivers Natural Earth's coarse coast leaves) | the sea, `on` (or `over`), distance and bearing to the nearest coast | "On the Arabian Sea"; far offshore with the old reference kept: "On the South Pacific Ocean, 15 km S of ..." |
 
 **On or over.** Every water body is `on` ("On Lake Ontario", "On the North Atlantic Ocean")
 unless the lookup is given an altitude: `lookup(lat, lon, altitude_m=...)`, `lookup_many(...,
@@ -51,6 +51,14 @@ altitude changes nothing else in the Result.
   answers, that entry moves to `near`, so nothing is lost.
 - Closer to the shore than the margin, a point counts as on land (a pier, a harbour, a beach: the
   1:10m coast is off by hundreds of metres in places), and the water is `near` instead.
+- **Ocean names** follow IHO S-23, *Limits of Oceans and Seas* (3rd ed., 1953): "The boundary line
+  between the North and South Atlantic and Pacific Oceans is the Equator", so a point at 30° S
+  120° W is "On the South Pacific Ocean", in every language the half's own name (南太平洋, not
+  太平洋). The Indian and Arctic Oceans are whole, the Southern Ocean as Natural Earth has it
+  (S-23's 3rd edition omits it). Natural Earth links both halves to the whole ocean's Wikidata
+  item; the build links each to its own (`constants.water.NE_OCEAN_HALVES`), and the whole
+  ocean's English name ("Pacific Ocean") is an alias, so search finds the halves by it.
+  Placewise-data decision 0067.
 - "the": seas, oceans, straits, channels, fjords, reefs and rivers take it ("the Kattegat", "the
   Ganges"), as do names like "Persian Gulf", "Bay of Bengal", "Hirakud Reservoir"; lakes, bays and
   sounds don't ("Lake Tahoe", "Hudson Bay", "Puget Sound").
