@@ -210,3 +210,6 @@ pub const WATER_THE_PREFIXES: [&str; 7] = [
 ];
 /// The India pack's PIN areas are named by their code, not their head post office.
 pub const IND_PINCODE_NAME: &str = "pincode";
+/// The sources whose places are named for a post office (naming.OFFICE_SOURCES): named for the
+/// office's area (rules::office_area_name), the office's own name kept as an alias.
+pub const OFFICE_SOURCES: [&str; 2] = ["indiapost-pincode-boundary", "indiapost-pincode-directory"];

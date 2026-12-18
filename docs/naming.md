@@ -420,6 +420,22 @@ before the states falls back to the PIN areas alone.
   ("Whitefield S.O" -> Whitefield, "Gandhi Bazar SO Amritsar" -> Gandhi Bazar), unless it is the
   city's own name.
 - **postal**: the PIN code area.
+- **India Post office names.** India Post names each PIN area and office for the office with its
+  type after it, spelled many ways: "Koramangala S.O", "Kotuvalli SO", "Chinchvan B. O.",
+  "Hetimpur S O", "Swaraj Dweep SO.", "Vidyanagar S.O(Ballari)", "Kalimpong MDG", "Mavdi NDTSO",
+  "Goalpara Head Post Office". Wherever placewise names a place of the PIN areas or the post offices
+  (a lookup's sublocality, a search result and its alternates, the search index), it uses one rule,
+  `office_area_name` (Python `placewise.engine.naming.rules`, Rust `naming::rules`): drop
+  bracketed words (a district, "(Khorda)", or the office reported to, "Mahua (Ambah So)B.O"), then
+  keep the words before the first type after the first word. Types are
+  `placewise.constants.naming.OFFICE_SUFFIXES`, compared in upper case with dots removed: sub,
+  branch, head and general post office (SO, BO, HO, PO, GPO, HPO), the north-east's Mukhya Dak Ghar
+  (MDG), mail delivery offices (MDO), departmental and non-delivery (town) offices (DSO, NDSO, NDBO,
+  NDTSO, ND TSO), EBO, the forms with the letters apart ("S O") and the spelled-out ones ("Sub Post
+  Office"). Words after the type (the town an office reports to, "Gandhi Bazar SO Amritsar") go;
+  a name that is only a type stays as it is. A search result keeps the office's own name as an
+  alias, and its id keeps it too (`indiapost:560034:Koramangala S.O`). The block or sector words
+  before the type stay: "Koramangala VI Bk S.O" is the neighbourhood Koramangala VI Bk.
 - Features flagged `india_view_only` (PIN areas and units on ground only India's view puts in
   India) answer only when the IN worldview decided the country (docs/worldviews.md).
 

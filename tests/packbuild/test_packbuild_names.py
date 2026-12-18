@@ -100,11 +100,13 @@ def test_codes_templates_id_prefixes_and_label_points():
     assert data.points["areas"][0].tolist() == [1.0] and data.points["areas"][1].tolist() == [1.5]
 
 
-def test_suffixes_are_stripped_from_names():
+def test_office_types_are_stripped_from_names():
+    from placewise.engine.naming.rules import office_area_name
+
     layer = _cities()
-    layer.columns["name"] = ["Koramangala S.O", "Fort B.O", "S.O"]
-    data = build([layer], [LayerNames("cities", "sublocality", strip_suffixes=(" S.O", " B.O"))])
-    assert list(data.text) == ["Koramangala", "Fort", "S.O"]
+    layer.columns["name"] = ["Koramangala S.O", "Chinchvan B. O.", "S.O"]
+    data = build([layer], [LayerNames("cities", "sublocality", clean=office_area_name)])
+    assert list(data.text) == ["Koramangala", "Chinchvan", "S.O"]
 
 
 def test_missing_columns_and_layers_are_skipped():

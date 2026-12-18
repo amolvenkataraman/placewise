@@ -140,10 +140,17 @@ CSD_UNORGANIZED = frozenset(
     }
 )
 
-# post-office type words India Post writes after office names ("Whitefield S.O"): sub, branch and
-# head office, general post office; a PIN area's name before them names its neighbourhood
+# post-office types India Post writes after office names ("Whitefield S.O"), one word or a few;
+# a PIN area's or office's name before them names its neighbourhood (rules.office_area_name). Dots
+# don't count ("S.O.", "S. O." and "SO." are "SO"): sub, branch, head and general post office, a
+# head office in the north-east (Mukhya Dak Ghar), a mail delivery office, departmental, non-delivery
+# (town) and extra-departmental offices, and the spelled-out forms
+# the sources whose places are named for a post office: a search result or answer from one of them
+# is named for the office's area (rules.office_area_name), the office's own name kept as an alias
+OFFICE_SOURCES = ("indiapost-pincode-boundary", "indiapost-pincode-directory")
 OFFICE_SUFFIXES = (
-    "S.O.", "B.O.", "H.O.", "S.O", "B.O", "H.O", "SO", "BO", "HO", "PO", "GPO", "G.P.O.", "G.P.O", "HPO",
+    "SO", "BO", "HO", "PO", "GPO", "HPO", "MDG", "MDO", "DSO", "NDSO", "NDBO", "NDTSO", "ND TSO", "EBO",
+    "S O", "B O", "H O", "Sub Post Office", "Branch Post Office", "Head Post Office", "Post Office",
 )  # fmt: skip
 
 # Place.type of regions (Result.regions): a US core-based statistical area by its CBSA type

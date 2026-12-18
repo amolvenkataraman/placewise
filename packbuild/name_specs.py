@@ -6,6 +6,7 @@ parks ~0.8, metro regions ~0.75, postal codes 0.2, a pocket park ~0.1.
 """
 
 from placewise.constants import notable
+from placewise.engine.naming.rules import office_area_name
 
 from .names import LayerNames, Rank, Term
 
@@ -130,10 +131,6 @@ CAN = (
     _REGIONS,
 )
 
-# India Post office names end in the office type: "Koramangala S.O", "Kotuvalli SO"
-_OFFICE_SUFFIXES = tuple(
-    f" {s}" for s in ("S.O", "B.O", "H.O", "G.P.O", "GPO", "SO", "BO", "HO", "PO", "S.O.", "B.O.", "H.O.")
-)
 
 _VIEW_ONLY = "india_view_only"  # a unit's piece only India's view puts in India: indexed once
 
@@ -149,7 +146,9 @@ IND = (
     ),
     LayerNames("neighbourhoods", "sublocality", rank=Rank(base=0.35)),  # above a hamlet (~0.2)
     LayerNames("pincodes", "postal_code", names=(), codes=("pincode",), skip=_VIEW_ONLY, rank=_POSTAL),
-    LayerNames("post_offices", "sublocality", strip_suffixes=_OFFICE_SUFFIXES, rank=Rank(base=0.12)),
+    LayerNames(  # India Post office names end in the office type: "Koramangala S.O", "Kotuvalli SO"
+        "post_offices", "sublocality", clean=office_area_name, rank=Rank(base=0.12)
+    ),
     _REGIONS,
 )
 

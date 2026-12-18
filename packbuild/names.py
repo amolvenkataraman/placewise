@@ -10,6 +10,7 @@ every row of every indexed layer.
 
 import math
 import re
+from collections.abc import Callable
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -69,7 +70,9 @@ class LayerNames:
     former: tuple[str, ...] = ()  # pipe-separated former names
     codes: tuple[str, ...] = ()  # pipe-separated codes, or templates such as "CA-{code}"
     id_codes: tuple[str, ...] = ()  # id prefixes whose remainder is a code ("iso:" -> "CA-ON")
-    strip_suffixes: tuple[str, ...] = ()  # name endings to drop ("Koramangala S.O" -> Koramangala)
+    # a name's searchable form, for names with a part to drop (India Post's office types,
+    # placewise.engine.naming.rules.office_area_name: "Koramangala S.O" -> "Koramangala")
+    clean: Callable[[str], str] | None = None
     rank: Rank = Rank()
     point: tuple[str, str] | None = None  # label point columns (lat, lon) for polygon layers
     # a layer of mixed kinds: each row's kind is kind_values[row's kind_column value], else `kind`
@@ -111,7 +114,7 @@ def build(layers, specs):
 
         for column in spec.names:
             if column in columns:
-                add(*_values(columns[column], split=False, strip=spec.strip_suffixes), "official")
+                add(*_values(columns[column], split=False, clean=spec.clean), "official")
         for column in spec.aliases:
             if column in columns:
                 texts, rows = _values(columns[column])
@@ -167,25 +170,20 @@ def rank_of(rank, columns, n):
     return np.clip(total, 0, 1)
 
 
-def _values(column, split=True, strip=()):
-    """(texts, rows) of a string column's non-empty values, pipe-split unless split=False."""
+def _values(column, split=True, clean=None):
+    """(texts, rows) of a string column's non-empty values, pipe-split unless split=False, each
+    through `clean` when given."""
     texts, rows = [], []
     for i, value in enumerate(column):
         if not value:
             continue
         for text in value.split("|") if split else (value,):
-            text = _strip(text.strip(), strip)
+            text = text.strip()
+            text = clean(text) if clean and text else text
             if text:
                 texts.append(text)
                 rows.append(i)
     return texts, rows
-
-
-def _strip(text, suffixes):
-    for suffix in suffixes:
-        if text.endswith(suffix) and len(text) > len(suffix):
-            return text[: -len(suffix)].rstrip()
-    return text
 
 
 def _codes(code, columns):
