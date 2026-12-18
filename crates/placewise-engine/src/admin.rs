@@ -523,6 +523,17 @@ impl Admin {
         let of = |r: i64| if r >= 0 { codes.country[r as usize] } else { -1 };
         out.push(of(a.view[i]));
         out.push(of(a.foreign[i]));
+        // a disputed area's claimants all count as its country (the cities' rule): Western
+        // Sahara lies in Morocco's polygon, and GeoNames codes its cities EH (placewise#35)
+        let areas = self.worldviews.as_ref().and_then(|w| w.areas.as_ref());
+        if let (Some(areas), Ok(k)) = (areas, usize::try_from(a.area[i])) {
+            for c in areas.claimants.get(k).into_iter().flatten() {
+                let code = codes.vocab.get(c).copied().unwrap_or(-1);
+                if code >= 0 && !out.contains(&code) {
+                    out.push(code);
+                }
+            }
+        }
         Ok(out)
     }
 
