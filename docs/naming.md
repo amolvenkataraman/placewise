@@ -184,8 +184,16 @@ from its other sources: Natural Earth codes Central Darfur SD-DE (East Darfur's)
 Ugandan districts' codes by one, and CLDR calls UA-26 "Prykarpattia" (35 units); those units keep
 Natural Earth's names. Natural Earth's pseudo-units that carry their sovereign's ISO code
 (Clipperton Island, Baikonur, the Coral Sea Islands ...) are keyed by their own id, so they keep
-Natural Earth's names and not the sovereign's (decision 0001 rule 2b). deviations.md, "English names
-in 0.3.0", lists what these change.
+Natural Earth's names and not the sovereign's (decision 0001 rule 2b). A Natural Earth populated
+place a city or town reaches (through its GeoNames id, its Wikidata item or its name nearby) gives
+its names only if its English name resembles one of the feature's names from its other sources, as
+written or romanised by the English fallback's schemes (天水 is Tianshui): otherwise the populated
+place is another, and none of its names are taken. In the 2026.12 build that is 31 places (50
+features with their world-towns outlines; `matches.json`, `other_places_ne`): Natural Earth gives
+Gorna Oryahovitsa "Veliko Tarnovo", Kirtipur "Lalitpur", Ha'il "Saudi Arabia", Al Mansurah
+"sharkia", Coquimbo "Atlético Morelia", Kuta "Denpasar". A name GeoNames lists for the place itself
+counts as its own: Tongshan keeps "Xuzhou", which GeoNames gives it as an alternate name.
+deviations.md, "English names in 0.3.0", lists what these change.
 
 GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
 Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same
