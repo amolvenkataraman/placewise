@@ -136,3 +136,24 @@ def test_a_plan_leaving_out_a_country_with_postcodes_is_refused(built):
     plan.write_text(json.dumps({"packs": {"world-postal": {"units": units}}}))
     with pytest.raises(ValueError, match="no pack for the postcodes of GB"):
         postal.build_planned(tmp_path / "cache", tmp_path / "split", "2026.11", plan)
+
+
+def test_planned_packs_carry_the_plans_requires_and_fallback(built):
+    # a pack's name implies a requirement (`aus-postal`: the aus pack); the plan's word wins
+    _, _, tmp_path = built
+    plan = tmp_path / "plan.json"
+    unit = lambda c: {"units": [f"world-postal/{c}"], "requires": [], "fallback": ["world"]}  # noqa: E731
+    packs = {
+        "aus-postal": unit("AU"),
+        "world-postal": {**unit("CZ"), "units": [f"world-postal/{c}" for c in ("CZ", "DE", "FR", "GB")]},
+    }
+    plan.write_text(json.dumps({"packs": packs}))
+    paths = postal.build_planned(tmp_path / "cache", tmp_path / "split", "2026.11", plan)
+    about = json.loads((paths[0] / "pack.json").read_text())
+    assert about["requires"] == [] and about["fallback"] == ["world"]
+    from packbuild.pack3.convert import convert
+
+    convert(paths[0], tmp_path / "aus-postal-2026.11.pw")
+    from packbuild.release import _pw_manifest
+
+    assert _pw_manifest(tmp_path / "aus-postal-2026.11.pw")["requires"] == []  # not ["aus"]

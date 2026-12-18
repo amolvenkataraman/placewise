@@ -67,7 +67,13 @@ def build_planned(cache_dir, out_dir, version, plan, refresh=False):
             f"{plan}: no pack for the postcodes of {', '.join(left)} (the plan was made from a coverage "
             "report without them: plan again from this build's)"
         )
-    return [_write(out_dir, name, version, layer, countries) for name, countries in packs.items()]
+    plan_packs = json.loads(Path(plan).read_text(encoding="utf-8"))["packs"]
+    # the plan's requires and fallback, written into pack.json: they win over what a name says
+    # (`per-postal` would otherwise need a `per` pack the plan doesn't make)
+    links = {n: {k: plan_packs[n][k] for k in ("requires", "fallback") if k in plan_packs[n]} for n in packs}
+    return [
+        _write(out_dir, name, version, layer, countries, links[name]) for name, countries in packs.items()
+    ]
 
 
 def planned(plan_path):
@@ -87,13 +93,13 @@ def planned(plan_path):
     return out
 
 
-def _write(out_dir, name, version, layer, countries):
+def _write(out_dir, name, version, layer, countries, links=None):
     if countries is not None:
         keep = np.isin(np.asarray(layer.columns["country"]), countries)
         if missing := sorted(set(countries) - set(np.asarray(layer.columns["country"])[keep])):
             raise ValueError(f"{name}: no postcodes for {', '.join(missing)}")
         layer = _rows(layer, keep)
-    about = {"kind": KIND_POSTAL, "covers": sorted(set(layer.columns["country"]))}
+    about = {"kind": KIND_POSTAL, "covers": sorted(set(layer.columns["country"])), **(links or {})}
     index = names.for_pack(const.PACK, [layer])  # every postal pack's names are world-postal's spec
     return write_pack(Path(out_dir), name, version, [_without(layer, INDEX_ONLY)], names=index, about=about)
 
