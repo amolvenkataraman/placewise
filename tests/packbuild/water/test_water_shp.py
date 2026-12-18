@@ -92,6 +92,23 @@ def test_dbf_text_with_nul_padding_and_utf8(tmp_path):
     assert _shp.read_dbf(dbf)["name"] == ["Pääjärvi"]
 
 
+def test_dbf_text_in_the_language_drivers_code_page(tmp_path):
+    # HydroLAKES 1.0: no .cpg, language driver 0x57 (Windows-1252), "Pal\x92yeozero"
+    base = tmp_path / "lakes"
+    with shapefile.Writer(str(base), shapeType=shapefile.POLYLINE, encoding="cp1252") as w:
+        w.field("Lake_name", "C", 20)
+        w.line([[(0.0, 0.0), (1.0, 1.0)]])
+        w.record("Pal’yeozero")
+    dbf = base.with_suffix(".dbf")
+    raw = bytearray(dbf.read_bytes())
+    raw[29] = 0x57
+    dbf.write_bytes(bytes(raw))
+    base.with_suffix(".cpg").unlink(missing_ok=True)
+    assert _shp.read_dbf(dbf)["Lake_name"] == ["Pal’yeozero"]
+    base.with_suffix(".cpg").write_text("UTF-8")  # a .cpg decides
+    assert _shp.read_dbf(dbf)["Lake_name"] == ["Pal\ufffdyeozero"]
+
+
 def test_record_ends_from_the_index_cut_the_shp_at_whole_records(tmp_path):
     shp = _lines(tmp_path / "rivers")
     ends = _shp.record_ends(shp.with_suffix(".shx"))

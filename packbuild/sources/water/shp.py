@@ -13,6 +13,7 @@ from pathlib import Path
 import numpy as np
 
 from placewise.constants import water as const
+from placewise.io.shapefile import _LANGUAGE_DRIVERS  # the dBASE language drivers' code pages
 
 _LINE_TYPES = {3, 13, 23}  # PolyLine, PolyLineZ, PolyLineM (Z and M values are ignored)
 _POLYGON_TYPES = {5, 15, 25}
@@ -52,9 +53,25 @@ def record_ends(shx_path):
     return rows[:, 0] * 2 + 8 + rows[:, 1] * 2
 
 
-def read_dbf(path, encoding="utf-8", limit=None, fields=None):
+def _encoding(path, data, raws):
+    """The .cpg's code page beside `path`, else UTF-8 if the columns read decode as UTF-8, else
+    the .dbf's language driver's code page (placewise.io.shapefile's rule: HydroLAKES 1.0 is
+    Windows-1252, driver 0x57, and two of its names have a ’: Pal’yeozero, Tudakol’)."""
+    cpg = Path(path).with_suffix(".cpg")
+    if cpg.exists():
+        return cpg.read_text().strip()
+    try:
+        for raw in raws:
+            b"".join(raw).decode("utf-8")
+    except UnicodeDecodeError:
+        return _LANGUAGE_DRIVERS.get(data[29], "cp1252")
+    return "utf-8"
+
+
+def read_dbf(path, encoding=None, limit=None, fields=None):
     """{field: [text, ...]}: every column (or just `fields`) as stripped strings, "" for blanks,
-    for the first `limit` records (all by default). Numbers stay text: see `numbers`."""
+    for the first `limit` records (all by default). Numbers stay text: see `numbers`. Text is
+    read in `encoding`, else as `_encoding` finds it."""
     data = Path(path).read_bytes()
     n_records, header_len, record_len = struct.unpack("<IHH", data[4:12])
     layout, pos, cursor = [], 32, 1  # byte 0 of each record is the deletion flag
@@ -68,13 +85,16 @@ def read_dbf(path, encoding="utf-8", limit=None, fields=None):
     n = min(n, (len(data) - header_len) // record_len)
     table = np.frombuffer(data, np.uint8, n * record_len, header_len).reshape(n, record_len)
     wanted = set(fields) if fields is not None else None
-    columns = {}
-    for name, start, length in layout:
-        if wanted is not None and name not in wanted:
-            continue
-        raw = np.ascontiguousarray(table[:, start : start + length]).view(f"S{length}").ravel()
-        columns[name] = [v.decode(encoding, errors="replace").strip(" \t\r\n\x00") for v in raw.tolist()]
-    return columns
+    raws = {
+        name: np.ascontiguousarray(table[:, start : start + length]).view(f"S{length}").ravel().tolist()
+        for name, start, length in layout
+        if wanted is None or name in wanted
+    }
+    encoding = encoding or _encoding(path, data, raws.values())
+    return {
+        name: [v.decode(encoding, errors="replace").strip(" \t\r\n\x00") for v in raw]
+        for name, raw in raws.items()
+    }
 
 
 def numbers(values):
