@@ -299,6 +299,15 @@ def test_publish_for_real_refuses_a_manifest_with_no_clean_commit(tmp_path, buil
     assert runs == []
 
 
+def test_publish_for_real_needs_the_release_plan(tmp_path, built, runs, views, monkeypatch):
+    rel = _release(built, tmp_path / "unplanned")  # prepared without --plan: no plan.json
+    assert rel.plan is None
+    monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")
+    with pytest.raises(ValueError, match=r"no plan\.json"):
+        release.publish(rel, dry_run=False)
+    assert runs == []
+
+
 def test_publish_refuses_a_plan_whose_files_are_gone(plan, runs, views, monkeypatch):
     plan.pw[0].unlink()
     monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")

@@ -77,3 +77,4 @@ def test_placewise_datas_attest_workflow_checks_this_pointer():
     assert f"POINTER_SHA256: {frozen.POINTER_SHA256}" in text
     assert f'FROZEN_TAG: "{frozen.FROZEN_TAG}"' in text
     assert "assets/index.json" in text  # attested with the rest
+    assert "assets/plan.json" in text  # the release plan packbuild.release --plan writes

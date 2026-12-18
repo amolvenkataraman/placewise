@@ -6,7 +6,6 @@ import json
 import pytest
 from test_release import _pack, _release, lock  # noqa: F401  (the autouse sources.lock.json)
 
-from packbuild import release
 from packbuild.planner.units import EXTRA_ASSETS, LOCAL_ASSETS, PUBLISH_ASSETS
 
 
@@ -59,12 +58,3 @@ def test_a_release_that_is_not_its_plan_is_refused(tmp_path, built, kw, message)
     with pytest.raises(ValueError, match="not its plan") as e:
         _release(built, tmp_path / "release", plan=_plan(tmp_path, **kw))
     assert message in str(e.value) and not (tmp_path / "release").exists()
-
-
-def test_publishing_for_real_needs_the_plan(tmp_path, built, monkeypatch):
-    rel = _release(built, tmp_path / "release")
-    assert rel.plan is None
-    monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")
-    monkeypatch.setattr(release.build_manifest, "publish_problems", lambda m: [])
-    with pytest.raises(ValueError, match=r"no plan\.json"):
-        release.publish(rel, dry_run=False)
