@@ -4,7 +4,7 @@ pools while they still fit (packbuild/planner/place.py bins; docs/pack-planning.
 from test_planner import POLICY, WORLD, names
 
 from packbuild.planner import plan
-from packbuild.planner.place import SLACK, Item, bins
+from packbuild.planner.place import KEEP_OVER, SLACK, Item, bins
 
 LANGS = ("aa", "bb", "cc", "dd", "ee", "ff", "gg")
 
@@ -60,3 +60,32 @@ def test_keeping_the_previous_pools_never_costs_an_extra_pack():
     previous = {p.name: p.units for p in first.packs}
     shrunk = plan("2027.01", _thin([40] * 7), POLICY, previous=previous)
     assert shrunk.assets == plan("2027.01", _thin([40] * 7), POLICY).assets
+
+
+def test_a_language_the_last_plan_split_stays_split():
+    # 1,200 bytes of de over a 1,000-byte pool: split in two; measured split it comes to 900 (the
+    # parts compress better), which would fit whole, but measured whole it is 1,200 again
+    big = [WORLD] + [names("world", "de", c, 300) for c in ("DE", "AT", "FR", "BE")]
+    first = plan("2027.01", big, POLICY)
+    split = sorted(p.name for p in first.packs if p.cls == "names")
+    assert len(split) > 1
+    smaller = [WORLD] + [names("world", "de", c, 225) for c in ("DE", "AT", "FR", "BE")]
+    previous = {p.name: p.units for p in first.packs}
+    again = plan("2027.01", smaller, POLICY, previous=previous)
+    assert sorted(p.name for p in again.packs if p.cls == "names") == split
+    # without the previous plan the same sizes make one pack
+    assert len([p for p in plan("2027.01", smaller, POLICY).packs if p.cls == "names"]) == 1
+
+
+def test_a_previous_bin_is_kept_a_little_over_its_capacity():
+    items = [Item("*", b, k, ()) for k, b in (("a", 5), ("b", 5), ("c", 5), ("d", 4))]
+    previous = {"a": "p1", "b": "p1", "c": "p2", "d": "p2"}
+    keys = lambda got: [[i.key for i in b] for b in got]  # noqa: E731
+    # a+b measure 10 against a capacity of 10, c+d 9: both kept as they were
+    assert keys(bins(items, 10, in_key_order=True, previous=previous)) == [["a", "b"], ["c", "d"]]
+    grown = [Item("*", b, k, ()) for k, b in (("a", 5), ("b", 5.9), ("c", 5), ("d", 4))]
+    assert 10.9 <= 10 * (1 + KEEP_OVER)
+    assert keys(bins(grown, 10, in_key_order=True, previous=previous)) == [["a", "b"], ["c", "d"]]
+    # past the band the bin is binned afresh
+    burst = [Item("*", b, k, ()) for k, b in (("a", 5), ("b", 7), ("c", 5), ("d", 4))]
+    assert keys(bins(burst, 10, in_key_order=True, previous=previous)) != [["a", "b"], ["c", "d"]]

@@ -148,7 +148,11 @@ def _place_refs(units, policy, tree, pack_of, cls, was):
             node = tree.lca(u.region for u in members)
             thin[(target, sa)].append(Item(node, total, label, tuple(members)))
             continue
-        if total <= thresholds.pool:  # one language (view) over its target's whole extent
+        # one language (view) over its target's whole extent, unless the last plan split it: its
+        # parts measure smaller than the whole they would make (a whole pack's search index shares
+        # less), so whole and split would trade places every round
+        split_before = len({was.get(u.id) for u in members} - {None}) > 1
+        if total <= thresholds.pool and not split_before:
             drafts.append(_draft(cls, kind, label, sa, items, tree, target))
             continue
         prev = _previous(items, was)

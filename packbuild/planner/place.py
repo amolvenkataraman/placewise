@@ -55,17 +55,23 @@ def place(items, tree, thresholds, emit_root=True, in_key_order=False, previous=
 
 
 SLACK = 0.02  # a new key-ordered bin is filled to (1 - SLACK) of its capacity: room to grow
+# a previous bin is kept up to (1 + KEEP_OVER) of its capacity: a names pool's measured size moves
+# with its members (a search key several languages give is charged once among them), by up to 7%
+# in the 2026.12 dry run, so a pool filled to the brim broke up again and again
+KEEP_OVER = 0.10
 
 
 def bins(items, capacity, in_key_order=False, previous=None):
-    """Bins of at most `capacity` bytes each (an item bigger than that gets a bin of its own), in
-    the order they were opened, their items sorted by key.
+    """Bins of at most `capacity` bytes each (an item bigger than that gets a bin of its own; a
+    bin kept from `previous` up to (1 + KEEP_OVER) of it), in the order they were opened (key
+    order with `in_key_order`), their items sorted by key.
 
     By default first-fit decreasing: the fewest bins, but which items share one turns on their
     exact sizes. `in_key_order`: consecutive keys, each new bin filled to (1 - SLACK) of
     `capacity` (unless that would take more bins); and `previous` ({key: the bin it was in last
-    time}) keeps every earlier bin whose items are all here and still fit `capacity`, binning only
-    the rest anew, unless that takes more bins than binning them all anew. The names packs'
+    time}) keeps every earlier bin whose items are all here and fit (1 + KEEP_OVER) of
+    `capacity`, binning only the rest anew, unless that takes more bins than binning them all
+    anew. The names packs'
     units are measured against the previous plan (packbuild.localnames units --plan), so their
     sizes move a little every round: with first-fit decreasing, or bins filled to the brim, the
     -misc pools traded languages every round and the plan never settled."""
@@ -81,7 +87,7 @@ def bins(items, capacity, in_key_order=False, previous=None):
                 before[b].append(item)
         for b, members in before.items():
             whole = all(k in keys for k, b2 in previous.items() if b2 == b)
-            if whole and sum(i.bytes for i in members) <= capacity:
+            if whole and sum(i.bytes for i in members) <= capacity * (1 + KEEP_OVER):
                 kept.append(members)
         taken = {i.key for b in kept for i in b}
         rest = [i for i in items if i.key not in taken]
