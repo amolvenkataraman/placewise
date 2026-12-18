@@ -41,6 +41,9 @@ NEAR_KM = 25.0
 MAX_LEN = 200
 _SPACE = re.compile(r"\s+")
 _INVISIBLE = re.compile(r"[​-‏‪-‮⁠-⁯﻿]")
+# Latin typographic ligatures (U+FB00-FB06) written as their letters: Wikidata's French label of the
+# North Pacific Ocean is "océan Paciﬁque nord" with "ﬁ" (U+FB01)
+_LIGATURES = str.maketrans({chr(c): unicodedata.normalize("NFKC", chr(c)) for c in range(0xFB00, 0xFB07)})
 
 
 def write_gz(path):
@@ -49,11 +52,12 @@ def write_gz(path):
 
 
 def clean(name):
-    """A name as stored: NFC, invisible characters removed, spaces collapsed; None if empty or
-    longer than MAX_LEN."""
+    """A name as stored: NFC, Latin ligatures as letters, invisible characters removed, spaces
+    collapsed; None if empty or longer than MAX_LEN."""
     if not name:
         return None
-    name = _SPACE.sub(" ", _INVISIBLE.sub("", unicodedata.normalize("NFC", name))).strip()
+    name = unicodedata.normalize("NFC", name).translate(_LIGATURES)
+    name = _SPACE.sub(" ", _INVISIBLE.sub("", name)).strip()
     return name if name and len(name) <= MAX_LEN else None
 
 

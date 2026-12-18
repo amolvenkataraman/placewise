@@ -1243,7 +1243,9 @@ uv run python -m packbuild.localnames report ~/.placewise/packbuild/out/*-2026.1
   country's GeoNames id from countryInfo.
 - **Wikidata** (`sources/wikidata.py`): POSTs to QLever naming the items one by one (2,000 a
   request, one request at a time with a pause) and archives the verbatim TSV answers as a page
-  folder; `fetch` re-asks the same keys (`fetch.method` `wikidata-values`).
+  folder; `fetch` re-asks the same keys (`fetch.method` `wikidata-values`). The items linked
+  after `labels` was archived (new packs, corrected links) are asked for alone, into
+  `labels-more`, which the build reads after `labels` once it is locked.
 - **Candidates** (`candidates.py`, `sources/national.py`): `candidates.tsv.gz`, one row per (feature
   id, BCP-47 tag, name, kind, source, match method), kind `official`, `local`, `alias` or
   `transliteration`. Sources: the packs' own names, GeoNames alternate names, Wikidata labels,

@@ -112,3 +112,13 @@ def test_retry_after_as_an_http_date():
     assert wikidata._retry_after("Wed, 21 Oct 2015 07:28:00 GMT") == 0.0
     assert wikidata._retry_after("90") == 90.0
     assert wikidata._retry_after(None) is None
+
+
+def test_labels_more_asks_for_the_items_labels_lacks(monkeypatch, archive_root):
+    post, asked = _answers()
+    monkeypatch.setattr(wikidata, "_post", post)
+    first = wikidata.fetch(wikidata.LABELS, KEYS[:3])
+    assert wikidata.asked(first) == {"Q1", "Q2", "Q3"}
+    more = wikidata.fetch(wikidata.LABELS_MORE, ["Q5", "Q4"])
+    assert more.name == "labels-more" and wikidata.asked(more) == {"Q4", "Q5"}
+    assert "VALUES ?item { wd:Q4 wd:Q5 }" in asked[-1]  # the labels query, in id order
