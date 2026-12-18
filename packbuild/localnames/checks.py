@@ -7,6 +7,7 @@ import re
 import unicodedata
 from collections import defaultdict
 
+from . import tags
 from .candidates import LOCAL
 
 _LETTERS = str.maketrans({"ə": "e", "ı": "i", "ø": "o", "đ": "d", "ł": "l", "æ": "ae", "ß": "ss", "œ": "oe"})
@@ -109,3 +110,53 @@ def other_codes(joiner):
         if r in wrong and s.startswith("cldr") and m == "iso2_sub"
     )  # fmt: skip
     return len(wrong)
+
+
+# how Natural Earth's populated places reach a feature (Joiner.naturalearth)
+NE_PLACE_METHODS = ("gn", "qid", "name+near")
+
+
+def _own_keys(name, tag, region):
+    """A name's resemble keys: as written and, outside Latin script, as the English fallback's
+    scheme for its language and region romanises it (pinyin, Cyrillic, Hangul, kana)."""
+    from .english import schemes
+
+    keys = {resemble_key(name)}
+    if tags.detect_script(name) != "Latn":
+        got = schemes.choose(name, tag, region)
+        if got:
+            keys.add(resemble_key(got[1]))
+    return keys
+
+
+def other_places_ne(joiner):
+    """Drop the names a feature took from a Natural Earth populated place (through its GeoNames id,
+    Wikidata item or a name nearby) when the place's English name resembles none of the feature's
+    names from its other sources, in any language, as written or romanised: the populated place is
+    another (Natural Earth's Veliko Tarnovo carries Gorna Oryahovitsa's GeoNames id, its Lalitpur
+    Kirtipur's, its "Saudi Arabia" Ha'il's). Returns [(fid, stored name, Natural Earth's English
+    name)] of the features dropped."""
+    t, feats = joiner.T, joiner.feats
+    ne_en = defaultdict(set)
+    for i, r in enumerate(t.row):
+        if (
+            t.source[i] == "naturalearth"
+            and t.method[i] in NE_PLACE_METHODS
+            and tags.language(t.tag[i]) == "en"
+        ):
+            ne_en[r].add(t.name[i])
+    ours = defaultdict(set)
+    for i, r in enumerate(t.row):
+        if r in ne_en and not t.source[i].startswith("naturalearth"):
+            ours[r] |= _own_keys(t.name[i], t.tag[i], feats.admin1[r] or feats.country[r])
+    wrong = {
+        r
+        for r, names in ne_en.items()
+        if ours[r] and not resembles({resemble_key(n) for n in names}, ours[r])
+    }
+    t.drop(
+        i for i, (r, s, m) in enumerate(zip(t.row, t.source, t.method, strict=True))
+        if r in wrong and s == "naturalearth" and m in NE_PLACE_METHODS
+    )  # fmt: skip
+    stored = lambda r: feats.stored[r][0][1] if feats.stored[r] else ""  # noqa: E731
+    return sorted((feats.fid[r], stored(r), sorted(ne_en[r])[0]) for r in wrong)

@@ -1078,7 +1078,11 @@ pub fn place_names<C: Container>(
         return Err(format!("{key} has no row {row}"));
     }
     let prefs = placewise_engine::names::Prefs::parse(languages, &[])?;
-    let found = s.engine.names.place(cat, layer, row, &prefs).map_err(fail)?;
+    let found = s
+        .engine
+        .names
+        .place(cat, layer, row, &prefs, None)
+        .map_err(fail)?;
     Ok(match found {
         Some(p) => json!({
             "name": p.name,

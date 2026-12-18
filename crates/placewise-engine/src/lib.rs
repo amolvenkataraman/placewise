@@ -192,14 +192,20 @@ impl<C: Container> Engine<C> {
         })
     }
 
-    /// The Places of layer rows made as `make` says, named with `prefs` (None: stored names).
+    /// The Places of layer rows made as `make` says, named with `prefs` (None: stored names),
+    /// each seen from its point's admin-1 or country row (None: in its own languages).
     pub fn places(
         &self,
-        refs: &[results::places::PlaceRef],
+        refs: &[results::places::Seen],
         prefs: Option<&names::Prefs>,
     ) -> Result<Vec<results::place::Place>, Error> {
         let mut facts = self.facts(prefs)?;
-        refs.iter().map(|&r| facts.place(r)).collect()
+        refs.iter()
+            .map(|&(r, at)| {
+                facts.set_at(at);
+                facts.place(r)
+            })
+            .collect()
     }
 
     /// The countries layer's Place names per row (the ISO short names where Natural Earth's long
@@ -222,7 +228,7 @@ impl<C: Container> Engine<C> {
         row: usize,
         prefs: &names::Prefs,
     ) -> Result<Option<names::PlaceNames>, Error> {
-        self.names.place(&self.catalog, layer, row, prefs)
+        self.names.place(&self.catalog, layer, row, prefs, None)
     }
 
     /// The country packs' naming rules and the world-towns outlines (only with the cities).

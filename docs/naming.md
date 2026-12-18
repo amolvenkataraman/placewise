@@ -72,37 +72,55 @@ The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` a
 A requested tag matches a display name of the same tag first, then of a more specific tag (`zh`
 finds `zh-Hans`, `pt` finds `pt-MO`), then of a less specific one (`zh-Hant-HK` finds `zh-Hant`);
 ties go to the table's order (location pack first, then names packs in opening order). `und`
-names are never matched by a tag. The place's region is the one the build gave the feature (the
-country or subdivision it lies in, `names/region`), not the query point's, so a place has one
-name wherever it is seen from.
+names are never matched by a tag. A place's own region is the one the build gave the feature (the
+country or subdivision it lies in, `names/region`).
 
 The same resolution names the Places of a `Result` and its label: with default settings a point in
 Tokyo (35.69, 139.70) is labelled "東京都, 日本", with `languages=["en"]` "Tokyo, Japan". It runs in
 the Rust engine (`placewise_engine::names`); Python, the server and wasm pass the settings through.
 
+### A point's languages
+
+A lookup resolves the list once, at the point, and names every part of its answer in that order
+(the maintainer's decision, 2026-12-17): `local` stands for the languages of the region of the
+point's admin 1 (else of its country), and each Place (country, admin 1, city, locality, the
+nearby places, the label's parts) takes the first display name along the point's list, the list's
+English fallbacks and the point's local languages. A place with no name in any of them falls back
+as before, along its own region's order, then to its stored name. So a label is in one language
+where the names exist: Bengaluru is "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ", not "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, भारत" (India's
+own first language is Hindi); Chennai's India is "இந்தியா", Lugano's Switzerland "Svizzera",
+Brussels' Belgium "Belgique". A country is therefore named by where it is seen from, and a
+`Result.country.name` agrees with its label. Lookups by area (`lookup_area`) do the same with the
+area's uniform admin 1 or country. `find`, `get` and `suggest`, which have no point, name each
+place in its own region's languages, as do the tiles. An explicit list without `local`
+(`languages=["en"]`) gives the same answer everywhere, as before.
+
 ### Policy cases
 
-Measured over the 2026.11.1 packs built with names (`world`, `can`, `ind` and their names packs),
-for the city at each point, then its admin 1 and country:
+Measured over the 2026.12 dry-run packs (every pack built with names, share-alike packs left out),
+the label at each point:
 
-| Region | Local languages (policy) | `name` by default | With `languages=["en"]` |
+| Region | Local languages (policy) | Label by default | With `languages=["en"]` |
 |---|---|---|---|
 | CN | zh-Hans | 北京市, 中国 | Beijing, China |
-| CN-XZ | bo, zh-Hans | ལྷ་ས།, བོད་རང་སྐྱོང་ལྗོངས། | Lhasa, Tibet |
+| CN-XZ | bo, zh-Hans | ལྷ་ས།, བོད་རང་སྐྱོང་ལྗོངས།, རྒྱ་ནག | Lhasa, Tibet, China |
 | HK | zh-Hant-HK, en | Victoria, 中西區, 香港 | Victoria, Central and Western District, Hong Kong |
-| MO | zh-Hant-MO, pt | 澳門 | Macau (city), Macao |
+| MO | zh-Hant-MO, pt | 澳門 | Macau, Macao |
 | TW | zh-Hant-TW | 臺北, 臺北市, 台灣 | Taipei, Taipei City, Taiwan |
-| BE-VAN / BE-WNA / BE-BRU | nl / fr / fr, nl | Antwerpen / Namur / Bruxelles, België | Antwerp / Namur / Brussels, Belgium |
-| CH-TI / CH-GR / CH-GE | it / de, rm, it / fr | Lugano, Canton Ticino / Chur, Kanton Graubünden / Genève, canton de Genève; Schweiz | Lugano, Ticino / Chur, Graubünden / Geneva; Switzerland |
-| CA-QC | fr | Montréal, Québec, Canada | Montréal, Quebec, Canada |
-| IN-TN / IN-KA | ta, en / kn, en | பெருநகர சென்னை மாநகராட்சி, தமிழ்நாடு / Bengaluru, ಕರ್ನಾಟಕ; भारत | Chennai, Tamil Nadu / Bengaluru, Karnataka; India |
-| JP / KR / RU | ja / ko / ru | 東京都, 日本 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Russia |
-| SA / EG / AE / MA | ar | الرياض / القاهرة / دبي / الدار البيضاء | Riyadh / Cairo / Dubai / Casablanca |
+| BE-VAN / BE-WNA / BE-BRU | nl / fr / fr, nl | Antwerpen, België / Namur, Belgique / Bruxelles, Région de Bruxelles-Capitale, Belgique | Antwerp, Belgium / Namur, Belgium / Brussels, Belgium |
+| CH-TI / CH-GR / CH-GE | it / de, rm, it / fr | Lugano, Canton Ticino, Svizzera / Chur, Kanton Graubünden, Schweiz / Genève, canton de Genève, Suisse | Lugano, Ticino / Chur, Graubünden / Geneva; Switzerland |
+| CA-QC | fr | Montréal, Québec, Canada | Montreal, Quebec, Canada |
+| IN-TN / IN-KA / IN-MH | ta, en / kn, en / mr, en | சென்னை, தமிழ்நாடு, இந்தியா / ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ / मुंबई, महाराष्ट्र, भारत | Chennai, Tamil Nadu / Bengaluru, Karnataka / Mumbai, Maharashtra; India |
+| JP / KR / RU | ja / ko / ru | 東京都, 日本 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Moscow Province, Russia |
+| SA / EG / MA | ar | الرياض, منطقة الرياض, المملكة العربية السعودية / القاهرة, محافظة القاهرة, مصر / الدار البيضاء, جهة الدار البيضاء الكبرى, المغرب | Riyadh, Saudi Arabia / Cairo, Egypt / Casablanca, Grand Casablanca, Morocco |
 
-Where a source has no name in the local language the stored one stays: Montréal has no English
-name in the Canada pack's tables, and Bengaluru and Lucknow no Kannada or Hindi one (their city rows
-come from GeoNames). India's country name in the IN default is Hindi, the first language of the
-policy's national list; Chennai's city row is the Greater Chennai Corporation of the India pack.
+Before 0.3.0 resolved the list at the point, each part took its own region's order, so a label
+could mix scripts: "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, भारत", "Lugano, Canton Ticino, Schweiz", "ལྷ་ས།,
+བོད་རང་སྐྱོང་ལྗོངས།, 中国".
+
+Where a source has no name in the local language the stored one stays. India's name in its own
+region's order is Hindi, the first language of the policy's national list; seen from a state it is
+the state's language where the tables have it.
 `tests/e2e/test_e2e_local_names.py` holds the expected strings for each case, by default and with
 explicit lists, and an operator override (`names.regions`); the exact strings depend on the
 sources' data and are reviewed when a data release changes them.
@@ -166,8 +184,16 @@ from its other sources: Natural Earth codes Central Darfur SD-DE (East Darfur's)
 Ugandan districts' codes by one, and CLDR calls UA-26 "Prykarpattia" (35 units); those units keep
 Natural Earth's names. Natural Earth's pseudo-units that carry their sovereign's ISO code
 (Clipperton Island, Baikonur, the Coral Sea Islands ...) are keyed by their own id, so they keep
-Natural Earth's names and not the sovereign's (decision 0001 rule 2b). deviations.md, "English names
-in 0.3.0", lists what these change.
+Natural Earth's names and not the sovereign's (decision 0001 rule 2b). A Natural Earth populated
+place a city or town reaches (through its GeoNames id, its Wikidata item or its name nearby) gives
+its names only if its English name resembles one of the feature's names from its other sources, as
+written or romanised by the English fallback's schemes (天水 is Tianshui): otherwise the populated
+place is another, and none of its names are taken. In the 2026.12 build that is 31 places (50
+features with their world-towns outlines; `matches.json`, `other_places_ne`): Natural Earth gives
+Gorna Oryahovitsa "Veliko Tarnovo", Kirtipur "Lalitpur", Ha'il "Saudi Arabia", Al Mansurah
+"sharkia", Coquimbo "Atlético Morelia", Kuta "Denpasar". A name GeoNames lists for the place itself
+counts as its own: Tongshan keeps "Xuzhou", which GeoNames gives it as an alternate name.
+deviations.md, "English names in 0.3.0", lists what these change.
 
 GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
 Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same

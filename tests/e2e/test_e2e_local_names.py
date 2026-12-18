@@ -1,6 +1,9 @@
 """Names in local languages (#14) over real packs with names tables: for a fixed list of places in
 each case of the language policy (CN, HK, MO, TW, BE, CH, CA-QC, India's states, JP, KR, RU and
-the Arab world), `name` by default and with explicit language lists, and `name_en`.
+the Arab world), `name` by default and with explicit language lists, and `name_en`. Every place
+of a lookup is named in the languages of the point's admin 1 (else country), so a country's name
+depends on where it is seen from: India is ಭಾರತ from Bengaluru and இந்தியா from Chennai
+(docs/naming.md, "A point's languages").
 
 The packs are schema-3 `.pw` files built with names (`packbuild.pack3 convert --names`, and the
 names packs of `packbuild.localnames packs`), found in $E2E_NAMES_PACKS_DIR (else $E2E_PACKS_DIR).
@@ -67,14 +70,18 @@ CASES = [
     ("TW", TAIPEI, "country", "台灣", {("en",): "Taiwan", ("zh-Hans",): "台湾", ("fr",): "Taïwan"}, "Taiwan"),
     ("BE Flanders", ANTWERP, "city", "Antwerpen", {("en",): "Antwerp"}, "Antwerp"),
     ("BE Brussels", BRUSSELS, "city", "Bruxelles", {("en",): "Brussels", ("fr",): "Bruxelles"}, "Brussels"),
-    ("BE", BRUSSELS, "country", "België", {("en",): "Belgium", ("fr",): "Belgique"}, "Belgium"),
+    ("BE", ANTWERP, "country", "België", {("en",): "Belgium", ("fr",): "Belgique"}, "Belgium"),
+    ("BE Brussels", BRUSSELS, "country", "Belgique", {("nl",): "België"}, "Belgium"),
     ("CH Ticino", LUGANO, "admin1", "Canton Ticino", {("en",): "Ticino"}, "Ticino"),
     ("CH Grisons", CHUR, "admin1", "Kanton Graubünden", {("en",): "Graubünden"}, "Graubünden"),
     ("CH Geneva", GENEVA, "city", "Genève", {("en",): "Geneva"}, "Geneva"),
-    ("CH", GENEVA, "country", "Schweiz", {("en",): "Switzerland"}, "Switzerland"),
+    ("CH Geneva", GENEVA, "country", "Suisse", {("en",): "Switzerland", ("de",): "Schweiz"}, "Switzerland"),
+    ("CH Ticino", LUGANO, "country", "Svizzera", {("en",): "Switzerland"}, "Switzerland"),
     ("CA-QC", MONTREAL, "admin1", "Québec", {("en",): "Quebec", ("zh-Hans",): "魁北克省"}, "Quebec"),
     ("IN-TN", CHENNAI, "admin1", "தமிழ்நாடு", {("en",): "Tamil Nadu"}, "Tamil Nadu"),
-    ("IN", CHENNAI, "country", "भारत", {("en",): "India", ("ta",): "இந்தியா"}, "India"),
+    ("IN-TN", CHENNAI, "country", "இந்தியா", {("en",): "India", ("hi",): "भारत"}, "India"),
+    ("IN-KA", BENGALURU, "country", "ಭಾರತ", {("en",): "India", ("hi",): "भारत"}, "India"),
+    ("IN-MH", MUMBAI, "country", "भारत", {("en",): "India"}, "India"),
     ("IN-KA", BENGALURU, "admin1", "ಕರ್ನಾಟಕ", {("en",): "Karnataka", ("ta",): "கருநாடகம்"}, "Karnataka"),
     ("IN-MH", MUMBAI, "admin1", "महाराष्ट्र", {("en",): "Maharashtra"}, "Maharashtra"),
     ("JP", TOKYO, "admin1", "東京都", {("en",): "Tokyo"}, "Tokyo"),
@@ -109,3 +116,22 @@ def test_an_operators_region_override_comes_before_the_policy():
     geo = _geocoder((("IN-KA", ("ta", "en")),))
     assert geo.lookup(*BENGALURU).admin1.name == "கருநாடகம்"
     assert _geocoder().lookup(*BENGALURU).admin1.name == "ಕರ್ನಾಟಕ"
+
+
+# (lat, lon), label by default, label with languages=["en"]
+LABELS = [
+    (BENGALURU, "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ", "Bengaluru, Karnataka, India"),
+    (MUMBAI, "मुंबई, महाराष्ट्र, भारत", "Mumbai, Maharashtra, India"),
+    (LUGANO, "Lugano, Canton Ticino, Svizzera", "Lugano, Ticino, Switzerland"),
+]
+
+
+@pytest.mark.parametrize(("point", "default", "english"), LABELS)
+def test_every_part_of_a_label_is_in_the_points_languages(point, default, english):
+    geo = _geocoder()
+    found = geo.lookup(*point)
+    assert found.label == default
+    assert geo.lookup(*point, languages=["en"]).label == english
+    # the Places say what the label says
+    parts = [p.name for p in (found.city, found.admin1, found.country)]
+    assert ", ".join(parts) == default

@@ -197,4 +197,6 @@ def test_curated_admin1_english_names():
         pytest.skip("no placewise-data checkout")
     names = admin1_english()
     assert names["iso:MX-DIF"] == "Mexico City"
-    assert all(k.startswith("iso:") and v.strip() == v and v for k, v in names.items())
+    # ids as the world pack makes them: iso:<ISO 3166-2>, else ne:<adm1_code> (UNDOF's zone)
+    assert all(k.startswith(("iso:", "ne:")) and v.strip() == v and v for k, v in names.items())
+    assert names["ne:SYR-5261"] == "UNDOF"

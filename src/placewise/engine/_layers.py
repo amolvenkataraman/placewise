@@ -95,11 +95,13 @@ class Layers:
         """The Place of a layer row, as the engine's maker makes it (`make`: how a naming rule
         makes it, crates/placewise-engine naming::Make), with its stored name."""
         key = self._world.get(key_or_role, key_or_role)
-        return self.places([(key, int(row), make)])[0]
+        return self.places([(key, int(row), make, None)])[0]
 
     def places(self, spec, prefs=None):
-        """The Places of (layer key, row, make) triples, each made once; named with `prefs`
-        (a NamePrefs, resolved from the packs' names tables) or None (the stored names)."""
+        """The Places of (layer key, row, make, at) specs, each made once; named with `prefs`
+        (a NamePrefs, resolved from the packs' names tables) or None (the stored names), in the
+        languages of `at` first, the (layer key, row) of the point's admin 1 or country whose
+        region's languages name every Place of a lookup (None: the row's own)."""
         cache = self._places.setdefault(None if prefs is None else tuple(prefs.languages), {})
         todo = [s for s in dict.fromkeys(spec) if s not in cache]
         if todo:

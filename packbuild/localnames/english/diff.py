@@ -83,8 +83,8 @@ def names(geo, prefs, batch=20000):
         got, t = {}, time.time()
         try:
             for lo in range(0, len(ids), batch):
-                spec = [(key, r, "") for r in range(lo, min(len(ids), lo + batch))]
-                for (_, r, _), made in zip(spec, geo.layers.engine.places(spec, prefs), strict=True):
+                spec = [(key, r, "", None) for r in range(lo, min(len(ids), lo + batch))]
+                for (_, r, _, _), made in zip(spec, geo.layers.engine.places(spec, prefs), strict=True):
                     name, entries = made[1], made[11]
                     entry = next((e for e in entries if e[0] == name), (name, "", "", "stored"))
                     got[ids[r]] = (name, entry[1], entry[2], entry[3])
