@@ -21,9 +21,9 @@ def _col(layer, name):
 def marine_shp(tmp_path):
     rows = [
         ([box(0, -60, 60, 0)], {"name": "North Atlantic Ocean", "name_en": "Atlantic Ocean",
-                                "featurecla": "ocean", "wikidataid": "Q97", "ne_id": "1"}),
+                                "featurecla": "ocean", "wikidataid": "Q97", "ne_id": "1159115057"}),
         ([box(-60, -60, 0, 0)], {"name": "South Atlantic Ocean", "name_en": "Atlantic Ocean",
-                                 "featurecla": "ocean", "wikidataid": "Q97", "ne_id": "2"}),
+                                 "featurecla": "ocean", "wikidataid": "Q97", "ne_id": "1159115149"}),
         ([box(-60, 20, 0, 100)], {"name": "INDIAN OCEAN", "name_en": "Indian Ocean",
                                   "featurecla": "ocean", "wikidataid": "Q1239", "ne_id": "3"}),
         ([box(10, 60, 20, 70)], {"name": "Arabian Sea", "name_en": "Arabian Sea", "featurecla": "sea",
@@ -61,8 +61,13 @@ def test_marine_ids_types_aliases_and_order(marine_shp):
     row = {n: i for i, n in enumerate(_col(layer, "name"))}
     ids = _col(layer, "id")
     assert ids[row["Arabian Sea"]] == "wikidata:Q35402"
-    assert ids[row["North Atlantic Ocean"]] == "ne:1"  # Q97 is both halves: not unique
-    assert _col(layer, "wikidata")[row["North Atlantic Ocean"]] == "Q97"
+    assert ids[row["North Atlantic Ocean"]] == "ne:1159115057"  # Natural Earth's Q97 is both halves
+    # each half linked to its own item (IHO S-23's halves, decision 0067); the whole ocean an alias
+    assert _col(layer, "wikidata")[row["North Atlantic Ocean"]] == "Q350134"
+    assert _col(layer, "wikidata")[row["South Atlantic Ocean"]] == "Q1482804"
+    assert _col(layer, "aliases")[row["South Atlantic Ocean"]] == "Atlantic Ocean"
+    assert _col(layer, "wikidata")[row["Indian Ocean"]] == "Q1239"  # whole in S-23
+    assert _col(layer, "aliases")[row["Indian Ocean"]] == ""  # no whole ocean to add
     assert _col(layer, "type")[row["Persian Gulf"]] == "gulf"
     assert _col(layer, "aliases")[row["Persian Gulf"]] == "Arabian Gulf"
     assert _col(layer, "aliases")[row["Bay of Campeche"]] == "Bahía de Campeche"

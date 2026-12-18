@@ -79,6 +79,20 @@ REJECTED = {
 # Inlet"), Hangzhou Bay (not "Hangzhouwan"), Garabogaz Bay (not "Garabogazköl")
 NE_KEEP_NAME = frozenset({"Q1129590", "Q700024", "Q239379"})
 NE_KEEP_NAME_TYPES = frozenset({"ocean", "river"})  # "North Atlantic Ocean", "Amazon River"
+# Open-ocean names follow IHO S-23 "Limits of Oceans and Seas" (3rd ed., 1953), as Natural Earth
+# does: "The boundary line between the North and South Atlantic and Pacific Oceans is the Equator"
+# (placewise-data decision 0067). Natural Earth links each half to the whole ocean's Wikidata item
+# (Q97, Q98), which would name a point in the South Pacific "Pacific Ocean" in every language; each
+# half (by Natural Earth's ne_id) is linked to its own item instead, its names in other languages
+# are the half's (北太平洋), and the whole ocean's English name stays an alias. The ids stay
+# "ne:<ne_id>". The Indian and Arctic Oceans are whole in S-23, the Southern Ocean as Natural Earth
+# has it (S-23's 3rd edition omits it).
+NE_OCEAN_HALVES = {
+    "1159115057": ("Q350134", "Atlantic Ocean"),  # North Atlantic Ocean (S-23 area 23)
+    "1159115149": ("Q1482804", "Atlantic Ocean"),  # South Atlantic Ocean (32)
+    "1159115079": ("Q12353254", "Pacific Ocean"),  # North Pacific Ocean (57)
+    "1159115099": ("Q12355425", "Pacific Ocean"),  # South Pacific Ocean (61)
+}
 # typos and forms fixed wherever a source spells them so
 NAME_FIXES = {
     "Hinakud Dam": "Hirakud Reservoir",
