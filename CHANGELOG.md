@@ -16,7 +16,7 @@
   attestations API (`assets.attestations`), and the attest workflow refuses unlisted files.
 - **The names pools settle.** Names and worldview pools are binned in key order, each new bin
   filled to 98% of the pool. `planner plan --previous PLAN` keeps the last plan's pools while they
-  still fit and cost no extra pack. Over the 2026.12 dry run's measurements, the names packs are
+  measure at most 110% of the pool and cost no extra pack, and keeps a language it split split. Over the 2026.12 dry run's measurements, the names packs are
   the same from the second round on (before: `world-names-misc-1`, `-2` and `-3` traded languages
   on every round), at the same 281 assets.
 

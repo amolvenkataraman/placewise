@@ -142,7 +142,8 @@ share-alike), so parks pool only with parks, and share-alike data pools only wit
 
 So large countries get their own packs (`usa`, `can`, `ind`). Small ones pool in the lowest group
 where they add up (`western-europe`, `caribbean`). The few that never add up end in one world pool
-(`world-country`). No pack is more than `pool` bytes unless it is a single unit.
+(`world-country`). No pack is more than `pool` bytes unless it is a single unit (or a names or
+worldview pool kept from the previous plan, below).
 
 **Names and worldview families** are planned after the location packs exist, because they are
 keyed by the **pack** that holds their target unit: (target pack, language, share-alike). That gives
@@ -320,8 +321,14 @@ names, and its share of the search index isn't written at all. So
 4. **The pools settle.** Names and worldview pools are binned **in key order** (language or view,
    unit id), not by size. Each new bin is filled to 98% of `pool` (`place.SLACK`), unless that
    would take another bin. `planner plan --previous PLAN` (the plan the units were measured
-   against) keeps every pool of that plan whose members are all still there and still fit in
-   `pool`, unless keeping them would take more packs than binning afresh. Before this, the pools
+   against) keeps every pool of that plan whose members are all still there and measure at most
+   110% of `pool` (`place.KEEP_OVER`), unless keeping them would take more packs than binning
+   afresh; and a language that plan split stays split. A pool's measured size moves with its
+   members, because a search key that several languages give is charged once among them: up to
+   7% between rounds of the 2026.12 dry run. A language measured as parts (3.94 MB of French
+   notable names) also came to less than the whole it would make (over the 4 MiB pool), so it
+   went whole and split by turns. Once a plan repeats its pools they measure the same, and the
+   next plan is the same. So a names or worldview pool can be up to 10% over `pool`. Before this, the pools
    were binned first-fit decreasing and filled to the brim. A size that moved by a few hundred
    bytes then traded languages between `world-names-misc-1`, `-2` and `-3` on every round, and the
    2026.12 dry run stopped after three rounds unsettled. Replanned from those rounds'
