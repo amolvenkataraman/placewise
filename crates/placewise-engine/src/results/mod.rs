@@ -165,6 +165,22 @@ pub struct Point {
     pub basis: crate::area::Basis,
 }
 
+impl Point {
+    /// The row whose region's languages name every Place of the point (docs/naming.md, "A
+    /// point's languages"): its admin 1's, else its country's.
+    pub fn at(&self) -> Option<(LayerId, usize)> {
+        at_of(&self.fields)
+    }
+}
+
+/// [`Point::at`] of a point's fields.
+fn at_of(fields: &[Option<PlaceRef>; 9]) -> Option<(LayerId, usize)> {
+    [ADMIN1, COUNTRY]
+        .into_iter()
+        .find_map(|f| fields[f])
+        .map(|r| (r.layer, r.row))
+}
+
 /// The airport rule's reach (NearSettings, or an override's Tune rule).
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct AirportReach {
@@ -372,6 +388,7 @@ impl<C: Container> Engine<C> {
                     ..r
                 });
             }
+            facts.set_at(at_of(&p.fields));
             if let (Some(views), Some(d), Ok(dec)) = (views, a.decider[i], u16::try_from(a.decision[i])) {
                 // the pack of the feature decided (the same whether the tables are the pack's own
                 // or the built-in copy)
