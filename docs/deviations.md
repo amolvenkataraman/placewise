@@ -468,6 +468,20 @@ another one:
 - **Romanisations left in Cyrillic** (210 fallbacks, 138 of them back to the release's name).
   The Ukrainian scheme lacked `е`: "Zеlеnyi Hai" with two Cyrillic letters. A GeoNames name tagged pinyin but written in Han (巴蒂法 for Batifa,
   Iraq) was taken as a romanisation. Every scheme's alphabet is now tested to come out Latin.
+- **Natural Earth `name_en` errors in admin-1 names** (34, found by the 2026.12 dry run's golden
+  review of the 1,196 admin-1 units whose English name changed). Values cut off ("Plzeň-",
+  "Kam", "of Bougainville", "Nacional"), cut to a word that no longer tells the unit apart
+  ("North" for North Lebanon, "Ash Sharqiyah" for Ash Sharqiyah South), or naming another place
+  (the UNDOF zone "Western al-Samadania", Bocas del Toro "comarca Ngäbe-Buglé", Genova
+  "Liguria", Zasavska "Zagorje ob Savi", Prizren "Plužine", Khujand for Sughd). Rows in
+  `datasets/names/admin1.json` (rule 2c) give 25 of them the release's name back and 9 a correct
+  English one (Plzeň, Kampong Speu, Bougainville, Genoa, Sughd, City of London ...). The four
+  contested Ukrainian units (Crimea, Luhans'k, Donets'k, Zaporizhzhya) keep the release's names,
+  citing decision 0014: a contested name changes only by a decision.
+- **Natural Earth populated places of another place** (31 places, 50 features with their
+  world-towns outlines). Natural Earth's Veliko Tarnovo carries Gorna Oryahovitsa's GeoNames id,
+  its Lalitpur Kirtipur's, its "Saudi Arabia" Ha'il's. A populated place now gives its names only
+  if its English name resembles one of the feature's own (naming.md).
 
 ### Following the policy, flagged for the maintainer
 
