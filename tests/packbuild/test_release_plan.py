@@ -6,7 +6,7 @@ import json
 import pytest
 from test_release import _pack, _release, lock  # noqa: F401  (the autouse sources.lock.json)
 
-from packbuild.planner.units import EXTRA_ASSETS, LOCAL_ASSETS, PUBLISH_ASSETS
+from packbuild.planner.units import EXTRA_ASSETS
 
 
 @pytest.fixture
@@ -37,12 +37,12 @@ def test_the_plan_is_released_as_plan_json_and_listed(tmp_path, built):
     assert " plan.json\n" in sums and "plan.json" in {o["name"] for o in manifest["outputs"]}
 
 
-def test_what_the_release_writes_and_what_publish_makes_are_the_plans_other_assets(tmp_path, built):
+def test_what_the_release_writes_is_the_plans_other_assets(tmp_path, built):
     rel = _release(built, tmp_path / "release", plan=_plan(tmp_path))
     written = {p.name for p in rel.assets} - {p.name for p in rel.pw}
-    assert written == set(LOCAL_ASSETS) and not written & set(PUBLISH_ASSETS)
+    assert written == set(EXTRA_ASSETS) and not any("sigstore" in a for a in written)
     index = json.loads(rel.index_v3.read_text())
-    assert index["assets"]["count"] == len(rel.assets) + len(PUBLISH_ASSETS)
+    assert index["assets"]["count"] == len(rel.assets)
 
 
 @pytest.mark.parametrize(
@@ -50,7 +50,7 @@ def test_what_the_release_writes_and_what_publish_makes_are_the_plans_other_asse
     [
         ({"packs": ("world", "usa", "jpn-postal")}, "planned but not given: jpn-postal-2026.12.pw"),
         ({"packs": ("world",)}, "given but not planned: usa-2026.12.pw"),
-        ({"count": 9}, "the plan counts 9 release assets, the release 10"),
+        ({"count": 8}, "the plan counts 8 release assets, the release 9"),
         ({"version": "2026.11"}, "the plan is for 2026.11"),
     ],
 )

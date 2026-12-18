@@ -4,7 +4,7 @@ import json
 from collections import Counter, defaultdict
 from statistics import median
 
-from .units import LOCATION, NAMES, PUBLISH_ASSETS, WORLDVIEW
+from .units import ATTESTATIONS, LOCATION, NAMES, WORLDVIEW
 
 PLAN_SCHEMA = 1
 MB = 1_000_000
@@ -21,8 +21,8 @@ def to_dict(plan):
             "count": plan.assets,
             "budget": policy.budget,
             "packs": len(plan.packs),
-            "other": [a for a in policy.extra_assets if a not in PUBLISH_ASSETS],  # packbuild.release's
-            "at_publish": [a for a in policy.extra_assets if a in PUBLISH_ASSETS],  # made when published
+            "other": list(policy.extra_assets),  # packbuild.release writes them
+            "attestations": ATTESTATIONS,
         },
         "policy": {
             cls: {"own": policy.thresholds(cls).own, "pool": policy.thresholds(cls).pool}
@@ -78,12 +78,7 @@ def summary(plan):
         f"# Pack plan {plan.version}",
         "",
         f"**{plan.assets} release assets** of a budget of {plan.policy.budget}: {len(packs)} packs, "
-        f"{len(plan.policy.extra_assets)} other files"
-        + (
-            f" ({', '.join(a for a in plan.policy.extra_assets if a in PUBLISH_ASSETS)} made at publish)."
-            if set(plan.policy.extra_assets) & set(PUBLISH_ASSETS)
-            else "."
-        ),
+        f"{len(plan.policy.extra_assets)} other files. Attestations: {ATTESTATIONS}.",
         f"Packs total {total / MB:,.1f} MB to download, {inflated / MB:,.1f} MB inflated.",
         "Sizes by provenance: "
         + ", ".join(f"{k} {v / MB:,.1f} MB" for k, v in sorted(provenance.items()))

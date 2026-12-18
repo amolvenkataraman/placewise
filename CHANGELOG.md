@@ -12,8 +12,8 @@
   postcodes, or pools postcodes with other data, is refused.
 - **plan.json.** `packbuild.release --plan` releases the plan as `plan.json`. It refuses packs or
   an asset count that aren't the plan's, and a real publish refuses a release without it. The
-  plan lists `build-manifest.sigstore.json` apart (`assets.at_publish`): it is counted but made
-  at publish, not written by the release.
+  plan no longer counts a `build-manifest.sigstore.json` asset: the attestations live in GitHub's
+  attestations API (`assets.attestations`), and the attest workflow refuses unlisted files.
 - **The names pools settle.** Names and worldview pools are binned in key order, each new bin
   filled to 98% of the pool. `planner plan --previous PLAN` keeps the last plan's pools while they
   still fit and cost no extra pack. Over the 2026.12 dry run's measurements, the names packs are
