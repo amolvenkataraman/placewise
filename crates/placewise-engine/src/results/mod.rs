@@ -257,7 +257,7 @@ impl<C: Container> Engine<C> {
                     })
                     .collect();
                 let iso2: Vec<&str> = (0..n).map(|i| self.admin.iso2_of_view(a, i)).collect();
-                Some((p.layer, p.answer(cat, lat, lon, &iso2, &todo)?.0))
+                Some(p.answer(cat, lat, lon, &iso2, &todo)?)
             }
             None => None,
         };
@@ -515,13 +515,11 @@ impl<C: Container> Engine<C> {
             }
             p.fields[CITY] = city;
             p.fields[LOCALITY] = locality;
-            if let Some((layer, rows)) = &postal {
+            if let Some(Some(layer)) = postal.as_ref().map(|a| a.layer[i]) {
                 // world postcodes, where no country pack named a postal area
                 if p.fields[7].is_none() {
-                    p.fields[7] = PlaceRef::of(Some(*layer), rows[i]);
-                }
-                if p.fields[7].is_some() {
-                    src.or_set("postal", || source(key(*layer), Rule::Nearest));
+                    p.fields[7] = PlaceRef::of(Some(layer), postal.as_ref().map_or(-1, |a| a.row[i]));
+                    src.or_set("postal", || source(key(layer), Rule::Nearest));
                 }
             }
             if let Some((layer, ap)) = &airports {

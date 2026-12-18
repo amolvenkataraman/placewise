@@ -178,13 +178,7 @@ impl Makers {
                 m.insert(id, Maker::Notable);
             }
         }
-        let postal = cat.layers().find(|&id| {
-            cat.name(id) == POSTAL
-                && *cat.kind(id) == Kind::Point
-                && cat.count(id) > 0
-                && cat.has_field(id, "reach_km")
-        });
-        if let Some(id) = postal {
+        for id in cat.layers().filter(|&id| crate::postal::is_postal(cat, id)) {
             m.insert(id, Maker::Postal);
         }
         if let Some(id) = cat.first(WORLDVIEWS) {
