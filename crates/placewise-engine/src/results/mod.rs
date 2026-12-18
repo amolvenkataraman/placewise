@@ -730,7 +730,7 @@ impl<C: Container> Engine<C> {
     /// worldview tables flag: what `Result.disputed` reports): there each Place keeps its own
     /// languages, since a claimant's language would rename it (Stanley as "Puerto Argentino"
     /// under AR, Crimea's Places in Russian under every view), and a contested name changes only
-    /// by a decision (docs/naming.md, "A point's languages").
+    /// by a decision (placewise-data decision 0068; docs/naming.md, "A point's languages").
     pub fn point_at(&self, p: &Point) -> Option<(LayerId, usize)> {
         self.at_for(p.disputed.as_ref(), &p.fields)
     }
