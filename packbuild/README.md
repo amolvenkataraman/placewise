@@ -164,7 +164,12 @@ budget**. `packbuild.release` refuses a release over the same budget.
 uv run python -m packbuild.planner estimate --index <release>/index.json \
     --coverage ../placewise-data/coverage/computed/2026.11.1.json --out measurements.json
 uv run python -m packbuild.planner plan measurements.json --out out/   # plan-<version>.json and .md
+uv run python -m packbuild.planner plan m2.json --out out2/ --previous out/plan-<version>.json
 ```
+
+`--previous` is the plan the names units were measured against (`localnames units --plan`): its
+names and worldview pools are kept while they still fit, so the rounds settle
+([docs/pack-planning.md](../docs/pack-planning.md)).
 
 `estimate --measured <file> ...` replaces placeholders with built units (`packbuild.admin2.packs`
 and `packbuild.china` write them), and `--drop <id> ...` removes placeholders that nothing will
@@ -811,7 +816,14 @@ Sources live in `packbuild/sources/water/` (registry `sources/water.json`).
 
 ```
 uv run python -m packbuild.postal --version 2026.11     # writes ~/.placewise/packbuild/out/world-postal-2026.11/
+uv run python -m packbuild.postal --version 2026.12 --plan plan-2026.12.json   # the plan's postal packs
 ```
+
+With `--plan` it writes the packs the release plan makes of world-postal's units
+(`world-postal/<alpha-2>`): `jpn-postal`, `asia-postal`, ... and a `world-postal` pool of the rest.
+Each pack holds whole countries, with every point's id as built (a code's `:2`, `:3` count within
+its country). The engine answers a country from whichever postal pack holds it. A plan that pools
+world-postal units with other data is refused.
 
 | Layer | Kind | Source | Licence |
 |---|---|---|---|
@@ -1316,7 +1328,7 @@ uv run python -m packbuild.pack3 convert $OUT/world-2026.12 $OUT/usa-2026.12 --o
 # 2. prepare: verify, index, manifest (nothing is uploaded; prints the gh command it would run)
 uv run python -m packbuild.release \
     --packs $OUT/world-2026.12 $OUT/usa-2026.12 \
-    --pw $PW/world-2026.12.pw $PW/usa-2026.12.pw --out $RELEASE
+    --pw $PW/world-2026.12.pw $PW/usa-2026.12.pw --plan $PLAN/plan-2026.12.json --out $RELEASE
 
 # 3. test the release directory as placewise would use it
 uv run placewise --data-dir /tmp/pw-test --index-url file://$RELEASE/index-v3.json data install world
@@ -1351,8 +1363,13 @@ writes into `--out`:
 | `ATTRIBUTION.md` | `attribution.render_markdown(only=...)`: the disclaimer, then just the sources these packs use |
 | `DISCLAIMER.md` | a copy of the repository's, which `ATTRIBUTION.md` links to |
 | `build-manifest.json` | `packbuild.build_manifest`: code and lockfile commits, sha256 and size of every input and output |
+| `plan.json` | a copy of `--plan`, the planner's plan the packs were built to. The release must be exactly its packs, with its asset count; a real publish refuses a release without it |
 | `SHA256SUMS` | for `sha256sum -c` (every asset above) |
 | `release-notes.md` | the release description (`--notes-file`), not an asset |
+
+The plan also counts `build-manifest.sigstore.json`, the attestation bundle: placewise-data's
+attest workflow makes it when the release is published (`planner.units.PUBLISH_ASSETS`), so the
+directory has every asset but that one.
 
 Every file is byte-for-byte reproducible from the same packs, and the packs from the same lockfile
 and raw archive ([docs/determinism.md](../docs/determinism.md#reproducible-releases)).

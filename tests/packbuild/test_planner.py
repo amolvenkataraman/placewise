@@ -277,6 +277,7 @@ def test_the_report_counts_assets_and_lists_every_pack():
         "budget": 800,
         "packs": 2,
         "other": ["index-v3.json"],
+        "at_publish": [],
     }
     assert doc["packs"]["usa"]["fallback"] == ["world"] and doc["packs"]["usa"]["units"] == ["usa"]
     assert "**3 release assets** of a budget of 800" in summary(result)

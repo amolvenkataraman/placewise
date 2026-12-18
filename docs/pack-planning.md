@@ -100,7 +100,11 @@ Two thresholds per class, plus the budget:
   location pack.
 - **`budget`**: 800 release assets. Everything published counts: each schema-3 pack,
   `index-v3.json`, the frozen `index.json` pointer, `SHA256SUMS`, the build manifest and its
-  attestation bundle, `ATTRIBUTION.md`, `DISCLAIMER.md` and the plan file (`extra_assets`). No
+  attestation bundle, `ATTRIBUTION.md`, `DISCLAIMER.md` and the plan file (`extra_assets`).
+  `packbuild.release --plan` writes all of them but the attestation bundle
+  (`build-manifest.sigstore.json`), which placewise-data's attest workflow makes when the release
+  is published. The plan file lists the two apart (`assets.other`, `assets.at_publish`) and
+  counts both, and the release refuses packs or an asset count that aren't its plan's. No
   schema-2 archive: `index.json` is frozen at data 2026.11.1 and every release carries the same
   pointer to it (`packbuild.frozen`), so a measurements policy that still asks for
   `legacy_assets` is refused.
@@ -134,7 +138,8 @@ share-alike), so parks pool only with parks, and share-alike data pools only wit
 3. When a node's pool reaches `own`, it is emitted there. Otherwise it is passed to the parent. At
    the root, whatever is left is emitted.
 4. An emitted pool is packed **first-fit decreasing** into bins of at most `pool` bytes. Ties break
-   by unit id, and each bin is one pack.
+   by unit id, and each bin is one pack. (Names and worldview pools are binned differently; see
+   below.)
 
 So large countries get their own packs (`usa`, `can`, `ind`). Small ones pool in the lowest group
 where they add up (`western-europe`, `caribbean`). The few that never add up end in one world pool
@@ -311,8 +316,17 @@ names, and its share of the search index isn't written at all. So
 3. **With `--plan`**, the units are measured again in the names packs a plan made from them, each
    pack written as planned. Planned again, every pack whose units stay together is planned at its
    written size. Only the boundary between a target's pools (`world-names-misc-1` and `-2`, the
-   planner's greedy `pool` bins) moves a little from one plan to the next; after three rounds,
+   planner's `pool` bins) moves a little from one plan to the next; after three rounds,
    every pack is within 1.5% of its written size.
+4. **The pools settle.** Names and worldview pools are binned **in key order** (language or view,
+   unit id), not by size. Each new bin is filled to 98% of `pool` (`place.SLACK`), unless that
+   would take another bin. `planner plan --previous PLAN` (the plan the units were measured
+   against) keeps every pool of that plan whose members are all still there and still fit in
+   `pool`, unless keeping them would take more packs than binning afresh. Before this, the pools
+   were binned first-fit decreasing and filled to the brim. A size that moved by a few hundred
+   bytes then traded languages between `world-names-misc-1`, `-2` and `-3` on every round, and the
+   2026.12 dry run stopped after three rounds unsettled. Replanned from those rounds'
+   measurements, the names packs are the same from the second round on, at the same 281 assets.
 
 A names pack's own bytes (header, directory, manifest: 5–27 KB, 11.5 KB on average) are no
 unit's: the planner adds `NAMES_PACK_BYTES` (8 KiB) once per measured names pack.

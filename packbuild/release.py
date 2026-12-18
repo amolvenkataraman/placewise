@@ -2,7 +2,8 @@
 
     uv run python -m packbuild.release --packs ~/.placewise/packbuild/out/world-2026.12 \\
         ~/.placewise/packbuild/out/usa-2026.12 --pw ~/.placewise/packbuild/pw/world-2026.12.pw \\
-        ~/.placewise/packbuild/pw/usa-2026.12.pw --out ~/.placewise/packbuild/release/2026.12
+        ~/.placewise/packbuild/pw/usa-2026.12.pw --plan plan-2026.12.json \\
+        --out ~/.placewise/packbuild/release/2026.12
 
 `--packs` are the built pack directories, which every check below reads; `--pw` their schema-3
 conversions (packbuild.pack3), one per pack at the same name and version: these are what a release
@@ -10,8 +11,11 @@ publishes. Into --out it writes the `.pw` packs, `index-v3.json` (packbuild.pack
 frozen `index.json` pointer (below), `ATTRIBUTION.md` (only the sources these packs use, after
 the disclaimer), a copy of the repo's `DISCLAIMER.md`, `build-manifest.json`
 (packbuild.build_manifest: the code and lockfile commits and the sha256 of every input and
-output), `SHA256SUMS`, and `release-notes.md` (the release description, not an asset). The
-directory is a complete mirror. It then prints the `gh release create` command it would run.
+output), `plan.json` (`--plan`, the planner's plan the packs were built to: a release must be
+exactly its plan's packs, and have the asset count the plan held to budget, which includes the
+attestation bundle placewise-data's attest workflow makes at publish), `SHA256SUMS`, and
+`release-notes.md` (the release description, not an asset). The directory is a complete mirror
+but for that bundle. It then prints the `gh release create` command it would run.
 `--publish` runs it, and is refused unless PLACEWISE_ALLOW_PUBLISH=1 is set as well.
 
 **index.json is frozen at data 2026.11.1** (packbuild.frozen; maintainer decision 2026-12-16).
@@ -65,7 +69,7 @@ from placewise.packs import open_pack
 
 from . import build_manifest, decisions, frozen, lockfile
 from .pack3 import index as pack3_index
-from .planner.units import Policy
+from .planner.units import LOCAL_ASSETS, PUBLISH_ASSETS, Policy
 from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
@@ -74,9 +78,11 @@ DISCLAIMER = Path(__file__).resolve().parents[1] / DISCLAIMER_FILE  # the repo's
 NOTES_FILE = "release-notes.md"
 _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
-# index-v3.json, index.json (the frozen pointer), ATTRIBUTION.md, DISCLAIMER.md, build-manifest.json,
-# SHA256SUMS
-_OTHER_ASSETS = 6
+PLAN_FILE = "plan.json"  # the planner's plan-<version>.json the packs were built to
+# the other assets: index-v3.json, index.json (the frozen pointer), ATTRIBUTION.md, DISCLAIMER.md,
+# build-manifest.json, SHA256SUMS and plan.json written here, and the attestation bundle made at
+# publish (packbuild.planner.units.LOCAL_ASSETS, PUBLISH_ASSETS): the count the plan holds to budget
+_OTHER_ASSETS = len(LOCAL_ASSETS) + len(PUBLISH_ASSETS)
 
 
 @dataclass(frozen=True)
@@ -94,17 +100,20 @@ class ReleasePlan:
     manifest: Path
     sums: Path
     notes: Path  # the release description, not uploaded
+    plan: Path | None = None  # plan.json, when the release was given its plan
 
     @property
     def assets(self) -> tuple[Path, ...]:
         """The files a release uploads, the index first."""
+        plan = (self.plan,) if self.plan else ()
         return (
-            self.index_v3, self.index, self.attribution, self.disclaimer, self.manifest, self.sums, *self.pw
+            self.index_v3, self.index, self.attribution, self.disclaimer, self.manifest, self.sums, *plan,
+            *self.pw,
         )  # fmt: skip
 
 
 def prepare_release(
-    pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET, pw=(), provenance=None
+    pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET, pw=(), provenance=None, plan=None
 ) -> ReleasePlan:
     """Check the built packs in `pack_dirs` and release their schema-3 conversions `pw` (one
     `<name>-<version>.pw` per pack directory) into `out_dir`. Everything is checked before anything
@@ -113,13 +122,15 @@ def prepare_release(
     (default: placewise-data's, packbuild.lockfile.default_path). A release of more than `budget`
     assets is refused, and so is one that would touch the frozen 2026.11.1 release
     (packbuild.frozen). `provenance`: the manifest's `code` and `data` parts (default: read from
-    git, packbuild.build_manifest.provenance)."""
+    git, packbuild.build_manifest.provenance). `plan`: the planner's plan-<version>.json the packs
+    were built to, released as plan.json; the packs and the asset count must be the plan's."""
     pack_dirs = [Path(p) for p in pack_dirs]
     pw = [Path(p) for p in pw]
     out_dir = Path(out_dir)
     if not pack_dirs:
         raise ValueError("no packs to release")
-    if (assets := len(pw) + _OTHER_ASSETS) > budget:
+    # plan.json is written only when the plan is given
+    if (assets := len(pw) + _OTHER_ASSETS - (plan is None)) > budget:
         raise ValueError(
             f"{assets} release assets over the budget of {budget}: plan fewer, larger packs "
             "(python -m packbuild.planner, docs/pack-planning.md)"
@@ -196,8 +207,9 @@ def prepare_release(
             f"a release is one version (lockstep); these packs are at {', '.join(sorted(versions))}"
         )
     version = versions.pop()
+    planned = _check_plan(plan, version, given, assets) if plan is not None else None
     other = (pack3_index.INDEX_V3_JSON, frozen.FROZEN_INDEX, ATTRIBUTION_FILE, DISCLAIMER_FILE)
-    other += (build_manifest.NAME, SUMS_FILE)
+    other += (build_manifest.NAME, SUMS_FILE, *((PLAN_FILE,) if planned else ()))
     blocked = frozen.asset_problems(version, [*other, *given])
     blocked += [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
     blocked += decisions.check_release(pack_dirs, entries, pw=pw)
@@ -218,17 +230,41 @@ def prepare_release(
     attr.write_text(attribution.render_markdown(only=used), encoding="utf-8")
     disclaimer = out_dir / DISCLAIMER_FILE
     shutil.copyfile(DISCLAIMER, disclaimer)
-    outputs = build_manifest.outputs((index_v3, index, attr, disclaimer, *pw_out))
+    plan_out = out_dir / PLAN_FILE if planned else None
+    if plan_out:
+        plan_out.write_bytes(planned)
+    written = (index_v3, index, attr, disclaimer, *((plan_out,) if plan_out else ()))
+    outputs = build_manifest.outputs((*written, *pw_out))
     manifest = build_manifest.write(out_dir, build_manifest.build(version, prov, input_rows, outputs))
     sums = out_dir / SUMS_FILE
-    listed = sorted((index_v3, index, attr, disclaimer, manifest, *pw_out), key=lambda p: p.name)
+    listed = sorted((*written, manifest, *pw_out), key=lambda p: p.name)
     sums.write_text("".join(f"{build_manifest.sha256(p)}  {p.name}\n" for p in listed), encoding="utf-8")
     notes = out_dir / NOTES_FILE
     english = english_notes(lock.parent / "coverage" / "computed" / f"{version}.json")
     notes.write_text(notes_markdown(names, version, index_doc["packs"]) + english, encoding="utf-8")
     return ReleasePlan(
-        out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes
-    )
+        out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes,
+        plan_out,
+    )  # fmt: skip
+
+
+def _check_plan(path, version, given, assets):
+    """The plan's bytes, once its version, packs and asset count are the release's."""
+    data = Path(path).read_bytes()
+    doc = json.loads(data)
+    planned = {f"{n}-{version}{PACK_FILE_SUFFIX}" for n in doc["packs"]}
+    problems = []
+    if doc.get("version") != version:
+        problems.append(f"the plan is for {doc.get('version')}, the packs are {version}")
+    if missing := sorted(planned - set(given)):
+        problems.append(f"planned but not given: {', '.join(missing)}")
+    if extra := sorted(set(given) - planned):
+        problems.append(f"given but not planned: {', '.join(extra)}")
+    if (count := doc.get("assets", {}).get("count")) != assets:
+        problems.append(f"the plan counts {count} release assets, the release {assets}")
+    if problems:
+        raise ValueError(f"the release is not its plan ({path}):\n" + "\n".join(f"- {p}" for p in problems))
+    return data
 
 
 def publish(plan, repo=DATA_REPO, tag=None, dry_run=True):
@@ -263,6 +299,8 @@ def publish(plan, repo=DATA_REPO, tag=None, dry_run=True):
     if missing := [p.name for p in (plan.notes, *plan.assets) if not p.is_file()]:
         raise FileNotFoundError(f"release file(s) missing from {plan.out_dir}: {', '.join(missing)}")
     problems = build_manifest.publish_problems(json.loads(plan.manifest.read_text(encoding="utf-8")))
+    if plan.plan is None:
+        problems.append(f"no {PLAN_FILE}: prepare the release with its plan (--plan)")
     if repo == DATA_REPO:
         problems += frozen.view_problems(frozen.view(repo))
     if problems:
@@ -332,6 +370,10 @@ def main(argv=None):
         "--pw", nargs="+", type=Path, required=True, metavar="FILE",
         help="their schema-3 packs (.pw), one per pack: what the release publishes",
     )  # fmt: skip
+    parser.add_argument(
+        "--plan", type=Path, required=True, metavar="FILE",
+        help="the planner's plan-<version>.json the packs were built to (released as plan.json)",
+    )  # fmt: skip
     parser.add_argument("--out", type=Path, required=True, metavar="DIR", help="release directory to write")
     parser.add_argument("--tag", help="release tag (default: the packs' version)")
     parser.add_argument("--repo", default=DATA_REPO, help=f"GitHub owner/name (default {DATA_REPO})")
@@ -342,7 +384,7 @@ def main(argv=None):
     if args.publish and os.environ.get(ALLOW_PUBLISH_ENV) != "1":
         print(f"refusing to publish: set {ALLOW_PUBLISH_ENV}=1 as well as --publish", file=sys.stderr)
         return 2
-    plan = prepare_release(args.packs, args.out, pw=args.pw)
+    plan = prepare_release(args.packs, args.out, pw=args.pw, plan=args.plan)
     for path in (*plan.assets, plan.notes):
         print(f"{path.stat().st_size:>12,}  {path}")
     publish(plan, repo=args.repo, tag=args.tag, dry_run=not args.publish)

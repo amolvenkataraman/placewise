@@ -42,6 +42,7 @@ def postal_layer(rows=ROWS):
     )  # fmt: skip
 
 
-def write_postal(out_dir, rows=ROWS):
-    """The synthetic postcode pack, named like the real one: world-postal-2026.11."""
-    return write_pack(out_dir, "world-postal", "2026.11", [postal_layer(rows)], created=CREATED)
+def write_postal(out_dir, rows=ROWS, name="world-postal"):
+    """The synthetic postcode pack, named like the real one: world-postal-2026.11 (or a regional
+    pack the release planner splits it into, holding whole countries)."""
+    return write_pack(out_dir, name, "2026.11", [postal_layer(rows)], created=CREATED)

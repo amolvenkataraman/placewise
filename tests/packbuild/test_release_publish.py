@@ -6,7 +6,7 @@ import json
 import subprocess
 
 import pytest
-from test_release import CLEAN, _pack, _pw, _release, _sha
+from test_release import CLEAN, _pack, _plan_for, _pw, _release, _sha
 
 from packbuild import build_manifest, frozen, lockfile, release
 
@@ -204,7 +204,7 @@ def test_publish_problems_need_clean_commits():
 
 @pytest.fixture
 def plan(tmp_path, built):
-    return _release(built, tmp_path / "release")
+    return _release(built, tmp_path / "release", plan=_plan_for(built, tmp_path / "plan-2026.12.json"))
 
 
 @pytest.fixture
@@ -290,10 +290,21 @@ def test_publish_for_real_refuses_when_the_frozen_release_changed(plan, runs, mo
 
 def test_publish_for_real_refuses_a_manifest_with_no_clean_commit(tmp_path, built, runs, views, monkeypatch):
     dirty = {**CLEAN, "data": {**CLEAN["data"], "dirty": True}}
-    plan = _release(built, tmp_path / "dirty", provenance=dirty)
+    plan = _release(
+        built, tmp_path / "dirty", provenance=dirty, plan=_plan_for(built, tmp_path / "plan.json")
+    )
     monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")
     with pytest.raises(ValueError, match=r"placewise-data.*uncommitted changes"):
         release.publish(plan, dry_run=False)
+    assert runs == []
+
+
+def test_publish_for_real_needs_the_release_plan(tmp_path, built, runs, views, monkeypatch):
+    rel = _release(built, tmp_path / "unplanned")  # prepared without --plan: no plan.json
+    assert rel.plan is None
+    monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")
+    with pytest.raises(ValueError, match=r"no plan\.json"):
+        release.publish(rel, dry_run=False)
     assert runs == []
 
 
@@ -314,7 +325,11 @@ def test_no_real_subprocess_is_reachable_in_these_tests():
 
 
 def _argv(built, out, *extra):
-    return ["--packs", *map(str, built), "--pw", *map(str, _pw(built)), "--out", str(out), *extra]
+    plan = _plan_for(built, out.parent / "plan-2026.12.json")
+    return [
+        "--packs", *map(str, built), "--pw", *map(str, _pw(built)), "--plan", str(plan), "--out", str(out),
+        *extra,
+    ]  # fmt: skip
 
 
 @pytest.fixture

@@ -1,5 +1,5 @@
-"""python -m packbuild.planner plan MEASUREMENTS --out DIR | estimate --index … --coverage … --out FILE
-| compare PLAN WRITTEN_DIR [--tolerance 0.05] [--class names]"""
+"""python -m packbuild.planner plan MEASUREMENTS --out DIR [--previous PLAN]
+| estimate --index … --coverage … --out FILE | compare PLAN WRITTEN_DIR [--tolerance 0.05] [--class names]"""
 
 import argparse
 import json
@@ -17,6 +17,11 @@ def main(argv=None):
     p = sub.add_parser("plan", help="plan packs from a measurements file; fails over the asset budget")
     p.add_argument("measurements", type=Path)
     p.add_argument("--out", type=Path, required=True, help="writes plan-<version>.json and plan-<version>.md")
+    p.add_argument(
+        "--previous", type=Path,
+        help="the plan the names units were measured against: its names and views pools are kept "
+        "while they still fit, so the rounds settle",
+    )  # fmt: skip
     e = sub.add_parser(
         "estimate", help="measurements from an index.json or index-v3.json and a coverage report"
     )
@@ -44,7 +49,11 @@ def main(argv=None):
         return 0
     version, units, policy = load(args.measurements)
     try:
-        result = plan(version, units, policy)
+        prev = None
+        if args.previous:
+            doc = json.loads(args.previous.read_text(encoding="utf-8"))
+            prev = {name: p["units"] for name, p in doc["packs"].items()}
+        result = plan(version, units, policy, previous=prev)
     except PlanError as exc:
         print(f"plan failed: {exc}", file=sys.stderr)
         return 1

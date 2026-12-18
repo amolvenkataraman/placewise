@@ -1,5 +1,5 @@
-//! World postcodes: Result.postal outside the country packs, from the world-postal pack's
-//! `postal` points (placewise.engine._nearby.postal; docs/postal.md).
+//! World postcodes: Result.postal outside the country packs, from the `postal` points of
+//! world-postal or of the regional postal packs (placewise.engine._nearby.postal; docs/postal.md).
 //!
 //! A point gets the code of the nearest postcode point of its own country within that point's
 //! reach (`reach_km`, sized from how densely the country's points lie); in a country with a
@@ -16,8 +16,15 @@ use crate::catalog::{Catalog, LayerId};
 use crate::consts::{POSTAL, POSTAL_NEIGHBOURS};
 use crate::margins::{self, clearly_below, stays_listed};
 
-/// The `postal` point layer of the first pack that has a usable one.
+/// Every pack's `postal` point layer: world-postal's, or those of the regional postal packs the
+/// planner splits it into (asia-postal, jpn-postal ...), each holding whole countries. A point is
+/// answered from the first layer holding its country.
 pub struct Postal {
+    pub parts: Vec<Part>,
+}
+
+/// One pack's `postal` layer.
+pub struct Part {
     pub layer: LayerId,
     /// per row, the code of its country string (rows of one country share it)
     country: Vec<u32>,
@@ -29,17 +36,71 @@ pub struct Postal {
     only: BTreeMap<u32, usize>,
 }
 
+/// Whether `id` is a postal layer the engine answers from: a non-empty point layer named
+/// `postal` with `reach_km` (results/makers.rs makes its Places).
+pub fn is_postal<C: Container>(cat: &Catalog<C>, id: LayerId) -> bool {
+    cat.name(id) == POSTAL
+        && *cat.kind(id) == Kind::Point
+        && cat.count(id) > 0
+        && cat.has_field(id, "reach_km")
+}
+
+/// Per point, the postcode answering it: its layer and row (-1: none) and the distance to it.
+pub struct Answer {
+    pub layer: Vec<Option<LayerId>>,
+    pub row: Vec<i64>,
+    pub km: Vec<f64>,
+}
+
 impl Postal {
-    /// The first pack's `postal` layer that is a non-empty point layer with `reach_km`.
+    /// Every postal layer (is_postal), in catalogue order; None when there is none.
     pub fn new<C: Container>(cat: &Catalog<C>) -> Result<Option<Self>, Error> {
-        let Some(layer) = cat.layers().find(|&id| {
-            cat.name(id) == POSTAL
-                && *cat.kind(id) == Kind::Point
-                && cat.count(id) > 0
-                && cat.has_field(id, "reach_km")
-        }) else {
-            return Ok(None);
+        let layers: Vec<LayerId> = cat.layers().filter(|&id| is_postal(cat, id)).collect();
+        let parts = layers
+            .into_iter()
+            .map(|layer| Part::new(cat, layer))
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok((!parts.is_empty()).then_some(Self { parts }))
+    }
+
+    /// The postcode of each point with `todo` set, from the first layer holding its country
+    /// (`iso2`: the country each point is reported in).
+    pub fn answer<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        lat: &[f64],
+        lon: &[f64],
+        iso2: &[&str],
+        todo: &[bool],
+    ) -> Result<Answer, Error> {
+        let n = lat.len();
+        let mut out = Answer {
+            layer: vec![None; n],
+            row: vec![-1; n],
+            km: vec![f64::INFINITY; n],
         };
+        let mut left = todo.to_vec();
+        for part in &self.parts {
+            let mine: Vec<bool> = (0..n)
+                .map(|i| left[i] && part.code_of.contains_key(iso2[i]))
+                .collect();
+            if !mine.contains(&true) {
+                continue;
+            }
+            let (rows, kms) = part.answer(cat, lat, lon, iso2, &mine)?;
+            for i in (0..n).filter(|&i| mine[i]) {
+                left[i] = false;
+                if rows[i] >= 0 {
+                    (out.layer[i], out.row[i], out.km[i]) = (Some(part.layer), rows[i], kms[i]);
+                }
+            }
+        }
+        Ok(out)
+    }
+}
+
+impl Part {
+    fn new<C: Container>(cat: &Catalog<C>, layer: LayerId) -> Result<Self, Error> {
         let n = cat.count(layer);
         let strs = cat.strs_or_empty(layer, "country")?;
         let country: Vec<u32> = (0..n).map(|r| strs.code(r)).collect();
@@ -64,14 +125,14 @@ impl Postal {
             .f64s(layer, "reach_km")?
             .map_or_else(|| vec![0.0; n], |v| v.to_vec());
         let max_reach = reach.iter().copied().fold(f64::NEG_INFINITY, f64::max);
-        Ok(Some(Self {
+        Ok(Self {
             layer,
             country,
             reach,
             max_reach,
             code_of,
             only,
-        }))
+        })
     }
 
     /// (row, km) per point: the postcode answering it and the distance to its point; -1 and inf
