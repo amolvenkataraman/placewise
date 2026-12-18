@@ -16,8 +16,9 @@ use std::sync::Mutex;
 
 use placewise_engine::Engine;
 use placewise_engine::catalog::LayerId;
-use placewise_engine::consts::DE_FACTO;
+use placewise_engine::consts::{DE_FACTO, OFFICE_SOURCES};
 use placewise_engine::names::Prefs;
+use placewise_engine::naming::rules::office_area_name;
 use placewise_engine::overrides::Overrides;
 use placewise_engine::overrides::rules::Rule as OverrideRule;
 use placewise_engine::overrides::state::compose_label;
@@ -799,6 +800,7 @@ impl<C: Container> Builder<'_, C> {
         let row = p.row;
         let own_id = text(self.engine, id, "id", row)?.unwrap_or_default();
         let own_name = text(self.engine, id, "name", row)?.unwrap_or_default();
+        let (own_name, office) = self.office_area(id, own_name);
         let mut place = Place::new(own_id, own_name, PLACE_KINDS[usize::from(p.kind)]);
         for c in CODE_COLUMNS {
             if let Some(v) = text(self.engine, id, c, row)?.filter(|v| !v.is_empty()) {
@@ -817,6 +819,7 @@ impl<C: Container> Builder<'_, C> {
             .filter(|a| !a.is_empty())
             .map(String::from)
             .collect();
+        aliases.extend(office);
         if let Some(r) = self.renames.get(&place.id) {
             let own = std::mem::replace(&mut place.name, r.name.clone());
             aliases = r.aliases.iter().cloned().chain([own]).chain(aliases).collect();
@@ -836,6 +839,26 @@ impl<C: Container> Builder<'_, C> {
         Ok(e)
     }
 
+    /// A post office's place (consts::OFFICE_SOURCES) is named for its area, as lookups name it
+    /// ("Koramangala S.O" -> "Koramangala"), with the office's own name returned as an alias;
+    /// any other place keeps `name`.
+    fn office_area(&self, id: LayerId, name: String) -> (String, Option<String>) {
+        let office = self
+            .engine
+            .catalog
+            .source(id)
+            .is_some_and(|s| OFFICE_SOURCES.contains(&s));
+        if !office {
+            return (name, None);
+        }
+        let area = office_area_name(&self.engine.tables, &name);
+        if area == name {
+            (name, None)
+        } else {
+            (area, Some(name))
+        }
+    }
+
     /// A candidate's place without its context, for alternates.
     fn light(&self, search: &Search<'_, C>, p: &Pick) -> Result<Place, Error> {
         let (id, layer) = self.layer_of(search, p)?;
@@ -846,7 +869,9 @@ impl<C: Container> Builder<'_, C> {
         let name = text(self.engine, id, "name", p.row)?
             .filter(|v| !v.is_empty())
             .unwrap_or_else(|| "?".to_string());
+        let (name, office) = self.office_area(id, name);
         let mut place = Place::new(own_id, name, PLACE_KINDS[usize::from(p.kind)]);
+        place.aliases.extend(office);
         place.point = Some((p.lat, p.lon));
         place.source = cat.source(id).map(String::from);
         self.named(&mut place, id, p.row)?;

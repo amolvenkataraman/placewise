@@ -4971,16 +4971,14 @@
     }
    },
    "decisions": {
-    "de_facto": [
-     "0001"
-    ]
+    "de_facto": []
    },
    "names": {
     "de_facto": {
      "en": {
       "country": "Fiji",
       "admin1": "Northern",
-      "water": "Pacific Ocean"
+      "water": "South Pacific Ocean"
      }
     }
    }
@@ -5066,9 +5064,7 @@
     }
    },
    "decisions": {
-    "de_facto": [
-     "0001"
-    ]
+    "de_facto": []
    }
   },
   "San Francisco (US ZIP and metro)": {

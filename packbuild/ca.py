@@ -4,8 +4,16 @@ places of the Canadian Geographical Names Database (hamlets, communities, neighb
 curated regions (GTA, GTHA ...) as unions of those units, and each subdivision's time zone (a `tz`
 column from datasets/timezones/can.json's provinces, divisions and subdivisions: packbuild.timezones).
 
-    uv run python -m packbuild.ca --version 2026.11
-    uv run python -m packbuild.ca --version 2026.11 --via service   # StatCan's map service instead
+    uv run python -m packbuild.ca --version 2026.11                 # StatCan's map service
+    uv run python -m packbuild.ca --version 2026.11 --via files     # zips downloaded by hand
+
+The build reads StatCan's map service by default, as release 2026.11.1 did. The service
+generalises the long coastal units (Nunavut, the NWT, Labrador, the BC coast, the Hudson Bay
+shore) by 25-400 m, so their edges reach just past the shoreline and a point on a beach, wharf or
+coastal islet is in its province, subdivision and FSA. The zips' exact cartographic lines end at
+the shoreline: the 2026.12 dry run built from them answered "On the Davis Strait, 42 km SE of
+Canada" on Nunavut's coast and lost 2,533 points' FSAs (placewise-data
+research/sources/statcan-boundaries-2021.md weighs the digital boundary files instead).
 
 Downloads land once in ~/.placewise/packbuild/ (packbuild.fetch.DEFAULT_CACHE, $PACKBUILD_CACHE);
 the pack is written to --out.
@@ -168,7 +176,10 @@ def main(argv=None):
     parser.add_argument("--version", default=dt.date.today().strftime("%Y.%m"), help="CalVer, e.g. 2026.11")
     parser.add_argument("--refresh", action="store_true", help="download the sources again")
     parser.add_argument(
-        "--via", choices=VIAS, default="files", help="boundary zips, or StatCan's map service"
+        "--via",
+        choices=VIAS,
+        default="service",
+        help="StatCan's map service (default, as 2026.11.1), or boundary zips downloaded by hand",
     )
     parser.add_argument(
         "--tolerance-m",

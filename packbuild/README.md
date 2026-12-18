@@ -404,7 +404,7 @@ same id as the world pack's admin1. Member lists (`counties`, `cbsas`) are comma
 ## Canada pack (`can`)
 
 ```
-uv run python -m packbuild.ca --version 2026.11 --via service   # writes ~/.placewise/packbuild/out/can-2026.11/
+uv run python -m packbuild.ca --version 2026.11   # StatCan's map service; writes ~/.placewise/packbuild/out/can-2026.11/
 ```
 
 | Layer | Kind | Source | Licence |
@@ -430,8 +430,8 @@ CMAPUID (`statcan:35535`: province + CMA code, so Ottawa - Gatineau is two featu
 ...) are the SGC 2021 alpha codes. A CSD's `cduid` is its CSDUID's first four digits.
 
 **Downloads.** The zips live on www12.statcan.gc.ca, which answers scripted clients with a
-Cloudflare browser check (HTTP 403, seen November 2026), so `--via files` (the default) only works
-where that check lets you through. `--via service` reads the same 2021 cartographic files from
+Cloudflare browser check (HTTP 403, seen November and December 2026), so `--via files` only works
+with zips downloaded by hand. `--via service`, the default (as for release 2026.11.1), reads the same 2021 cartographic files from
 Statistics Canada's own ArcGIS REST service (geo.statcan.gc.ca, layers `lcsd000b21s_e` etc.: the
 `s` is StatCan's file-name code for "services"), in pages of Esri JSON in the native projection,
 cached under `~/.placewise/packbuild/<layer>/` with a `<layer>.json` sidecar. The service's gateway gives
@@ -1243,7 +1243,9 @@ uv run python -m packbuild.localnames report ~/.placewise/packbuild/out/*-2026.1
   country's GeoNames id from countryInfo.
 - **Wikidata** (`sources/wikidata.py`): POSTs to QLever naming the items one by one (2,000 a
   request, one request at a time with a pause) and archives the verbatim TSV answers as a page
-  folder; `fetch` re-asks the same keys (`fetch.method` `wikidata-values`).
+  folder; `fetch` re-asks the same keys (`fetch.method` `wikidata-values`). The items linked
+  after `labels` was archived (new packs, corrected links) are asked for alone, into
+  `labels-more`, which the build reads after `labels` once it is locked.
 - **Candidates** (`candidates.py`, `sources/national.py`): `candidates.tsv.gz`, one row per (feature
   id, BCP-47 tag, name, kind, source, match method), kind `official`, `local`, `alias` or
   `transliteration`. Sources: the packs' own names, GeoNames alternate names, Wikidata labels,

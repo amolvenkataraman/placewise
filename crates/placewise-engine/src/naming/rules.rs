@@ -43,14 +43,24 @@ pub fn csd_kind(t: &Tables, csdtype: &str) -> CsdKind {
     }
 }
 
-/// A post office's name without its type ("Whitefield S.O" -> "Whitefield"): the words before
-/// the first type word after the first. Nothing left: the name.
+/// A post office's name without its type ("Whitefield S.O" -> "Whitefield"): bracketed words
+/// dropped, then the words before the first type (`office_suffixes`, one word or a few, dots
+/// ignored) after the first word. Nothing left: the name. Python's rules.office_area_name.
 pub fn office_area_name(t: &Tables, name: &str) -> String {
-    let words: Vec<&str> = name.split_whitespace().collect();
+    let unbracketed = drop_brackets(name);
+    let words: Vec<&str> = unbracketed.split_whitespace().collect();
+    let key = |w: &str| py_upper(w).replace('.', "");
+    let keys: Vec<String> = words.iter().map(|w| key(w)).collect();
+    let types: Vec<Vec<String>> = t
+        .office_suffixes
+        .iter()
+        .map(|s| s.split_whitespace().map(key).collect())
+        .collect();
     let cut = (1..words.len())
         .find(|&i| {
-            let w = py_upper(words[i]);
-            t.office_suffixes.iter().any(|s| py_upper(s) == w)
+            types
+                .iter()
+                .any(|ty| !ty.is_empty() && keys.len() >= i + ty.len() && keys[i..i + ty.len()] == ty[..])
         })
         .unwrap_or(words.len());
     let area = words[..cut].join(" ");
@@ -60,6 +70,28 @@ pub fn office_area_name(t: &Tables, name: &str) -> String {
     } else {
         area.to_string()
     }
+}
+
+/// `text` with each innermost bracketed group ("(Khorda)") replaced by a space, left to right in
+/// one pass: Python's `re.sub(r"\([^()]*\)", " ", text)`.
+fn drop_brackets(text: &str) -> String {
+    let chars: Vec<char> = text.chars().collect();
+    let mut out = String::with_capacity(text.len());
+    let mut i = 0;
+    while i < chars.len() {
+        if chars[i] == '(' {
+            if let Some(j) = chars[i + 1..].iter().position(|&c| c == '(' || c == ')') {
+                if chars[i + 1 + j] == ')' {
+                    out.push(' ');
+                    i += j + 2;
+                    continue;
+                }
+            }
+        }
+        out.push(chars[i]);
+        i += 1;
+    }
+    out
 }
 
 fn py_upper(s: &str) -> String {
@@ -128,6 +160,14 @@ mod tests {
         assert_eq!(office_area_name(&t, "Whitefield S.O"), "Whitefield");
         assert_eq!(office_area_name(&t, "Gandhi Bazar SO Amritsar"), "Gandhi Bazar");
         assert_eq!(office_area_name(&t, "SO"), "SO");
+        assert_eq!(office_area_name(&t, "Chinchvan B. O."), "Chinchvan");
+        assert_eq!(office_area_name(&t, "Swaraj Dweep SO."), "Swaraj Dweep");
+        assert_eq!(office_area_name(&t, "Mahua (Ambah So)B.O"), "Mahua");
+        assert_eq!(office_area_name(&t, "Vidyanagar S.O(Ballari)"), "Vidyanagar");
+        assert_eq!(office_area_name(&t, "Lunglei M.D.G"), "Lunglei");
+        assert_eq!(office_area_name(&t, "Dhoraji DG ND TSO"), "Dhoraji DG");
+        assert_eq!(office_area_name(&t, "Goalpara Head Post Office"), "Goalpara");
+        assert_eq!(office_area_name(&t, "Old Town S.O (Khorda)"), "Old Town");
         assert!(rolls_up(&t, Some(1_000.0), Some(10_000.0)));
         assert!(!rolls_up(&t, Some(1_000.0), None));
     }

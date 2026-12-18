@@ -2,10 +2,12 @@
 and `rivers` layers (packbuild.water).
 
 - marine (`geography_marine_polys`): 306 polygons covering the oceans (sea, gulf, bay, strait ...,
-  each ocean split in halves). English names: `name_en` (from Wikidata labels), except oceans and
-  rivers keep `name` ("North Atlantic Ocean", not "Atlantic Ocean"), as do the few in
-  constants.water.NE_KEEP_NAME. Records sharing an `ne_id` (the Great Barrier Reef) are one
-  feature; unnamed polygons ("Internal Canada Waters") are left out.
+  the Atlantic and Pacific split at the equator, as IHO S-23 has them). English names: `name_en`
+  (from Wikidata labels), except oceans and rivers keep `name` ("North Atlantic Ocean", not
+  "Atlantic Ocean"), as do the few in constants.water.NE_KEEP_NAME. The ocean halves are linked to
+  their own Wikidata items, the whole ocean's name an alias (constants.water.NE_OCEAN_HALVES).
+  Records sharing an `ne_id` (the Great Barrier Reef) are one feature; unnamed polygons
+  ("Internal Canada Waters") are left out.
 - lakes (`lakes` + the `lakes_north_america` / `lakes_europe` supplements): `name` keeps the
   generic ("Lake Ontario", where `name_en` says "Ontario"); reservoirs named "<X> Dam" become "<X>"
   or "<X> Reservoir". Unnamed lakes are left out (nothing to say "On ..." with).
@@ -31,7 +33,7 @@ SOURCE = "naturalearth-physical"
 
 def marine(shp_path):
     groups = _by_ne_id(_rows(shp_path))
-    names, types, wikidata, aliases, features, ne_ids = [], [], [], [], [], []
+    names, types, wikidata, aliases, features, ne_ids, ids_from = [], [], [], [], [], [], []
     for ne_id, members in groups.items():
         r = members[0][1]
         kind = r.get("featurecla", "").lower()
@@ -40,10 +42,13 @@ def marine(shp_path):
         name = native if keep else english
         name = const.NAME_FIXES.get(name, name)
         alts = [a for a in (native, *_split(r.get("namealt"))) if a and a != name]
+        qid = r.get("wikidataid", "")
+        half, whole = const.NE_OCEAN_HALVES.get(ne_id, (qid, ""))
         names.append(name)
         types.append(kind)
-        wikidata.append(r.get("wikidataid", ""))
-        aliases.append("|".join(dict.fromkeys(alts)))
+        ids_from.append(qid)
+        wikidata.append(half)
+        aliases.append("|".join(dict.fromkeys(a for a in (*alts, whole) if a)))
         ne_ids.append(ne_id)
         features.append(_polygons([parts for parts, _ in members], ne_id))
     return _polygon_layer(
@@ -51,6 +56,7 @@ def marine(shp_path):
         ne_ids,
         {"name": names, "type": types, "wikidata": wikidata, "aliases": aliases},
         features,
+        ids_from,
     )
 
 
@@ -151,15 +157,14 @@ def _polygons(record_parts, fid, tolerance_m=0.0):
     return Feature(tuple(outlines), {}, fid)
 
 
-def _polygon_layer(name, ne_ids, columns, features):
-    """Ids from the Wikidata column where unique, then every row sorted by area, smallest first."""
+def _polygon_layer(name, ne_ids, columns, features, ids_from=None):
+    """Ids from the Wikidata column (or `ids_from`, Natural Earth's own Wikidata ids where a row's
+    link is corrected) where unique, then every row sorted by area, smallest first."""
+    qids = columns["wikidata"] if ids_from is None else ids_from
     counts = {}
-    for q in columns["wikidata"]:
+    for q in qids:
         counts[q] = counts.get(q, 0) + 1
-    ids = [
-        f"wikidata:{q}" if q and counts[q] == 1 else f"ne:{n}"
-        for q, n in zip(columns["wikidata"], ne_ids, strict=True)
-    ]
+    ids = [f"wikidata:{q}" if q and counts[q] == 1 else f"ne:{n}" for q, n in zip(qids, ne_ids, strict=True)]
     areas = [shapes.area_km2(f) for f in features]
     order = sorted(range(len(ids)), key=lambda i: areas[i])
     out = {"id": [ids[i] for i in order]}
