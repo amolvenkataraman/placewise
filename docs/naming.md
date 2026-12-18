@@ -82,7 +82,7 @@ the Rust engine (`placewise_engine::names`); Python, the server and wasm pass th
 ### A point's languages
 
 A lookup resolves the list once, at the point, and names every part of its answer in that order
-(the maintainer's decision, 2026-12-17): `local` stands for the languages of the region of the
+(placewise-data decision 0068, proposed): `local` stands for the languages of the region of the
 point's admin 1 (else of its country), and each Place (country, admin 1, city, locality, the
 nearby places, the label's parts) takes the first display name along the point's list, the list's
 English fallbacks and the point's local languages. A place with no name in any of them falls back
@@ -97,7 +97,8 @@ Disputed ground is left out: where `Result.disputed` reports an entry (a dispute
 admin 1 or country the worldview tables flag), each Place keeps its own region's languages, as
 before. A claimant's admin 1 would otherwise rename places by its language: Stanley would be
 "Puerto Argentino" under AR, and Crimea's places and Ukraine itself Russian ("Украина") under
-every view. A contested name changes only by a decision. `find`, `get` and `suggest`, which have no point, name each
+every view. A contested name changes only by a decision (decision 0068 records this exception,
+option 3 being the rule without it). `find`, `get` and `suggest`, which have no point, name each
 place in its own region's languages, as do the tiles. An explicit list without `local`
 (`languages=["en"]`) gives the same answer everywhere, as before.
 
