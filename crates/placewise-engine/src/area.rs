@@ -534,6 +534,7 @@ impl<C: Container> Engine<C> {
         )
         .with_views(views)
         .with_names(&self.names, prefs);
+        facts.set_at(self.point_at(p));
         if land || !decided {
             return self.compose(&mut facts, &s.label, p);
         }

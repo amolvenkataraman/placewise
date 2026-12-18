@@ -317,3 +317,36 @@ fn a_views_name_in_other_languages_answers_only_the_languages_listed() {
     assert_eq!(over_pick(&east_sea, "", &p, &prefs(&["ko"])), Some("동해"));
     assert_eq!(over_pick(&east_sea, "", &p, &prefs(&["ja"])), None);
 }
+
+#[test]
+fn every_part_is_named_in_the_points_languages() {
+    // the maintainer's decision (docs/naming.md, "A point's languages"): a point in Karnataka
+    // names India in Kannada, not in Hindi (India's own first language)
+    let mut pol = policy();
+    pol.insert("IN-KA".into(), vec!["kn".into(), "en".into()]);
+    let india = cands(&[
+        ("en", "India", "local"),
+        ("hi", "भारत", "local"),
+        ("kn", "ಭಾರತ", "local"),
+    ]);
+    let local = Prefs::default();
+    let at = |region: &'static str| Some((region, &pol));
+    let pick = |c: &[Cand<'_>], point: Option<Point<'_>>, p: &Prefs| {
+        resolve_at(c, point, "IN", &pol, p).map(|i| c[i].entry.text.to_string())
+    };
+    assert_eq!(pick(&india, None, &local).as_deref(), Some("भारत"));
+    assert_eq!(pick(&india, at("IN-KA"), &local).as_deref(), Some("ಭಾರತ"));
+    assert_eq!(pick(&india, at("IN"), &local).as_deref(), Some("भारत"));
+    assert_eq!(
+        pick(&india, at("IN-KA"), &prefs(&["en"])).as_deref(),
+        Some("India")
+    );
+    // no name in the point's languages: the point's English (its list goes on to `en`) ...
+    let no_kn = cands(&[("en", "India", "local"), ("hi", "भारत", "local")]);
+    assert_eq!(pick(&no_kn, at("IN-KA"), &local).as_deref(), Some("India"));
+    // ... and without that, the part's own order as before
+    let hi_only = cands(&[("hi", "भारत", "local")]);
+    assert_eq!(pick(&hi_only, at("IN-KA"), &local).as_deref(), Some("भारत"));
+    // an empty region (no table of its own) leaves the part's order alone
+    assert_eq!(pick(&india, at(""), &local).as_deref(), Some("भारत"));
+}

@@ -435,14 +435,15 @@ impl Engine {
         )
     }
 
-    /// The Places of (layer key, row, make) specs, made by the engine's makers and named with
-    /// `prefs` (None: the stored names): (id, name, kind, point, bbox, tier, codes, aliases,
-    /// source, type, name_en, names) each.
+    /// The Places of (layer key, row, make, at) specs, made by the engine's makers and named
+    /// with `prefs` (None: the stored names) in the languages of `at`, the (layer key, row) of
+    /// the point's admin 1 or country (None: the row's own): (id, name, kind, point, bbox, tier,
+    /// codes, aliases, source, type, name_en, names) each.
     #[pyo3(signature = (specs, prefs=None))]
     fn places<'py>(
         &self,
         py: Python<'py>,
-        specs: Vec<(String, usize, String)>,
+        specs: Vec<crate::places::Spec>,
         prefs: Option<PyRef<'py, NamePrefs>>,
     ) -> PyResult<Bound<'py, PyList>> {
         crate::places::places(py, &self.inner, specs, prefs.as_ref().map(|p| &p.inner))

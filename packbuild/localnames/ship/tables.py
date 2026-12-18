@@ -19,7 +19,8 @@ Per feature:
 4. **Curated rows** (placewise-data `datasets/names`): `overrides.json` adds its name as an
    `official` entry from source `override`, ranked first, and the name it replaces becomes an alias
    (0001 rule 8); its `excluded_aliases` drop a name (`exclude`) or replace its text (`replace`);
-   `admin1.json` gives admin-1 units' English names, as overrides citing no decision. Every
+   `admin1.json` gives admin-1 units' English names, as overrides citing the row's decision (a
+   contested place's) or none. Every
    decision a row cites that touches a feature is recorded with its status.
 5. **Characterising terms.** An alias matching analysis.CHARACTERISING is dropped.
 6. **Order.** Entries are grouped by tag (ascending); in each group the display candidates

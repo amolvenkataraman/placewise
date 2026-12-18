@@ -9,10 +9,11 @@ use std::collections::BTreeMap;
 
 use numpy::PyReadonlyArray1;
 use placewise_engine::area::Area;
+use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
 use placewise_engine::parks::Names;
 use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
-use placewise_engine::results::places::PlaceRef;
+use placewise_engine::results::places::{PlaceRef, Seen};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
 use pyo3::exceptions::PyValueError;
@@ -163,14 +164,20 @@ impl<'py> Interned<'py> {
     }
 }
 
-/// The Places of a batch, each once: their index, in the order first seen.
+/// The Places of a batch, each once per point's languages: their index, in the order first seen.
 #[derive(Default)]
-struct Refs(BTreeMap<PlaceRef, usize>, Vec<PlaceRef>);
+struct Refs(BTreeMap<Seen, usize>, Vec<Seen>, Option<(LayerId, usize)>);
 
 impl Refs {
+    /// Name the Places that follow as seen from `at`.
+    fn at(&mut self, at: Option<(LayerId, usize)>) {
+        self.2 = at;
+    }
+
     fn index(&mut self, p: PlaceRef) -> usize {
-        *self.0.entry(p).or_insert_with(|| {
-            self.1.push(p);
+        let key = (p, self.2);
+        *self.0.entry(key).or_insert_with(|| {
+            self.1.push(key);
             self.1.len() - 1
         })
     }
@@ -219,6 +226,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
     let (sources, labels, matches) = (PyList::empty(py), PyList::empty(py), PyList::empty(py));
     let empty = PyTuple::empty(py);
     for p in points {
+        refs.at(e.point_at(&p));
         let f: Vec<i64> = p.fields.iter().map(|&f| refs.of(f)).collect();
         fields.append(PyTuple::new(py, f)?)?;
         let tuple_of = |refs: &mut Refs, places: &[PlaceRef]| -> PyResult<Bound<'py, PyTuple>> {
@@ -271,7 +279,10 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
     let places = refs
         .1
         .iter()
-        .map(|r| (e.catalog.key(r.layer), r.row, r.make.code()).into_pyobject(py))
+        .map(|(r, at)| {
+            let at = at.map(|(layer, row)| (e.catalog.key(layer), row));
+            (e.catalog.key(r.layer), r.row, r.make.code(), at).into_pyobject(py)
+        })
         .collect::<PyResult<Vec<_>>>()?;
     debug_assert_eq!(fields.len(), n);
     (

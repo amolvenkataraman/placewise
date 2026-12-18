@@ -9,7 +9,7 @@ use serde_json::{Map, Value, json};
 
 use super::label::PLACE_FIELDS;
 use super::places::{Facts, PlaceRef};
-use super::{ADMIN1, COUNTRY, Nearby, Point};
+use super::{Nearby, Point};
 use crate::Engine;
 
 impl<C: Container> Engine<C> {
@@ -21,6 +21,7 @@ impl<C: Container> Engine<C> {
         lon: f64,
         p: Point,
     ) -> Result<Value, Error> {
+        facts.set_at(self.point_at(&p));
         let mut r = Map::new();
         r.insert("lat".into(), json!(lat));
         r.insert("lon".into(), json!(lon));
@@ -125,10 +126,7 @@ impl<C: Container> Engine<C> {
             Some(mut x) => {
                 // the view's name in the query's languages, where the tables have one
                 if !x.languages.is_empty() {
-                    let anchor = [ADMIN1, COUNTRY]
-                        .into_iter()
-                        .find_map(|f| p.fields[f])
-                        .map(|r| (r.layer, r.row));
+                    let anchor = p.at();
                     let over: Vec<(&str, &str)> = x
                         .languages
                         .iter()
