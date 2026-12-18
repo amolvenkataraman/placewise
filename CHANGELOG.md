@@ -2,6 +2,24 @@
 
 ## Unreleased (0.3.0)
 
+### The release is its plan: postcodes by region, plan.json, settled names pools
+
+- **Postcodes by region.** The planner splits `world-postal` (69 MB, over the 32 MiB location
+  pool) by whole countries. `python -m packbuild.postal --plan plan-<version>.json` now builds
+  those packs (`jpn-postal`, `asia-postal`, `western-europe-postal` ... and a `world-postal` pool of
+  the rest), with every point's id as before. The engine answers a country from whichever postal
+  pack holds it, and `sources["postal"]` names that pack. A plan that leaves out a country with
+  postcodes, or pools postcodes with other data, is refused.
+- **plan.json.** `packbuild.release --plan` releases the plan as `plan.json`. It refuses packs or
+  an asset count that aren't the plan's, and a real publish refuses a release without it. The
+  plan lists `build-manifest.sigstore.json` apart (`assets.at_publish`): it is counted but made
+  at publish, not written by the release.
+- **The names pools settle.** Names and worldview pools are binned in key order, each new bin
+  filled to 98% of the pool. `planner plan --previous PLAN` keeps the last plan's pools while they
+  still fit and cost no extra pack. Over the 2026.12 dry run's measurements, the names packs are
+  the same from the second round on (before: `world-names-misc-1`, `-2` and `-3` traded languages
+  on every round), at the same 281 assets.
+
 ### Names packs give their target's rows (`search/row`)
 
 - **Format.** A names pack built against its published target carries `search/row`, each search

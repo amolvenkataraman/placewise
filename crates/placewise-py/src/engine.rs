@@ -585,12 +585,16 @@ impl Engine {
         Ok(Some((arr(py, rows), PyList::new(py, applied)?)))
     }
 
-    /// The world-postal pack's `postal` layer key, or None.
-    fn postal_layer(&self) -> PyResult<Option<String>> {
+    /// The keys of the `postal` layers the engine answers from (world-postal's, or the regional
+    /// postal packs'), in catalogue order; empty when there is none.
+    fn postal_layers(&self) -> PyResult<Vec<String>> {
         let e = &self.inner;
-        Ok(e.postal()
-            .map_err(py_err)?
-            .map(|p| e.catalog.key(p.layer).to_string()))
+        Ok(e.postal().map_err(py_err)?.map_or_else(Vec::new, |p| {
+            p.parts
+                .iter()
+                .map(|part| e.catalog.key(part.layer).to_string())
+                .collect()
+        }))
     }
 
     /// The park layers: [(key, is a point layer)], in the order `results`' park_names take them.

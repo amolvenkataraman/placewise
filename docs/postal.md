@@ -19,6 +19,11 @@ placewise.find("SW1A 1AA")[0].place.name    # "SW1A": the UK file has outward co
 
 Install it with `placewise data install world-postal`, or let auto mode fetch it (add `postal` to
 `data.auto_packs`): its `pack.json` lists the countries it covers, so it comes only for those.
+From data 2026.12 the release planner splits it by whole countries ([pack-planning.md](pack-planning.md)):
+`jpn-postal`, `asia-postal`, `western-europe-postal` ... and a `world-postal` pool of the rest
+(`python -m packbuild.postal --plan plan-<version>.json`). Every point keeps its id, and the engine
+answers each country from the pack that holds it: `r.sources["postal"]` names that pack
+(`"western-europe-postal/postal:nearest"`).
 Without it lookups answer exactly as before. Rules: `crates/placewise-engine` (`postal.rs`); constants:
 `placewise.constants.postal`; build: `packbuild.postal` (see `packbuild/README.md`).
 

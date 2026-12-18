@@ -55,6 +55,17 @@ def _pw(packs):
     return files
 
 
+def _plan_for(packs, path, version="2026.12"):
+    """A plan-<version>.json planning exactly `packs` (pack directories), as the planner writes it."""
+    from packbuild.planner.units import EXTRA_ASSETS
+
+    names = [Path(p).name.removesuffix(f"-{version}") for p in packs]
+    doc = {"schema": 1, "version": version, "packs": {n: {"units": [n]} for n in names}}
+    doc["assets"] = {"count": len(names) + len(EXTRA_ASSETS), "budget": 800}
+    Path(path).write_text(json.dumps(doc))
+    return Path(path)
+
+
 def _release(packs, out, **kw):
     """prepare_release with every pack's `.pw` (what a release publishes)."""
     kw.setdefault("provenance", CLEAN)
@@ -182,7 +193,8 @@ def test_index_v3_lists_each_pw_with_a_relative_url_and_its_hash(tmp_path, built
     assert world["url"] == "world-2026.12.pw"  # relative: a mirror is a copy of the directory
     assert world["sha256"] == _sha(plan.out_dir / "world-2026.12.pw")
     assert world["sources"] == ["naturalearth", "geonames"]
-    assert doc["assets"] == {"count": len(plan.assets), "budget": release.ASSET_BUDGET}
+    published_later = len(release.PUBLISH_ASSETS)  # the attestation bundle
+    assert doc["assets"] == {"count": len(plan.assets) + published_later, "budget": release.ASSET_BUDGET}
 
 
 def test_sha256sums_covers_every_asset_in_sha256sum_format(tmp_path, built):
@@ -288,8 +300,9 @@ def test_refuses_a_directory_not_named_after_its_pack(tmp_path, built):
 
 
 def test_refuses_a_release_over_the_asset_budget(tmp_path, built):
-    # two packs and six other files: eight assets
-    with pytest.raises(ValueError, match="8 release assets over the budget of 6"):
+    # two packs and seven other files (six written here without a plan, the attestation bundle at
+    # publish): nine
+    with pytest.raises(ValueError, match="9 release assets over the budget of 6"):
         _release(built, tmp_path / "release", budget=6)
     assert not (tmp_path / "release").exists()
     assert release.ASSET_BUDGET == 800

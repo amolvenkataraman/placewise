@@ -60,15 +60,19 @@ class Plan:
         return next(p.name for p in self.packs if unit_id in p.units)
 
 
-def plan(version, units, policy=None, tree=None, check_budget=True):
+def plan(version, units, policy=None, tree=None, check_budget=True, previous=None):
+    """`previous`: the last plan's {pack name: its unit ids} (plan-<version>.json's packs). Names
+    and worldview pools it made are kept while they still fit (place.bins), so replanning with
+    units measured against that plan settles."""
     policy = policy or Policy()
     policy.check()
     tree = tree or default_tree()
     by_id = _index(units)
     drafts = _place_location(units, policy, tree)
     pack_of = _name(drafts, tree, {})
-    later = _place_refs(units, policy, tree, pack_of, NAMES) + _place_refs(
-        units, policy, tree, pack_of, WORLDVIEW
+    was = {u: name for name, ids in (previous or {}).items() for u in ids}
+    later = _place_refs(units, policy, tree, pack_of, NAMES, was) + _place_refs(
+        units, policy, tree, pack_of, WORLDVIEW, was
     )
     pack_scope = {pack_of[d["units"][0].id]: d["scope"] for d in drafts}
     pack_of.update(_name(later, tree, pack_scope, taken=set(pack_of.values())))
@@ -126,7 +130,7 @@ def _place_location(units, policy, tree):
     return drafts
 
 
-def _place_refs(units, policy, tree, pack_of, cls):
+def _place_refs(units, policy, tree, pack_of, cls, was):
     """Names or worldview units: one family per (target pack, language or view, share-alike);
     families too small for a pack of their own pooled per (target pack, share-alike)."""
     thresholds = policy.thresholds(cls)
@@ -147,15 +151,29 @@ def _place_refs(units, policy, tree, pack_of, cls):
         if total <= thresholds.pool:  # one language (view) over its target's whole extent
             drafts.append(_draft(cls, kind, label, sa, items, tree, target))
             continue
-        groups, rest = place(items, tree, thresholds, emit_root=False)
-        groups += bins(rest, thresholds.pool) if rest else []
+        prev = _previous(items, was)
+        groups, rest = place(items, tree, thresholds, emit_root=False, in_key_order=True, previous=prev)
+        groups += bins(rest, thresholds.pool, in_key_order=True, previous=prev) if rest else []
         drafts += [_draft(cls, kind, label, sa, g, tree, target) for g in groups]
     for (target, sa), items in sorted(thin.items()):
-        groups, _ = place(items, tree, thresholds)
+        # in key order and kept from the last plan (place.bins): a language's units are measured
+        # against that plan, so binning by size alone would trade languages between the -misc
+        # pools every round
+        groups, _ = place(items, tree, thresholds, in_key_order=True, previous=_previous(items, was))
         for g in groups:
             family = g[0].key if len(g) == 1 else _MULTI
             drafts.append(_draft(cls, kind, family, sa, g, tree, target))
     return drafts
+
+
+def _previous(items, was):
+    """{item key: the pack all its units were in last time}, for the items wholly in one."""
+    out = {}
+    for item in items:
+        packs = {was.get(u.id) for u in item.units}
+        if len(packs) == 1 and None not in packs:
+            out[item.key] = packs.pop()
+    return out
 
 
 def _name(drafts, tree, pack_scope, taken=frozenset()):

@@ -5,13 +5,22 @@
 
 pack.json says `kind` postal and `covers` the alpha-2 codes of the countries it has points for,
 so auto mode fetches it only for those countries (when postal is among data.auto_packs).
+
+With --plan (packbuild.planner's plan-<version>.json), the packs the plan makes of world-postal's
+units (`world-postal/<alpha-2>`) instead: jpn-postal, asia-postal ... and a world-postal pooling
+the rest, each with every point of its countries (the engine answers from all of them).
+
+    uv run python -m packbuild.postal --version 2026.12 --plan plan-2026.12.json
 """
 
 import argparse
 import dataclasses
 import datetime as dt
+import json
 import logging
 from pathlib import Path
+
+import numpy as np
 
 from placewise.constants import postal as const
 from placewise.constants.store import KIND_POSTAL
@@ -44,10 +53,57 @@ def build_layers(cache_dir, refresh=False):
 def build(cache_dir, out_dir, version, refresh=False):
     """Fetch the source, build the layer and write `<out_dir>/world-postal-<version>/`."""
     layers = build_layers(cache_dir, refresh=refresh)
-    about = {"kind": KIND_POSTAL, "covers": sorted(set(layers[0].columns["country"]))}
-    index = names.for_pack(const.PACK, layers)
-    written = [_without(layer, INDEX_ONLY) for layer in layers]
-    return write_pack(Path(out_dir), const.PACK, version, written, names=index, about=about)
+    return _write(out_dir, const.PACK, version, layers[0], None)
+
+
+def build_planned(cache_dir, out_dir, version, plan, refresh=False):
+    """Every pack `plan` (a plan-<version>.json path) makes of world-postal's units, written to
+    `<out_dir>/<name>-<version>/`; their paths."""
+    layer = build_layers(cache_dir, refresh=refresh)[0]
+    packs = planned(plan)
+    placed = {c for countries in packs.values() for c in (countries or ())}
+    if None not in packs.values() and (left := sorted(set(layer.columns["country"]) - placed)):
+        raise ValueError(
+            f"{plan}: no pack for the postcodes of {', '.join(left)} (the plan was made from a coverage "
+            "report without them: plan again from this build's)"
+        )
+    return [_write(out_dir, name, version, layer, countries) for name, countries in packs.items()]
+
+
+def planned(plan_path):
+    """{pack name: its countries} for the plan's packs of world-postal units (`world-postal/DE`);
+    a pack holding the unsplit unit (`world-postal`) gets every country (None)."""
+    plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
+    out = {}
+    for name, pack in sorted(plan["packs"].items()):
+        ours = [u for u in pack["units"] if u == const.PACK or u.startswith(f"{const.PACK}/")]
+        if not ours:
+            continue
+        if other := sorted(set(pack["units"]) - set(ours)):
+            raise ValueError(f"{name}: world-postal units pooled with data this step doesn't build: {other}")
+        out[name] = None if const.PACK in ours else sorted(u.split("/", 1)[1] for u in ours)
+    if not out:
+        raise ValueError(f"{plan_path}: no pack of world-postal units")
+    return out
+
+
+def _write(out_dir, name, version, layer, countries):
+    if countries is not None:
+        keep = np.isin(np.asarray(layer.columns["country"]), countries)
+        if missing := sorted(set(countries) - set(np.asarray(layer.columns["country"])[keep])):
+            raise ValueError(f"{name}: no postcodes for {', '.join(missing)}")
+        layer = _rows(layer, keep)
+    about = {"kind": KIND_POSTAL, "covers": sorted(set(layer.columns["country"]))}
+    index = names.for_pack(const.PACK, [layer])  # every postal pack's names are world-postal's spec
+    return write_pack(Path(out_dir), name, version, [_without(layer, INDEX_ONLY)], names=index, about=about)
+
+
+def _rows(layer, keep):
+    """`layer`'s rows where `keep` (ids stay as built: a code's :2, :3 ... count within its country)."""
+    cols = {k: (v[keep] if isinstance(v, np.ndarray) else [x for x, k2 in zip(v, keep, strict=True) if k2])
+            for k, v in layer.columns.items()}  # fmt: skip
+    extra = {f: getattr(layer, f)[keep] for f in ("lat", "lon") if getattr(layer, f, None) is not None}
+    return dataclasses.replace(layer, columns=cols, **extra)
 
 
 def _without(layer, columns):
@@ -62,10 +118,15 @@ def main(argv=None):
     parser.add_argument("--out", type=Path, default=DEFAULT_CACHE / "out", help="output directory")
     parser.add_argument("--version", default=dt.date.today().strftime("%Y.%m"), help="CalVer, e.g. 2026.11")
     parser.add_argument("--refresh", action="store_true", help="download the source again")
+    parser.add_argument("--plan", type=Path, help="plan-<version>.json: the packs it makes of world-postal")
     add_keep_downloads(parser)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    print(build(args.cache_dir, args.out, args.version, refresh=args.refresh))
+    if args.plan:
+        for path in build_planned(args.cache_dir, args.out, args.version, args.plan, refresh=args.refresh):
+            print(path)
+    else:
+        print(build(args.cache_dir, args.out, args.version, refresh=args.refresh))
     delete_downloads(args)  # the raw download, once the pack is written
 
 

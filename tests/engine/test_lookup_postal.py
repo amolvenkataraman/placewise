@@ -100,3 +100,19 @@ def test_a_country_packs_postal_area_wins(tmp_path):
 
 def test_the_default_geocoder_opens_an_installed_postal_pack():
     assert const.PACK in lookup_const.OPTIONAL_PACKS
+
+
+def test_regional_postal_packs_answer_together(packs, geo, tmp_path):
+    # the release planner splits world-postal by country (alpha-postal, rest-postal): every one
+    # answers its own countries, as world-postal did
+    from postal_kit import ROWS
+
+    alpha = write_postal(tmp_path, [r for r in ROWS if r[3] == "XA"], name="alpha-postal")
+    rest = write_postal(tmp_path, [r for r in ROWS if r[3] != "XA"], name="rest-postal")
+    split = Geocoder(packs=[packs[0], alpha, rest])
+    lat = np.array([0.76, 0.75, 0.5, 0.5, 2.45, -10.0])
+    lon = np.array([-139.5, -139.32, -139.75, -138.9, -139.55, -160.0])
+    got, want = split.lookup_many(lat, lon), geo.lookup_many(lat, lon)
+    assert [r.postal for r in got] == [r.postal for r in want]
+    assert got[0].sources["postal"] == "alpha-postal/postal:nearest"
+    assert got[3].sources["postal"] == "rest-postal/postal:nearest"

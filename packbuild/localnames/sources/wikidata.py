@@ -23,9 +23,9 @@ recipe ({"method": "wikidata-values", "folder": ...}) lets `python -m packbuild.
 wikidata` ask again for the same keys (from the newest archived ids.txt).
 """
 
+import hashlib
 import logging
 import shutil
-import tempfile
 import time
 import urllib.error
 import urllib.parse
@@ -162,7 +162,18 @@ def _sort_key(folder):
     return lambda k: k
 
 
-def _post(endpoint, text, timeout=600, tries=6):
+class ThrottledError(RuntimeError):
+    """QLever keeps refusing (HTTP 429, or a Retry-After longer than `MAX_WAIT_S`): stop, keep the
+    pages fetched so far, and run again later."""
+
+
+MAX_WAIT_S = 900.0  # a longer Retry-After stops the run (it resumes where it stopped)
+
+
+def _post(endpoint, text, timeout=600, tries=6, max_wait=MAX_WAIT_S):
+    """QLever's answer to `text`. Retries a busy endpoint, waiting as its Retry-After says (else
+    10 s, doubling); raises ThrottledError when it asks for more than `max_wait` or the tries run out
+    on 429s."""
     data = urllib.parse.urlencode({"query": text}).encode()
     delay = 10.0
     for attempt in range(tries):
@@ -175,9 +186,13 @@ def _post(endpoint, text, timeout=600, tries=6):
             with urllib.request.urlopen(request, timeout=timeout) as response:
                 return response.read()
         except urllib.error.HTTPError as err:
-            if err.code not in (429, 500, 502, 503, 504) or attempt == tries - 1:
+            if err.code not in (429, 500, 502, 503, 504):
                 raise
-            wait = float(err.headers.get("Retry-After") or delay)
+            wait = max(_retry_after(err.headers.get("Retry-After")) or 0.0, delay)
+            if err.code == 429 and (attempt == tries - 1 or wait > max_wait):
+                raise ThrottledError(f"QLever: HTTP 429, retry after {wait:.0f} s") from err
+            if attempt == tries - 1:
+                raise
         except (urllib.error.URLError, TimeoutError):
             if attempt == tries - 1:
                 raise
@@ -188,32 +203,63 @@ def _post(endpoint, text, timeout=600, tries=6):
     raise RuntimeError("unreachable")
 
 
+def _retry_after(value):
+    """Seconds from a Retry-After header (seconds or an HTTP date); None without one."""
+    if not value:
+        return None
+    try:
+        return float(value)
+    except ValueError:
+        from email.utils import parsedate_to_datetime
+
+        try:
+            return max(0.0, parsedate_to_datetime(value).timestamp() - time.time())
+        except (TypeError, ValueError):
+            return None
+
+
+def partial_folder(located, ids, batch):
+    """Where a lookup's pages gather until it is complete: beside the dated copies, named by the
+    lookup and a digest of its keys and batch size, so a run asking the same keys (on any day)
+    resumes it."""
+    digest = hashlib.sha256(f"{batch}\n{ids}".encode()).hexdigest()[:16]
+    name = f"{located.file.replace('/', '__')}-{digest}"
+    return Path(archive.root()) / located.source / ".partial" / name
+
+
 def fetch(folder, keys, refresh=False, batch=BATCH, pause=PAUSE_S):
     """The archived page folder answering `keys` for lookup `folder`, fetched now unless an
-    archived copy exists (or with `refresh`)."""
+    archived copy exists (or with `refresh`). One request at a time, `pause` seconds apart; each
+    page is kept as it arrives, so a run that stops (ThrottledError, an error, an interrupt) resumes
+    where it stopped, asking only for the pages missing."""
     endpoint = url(SOURCE, DOWNLOAD)
     keys = sorted(set(keys), key=_sort_key(folder))
     found, parent, located = archive.page_folder(endpoint, folder, SOURCE, refresh)
     if found is not None:
         return found
+    ids = "".join(f"{k}\n" for k in keys)
+    tmp = partial_folder(located, ids, batch)
+    tmp.mkdir(parents=True, exist_ok=True)
+    (tmp / "ids.txt").write_text(ids, encoding="utf-8")
+    texts = queries(folder, keys, batch)
+    for n, text in enumerate(texts):
+        page = tmp / f"page-{n:04d}.tsv"
+        if page.exists():
+            continue
+        body = _post(endpoint, text)
+        part = page.with_suffix(".part")
+        part.write_bytes(body)
+        part.rename(page)
+        log.info("wikidata %s: batch %d of %d (%d bytes)", folder, n + 1, len(texts), len(body))
+        time.sleep(pause)
+    for part in tmp.glob("*.part"):
+        part.unlink()
     parent.mkdir(parents=True, exist_ok=True)
-    tmp = Path(tempfile.mkdtemp(prefix=f".{folder}.", dir=parent))
-    try:
-        (tmp / "ids.txt").write_text("".join(f"{k}\n" for k in keys), encoding="utf-8")
-        texts = queries(folder, keys, batch)
-        for n, text in enumerate(texts):
-            body = _post(endpoint, text)
-            (tmp / f"page-{n:04d}.tsv").write_bytes(body)
-            log.info("wikidata %s: batch %d of %d (%d bytes)", folder, n + 1, len(texts), len(body))
-            time.sleep(pause)
-        target = parent / folder
-        if target.exists():
-            archive._writable(target)
-            shutil.rmtree(target)
-        tmp.rename(target)
-    except BaseException:
-        shutil.rmtree(tmp, ignore_errors=True)
-        raise
+    target = parent / folder
+    if target.exists():
+        archive._writable(target)
+        shutil.rmtree(target)
+    shutil.move(str(tmp), target)
     sha, size = archive.digest(target)
     meta = {
         "url": endpoint, "sha256": sha, "size": size, "retrieved": archive.today(),

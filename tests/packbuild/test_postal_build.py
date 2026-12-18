@@ -96,3 +96,43 @@ def test_ids_are_derived_from_country_and_code_not_stored(built):
         "postal:AU:2000:2",
     ]  # fmt: skip
     assert open_pack(path).names.codes("postal:CZ:10000").row.tolist() == [2]  # found by its id
+
+
+def test_a_plan_splits_world_postal_by_whole_countries(built, monkeypatch):
+    # the release planner's packs of world-postal units: each country's every point, ids as built
+    _, _, tmp_path = built
+    plan = tmp_path / "plan.json"
+    packs = {
+        "aus-postal": {"units": ["world-postal/AU"]},
+        "europe-postal": {"units": ["world-postal/CZ", "world-postal/DE", "world-postal/FR"]},
+        "world-postal": {"units": ["world-postal/GB"]},
+        "usa-zip": {"units": ["usa-zip"]},
+    }
+    plan.write_text(json.dumps({"packs": packs}))
+    paths = postal.build_planned(tmp_path / "cache", tmp_path / "split", "2026.11", plan)
+    assert [p.name for p in paths] == ["aus-postal-2026.11", "europe-postal-2026.11", "world-postal-2026.11"]
+    whole = open_pack(tmp_path / "out" / "world-postal-2026.11")[const.LAYER]
+    got = {}
+    for path in paths:
+        about = json.loads((path / "pack.json").read_text())
+        layer = open_pack(path)[const.LAYER]
+        assert about["kind"] == "postal" and sorted(set(layer.column("country"))) == about["covers"]
+        got.update(dict(zip(layer.column("id"), layer.column("country"), strict=True)))
+    assert got == dict(zip(whole.column("id"), whole.column("country"), strict=True))
+    assert "postal:AU:2000:2" in got  # a code's second point keeps its id in the regional pack
+
+
+def test_a_plan_pooling_postal_with_other_data_is_refused(tmp_path):
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"packs": {"x-postal": {"units": ["world-postal/DE", "usa-zip"]}}}))
+    with pytest.raises(ValueError, match="pooled with data"):
+        postal.planned(plan)
+
+
+def test_a_plan_leaving_out_a_country_with_postcodes_is_refused(built):
+    _, _, tmp_path = built
+    plan = tmp_path / "plan.json"
+    units = ["world-postal/AU", "world-postal/CZ", "world-postal/DE", "world-postal/FR"]  # no GB
+    plan.write_text(json.dumps({"packs": {"world-postal": {"units": units}}}))
+    with pytest.raises(ValueError, match="no pack for the postcodes of GB"):
+        postal.build_planned(tmp_path / "cache", tmp_path / "split", "2026.11", plan)

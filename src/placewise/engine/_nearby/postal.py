@@ -15,13 +15,15 @@ from placewise.constants import postal as const
 
 
 class WorldPostal:
-    """The `postal` point layer of the first pack that has one. Falsy when none has."""
+    """The `postal` point layers: world-postal's, or those of the regional postal packs the release
+    planner splits it into (jpn-postal, asia-postal ...), each holding whole countries; a point is
+    answered from the first holding its country. Falsy when no pack has one."""
 
     def __init__(self, packs, layers, engine):
-        self.key = engine.postal_layer()
-        if self.key is not None:
-            pack = next(p for p in packs if f"{p.name}/{const.LAYER}" == self.key)
+        self.keys = engine.postal_layers()
+        for key in self.keys:
+            pack = next(p for p in packs if f"{p.name}/{const.LAYER}" == key)
             layers.add(pack, const.LAYER)
 
     def __bool__(self):
-        return self.key is not None
+        return bool(self.keys)

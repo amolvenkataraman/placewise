@@ -55,7 +55,7 @@ from pathlib import Path
 from .. import features as feat
 from .. import tags
 from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_ADMIN_EN, RANK_PLACE, Local, language_key
-from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read
+from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read, write_gz
 from .curated import STATUS_SHORT, Curated, status_short
 
 log = logging.getLogger("packbuild.localnames")
@@ -343,7 +343,7 @@ def build(pack_dirs, candidates_path, out, data_root=None):
     log.info("%d features with candidates", len(per))
     path = out / f"names-{version}.tsv.gz"
     counts = defaultdict(int)
-    with gzip.open(path, "wt", encoding="utf-8", compresslevel=6) as f:
+    with write_gz(path) as f:
         f.write("\t".join(COLUMNS) + "\n")
         for fid in sorted(per, key=split_fid):
             group, country, admin1 = place.get(fid, ("", "", ""))

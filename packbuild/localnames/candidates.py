@@ -23,6 +23,7 @@ same country and first-level unit) and `name+near` (the same within NEAR_KM).
 """
 
 import gzip
+import io
 import logging
 import math
 import re
@@ -40,6 +41,11 @@ NEAR_KM = 25.0
 MAX_LEN = 200
 _SPACE = re.compile(r"\s+")
 _INVISIBLE = re.compile(r"[​-‏‪-‮⁠-⁯﻿]")
+
+
+def write_gz(path):
+    """A text file gzipped with no timestamp in its header (mtime 0), so a build's bytes repeat."""
+    return io.TextIOWrapper(gzip.GzipFile(path, "wb", compresslevel=6, mtime=0), encoding="utf-8")
 
 
 def clean(name):
@@ -101,7 +107,7 @@ class Table:
     def write(self, path):
         """candidates.tsv.gz: fid, group, country, tag, name, kind, source, method."""
         feats = self.feats
-        with gzip.open(path, "wt", encoding="utf-8", compresslevel=6) as f:
+        with write_gz(path) as f:
             f.write("fid\tgroup\tcountry\ttag\tname\tkind\tsource\tmethod\n")
             order = sorted(
                 range(len(self.row)), key=lambda i: (self.row[i], self.tag[i], KINDS.index(self.kind[i]))
