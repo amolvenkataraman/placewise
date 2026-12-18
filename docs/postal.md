@@ -58,9 +58,10 @@ the file: a point's identity is its place name (case and spacing folded) and its
   (`python -m packbuild.postal --previous ...`) and each point keeps its id there: matched on place
   and rounded point, else on the place alone, else on the very point (to 0.0001°: a place GeoNames
   renamed), each only where one point on either side has it. Against 2026.11.1, the GeoNames dump
-  of 2026-12-15 keeps the id of every point but 55 of the 851,644 it has again (numbered in
-  file order, 330,767 would have changed), and 17,615 of the 17,620 golden lookups that answered
-  the same code under another suffix answer 2026.11.1's id again.
+  of 2026-12-15 keeps the id of every point but 55 of the 851,644 it has again. The 2026.12 dry
+  run, numbered in file order, gave 279,999 of the 866,926 ids the two releases share to another
+  point; 17,615 of the 17,620 golden lookups that answered the same code under another suffix
+  answer 2026.11.1's id again.
 - **New points.** A code's new points take the numbers after its highest, in (place, point)
   order, never a gone point's number. A new code's first point in file order has the bare id.
 - **The bare id** stays with its point while that point is in the source. When it goes, the
