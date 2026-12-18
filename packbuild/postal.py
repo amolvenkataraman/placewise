@@ -10,7 +10,11 @@ With --plan (packbuild.planner's plan-<version>.json), the packs the plan makes 
 units (`world-postal/<alpha-2>`) instead: jpn-postal, asia-postal ... and a world-postal pooling
 the rest, each with every point of its countries (the engine answers from all of them).
 
-    uv run python -m packbuild.postal --version 2026.12 --plan plan-2026.12.json
+    uv run python -m packbuild.postal --version 2026.12 --plan plan-2026.12.json \
+        --previous ~/.placewise/data/world-postal-2026.11.1
+
+--previous names the previous release's postal packs: each point keeps the id it had there
+(docs/postal.md, "Ids"); a release build passes it.
 """
 
 import argparse
@@ -38,11 +42,15 @@ DOWNLOAD = "postal_world"
 INDEX_ONLY = ("codes",)  # the code and its compact form: only the name index needs them
 
 
-def build_layers(cache_dir, refresh=False):
-    """[postal]: the GeoNames file fetched (or reused) in <cache_dir>/geonames-postal/."""
+def build_layers(cache_dir, refresh=False, previous=()):
+    """[postal]: the GeoNames file fetched (or reused) in <cache_dir>/geonames-postal/; `previous`,
+    the previous release's postal packs, whose ids the points keep (geonames_postal.postal_layer)."""
     archive = fetch(url(gp.SOURCE, DOWNLOAD), Path(cache_dir) / CACHE_FOLDER, refresh=refresh)
     points = gp.points(gp.read_rows(archive))
-    layer = gp.postal_layer(points, gp.reaches(points))
+    before = gp.previous_ids(previous) if previous else None
+    if before is not None:
+        log.info("postal: ids of %d codes from %s", len(before), ", ".join(map(str, previous)))
+    layer = gp.postal_layer(points, gp.reaches(points), before)
     primary = len(layer.columns["id"]) - int(layer.columns["secondary"].sum())
     log.info(
         "postal: %d points, %d codes, %d countries", len(points), primary, len(set(layer.columns["country"]))
@@ -50,16 +58,16 @@ def build_layers(cache_dir, refresh=False):
     return [layer]
 
 
-def build(cache_dir, out_dir, version, refresh=False):
+def build(cache_dir, out_dir, version, refresh=False, previous=()):
     """Fetch the source, build the layer and write `<out_dir>/world-postal-<version>/`."""
-    layers = build_layers(cache_dir, refresh=refresh)
+    layers = build_layers(cache_dir, refresh=refresh, previous=previous)
     return _write(out_dir, const.PACK, version, layers[0], None)
 
 
-def build_planned(cache_dir, out_dir, version, plan, refresh=False):
+def build_planned(cache_dir, out_dir, version, plan, refresh=False, previous=()):
     """Every pack `plan` (a plan-<version>.json path) makes of world-postal's units, written to
     `<out_dir>/<name>-<version>/`; their paths."""
-    layer = build_layers(cache_dir, refresh=refresh)[0]
+    layer = build_layers(cache_dir, refresh=refresh, previous=previous)[0]
     packs = planned(plan)
     placed = {c for countries in packs.values() for c in (countries or ())}
     if None not in packs.values() and (left := sorted(set(layer.columns["country"]) - placed)):
@@ -119,14 +127,25 @@ def main(argv=None):
     parser.add_argument("--version", default=dt.date.today().strftime("%Y.%m"), help="CalVer, e.g. 2026.11")
     parser.add_argument("--refresh", action="store_true", help="download the source again")
     parser.add_argument("--plan", type=Path, help="plan-<version>.json: the packs it makes of world-postal")
+    parser.add_argument(
+        "--previous",
+        type=Path,
+        nargs="+",
+        default=(),
+        help="the previous release's postal packs (world-postal-2026.11.1/, *-postal-<version>.pw): "
+        "each point keeps its id there",
+    )
     add_keep_downloads(parser)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     if args.plan:
-        for path in build_planned(args.cache_dir, args.out, args.version, args.plan, refresh=args.refresh):
+        built = build_planned(
+            args.cache_dir, args.out, args.version, args.plan, refresh=args.refresh, previous=args.previous
+        )
+        for path in built:
             print(path)
     else:
-        print(build(args.cache_dir, args.out, args.version, refresh=args.refresh))
+        print(build(args.cache_dir, args.out, args.version, refresh=args.refresh, previous=args.previous))
     delete_downloads(args)  # the raw download, once the pack is written
 
 

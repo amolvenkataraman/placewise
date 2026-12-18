@@ -123,3 +123,53 @@ def test_layer_has_one_named_primary_row_per_code_and_secondary_points(archive):
     assert c["reach_km"][i] == math.ceil(gp.reaches(pts)["FR"])  # whole km, rounded up
     assert np.allclose(layer.lat[i], 48.8565) and np.allclose(layer.lon[i], 2.321)
     assert layer.types["reach_km"] == "u1" and layer.types["secondary"] == "bool"
+
+
+def _ids(rows, previous=None):
+    layer = gp.postal_layer(rows, {r.country: 5.0 for r in rows}, previous)
+    return {(r.place, i) for r, i in zip(rows, layer.columns["id"], strict=True)}
+
+
+SYDNEY = [
+    gp.Row("AU", "2000", "Sydney", -33.8703, 151.2073),
+    gp.Row("AU", "2000", "The Rocks", -33.8605, 151.2073),
+    gp.Row("AU", "2000", "Haymarket", -33.8806, 151.2048),
+    gp.Row("AU", "2000", "Barangaroo", -33.8614, 151.2015),
+]
+
+
+def test_a_codes_other_points_are_numbered_by_place_and_point_not_file_order():
+    first = _ids(SYDNEY)
+    assert ("Sydney", "postal:AU:2000") in first  # the first point keeps the bare id
+    assert ("Barangaroo", "postal:AU:2000:2") in first and ("The Rocks", "postal:AU:2000:4") in first
+    # GeoNames reorders a code's places between dumps: the other points keep their ids
+    reordered = [SYDNEY[0], SYDNEY[3], SYDNEY[1], SYDNEY[2]]
+    assert _ids(reordered) == first
+
+
+def test_a_point_keeps_its_id_from_the_previous_release():
+    ident = gp.identity
+    previous = {
+        ("AU", "2000"): {
+            1: ident("Sydney", -33.8703, 151.2073),
+            2: ident("The Rocks", -33.8605, 151.2073),
+            3: ident("Millers Point", -33.859, 151.203),  # gone (Barangaroo's 0.01-degree cell)
+            4: ident("HAYMARKET", -33.8806, 151.2048),  # case: the same place
+        }
+    }
+    reordered = [SYDNEY[2], SYDNEY[3], SYDNEY[1], SYDNEY[0]]
+    assert _ids(reordered, previous) == {
+        ("Sydney", "postal:AU:2000"),
+        ("The Rocks", "postal:AU:2000:2"),
+        ("Haymarket", "postal:AU:2000:4"),
+        ("Barangaroo", "postal:AU:2000:5"),  # new: after the highest number, never a gone one's
+    }
+    # a renamed place at the same point keeps its id; a new code numbers as without a release
+    renamed = [gp.Row("AU", "2000", "Sydney CBD", -33.8703, 151.2073), *SYDNEY[1:]]
+    assert ("Sydney CBD", "postal:AU:2000") in _ids(renamed, previous)
+    layer = gp.postal_layer(reordered, {"AU": 5.0}, previous)
+    assert [
+        s
+        for s, i in zip(layer.columns["secondary"], layer.columns["id"], strict=True)
+        if i == "postal:AU:2000"
+    ] == [False]

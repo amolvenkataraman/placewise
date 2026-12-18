@@ -816,13 +816,16 @@ Sources live in `packbuild/sources/water/` (registry `sources/water.json`).
 
 ```
 uv run python -m packbuild.postal --version 2026.11     # writes ~/.placewise/packbuild/out/world-postal-2026.11/
-uv run python -m packbuild.postal --version 2026.12 --plan plan-2026.12.json   # the plan's postal packs
+uv run python -m packbuild.postal --version 2026.12 --plan plan-2026.12.json \
+    --previous ~/.placewise/data/world-postal-2026.11.1   # the plan's postal packs, ids kept
 ```
 
 With `--plan` it writes the packs the release plan makes of world-postal's units
 (`world-postal/<alpha-2>`): `jpn-postal`, `asia-postal`, ... and a `world-postal` pool of the rest.
 Each pack holds whole countries, with every point's id as built (a code's `:2`, `:3` count within
-its country). The engine answers a country from whichever postal pack holds it. A plan that pools
+its country). `--previous` names the previous release's postal packs (its `world-postal`, or the
+`*-postal` packs a plan made): each point keeps the id it had there, matched by its place and
+point, so a release build passes it (docs/postal.md, "Ids"). The engine answers a country from whichever postal pack holds it. A plan that pools
 world-postal units with other data is refused.
 
 | Layer | Kind | Source | Licence |
