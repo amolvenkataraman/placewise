@@ -167,7 +167,8 @@ pub struct Point {
 
 impl Point {
     /// The row whose region's languages name every Place of the point (docs/naming.md, "A
-    /// point's languages"): its admin 1's, else its country's.
+    /// point's languages"): its admin 1's, else its country's. [`Engine::point_at`] leaves out
+    /// the disputed.
     pub fn at(&self) -> Option<(LayerId, usize)> {
         at_of(&self.fields)
     }
@@ -388,7 +389,6 @@ impl<C: Container> Engine<C> {
                     ..r
                 });
             }
-            facts.set_at(at_of(&p.fields));
             if let (Some(views), Some(d), Ok(dec)) = (views, a.decider[i], u16::try_from(a.decision[i])) {
                 // the pack of the feature decided (the same whether the tables are the pack's own
                 // or the built-in copy)
@@ -457,6 +457,8 @@ impl<C: Container> Engine<C> {
                 p.tz = Some(label::nautical_zone(lon[i]).into());
                 src.set("tz", TZ_NAUTICAL.to_string());
             }
+            // every Place in the point's languages, but on disputed ground (Engine::point_at)
+            facts.set_at(self.at_for(p.disputed.as_ref(), &p.fields));
             let mut water_near = None;
             if !land && offshore.water[i] >= 0 {
                 let w = offshore.water[i];
@@ -722,6 +724,29 @@ impl<C: Container> Engine<C> {
             out.push(p);
         }
         Ok(out)
+    }
+
+    /// [`Point::at`], except on disputed ground (a disputed area, an admin 1 or country the
+    /// worldview tables flag: what `Result.disputed` reports): there each Place keeps its own
+    /// languages, since a claimant's language would rename it (Stanley as "Puerto Argentino"
+    /// under AR, Crimea's Places in Russian under every view), and a contested name changes only
+    /// by a decision (docs/naming.md, "A point's languages").
+    pub fn point_at(&self, p: &Point) -> Option<(LayerId, usize)> {
+        self.at_for(p.disputed.as_ref(), &p.fields)
+    }
+
+    /// [`Engine::point_at`] of a point's disputed facts and fields.
+    fn at_for(&self, disputed: Option<&Dispute>, fields: &[Option<PlaceRef>; 9]) -> Option<(LayerId, usize)> {
+        if let Some(d) = disputed {
+            if self
+                .admin
+                .disputed(d.cidx, d.area, d.sub, d.foreign, &d.applied, String::new)
+                .is_some()
+            {
+                return None;
+            }
+        }
+        at_of(fields)
     }
 
     /// The row of the feature whose worldview entries decided (its point and box).

@@ -91,7 +91,13 @@ where the names exist: Bengaluru is "ಬೆಂಗಳೂರು, ಕರ್ನಾ�
 own first language is Hindi); Chennai's India is "இந்தியா", Lugano's Switzerland "Svizzera",
 Brussels' Belgium "Belgique". A country is therefore named by where it is seen from, and a
 `Result.country.name` agrees with its label. Lookups by area (`lookup_area`) do the same with the
-area's uniform admin 1 or country. `find`, `get` and `suggest`, which have no point, name each
+area's uniform admin 1 or country.
+
+Disputed ground is left out: where `Result.disputed` reports an entry (a disputed area, or an
+admin 1 or country the worldview tables flag), each Place keeps its own region's languages, as
+before. A claimant's admin 1 would otherwise rename places by its language: Stanley would be
+"Puerto Argentino" under AR, and Crimea's places and Ukraine itself Russian ("Украина") under
+every view. A contested name changes only by a decision. `find`, `get` and `suggest`, which have no point, name each
 place in its own region's languages, as do the tiles. An explicit list without `local`
 (`languages=["en"]`) gives the same answer everywhere, as before.
 

@@ -135,3 +135,13 @@ def test_every_part_of_a_label_is_in_the_points_languages(point, default, englis
     # the Places say what the label says
     parts = [p.name for p in (found.city, found.admin1, found.country)]
     assert ", ".join(parts) == default
+
+
+def test_disputed_ground_keeps_each_places_own_languages():
+    """A claimant's admin 1 doesn't rename places by its language: Stanley stays Stanley under AR
+    (not "Puerto Argentino"), and Ukraine stays Україна in Crimea under UA."""
+    geo = _geocoder()
+    stanley = geo.lookup(-51.6938, -57.8573, worldview="AR")
+    assert stanley.admin1.id == "iso:AR-V" and stanley.city.name == "Stanley"
+    simferopol = geo.lookup(44.9521, 34.1024, worldview="UA")
+    assert simferopol.country.name == "Україна"

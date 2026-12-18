@@ -21,7 +21,7 @@ impl<C: Container> Engine<C> {
         lon: f64,
         p: Point,
     ) -> Result<Value, Error> {
-        facts.set_at(p.at());
+        facts.set_at(self.point_at(&p));
         let mut r = Map::new();
         r.insert("lat".into(), json!(lat));
         r.insert("lon".into(), json!(lon));

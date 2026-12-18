@@ -226,7 +226,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
     let (sources, labels, matches) = (PyList::empty(py), PyList::empty(py), PyList::empty(py));
     let empty = PyTuple::empty(py);
     for p in points {
-        refs.at(p.at());
+        refs.at(e.point_at(&p));
         let f: Vec<i64> = p.fields.iter().map(|&f| refs.of(f)).collect();
         fields.append(PyTuple::new(py, f)?)?;
         let tuple_of = |refs: &mut Refs, places: &[PlaceRef]| -> PyResult<Bound<'py, PyTuple>> {
