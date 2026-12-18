@@ -40,7 +40,7 @@ def _item_checks(feats, gn_wkdt, ne_places, gn_items):
     located = readers.geonames_places(inputs.path("geonames", "cities"), set().union(*claims.values()))
     item_places = {q: [located[g] for g in sorted(gns) if g in located] for q, gns in claims.items()}
     item_labels = defaultdict(set)
-    for q, kind, lang, name in wikidata.labels():
+    for q, kind, lang, name in inputs.wikidata_labels():
         if q in qids and kind in ("label", "native", "official"):
             item_labels[q].add((tags.language(lang), links.plain(name)))
     _, local, _ = canon_and_languages()
@@ -171,7 +171,7 @@ def build(pack_dirs, out):
     log.info("stored names: %d", len(joiner.T))
     joiner.geonames(inputs.path("geonames", "alternate_names"))
     log.info("+ GeoNames: %d", len(joiner.T))
-    joiner.wikidata(wikidata.labels())
+    joiner.wikidata(inputs.wikidata_labels())
     log.info("+ Wikidata: %d", len(joiner.T))
     joiner.naturalearth(
         inputs.path("naturalearth", "countries"),

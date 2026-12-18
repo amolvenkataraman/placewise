@@ -309,16 +309,6 @@ def asked(folder):
     return set((Path(folder) / "ids.txt").read_text(encoding="utf-8").split())
 
 
-def labels():
-    """read_labels of the locked `labels` folder, then of `labels-more` where it is locked."""
-    from . import inputs
-
-    yield from read_labels(locked(LABELS))
-    more = inputs.optional(SOURCE, DOWNLOAD, LABELS_MORE)
-    if more is not None:
-        yield from read_labels(more)
-
-
 def read_labels(folder):
     """Yield (qid, kind, language code, name) of a labels folder."""
     for parts in rows(folder):
