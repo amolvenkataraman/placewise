@@ -40,10 +40,10 @@ NAMES_PACK_BYTES = 8 * 1024
 MAX_ASSET_BYTES = 2 * 1024 * MIB - 1
 # every release asset that is not a schema-3 pack (docs/pack-format.md, "index-v3.json"). No
 # schema-2 archive: index.json is frozen at data 2026.11.1, and every release carries the same
-# pointer to it (packbuild.frozen). LOCAL_ASSETS packbuild.release writes beside the packs;
-# PUBLISH_ASSETS are made when the release is published (placewise-data's attest workflow), so a
-# local release has them in its count, not on disk
-LOCAL_ASSETS = (
+# pointer to it (packbuild.frozen). packbuild.release writes every one beside the packs. The
+# attestations are no asset: placewise-data's attest workflow stores them in GitHub's attestations
+# API (ATTESTATIONS), and refuses a release holding a file its build manifest doesn't list
+EXTRA_ASSETS = (
     "index-v3.json",
     "index.json",
     "SHA256SUMS",
@@ -52,8 +52,7 @@ LOCAL_ASSETS = (
     "DISCLAIMER.md",
     "plan.json",
 )
-PUBLISH_ASSETS = ("build-manifest.sigstore.json",)
-EXTRA_ASSETS = LOCAL_ASSETS + PUBLISH_ASSETS
+ATTESTATIONS = "GitHub's attestations API (placewise-data's attest workflow), not a release asset"
 
 
 class PlanError(ValueError):

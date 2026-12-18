@@ -69,7 +69,7 @@ from placewise.packs import open_pack
 
 from . import build_manifest, decisions, frozen, lockfile
 from .pack3 import index as pack3_index
-from .planner.units import LOCAL_ASSETS, PUBLISH_ASSETS, Policy
+from .planner.units import EXTRA_ASSETS, Policy
 from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
@@ -80,9 +80,9 @@ _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
 PLAN_FILE = "plan.json"  # the planner's plan-<version>.json the packs were built to
 # the other assets: index-v3.json, index.json (the frozen pointer), ATTRIBUTION.md, DISCLAIMER.md,
-# build-manifest.json, SHA256SUMS and plan.json written here, and the attestation bundle made at
-# publish (packbuild.planner.units.LOCAL_ASSETS, PUBLISH_ASSETS): the count the plan holds to budget
-_OTHER_ASSETS = len(LOCAL_ASSETS) + len(PUBLISH_ASSETS)
+# build-manifest.json, SHA256SUMS and plan.json (packbuild.planner.units.EXTRA_ASSETS, the count the
+# plan holds to budget); the attestations live in GitHub's attestations API, not in the release
+_OTHER_ASSETS = len(EXTRA_ASSETS)
 
 
 @dataclass(frozen=True)

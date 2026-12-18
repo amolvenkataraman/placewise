@@ -1369,9 +1369,8 @@ writes into `--out`:
 | `SHA256SUMS` | for `sha256sum -c` (every asset above) |
 | `release-notes.md` | the release description (`--notes-file`), not an asset |
 
-The plan also counts `build-manifest.sigstore.json`, the attestation bundle: placewise-data's
-attest workflow makes it when the release is published (`planner.units.PUBLISH_ASSETS`), so the
-directory has every asset but that one.
+The attestations are no asset: placewise-data's attest workflow stores them in GitHub's
+attestations API when the release is published, and the plan counts no file for them.
 
 Every file is byte-for-byte reproducible from the same packs, and the packs from the same lockfile
 and raw archive ([docs/determinism.md](../docs/determinism.md#reproducible-releases)).

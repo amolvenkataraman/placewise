@@ -7,7 +7,7 @@ import pytest
 from packbuild.planner import BudgetError, PlanError, Policy, Thresholds, Unit, plan
 from packbuild.planner.place import Item, bins
 from packbuild.planner.report import summary, to_dict
-from packbuild.planner.units import EXTRA_ASSETS, parse, policy_from_dict
+from packbuild.planner.units import ATTESTATIONS, EXTRA_ASSETS, parse, policy_from_dict
 
 # small numbers keep the arithmetic visible: own 1,000 bytes, pools of at most 5,000
 SMALL = Thresholds(own=1_000, pool=5_000)
@@ -277,7 +277,7 @@ def test_the_report_counts_assets_and_lists_every_pack():
         "budget": 800,
         "packs": 2,
         "other": ["index-v3.json"],
-        "at_publish": [],
+        "attestations": ATTESTATIONS,
     }
     assert doc["packs"]["usa"]["fallback"] == ["world"] and doc["packs"]["usa"]["units"] == ["usa"]
     assert "**3 release assets** of a budget of 800" in summary(result)

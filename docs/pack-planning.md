@@ -99,12 +99,11 @@ Two thresholds per class, plus the budget:
   150 MB regional install. For names it is small, because names packs come in addition to a
   location pack.
 - **`budget`**: 800 release assets. Everything published counts: each schema-3 pack,
-  `index-v3.json`, the frozen `index.json` pointer, `SHA256SUMS`, the build manifest and its
-  attestation bundle, `ATTRIBUTION.md`, `DISCLAIMER.md` and the plan file (`extra_assets`).
-  `packbuild.release --plan` writes all of them but the attestation bundle
-  (`build-manifest.sigstore.json`), which placewise-data's attest workflow makes when the release
-  is published. The plan file lists the two apart (`assets.other`, `assets.at_publish`) and
-  counts both, and the release refuses packs or an asset count that aren't its plan's. No
+  `index-v3.json`, the frozen `index.json` pointer, `SHA256SUMS`, the build manifest,
+  `ATTRIBUTION.md`, `DISCLAIMER.md` and the plan file (`extra_assets`). `packbuild.release --plan`
+  writes all of them, and refuses packs or an asset count that aren't its plan's. The
+  attestations are not assets: placewise-data's attest workflow stores them in GitHub's
+  attestations API (the plan file says so, `assets.attestations`). No
   schema-2 archive: `index.json` is frozen at data 2026.11.1 and every release carries the same
   pointer to it (`packbuild.frozen`), so a measurements policy that still asks for
   `legacy_assets` is refused.
