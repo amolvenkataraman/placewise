@@ -178,6 +178,15 @@ def _lock_entry(source, download, file, url, retrieved="2026-01-01", sha="x", ar
     }  # fmt: skip
 
 
+def test_an_archived_page_folder_is_one_every_user_can_read(tmp_path):
+    pages = tmp_path / "pages"
+    pages.mkdir(mode=0o700)  # as tempfile.mkdtemp makes it
+    (pages / "page-0000.json").write_text("{}")
+    archive.protect(pages)
+    assert pages.stat().st_mode & 0o777 == 0o755
+    assert not (pages / "page-0000.json").stat().st_mode & 0o222
+
+
 def test_lock_lists_every_archived_input_and_every_unarchived_download(tmp_path, raw, web):
     fetch.fetch(ZIP, tmp_path / "cache")
     entries, report = sources_cli.lock([], raw, registry=REGISTRY)

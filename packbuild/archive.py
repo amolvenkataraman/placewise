@@ -249,8 +249,11 @@ def _meta(side):
 
 
 def protect(path_):
-    """Make an archived file, or a page folder's pages, read-only."""
+    """Make an archived file, or a page folder's pages, read-only, and the folder one that others
+    can read (a fetch gathers pages in a `mkdtemp` folder, which is private to its user)."""
     path_ = Path(path_)
+    if path_.is_dir():
+        path_.chmod(path_.stat().st_mode | 0o055)
     for f in [*path_.rglob("*")] if path_.is_dir() else [path_]:
         if f.is_file():
             f.chmod(f.stat().st_mode & ~(stat.S_IWUSR | stat.S_IWGRP | stat.S_IWOTH))
