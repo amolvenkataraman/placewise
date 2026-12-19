@@ -159,8 +159,6 @@ pub struct EngineLookups<'a, C: Container> {
     pub engine: &'a Engine<C>,
     /// the lookup settings (`near`, `everything` and the parks are set per call)
     pub settings: &'a Settings,
-    /// the park layers' names (parks answered with `everything`, or when `rules_read_parks`)
-    pub park_names: Option<&'a placewise_engine::parks::Names<'a>>,
     pub prefs: &'a Prefs,
     pub overrides: Option<&'a Overrides>,
     /// whether a rule could set the city from the parks a point is in (a city rule)
@@ -257,14 +255,11 @@ impl<C: Container> Lookups for EngineLookups<'_, C> {
         let mut s = self.settings.clone();
         s.near = false;
         s.everything = everything;
-        s.parks = (everything || self.rules_read_parks) && self.park_names.is_some();
+        s.parks = everything || self.rules_read_parks;
         if !everything {
             s.airports = None;
         }
-        let parks = if s.parks { self.park_names } else { None };
-        let points = self
-            .engine
-            .results(&order, lat, lon, None, &s, parks, self.prefs)?;
+        let points = self.engine.results(&order, lat, lon, None, &s, self.prefs)?;
         let mut facts = self.engine.facts(Some(self.prefs))?;
         let mut out = Vec::with_capacity(points.len());
         for (i, p) in points.into_iter().enumerate() {

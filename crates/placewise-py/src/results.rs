@@ -4,14 +4,12 @@
 //! _results.build makes the Places and Results from them. Also the label composer, for the
 //! overrides' relabel, and the small rules the tests read.
 
-use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 use numpy::PyReadonlyArray1;
 use placewise_engine::area::Area;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
-use placewise_engine::parks::Names;
 use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
 use placewise_engine::results::places::{PlaceRef, Seen};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
@@ -24,8 +22,6 @@ use crate::engine::Inner;
 use crate::pack::{py_err, same_length, values};
 
 type F64s<'py> = PyReadonlyArray1<'py, f64>;
-type I64s<'py> = PyReadonlyArray1<'py, i64>;
-type Bools<'py> = PyReadonlyArray1<'py, bool>;
 
 fn label_settings(style: &str, template: Option<&str>, parks: bool) -> PyResult<Label> {
     let by_locality = match style {
@@ -86,64 +82,6 @@ impl LookupSettings {
                 label: label_settings(label_style, label_template, label_parks)?,
             },
         })
-    }
-}
-
-/// The park layers' names as parks.rs reads them, checked against its layers.
-pub(crate) struct ParkNames<'a> {
-    named: Vec<Cow<'a, [bool]>>,
-    rows: Vec<Cow<'a, [i64]>>,
-    ids: Vec<Cow<'a, [i64]>>,
-}
-
-impl<'a> ParkNames<'a> {
-    pub(crate) fn read(
-        e: &Inner,
-        named: &'a [Bools<'_>],
-        key_rows: &'a [I64s<'_>],
-        key_ids: &'a [I64s<'_>],
-    ) -> PyResult<Option<Self>> {
-        let Some(p) = e.parks().map_err(py_err)? else {
-            return Ok(None);
-        };
-        let out = Self {
-            named: named.iter().map(values).collect(),
-            rows: key_rows.iter().map(values).collect(),
-            ids: key_ids.iter().map(values).collect(),
-        };
-        let n = p.layers.len();
-        if out.named.len() != n || out.rows.len() != n || out.ids.len() != n {
-            return Err(PyValueError::new_err(
-                "names for every park layer, in park_layers() order",
-            ));
-        }
-        for (l, pl) in p.layers.iter().enumerate() {
-            let rows = &out.rows[l];
-            let count = e.catalog.count(pl.layer);
-            if out.named[l].len() != count
-                || rows.len() != out.ids[l].len()
-                || rows.windows(2).any(|w| w[0] > w[1])
-                || rows.iter().any(|&r| r < 0 || r as usize >= count)
-            {
-                return Err(PyValueError::new_err(format!(
-                    "park layer {}'s names: one flag per row, keys sorted by row",
-                    e.catalog.key(pl.layer)
-                )));
-            }
-        }
-        Ok(Some(out))
-    }
-
-    pub(crate) fn names(&self) -> Names<'_> {
-        Names {
-            named: self.named.iter().map(|v| &v[..]).collect(),
-            keys: self
-                .rows
-                .iter()
-                .zip(&self.ids)
-                .map(|(r, i)| (&r[..], &i[..]))
-                .collect(),
-        }
     }
 }
 
@@ -315,7 +253,6 @@ pub fn results<'py>(
     everything: bool,
     parks: bool,
     settings: &LookupSettings,
-    park_names: Option<(Vec<Bools<'py>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
     prefs: &placewise_engine::names::Prefs,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let (lat, lon) = (values(&lat), values(&lon));
@@ -332,15 +269,8 @@ pub fn results<'py>(
     if !everything {
         s.airports = None;
     }
-    let names = match &park_names {
-        Some((named, rows, ids)) if parks => ParkNames::read(e, named, rows, ids)?,
-        _ => None,
-    };
     let points = py
-        .detach(|| {
-            let names = names.as_ref().map(ParkNames::names);
-            e.results(&order, &lat, &lon, altitude.as_deref(), &s, names.as_ref(), prefs)
-        })
+        .detach(|| e.results(&order, &lat, &lon, altitude.as_deref(), &s, prefs))
         .map_err(py_err)?;
     answer(py, e, points)
 }
@@ -372,7 +302,6 @@ pub fn results_area<'py>(
     near: bool,
     parks: bool,
     settings: &LookupSettings,
-    park_names: Option<(Vec<Bools<'py>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
     prefs: &placewise_engine::names::Prefs,
     overridden: bool,
 ) -> PyResult<Bound<'py, PyTuple>> {
@@ -385,23 +314,8 @@ pub fn results_area<'py>(
     s.near = near;
     s.everything = true;
     s.parks = parks;
-    let names = match &park_names {
-        Some((named, rows, ids)) if parks => ParkNames::read(e, named, rows, ids)?,
-        _ => None,
-    };
     let found = py
-        .detach(|| {
-            let names = names.as_ref().map(ParkNames::names);
-            e.results_area(
-                &order,
-                &areas,
-                &s,
-                names.as_ref(),
-                prefs,
-                Limits::default(),
-                overridden,
-            )
-        })
+        .detach(|| e.results_area(&order, &areas, &s, prefs, Limits::default(), overridden))
         .map_err(py_err)?;
     let (straddles, distances, at, why) = (
         PyList::empty(py),

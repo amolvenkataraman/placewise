@@ -129,10 +129,9 @@ class Search:
         langs = list(prefs.languages)
         geo = self.geocoder
         rules, hook = entities.compiled_rules(geo.overrides)
-        parks = geo.parks.names if geo._rules_read_parks and geo.parks is not None else None
         text = self.built.build(
             found, self._order(worldview), langs, prefs, bool(geometry), geo._lookup_settings,
-            overrides=rules, park_names=parks, lookup=entities.lookups(geo, langs) if hook else None,
+            overrides=rules, lookup=entities.lookups(geo, langs) if hook else None,
         )  # fmt: skip
         return entities.entities(text)
 

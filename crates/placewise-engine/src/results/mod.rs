@@ -241,8 +241,7 @@ impl<C: Container> Engine<C> {
     /// The Results of a batch of distinct points: every step (as [`Engine::lookup`], then world
     /// postcodes, the airport, the offshore reference, parks, water and notable places), then
     /// each point's fields, label and matches. `altitude`: metres above mean sea level per point
-    /// (NaN: unknown), which only turns ON water into OVER. `park_names`: the park layers' names
-    /// (placewise.engine._nearby.parks), without which no park is answered.
+    /// (NaN: unknown), which only turns ON water into OVER.
     pub fn results(
         &self,
         order: &Order,
@@ -250,7 +249,6 @@ impl<C: Container> Engine<C> {
         lon: &[f64],
         altitude: Option<&[f64]>,
         s: &Settings,
-        park_names: Option<&crate::parks::Names<'_>>,
         prefs: &crate::names::Prefs,
     ) -> Result<Vec<Point>, Error> {
         let cat = &self.catalog;
@@ -289,10 +287,8 @@ impl<C: Container> Engine<C> {
         probe::stage(st::OFFSHORE);
         let offshore = self.admin.offshore(cat, a, lat, lon)?;
         probe::stage(st::PARKS);
-        let parks = match (s.parks, self.parks()?, park_names) {
-            (true, Some(p), Some(names)) => {
-                Some((p, p.answer(cat, lat, lon, s.near, &s.park_tier_km, names)?))
-            }
+        let parks = match (s.parks, self.parks()?) {
+            (true, Some(p)) => Some((p, p.answer(cat, lat, lon, s.near, &s.park_tier_km)?)),
             _ => None,
         };
         probe::stage(st::WATER);

@@ -17,7 +17,6 @@
 
 pub mod canon;
 mod mvt;
-mod parks;
 pub mod resolver;
 pub mod session;
 pub mod tiles;
@@ -25,5 +24,4 @@ pub mod tiles;
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod js;
 
-pub use parks::{fold, generic_name};
 pub use session::{AnyPack, FindOptions, LookupOptions, Session};

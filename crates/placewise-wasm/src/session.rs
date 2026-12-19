@@ -14,7 +14,7 @@
 #![forbid(unsafe_code)]
 
 use std::collections::BTreeSet;
-use std::sync::{Arc, OnceLock};
+use std::sync::Arc;
 
 use placewise_engine::Engine;
 use placewise_engine::area::Area;
@@ -30,8 +30,6 @@ use placewise_search::args::{self, Arg};
 use placewise_search::entities::{self, Builder, Contexts, EngineLookups, Lookups, Pick};
 use placewise_search::{Answer, CitiesLayer, Context, Host, Search, SearchData, Where};
 use serde_json::{Value, json};
-
-use crate::parks::ParkNames;
 
 mod overrides;
 
@@ -295,7 +293,6 @@ pub struct Session<C: Container> {
     pub(crate) packs: Packs<C>,
     pub(crate) engine: Engine<C>,
     settings: Settings,
-    park_names: OnceLock<Option<ParkNames>>,
     search: SearchData,
     /// Override rules (docs/overrides.md), applied to every answer and read by search.
     overrides: Option<placewise_engine::overrides::Overrides>,
@@ -354,7 +351,6 @@ impl<C: Container> Session<C> {
             packs,
             engine,
             settings: default_settings(),
-            park_names: OnceLock::new(),
             search,
             overrides: None,
             contexts: Contexts::default(),
@@ -436,17 +432,6 @@ impl<C: Container> Session<C> {
         }
     }
 
-    fn park_names(&self) -> Result<Option<&ParkNames>, Failure> {
-        if let Some(n) = self.park_names.get() {
-            return Ok(n.as_ref());
-        }
-        let made = match self.engine.parks().map_err(fail)? {
-            Some(p) => Some(ParkNames::new(&self.engine.catalog, p).map_err(fail)?),
-            None => None,
-        };
-        Ok(self.park_names.get_or_init(|| made).as_ref())
-    }
-
     /// The Result of each point, as JSON objects in order.
     pub fn lookup(&self, lat: &[f64], lon: &[f64], opt: &LookupOptions) -> Result<Vec<Value>, Failure> {
         if lat.len() != lon.len() {
@@ -463,15 +448,13 @@ impl<C: Container> Session<C> {
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
-        let names = self.park_names()?;
-        let names = names.map(ParkNames::names);
         let mut out = Vec::with_capacity(lat.len());
         for start in (0..lat.len()).step_by(CHUNK_POINTS) {
             let end = (start + CHUNK_POINTS).min(lat.len());
             let (la, lo) = (&lat[start..end], &lon[start..end]);
             let points = self
                 .engine
-                .results(&order, la, lo, None, &s, names.as_ref(), &prefs)
+                .results(&order, la, lo, None, &s, &prefs)
                 .map_err(fail)?;
             self.read_error()?;
             let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
@@ -491,8 +474,6 @@ impl<C: Container> Session<C> {
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
-        let names = self.park_names()?;
-        let names = names.map(ParkNames::names);
         // the override rules apply over each area afterwards (overridden_area)
         let found = self
             .engine
@@ -500,7 +481,6 @@ impl<C: Container> Session<C> {
                 &order,
                 areas,
                 &s,
-                names.as_ref(),
                 &prefs,
                 placewise_pack::probe::Limits::default(),
                 false,
@@ -620,12 +600,10 @@ impl<C: Container> Session<C> {
     ) -> Result<Value, Failure> {
         let order = self.order_entries(&how.worldview)?;
         let prefs = placewise_engine::names::Prefs::parse(&how.languages, &how.regions)?;
-        let parks = self.park_names()?.map(ParkNames::names);
         let rules = self.overrides.as_ref();
         let lookups = EngineLookups {
             engine: &self.engine,
             settings: &self.settings,
-            park_names: parks.as_ref(),
             prefs: &prefs,
             overrides: rules,
             rules_read_parks: entities::rules_read_parks(rules),

@@ -254,8 +254,7 @@ class Geocoder:
         found = self._engine.results(
             np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
             None if alt is None else np.ascontiguousarray(alt, dtype=np.float64), list(order), bool(near),
-            bool(everything), bool(parks), self._lookup_settings, self.parks.names if parks else None,
-            prefs,
+            bool(everything), bool(parks), self._lookup_settings, prefs,
         )  # fmt: skip
         self._registered()
         results = build_results(self, lat, lon, found, locked, prefs)

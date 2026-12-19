@@ -28,7 +28,6 @@ placewise-store.workspace = true
 libm = "0.2.16"
 serde_json = { version = "1.0", features = ["preserve_order"] }
 sha2 = { version = "0.11", default-features = false }
-unicode-normalization = { version = "0.1.24", default-features = false }
 
 # the JavaScript bindings: only for the browser and Node (wasm32-unknown-unknown); the version is
 # pinned to the wasm-bindgen CLI that generates the glue (CI installs the same)

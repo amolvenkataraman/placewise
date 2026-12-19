@@ -363,9 +363,8 @@ impl Engine {
     /// bearing or None, compass or None), `airport` and `water` one or None; `tz` a zone or None;
     /// `disputed` (cidx, area, aidx, foreign, applied) on land, else None; `sources` a dict;
     /// `labels` a str; `matches` a tuple of (field, relation, km or None). `altitude`: metres
-    /// above mean sea level per point (NaN: unknown); `park_names` (named, key_rows, key_ids) as
-    /// `parks` takes them, needed for parks; `names`: how Places are named (None: `local`).
-    #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, park_names=None, names=None))]
+    /// above mean sea level per point (NaN: unknown); `names`: how Places are named (None: `local`).
+    #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, names=None))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn results<'py>(
         &self,
@@ -378,7 +377,6 @@ impl Engine {
         everything: bool,
         parks: bool,
         settings: PyRef<'py, results::LookupSettings>,
-        park_names: Option<(Vec<PyReadonlyArray1<'py, bool>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
         names: Option<PyRef<'py, NamePrefs>>,
     ) -> PyResult<Bound<'py, PyTuple>> {
         let default = Prefs::default();
@@ -394,7 +392,6 @@ impl Engine {
             everything,
             parks,
             &settings,
-            park_names,
             prefs,
         )
     }
@@ -405,7 +402,7 @@ impl Engine {
     /// field names per area, `distances` per area a dict of "airport", "water", "near.<k>" to
     /// (least, greatest) km, `at` the points looked up per area, `why` per part of each area the
     /// (stage, reason) of each stage that could not be proven (docs/area-lookup.md).
-    #[pyo3(signature = (areas, order, near, parks, settings, park_names=None, names=None, overridden=false))]
+    #[pyo3(signature = (areas, order, near, parks, settings, names=None, overridden=false))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn results_area<'py>(
         &self,
@@ -415,7 +412,6 @@ impl Engine {
         near: bool,
         parks: bool,
         settings: PyRef<'py, results::LookupSettings>,
-        park_names: Option<(Vec<PyReadonlyArray1<'py, bool>>, Vec<I64s<'py>>, Vec<I64s<'py>>)>,
         names: Option<PyRef<'py, NamePrefs>>,
         overridden: bool,
     ) -> PyResult<Bound<'py, PyTuple>> {
@@ -429,7 +425,6 @@ impl Engine {
             near,
             parks,
             &settings,
-            park_names,
             prefs,
             overridden,
         )
@@ -598,7 +593,7 @@ impl Engine {
         }))
     }
 
-    /// The park layers: [(key, is a point layer)], in the order `results`' park_names take them.
+    /// The park layers: [(key, is a point layer)], in the engine's order.
     fn park_layers(&self) -> PyResult<Vec<(String, bool)>> {
         let e = &self.inner;
         Ok(match e.parks().map_err(py_err)? {

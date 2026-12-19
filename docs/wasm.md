@@ -100,8 +100,8 @@ Every Place is made by the engine's makers (`placewise-engine`, `results/makers.
 Python package reads too, so its kind, codes, aliases, source and type are the Python package's,
 including the places a naming rule makes: an India Post office area's id is
 `indiapost:<PIN>:<office>`. Countries carry their ISO short names ("United States", Natural
-Earth's "United States of America" kept as an alias) from the engine's reference tables. Parks are answered too; their names are
-folded as `placewise.engine._nearby.parks` folds them, ported in `crates/placewise-wasm/src/parks.rs`.
+Earth's "United States of America" kept as an alias) from the engine's reference tables. Parks are answered too,
+by the engine's rules.
 
 These differ from the Python package:
 

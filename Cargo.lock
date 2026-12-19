@@ -419,7 +419,6 @@ dependencies = [
  "placewise-store",
  "serde_json",
  "sha2",
- "unicode-normalization",
  "wasm-bindgen",
 ]
 

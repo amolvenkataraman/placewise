@@ -12,16 +12,16 @@
 //! - one park, two packs: a point park whose folded name is the name or an alias of an outline
 //!   park found for the same point is that park, so only the outline answers.
 //!
-//! What a name is (not generic, "Open Space") and how names fold (case and accents) are Python's
-//! (`unicodedata`), handed in per call as [`Names`].
+//! Parks named only by a kind of land ("Open Space") are never answered ([`crate::park_names`]).
 
-use std::sync::Arc;
+use std::sync::{Arc, OnceLock};
 
 use placewise_pack::{Container, Error, Kind};
 
 use crate::catalog::{Catalog, LayerId, Strs};
 use crate::consts::{PARK_POINT_NEIGHBOURS, PARK_POINTS, PARKS_MAX_NEAR, PARKS_POLYGON_PREFIX};
 use crate::notable::cmp;
+use crate::park_names::Names;
 
 /// One park layer and the columns the rules read.
 pub struct ParkLayer {
@@ -40,23 +40,8 @@ pub struct ParkLayer {
 /// The park layers of the packs, in pack order then layer order.
 pub struct Parks {
     pub layers: Vec<ParkLayer>,
-}
-
-/// Per park layer (in [`Parks::layers`]' order): whether each row has a name, not a generic one;
-/// and the (row, id) pairs, sorted by row, of the folded names each row goes by: an outline's
-/// name and aliases, a point park's name (ids the same for the same folded name).
-pub struct Names<'a> {
-    pub named: Vec<&'a [bool]>,
-    pub keys: Vec<(&'a [i64], &'a [i64])>,
-}
-
-impl Names<'_> {
-    fn keys(&self, l: usize, row: usize) -> &[i64] {
-        let (rows, ids) = self.keys[l];
-        let start = rows.partition_point(|&r| r < row as i64);
-        let end = start + rows[start..].partition_point(|&r| r == row as i64);
-        &ids[start..end]
-    }
+    /// the layers' names, read on first use
+    names: OnceLock<Names>,
 }
 
 /// A park found for a point: its layer (position in [`Parks::layers`]) and row.
@@ -138,7 +123,18 @@ impl Parks {
                 },
             });
         }
-        Ok((!layers.is_empty()).then_some(Self { layers }))
+        Ok((!layers.is_empty()).then(|| Self {
+            layers,
+            names: OnceLock::new(),
+        }))
+    }
+
+    fn names<C: Container>(&self, cat: &Catalog<C>) -> Result<&Names, Error> {
+        if let Some(n) = self.names.get() {
+            return Ok(n);
+        }
+        let made = Names::new(cat, &self.layers)?;
+        Ok(self.names.get_or_init(|| made))
     }
 
     /// The parks of each point. `tier_km[t]`: how near a park of tier t counts (the last entry
@@ -150,8 +146,8 @@ impl Parks {
         lon: &[f64],
         near: bool,
         tier_km: &[f64],
-        names: &Names<'_>,
     ) -> Result<Answer, Error> {
+        let names = self.names(cat)?;
         let n = lat.len();
         let near_km = |l: &ParkLayer, row: usize| {
             tier_km
@@ -164,12 +160,11 @@ impl Parks {
         let mut close: Vec<Vec<Close<'_>>> = (0..n).map(|_| Vec::new()).collect();
         for (l, o) in self.layers.iter().enumerate().filter(|(_, o)| !o.point) {
             let polygons = cat.polygons(o.layer)?;
-            let named = names.named[l];
             placewise_pack::probe::stage(crate::area::stage::PARKS);
             let (pts, features) = polygons.query_every(lat, lon);
             for (&q, &f) in pts.iter().zip(&features) {
                 let (q, row) = (q as usize, f as usize);
-                if named[row] && !inside[q].iter().any(|e| e.park == o.park.get(row)) {
+                if names.named(l, row) && !inside[q].iter().any(|e| e.park == o.park.get(row)) {
                     inside[q].push(Inside {
                         park: o.park.get(row),
                         tier: o.tier[row],
@@ -192,7 +187,7 @@ impl Parks {
                 let (pts, features, km) = polygons.near_boundary(lat, lon, radius);
                 for ((&q, &f), &d) in pts.iter().zip(&features).zip(&km) {
                     let row = f as usize;
-                    if d <= near_km(o, row) && named[row] {
+                    if d <= near_km(o, row) && names.named(l, row) {
                         let at = Found { layer: l, row, km: d };
                         closest(&mut close[q as usize], (o.park.get(row), o.tier[row], at, false));
                     }
@@ -202,7 +197,7 @@ impl Parks {
         placewise_pack::probe::stage(crate::area::stage::PARKS_NEAR);
         if near {
             // per point, the folded names of the outline parks found for it, when first needed
-            let mut drawn: Vec<Option<Vec<i64>>> = vec![None; n];
+            let mut drawn: Vec<Option<Vec<u32>>> = vec![None; n];
             for (l, pt) in self.layers.iter().enumerate().filter(|(_, o)| o.point) {
                 let count = pt.tier.len();
                 if count == 0 {
@@ -215,11 +210,11 @@ impl Parks {
                         let row = f.index;
                         let edge = f.km - pt.radius[row];
                         let edge = if edge.is_nan() { edge } else { edge.max(0.0) };
-                        if !(edge <= near_km(pt, row) && names.named[l][row]) {
+                        if !(edge <= near_km(pt, row) && names.named(l, row)) {
                             continue;
                         }
                         let seen = drawn[q].get_or_insert_with(|| {
-                            let mut ids: Vec<i64> = inside[q]
+                            let mut ids: Vec<u32> = inside[q]
                                 .iter()
                                 .map(|e| e.at)
                                 .chain(close[q].iter().filter(|e| !e.3).map(|e| e.2))
@@ -270,18 +265,6 @@ mod tests {
         closest(&mut found, ("a", 2, at(2, 1.0), true));
         closest(&mut found, ("a", 2, at(3, 1.0), false)); // a tie keeps the first
         assert_eq!(found, [("a", 2, at(2, 1.0), true), ("b", 1, at(1, 2.0), false)]);
-    }
-
-    #[test]
-    fn names_give_each_rows_keys() {
-        let (rows, ids) = ([0i64, 2, 2, 5], [7i64, 1, 3, 9]);
-        let names = Names {
-            named: vec![&[true; 6]],
-            keys: vec![(&rows, &ids)],
-        };
-        assert_eq!(names.keys(0, 2), [1, 3]);
-        assert_eq!(names.keys(0, 5), [9]);
-        assert!(names.keys(0, 1).is_empty() && names.keys(0, 9).is_empty());
     }
 
     #[test]

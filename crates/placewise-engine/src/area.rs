@@ -397,14 +397,13 @@ impl<C: Container> Engine<C> {
         order: &Order,
         areas: &[Area],
         s: &Settings,
-        park_names: Option<&crate::parks::Names<'_>>,
         prefs: &crate::names::Prefs,
         limits: Limits,
         overridden: bool,
     ) -> Result<Vec<AreaPoint>, Error> {
         areas
             .iter()
-            .map(|a| self.area_point(order, a, s, park_names, prefs, limits, overridden))
+            .map(|a| self.area_point(order, a, s, prefs, limits, overridden))
             .collect()
     }
 
@@ -413,7 +412,6 @@ impl<C: Container> Engine<C> {
         order: &Order,
         area: &Area,
         s: &Settings,
-        park_names: Option<&crate::parks::Names<'_>>,
         prefs: &crate::names::Prefs,
         limits: Limits,
         overridden: bool,
@@ -422,7 +420,7 @@ impl<C: Container> Engine<C> {
         for region in &area.parts {
             let (lat, lon) = region.at;
             let (points, report) = probe::run(region.clone(), limits, || {
-                self.results(order, &[lat], &[lon], None, s, park_names, prefs)
+                self.results(order, &[lat], &[lon], None, s, prefs)
             });
             let point = points?.pop().expect("one point");
             found.push((point, report));

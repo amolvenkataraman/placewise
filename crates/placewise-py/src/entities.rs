@@ -17,7 +17,7 @@ use crate::engine::{Engine, Inner};
 use crate::names::NamePrefs;
 use crate::overrides::Overrides;
 use crate::pack::DirPack;
-use crate::results::{LookupSettings, ParkNames};
+use crate::results::LookupSettings;
 use crate::search::{Search, search_err};
 
 /// [`Lookups`] over a Python callable `(lat, lon, view, everything) -> [seen tuple]`.
@@ -25,13 +25,6 @@ struct PyLookups {
     call: Py<PyAny>,
     failed: Mutex<Option<PyErr>>,
 }
-
-/// The park layers' names as `Engine.results` takes them: (named, key rows, key ids).
-type ParkArrays<'py> = (
-    Vec<PyReadonlyArray1<'py, bool>>,
-    Vec<PyReadonlyArray1<'py, i64>>,
-    Vec<PyReadonlyArray1<'py, i64>>,
-);
 
 type PyMatch = Option<(String, Option<f64>)>;
 /// (city, its match, region, its match, admin1 code, cc, its match, admin1 source, label)
@@ -189,10 +182,9 @@ impl Entities {
     /// first, as a JSON array of `Entity.to_dict()`. `order`: the worldview order ("locked"
     /// after it when an operator locked it); `languages` and `prefs`: how places are named.
     /// The contexts' full reverse lookups are the core's, by the Geocoder's `settings` with its
-    /// compiled `overrides` applied (`park_names` as `Engine.results` takes them, for rules that
-    /// read parks); or, given `lookup(lat, lon, view, everything)`, that callable's seen tuples
+    /// compiled `overrides` applied; or, given `lookup(lat, lon, view, everything)`, that callable's seen tuples
     /// (override hooks the core can't run).
-    #[pyo3(signature = (found, order, languages, prefs, geometry, settings, overrides=None, park_names=None, lookup=None))]
+    #[pyo3(signature = (found, order, languages, prefs, geometry, settings, overrides=None, lookup=None))]
     #[allow(clippy::too_many_arguments)]
     fn build<'py>(
         &self,
@@ -204,7 +196,6 @@ impl Entities {
         geometry: bool,
         settings: PyRef<'py, LookupSettings>,
         overrides: Option<PyRef<'py, Overrides>>,
-        park_names: Option<ParkArrays<'py>>,
         lookup: Option<Bound<'py, PyAny>>,
     ) -> PyResult<String> {
         let pool = found
@@ -251,15 +242,9 @@ impl Entities {
         } else {
             let rules = overrides.as_ref().map(|o| o.read());
             let rules = rules.as_deref();
-            let names = match &park_names {
-                Some((named, rows, ids)) => ParkNames::read(&self.engine, named, rows, ids)?,
-                None => None,
-            };
-            let names = names.as_ref().map(ParkNames::names);
             let lookups = EngineLookups {
                 engine: &self.engine,
                 settings: &settings.inner,
-                park_names: names.as_ref(),
                 prefs: &prefs.inner,
                 overrides: rules,
                 rules_read_parks: entities::rules_read_parks(rules),

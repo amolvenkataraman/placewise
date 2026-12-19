@@ -1,7 +1,7 @@
 """Parks and protected areas: the ones a point is inside (Result.within) and the ones near it,
 answered by the compiled engine (crates/placewise-engine, parks.rs; the label's park rule is
-results/label.rs); what a name is and how names fold (case, accents: unicodedata) are decided
-here and handed to it; the engine makes the Places too (results/makers.rs).
+results/label.rs; the names' rules are park_names.rs); the engine makes the Places too
+(results/makers.rs).
 
 Park packs (usa-parks, can-parks, world-parks: docs/parks.md) carry two kinds of layer:
 
@@ -26,81 +26,25 @@ Rules (constants: placewise.constants.parks; distances: NearSettings.park_tier1.
   Europe's national parks, eur-parks their outlines), so only the outline answers.
 """
 
-import numpy as np
-
 from placewise import _core
-from placewise.packs import once
-
-from ..naming.rules import fold
 
 
 class Parks:
-    """The park layers of a set of packs, registered for their Places, and their names as the
-    engine reads them (`names`). Empty (falsy) when none has any."""
+    """The park layers of a set of packs, registered for their Places. Empty (falsy) when none has any."""
 
     def __init__(self, packs, layers, engine):
-        found = {f"{p.name}/{name}": (p, name, layer) for p in packs for name, layer in p.layers.items()}
-        self.keys, self._point, self._layers = [], [], []
-        for key, point in engine.park_layers():
-            pack, name, layer = found[key]
+        found = {f"{p.name}/{name}": (p, name) for p in packs for name in p.layers}
+        self.keys = []
+        for key, _ in engine.park_layers():
+            pack, name = found[key]
             layers.add(pack, name)
             self.keys.append(key)
-            self._point.append(point)
-            self._layers.append(layer)
 
     def __bool__(self):
         return bool(self.keys)
-
-    @once
-    def names(self):
-        """(named, key_rows, key_ids) per park layer, in the engine's park_layers() order: what
-        parks.rs reads of the names (_names)."""
-        return _names(self._layers, self._point)
-
-
-def _names(layers, point):
-    """What parks.rs reads of the names, per layer: whether each row is named (generic_name), and
-    the (rows, ids) of the folded names it goes by (an outline's name and aliases, a point park's
-    name), with ids shared by equal folded names; only names a point park has can match."""
-    vocab = {}
-    named, rows, ids = [], [], []
-    distinct = [layer.distinct("name") for layer in layers]
-    for (values, _), is_point in zip(distinct, point, strict=True):
-        if is_point:
-            for v in values.tolist():
-                vocab.setdefault(_folded(v), len(vocab))
-    for layer, (values, inverse), is_point in zip(layers, distinct, point, strict=True):
-        values = values.tolist()
-        named.append(np.array([not generic_name(v or "") for v in values], dtype=bool)[inverse])
-        if is_point:
-            by_value = np.array([vocab[_folded(v)] for v in values] or [-1], dtype=np.int64)
-        else:
-            by_value = np.array(
-                [vocab.get(_folded(v), -1) if v else -1 for v in values] or [-1], dtype=np.int64
-            )
-        name_ids = by_value[inverse] if len(values) else np.zeros(0, dtype=np.int64)
-        r = [np.flatnonzero(name_ids >= 0)]
-        k = [name_ids[r[0]]]
-        if not is_point and "aliases" in layer.fields:
-            avalues, ainverse = layer.distinct("aliases")
-            for v, text in enumerate(avalues.tolist()):
-                found = sorted({vocab[f] for a in text.split("|") if a for f in (_folded(a),) if f in vocab})
-                if found:
-                    at = np.flatnonzero(ainverse == v)
-                    r.append(np.repeat(at, len(found)))
-                    k.append(np.tile(np.array(found, dtype=np.int64), len(at)))
-        r, k = np.concatenate(r).astype(np.int64), np.concatenate(k).astype(np.int64)
-        order = np.argsort(r, kind="stable")
-        rows.append(r[order])
-        ids.append(k[order])
-    return named, rows, ids
 
 
 def generic_name(name):
     """Whether a park name only says what kind of land it is ("Open Space", "Unknown Park"):
     placewise.constants.parks.GENERIC_NAMES."""
     return _core.generic_park_name(name)
-
-
-def _folded(name):
-    return " ".join(fold(name or "").split())

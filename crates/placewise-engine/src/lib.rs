@@ -34,6 +34,7 @@ pub mod names;
 pub mod naming;
 pub mod notable;
 pub mod overrides;
+pub mod park_names;
 pub mod parks;
 pub mod postal;
 pub mod reference;
