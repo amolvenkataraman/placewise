@@ -88,8 +88,30 @@ def test_arguments_survive_recording():
     assert str(again[1]) == "-0.0"
 
 
+# Functions still computed with NumPy, whose sin, cos and friends differ in the last bits from one
+# CPU and system to the next, so the recording's bits are only its own machine's. Each leaves this
+# list as it moves to geocoordinates (#44), whose answers are the same bits everywhere.
+NUMPY = {
+    "equirectangular", "final_bearing", "midpoint", "along", "cross_track", "along_track", "to_utm",
+    "from_utm", "to_ups", "from_ups", "to_utm_ups", "from_utm_ups", "to_ecef", "from_ecef", "ecef_to_enu",
+    "enu_to_ecef", "aer", "to_web_mercator", "from_web_mercator", "tile_bounds",
+}  # fmt: skip
+ROUNDING = 1e-6
+
+
 def test_geo_answers_as_before_or_as_listed(tmp_path):
     """Every answer of placewise.geo is the one before the port, or a listed deviation."""
     run.write(tmp_path / "now.jsonl.gz", BEFORE)
-    report = diff.diff(run.read(BEFORE), run.read(tmp_path / "now.jsonl.gz"), diff.load(DEVIATIONS))
-    assert not report.unlisted, diff.summary(report, []) + "\n" + "\n".join(map(str, report.unlisted[:10]))
+    before, after = run.read(BEFORE), run.read(tmp_path / "now.jsonl.gz")
+    listed = diff.load(DEVIATIONS)
+    wrong = {}  # (function, kind) -> (count, largest difference, its arguments)
+    for a, b in zip(before, after, strict=True):
+        name = a["f"].removesuffix("[]")
+        for kind, size in diff.differences(a, b):
+            rounding = name in NUMPY and size is not None and size <= ROUNDING
+            if rounding or any(d.covers(a["f"], a["args"], kind, size) for d in listed):
+                continue
+            n, most, args = wrong.get((a["f"], kind), (0, -1.0, None))
+            worse = (size or 0.0) > most
+            wrong[a["f"], kind] = (n + 1, max(most, size or 0.0), str(a["args"])[:90] if worse else args)
+    assert not wrong, "\n".join(f"{k}: {v}" for k, v in sorted(wrong.items()))
