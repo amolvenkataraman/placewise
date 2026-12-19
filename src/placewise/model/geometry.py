@@ -127,3 +127,14 @@ class Feature(Model):
     def contains(self, lat, lon):
         inside = np.logical_or.reduce([np.asarray(o.contains(lat, lon)) for o in self.outlines])
         return bool(inside) if inside.ndim == 0 else inside
+
+
+def box_or_polygon(south, west, north, east, polygon):
+    """The area of `lookup_area`'s arguments: a box, or a polygon (not both)."""
+    if polygon is not None:
+        if (south, west, north, east) != (None, None, None, None):
+            raise ValueError("give a box or a polygon, not both")
+        return polygon
+    if None in (south, west, north, east):
+        raise ValueError("a box needs south, west, north and east")
+    return (south, west, north, east)

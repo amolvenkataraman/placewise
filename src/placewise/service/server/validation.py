@@ -51,11 +51,27 @@ def worldview(value):
     elif isinstance(value, list) and all(isinstance(v, str) for v in value):
         parts = value
     else:
-        raise bad("worldview must be a list of ISO country codes or de_facto, UN, disputed")
+        raise bad("worldview must be a list of ISO country codes, de_facto or disputed")
     try:
         return WorldviewSettings(order=tuple(parts)).order
     except ValueError as e:
         raise bad(str(e)) from None
+
+
+def altitudes(value, n):
+    """/v1/lookup "altitude_m": one number for every point, or a list of one number or null (not
+    known) per point."""
+    each = value if isinstance(value, list) else [value]
+    for v in each:
+        if v is None and each is value:
+            continue
+        if type(v) not in (int, float) or not math.isfinite(v):
+            raise bad('"altitude_m" must be a number, or a list of a number or null per point')
+    if each is not value:
+        return float(value)
+    if len(value) != n:
+        raise bad(f'"altitude_m" must have one value per point ({len(value)} given for {n})')
+    return [math.nan if v is None else float(v) for v in value]
 
 
 def languages(value):
@@ -157,3 +173,67 @@ def parse_context(value):
             'e.g. ["US", "CA"]'
         )
     return value or None
+
+
+def find_options(params):
+    """/v1/find parameters (query-string text or JSON values) as Search.find keyword arguments."""
+    for name, value in params.items():
+        if isinstance(value, str) and len(value) > const.MAX_FIND_TEXT_CHARS:
+            raise bad(f"{name} is too long")
+    out = {}
+    limit = params.get("limit", const.DEFAULT_FIND_LIMIT)
+    try:
+        out["limit"] = int(limit)
+    except (TypeError, ValueError):
+        raise bad("limit must be a whole number") from None
+    if not 1 <= out["limit"] <= const.MAX_FIND_LIMIT:
+        raise bad(f"limit must be 1-{const.MAX_FIND_LIMIT}")
+    for name in ("country", "admin1", "kinds"):
+        if name in params:
+            out[name] = _texts(name, params[name])
+    if "within" in params:
+        out["within"] = str(params["within"])
+    if "near" in params:
+        lat, lon = numbers("near", params["near"], 2)
+        out["near"] = (coordinate("lat", lat), coordinate("lon", lon))
+    if "radius_km" in params:
+        (out["radius_km"],) = numbers("radius_km", params["radius_km"], 1)
+    if "bbox" in params:
+        out["bbox"] = numbers("bbox", params["bbox"], 4)
+    for name, default in (("prefix", False), ("strict", True), ("geometry", False)):
+        out[name] = flag(name, params.get(name, default))
+    return out
+
+
+def _texts(name, value):
+    if isinstance(value, str):
+        return [v.strip() for v in value.split(",") if v.strip()]
+    if isinstance(value, list) and all(isinstance(v, str) for v in value):
+        return value
+    raise bad(f"{name} must be text or a list of text")
+
+
+def numbers(name, value, n):
+    if isinstance(value, str):
+        value = value.split(",")
+    elif isinstance(value, int | float) and not isinstance(value, bool):
+        value = [value]
+    if not isinstance(value, list | tuple) or len(value) != n:
+        raise bad(f"{name} must be {n} number(s)")
+    try:
+        numbers = tuple(float(v) for v in value if not isinstance(v, bool))
+    except (TypeError, ValueError):
+        raise bad(f"{name} must be {n} number(s)") from None
+    if len(numbers) != n or not all(math.isfinite(v) for v in numbers):
+        raise bad(f"{name} must be {n} finite number(s)")
+    return numbers
+
+
+def flag(name, value):
+    if isinstance(value, bool):
+        return value
+    if value in ("1", "true"):
+        return True
+    if value in ("0", "false"):
+        return False
+    raise bad(f"{name} must be 0 or 1")

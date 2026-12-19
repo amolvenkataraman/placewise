@@ -22,7 +22,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `overrides/` | Repo, app and local override rules: loading their files and GeoJSON areas, over the compiled engine (`placewise-engine`'s `overrides`) | settings loading |
 | `config/` | Loading settings: `placewise.toml`, environment, TOML/JSON parsing | override rules |
 | `attribution/` | The source registry (`attribution/sources/*.json`, one file per purpose listing sources per region) and attribution output | build code |
-| `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py`, `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
+| `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py` (over `transport.py`), `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
 | `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to; `geo`'s answers before its maths moved to geocoordinates and their diff (`tools/geodiff/`, #44); what still blocks a release, such as a difference nobody approved (`tools/release.py`) | anything the library itself uses |
 

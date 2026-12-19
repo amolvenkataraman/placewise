@@ -43,6 +43,7 @@ from placewise.constants import parks as parks_const
 from placewise.constants import water as water_const
 from placewise.constants.overrides import SOURCE_PREFIX
 from placewise.model import CityRule, PlaceKind, Relation, Settings
+from placewise.model.geometry import box_or_polygon
 from placewise.packs import Pack, once, open_pack
 from placewise.store.resolve.share_alike import check_packs
 
@@ -125,6 +126,10 @@ class Geocoder:
         _ondemand.before_search(self, text, options)
         return self.search.find(text, **options)
 
+    def suggest(self, text, limit=10, **context):
+        """Type-ahead: `find(text, prefix=True)` with the same options."""
+        return self.find(text, limit=limit, prefix=True, **context)
+
     def get(self, ident, **options):
         """The Entity with placewise id `ident` (placewise.search.get; `languages` as lookup)."""
         return self.search.get(ident, **options)
@@ -135,6 +140,24 @@ class Geocoder:
         only as a point; KeyError for an unknown id."""
         entity = self.get(ident, geometry=True)
         return entity.outline.to_geojson(simplify_m) if entity.outline is not None else None
+
+    @once
+    def _gazetteer(self):
+        from placewise.search import SearchGazetteer
+
+        return SearchGazetteer(self)
+
+    def parse(self, texts, *, context=None):
+        """Free-text locations ("Toronto, ON; Remote - US") read, cities confirmed by search -> one
+        dict per text, in order (remote, work_modes, remote_scope, places, unparsed), as
+        `Client.parse` answers. A single string gives a single dict. `context`: the country or
+        countries the texts most likely refer to. placewise.text.parse_location gives the whole
+        ParsedLocation."""
+        from placewise.text.answer import parse_texts
+
+        if isinstance(texts, str):
+            return parse_texts([texts], self._gazetteer, context)[0]
+        return parse_texts(texts, self._gazetteer, context)
 
     def lookup(self, lat, lon, *, worldview=None, near=True, altitude_m=None, languages=None):
         """The Result for one point (WGS84 degrees). `altitude_m`, metres above mean sea level
@@ -160,7 +183,7 @@ class Geocoder:
         """The AreaResult for a box (WGS84 degrees, edges included; west > east crosses the
         antimeridian) or a `polygon` (GeoJSON, or [lon, lat] rings): each field as `lookup` has it
         at every point of the area, or empty and named in `straddles` (docs/area-lookup.md)."""
-        area = _area.one(south, west, north, east, polygon)
+        area = box_or_polygon(south, west, north, east, polygon)
         return self.lookup_area_many([area], worldview=worldview, near=near, languages=languages)[0]
 
     def lookup_area_many(self, areas, *, worldview=None, near=True, languages=None):

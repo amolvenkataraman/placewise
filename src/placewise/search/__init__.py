@@ -73,4 +73,4 @@ def outline(ident, simplify_m=None):
 
 def suggest(text, limit=10, **context):
     """Type-ahead: `find(text, prefix=True)` with the same context arguments."""
-    return _default().find(text, limit=limit, prefix=True, **context)
+    return _default().suggest(text, limit, **context)

@@ -10,7 +10,8 @@ coordinate-free logs. This page covers hosting it for other people.
 | Request | Answer |
 |---|---|
 | `GET /v1/lookup?lat=43.6426&lon=-79.3871&worldview=IN,de_facto` | one `Result` |
-| `POST /v1/lookup` `{"points": [[lat, lon], ...], "worldview": ["UN"]}` | `{"results": [Result, ...]}` |
+| `POST /v1/lookup` `{"points": [[lat, lon], ...], "worldview": ["IN"]}`, and `"languages"`, `"near": false`, `"altitude_m"` (one number, or one per point) | `{"results": [Result, ...]}` |
+| `POST /v1/lookup_area` `{"areas": [[south, west, north, east], ...]}` (or GeoJSON), up to 100 | `{"results": [AreaResult, ...]}` (docs/area-lookup.md) |
 | `POST /v1/parse` `{"texts": ["Toronto, ON; Remote - US", ...], "context": ["US", "CA"]}` | `{"results": [{"remote", "work_modes", "remote_scope", "places", "unparsed"}, ...]}`, one per text (below) |
 | `GET /v1/health` | `{"status", "data_version", "uptime_s"}` (and `cache` for the service) |
 | `GET /v1/attribution` / `?format=json` | the attribution markdown / registry entries of the sources of the packs served (`&all=1`: every source) |

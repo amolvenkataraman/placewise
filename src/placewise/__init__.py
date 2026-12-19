@@ -13,6 +13,7 @@ __version__ = "0.1.0a2"
 # name -> (module, attribute)
 _LAZY = {
     "lookup": ("placewise.engine", "lookup"),
+    "lookup_area": ("placewise.engine", "lookup_area"),
     "Geocoder": ("placewise.engine", "Geocoder"),
     "Name": ("placewise.model", "Name"),
     "Place": ("placewise.model", "Place"),

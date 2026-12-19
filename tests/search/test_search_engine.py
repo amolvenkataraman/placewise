@@ -337,3 +337,14 @@ def test_postcodes_with_and_without_their_space(postal_geo, text, ident):
 
 def test_a_postcodes_first_part_is_tried_only_when_the_whole_code_matches_nothing(postal_geo):
     assert postal_geo.find("XY9 9ZZ") == []
+
+
+def test_suggest_is_find_as_someone_types(geo):
+    assert geo.suggest("river", limit=2) == geo.find("river", prefix=True, limit=2) != []
+
+
+def test_parse_confirms_cities_with_search(geo):
+    one = geo.parse("Riverton, XA")
+    assert geo.parse(["Riverton, XA", None]) == [one, geo.parse("")]
+    assert one["places"] and one["remote"] is False
+    assert geo.parse("London", context="CA")["places"][0]["country"] == "CA"

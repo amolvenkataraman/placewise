@@ -10,17 +10,6 @@ from . import _ondemand
 from ._results.build import build as build_results
 
 
-def one(south, west, north, east, polygon):
-    """The area of `Geocoder.lookup_area`'s arguments: a box, or a polygon (not both)."""
-    if polygon is not None:
-        if (south, west, north, east) != (None, None, None, None):
-            raise ValueError("give a box or a polygon, not both")
-        return polygon
-    if None in (south, west, north, east):
-        raise ValueError("a box needs south, west, north and east")
-    return (south, west, north, east)
-
-
 def lookup_area_many(geo, areas, worldview, near, languages):
     areas = [_core.Area(a) for a in areas]
     prefs = geo.names.prefs(languages)

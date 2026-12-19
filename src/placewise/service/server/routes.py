@@ -2,9 +2,11 @@
 
 Endpoints (all JSON unless noted):
 
-    GET  /v1/lookup?lat=&lon=&worldview=&languages=     one Result
-    POST /v1/lookup  {"points": [[lat, lon], ...], "worldview": [...], "languages": [...]}
-         {"results": [Result, ...]}
+    GET  /v1/lookup?lat=&lon=&worldview=&languages=&near=0&altitude_m=     one Result
+    POST /v1/lookup  {"points": [[lat, lon], ...], "worldview": [...], "languages": [...],
+         "near": true, "altitude_m": metres | [metres | null, ...]}     {"results": [Result, ...]}
+    POST /v1/lookup_area  {"areas": [[south, west, north, east] | GeoJSON, ...], "worldview", "languages",
+         "near"}     {"results": [AreaResult, ...]}   (at most MAX_AREAS areas)
 
 `languages` (`local` and BCP-47 tags, comma-separated in a query string) names the places in those
 languages, in order (#14; default: the server's names.languages setting, ["local"]).
@@ -18,7 +20,7 @@ the Result's fields, or beside "results"); /v1/version describes the lock.
     POST /v1/parse  {"texts": ["Toronto, ON; Remote - US", ...], "context": ["US", "CA"] | null}
          {"results": [{"remote", "work_modes", "remote_scope", "places": [Place, ...], "unparsed"}, ...]}
          free-text locations read by placewise.text.parse_location, cities confirmed by forward
-         search; one result per text, in order (see parse_result)
+         search; one result per text, in order (placewise.text.answer)
     GET  /v1/health                          {"status", "data_version", "uptime_s"}
     GET  /v1/attribution[?format=json][&all=1]  the served packs' sources (all=1: every source),
                                              as attribution markdown or registry entries
@@ -35,8 +37,8 @@ from urllib.parse import urlsplit
 
 from placewise.config import WorldviewLockedError, effective_worldview
 from placewise.constants import server as const
-from placewise.model import Entity, Result
-from placewise.text import parse_location
+from placewise.model import AreaResult, Entity, Result
+from placewise.text.answer import parse_texts
 
 from . import validation
 from .http import HandlerBase
@@ -44,6 +46,7 @@ from .security import SecurityChecks
 from .validation import ApiError, bad, coordinate, no_query_params, query_params
 
 LOOKUP = f"{const.API_PREFIX}/lookup"
+LOOKUP_AREA = f"{const.API_PREFIX}/lookup_area"
 FIND = f"{const.API_PREFIX}/find"
 GET = f"{const.API_PREFIX}/get"
 PARSE = f"{const.API_PREFIX}/parse"
@@ -53,6 +56,7 @@ VERSION = f"{const.API_PREFIX}/version"
 # path -> (methods, needs an API key when keys are required)
 ROUTES = {
     LOOKUP: (("GET", "POST"), True),
+    LOOKUP_AREA: (("POST",), True),
     FIND: (("GET", "POST"), True),
     GET: (("GET",), True),
     PARSE: (("POST",), True),
@@ -95,6 +99,12 @@ class Handler(SecurityChecks, HandlerBase):
             if self.command == "GET":
                 return self._lookup_one(parts.query)
             return self._lookup_many(bucket, per_minute)
+        if parts.path == LOOKUP_AREA:
+            bucket = f"key:{key.id}" if key else f"ip:{self._client_id()}"
+            per_minute = key.rate_limit if key else server.ip_rate_limit
+            self._rate_limit(bucket, per_minute, 1)
+            no_query_params(parts.query)
+            return self._lookup_area(bucket, per_minute)
         if parts.path in (FIND, GET):
             bucket = f"key:{key.id}" if key else f"ip:{self._client_id()}"
             self._rate_limit(bucket, key.rate_limit if key else server.ip_rate_limit, 1)
@@ -117,7 +127,7 @@ class Handler(SecurityChecks, HandlerBase):
     # -- endpoints ---------------------------------------------------------------------------------
 
     def _lookup_one(self, query):
-        params = query_params(query, ("lat", "lon", "worldview", "languages"))
+        params = query_params(query, ("lat", "lon", "worldview", "languages", "near", "altitude_m"))
         for name in ("lat", "lon"):
             if name not in params:
                 raise bad(f"{name} is required, e.g. /v1/lookup?lat=43.6426&lon=-79.3871")
@@ -126,8 +136,12 @@ class Handler(SecurityChecks, HandlerBase):
         worldview, locked = self._worldview(params.get("worldview"))
         if self.server.settings.server.log_coordinates:
             self._coords = f" lat={lat!r} lon={lon!r}"
-        langs = _languages(params.get("languages"))
-        result = self.server.geocoder.lookup(lat, lon, worldview=worldview, **langs)
+        options = _languages(params.get("languages"))
+        if not validation.flag("near", params.get("near", "1")):
+            options["near"] = False
+        if "altitude_m" in params:
+            (options["altitude_m"],) = validation.numbers("altitude_m", params["altitude_m"], 1)
+        result = self.server.geocoder.lookup(lat, lon, worldview=worldview, **options)
         self._write_json(200, _locked(result.to_dict(), locked))
 
     def _lookup_many(self, bucket, per_minute):
@@ -135,8 +149,7 @@ class Handler(SecurityChecks, HandlerBase):
         doc = self._read_json()
         if not isinstance(doc, dict):
             raise bad('the body must be a JSON object: {"points": [[lat, lon], ...]}')
-        if unknown := sorted(set(doc) - {"points", "worldview", "languages"}):
-            raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: points, worldview, languages")
+        _only(doc, LOOKUP_FIELDS)
         points = doc.get("points")
         if not isinstance(points, list):
             raise bad('"points" must be a list of [lat, lon] pairs')
@@ -155,26 +168,55 @@ class Handler(SecurityChecks, HandlerBase):
             server.limiter.charge(bucket, per_minute, extra)
         if server.settings.server.log_coordinates and points:
             self._coords = f" points={len(points)} first={lats[0]!r},{lons[0]!r}"
-        langs = _languages(doc.get("languages"))
-        results = server.geocoder.lookup_many(lats, lons, worldview=worldview, **langs) if points else []
+        options = _languages(doc.get("languages"))
+        if not validation.flag("near", doc.get("near", True)):
+            options["near"] = False
+        if doc.get("altitude_m") is not None:
+            options["altitude_m"] = validation.altitudes(doc["altitude_m"], len(points))
+        results = server.geocoder.lookup_many(lats, lons, worldview=worldview, **options) if points else []
         if len(results) != len(points):
             raise RuntimeError("geocoder returned a different number of results")
         self._write_json(200, _locked({"results": Result.to_dicts(results)}, locked))
+
+    def _lookup_area(self, bucket, per_minute):
+        server = self.server
+        doc = self._read_json()
+        if not isinstance(doc, dict):
+            raise bad('the body must be a JSON object: {"areas": [[south, west, north, east], ...]}')
+        _only(doc, AREA_FIELDS)
+        areas = doc.get("areas")
+        if not isinstance(areas, list):
+            raise bad('"areas" must be a list of [south, west, north, east] boxes or GeoJSON geometries')
+        if len(areas) > const.MAX_AREAS:
+            raise ApiError(413, "batch_too_large", f"at most {const.MAX_AREAS} areas per request; split them")
+        worldview, locked = self._worldview(doc.get("worldview"))
+        options = _languages(doc.get("languages"))
+        near = validation.flag("near", doc.get("near", True))
+        if len(areas) > 1:  # each costs as much as a request of its own
+            server.limiter.charge(bucket, per_minute, len(areas) - 1)
+        if server.settings.server.log_coordinates:
+            self._coords = f" areas={len(areas)}"
+        call = getattr(server.geocoder, "lookup_area_many", None)
+        if call is None:
+            raise ApiError(501, "not_implemented", "this server's engine has no area lookup")
+        try:
+            results = call(areas, worldview=worldview, near=near, **options)
+        except ValueError as e:  # not an area
+            raise bad(str(e)[:200]) from None
+        self._write_json(200, _locked({"results": AreaResult.to_dicts(results)}, locked))
 
     def _find(self, query):
         if query is None:
             doc = self._read_json()
             if not isinstance(doc, dict):
                 raise bad('the body must be a JSON object: {"q": "Lake Tahoe", ...}')
-            unknown = sorted(set(doc) - set(FIND_PARAMS))
-            if unknown:
-                raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: {', '.join(FIND_PARAMS)}")
+            _only(doc, FIND_PARAMS)
             params = {k: v for k, v in doc.items() if v is not None}
         else:
             params = query_params(query, FIND_PARAMS)
         if not isinstance(params.get("q"), str) or not params["q"].strip():
             raise bad("q is required, e.g. /v1/find?q=Lake+Tahoe")
-        options = find_options(params)
+        options = validation.find_options(params)
         worldview, locked = self._worldview(params.get("worldview"))
         found = self._search(
             "find", params["q"], worldview=worldview, **options, **_languages(params.get("languages"))
@@ -187,7 +229,7 @@ class Handler(SecurityChecks, HandlerBase):
         if not ident.strip() or len(ident) > const.MAX_FIND_TEXT_CHARS:
             raise bad("id is required, e.g. /v1/get?id=iso:CA-ON")
         worldview, locked = self._worldview(params.get("worldview"))
-        geometry = _flag("geometry", params.get("geometry", "0"))
+        geometry = validation.flag("geometry", params.get("geometry", "0"))
         try:
             entity = self._search(
                 "get", ident, worldview=worldview, geometry=geometry, **_languages(params.get("languages"))
@@ -201,8 +243,7 @@ class Handler(SecurityChecks, HandlerBase):
         doc = self._read_json()
         if not isinstance(doc, dict):
             raise bad('the body must be a JSON object: {"texts": ["Toronto, ON", ...]}')
-        if unknown := sorted(set(doc) - {"texts", "context"}):
-            raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: texts, context")
+        _only(doc, ("texts", "context"))
         texts = doc.get("texts")
         if not isinstance(texts, list):
             raise bad('"texts" must be a list of location strings')
@@ -218,14 +259,10 @@ class Handler(SecurityChecks, HandlerBase):
         extra = max(1, math.ceil(len(texts) / const.TEXTS_PER_TOKEN)) - 1
         if extra:
             server.limiter.charge(bucket, per_minute, extra)
-        gazetteer = server.gazetteer()
-        results = []
-        for text in texts:
-            try:
-                parsed = parse_location(text or "", gazetteer, context=context)
-            except ValueError as e:  # an unknown context country
-                raise bad(str(e)[:200]) from None
-            results.append(parse_result(parsed))
+        try:
+            results = parse_texts(texts, server.gazetteer(), context)
+        except ValueError as e:  # an unknown context country
+            raise bad(str(e)[:200]) from None
         self._write_json(200, {"results": results})
 
     def _search(self, method, text, **options):
@@ -273,114 +310,24 @@ class Handler(SecurityChecks, HandlerBase):
         self._write(200, body, content_type, cache="public, max-age=3600")
 
 
+LOOKUP_FIELDS = ("points", "worldview", "languages", "near", "altitude_m")
+AREA_FIELDS = ("areas", "worldview", "languages", "near")
 FIND_PARAMS = (
     "q", "limit", "country", "admin1", "near", "radius_km", "bbox", "within", "kinds", "prefix",
     "strict", "worldview", "geometry", "languages",
 )  # fmt: skip
 
 
+def _only(doc, allowed):
+    """Refuse a body with fields the endpoint doesn't have."""
+    if unknown := sorted(set(doc) - set(allowed)):
+        raise bad(f"unknown field(s) {', '.join(unknown)[:100]}; allowed: {', '.join(allowed)}")
+
+
 def _languages(value):
     """The `languages` keyword for the geocoder, only when the request gives one."""
     found = validation.languages(value)
     return {} if found is None else {"languages": found}
-
-
-def find_options(params):
-    """/v1/find parameters (query-string text or JSON values) as Search.find keyword arguments."""
-    for name, value in params.items():
-        if isinstance(value, str) and len(value) > const.MAX_FIND_TEXT_CHARS:
-            raise bad(f"{name} is too long")
-    out = {}
-    limit = params.get("limit", const.DEFAULT_FIND_LIMIT)
-    try:
-        out["limit"] = int(limit)
-    except (TypeError, ValueError):
-        raise bad("limit must be a whole number") from None
-    if not 1 <= out["limit"] <= const.MAX_FIND_LIMIT:
-        raise bad(f"limit must be 1-{const.MAX_FIND_LIMIT}")
-    for name in ("country", "admin1", "kinds"):
-        if name in params:
-            out[name] = _list(name, params[name])
-    if "within" in params:
-        out["within"] = str(params["within"])
-    if "near" in params:
-        lat, lon = _numbers("near", params["near"], 2)
-        out["near"] = (coordinate("lat", lat), coordinate("lon", lon))
-    if "radius_km" in params:
-        (out["radius_km"],) = _numbers("radius_km", params["radius_km"], 1)
-    if "bbox" in params:
-        out["bbox"] = _numbers("bbox", params["bbox"], 4)
-    for name, default in (("prefix", False), ("strict", True), ("geometry", False)):
-        out[name] = _flag(name, params.get(name, default))
-    return out
-
-
-def parse_result(parsed):
-    """A ParsedLocation as /v1/parse answers it. `places` are the parts' likeliest readings in the
-    order written, each place once, keys left out when unknown: city, admin1_code (without the
-    country: "ON", "BW"), admin1_name, country (alpha-2), metro ("GTA"), id (the place's placewise id
-    when search confirmed the city), remote (the place a remote listing is limited to) and
-    confidence. `remote` is whether any part of the text says remote."""
-    places, seen = [], set()
-    for part in parsed.parts:
-        place = {
-            "city": part.city,
-            "admin1_code": part.admin1_code,
-            "admin1_name": part.admin1_name,
-            "country": part.country_iso2,
-            "metro": part.region,
-            "id": part.place.id if part.city_verified and part.place is not None else None,
-        }
-        place = {k: v for k, v in place.items() if v is not None}
-        k = (place.get("city"), place.get("admin1_code"), place.get("country"), place.get("metro"))
-        if not place or k in seen:
-            continue
-        seen.add(k)
-        if part.remote:
-            place["remote"] = True
-        place["confidence"] = part.confidence
-        places.append(place)
-    return {
-        "remote": parsed.is_remote,
-        "work_modes": list(parsed.work_modes),
-        "remote_scope": list(parsed.remote_scope),
-        "places": places,
-        "unparsed": list(parsed.unparsed),
-    }
-
-
-def _list(name, value):
-    if isinstance(value, str):
-        return [v.strip() for v in value.split(",") if v.strip()]
-    if isinstance(value, list) and all(isinstance(v, str) for v in value):
-        return value
-    raise bad(f"{name} must be text or a list of text")
-
-
-def _numbers(name, value, n):
-    if isinstance(value, str):
-        value = value.split(",")
-    elif isinstance(value, int | float) and not isinstance(value, bool):
-        value = [value]
-    if not isinstance(value, list | tuple) or len(value) != n:
-        raise bad(f"{name} must be {n} number(s)")
-    try:
-        numbers = tuple(float(v) for v in value if not isinstance(v, bool))
-    except (TypeError, ValueError):
-        raise bad(f"{name} must be {n} number(s)") from None
-    if len(numbers) != n or not all(math.isfinite(v) for v in numbers):
-        raise bad(f"{name} must be {n} finite number(s)")
-    return numbers
-
-
-def _flag(name, value):
-    if isinstance(value, bool):
-        return value
-    if value in ("1", "true"):
-        return True
-    if value in ("0", "false"):
-        return False
-    raise bad(f"{name} must be 0 or 1")
 
 
 def _locked(envelope, locked):

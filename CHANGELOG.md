@@ -22,6 +22,10 @@
 
 - **`find(state=...)` is gone** (breaking), from the package, the server, the `Client` and the npm
   package: `admin1=` is the same filter. `placewise find --state` stays.
+- `Geocoder.suggest` and `Geocoder.parse`, and `placewise.lookup_area`.
+- A `Client` takes what a `Geocoder` does: `suggest`, `lookup_area`, `lookup_area_many`, and `near`
+  and `altitude_m` on lookups. The server answers `POST /v1/lookup_area` (100 areas a request) and
+  takes `near` and `altitude_m` on `/v1/lookup`.
 
 ### One rule for areas and settings' signatures (#44)
 

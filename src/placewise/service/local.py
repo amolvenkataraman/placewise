@@ -144,7 +144,7 @@ class CachedGeocoder:
         with self._lock:
             self._entries.clear()
 
-    def _key(self, lat, lon, worldview, languages=None):
+    def _key(self, lat, lon, worldview, options):
         settings = getattr(self.geocoder, "settings", None)
         locked = bool(getattr(getattr(settings, "worldview", None), "lock", False))
         # + 0.0 folds -0.0 into 0.0 so both land on one key
@@ -152,7 +152,7 @@ class CachedGeocoder:
             round(lat, self.decimals) + 0.0,
             round(lon, self.decimals) + 0.0,
             None if locked else _worldview_key(worldview),
-            None if languages is None else tuple(languages),
+            *((k, tuple(v) if isinstance(v, list) else v) for k, v in options.items()),
         )
 
     def _get(self, key):
@@ -187,24 +187,37 @@ class CachedGeocoder:
     def get(self, ident, **options):
         return self.geocoder.get(ident, **options)
 
-    def lookup(self, lat, lon, *, worldview=None, languages=None):
+    def suggest(self, text, limit=10, **context):
+        return self.geocoder.suggest(text, limit, **context)
+
+    def lookup_area_many(self, areas, **options):
+        """Area lookups, passed through uncached."""
+        return self.geocoder.lookup_area_many(areas, **options)
+
+    def lookup(self, lat, lon, *, worldview=None, near=True, altitude_m=None, languages=None):
         lat, lon = float(lat), float(lon)
-        key = self._key(lat, lon, worldview, languages)
+        options = _options(near, altitude_m, languages)
+        if altitude_m is not None:  # nearly every fix has its own: not worth keeping
+            return self.geocoder.lookup(lat, lon, worldview=worldview, **options)
+        key = self._key(lat, lon, worldview, options)
         cached = self._get(key)
         if cached is not None:
             return self._echo(cached, lat, lon)
-        result = self.geocoder.lookup(lat, lon, worldview=worldview, **_languages(languages))
+        result = self.geocoder.lookup(lat, lon, worldview=worldview, **options)
         self._put(key, result)
         return result
 
-    def lookup_many(self, lats, lons, *, worldview=None, languages=None):
+    def lookup_many(self, lats, lons, *, worldview=None, near=True, altitude_m=None, languages=None):
         lats, lons = [float(v) for v in lats], [float(v) for v in lons]
         if len(lats) != len(lons):
             raise ValueError("lats and lons must be the same length")
+        options = _options(near, altitude_m, languages)
+        if altitude_m is not None:
+            return self.geocoder.lookup_many(lats, lons, worldview=worldview, **options)
         out = [None] * len(lats)
         missing = {}  # key -> indexes needing it, so duplicate points are fetched once
         for i, (lat, lon) in enumerate(zip(lats, lons, strict=True)):
-            key = self._key(lat, lon, worldview, languages)
+            key = self._key(lat, lon, worldview, options)
             cached = self._get(key) if key not in missing else None
             if cached is not None:
                 out[i] = self._echo(cached, lat, lon)
@@ -214,7 +227,7 @@ class CachedGeocoder:
             firsts = [idx[0] for idx in missing.values()]
             fetched = self.geocoder.lookup_many(
                 [lats[i] for i in firsts], [lons[i] for i in firsts], worldview=worldview,
-                **_languages(languages),
+                **options,
             )  # fmt: skip
             for (key, indexes), result in zip(missing.items(), fetched, strict=True):
                 self._put(key, result)
@@ -223,9 +236,14 @@ class CachedGeocoder:
         return out
 
 
-def _languages(languages):
-    """The `languages` keyword, only when one was asked for (any geocoder works without it)."""
-    return {} if languages is None else {"languages": languages}
+def _options(near, altitude_m, languages):
+    """The lookup keywords asked for (any geocoder works without the rest)."""
+    out = {} if near else {"near": False}
+    if altitude_m is not None:
+        out["altitude_m"] = altitude_m
+    if languages is not None:
+        out["languages"] = languages
+    return out
 
 
 __all__ = ["CachedGeocoder", "make_service", "serve"]
