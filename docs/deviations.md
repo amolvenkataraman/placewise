@@ -601,7 +601,7 @@ on until it meets its country's nearest code within reach, which is what docs/po
 - **What differs.** 331 of the 1,323,319 golden queries gain a postcode, all along borders (Russia,
   Germany, Belarus, Brazil, Morocco near Ceuta ...). No postcode changes to
   another and none is lost; no other field differs.
-- **Decision.** Pending: a maintainer's approval blocks the release.
+- **Decision.** Approved by a maintainer (2026-12-19).
 
 ## Cities of Western Sahara (0.3.0, #35)
 
@@ -615,7 +615,7 @@ claimant's cities do: on Woody Island that would name Vietnam's "Hoàng Sa" for 
   and locality (a point in Laayoune reads "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Morocco"),
   and 4 get the city that scores best, El Aargub, instead of the only one coded `MA`, Imlili. The city
   leaves `near`. Countries and regions don't change.
-- **Decision.** Pending: a maintainer's approval blocks the release.
+- **Decision.** Approved by a maintainer (2026-12-19).
 
 ## NumPy
 
