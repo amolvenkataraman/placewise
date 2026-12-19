@@ -36,7 +36,7 @@ iterating on a builder). A new builder does the same: `add_keep_downloads(parser
 
 **Archive mode** keeps every raw input for good, so a pack can be rebuilt from known bytes after
 an upstream changes or disappears (`packbuild/archive.py`). Set `$PACKBUILD_ARCHIVE` to a folder
-(the maintainer's is `/var/mnt/scratch/dev/placewise-raw`; any local folder works) and every
+(the maintainer's is `/var/mnt/scratch/dev/placewise-work/raw`; any local folder works) and every
 download goes there first:
 
 ```
@@ -66,7 +66,7 @@ file, kind, URL, SHA-256, size, retrieval date, licence and whether it is archiv
 by a reviewed commit whose message says why a hash changed.
 
 ```
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw
 uv run python -m packbuild.sources fetch --all            # fill the archive from the lockfile, checking every hash
 uv run python -m packbuild.sources fetch geonames         # just one source's inputs
 uv run python -m packbuild.sources lock                   # add archived inputs the lockfile lacks
@@ -621,7 +621,7 @@ China, and their units still answer, because the engine's admin 2 rule follows t
 
 ```
 uv sync --group osm
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw PACKBUILD_CACHE=<scratch>
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw PACKBUILD_CACHE=<scratch>
 uv run python -m packbuild.china twn hkg chn mac --out <out> --pw   # <out>/<name>-2026.12/, <out>/pw/*.pw
 ```
 
@@ -1015,7 +1015,7 @@ generated Markdown summary beside it. Every number is defined once, with its for
 `packbuild/coverage/metrics.py`; none is the headline yet.
 
 ```
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw
 uv run python -m packbuild.coverage ~/.placewise/packbuild/out/*-2026.11.1 --seed-manual
 ```
 
@@ -1108,7 +1108,7 @@ sources, country by country, and writes placewise-data's `coverage/computed/osm-
 
 ```
 uv sync --group osm                       # pyosmium, pyogrio (GDAL), pyproj: the study only
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw
 export PACKBUILD_CACHE=<a folder on the archive's file system>   # hard links, not copies
 uv run python -m packbuild.sources fetch openstreetmap   # 30 country extracts, 48.5 GB
 uv run --group osm python -m packbuild.osm ~/.placewise/packs/{world,world-towns,usa,can,ind}-2026.11.1
@@ -1161,7 +1161,7 @@ together.
 | HK, MO, XK, NI | admin 2 | 18, 8, 38, 153 |
 
 ```
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw
 W=<scratch>/sa; CACHE=<the osm study's cache, holding its extracts' cuts>
 uv run --group osm python -m packbuild.osm.sa prepare --work $W --world <world pack> --cache-dir $CACHE
 uv run python -m packbuild.osm.sa measure --work $W            # $W/measurements-sa.json: a unit sa/<ISO2> per country
@@ -1201,7 +1201,7 @@ placewise-data's `research/admin2-sources.md`.
 
 ```
 uv sync --group osm                       # pyogrio (GDAL), pyproj
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw PACKBUILD_CACHE=<a folder on its file system>
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw PACKBUILD_CACHE=<a folder on its file system>
 uv run python -m packbuild.admin2 <packs>/{world,usa,can}-2026.11.1 <packs>/ind-2026.12
 uv run python -m packbuild.admin2 --report-only     # the .md again, from the JSON
 ```
@@ -1226,7 +1226,7 @@ sources give it in every language, and measures how they agree. It writes nothin
 The registry's `names.json` lists its inputs (all `used_in: []`).
 
 ```
-export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-raw
+export PACKBUILD_ARCHIVE=/var/mnt/scratch/dev/placewise-work/raw
 uv run python -m packbuild.localnames wikidata ~/.placewise/packbuild/out/*-2026.11.1   # asks QLever once
 uv run python -m packbuild.sources lock                                                  # locks its answers
 uv run python -m packbuild.localnames build ~/.placewise/packbuild/out/*-2026.11.1

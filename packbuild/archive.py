@@ -1,6 +1,6 @@
 """Archive mode: a local copy of every raw input, kept for good, from which packs can be rebuilt.
 
-Set `$PACKBUILD_ARCHIVE` to a folder (the maintainer's is /var/mnt/scratch/dev/placewise-raw) and
+Set `$PACKBUILD_ARCHIVE` to a folder (the maintainer's is /var/mnt/scratch/dev/placewise-work/raw) and
 every download of a build goes there first, laid out as
 
     <archive>/<source-id>/<retrieved YYYY-MM-DD>/<download>/<file>
