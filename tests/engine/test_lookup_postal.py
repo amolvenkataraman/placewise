@@ -5,7 +5,7 @@ always `near` (the codes are points, not areas)."""
 import numpy as np
 import pytest
 from lookup_kit import write_world
-from postal_kit import write_postal
+from postal_kit import ROWS, write_postal
 
 from placewise.constants import lookup as lookup_const
 from placewise.constants import postal as const
@@ -55,6 +55,20 @@ def test_another_countrys_code_never_answers(geo):
     r = geo.lookup(0.5, -139.02)  # in Alphaland, 4.4 km from Betaland's B-1
     assert r.country.name == "Alphaland" and r.postal is None
     assert geo.lookup(0.5, -138.9).postal.name == "B-1"
+
+
+def test_many_nearer_codes_of_the_country_next_door_hide_nothing(tmp_path):
+    """#40: a point near a border read the 8 nearest codes, all the neighbour's."""
+    foreign = [
+        (f"postal:XB:{i}", f"B-{i}", "Beta", "XB", 0.5, -138.99 + i / 1e4, 30.0, False) for i in range(40)
+    ]
+    own = ("postal:XA:A300", "A300", "Alpha", "XA", 0.5, -139.2, 25.0, False)
+    geo = Geocoder(packs=[write_world(tmp_path), write_postal(tmp_path, [*foreign, *ROWS, own])])
+    r = geo.lookup(0.5, -139.02)
+    assert r.postal.name == "A300"
+    assert r.matches["postal"].distance_km == pytest.approx(20.0, abs=0.1)
+    area = geo.lookup_area(0.4998, -139.0201, 0.4999, -139.0199)
+    assert area.result.postal.name == "A300"  # proven, however many foreign codes are nearer
 
 
 def test_a_country_with_one_code_has_it_everywhere(geo):

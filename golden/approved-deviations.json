@@ -4664,6 +4664,27 @@
       ],
       "issue": "#44",
       "reason": "Exactly at the South Pole, on top of its airport (NZSP, 0 km away), the heading is 0 (N), as for any place on the point itself; it was the heading of rounding noise, another for each way of writing the pole (docs/deviations.md, \"Coordinate maths in geocoordinates\")."
+    },
+    {
+      "field": "postal.*",
+      "added": true,
+      "pending": true,
+      "issue": "#40",
+      "reason": "A point near a border whose 8 nearest postcode points are all the neighbour's gets the nearest code of its own country within reach, as documented; it got none (docs/deviations.md, \"Postcodes near borders\")."
+    },
+    {
+      "field": "matches.postal.*",
+      "added": true,
+      "pending": true,
+      "issue": "#40",
+      "reason": "A point near a border whose 8 nearest postcode points are all the neighbour's gets the nearest code of its own country within reach, as documented; it got none (docs/deviations.md, \"Postcodes near borders\")."
+    },
+    {
+      "field": "sources.postal",
+      "added": true,
+      "pending": true,
+      "issue": "#40",
+      "reason": "A point near a border whose 8 nearest postcode points are all the neighbour's gets the nearest code of its own country within reach, as documented; it got none (docs/deviations.md, \"Postcodes near borders\")."
     }
   ]
 }

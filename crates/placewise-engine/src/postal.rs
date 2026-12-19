@@ -14,7 +14,7 @@ use placewise_pack::{Container, Error, Kind};
 
 use crate::catalog::{Catalog, LayerId};
 use crate::consts::{POSTAL, POSTAL_NEIGHBOURS};
-use crate::margins::{self, clearly_below, stays_listed};
+use crate::margins::{self, clearly_below};
 
 /// Every pack's `postal` point layer: world-postal's, or those of the regional postal packs the
 /// planner splits it into (asia-postal, jpn-postal ...), each holding whole countries. A point is
@@ -29,7 +29,8 @@ pub struct Part {
     /// per row, the code of its country string (rows of one country share it)
     country: Vec<u32>,
     reach: Vec<f64>,
-    max_reach: f64,
+    /// country code -> the farthest any of its codes reaches
+    max_reach: BTreeMap<u32, f64>,
     /// country string -> its code
     code_of: BTreeMap<String, u32>,
     /// country code -> the row of its only primary postcode
@@ -124,7 +125,11 @@ impl Part {
         let reach = cat
             .f64s(layer, "reach_km")?
             .map_or_else(|| vec![0.0; n], |v| v.to_vec());
-        let max_reach = reach.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+        let mut max_reach = BTreeMap::new();
+        for (c, &km) in country.iter().zip(&reach) {
+            let most = max_reach.entry(*c).or_insert(km);
+            *most = km.max(*most);
+        }
         Ok(Self {
             layer,
             country,
@@ -149,19 +154,28 @@ impl Part {
         let (mut rows, mut kms) = (vec![-1i64; n], vec![f64::INFINITY; n]);
         let index = cat.point_index(self.layer)?;
         let coords = cat.coords(self.layer)?;
-        let k = POSTAL_NEIGHBOURS.min(self.country.len());
         for i in (0..n).filter(|&i| todo[i]) {
             let Some(&want) = self.code_of.get(iso2[i]) else {
                 continue;
             };
-            // candidates come nearest first: the first of the point's country within its reach (an
-            // area probe proves it itself: prove)
-            let hit = probe::quiet(|| index.nearest(lat[i], lon[i], k, Some(self.max_reach)))
-                .into_iter()
-                .find(|f| self.country[f.index] == want && f.km <= self.reach[f.index]);
+            // candidates come nearest first: the first of the point's country within its reach,
+            // reading more while a neighbour's fill the list (an area probe proves it itself: prove)
+            let most = self.max_reach[&want];
+            let mut k = POSTAL_NEIGHBOURS;
+            let hit = loop {
+                let near = probe::quiet(|| index.nearest(lat[i], lon[i], k, Some(most)));
+                let all = near.len() < k;
+                let hit = near
+                    .into_iter()
+                    .find(|f| self.country[f.index] == want && f.km <= self.reach[f.index]);
+                if hit.is_some() || all {
+                    break hit;
+                }
+                k *= 4;
+            };
             let found = hit.as_ref().map_or(-1, |f| f.index as i64);
             probe::check(&lat[i..=i], &lon[i..=i], |_, region, limits| {
-                self.prove(cat, region, limits, want, k, found)
+                self.prove(cat, region, limits, want, found)
             });
             if let Some(f) = hit {
                 (rows[i], kms[i]) = (f.index as i64, f.km);
@@ -175,15 +189,14 @@ impl Part {
     }
 
     /// The postcode a point of country `want` gets by nearness (row `found`, -1: none, then its
-    /// country's only code or nothing) is every point's: it is in its reach everywhere and stays
-    /// among the `k` nearest read, and no other code of the country may be as near and in reach.
+    /// country's only code or nothing) is every point's: it is in its reach everywhere, and no
+    /// other code of the country may be as near and in reach.
     fn prove<C: Container>(
         &self,
         cat: &Catalog<C>,
         region: &Region,
         limits: &Limits,
         want: u32,
-        k: usize,
         found: i64,
     ) -> Result<(), String> {
         let text = |e: Error| e.to_string();
@@ -196,7 +209,7 @@ impl Part {
                 .map(|f| (f.index, f.km))
                 .collect()
         };
-        let all = margins::spans(region, limits, self.max_reach, within, |r| {
+        let all = margins::spans(region, limits, self.max_reach[&want], within, |r| {
             (coords.lat[r], coords.lon[r])
         })?;
         let mine = |r: usize| self.country[r] == want;
@@ -214,9 +227,6 @@ impl Part {
             .ok_or("postal: the code is out of reach")?;
         if me.hi > self.reach[w] {
             return Err(format!("postal: row {w} may be beyond its reach"));
-        }
-        if !stays_listed(me.hi, k, all.iter().filter(|s| s.row != w).map(|s| s.lo)) {
-            return Err(format!("postal: row {w} may fall out of the candidates"));
         }
         for s in all
             .iter()

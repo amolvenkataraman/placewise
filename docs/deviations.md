@@ -587,6 +587,17 @@ polylines and the sun are out of geocoordinates' scope.
 (NZSP, 0 km), and its heading is 0 (N) instead of rounding noise. That is 1,433 of the 1,323,319
 golden queries, all at latitude -90; every other answer is the same.
 
+## Postcodes near borders (0.3.0, #40)
+
+The engine read the 8 postcode points nearest to a point and took the first of the point's own
+country. Near a border all 8 can be the neighbour's, and the point then had no postcode. It now reads
+on until it meets its country's nearest code within reach, which is what docs/postal.md says.
+
+- **What differs.** 331 of the 1,323,319 golden queries gain a postcode, all along borders (Russia,
+  Germany, Belarus, Brazil, Morocco near Ceuta ...). No postcode changes to
+  another and none is lost; no other field differs.
+- **Decision.** Pending: a maintainer's approval blocks the release.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

@@ -27,6 +27,11 @@
   and `altitude_m` on lookups. The server answers `POST /v1/lookup_area` (100 areas a request) and
   takes `near` and `altitude_m` on `/v1/lookup`.
 
+### Fixed
+
+- A point near a border gets its own country's nearest postcode in reach, however many of the
+  neighbour's are nearer (#40).
+
 ### A Rust API (#44)
 
 - The `placewise` crate has a typed `Geocoder` with the Python package's answers (docs/rust-api.md).
