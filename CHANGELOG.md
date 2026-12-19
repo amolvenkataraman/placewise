@@ -2,6 +2,25 @@
 
 ## Unreleased (0.3.0)
 
+### Auto mode fetches regional packs (#38)
+
+- **Packs by region.** Over an `index-v3.json`, what a lookup or a search fetches is the pack
+  resolver's choice, by kind, country and language, not a fixed list of names. With `postal` in
+  `data.auto_packs`, a point in Japan gets `jpn-postal` and one in Nauru the `world-postal` pool;
+  a point in Germany gets `western-europe`. docs/pack-planning.md, "Auto mode".
+- **Names packs** come with the languages asked for (`languages=`, `names.languages`,
+  `names.regions`); by default there are none.
+- **Installed regional and names packs are opened** by a Geocoder made from the store, when they
+  are of its world pack's release.
+- **One release at a time.** When the index offers another release than the packs in use,
+  auto mode fetches nothing and says once to run `placewise data update`.
+- A release with only an `index.json` (2026.11.1) is planned exactly as before. Manual and locked
+  modes still never download.
+- **Fixed:** in auto mode with a cached index and no network, a lookup that needed a missing pack
+  raised `DownloadError`. It now answers with what is installed.
+- The choice of packs is kept until the packs folder, the index or the settings change, so a lookup
+  with nothing to fetch no longer lists the packs folder.
+
 ### `placewise.geo`'s maths is geocoordinates' (#44)
 
 - **`along_track` is signed** (breaking): negative when the closest point of the path is behind

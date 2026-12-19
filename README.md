@@ -380,7 +380,11 @@ placewise attribution                 # the installed packs' sources, licences a
   Canada `can`, and so on, once, before the batch runs, with a log line naming the pack and its
   size. Only the kinds in `data.auto_packs` are fetched, by default `country` packs, the ones that
   change the main answer (city, county, metro area, postal code). Add `parks`, `water`,
-  `notable`, `postal` or `towns` to fetch those too (`PLACEWISE_DATA_AUTO_PACKS=country,parks`). A search
+  `notable`, `postal` or `towns` to fetch those too (`PLACEWISE_DATA_AUTO_PACKS=country,parks`).
+  From release 2026.12 many packs are split by region: a point in Japan then fetches `jpn` and,
+  with `postal`, `jpn-postal`, and asking for names in a language (`languages=["ja"]`,
+  `names.languages`) fetches its names packs. Every pack fetched is of the release installed; once
+  a newer one is out, auto mode fetches nothing more until `placewise data update`. A search
   that asks for a kind (`find("Banff", kinds="park", country="CA")`) fetches that kind's packs for
   its country (`can-parks`) even when it isn't in `auto_packs`. Installed packs are used straight
   away; a lookup that needs nothing new doesn't download anything (auto mode plans from the cached

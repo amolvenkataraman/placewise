@@ -430,8 +430,7 @@ reader each find their cost there. The storage policy picks the form.
    packs that answer instead (`country` for `FR` → `world`).
 
    Without `share_alike`, share-alike packs (named `-sa`, or `share_alike: true` in their entry)
-   are dropped from the index first, so nothing below sees them. The store's auto mode
-   (`placewise-store`'s `plan`, `Want.share_alike`) does the same.
+   are dropped from the index first, so nothing below sees them.
 3. **`requires`, transitively.** Each pack added this way gets the reason `required by <pack>`.
 4. **Worldview packs.** A pack of kind `worldview` is chosen for a non-`de_facto` view it carries
    that touches a region, but only when all its `requires` are already chosen.
@@ -490,6 +489,49 @@ All of them call the one Rust function, over the same JSON:
 - **npm**: `resolvePacks(index, preferences, installed, { allowReplace })` returns the same JSON,
   and throws a `ResolveError` (`mixedVersion` set for mixed releases) where Python raises.
 - **Rust**: `Index::resolve` for an app that already holds the store's parsed index.
+
+### Auto mode
+
+A `Geocoder` whose packs come from the store asks for the packs a batch of points or a search needs
+before it runs (`Store.fetch_for`; `placewise_store::ondemand::needed` chooses). Over an
+`index-v3.json` that is this resolver, with these preferences:
+
+| Preference | Auto mode's value |
+|---|---|
+| `regions` | the countries the points are in (and, under a worldview, their claimants'), or the search's |
+| `kinds` | `data.auto_packs`, a search's own kinds, and always `base`, which names packs need as a target |
+| `languages`, `region_languages` | the query's `languages=`, else `names.languages`; `names.regions` |
+| `share_alike` | `data.share_alike` |
+
+What isn't installed from `packs` is fetched, in order. So:
+
+- **Regions and pools.** Japan's postcodes come from `jpn-postal`, Nauru's from the `world-postal`
+  pool, Germany's admin 2 from `western-europe`, because their `covers` say so. No list of names is
+  consulted. A country nothing covers fetches nothing: the world pack answers.
+- **Names.** `names` isn't a kind of `data.auto_packs`: asking for a language is asking for its
+  names packs, for the world pack and the kinds being fetched. With the default `["local"]` there
+  are none.
+- **Fallbacks** stay optional and are never fetched. In a release they name the world pack, which
+  is always there.
+- **One release.** The release in use is the version of the world pack that is open (so `data.pin`
+  holds it). When the index offers another, nothing is fetched, and one log line says to run
+  `placewise data update`. A pack left at another version than the world pack in use is fetched at
+  that one. If a refresh reads only the older `index.json` of a release that has an
+  `index-v3.json`, the index already known stays.
+- **Failures.** A pack that can't be installed is logged once, left out, and not tried again by
+  that `Store`. Offline, a lookup goes on with what is installed.
+- **Cost.** The choice is kept while the index, the settings and the packs folder's modification
+  time stay the same. With nothing left to fetch, a lookup costs one `stat`. While other countries'
+  packs are still missing, it also tests its points against those countries' bounding boxes, and
+  resolves nothing unless a point is in one of them.
+
+A release with only an `index.json` is planned as before, from the packs named in
+`constants.lookup.OPTIONAL_PACKS` (`placewise_store::resolve::plan`).
+
+A `Geocoder` made from the store opens the world pack, the installed packs it knows by name, and
+then the installed schema-3 packs of the world pack's release by their manifests
+(`Store.regional`): location packs of a kind it answers from, and names packs whose targets are
+installed. `world-admin` is never opened beside `world`.
 
 **Cross-client equality.** `tests/store/resolve/resolve-matrix.json` records 261 cases: 252
 preference sets (every language list with every region list, codes, bboxes and the antimeridian

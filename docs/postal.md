@@ -22,7 +22,8 @@ Install it with `placewise data install world-postal`, or let auto mode fetch it
 From data 2026.12 the release planner splits it by whole countries ([pack-planning.md](pack-planning.md)):
 `jpn-postal`, `asia-postal`, `western-europe-postal` ... and a `world-postal` pool of the rest
 (`python -m packbuild.postal --plan plan-<version>.json`). Every point keeps its id, and the engine
-answers each country from the pack that holds it: `r.sources["postal"]` names that pack
+answers each country from the pack that holds it, which is the one auto mode fetches for a point
+there: `r.sources["postal"]` names that pack
 (`"western-europe-postal/postal:nearest"`).
 Without it lookups answer exactly as before. Rules: `crates/placewise-engine` (`postal.rs`); constants:
 `placewise.constants.postal`; build: `packbuild.postal` (see `packbuild/README.md`).
