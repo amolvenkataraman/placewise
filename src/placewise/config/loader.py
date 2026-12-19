@@ -72,12 +72,13 @@ def find_config(path=None, env=None):
     return None
 
 
-def load_settings(path=None, env=os.environ, **overrides):
-    """Settings from defaults, the config file, the environment and keyword arguments, in that order."""
+def load_settings(path=None, env=None, **overrides):
+    """Settings from defaults, the config file, the environment and keyword arguments, in that order.
+    `env`: the variables to read (None: the process's)."""
     return _resolve(path, env, overrides)[0]
 
 
-def explain_settings(path=None, env=os.environ, **overrides):
+def explain_settings(path=None, env=None, **overrides):
     """{"section.key": (value, origin)} for every setting. Origins: "default", "file:<path>",
     "env:<VARIABLE>", "kwarg:<name>"."""
     settings, origins = _resolve(path, env, overrides)
