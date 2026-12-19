@@ -32,7 +32,7 @@ use placewise_pack::{Container, ContainerExt, Kind};
 use serde_json::{Value as Json, json};
 
 use crate::mvt::{self, Layer, Ring, Value};
-use placewise::{Failure, Session};
+use placewise::Session;
 
 /// Tile units across a tile.
 pub const EXTENT: u32 = 4096;
@@ -129,6 +129,9 @@ pub struct TileState {
     differ: Mutex<BTreeMap<u32, Arc<Differ>>>,
     areas: Areas,
 }
+
+/// A failure, as text.
+type Failure = String;
 
 fn fail(e: impl core::fmt::Display) -> Failure {
     e.to_string()
@@ -560,7 +563,7 @@ impl TileState {
             layers.push(out);
         }
         layers.push(labels);
-        s.read_error()?;
+        s.read_error().map_err(fail)?;
         Ok(mvt::tile(&layers))
     }
 
@@ -918,7 +921,8 @@ impl<'s, C: Container> Namer<'s, C> {
     ) -> Result<Self, Failure> {
         let order = s
             .order(&opt.worldview)
-            .or_else(|_| s.order(&["de_facto".to_string()]))?;
+            .or_else(|_| s.order(&["de_facto".to_string()]))
+            .map_err(fail)?;
         let e = s.engine();
         let views = e.admin.worldviews.as_ref().map(|w| &w.tables);
         let facts = Facts::new(

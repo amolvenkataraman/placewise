@@ -27,6 +27,11 @@
   and `altitude_m` on lookups. The server answers `POST /v1/lookup_area` (100 areas a request) and
   takes `near` and `altitude_m` on `/v1/lookup`.
 
+### A Rust API (#44)
+
+- The `placewise` crate has a typed `Geocoder` with the Python package's answers (docs/rust-api.md).
+  It isn't on crates.io yet.
+
 ### One rule for areas and settings' signatures (#44)
 
 - An area is read by one rule in the Rust core, so `lookupArea` of the npm package takes a polygon's

@@ -12,7 +12,8 @@ use placewise_pack::Container;
 use placewise_search::{CitiesLayer, Context, SearchData};
 use serde_json::{Value, json};
 
-use crate::session::{Failure, Session, fail};
+use crate::error::Error;
+use crate::session::Session;
 
 impl<C: Container> Session<C> {
     /// Apply override rules from now on, after the repo layer's (while it's on). `documents`: one
@@ -20,7 +21,7 @@ impl<C: Container> Session<C> {
     /// `{"layer", "rules", "origin"?}` (layer "repo", "app" or "local"; origin as answers cite it,
     /// default the layer's name). `geojson`: {path as a rule names it: GeoJSON}, the polygons of
     /// GeoJSON areas. An empty list removes every rule but the repo layer's.
-    pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Failure> {
+    pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Error> {
         let before = std::mem::replace(&mut self.given, (documents.clone(), geojson.clone()));
         self.apply_overrides().inspect_err(|_| self.given = before)
     }
@@ -28,13 +29,13 @@ impl<C: Container> Session<C> {
     /// Whether the rules start with the repo layer the core embeds
     /// (`placewise_engine::overrides::repo`, the rules the Python package ships and reads from
     /// its `repo_dir`); on when the session opens. Off, only the documents given apply.
-    pub fn set_repo_layer(&mut self, on: bool) -> Result<(), Failure> {
+    pub fn set_repo_layer(&mut self, on: bool) -> Result<(), Error> {
         let before = std::mem::replace(&mut self.repo_layer, on);
         self.apply_overrides().inspect_err(|_| self.repo_layer = before)
     }
 
     /// Rebuild the rules from the repo layer (if on) and the documents given.
-    pub(crate) fn apply_overrides(&mut self) -> Result<(), Failure> {
+    pub(crate) fn apply_overrides(&mut self) -> Result<(), Error> {
         let (documents, geojson) = &self.given;
         let given = match documents {
             Value::Array(list) => list
@@ -115,14 +116,14 @@ impl<C: Container> Session<C> {
         lat: f64,
         lon: f64,
         airborne: bool,
-    ) -> Result<Value, Failure> {
+    ) -> Result<Value, Error> {
         let Some(rules) = &self.overrides else {
             return Ok(answer);
         };
         if !rules.changes_answers() {
             return Ok(answer);
         }
-        let mut applied = rules.apply(&answer, lat, lon).map_err(fail)?;
+        let mut applied = rules.apply(&answer, lat, lon)?;
         applied.relabel(|r| {
             // offshore labels name a reference place, not the answer's fields
             if r["country"].is_null() && r["admin1"].is_null() {
@@ -150,14 +151,12 @@ impl<C: Container> Session<C> {
         area: &placewise_engine::area::Area,
         straddles: Vec<String>,
         distances: std::collections::BTreeMap<String, [f64; 2]>,
-    ) -> Result<(Value, Vec<String>, std::collections::BTreeMap<String, [f64; 2]>), Failure> {
+    ) -> Result<(Value, Vec<String>, std::collections::BTreeMap<String, [f64; 2]>), Error> {
         let Some(rules) = self.overrides.as_ref().filter(|r| r.changes_answers()) else {
             return Ok((answer, straddles, distances));
         };
         let limits = placewise_pack::probe::Limits::default();
-        let mut found = rules
-            .apply_area(&answer, &area.parts, &limits, &straddles, &distances)
-            .map_err(fail)?;
+        let mut found = rules.apply_area(&answer, &area.parts, &limits, &straddles, &distances)?;
         found.applied.relabel(|r| {
             if r["country"].is_null() && r["admin1"].is_null() {
                 r["label"].as_str().unwrap_or_default().to_string()

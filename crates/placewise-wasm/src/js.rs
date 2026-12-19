@@ -321,7 +321,7 @@ impl PackSet {
     /// Open the engine over the packs added; `country_names`: the countries layer's names per
     /// row (empty: the layer's own).
     pub fn open(self, country_names: Vec<String>) -> Result<Engine, JsError> {
-        let session = Session::open(self.packs, country_names).map_err(|e| JsError::new(&e))?;
+        let session = Session::open(self.packs, country_names).map_err(|e| JsError::new(&e.to_string()))?;
         Ok(Engine {
             session,
             tiles: crate::tiles::TileState::default(),
@@ -435,7 +435,7 @@ impl Engine {
         let found = self
             .session
             .lookup(&lat, &lon, &opt)
-            .map_err(|e| JsError::new(&e))?;
+            .map_err(|e| JsError::new(&e.to_string()))?;
         Ok(serde_json::Value::Array(found).to_string())
     }
 
@@ -457,7 +457,7 @@ impl Engine {
         let found = self
             .session
             .lookup_area(&areas, &opt)
-            .map_err(|e| JsError::new(&e))?;
+            .map_err(|e| JsError::new(&e.to_string()))?;
         Ok(serde_json::Value::Array(found).to_string())
     }
 
@@ -476,7 +476,7 @@ impl Engine {
         let found = self
             .session
             .find_entities(text, &opt, &how)
-            .map_err(|e| JsError::new(&e))?;
+            .map_err(|e| JsError::new(&e.to_string()))?;
         Ok(found.to_string())
     }
 
@@ -504,7 +504,7 @@ impl Engine {
         let found = self
             .tiles
             .catalog(&self.session, zooms)
-            .map_err(|e| JsError::new(&e))?;
+            .map_err(|e| JsError::new(&e.to_string()))?;
         Ok(found.to_string())
     }
 
@@ -547,7 +547,7 @@ impl Engine {
         )?;
         self.tiles
             .tile(&self.session, z, x, y, &opt)
-            .map_err(|e| JsError::new(&e))
+            .map_err(|e| JsError::new(&e.to_string()))
     }
 
     /// Every name of row `row` of layer `key` with its language, kind and source, as JSON
@@ -560,7 +560,7 @@ impl Engine {
         };
         crate::tiles::place_names(&self.session, key, row, &langs)
             .map(|v| v.to_string())
-            .map_err(|e| JsError::new(&e))
+            .map_err(|e| JsError::new(&e.to_string()))
     }
 
     /// The place with placewise id `ident`, as a JSON array of none or one `Entity.to_dict()`.
@@ -570,7 +570,7 @@ impl Engine {
         let found = self
             .session
             .get_entity(ident, &how)
-            .map_err(|e| JsError::new(&e))?;
+            .map_err(|e| JsError::new(&e.to_string()))?;
         Ok(found.to_string())
     }
 
@@ -589,14 +589,16 @@ impl Engine {
         let shapes = parse(geojson, "geojson")?;
         self.session
             .set_overrides(&docs, &shapes)
-            .map_err(|e| JsError::new(&e))
+            .map_err(|e| JsError::new(&e.to_string()))
     }
 
     /// Start the rules with the repo layer the core embeds (the rules the Python package ships),
     /// or not; on when the engine opens.
     #[wasm_bindgen(js_name = setRepoLayer)]
     pub fn set_repo_layer(&mut self, on: bool) -> Result<(), JsError> {
-        self.session.set_repo_layer(on).map_err(|e| JsError::new(&e))
+        self.session
+            .set_repo_layer(on)
+            .map_err(|e| JsError::new(&e.to_string()))
     }
 
     /// Every override rule in the order it applies, as JSON `[{layer, type, origin, rule}]`.

@@ -20,7 +20,8 @@ pub struct Area {
 impl Area {
     #[new]
     fn new(area: &Bound<'_, PyAny>) -> PyResult<Self> {
-        let inner = placewise::area_of_json(&json_of(area, 0)?).map_err(PyValueError::new_err)?;
+        let inner =
+            placewise::area_of_json(&json_of(area, 0)?).map_err(|e| PyValueError::new_err(e.to_string()))?;
         Ok(Self { inner })
     }
 

@@ -61,6 +61,48 @@ impl Default for LookupOptions {
     }
 }
 
+/// Strings as the builders take them: `["IN", "de_facto"]`.
+fn owned<S: Into<String>>(items: impl IntoIterator<Item = S>) -> Vec<String> {
+    items.into_iter().map(Into::into).collect()
+}
+
+impl LookupOptions {
+    /// The worldviews to answer under, in order: country codes, "de_facto" or "disputed".
+    #[must_use]
+    pub fn worldview<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
+        self.worldview = owned(order);
+        self
+    }
+
+    /// Whether to name notable places, parks and towns near the point.
+    #[must_use]
+    pub fn near(mut self, on: bool) -> Self {
+        self.near = on;
+        self
+    }
+
+    /// Metres above mean sea level, of every point: high enough, "On" water reads "Over".
+    #[must_use]
+    pub fn altitude_m(mut self, metres: f64) -> Self {
+        self.altitude_m = Some(vec![metres]);
+        self
+    }
+
+    /// Metres above mean sea level, one per point (NaN: unknown).
+    #[must_use]
+    pub fn altitudes_m(mut self, metres: impl IntoIterator<Item = f64>) -> Self {
+        self.altitude_m = Some(metres.into_iter().collect());
+        self
+    }
+
+    /// How places are named: "local" or BCP-47 tags, in order.
+    #[must_use]
+    pub fn languages<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
+        self.languages = owned(order);
+        self
+    }
+}
+
 /// What a search asks.
 #[derive(Clone, Debug)]
 pub struct FindOptions {
@@ -86,6 +128,8 @@ pub struct FindOptions {
     /// The languages the query wants names in (`local` or BCP-47 tags; empty: `local`): names
     /// in other languages rank below the places' own (docs/search.md, "Every name").
     pub languages: Vec<String>,
+    /// How the Entities found are made.
+    pub entities: EntityOptions,
 }
 
 impl Default for FindOptions {
@@ -102,11 +146,104 @@ impl Default for FindOptions {
             bbox: None,
             within: None,
             languages: Vec::new(),
+            entities: EntityOptions::default(),
         }
     }
 }
 
 impl FindOptions {
+    /// At most this many places.
+    #[must_use]
+    pub fn limit(mut self, n: usize) -> Self {
+        self.limit = n;
+        self
+    }
+
+    /// Whether the last word may be unfinished.
+    #[must_use]
+    pub fn prefix(mut self, on: bool) -> Self {
+        self.prefix = on;
+        self
+    }
+
+    /// Countries the places are in: any code or name.
+    #[must_use]
+    pub fn countries<S: Into<String>>(mut self, any: impl IntoIterator<Item = S>) -> Self {
+        self.countries = owned(any);
+        self
+    }
+
+    /// States, provinces or regions the places are in ("TX", "Ontario", "US-TX").
+    #[must_use]
+    pub fn admin1<S: Into<String>>(mut self, any: impl IntoIterator<Item = S>) -> Self {
+        self.admin1 = owned(any);
+        self
+    }
+
+    /// Kinds of place ("city", "park", "water").
+    #[must_use]
+    pub fn kinds<S: Into<String>>(mut self, any: impl IntoIterator<Item = S>) -> Self {
+        self.kinds = owned(any);
+        self
+    }
+
+    /// Favour places near this point.
+    #[must_use]
+    pub fn near(mut self, lat: f64, lon: f64) -> Self {
+        self.near = Some((lat, lon));
+        self
+    }
+
+    /// Only places within this many km of [`FindOptions::near`].
+    #[must_use]
+    pub fn radius_km(mut self, km: f64) -> Self {
+        self.radius_km = Some(km);
+        self
+    }
+
+    /// Only places in this box.
+    #[must_use]
+    pub fn bbox(mut self, south: f64, west: f64, north: f64, east: f64) -> Self {
+        self.bbox = Some([south, west, north, east]);
+        self
+    }
+
+    /// Only places in the place with this id or name ("GTA", "iso:CA-ON").
+    #[must_use]
+    pub fn within(mut self, place: impl Into<String>) -> Self {
+        self.within = Some(place.into());
+        self
+    }
+
+    /// Whether the countries and admin1 leave places out (true), or only rank them lower.
+    #[must_use]
+    pub fn strict(mut self, on: bool) -> Self {
+        self.strict = on;
+        self
+    }
+
+    /// The languages names are searched and answered in: "local" or BCP-47 tags, in order.
+    #[must_use]
+    pub fn languages<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
+        self.languages = owned(order);
+        self.entities.languages = self.languages.clone();
+        self
+    }
+
+    /// The worldviews the places' countries are told under, in order.
+    #[must_use]
+    pub fn worldview<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
+        self.entities.worldview = owned(order);
+        self
+    }
+
+    /// Whether the places carry their outlines.
+    #[must_use]
+    pub fn geometry(mut self, on: bool) -> Self {
+        self.entities.geometry = on;
+        self
+    }
+
     /// Options from JSON as the bindings and `placewise-canon` take them: `{"limit", "prefix",
     /// "strict", "near": [lat, lon], "countries" (or "country"), "admin1", "kinds",
     /// "radius_km", "bbox": [s, w, n, e], "within"}`, the Python package's `find` keywords; a
@@ -180,6 +317,29 @@ pub struct EntityOptions {
     pub regions: Vec<(String, Vec<String>)>,
     /// the places' outlines (`Entity.outline`), as `find(geometry=True)`
     pub geometry: bool,
+}
+
+impl EntityOptions {
+    /// The worldviews the place's country is told under, in order.
+    #[must_use]
+    pub fn worldview<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
+        self.worldview = owned(order);
+        self
+    }
+
+    /// How places are named: "local" or BCP-47 tags, in order.
+    #[must_use]
+    pub fn languages<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
+        self.languages = owned(order);
+        self
+    }
+
+    /// Whether the place carries its outline.
+    #[must_use]
+    pub fn geometry(mut self, on: bool) -> Self {
+        self.geometry = on;
+        self
+    }
 }
 
 impl Default for EntityOptions {

@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 use std::ops::Range;
 
-use crate::session::Failure;
+use crate::error::Error;
 
 /// Distinct points one pass of the engine takes with `near` and everything else on (every
 /// distance index answers each point): a batch of any size stays within bounded memory. Measured
@@ -27,10 +27,10 @@ pub struct Points {
 
 impl Points {
     /// `altitude`: one per point, or one for them all.
-    pub fn read(lat: &[f64], lon: &[f64], altitude: Option<&[f64]>) -> Result<Self, Failure> {
+    pub fn read(lat: &[f64], lon: &[f64], altitude: Option<&[f64]>) -> Result<Self, Error> {
         let n = lat.len();
         if n != lon.len() {
-            return Err(format!("{n} latitudes but {} longitudes", lon.len()));
+            return Err(format!("{n} latitudes but {} longitudes", lon.len()).into());
         }
         let altitude = match altitude {
             Some(a) => altitudes(a, n)?,
@@ -42,7 +42,8 @@ impl Points {
                     "point {i} ({}, {}) is not a valid WGS84 latitude/longitude",
                     float(la),
                     float(lo)
-                ));
+                )
+                .into());
             }
         }
         let alt = |i: usize| altitude.as_ref().map_or(0, |a| a[i].to_bits());
@@ -89,15 +90,12 @@ impl Points {
 }
 
 /// The altitudes of `n` points, every unknown one the same NaN; None when none is known.
-fn altitudes(a: &[f64], n: usize) -> Result<Option<Vec<f64>>, Failure> {
+fn altitudes(a: &[f64], n: usize) -> Result<Option<Vec<f64>>, Error> {
     if a.len() != n && a.len() != 1 {
-        return Err(format!("{n} points but {} altitudes", a.len()));
+        return Err(format!("{n} points but {} altitudes", a.len()).into());
     }
     if let Some(i) = a.iter().position(|v| v.is_infinite()) {
-        return Err(format!(
-            "altitude {i} ({}) is not a number of metres",
-            float(a[i])
-        ));
+        return Err(format!("altitude {i} ({}) is not a number of metres", float(a[i])).into());
     }
     if a.iter().all(|v| v.is_nan()) {
         return Ok(None);
@@ -146,7 +144,9 @@ mod tests {
 
     #[test]
     fn bad_input_is_refused_by_position() {
-        let err = |lat: &[f64], lon: &[f64], alt: Option<&[f64]>| Points::read(lat, lon, alt).unwrap_err();
+        let err = |lat: &[f64], lon: &[f64], alt: Option<&[f64]>| {
+            Points::read(lat, lon, alt).unwrap_err().to_string()
+        };
         assert_eq!(err(&[0.0], &[], None), "1 latitudes but 0 longitudes");
         let bad = "is not a valid WGS84 latitude/longitude";
         assert_eq!(

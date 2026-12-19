@@ -1,0 +1,1406 @@
+{
+ "lookup": [
+  {
+   "at": [
+    0.75,
+    -138.25
+   ],
+   "near": true,
+   "result": {
+    "lat": 0.75,
+    "lon": -138.25,
+    "label": "Zed Peninsula, Betaland",
+    "country": {
+     "id": "iso:XB",
+     "name": "Betaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso2": "XB",
+      "iso3": "XBB"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-Z",
+     "name": "Zed Peninsula",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -138.5,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso": "XA-Z",
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "disputed": {
+     "name": "Zed Peninsula",
+     "claimants": [
+      "XA",
+      "XB"
+     ],
+     "administered_by": "XB",
+     "applied_view": "de_facto",
+     "views": {
+      "de_facto": "XB"
+     },
+     "locked": false
+    },
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.75,
+    -138.25
+   ],
+   "near": false,
+   "result": {
+    "lat": 0.75,
+    "lon": -138.25,
+    "label": "Zed Peninsula, Betaland",
+    "country": {
+     "id": "iso:XB",
+     "name": "Betaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso2": "XB",
+      "iso3": "XBB"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-Z",
+     "name": "Zed Peninsula",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -138.5,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso": "XA-Z",
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "disputed": {
+     "name": "Zed Peninsula",
+     "claimants": [
+      "XA",
+      "XB"
+     ],
+     "administered_by": "XB",
+     "applied_view": "de_facto",
+     "views": {
+      "de_facto": "XB"
+     },
+     "locked": false
+    },
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.2,
+    -138.9
+   ],
+   "near": true,
+   "result": {
+    "lat": 0.2,
+    "lon": -138.9,
+    "label": "Beta Town, West Region, Betaland",
+    "country": {
+     "id": "iso:XB",
+     "name": "Betaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso2": "XB",
+      "iso3": "XBB"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XB-W",
+     "name": "West Region",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.5
+     },
+     "codes": {
+      "iso": "XB-W",
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "world/cities:score",
+     "locality": "world/cities:score",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 9.565
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 9.565
+     }
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.2,
+    -138.9
+   ],
+   "near": false,
+   "result": {
+    "lat": 0.2,
+    "lon": -138.9,
+    "label": "Beta Town, West Region, Betaland",
+    "country": {
+     "id": "iso:XB",
+     "name": "Betaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso2": "XB",
+      "iso3": "XBB"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XB-W",
+     "name": "West Region",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.5
+     },
+     "codes": {
+      "iso": "XB-W",
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "world/cities:score",
+     "locality": "world/cities:score",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 9.565
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 9.565
+     }
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.5,
+    -139.0
+   ],
+   "near": true,
+   "result": {
+    "lat": 0.5,
+    "lon": -139.0,
+    "label": "Beta Town, West Region, Betaland",
+    "country": {
+     "id": "iso:XB",
+     "name": "Betaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso2": "XB",
+      "iso3": "XBB"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XB-W",
+     "name": "West Region",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.5
+     },
+     "codes": {
+      "iso": "XB-W",
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "world/cities:score",
+     "locality": "world/cities:score",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 27.998
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 27.998
+     }
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.5,
+    -139.0
+   ],
+   "near": false,
+   "result": {
+    "lat": 0.5,
+    "lon": -139.0,
+    "label": "Beta Town, West Region, Betaland",
+    "country": {
+     "id": "iso:XB",
+     "name": "Betaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.0
+     },
+     "codes": {
+      "iso2": "XB",
+      "iso3": "XBB"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XB-W",
+     "name": "West Region",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -139.0,
+      "north": 1.0,
+      "east": -138.5
+     },
+     "codes": {
+      "iso": "XB-W",
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:3",
+     "name": "Beta Town",
+     "kind": "locality",
+     "point": {
+      "lat": 0.25,
+      "lon": -138.97
+     },
+     "codes": {
+      "country": "XB"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "world/cities:score",
+     "locality": "world/cities:score",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 27.998
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 27.998
+     }
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    1.5,
+    -137.5
+   ],
+   "near": true,
+   "result": {
+    "lat": 1.5,
+    "lon": -137.5,
+    "label": "Offshore, 79 km NE of Betaland",
+    "tz": "Etc/GMT+9",
+    "water": {
+     "place": {
+      "id": "iso:XB",
+      "name": "Betaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -139.0,
+       "north": 1.0,
+       "east": -138.0
+      },
+      "codes": {
+       "iso2": "XB",
+       "iso3": "XBB"
+      },
+      "source": "synthetic"
+     },
+     "relation": "offshore",
+     "distance_km": 78.61731536171823,
+     "bearing_deg": 224.9989082830976,
+     "compass": "SW"
+    },
+    "sources": {
+     "tz": "nautical:longitude",
+     "water": "world/countries:nearest"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    1.5,
+    -137.5
+   ],
+   "near": false,
+   "result": {
+    "lat": 1.5,
+    "lon": -137.5,
+    "label": "Offshore, 79 km NE of Betaland",
+    "tz": "Etc/GMT+9",
+    "water": {
+     "place": {
+      "id": "iso:XB",
+      "name": "Betaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -139.0,
+       "north": 1.0,
+       "east": -138.0
+      },
+      "codes": {
+       "iso2": "XB",
+       "iso3": "XBB"
+      },
+      "source": "synthetic"
+     },
+     "relation": "offshore",
+     "distance_km": 78.61731536171823,
+     "bearing_deg": 224.9989082830976,
+     "compass": "SW"
+    },
+    "sources": {
+     "tz": "nautical:longitude",
+     "water": "world/countries:nearest"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.0,
+    0.0
+   ],
+   "near": true,
+   "result": {
+    "lat": 0.0,
+    "lon": 0.0,
+    "label": "Offshore",
+    "tz": "Etc/GMT",
+    "sources": {
+     "tz": "nautical:longitude"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.0,
+    0.0
+   ],
+   "near": false,
+   "result": {
+    "lat": 0.0,
+    "lon": 0.0,
+    "label": "Offshore",
+    "tz": "Etc/GMT",
+    "sources": {
+     "tz": "nautical:longitude"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    40.0,
+    -30.0
+   ],
+   "near": true,
+   "result": {
+    "lat": 40.0,
+    "lon": -30.0,
+    "label": "Offshore",
+    "tz": "Etc/GMT+2",
+    "sources": {
+     "tz": "nautical:longitude"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    40.0,
+    -30.0
+   ],
+   "near": false,
+   "result": {
+    "lat": 40.0,
+    "lon": -30.0,
+    "label": "Offshore",
+    "tz": "Etc/GMT+2",
+    "sources": {
+     "tz": "nautical:longitude"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    -89.9,
+    179.9
+   ],
+   "near": true,
+   "result": {
+    "lat": -89.9,
+    "lon": 179.9,
+    "label": "Offshore",
+    "tz": "Etc/GMT-12",
+    "sources": {
+     "tz": "nautical:longitude"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  },
+  {
+   "at": [
+    -89.9,
+    179.9
+   ],
+   "near": false,
+   "result": {
+    "lat": -89.9,
+    "lon": 179.9,
+    "label": "Offshore",
+    "tz": "Etc/GMT-12",
+    "sources": {
+     "tz": "nautical:longitude"
+    },
+    "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+   }
+  }
+ ],
+ "area": [
+  {
+   "box": [
+    0.7,
+    -138.3,
+    0.8,
+    -138.2
+   ],
+   "result": {
+    "result": {
+     "lat": 0.75,
+     "lon": -138.25,
+     "label": "Zed Peninsula, Betaland",
+     "country": {
+      "id": "iso:XB",
+      "name": "Betaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -139.0,
+       "north": 1.0,
+       "east": -138.0
+      },
+      "codes": {
+       "iso2": "XB",
+       "iso3": "XBB"
+      },
+      "source": "synthetic"
+     },
+     "admin1": {
+      "id": "iso:XA-Z",
+      "name": "Zed Peninsula",
+      "kind": "admin1",
+      "bbox": {
+       "south": 0.0,
+       "west": -138.5,
+       "north": 1.0,
+       "east": -138.0
+      },
+      "codes": {
+       "iso": "XA-Z",
+       "country": "XB"
+      },
+      "source": "synthetic"
+     },
+     "tz": "Pacific/Alpha",
+     "disputed": {
+      "name": "Zed Peninsula",
+      "claimants": [
+       "XA",
+       "XB"
+      ],
+      "administered_by": "XB",
+      "applied_view": "de_facto",
+      "views": {
+       "de_facto": "XB"
+      },
+      "locked": false
+     },
+     "sources": {
+      "country": "world/countries:polygon",
+      "admin1": "world/admin1:polygon",
+      "tz": "world/cities:nearest"
+     },
+     "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+    }
+   }
+  },
+  {
+   "box": [
+    0.1,
+    -139.5,
+    1.9,
+    -137.1
+   ],
+   "result": {
+    "result": {
+     "lat": 1.0,
+     "lon": -138.3,
+     "label": "",
+     "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+    },
+    "straddles": [
+     "country",
+     "admin1",
+     "admin2",
+     "admin3",
+     "city",
+     "locality",
+     "sublocality",
+     "borough",
+     "postal",
+     "tz",
+     "regions",
+     "near",
+     "airport",
+     "water",
+     "disputed"
+    ]
+   }
+  },
+  {
+   "box": [
+    0.7501,
+    -138.2501,
+    0.7502,
+    -138.25
+   ],
+   "result": {
+    "result": {
+     "lat": 0.75015,
+     "lon": -138.25005,
+     "label": "Zed Peninsula, Betaland",
+     "country": {
+      "id": "iso:XB",
+      "name": "Betaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -139.0,
+       "north": 1.0,
+       "east": -138.0
+      },
+      "codes": {
+       "iso2": "XB",
+       "iso3": "XBB"
+      },
+      "source": "synthetic"
+     },
+     "admin1": {
+      "id": "iso:XA-Z",
+      "name": "Zed Peninsula",
+      "kind": "admin1",
+      "bbox": {
+       "south": 0.0,
+       "west": -138.5,
+       "north": 1.0,
+       "east": -138.0
+      },
+      "codes": {
+       "iso": "XA-Z",
+       "country": "XB"
+      },
+      "source": "synthetic"
+     },
+     "tz": "Pacific/Alpha",
+     "disputed": {
+      "name": "Zed Peninsula",
+      "claimants": [
+       "XA",
+       "XB"
+      ],
+      "administered_by": "XB",
+      "applied_view": "de_facto",
+      "views": {
+       "de_facto": "XB"
+      },
+      "locked": false
+     },
+     "sources": {
+      "country": "world/countries:polygon",
+      "admin1": "world/admin1:polygon",
+      "tz": "world/cities:nearest"
+     },
+     "data_version": "world-2026.11+alpha-2026.11+parkspots-2026.11"
+    }
+   }
+  }
+ ],
+ "find": [
+  {
+   "text": "Alpha City",
+   "prefix": false,
+   "result": [
+    {
+     "place": {
+      "id": "town:alpha-city",
+      "name": "Alpha City",
+      "kind": "locality",
+      "point": {
+       "lat": 0.75,
+       "lon": -139.51
+      },
+      "bbox": {
+       "south": 0.7,
+       "west": -139.62,
+       "north": 0.8,
+       "east": -139.4
+      },
+      "codes": {
+       "iso2": "XA",
+       "admin1": "N"
+      },
+      "source": "synthetic"
+     },
+     "point": {
+      "lat": 0.75,
+      "lon": -139.51
+     },
+     "bbox": {
+      "south": 0.7,
+      "west": -139.62,
+      "north": 0.8,
+      "east": -139.4
+     },
+     "radius_km": 13.434861183166504,
+     "outline": {
+      "rings": [
+       [
+        [
+         0.7,
+         -139.62
+        ],
+        [
+         0.7,
+         -139.4
+        ],
+        [
+         0.8,
+         -139.4
+        ],
+        [
+         0.8,
+         -139.62
+        ]
+       ]
+      ]
+     },
+     "region": "North Province",
+     "country": "XA",
+     "score": 0.7875,
+     "alternates": [
+      {
+       "id": "metro:alpha-city",
+       "name": "Alpha City",
+       "kind": "region",
+       "point": {
+        "lat": 0.775,
+        "lon": -139.525
+       },
+       "source": "synthetic"
+      },
+      {
+       "id": "geonames:1",
+       "name": "Alpha City",
+       "kind": "locality",
+       "point": {
+        "lat": 0.75,
+        "lon": -139.5
+       },
+       "source": "synthetic"
+      }
+     ],
+     "context_matches": {
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      },
+      "region": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    }
+   ]
+  },
+  {
+   "text": "Riv",
+   "prefix": true,
+   "result": [
+    {
+     "place": {
+      "id": "town:riverton",
+      "name": "Riverton",
+      "kind": "locality",
+      "point": {
+       "lat": 0.225,
+       "lon": -139.275
+      },
+      "bbox": {
+       "south": 0.2,
+       "west": -139.3,
+       "north": 0.25,
+       "east": -139.25
+      },
+      "codes": {
+       "iso2": "XA",
+       "admin1": "S"
+      },
+      "source": "synthetic"
+     },
+     "point": {
+      "lat": 0.225,
+      "lon": -139.275
+     },
+     "bbox": {
+      "south": 0.2,
+      "west": -139.3,
+      "north": 0.25,
+      "east": -139.25
+     },
+     "radius_km": 3.931326150894165,
+     "outline": {
+      "rings": [
+       [
+        [
+         0.2,
+         -139.3
+        ],
+        [
+         0.2,
+         -139.25
+        ],
+        [
+         0.25,
+         -139.25
+        ],
+        [
+         0.25,
+         -139.3
+        ]
+       ]
+      ]
+     },
+     "region": "South Province",
+     "country": "XA",
+     "score": 0.503542,
+     "alternates": [
+      {
+       "id": "geonames:4",
+       "name": "Riverton",
+       "kind": "locality",
+       "point": {
+        "lat": 0.22,
+        "lon": -139.27
+       },
+       "source": "synthetic"
+      }
+     ],
+     "context_matches": {
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      },
+      "region": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    },
+    {
+     "place": {
+      "id": "geonames:5",
+      "name": "Riverton",
+      "kind": "locality",
+      "point": {
+       "lat": 0.5,
+       "lon": -138.7
+      },
+      "bbox": {
+       "south": 0.49197750416554387,
+       "west": -138.70802280131812,
+       "north": 0.5080224958344561,
+       "east": -138.69197719868185
+      },
+      "codes": {
+       "iso2": "XB",
+       "admin1": "W"
+      },
+      "source": "synthetic"
+     },
+     "point": {
+      "lat": 0.5,
+      "lon": -138.7
+     },
+     "bbox": {
+      "south": 0.49197750416554387,
+      "west": -138.70802280131812,
+      "north": 0.5080224958344561,
+      "east": -138.69197719868185
+     },
+     "radius_km": 0.8920620679855347,
+     "region": "West Region",
+     "country": "XB",
+     "score": 0.46882,
+     "context_matches": {
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      },
+      "region": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    }
+   ]
+  },
+  {
+   "text": "XAI",
+   "prefix": false,
+   "result": [
+    {
+     "place": {
+      "id": "town:alpha-city",
+      "name": "Alpha City",
+      "kind": "locality",
+      "point": {
+       "lat": 0.75,
+       "lon": -139.51
+      },
+      "bbox": {
+       "south": 0.7,
+       "west": -139.62,
+       "north": 0.8,
+       "east": -139.4
+      },
+      "codes": {
+       "iso2": "XA",
+       "admin1": "N"
+      },
+      "source": "synthetic"
+     },
+     "point": {
+      "lat": 0.75,
+      "lon": -139.51
+     },
+     "bbox": {
+      "south": 0.7,
+      "west": -139.62,
+      "north": 0.8,
+      "east": -139.4
+     },
+     "radius_km": 13.434861183166504,
+     "outline": {
+      "rings": [
+       [
+        [
+         0.7,
+         -139.62
+        ],
+        [
+         0.7,
+         -139.4
+        ],
+        [
+         0.8,
+         -139.4
+        ],
+        [
+         0.8,
+         -139.62
+        ]
+       ]
+      ]
+     },
+     "region": "North Province",
+     "country": "XA",
+     "score": 0.602241,
+     "alternates": [
+      {
+       "id": "metro:alpha-city",
+       "name": "Alpha City",
+       "kind": "region",
+       "point": {
+        "lat": 0.775,
+        "lon": -139.525
+       },
+       "source": "synthetic"
+      },
+      {
+       "id": "geonames:1",
+       "name": "Alpha City",
+       "kind": "locality",
+       "point": {
+        "lat": 0.75,
+        "lon": -139.5
+       },
+       "source": "synthetic"
+      },
+      {
+       "id": "geonames:1",
+       "name": "Alpha City",
+       "kind": "locality",
+       "point": {
+        "lat": 0.75,
+        "lon": -139.5
+       },
+       "source": "synthetic"
+      }
+     ],
+     "context_matches": {
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      },
+      "region": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    },
+    {
+     "place": {
+      "id": "ourairports:XAAA",
+      "name": "Alpha International Airport",
+      "kind": "airport",
+      "point": {
+       "lat": 0.7,
+       "lon": -139.7
+      },
+      "bbox": {
+       "south": 0.6910067963627545,
+       "west": -139.70899387485318,
+       "north": 0.7089932036372454,
+       "east": -139.6910061251468
+      },
+      "codes": {
+       "iata": "XAI",
+       "icao": "XAAA",
+       "iso2": "XA",
+       "admin1": "N"
+      },
+      "source": "synthetic"
+     },
+     "point": {
+      "lat": 0.7,
+      "lon": -139.7
+     },
+     "bbox": {
+      "south": 0.6910067963627545,
+      "west": -139.70899387485318,
+      "north": 0.7089932036372454,
+      "east": -139.6910061251468
+     },
+     "radius_km": 1.0,
+     "city": "Alpha City",
+     "region": "North Province",
+     "country": "XA",
+     "score": 0.601457,
+     "context_matches": {
+      "city": {
+       "relation": "near",
+       "distance_km": 22.922
+      },
+      "region": {
+       "relation": "within",
+       "distance_km": 0.0
+      },
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    }
+   ]
+  },
+  {
+   "text": "0.75, -138.25",
+   "prefix": false,
+   "result": [
+    {
+     "place": {
+      "id": "geo:0.750000,-138.250000",
+      "name": "Zed Peninsula, Betaland",
+      "kind": "custom",
+      "point": {
+       "lat": 0.75,
+       "lon": -138.25
+      },
+      "codes": {
+       "iso2": "XB"
+      }
+     },
+     "point": {
+      "lat": 0.75,
+      "lon": -138.25
+     },
+     "bbox": {
+      "south": 0.75,
+      "west": -138.25,
+      "north": 0.75,
+      "east": -138.25
+     },
+     "radius_km": 0.0,
+     "region": "Zed Peninsula",
+     "country": "XB",
+     "score": 1.0,
+     "context_matches": {
+      "region": {
+       "relation": "within",
+       "distance_km": 0.0
+      },
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    }
+   ]
+  },
+  {
+   "text": "XA",
+   "prefix": false,
+   "result": [
+    {
+     "place": {
+      "id": "iso:XA",
+      "name": "Alphaland",
+      "kind": "country",
+      "point": {
+       "lat": 0.5,
+       "lon": -139.5
+      },
+      "bbox": {
+       "south": 0.0,
+       "west": -140.0,
+       "north": 1.0,
+       "east": -139.0
+      },
+      "codes": {
+       "iso2": "XA",
+       "iso3": "XAA",
+       "admin1": "N"
+      },
+      "source": "synthetic"
+     },
+     "point": {
+      "lat": 0.5,
+      "lon": -139.5
+     },
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "radius_km": 78.62629699707031,
+     "outline": {
+      "rings": [
+       [
+        [
+         0.0,
+         -140.0
+        ],
+        [
+         0.0,
+         -139.0
+        ],
+        [
+         1.0,
+         -139.0
+        ],
+        [
+         1.0,
+         -140.0
+        ]
+       ]
+      ]
+     },
+     "country": "XA",
+     "score": 0.915,
+     "context_matches": {
+      "country": {
+       "relation": "within",
+       "distance_km": 0.0
+      }
+     },
+     "context_certain": true
+    }
+   ]
+  },
+  {
+   "text": "nowhere at all",
+   "prefix": false,
+   "result": []
+  }
+ ]
+}

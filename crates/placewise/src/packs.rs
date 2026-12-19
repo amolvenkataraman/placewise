@@ -67,3 +67,17 @@ impl<F: PackFiles, S: ByteSource> Container for AnyPack<F, S> {
         each!(self, c => c.array_info(name))
     }
 }
+
+/// A pack on disk, memory-mapped ([`crate::Geocoder::open`]).
+#[cfg(feature = "files")]
+pub type DiskPack = AnyPack<placewise_files::DirFiles, placewise_files::Mapped>;
+
+/// The pack at `path`: a `.pw` file, or a pack directory.
+#[cfg(feature = "files")]
+pub(crate) fn open_disk(path: &std::path::Path) -> Result<DiskPack, Error> {
+    if path.is_file() {
+        Pw::open(placewise_files::map_file(path)?).map(AnyPack::Pw)
+    } else {
+        DirContainer::open(placewise_files::DirFiles::new(path.to_path_buf())).map(AnyPack::Dir)
+    }
+}

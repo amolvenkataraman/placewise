@@ -264,7 +264,7 @@ fn lookup_points<'py>(
     let altitude = altitude.as_ref().map(values);
     let p = py
         .detach(|| placewise::Points::read(&lat, &lon, altitude.as_deref()))
-        .map_err(PyValueError::new_err)?;
+        .map_err(|e| PyValueError::new_err(e.to_string()))?;
     let passes = p.passes(near, everything).map(|r| (r.start, r.end)).collect();
     Ok((
         PyArray1::from_vec(py, p.lat),

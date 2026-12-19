@@ -40,8 +40,8 @@ jobs:
           components: clippy, rustfmt
       - uses: Swatinem/rust-cache@v2
       - run: cargo fmt --all --check
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo test --workspace
+      - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
+      - run: cargo test --workspace --all-features
       # the platform rules must keep biting: a deliberate f64::sin in a core crate fails clippy
       - name: Clippy refuses f64::sin
         run: |

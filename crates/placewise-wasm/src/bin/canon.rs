@@ -121,7 +121,7 @@ fn open(root: &Path, country_names: Option<String>) -> Result<Session<AnyPack<Fs
             }
         })
         .collect::<Result<_, String>>()?;
-    Session::open(packs, names)
+    Session::open(packs, names).map_err(|e| e.to_string())
 }
 
 fn main() -> ExitCode {
@@ -195,7 +195,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                     let text = q["text"].as_str().ok_or("a search needs text")?;
                     let r = session
                         .find(text, &opt)
-                        .unwrap_or_else(|e| serde_json::json!({"error": e}));
+                        .unwrap_or_else(|e| serde_json::json!({"error": e.to_string()}));
                     writeln!(out, "{}", serde_json::json!({"q": q, "r": r})).map_err(|e| e.to_string())?;
                     continue;
                 }
@@ -210,7 +210,7 @@ fn run(args: Vec<String>) -> Result<(), String> {
                 }
                 let r = match session.lookup(&[lat], &[lon], &opt) {
                     Ok(mut v) => v.remove(0),
-                    Err(e) => serde_json::json!({"error": e}),
+                    Err(e) => serde_json::json!({"error": e.to_string()}),
                 };
                 let line = canon::lookup_line(lat, lon, &opt.worldview, opt.near, r);
                 writeln!(out, "{line}").map_err(|e| e.to_string())?;

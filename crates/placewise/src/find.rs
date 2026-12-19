@@ -8,28 +8,24 @@ use placewise_search::entities::{self, Builder, EngineLookups, Lookups, Pick};
 use placewise_search::{Answer, Context, Host, Search, Where};
 use serde_json::Value;
 
+use crate::error::Error;
 use crate::options::{EntityOptions, FindOptions};
-use crate::session::{Failure, Session, fail};
+use crate::session::Session;
 
 impl<C: Container> Session<C> {
     /// Places `text` names, best first, as `Entity.to_dict()` each (the Python package's
     /// `find`); text written as coordinates answers that point.
-    pub fn find(&self, text: &str, opt: &FindOptions) -> Result<Value, Failure> {
-        self.find_entities(text, opt, &EntityOptions::default())
+    pub fn find(&self, text: &str, opt: &FindOptions) -> Result<Value, Error> {
+        self.find_entities(text, opt, &opt.entities)
     }
 
     /// [`Session::find`], its Entities made as `how` says.
-    pub fn find_entities(
-        &self,
-        text: &str,
-        opt: &FindOptions,
-        how: &EntityOptions,
-    ) -> Result<Value, Failure> {
+    pub fn find_entities(&self, text: &str, opt: &FindOptions, how: &EntityOptions) -> Result<Value, Error> {
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
-        let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
+        let search = Search::new(&packs, &self.search, &host)?;
         let ctx = find_context(&search, opt)?;
-        let answer = search.find(text, &ctx, opt.limit, opt.prefix).map_err(fail)?;
+        let answer = search.find(text, &ctx, opt.limit, opt.prefix)?;
         let found = self.entities(&search, answer, how)?;
         let found = self.with_override_entities(found, text, &ctx, opt.limit);
         self.read_error()?;
@@ -37,16 +33,16 @@ impl<C: Container> Session<C> {
     }
 
     /// The place with placewise id `ident` (`[]` when no pack has it), as `[Entity.to_dict()]`.
-    pub fn get(&self, ident: &str) -> Result<Value, Failure> {
+    pub fn get(&self, ident: &str) -> Result<Value, Error> {
         self.get_entity(ident, &EntityOptions::default())
     }
 
     /// [`Session::get`], its Entity made as `how` says.
-    pub fn get_entity(&self, ident: &str, how: &EntityOptions) -> Result<Value, Failure> {
+    pub fn get_entity(&self, ident: &str, how: &EntityOptions) -> Result<Value, Error> {
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
-        let search = Search::new(&packs, &self.search, &host).map_err(fail)?;
-        let (ident, answer) = search.get(ident).map_err(fail)?;
+        let search = Search::new(&packs, &self.search, &host)?;
+        let (ident, answer) = search.get(ident)?;
         let mut found = self.entities(&search, answer, how)?;
         if let Value::Array(a) = &mut found {
             a.truncate(1);
@@ -65,12 +61,7 @@ impl<C: Container> Session<C> {
 
     /// The Entities of a search's answer, built by the core (`placewise_search::entities`) as the
     /// Python package builds them, with the session's override rules.
-    fn entities(
-        &self,
-        search: &Search<'_, C>,
-        answer: Answer,
-        how: &EntityOptions,
-    ) -> Result<Value, Failure> {
+    fn entities(&self, search: &Search<'_, C>, answer: Answer, how: &EntityOptions) -> Result<Value, Error> {
         let order = self.order_entries(&how.worldview)?;
         let prefs = placewise_engine::names::Prefs::parse(&how.languages, &how.regions)?;
         let rules = self.overrides.as_ref();
@@ -96,13 +87,13 @@ impl<C: Container> Session<C> {
         let found = match answer {
             Answer::Point(lat, lon) => {
                 let view: Vec<String> = order.clone();
-                let seen = lookups.seen(&[lat], &[lon], &view, true).map_err(fail)?;
+                let seen = lookups.seen(&[lat], &[lon], &view, true)?;
                 let seen = seen.into_iter().next().unwrap_or_default();
-                vec![b.point(lat, lon, &seen).map_err(fail)?]
+                vec![b.point(lat, lon, &seen)?]
             }
             Answer::Found(f) => {
                 let picks: Vec<Pick> = f.pool.iter().map(Pick::from).collect();
-                b.entities(search, &picks, &f.scores, &f.groups).map_err(fail)?
+                b.entities(search, &picks, &f.scores, &f.groups)?
             }
         };
         Ok(Value::Array(found.iter().map(|e| e.to_json()).collect()))
@@ -111,7 +102,7 @@ impl<C: Container> Session<C> {
 
 /// The caller's context of a find, checked and normalised as the Python package's
 /// `Search.context` does it (`placewise_search::args`), with its messages.
-fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Result<Context, Failure> {
+fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Result<Context, Error> {
     let texts = |items: &[String]| items.iter().map(|t| Arg::text(t)).collect::<Vec<_>>();
     let countries = args::countries_of(&texts(&opt.countries))?;
     let admin1 = args::admin1_of(&texts(&opt.admin1), &countries)?;
@@ -130,11 +121,11 @@ fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Resu
         placewise_search::coords::validate(s, w)?;
         placewise_search::coords::validate(n, e)?;
         if s > n {
-            return Err(format!("bbox south ({s}) is north of its north ({n})"));
+            return Err(format!("bbox south ({s}) is north of its north ({n})").into());
         }
     }
     let within = match &opt.within {
-        Some(w) => Some(search.within(w).map_err(fail)?),
+        Some(w) => Some(search.within(w)?),
         None => None,
     };
     Ok(Context {

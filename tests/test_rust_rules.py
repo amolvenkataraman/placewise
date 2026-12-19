@@ -16,7 +16,7 @@ ALLOWED = {
     "placewise-engine": {"placewise-pack"},
     "placewise-search": {"placewise-pack", "placewise-engine"},
     # the one API every binding answers through (#44)
-    "placewise": {"placewise-pack", "placewise-engine", "placewise-search"},
+    "placewise": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-files"},
     "placewise-files": {"placewise-pack"},  # packs on disk, memory-mapped
     "placewise-store": {"placewise-pack"},  # checks and inflates schema-3 files
     # the schema-3 writer: build side only (it links C zstd), never on the wasm path

@@ -10,11 +10,29 @@ repository.workspace = true
 # until its API is final (#44)
 publish = false
 
+[features]
+# Geocoder::open: packs on disk, memory-mapped
+files = ["dep:placewise-files"]
+
 [dependencies]
 placewise-pack.workspace = true
 placewise-engine.workspace = true
 placewise-search.workspace = true
+placewise-files = { workspace = true, optional = true }
+serde = { version = "1.0", features = ["derive"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }
+
+[dev-dependencies]
+# the recipes: coordinates in other systems, GPS accuracy, map tiles
+geocoordinates = { workspace = true, features = ["map"] }
+
+[[test]]
+name = "geocoder"
+required-features = ["files"]
+
+[[test]]
+name = "recipes"
+required-features = ["files"]
 
 [lints]
 workspace = true

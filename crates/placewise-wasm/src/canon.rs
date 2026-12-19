@@ -269,7 +269,7 @@ pub fn run<C: Container>(
                                 lon[i],
                                 worldview,
                                 *near,
-                                json!({"error": e}),
+                                json!({"error": e.to_string()}),
                             ));
                         }
                     }
@@ -280,7 +280,9 @@ pub fn run<C: Container>(
                     prefix: *prefix,
                     ..FindOptions::default()
                 };
-                let r = session.find(text, &opt).unwrap_or_else(|e| json!({"error": e}));
+                let r = session
+                    .find(text, &opt)
+                    .unwrap_or_else(|e| json!({"error": e.to_string()}));
                 let q = json!({"op": if *prefix { "suggest" } else { "find" }, "text": text});
                 emit(&serde_json::to_string(&json!({"q": q, "r": r})).unwrap_or_default());
             }

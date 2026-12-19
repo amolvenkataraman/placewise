@@ -4,16 +4,17 @@ use placewise_engine::area::Area;
 use placewise_engine::consts::WATER_AIRBORNE_M;
 use placewise_engine::results::Point;
 use placewise_engine::results::places::Facts;
-use placewise_pack::{Container, Error};
+use placewise_pack::Container;
 use serde_json::{Value, json};
 
+use crate::error::Error;
 use crate::options::LookupOptions;
 use crate::points::Points;
-use crate::session::{Failure, Session, fail};
+use crate::session::Session;
 
 impl<C: Container> Session<C> {
     /// The Result of each point, as JSON objects in order.
-    pub fn lookup(&self, lat: &[f64], lon: &[f64], opt: &LookupOptions) -> Result<Vec<Value>, Failure> {
+    pub fn lookup(&self, lat: &[f64], lon: &[f64], opt: &LookupOptions) -> Result<Vec<Value>, Error> {
         let points = Points::read(lat, lon, opt.altitude_m.as_deref())?;
         let order = self.order(&opt.worldview)?;
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
@@ -23,14 +24,11 @@ impl<C: Container> Session<C> {
         for pass in points.passes(s.near, s.everything) {
             let (la, lo) = (&points.lat[pass.clone()], &points.lon[pass.clone()]);
             let alt = points.altitude.as_ref().map(|a| &a[pass]);
-            let found = self
-                .engine
-                .results(&order, la, lo, alt, &s, &prefs)
-                .map_err(fail)?;
+            let found = self.engine.results(&order, la, lo, alt, &s, &prefs)?;
             self.read_error()?;
-            let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
+            let mut facts = self.engine.facts(Some(&prefs))?;
             for (i, p) in found.into_iter().enumerate() {
-                let answer = self.result(&mut facts, la[i], lo[i], p).map_err(fail)?;
+                let answer = self.result(&mut facts, la[i], lo[i], p)?;
                 let airborne = alt.is_some_and(|a| a[i] >= WATER_AIRBORNE_M);
                 out.push(self.overridden(answer, la[i], lo[i], airborne)?);
             }
@@ -41,29 +39,26 @@ impl<C: Container> Session<C> {
     /// The answer of each area (docs/area-lookup.md) as `AreaResult.to_dict()`: `{"result",
     /// "straddles", "distances"}` (`straddles` always, `distances` when there are any), and `at`,
     /// the points looked up.
-    pub fn lookup_area(&self, areas: &[Area], opt: &LookupOptions) -> Result<Vec<Value>, Failure> {
+    pub fn lookup_area(&self, areas: &[Area], opt: &LookupOptions) -> Result<Vec<Value>, Error> {
         let order = self.order(&opt.worldview)?;
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
         // the override rules apply over each area afterwards (overridden_area)
-        let found = self
-            .engine
-            .results_area(
-                &order,
-                areas,
-                &s,
-                &prefs,
-                placewise_pack::probe::Limits::default(),
-                false,
-            )
-            .map_err(fail)?;
+        let found = self.engine.results_area(
+            &order,
+            areas,
+            &s,
+            &prefs,
+            placewise_pack::probe::Limits::default(),
+            false,
+        )?;
         self.read_error()?;
-        let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
+        let mut facts = self.engine.facts(Some(&prefs))?;
         let mut out = Vec::with_capacity(found.len());
         for (a, area) in found.into_iter().zip(areas) {
             let (lat, lon) = a.at[0];
-            let result = self.result(&mut facts, lat, lon, a.point).map_err(fail)?;
+            let result = self.result(&mut facts, lat, lon, a.point)?;
             let mut ranges = std::collections::BTreeMap::new();
             if let Some(r) = a.airport_km {
                 ranges.insert("airport".to_string(), r);

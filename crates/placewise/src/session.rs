@@ -16,11 +16,12 @@ use placewise_engine::consts::CITIES;
 use placewise_engine::naming::Tables;
 use placewise_engine::results::Settings;
 use placewise_engine::worldview::{Order, order_entries};
-use placewise_pack::{Container, DirContainer, Error, Pack, PackFiles};
+use placewise_pack::{Container, DirContainer, Pack, PackFiles};
 use placewise_search::entities::Contexts;
 use placewise_search::{CitiesLayer, SearchData};
 use serde_json::{Value, json};
 
+use crate::error::Error;
 use crate::options::default_settings;
 
 type Packs<C> = Vec<Arc<Pack<C>>>;
@@ -43,21 +44,13 @@ pub struct Session<C: Container> {
     pub(crate) given: (Value, Value),
 }
 
-/// A failure, as text (the bindings hand it to JavaScript as an Error).
-pub type Failure = String;
-
-pub(crate) fn fail(e: impl core::fmt::Display) -> Failure {
-    e.to_string()
-}
-
 impl<F: PackFiles> Session<DirContainer<F>> {
     /// Open schema-1/2 pack directories (each one pack's files), as [`Session::open`].
-    pub fn open_dirs(packs: Vec<F>, country_names: Vec<String>) -> Result<Self, Failure> {
+    pub fn open_dirs(packs: Vec<F>, country_names: Vec<String>) -> Result<Self, Error> {
         let dirs = packs
             .into_iter()
             .map(DirContainer::open)
-            .collect::<Result<_, Error>>()
-            .map_err(fail)?;
+            .collect::<Result<_, placewise_pack::Error>>()?;
         Self::open(dirs, country_names)
     }
 }
@@ -66,16 +59,15 @@ impl<C: Container> Session<C> {
     /// Open `packs`. `country_names`: the countries layer's Place names per row; empty: the
     /// engine's own (the ISO short names, as the Python package has them). The repo layer's
     /// override rules apply from the start ([`Session::set_repo_layer`]).
-    pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Failure> {
+    pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Error> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
         }
         let packs: Packs<C> = packs
             .into_iter()
             .map(|c| Ok(Arc::new(Pack::open(c)?)))
-            .collect::<Result<_, Error>>()
-            .map_err(fail)?;
-        let mut engine = Engine::new(packs.clone(), Tables::default()).map_err(fail)?;
+            .collect::<Result<_, placewise_pack::Error>>()?;
+        let mut engine = Engine::new(packs.clone(), Tables::default())?;
         engine.country_names = country_names;
         let cities = packs
             .iter()
@@ -133,20 +125,20 @@ impl<C: Container> Session<C> {
 
     /// A worldview order as the Python package normalises it: "de_facto" and "disputed" as they
     /// are, ISO alpha-3 view codes as their alpha-2, others upper case.
-    pub fn order(&self, worldview: &[String]) -> Result<Order, Failure> {
+    pub fn order(&self, worldview: &[String]) -> Result<Order, Error> {
         Ok(Order::new(&self.order_entries(worldview)?))
     }
 
     /// A worldview order's entries as [`Session::order`] normalises them.
-    pub fn order_entries(&self, worldview: &[String]) -> Result<Vec<String>, Failure> {
-        order_entries(self.engine.admin.worldviews.as_ref(), worldview)
+    pub fn order_entries(&self, worldview: &[String]) -> Result<Vec<String>, Error> {
+        Ok(order_entries(self.engine.admin.worldviews.as_ref(), worldview)?)
     }
 
     /// The first read that failed inside a query (a range read whose fetch failed), as a failure:
     /// the answers of that query can't be trusted.
-    pub fn read_error(&self) -> Result<(), Failure> {
+    pub fn read_error(&self) -> Result<(), Error> {
         match self.packs.iter().find_map(|p| p.take_read_error()) {
-            Some(e) => Err(fail(e)),
+            Some(e) => Err(e.into()),
             None => Ok(()),
         }
     }
