@@ -16,12 +16,14 @@
 
 use std::sync::{Arc, OnceLock};
 
-use placewise_pack::{Container, Error, Kind};
+use placewise_pack::{Container, Error, Kind, probe};
 
 use crate::catalog::{Catalog, LayerId, Strs};
 use crate::consts::{PARK_POINT_NEIGHBOURS, PARK_POINTS, PARKS_MAX_NEAR, PARKS_POLYGON_PREFIX};
 use crate::notable::cmp;
 use crate::park_names::Names;
+
+mod over_area;
 
 /// One park layer and the columns the rules read.
 pub struct ParkLayer {
@@ -160,7 +162,7 @@ impl Parks {
         let mut close: Vec<Vec<Close<'_>>> = (0..n).map(|_| Vec::new()).collect();
         for (l, o) in self.layers.iter().enumerate().filter(|(_, o)| !o.point) {
             let polygons = cat.polygons(o.layer)?;
-            placewise_pack::probe::stage(crate::area::stage::PARKS);
+            probe::stage(crate::area::stage::PARKS);
             let (pts, features) = polygons.query_every(lat, lon);
             for (&q, &f) in pts.iter().zip(&features) {
                 let (q, row) = (q as usize, f as usize);
@@ -182,9 +184,10 @@ impl Parks {
             } else {
                 nan_max((0..o.tier.len()).map(|r| near_km(o, r)))
             };
-            placewise_pack::probe::stage(crate::area::stage::PARKS_NEAR);
+            probe::stage(crate::area::stage::PARKS_NEAR);
             if near && radius > 0.0 {
-                let (pts, features, km) = polygons.near_boundary(lat, lon, radius);
+                // an area probe proves the parks listed near themselves (prove_near)
+                let (pts, features, km) = probe::quiet(|| polygons.near_boundary(lat, lon, radius));
                 for ((&q, &f), &d) in pts.iter().zip(&features).zip(&km) {
                     let row = f as usize;
                     if d <= near_km(o, row) && names.named(l, row) {
@@ -194,7 +197,7 @@ impl Parks {
                 }
             }
         }
-        placewise_pack::probe::stage(crate::area::stage::PARKS_NEAR);
+        probe::stage(crate::area::stage::PARKS_NEAR);
         if near {
             // per point, the folded names of the outline parks found for it, when first needed
             let mut drawn: Vec<Option<Vec<u32>>> = vec![None; n];
@@ -206,7 +209,8 @@ impl Parks {
                 let index = cat.point_index(pt.layer)?;
                 let reach = nan_max((0..count).map(|r| pt.radius[r] + near_km(pt, r)));
                 for q in 0..n {
-                    for f in index.nearest(lat[q], lon[q], PARK_POINT_NEIGHBOURS.min(count), Some(reach)) {
+                    let k = PARK_POINT_NEIGHBOURS.min(count);
+                    for f in probe::quiet(|| index.nearest(lat[q], lon[q], k, Some(reach))) {
                         let row = f.index;
                         let edge = f.km - pt.radius[row];
                         let edge = if edge.is_nan() { edge } else { edge.max(0.0) };
@@ -244,6 +248,16 @@ impl Parks {
             cl.truncate(PARKS_MAX_NEAR);
             out.within.push(ins.into_iter().map(|e| e.at).collect());
             out.near.push(cl.into_iter().map(|e| e.2).collect());
+        }
+        for q in (0..n).filter(|_| near) {
+            probe::check(&lat[q..=q], &lon[q..=q], |_, region, limits| {
+                let found = over_area::Listed {
+                    within: &out.within[q],
+                    near: &out.near[q],
+                    near_km: &|l, row| near_km(&self.layers[l], row),
+                };
+                self.prove_near(cat, names, region, limits, &found)
+            });
         }
         Ok(out)
     }

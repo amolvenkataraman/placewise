@@ -1,15 +1,17 @@
-"""Area lookup over the country packs' named points (docs/area-lookup.md, "Scores and nearest
-places"): the property test of test_lookup_area on synthetic packs crowded with random ones, and
-small areas whose city is proven with candidates all around."""
+"""Area lookup over the country packs' named points and over parks (docs/area-lookup.md, "Scores and
+nearest places" and "Parks near"): the property test of test_lookup_area on synthetic packs crowded
+with random ones, and small areas whose city and parks are proven with candidates all around."""
 
 import random
 
 import numpy as np
 import pytest
+from lookup_kit import CREATED, box_feature, write_world
+from parks_kit import write_parks
 from test_lookup_area import check, polygons
 
 from placewise.engine import Geocoder
-from placewise.packs import LayerData
+from placewise.packs import LayerData, write_pack
 from tests.engine.naming import naming_kit as kit
 
 GENERIC = ("Community", "Hamlet", "Village", "Neighbourhood", "Locality", "Urban Community")
@@ -94,3 +96,58 @@ def test_indias_neighbourhoods_hold(india):
     proven = _hold(india, random.Random(2), 10.55, -147.45, 10.95, -147.05, ("city", "sublocality"))
     assert proven[0.001]["city"] > 35 and proven[0.001]["sublocality"] > 20
     assert proven[0.01]["sublocality"] < proven[0.001]["sublocality"]
+
+
+def _crowded_parks(out, rng):
+    """Outlines in parts, and circles that overlap them, each other and one another's names."""
+    west, south = -140.0, 0.0
+    rows = []
+    for i in range(60):
+        y, x = south + rng.uniform(0, 1), west + rng.uniform(0, 1)
+        park = f"pad-us:xa:p{i // 2}"  # two parts each
+        h, w = rng.uniform(0.005, 0.05), rng.uniform(0.005, 0.05)
+        rows.append((f"{park}#{i}", park, f"Park {i // 2}", rng.randint(1, 4), (y, x, y + h, x + w)))
+    outlines = LayerData(
+        "parks_state", "polygon",
+        {"id": [r[0] for r in rows], "park": [r[1] for r in rows], "name": [r[2] for r in rows],
+         "tier": np.array([r[3] for r in rows], dtype=np.uint8), "designation": ["State Park"] * len(rows),
+         "area_km2": np.array([10.0] * len(rows), dtype=np.float32), "aliases": [""] * len(rows)},
+        ("synthetic",), features=[box_feature(*r[4], fid=r[0]) for r in rows],
+    )  # fmt: skip
+    n = 50
+    points = LayerData(
+        "park_points", "point",
+        {"id": [f"wikidata:Q{i}" for i in range(n)], "name": [f"Park {i}" for i in range(n)],
+         "tier": np.array([rng.randint(1, 3) for _ in range(n)], dtype=np.uint8),
+         "designation": ["park"] * n, "area_km2": np.array([20.0] * n, dtype=np.float32),
+         "radius_km": np.array([rng.choice((0, 1, 5, 15)) for _ in range(n)], dtype=np.float32)},
+        ("synthetic",), lat=np.array([south + rng.uniform(0, 1) for _ in range(n)]),
+        lon=np.array([west + rng.uniform(0, 1) for _ in range(n)]),
+    )  # fmt: skip
+    return (
+        write_pack(out, "usa-parks", "2026.11", [outlines], created=CREATED),
+        write_pack(out, "world-parks", "2026.11", [points], created=CREATED),
+    )
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_crowded_parks_hold(tmp_path, seed):
+    rng = random.Random(f"parks{seed}")
+    geo = Geocoder(packs=[write_world(tmp_path), *_crowded_parks(tmp_path, rng)])
+    proven = _hold(geo, rng, 0.05, -139.95, 0.95, -139.05, ("near",))
+    assert proven[0.001]["near"] > 20 and proven[0.05]["near"] < proven[0.001]["near"]
+
+
+def test_parks_near_a_small_area(tmp_path):
+    geo = Geocoder(packs=[write_world(tmp_path), *write_parks(tmp_path)])
+    a = check(geo, _around(0.47, -139.75, 0.01), 300, random.Random(4))  # south of North Forest
+    assert "near" not in a.straddles
+    assert [e.place.name for e in a.result.near][-2:] == ["North Forest", "Alpha National Park"]
+    k = len(a.result.near) - 2
+    low, high = a.distances[f"near.{k}"]
+    assert low < 8.9 < high  # 0.08 degrees from its border
+    # at the distance a park stops counting (North Forest's, 10 km), and where two are as near as each other
+    a = check(geo, _around(0.46, -139.75, 0.01), 300, random.Random(4))
+    assert "near" in a.straddles
+    check(geo, (0.1, -139.99, 0.45, -139.5), 300, random.Random(5))
+    check(geo, (0.114, -139.31, 0.116, -139.305), 300, random.Random(6))  # between Town Green's parts

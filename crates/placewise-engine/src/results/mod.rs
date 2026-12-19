@@ -38,6 +38,7 @@ use crate::answer::{Admin as AdminAnswer, Rule};
 use crate::area::stage as st;
 use crate::catalog::{Catalog, LayerId};
 use crate::consts::{LICENCE_SOURCE, OFFSHORE_LABEL, TZ_NAUTICAL};
+use crate::margins::{Stage, spread};
 use crate::naming::{self, Make, Pick};
 use crate::viewtables::ViewTables;
 use crate::worldview::{Decider, Entry, Order};
@@ -235,6 +236,22 @@ pub(crate) fn licences<C: Container>(cat: &Catalog<C>, p: &Point) -> Option<Stri
 
 fn source(key: &str, rule: Rule) -> String {
     format!("{key}:{}", rule.as_str())
+}
+
+/// For an area probe: sorting `near` by distance (beside or on water) gives every point of an area
+/// the same order, for points at most `r` km from the one looked up. Entries of one kind (`kinds`:
+/// where each kind after the first starts) keep theirs by their own proofs; two of different kinds
+/// must be farther apart than their distances can change.
+fn keeps_order(near: &[Nearby], kinds: &[usize], r: f64) -> Result<(), String> {
+    let kind = |i: usize| kinds.iter().filter(|&&start| start <= i).count();
+    for (i, a) in near.iter().enumerate() {
+        for (j, b) in near.iter().enumerate().skip(i + 1) {
+            if kind(i) != kind(j) && (a.km - b.km).abs() <= 2.0 * r + 1e-6 {
+                return Err(format!("near: entries {i} and {j} may swap"));
+            }
+        }
+    }
+    Ok(())
 }
 
 impl<C: Container> Engine<C> {
@@ -555,17 +572,17 @@ impl<C: Container> Engine<C> {
                     src.set("airport", source(key(*layer), Rule::Nearest));
                 }
             }
+            // where each kind of entry of `near` after the cities starts
+            let mut kinds: Vec<usize> = Vec::new();
             if let (Some(c), Some(cl), Some(co)) = (c, city_layer, &city_coords) {
                 if s.max_near > 0 {
                     let k = c.k_notable;
                     let also = core.towns.as_ref().map(|t| t.city[i]);
+                    let mut read = k; // how many of the nearest the list was made from
                     for j in 0..k {
                         let (row, km) = (c.notable[i * k + j], c.notable_km[i * k + j]);
                         if row < 0 || row == c.city[i] || km > s.near_km || Some(row) == also {
                             continue;
-                        }
-                        if p.near.len() == s.max_near {
-                            break;
                         }
                         let r = row as usize;
                         let place = PlaceRef::own(cl, r);
@@ -576,6 +593,16 @@ impl<C: Container> Engine<C> {
                             at,
                             (co.lat[r], co.lon[r]),
                         ));
+                        if p.near.len() == s.max_near {
+                            read = j + 1;
+                            break;
+                        }
+                    }
+                    if let (true, Some(cities)) = (s.near && k > 0, cities) {
+                        let _s = Stage::set(st::NEAR_CITIES);
+                        probe::check(&lat[i..=i], &lon[i..=i], |_, region, limits| {
+                            cities.prove_notable(cat, region, limits, s.near_km, read)
+                        });
                     }
                     if !p.near.is_empty() {
                         src.set("near", source(key(cl), Rule::Nearest));
@@ -586,6 +613,7 @@ impl<C: Container> Engine<C> {
                 for f in &found.within[i] {
                     p.within.push(PlaceRef::own(pk.layers[f.layer].layer, f.row));
                 }
+                kinds.push(p.near.len());
                 for f in &found.near[i] {
                     let pl = &pk.layers[f.layer];
                     let place = PlaceRef::own(pl.layer, f.row);
@@ -606,6 +634,7 @@ impl<C: Container> Engine<C> {
                 }
             }
             if let Some(found) = notable.as_ref().map(|nb| &nb[i]).filter(|f| !f.is_empty()) {
+                kinds.push(p.near.len());
                 // the notable places not already named (a park the point is in, a city or park near)
                 let mut named_already = Vec::new();
                 for &place in p.within.iter().chain(p.near.iter().map(|e| &e.place)) {
@@ -710,7 +739,13 @@ impl<C: Container> Engine<C> {
                         }
                         p.label = text;
                     }
+                    kinds.push(p.near.len());
                     p.near.extend(extra);
+                    let of_order = Stage::set(st::NEAR_ORDER);
+                    probe::check(&lat[i..=i], &lon[i..=i], |_, region, _| {
+                        keeps_order(&p.near, &kinds, spread(region))
+                    });
+                    drop(of_order);
                     // nearest first; a stable sort keeps equal distances in their order
                     p.near.sort_by(|x, y| (x.km + 0.0).total_cmp(&(y.km + 0.0)));
                 }
@@ -867,4 +902,31 @@ pub fn name_view(order: &Order, views: &ViewTables) -> Option<u16> {
         }
     }
     None
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn entries_of_different_kinds_keep_their_order_only_when_far_apart() {
+        let near: Vec<Nearby> = [3.0, 3.5, 5.0]
+            .iter()
+            .enumerate()
+            .map(|(row, &km)| Nearby {
+                place: PlaceRef::own(LayerId(0), row),
+                relation: Relation::Near,
+                km,
+                bearing: None,
+                compass: None,
+            })
+            .collect();
+        // two cities, whose own proof keeps them in order, then a park
+        assert!(keeps_order(&near, &[2], 0.7).is_ok());
+        assert!(keeps_order(&near, &[2], 0.75).is_err()); // 3.5 + 0.75 = 5 - 0.75
+        // a city and two parks
+        assert!(keeps_order(&near, &[1], 0.2).is_ok());
+        assert!(keeps_order(&near, &[1], 0.3).is_err());
+        assert!(keeps_order(&near, &[0, 3], 9.0).is_ok()); // one kind only
+    }
 }

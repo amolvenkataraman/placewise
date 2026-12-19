@@ -64,10 +64,12 @@ pub mod stage {
     /// the country packs' sublocalities: the places and named points inside a unit, which only
     /// `sublocality` reads
     pub const SUBLOCALITY: usize = 21;
+    /// the order of `near`'s entries of different kinds, where water sorts them together
+    pub const NEAR_ORDER: usize = 22;
     /// the India pack's districts, looked up among its names
-    pub const DISTRICTS: usize = 22;
+    pub const DISTRICTS: usize = 23;
 
-    pub const NAMES_ALL: [&str; 23] = [
+    pub const NAMES_ALL: [&str; 24] = [
         "country",
         "bounds",
         "zones",
@@ -90,6 +92,7 @@ pub mod stage {
         "near_cities",
         "water_near",
         "sublocality",
+        "near_order",
         "districts",
     ];
 }
@@ -274,7 +277,16 @@ fn needs(f: &str, b: Basis) -> u64 {
         "within" => bit(PARKS),
         "airport" => bit(AIRPORTS),
         "water" => admin | bit(OFFSHORE) | bit(WATER),
-        // notable cities and places, parks and water near: every step
+        "near" => {
+            // notable cities (but the point's own, by its names and the score) and places, parks
+            // and water near: every step but those only other fields read
+            let mut unread = bit(SUBLOCALITY) | bit(DISTRICTS) | bit(ADMIN2) | bit(POSTAL);
+            unread |= bit(AIRPORTS) | bit(CITY_TZ) | bit(RESULTS);
+            if !b.by_zip {
+                unread |= bit(UNITS);
+            }
+            !unread
+        }
         _ => u64::MAX,
     }
 }
@@ -617,7 +629,7 @@ mod tests {
     fn needs_are_stage_masks() {
         let b = Basis::default();
         assert_eq!(needs("country", b), bit(stage::COUNTRY));
-        assert_eq!(needs("near", b), u64::MAX);
+        assert_eq!(needs("near", b) & bit(stage::PARKS_NEAR), bit(stage::PARKS_NEAR));
         let named = Basis {
             land: true,
             answered: true,
@@ -637,7 +649,7 @@ mod tests {
                 ..named
             },
         );
-        for f in ["city", "regions"] {
+        for f in ["city", "regions", "near"] {
             assert!(!reads(f, named, stage::UNITS) && reads(f, zip, stage::UNITS));
         }
         assert!(!reads("city", named, stage::CITIES) && reads("city", scored, stage::CITIES));

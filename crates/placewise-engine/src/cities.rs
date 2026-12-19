@@ -11,6 +11,7 @@ use std::sync::atomic::{AtomicI64, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use placewise_pack::probe::{self, Limits, Region};
+use placewise_pack::sphere::haversine_km;
 use placewise_pack::{Container, Error};
 
 use crate::admin::{Admin, pick};
@@ -218,12 +219,6 @@ impl Cities {
                     };
                     self.prove_city(cat, region, limits, chosen[j].0, &ask)
                 });
-                if near && k_notable > 0 {
-                    let _s = Stage::set(st::NEAR_CITIES);
-                    probe::check(one.0, one.1, |_, region, limits| {
-                        self.prove_notable(cat, region, limits, near_km)
-                    });
-                }
             }
             if restricted && self.tz.is_some() {
                 let need: Vec<usize> = (0..m).filter(|&j| tz_needed[pts[j]]).collect();
@@ -488,32 +483,54 @@ impl Cities {
         Ok(())
     }
 
-    /// The notable cities within `near_km` are the same everywhere, in the same order: none
-    /// crosses near_km and their distances never cross each other.
-    fn prove_notable<C: Container>(
+    /// The first `read` of the notable cities nearest a point, those within `near_km`, are the
+    /// same everywhere, in the same order: their distances never cross each other, near_km, or
+    /// the next city's.
+    pub(crate) fn prove_notable<C: Container>(
         &self,
         cat: &Catalog<C>,
         region: &Region,
         limits: &Limits,
         near_km: f64,
+        read: usize,
     ) -> Result<(), String> {
-        let mut found = self.spans(cat, region, limits, near_km, Some(&self.notable))?;
-        if let Some(s) = found.iter().find(|s| s.hi > near_km) {
-            return Err(format!(
-                "notable cities: row {} may be beyond {near_km} km",
-                s.row
-            ));
+        let coords = cat.coords(self.layer).map_err(text)?;
+        let (lat, lon) = region.at;
+        let first = self.notable.nearest(lat, lon, read, Some(near_km));
+        let reach = near_km + margins::spread(region) + 1e-6;
+        let around = self.notable.within(lat, lon, reach);
+        if around.len() > limits.features {
+            return Err(format!("notable cities: more than {} near", limits.features));
         }
-        found.sort_by(|a, b| (a.lo + a.hi).total_cmp(&(b.lo + b.hi)));
-        for w in found.windows(2) {
-            if !clearly_below(w[0].hi, w[1].lo) {
-                return Err(format!(
-                    "notable cities: rows {} and {} may swap",
-                    w[0].row, w[1].row
-                ));
-            }
-        }
-        Ok(())
+        probe::by_cells(
+            region,
+            limits.cells,
+            margins::TOL_KM,
+            |lat, lon, _| {
+                let km = |r: usize| haversine_km(lat, lon, coords.lat[r], coords.lon[r]);
+                Ok(around.iter().map(|&(r, _)| (r, km(r))).collect::<Vec<_>>())
+            },
+            |found, r| {
+                let range = |d: f64| (d - r - margins::slack(d), d + r + margins::slack(d));
+                let of = |row: usize| found.iter().find(|f| f.0 == row).map(|f| range(f.1));
+                let mut behind = f64::NEG_INFINITY;
+                for &(row, _) in &first {
+                    let (lo, hi) = of(row).ok_or("notable cities: one is out of reach")?;
+                    if hi > near_km || (behind.is_finite() && !clearly_below(behind, lo)) {
+                        return Err(format!("notable cities: row {row} may leave its place"));
+                    }
+                    behind = hi;
+                }
+                for &(row, d) in found {
+                    let (lo, _) = range(d);
+                    let after = first.len() == read && clearly_below(behind, lo);
+                    if lo <= near_km && !after && !first.iter().any(|f| f.0 == row) {
+                        return Err(format!("notable cities: row {row} may be listed"));
+                    }
+                }
+                Ok(())
+            },
+        )
     }
 
     /// The time zone of the nearest city the point's country allows (row `found`, -1: none) is
