@@ -71,6 +71,8 @@ def cases(n=400):
     pairs = _pairs(n)
     heads = [0.0, 45.0, 90.0, 180.0, 270.0, 359.9, -30.0, 720.0]
     moves = [(*p, heads[i % 8], km) for i, p in enumerate(points) for km in (0.0, 1.5, 900.0, 15000.0)]
+    moves += [(*p, 60.0, km) for p in points[::5] for km in (-1.5, -900.0, 20015.0, 45000.0)]
+    moon = [(*p, 30.0, 100.0, 1737.4) for p in points[::5]]
     triples = [(*p[:4], *q) for p, q in zip(pairs, itertools.cycle(points), strict=False)]
     utm = [geo.to_utm_ups(*p) for p in EDGE_POINTS + spread(n)]
     ecef = [geo.to_ecef(*p, h) for p in EDGE_POINTS + spread(n // 4) for h in (0.0, 8848.0, -400.0, 2e7)]
@@ -100,13 +102,18 @@ def cases(n=400):
         ("haversine", geo.haversine, pairs),
         ("geodesic", geo.geodesic, pairs),
         ("equirectangular", geo.equirectangular, pairs),
+        ("equirectangular", geo.equirectangular, [(*p, 1737.4) for p in pairs[::5]]),
+        ("haversine", geo.haversine, [(*p, 1737.4) for p in pairs[::5]]),
         ("initial_bearing", geo.initial_bearing, pairs),
         ("final_bearing", geo.final_bearing, pairs),
         ("midpoint", geo.midpoint, pairs),
-        ("along", geo.along, [(*p, f) for p in pairs[::3] for f in (0.0, 0.25, 1.0, 1.5)]),
+        ("along", geo.along, [(*p, f) for p in pairs[::3] for f in (0.0, 0.25, 1.0, 1.5, -0.5)]),
         ("destination", geo.destination, moves),
+        ("destination", geo.destination, moon),
         ("cross_track", geo.cross_track, triples),
+        ("cross_track", geo.cross_track, [(*t, 1737.4) for t in triples[::5]]),
         ("along_track", geo.along_track, triples),
+        ("along_track", geo.along_track, [(*t, 1737.4) for t in triples[::5]]),
         ("to_utm", geo.to_utm, points + [(*p, z) for p in spread(60) for z in (1, 17, 31, 60, 0, 61)]),
         ("from_utm", geo.from_utm, [u for u in utm if u[0]] + [(17, "X", 5e5, 5e6), (0, "N", 5e5, 5e6)]),
         ("to_ups", geo.to_ups, points),
