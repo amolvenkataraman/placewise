@@ -136,8 +136,9 @@ dependencies = [
 
 [[package]]
 name = "geocoordinates"
-version = "0.15.0"
-source = "git+https://github.com/justin13888/geocoordinates-rs?rev=b91a42a47129db56698ed7ce8febc8feeb5da41f#b91a42a47129db56698ed7ce8febc8feeb5da41f"
+version = "0.15.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "414c8c006f924c7eab64242dda127bfde5b0ba4081635b5ea2706ab604ae4fc8"
 dependencies = [
  "libm",
  "thiserror",
