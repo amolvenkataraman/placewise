@@ -24,9 +24,11 @@ mod lookup;
 mod options;
 mod overrides;
 mod packs;
+mod points;
 mod session;
 
 pub use area::area_of_json;
-pub use options::{CHUNK_POINTS, EntityOptions, FindOptions, LookupOptions, default_settings};
+pub use options::{EntityOptions, FindOptions, LookupOptions, default_settings};
 pub use packs::AnyPack;
+pub use points::{PASS_POINTS, PASS_POINTS_NEAR, Points};
 pub use session::{Failure, Session};

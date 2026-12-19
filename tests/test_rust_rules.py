@@ -21,6 +21,7 @@ ALLOWED = {
     # the schema-3 writer: build side only (it links C zstd), never on the wasm path
     "placewise-packwrite": {"placewise-pack"},
     "placewise-py": {
+        "placewise",
         "placewise-pack",
         "placewise-engine",
         "placewise-search",

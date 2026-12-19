@@ -1,47 +1,41 @@
 //! Reverse lookups: the Results of points, and of areas (docs/area-lookup.md).
 
 use placewise_engine::area::Area;
+use placewise_engine::consts::WATER_AIRBORNE_M;
 use placewise_engine::results::Point;
 use placewise_engine::results::places::Facts;
 use placewise_pack::{Container, Error};
 use serde_json::{Value, json};
 
-use crate::options::{CHUNK_POINTS, LookupOptions};
+use crate::options::LookupOptions;
+use crate::points::Points;
 use crate::session::{Failure, Session, fail};
 
 impl<C: Container> Session<C> {
     /// The Result of each point, as JSON objects in order.
     pub fn lookup(&self, lat: &[f64], lon: &[f64], opt: &LookupOptions) -> Result<Vec<Value>, Failure> {
-        if lat.len() != lon.len() {
-            return Err(format!("{} latitudes but {} longitudes", lat.len(), lon.len()));
-        }
-        for (i, (&la, &lo)) in lat.iter().zip(lon).enumerate() {
-            if !(la.is_finite() && lo.is_finite() && la.abs() <= 90.0 && lo.abs() <= 180.0) {
-                return Err(format!(
-                    "point {i} ({la}, {lo}) is not a valid WGS84 latitude/longitude"
-                ));
-            }
-        }
+        let points = Points::read(lat, lon, opt.altitude_m.as_deref())?;
         let order = self.order(&opt.worldview)?;
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
-        let mut out = Vec::with_capacity(lat.len());
-        for start in (0..lat.len()).step_by(CHUNK_POINTS) {
-            let end = (start + CHUNK_POINTS).min(lat.len());
-            let (la, lo) = (&lat[start..end], &lon[start..end]);
-            let points = self
+        let mut out = Vec::with_capacity(points.lat.len());
+        for pass in points.passes(s.near, s.everything) {
+            let (la, lo) = (&points.lat[pass.clone()], &points.lon[pass.clone()]);
+            let alt = points.altitude.as_ref().map(|a| &a[pass]);
+            let found = self
                 .engine
-                .results(&order, la, lo, None, &s, &prefs)
+                .results(&order, la, lo, alt, &s, &prefs)
                 .map_err(fail)?;
             self.read_error()?;
             let mut facts = self.engine.facts(Some(&prefs)).map_err(fail)?;
-            for (i, p) in points.into_iter().enumerate() {
+            for (i, p) in found.into_iter().enumerate() {
                 let answer = self.result(&mut facts, la[i], lo[i], p).map_err(fail)?;
-                out.push(self.overridden(answer, la[i], lo[i])?);
+                let airborne = alt.is_some_and(|a| a[i] >= WATER_AIRBORNE_M);
+                out.push(self.overridden(answer, la[i], lo[i], airborne)?);
             }
         }
-        Ok(out)
+        Ok(points.spread(out))
     }
 
     /// The answer of each area (docs/area-lookup.md) as `AreaResult.to_dict()`: `{"result",

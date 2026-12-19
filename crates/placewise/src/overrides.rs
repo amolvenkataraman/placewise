@@ -106,8 +106,16 @@ impl<C: Container> Session<C> {
             })
     }
 
-    /// An answer with the rules applied, its label recomposed after a rename.
-    pub(crate) fn overridden(&self, answer: Value, lat: f64, lon: f64) -> Result<Value, Failure> {
+    /// An answer with the rules applied, its label recomposed after a rename. `airborne`: the
+    /// point is high enough to be OVER any water, whose surface a rule that adds one doesn't say
+    /// (the labels don't name it, so they stay).
+    pub(crate) fn overridden(
+        &self,
+        answer: Value,
+        lat: f64,
+        lon: f64,
+        airborne: bool,
+    ) -> Result<Value, Failure> {
         let Some(rules) = &self.overrides else {
             return Ok(answer);
         };
@@ -123,7 +131,14 @@ impl<C: Container> Session<C> {
                 compose_label(&self.settings.label, r)
             }
         });
-        Ok(applied.result)
+        let mut out = applied.result;
+        let added = out["sources"]["water"]
+            .as_str()
+            .is_some_and(|s| s.starts_with("override"));
+        if airborne && added && out["water"]["relation"] == "on" {
+            out["water"]["relation"] = json!("over");
+        }
+        Ok(out)
     }
 
     /// An area's answer with the rules applied over the area (docs/area-lookup.md, "Override

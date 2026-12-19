@@ -33,10 +33,6 @@ pub fn default_settings() -> Settings {
     }
 }
 
-/// Distinct points one pass of the engine takes (placewise.constants.lookup.CHUNK_POINTS_NEAR):
-/// a batch of any size stays within bounded memory.
-pub const CHUNK_POINTS: usize = 10_000;
-
 /// What a lookup asks.
 #[derive(Clone, Debug)]
 pub struct LookupOptions {
@@ -44,6 +40,9 @@ pub struct LookupOptions {
     pub worldview: Vec<String>,
     /// Notable cities, parks and places near the point.
     pub near: bool,
+    /// Metres above mean sea level, one per point or one for them all (NaN: unknown); None:
+    /// unknown. It only turns ON water into OVER. Area lookups don't read it.
+    pub altitude_m: Option<Vec<f64>>,
     /// How places are named (#14): the languages (`local` or BCP-47 tags; empty: `local`) and
     /// the operator's per-region overrides, resolved by the engine.
     pub languages: Vec<String>,
@@ -55,6 +54,7 @@ impl Default for LookupOptions {
         Self {
             worldview: vec![DE_FACTO.to_string()],
             near: true,
+            altitude_m: None,
             languages: Vec::new(),
             regions: Vec::new(),
         }

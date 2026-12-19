@@ -47,6 +47,9 @@ export interface LookupOptions {
   worldview?: string[];
   /** Notable cities, parks and places near the point (default true). */
   near?: boolean;
+  /** Metres above mean sea level, one for every point or one per point (null: unknown). It only
+   * turns "On Lake Ontario" into "Over Lake Ontario"; `lookupArea` doesn't read it. */
+  altitude_m?: number | (number | null)[];
   /** How places are named: "local" or BCP-47 tags, in order (default ["local"]). The engine
    * resolves them (docs/naming.md, "Names in local languages"). */
   languages?: string[];

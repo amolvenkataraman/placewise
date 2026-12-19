@@ -384,6 +384,7 @@ version = "0.1.0-alpha.2"
 dependencies = [
  "memmap2",
  "numpy",
+ "placewise",
  "placewise-engine",
  "placewise-pack",
  "placewise-packwrite",

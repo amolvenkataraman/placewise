@@ -344,6 +344,11 @@ fn lookup_options(json: &str) -> Result<LookupOptions, JsError> {
             if let Some(wv) = v["worldview"].as_array() {
                 o.worldview = wv.iter().filter_map(|x| x.as_str().map(String::from)).collect();
             }
+            if let Some(a) = v["altitude_m"].as_f64() {
+                o.altitude_m = Some(vec![a]);
+            } else if let Some(a) = v["altitude_m"].as_array() {
+                o.altitude_m = Some(a.iter().map(|x| x.as_f64().unwrap_or(f64::NAN)).collect());
+            }
             if let Some(n) = v["near"].as_bool() {
                 o.near = n;
             }
@@ -423,7 +428,7 @@ impl Engine {
     }
 
     /// The Result of each point, as a JSON array. `options`: JSON `{"worldview": [..], "near":
-    /// bool, "languages": [..], "regions": {region: [..]}}` (or ""). `languages` and `regions`
+    /// bool, "altitude_m": metres (one, or one per point, null: unknown), "languages": [..], "regions": {region: [..]}}` (or ""). `languages` and `regions`
     /// say how places are named (#14; default `local`); the engine resolves them.
     pub fn lookup(&self, lat: Vec<f64>, lon: Vec<f64>, options: &str) -> Result<String, JsError> {
         let opt = lookup_options(options)?;

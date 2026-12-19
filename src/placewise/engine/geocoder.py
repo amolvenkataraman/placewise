@@ -22,8 +22,8 @@ engine (crates/placewise-engine, Engine::results), one call per chunk of points:
 The settings go to the engine as one placewise._core.LookupSettings; the override hooks run here,
 on the Results, as before.
 
-`lookup_many` looks up its points in chunks of constants.lookup.CHUNK_POINTS distinct points
-(CHUNK_POINTS_NEAR with `near`) so a batch of any size stays within a bounded amount of memory;
+`lookup_many` looks up its points in passes of at most 50,000 distinct points (10,000 with `near`:
+crates/placewise, points.rs) so a batch of any size stays within a bounded amount of memory;
 `lookup` is `lookup_many` with one point, so the two always agree. A point given more than once
 in a batch (at the same altitude, if any) is looked up once, and its Result (frozen) is shared by
 every position that has it. The optional altitude (metres above mean sea level) only decides
@@ -214,47 +214,29 @@ class Geocoder:
         return self._lookup(lats, lons, worldview, False, everything=False, prefs=self.names.prefs(languages))
 
     def _lookup(self, lats, lons, worldview, near, everything, altitude=None, prefs=None):
-        lat = np.asarray(lats, dtype=np.float64).ravel()
-        lon = np.asarray(lons, dtype=np.float64).ravel()
-        if lat.shape != lon.shape:
-            raise ValueError(f"{len(lat)} latitudes but {len(lon)} longitudes")
-        alt = _altitudes(altitude, len(lat))
-        bad = ~(np.isfinite(lat) & np.isfinite(lon) & (np.abs(lat) <= 90) & (np.abs(lon) <= 180))
-        if bad.any():
-            i = int(np.flatnonzero(bad)[0])
-            raise ValueError(f"point {i} ({lat[i]}, {lon[i]}) is not a valid WGS84 latitude/longitude")
+        lat, lon = (np.asarray(v, dtype=np.float64).ravel() for v in (lats, lons))
+        alt = None if altitude is None else np.asarray(altitude, dtype=np.float64)
+        if alt is not None:  # one for every point, or one each (a list of one is not one for all)
+            alt = np.full(len(lat), float(alt)) if alt.ndim == 0 else alt.ravel()
+            if len(alt) != len(lat):
+                raise ValueError(f"{len(lat)} points but {len(alt)} altitudes")
+        near = bool(near)
+        # each distinct point once, in passes that bound the memory (crates/placewise, points.rs)
+        lat, lon, alt, of, passes = _core.lookup_points(lat, lon, alt, near, everything)
         order, locked = self._order(worldview)
-        if not len(lat):
-            return []
-        first, inverse = _repeats(lat, lon, alt)
-        if first is not None:  # each distinct point once, in order of first appearance
-            unique = self._lookup(
-                lat[first], lon[first], worldview, near, everything, None if alt is None else alt[first],
-                prefs,
-            )  # fmt: skip
-            return [unique[i] for i in inverse.tolist()]
-        chunk = self._chunk_points(near, everything)
-        if len(lat) > chunk:  # bounded memory: the steps' arrays grow with the points looked up at once
-            results = []
-            for start in range(0, len(lat), chunk):
-                part = slice(start, start + chunk)
-                results += self._run(lat[part], lon[part], None if alt is None else alt[part], order, locked,
-                                     near, everything, prefs)  # fmt: skip
-            return results
-        return self._run(lat, lon, alt, order, locked, near, everything, prefs)
-
-    def _chunk_points(self, near, everything):
-        """How many distinct points one pass of the steps takes (constants.lookup.CHUNK_POINTS)."""
-        return const.CHUNK_POINTS_NEAR if near and everything else const.CHUNK_POINTS
+        results = []
+        for start, stop in passes:
+            part = slice(start, stop)
+            results += self._run(lat[part], lon[part], None if alt is None else alt[part], order, locked,
+                                 near, everything, prefs)  # fmt: skip
+        return results if of is None else [results[i] for i in of]
 
     def _run(self, lat, lon, alt, order, locked, near, everything, prefs=None):
         """The Results of distinct, valid points, in one pass of the steps."""
         prefs = prefs if prefs is not None else self.names.prefs()
         parks = (everything or self._rules_read_parks) and self.parks is not None
         found = self._engine.results(
-            np.ascontiguousarray(lat, dtype=np.float64), np.ascontiguousarray(lon, dtype=np.float64),
-            None if alt is None else np.ascontiguousarray(alt, dtype=np.float64), list(order), bool(near),
-            bool(everything), bool(parks), self._lookup_settings, prefs,
+            lat, lon, alt, list(order), near, bool(everything), bool(parks), self._lookup_settings, prefs,
         )  # fmt: skip
         self._registered()
         results = build_results(self, lat, lon, found, locked, prefs)
@@ -345,41 +327,6 @@ def _in_flight(results, altitude):
         if added and w is not None and w.relation == Relation.ON:
             out[i] = dataclasses.replace(r, water=dataclasses.replace(w, relation=Relation.OVER))
     return out
-
-
-def _altitudes(altitude, n):
-    """The altitudes as n float64s (NaN: unknown), or None when none is given."""
-    if altitude is None:
-        return None
-    alt = np.asarray(altitude, dtype=np.float64)
-    if alt.ndim == 0:
-        alt = np.full(n, float(alt))
-    alt = alt.ravel()
-    if len(alt) != n:
-        raise ValueError(f"{n} points but {len(alt)} altitudes")
-    if np.isinf(alt).any():
-        i = int(np.flatnonzero(np.isinf(alt))[0])
-        raise ValueError(f"altitude {i} ({alt[i]}) is not a number of metres")
-    known = ~np.isnan(alt)
-    if not known.any():
-        return None
-    return np.where(known, alt, np.nan)  # one NaN, so repeated points with unknown altitude match
-
-
-def _repeats(lat, lon, alt=None):
-    """(first, inverse) when some points repeat exactly (bit for bit: -0.0 is not 0.0), at the
-    same altitude when altitudes are given: the position of each distinct point's first
-    appearance, in order, and the distinct point of every point; (None, None) when none repeats."""
-    if len(lat) < 2:
-        return None, None
-    bits = np.stack([lat, lon] if alt is None else [lat, lon, alt], axis=1).view(np.int64)
-    _, first, inverse = np.unique(bits, axis=0, return_index=True, return_inverse=True)
-    if len(first) == len(lat):
-        return None, None
-    order = np.argsort(first)
-    rank = np.empty(len(order), dtype=np.int64)
-    rank[order] = np.arange(len(order))
-    return first[order], rank[inverse.ravel()]
 
 
 def _accepts(func, name):

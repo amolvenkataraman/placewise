@@ -6,7 +6,7 @@
 
 use std::collections::BTreeMap;
 
-use numpy::PyReadonlyArray1;
+use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::area::Area;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
@@ -240,6 +240,41 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
         .into_pyobject(py)
 }
 
+/// The distinct points of a lookup (the `placewise` crate's `Points`): (lat, lon, altitude or
+/// None, the distinct point of each given one or None when none repeats, the (start, stop) of
+/// each pass). ValueError for a point that isn't WGS84 degrees, or a bad altitude.
+#[pyfunction]
+#[pyo3(signature = (lat, lon, altitude, near, everything))]
+#[allow(clippy::type_complexity)]
+fn lookup_points<'py>(
+    py: Python<'py>,
+    lat: F64s<'py>,
+    lon: F64s<'py>,
+    altitude: Option<F64s<'py>>,
+    near: bool,
+    everything: bool,
+) -> PyResult<(
+    Bound<'py, PyArray1<f64>>,
+    Bound<'py, PyArray1<f64>>,
+    Option<Bound<'py, PyArray1<f64>>>,
+    Option<Vec<usize>>,
+    Vec<(usize, usize)>,
+)> {
+    let (lat, lon) = (values(&lat), values(&lon));
+    let altitude = altitude.as_ref().map(values);
+    let p = py
+        .detach(|| placewise::Points::read(&lat, &lon, altitude.as_deref()))
+        .map_err(PyValueError::new_err)?;
+    let passes = p.passes(near, everything).map(|r| (r.start, r.end)).collect();
+    Ok((
+        PyArray1::from_vec(py, p.lat),
+        PyArray1::from_vec(py, p.lon),
+        p.altitude.map(|a| PyArray1::from_vec(py, a)),
+        p.of,
+        passes,
+    ))
+}
+
 /// The Results of a batch of distinct points (see the Engine's `results`).
 #[allow(clippy::too_many_arguments)]
 pub fn results<'py>(
@@ -427,6 +462,7 @@ pub fn water_phrase(relation: &str, name: &str, kind: &str) -> PyResult<String> 
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    m.add_function(wrap_pyfunction!(lookup_points, m)?)?;
     m.add_class::<LookupSettings>()?;
     m.add_function(wrap_pyfunction!(compose_label, m)?)?;
     m.add_function(wrap_pyfunction!(nautical_zone, m)?)?;
