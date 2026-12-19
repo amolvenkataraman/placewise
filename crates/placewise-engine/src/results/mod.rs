@@ -288,7 +288,7 @@ impl<C: Container> Engine<C> {
                             && named.is_none_or(|m| m.fields[naming::POSTAL][i].is_none())
                     })
                     .collect();
-                let iso2: Vec<&str> = (0..n).map(|i| self.admin.iso2_of_view(a, i)).collect();
+                let iso2: Vec<&str> = (0..n).map(|i| self.admin.postal_country(a, i)).collect();
                 Some(p.answer(cat, lat, lon, &iso2, &todo)?)
             }
             None => None,

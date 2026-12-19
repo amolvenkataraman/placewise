@@ -36,6 +36,10 @@ fn _sum_f64(values: PyReadonlyArray1<'_, f64>) -> PyResult<f64> {
 #[pymodule]
 fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add("__version__", env!("CARGO_PKG_VERSION"))?;
+    m.add(
+        "POSTAL_TERRITORIES",
+        placewise_engine::consts::POSTAL_TERRITORIES.to_vec(),
+    )?;
     m.add_function(wrap_pyfunction!(_sum_f64, m)?)?;
     geo::register(m)?;
     search::register(m)?;

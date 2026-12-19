@@ -20,7 +20,8 @@ use placewise_pack::{Container, Error};
 use crate::answer::{Admin as Answer, Coast, Offshore, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
 use crate::consts::{
-    ADMIN1, CITIES, COUNTRIES, TERRITORIAL_KM, TERRITORY_CODES, WATER_SEARCH_KM, WORLDVIEWS,
+    ADMIN1, CITIES, COUNTRIES, POSTAL_TERRITORIES, TERRITORIAL_KM, TERRITORY_CODES, WATER_SEARCH_KM,
+    WORLDVIEWS,
 };
 use crate::viewtables::{Feature, ViewTables};
 use crate::worldview::{Dispute, Order, Worldviews};
@@ -513,6 +514,16 @@ impl Admin {
             Some(wv) if a.view[i] >= 0 => &wv.iso2[a.view[i] as usize],
             _ => "",
         }
+    }
+
+    /// The alpha-2 code whose postcodes point i takes: its country's as the view reports it, or in a
+    /// territory with codes of its own (French Guiana's are GF's, not FR's) the territory's.
+    pub fn postal_country<'s>(&'s self, a: &Answer, i: usize) -> &'s str {
+        let iso2 = self.iso2_of_view(a, i);
+        POSTAL_TERRITORIES
+            .iter()
+            .find(|t| t.0 == iso2 && a.aidx[i] >= 0 && self.admin1_row_of_id.get(t.1) == Some(&a.aidx[i]))
+            .map_or(iso2, |t| t.2)
     }
 
     /// The country code ints a city may have for point i (-1 padded; all -1: any).

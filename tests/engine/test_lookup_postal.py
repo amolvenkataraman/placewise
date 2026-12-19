@@ -2,6 +2,7 @@
 world-postal pack (postal_kit): the nearest code of the point's own country within its reach,
 always `near` (the codes are points, not areas)."""
 
+import lookup_kit
 import numpy as np
 import pytest
 from lookup_kit import write_world
@@ -130,3 +131,21 @@ def test_regional_postal_packs_answer_together(packs, geo, tmp_path):
     assert [r.postal for r in got] == [r.postal for r in want]
     assert got[0].sources["postal"] == "alpha-postal/postal:nearest"
     assert got[3].sources["postal"] == "rest-postal/postal:nearest"
+
+
+def test_a_territory_takes_the_codes_under_its_own_country_code(tmp_path, monkeypatch):
+    """French Guiana's postcodes are GF's, though a point there is in France (FR-GF)."""
+    iso2 = {"XA": "FR"}
+    countries = [
+        (f"iso:{iso2.get(c[2], c[2])}", c[1], iso2.get(c[2], c[2]), *c[3:]) for c in lookup_kit.COUNTRIES
+    ]
+    ids = {"iso:XA-S": "iso:FR-GF"}
+    units = [(ids.get(a[0], a[0]), a[1], iso2.get(a[2], a[2]), *a[3:]) for a in lookup_kit.ADMIN1]
+    monkeypatch.setattr(lookup_kit, "COUNTRIES", countries)
+    monkeypatch.setattr(lookup_kit, "ADMIN1", units)
+    codes = {"A100": "FR", "A200": "GF"}
+    rows = [(*r[:3], codes.get(r[1], r[3]), *r[4:]) for r in ROWS]
+    geo = Geocoder([lookup_kit.write_world(tmp_path), write_postal(tmp_path, rows)])
+    south, north = geo.lookup(0.2, -139.2), geo.lookup(0.75, -139.5)
+    assert (south.country.codes["iso2"], south.admin1.id, south.postal.name) == ("FR", "iso:FR-GF", "A200")
+    assert north.postal.name == "A100"

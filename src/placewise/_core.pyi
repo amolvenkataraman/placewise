@@ -9,6 +9,9 @@ from numpy.typing import NDArray
 
 __version__: str
 
+# (country, admin1 id, code): the regions that take the postcodes of a code of their own
+POSTAL_TERRITORIES: list[tuple[str, str, str]]
+
 def _sum_f64(values: NDArray[np.float64]) -> float: ...
 
 class PackFormatError(ValueError): ...

@@ -617,6 +617,16 @@ claimant's cities do: on Woody Island that would name Vietnam's "Hoàng Sa" for 
   leaves `near`. Countries and regions don't change.
 - **Decision.** Approved by a maintainer (2026-12-19).
 
+## Postcodes of territories (0.3.0, #45)
+
+French Guiana, Guadeloupe, Martinique, Réunion and Mayotte are answered as France, Svalbard as Norway,
+Christmas Island and the Cocos Islands as Australia. GeoNames lists their postcodes under the
+territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for France's found none.
+
+- **What differs.** 622 of 1,326,079 golden queries gain a postcode (Cayenne reads 97300). None
+  changes or loses one, and no other field differs.
+- **Decision.** Pending: a maintainer's approval blocks the release.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

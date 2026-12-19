@@ -32,7 +32,9 @@ Without it lookups answer exactly as before. Rules: `crates/placewise-engine` (`
 
 - A point takes the code of the nearest postcode point **of its own country** (the one the
   worldview reports) within that country's **reach**; a code of the country next door never
-  answers, however close.
+  answers, however close. A territory that has codes of its own, and that its country answers as a
+  region, takes its own: French Guiana, Guadeloupe, Martinique, Réunion and Mayotte (France),
+  Svalbard (Norway), Christmas Island and the Cocos Islands (Australia).
 - The reach is per country, from how densely its points lie: twice the 90th percentile of the
   distance from each point to its nearest neighbour, kept within 2 to 30 km (a few km for German
   or Japanese codes, 30 km for Chinese prefecture codes). A country with a single code (Pitcairn,

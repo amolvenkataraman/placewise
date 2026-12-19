@@ -219,3 +219,16 @@ pub const OFFICE_SOURCES: [&str; 2] = ["indiapost-pincode-boundary", "indiapost-
 /// Laayoune (EH) is a city of the part Morocco administers (#35). No other claimant's cities are:
 /// on Woody Island that would put Vietnam's name over Sansha.
 pub const TERRITORY_CODES: [&str; 1] = ["EH"];
+
+/// Territories with an ISO 3166-1 code, and postcodes under it, of their own that the country they
+/// belong to answers as one of its admin1 units: (the country, the unit's id, the code).
+pub const POSTAL_TERRITORIES: [(&str, &str, &str); 8] = [
+    ("AU", "ne:IOA-1928", "CC"),
+    ("AU", "ne:IOA-2652", "CX"),
+    ("FR", "iso:FR-GF", "GF"),
+    ("FR", "iso:FR-GP", "GP"),
+    ("FR", "iso:FR-MQ", "MQ"),
+    ("FR", "iso:FR-RE", "RE"),
+    ("FR", "iso:FR-YT", "YT"),
+    ("NO", "iso:NO-21", "SJ"),
+];

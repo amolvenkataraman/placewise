@@ -65,7 +65,7 @@ impl Postal {
     }
 
     /// The postcode of each point with `todo` set, from the first layer holding its country
-    /// (`iso2`: the country each point is reported in).
+    /// (`iso2`: the country whose codes each point takes, [`crate::admin::Admin::postal_country`]).
     pub fn answer<C: Container>(
         &self,
         cat: &Catalog<C>,
@@ -141,7 +141,7 @@ impl Part {
     }
 
     /// (row, km) per point: the postcode answering it and the distance to its point; -1 and inf
-    /// where none, and wherever `todo` is false. `iso2`: the country each point is reported in.
+    /// where none, and wherever `todo` is false. `iso2`: the country whose codes each takes.
     pub fn answer<C: Container>(
         &self,
         cat: &Catalog<C>,

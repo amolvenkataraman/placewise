@@ -4712,6 +4712,27 @@
       "decisions": ["0017"],
       "issue": "#35",
       "reason": "Western Sahara: a city there (GeoNames codes them EH) is the city of the ground it stands on under every view, so the part Morocco administers names Laayoune, Dakhla ... where a view answers Morocco; it named none (docs/deviations.md, \"Cities of Western Sahara\")."
+    },
+    {
+      "field": "postal.*",
+      "added": true,
+      "pending": true,
+      "issue": "#45",
+      "reason": "A territory with postcodes under its own ISO country code (GF, GP, MQ, RE, YT, SJ, CX, CC) takes them, though its country answers it as a region; it got none (docs/deviations.md, \"Postcodes of territories\")."
+    },
+    {
+      "field": "matches.postal.*",
+      "added": true,
+      "pending": true,
+      "issue": "#45",
+      "reason": "A territory with postcodes under its own ISO country code (GF, GP, MQ, RE, YT, SJ, CX, CC) takes them, though its country answers it as a region; it got none (docs/deviations.md, \"Postcodes of territories\")."
+    },
+    {
+      "field": "sources.postal",
+      "added": true,
+      "pending": true,
+      "issue": "#45",
+      "reason": "A territory with postcodes under its own ISO country code (GF, GP, MQ, RE, YT, SJ, CX, CC) takes them, though its country answers it as a region; it got none (docs/deviations.md, \"Postcodes of territories\")."
     }
   ]
 }

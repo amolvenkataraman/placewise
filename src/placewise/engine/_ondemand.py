@@ -12,6 +12,7 @@ pack worth fetching (Store.pending), so a lookup with everything installed costs
 
 import numpy as np
 
+from placewise import _core
 from placewise.constants import lookup as const
 from placewise.constants.names import PLACE_KINDS
 from placewise.constants.store import COVERS_WORLD, KIND_NAMES, SEARCH_KIND_PACKS
@@ -86,7 +87,8 @@ def before_search(geocoder, text, options):
 
 def point_countries(geocoder, lats, lons, worldview=None, only=None):
     """The alpha-2 codes of the countries the valid points are in or just off (12 nmi); with a
-    worldview other than de facto, every claimant of the area too, since that view may answer one.
+    worldview other than de facto, every claimant of the area too, since that view may answer one;
+    and a territory's own code beside its country's (GF, FR), since its postcodes are under that.
     `only` (alpha-2 codes) skips points outside those countries' bounding boxes first, which is
     most of the cost saved when the packs still missing cover a few countries. Invalid points are
     skipped here: the lookup itself reports them."""
@@ -101,21 +103,40 @@ def point_countries(geocoder, lats, lons, worldview=None, only=None):
     ok = np.isfinite(lat) & np.isfinite(lon) & (np.abs(lat) <= 90) & (np.abs(lon) <= 180)
     de_facto = tuple(geocoder._order(worldview)[0]) == (const.DE_FACTO,)
     if only is not None and de_facto:
+        only = {*only, *(country for country, _, code in _core.POSTAL_TERRITORIES if code in only)}
         ok &= _in_boxes(countries, views, only, lat, lon)
     lat, lon = lat[ok], lon[ok]
     if not len(lat):
         return set()
-    cidx = np.atleast_1d(countries.query(lat, lon)).astype(np.int64)
-    miss = np.flatnonzero(cidx < 0)
-    if len(miss):
-        q, f, d = countries.near_boundary(lat[miss], lon[miss], const.TERRITORIAL_KM)
-        best = best_per_query(q, d, len(miss))
-        cidx[miss[best >= 0]] = f[best[best >= 0]]
+    cidx = _in_or_off(countries, lat, lon)
     rows = np.unique(cidx[cidx >= 0]).tolist()
     found = {views.code[r] for r in rows}
     if not de_facto:
         found |= {views.code[c] for r in rows for c in views.claimant_rows[r]}
+    found |= _territories(geocoder, found, lat, lon)
     return {code for code in found if len(code) == 2}
+
+
+def _in_or_off(layer, lat, lon):
+    """The row of the layer each point is in or just off (12 nmi), -1 for none."""
+    rows = np.atleast_1d(layer.query(lat, lon)).astype(np.int64)
+    miss = np.flatnonzero(rows < 0)
+    if len(miss):
+        q, f, d = layer.near_boundary(lat[miss], lon[miss], const.TERRITORIAL_KM)
+        best = best_per_query(q, d, len(miss))
+        rows[miss[best >= 0]] = f[best[best >= 0]]
+    return rows
+
+
+def _territories(geocoder, countries, lat, lon):
+    """The codes of the territories with postcodes of their own the points are in or just off."""
+    codes = {unit: code for country, unit, code in _core.POSTAL_TERRITORIES if country in countries}
+    admin1 = geocoder.layers.layer(const.ADMIN1) if codes else None
+    if admin1 is None:
+        return set()
+    rows = np.unique(_in_or_off(admin1, lat, lon))
+    ids = admin1.column("id")
+    return {codes[unit] for r in rows.tolist() if r >= 0 and (unit := str(ids[r])) in codes}
 
 
 def _in_boxes(countries, views, codes, lat, lon):
