@@ -12,7 +12,7 @@ use placewise_pack::Container;
 use placewise_search::{CitiesLayer, Context, SearchData};
 use serde_json::{Value, json};
 
-use super::{Failure, Session, fail};
+use crate::session::{Failure, Session, fail};
 
 impl<C: Container> Session<C> {
     /// Apply override rules from now on, after the repo layer's (while it's on). `documents`: one
@@ -34,7 +34,7 @@ impl<C: Container> Session<C> {
     }
 
     /// Rebuild the rules from the repo layer (if on) and the documents given.
-    pub(super) fn apply_overrides(&mut self) -> Result<(), Failure> {
+    pub(crate) fn apply_overrides(&mut self) -> Result<(), Failure> {
         let (documents, geojson) = &self.given;
         let given = match documents {
             Value::Array(list) => list
@@ -62,7 +62,7 @@ impl<C: Container> Session<C> {
         let rules = Overrides::from_documents(&docs, shapes)?;
         // a tune rule for a whole kind sets how far the engine looks (placewise.engine.Geocoder):
         // near_km for localities, and every airport's reach
-        let mut settings = super::default_settings();
+        let mut settings = crate::options::default_settings();
         let kind_km = |kind: &str| {
             rules
                 .tuning(None, Some(kind))
@@ -107,7 +107,7 @@ impl<C: Container> Session<C> {
     }
 
     /// An answer with the rules applied, its label recomposed after a rename.
-    pub(super) fn overridden(&self, answer: Value, lat: f64, lon: f64) -> Result<Value, Failure> {
+    pub(crate) fn overridden(&self, answer: Value, lat: f64, lon: f64) -> Result<Value, Failure> {
         let Some(rules) = &self.overrides else {
             return Ok(answer);
         };
@@ -129,7 +129,7 @@ impl<C: Container> Session<C> {
     /// An area's answer with the rules applied over the area (docs/area-lookup.md, "Override
     /// rules"): (answer, straddles, distance ranges).
     #[allow(clippy::type_complexity)]
-    pub(super) fn overridden_area(
+    pub(crate) fn overridden_area(
         &self,
         answer: Value,
         area: &placewise_engine::area::Area,
@@ -155,7 +155,7 @@ impl<C: Container> Session<C> {
 
     /// Search's Entities after those of the places add rules give the text (renamed places are
     /// renamed as the Entities are built), as the Python package's `Search.find`.
-    pub(super) fn with_override_entities(
+    pub(crate) fn with_override_entities(
         &self,
         found: Value,
         text: &str,

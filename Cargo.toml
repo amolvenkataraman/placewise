@@ -13,6 +13,7 @@ repository = "https://github.com/amolvenkataraman/placewise"
 publish = false
 
 [workspace.dependencies]
+placewise = { path = "crates/placewise" }
 placewise-pack = { path = "crates/placewise-pack" }
 placewise-engine = { path = "crates/placewise-engine" }
 placewise-search = { path = "crates/placewise-search" }

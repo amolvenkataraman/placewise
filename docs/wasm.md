@@ -4,9 +4,9 @@ The Rust core runs in a browser or in Node (#17). Lookups and searches run on th
 packs handed over as bytes or read with HTTP Range requests. The same engine and search answer
 for the Python package.
 
-- `crates/placewise-wasm`: the engine (`placewise-engine`) and search (`placewise-search`) behind
-  one `Session`, answering in JSON (`session.rs`). It also holds the wasm-bindgen bindings
-  (`js.rs`, wasm32-unknown-unknown only) and the canonical corpus (`canon.rs`,
+- `crates/placewise`: the engine (`placewise-engine`) and search (`placewise-search`) behind one
+  `Session`, answering in JSON: the API every binding answers through.
+- `crates/placewise-wasm`: its wasm-bindgen bindings (`js.rs`, wasm32-unknown-unknown only) and the canonical corpus (`canon.rs`,
   docs/determinism.md).
 - `web/core`: the npm package `placewise`, a TypeScript wrapper over the bindings
   (`src/index.ts`). `web/core` keeps its directory name; `package.json` is the only file that

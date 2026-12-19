@@ -20,9 +20,9 @@ name = "placewise-canon"
 path = "src/bin/canon.rs"
 
 [dependencies]
+placewise.workspace = true
 placewise-pack.workspace = true
 placewise-engine.workspace = true
-placewise-search.workspace = true
 # the pack resolver (#21) alone: without the `install` feature, so no file or archive code
 placewise-store.workspace = true
 libm = "0.2.16"

@@ -336,6 +336,16 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
+name = "placewise"
+version = "0.1.0-alpha.2"
+dependencies = [
+ "placewise-engine",
+ "placewise-pack",
+ "placewise-search",
+ "serde_json",
+]
+
+[[package]]
 name = "placewise-engine"
 version = "0.1.0-alpha.2"
 dependencies = [
@@ -413,9 +423,9 @@ version = "0.1.0-alpha.2"
 dependencies = [
  "js-sys",
  "libm",
+ "placewise",
  "placewise-engine",
  "placewise-pack",
- "placewise-search",
  "placewise-store",
  "serde_json",
  "sha2",

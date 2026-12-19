@@ -1,0 +1,20 @@
+[package]
+name = "placewise"
+description = "Name the place at a point, and find places by name, offline: placewise's one API over its packs"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+authors.workspace = true
+repository.workspace = true
+# until its API is final (#44)
+publish = false
+
+[dependencies]
+placewise-pack.workspace = true
+placewise-engine.workspace = true
+placewise-search.workspace = true
+serde_json = { version = "1.0", features = ["preserve_order"] }
+
+[lints]
+workspace = true

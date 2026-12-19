@@ -15,6 +15,8 @@ ALLOWED = {
     "placewise-pack": set(),
     "placewise-engine": {"placewise-pack"},
     "placewise-search": {"placewise-pack", "placewise-engine"},
+    # the one API every binding answers through (#44)
+    "placewise": {"placewise-pack", "placewise-engine", "placewise-search"},
     "placewise-store": {"placewise-pack"},  # checks and inflates schema-3 files
     # the schema-3 writer: build side only (it links C zstd), never on the wasm path
     "placewise-packwrite": {"placewise-pack"},
@@ -26,7 +28,7 @@ ALLOWED = {
         "placewise-packwrite",
     },
     # placewise-store without its `install` feature: the pack resolver alone (pure, no files)
-    "placewise-wasm": {"placewise-pack", "placewise-engine", "placewise-search", "placewise-store"},
+    "placewise-wasm": {"placewise", "placewise-pack", "placewise-engine", "placewise-store"},
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
 OWN_CLIPPY = ("placewise-store", "placewise-py", "placewise-packwrite")
@@ -52,7 +54,7 @@ def test_every_crate_is_known():
 @pytest.mark.parametrize("crate", sorted(ALLOWED))
 def test_dependencies_point_one_way(toml, crate):
     manifest = _load(toml, CRATES / crate / "Cargo.toml")
-    deps = {d for d in manifest.get("dependencies", {}) if d.startswith("placewise-")}
+    deps = {d for d in manifest.get("dependencies", {}) if d.startswith("placewise")}
     assert deps <= ALLOWED[crate], f"{crate} may not depend on {sorted(deps - ALLOWED[crate])}"
     assert manifest.get("lints") == {"workspace": True}, f"{crate} must take the workspace lints"
 

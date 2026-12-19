@@ -32,7 +32,7 @@ use placewise_pack::{Container, ContainerExt, Kind};
 use serde_json::{Value as Json, json};
 
 use crate::mvt::{self, Layer, Ring, Value};
-use crate::session::{Failure, Session};
+use placewise::{Failure, Session};
 
 /// Tile units across a tile.
 pub const EXTENT: u32 = 4096;
@@ -361,7 +361,7 @@ impl TileState {
     /// [{"pack", "zmax"}], "sources": [pack...], "fields", "minzoom"?, "label_minzoom"?}]`, the
     /// zooms once a tile has worked them out (or `zooms` asks for them now).
     pub fn catalog<C: Container>(&self, s: &Session<C>, zooms: bool) -> Result<Json, Failure> {
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let out: Vec<Json> = self
             .drawables(s)?
             .iter()
@@ -413,7 +413,7 @@ impl TileState {
         if let Some(o) = lock(&self.offsets).get(&key) {
             return Ok(o.clone());
         }
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let c = &cat.packs()[cat.pack_of(layer)];
         let name = cat.name(layer);
         let prefix = match band {
@@ -450,10 +450,10 @@ impl TileState {
         if let Some(d) = lock(&self.differ).get(&layer.0) {
             return Ok(d.clone());
         }
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let mut out = Vec::new();
         if let Some(w) = s
-            .engine
+            .engine()
             .admin
             .worldviews
             .as_ref()
@@ -560,9 +560,7 @@ impl TileState {
             layers.push(out);
         }
         layers.push(labels);
-        if let Some(e) = s.packs.iter().find_map(|p| p.take_read_error()) {
-            return Err(fail(e));
-        }
+        s.read_error()?;
         Ok(mvt::tile(&layers))
     }
 
@@ -579,7 +577,7 @@ impl TileState {
         mut namer: Option<&mut Namer<'_, C>>,
         labels: &mut Layer,
     ) -> Result<(), Failure> {
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         // the coarsest band that covers z, else the first pack's full geometry
         let (src, band) = d
             .sources
@@ -713,7 +711,7 @@ impl TileState {
         mut namer: Option<&mut Namer<'_, C>>,
         labels: &mut Layer,
     ) -> Result<(), Failure> {
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let layer = d.sources[0].layer;
         let c = cat.coords(layer).map_err(fail)?;
         let within = |r: usize, b: &[f64; 4]| {
@@ -761,7 +759,7 @@ impl TileState {
         d: &Drawable,
         layer: LayerId,
     ) -> Result<Props, Failure> {
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let meta = cat.layer(layer).map_err(fail)?.meta();
         let mut strs = Vec::new();
         let mut nums = Vec::new();
@@ -835,7 +833,7 @@ impl Vertices {
         o: &Offsets,
         rows: &[usize],
     ) -> Result<Self, Failure> {
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let c = cat.packs()[cat.pack_of(layer)].container();
         let span = |r: usize| {
             let (p0, p1) = (o.feature[r] as usize, o.feature[r + 1] as usize);
@@ -921,7 +919,7 @@ impl<'s, C: Container> Namer<'s, C> {
         let order = s
             .order(&opt.worldview)
             .or_else(|_| s.order(&["de_facto".to_string()]))?;
-        let e = &s.engine;
+        let e = s.engine();
         let views = e.admin.worldviews.as_ref().map(|w| &w.tables);
         let facts = Facts::new(
             &e.catalog,
@@ -949,8 +947,8 @@ impl<'s, C: Container> Namer<'s, C> {
         (x, y): (f64, f64),
         props: &Props,
     ) -> Result<(), Failure> {
-        let cat = &self.s.engine.catalog;
-        let views = self.s.engine.admin.worldviews.as_ref().map(|w| &w.tables);
+        let cat = &self.s.engine().catalog;
+        let views = self.s.engine().admin.worldviews.as_ref().map(|w| &w.tables);
         let id = cat.strs_or_empty(layer, "id").map_err(fail)?.get(row).to_string();
         let named = views
             .filter(|v| !v.names.is_empty())
@@ -994,7 +992,7 @@ impl<'s, C: Container> Namer<'s, C> {
 
 /// The drawn layers of a session's packs (see the module's documentation).
 fn make_drawables<C: Container>(s: &Session<C>) -> Result<Vec<Drawable>, Failure> {
-    let cat = &s.engine.catalog;
+    let cat = &s.engine().catalog;
     let mut out: Vec<Drawable> = Vec::new();
     for layer in cat.layers() {
         let polygon = match cat.kind(layer) {
@@ -1072,14 +1070,14 @@ pub fn place_names<C: Container>(
     row: usize,
     languages: &[String],
 ) -> Result<Json, Failure> {
-    let cat = &s.engine.catalog;
+    let cat = &s.engine().catalog;
     let layer = cat.by_key(key).ok_or_else(|| format!("no layer {key}"))?;
     if row >= cat.count(layer) {
         return Err(format!("{key} has no row {row}"));
     }
     let prefs = placewise_engine::names::Prefs::parse(languages, &[])?;
     let found = s
-        .engine
+        .engine()
         .names
         .place(cat, layer, row, &prefs, None)
         .map_err(fail)?;
@@ -1098,7 +1096,7 @@ pub fn place_names<C: Container>(
 /// A layer's first zooms (geometry, labels): where the busiest tiles hold at most a bounded
 /// number of vertices or points, and of labels (see the module's documentation).
 fn zooms<C: Container>(s: &Session<C>, d: &Drawable) -> Result<(u8, u8), Failure> {
-    let cat = &s.engine.catalog;
+    let cat = &s.engine().catalog;
     let layer = d.sources[0].layer;
     // where the features are, and what each costs a tile: its vertices, or one point
     let items: Vec<(f64, f64, f64)> = if d.polygon {
@@ -1153,7 +1151,7 @@ impl Drawable {
         if let Some(i) = self.importance.get() {
             return Ok(i.clone());
         }
-        let cat = &s.engine.catalog;
+        let cat = &s.engine().catalog;
         let layer = self.sources[0].layer;
         let made = match IMPORTANCE.iter().find(|f| cat.has_field(layer, f)) {
             Some(f) => cat.f64s(layer, f).map_err(fail)?.map(|v| {

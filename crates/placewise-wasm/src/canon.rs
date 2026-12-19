@@ -14,7 +14,7 @@ use placewise_pack::Container;
 use serde_json::{Value, json};
 use sha2::{Digest, Sha256};
 
-use crate::session::{FindOptions, LookupOptions, Session};
+use placewise::{FindOptions, LookupOptions, Session};
 
 /// Format of the corpus lines; a change to it changes every hash.
 pub const FORMAT: u32 = 1;

@@ -1,8 +1,8 @@
 //! placewise in the browser (#17): reverse lookups, search and `get` over packs supplied as bytes
 //! or read in ranges through a JavaScript callback, answered as JSON.
 //!
-//! - [`session`]: the engine (`placewise-engine`) and search (`placewise-search`) over a set of
-//!   packs, answering as JSON. Platform-neutral: no filesystem, threads or network.
+//! The lookups and searches are the `placewise` crate's [`Session`]; here are:
+//!
 //! - [`tiles`]: vector tiles (MVT) of the packs' layers and their labels, which the Sandbox's map
 //!   draws (docs/sandbox-rendering.md).
 //! - [`canon`]: the canonical corpus and its hash (#13), which the `placewise-canon` binary
@@ -18,10 +18,9 @@
 pub mod canon;
 mod mvt;
 pub mod resolver;
-pub mod session;
 pub mod tiles;
 
 #[cfg(all(target_arch = "wasm32", target_os = "unknown"))]
 mod js;
 
-pub use session::{AnyPack, FindOptions, LookupOptions, Session};
+pub use placewise::{AnyPack, FindOptions, LookupOptions, Session};

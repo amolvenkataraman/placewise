@@ -19,7 +19,7 @@ use placewise_pack::pw::{Options as PwOptions, Pw};
 use placewise_pack::{ByteSource, Error, PackFiles, RangeFetch, RangeSource, ReadError, safe_path};
 use wasm_bindgen::prelude::*;
 
-use crate::session::{AnyPack, EntityOptions, FindOptions, LookupOptions, Session};
+use placewise::{AnyPack, EntityOptions, FindOptions, LookupOptions, Session};
 
 /// One file read through the JavaScript callback.
 pub struct JsFetch {
@@ -447,9 +447,7 @@ impl Engine {
             .ok_or_else(|| JsError::new("areas: a JSON array"))?
             .iter()
             .enumerate()
-            .map(|(i, a)| {
-                crate::session::area_of_json(a).map_err(|e| JsError::new(&format!("area {i}: {e}")))
-            })
+            .map(|(i, a)| placewise::area_of_json(a).map_err(|e| JsError::new(&format!("area {i}: {e}"))))
             .collect::<Result<Vec<_>, _>>()?;
         let found = self
             .session

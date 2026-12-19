@@ -22,10 +22,10 @@ use std::io::Write;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;
 
+use placewise::{AnyPack, FindOptions, LookupOptions, Session};
 use placewise_pack::pw::Pw;
 use placewise_pack::{ByteSource, Error, PackFiles, ReadError, safe_path};
 use placewise_wasm::canon;
-use placewise_wasm::session::{AnyPack, FindOptions, LookupOptions, Session};
 
 /// A pack directory, each file read whole on first use (no memory map, so wasi runs it too).
 struct FsFiles(PathBuf);

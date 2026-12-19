@@ -92,7 +92,7 @@ jobs:
           key: ${{ matrix.target }}
       - run: >-
           cargo build --release --target ${{ matrix.target }}
-          -p placewise-pack -p placewise-engine -p placewise-search -p placewise-store
+          -p placewise-pack -p placewise-engine -p placewise-search -p placewise -p placewise-store
 
   # The browser build (#17): crates/placewise-wasm for wasm32-unknown-unknown through cargo's `wasm`
   # profile, wasm-bindgen and wasm-opt (web/core/scripts/build-wasm.sh), which fails over UC4's
