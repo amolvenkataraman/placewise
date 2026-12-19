@@ -139,6 +139,24 @@ def test_an_approval_by_near_covers_only_queries_asked_so(tmp_path):
     assert report.counts == {"country.name": [2, 1]}
 
 
+def test_a_pending_deviation_passes_the_diff_but_not_a_release(tmp_path, capsys):
+    path = tmp_path / "approved.json"
+    entry = {"field": "country.name", "points": [[10.5, None]], "pending": True, "reason": "new"}
+    path.write_text(json.dumps({"deviations": [entry]}))
+    deviations = golden_diff.load_deviations(path)
+    elsewhere = P1 | {"lat": -10.5}
+    a = [(P1, answer()), (elsewhere, answer())]
+    b = [(P1, answer(name="X")), (elsewhere, answer(name="X"))]
+    report, lines = run_diff(tmp_path, a, b, deviations)
+    assert report.counts == {"country.name": [2, 1]}  # any longitude, but that latitude only
+    assert lines[0].endswith("[NOT YET APPROVED: new]")
+    assert "waits for a person's approval: country.name (new)" in golden_diff.summary(report, deviations)
+    write(tmp_path / "a.gz", a[:1])
+    write(tmp_path / "b.gz", b[:1])
+    args = ["diff", str(tmp_path / "a.gz"), str(tmp_path / "b.gz"), "--approved", str(path)]
+    assert main(args) == 0 and main([*args, "--release"]) == 1
+
+
 @pytest.mark.parametrize(
     "entry",
     [
@@ -150,6 +168,7 @@ def test_an_approval_by_near_covers_only_queries_asked_so(tmp_path):
         {"field": "x", "reason": "r", "decisions": "0014"},
         {"field": "x", "reason": "r", "views": [1]},
         {"field": "x", "reason": "r", "near": "no"},
+        {"field": "x", "reason": "r", "pending": "yes"},
     ],
 )
 def test_malformed_approvals_are_refused(tmp_path, entry):

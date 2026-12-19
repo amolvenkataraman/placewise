@@ -7,13 +7,15 @@ differences are counted per field. Measures computed by the engine (`*_km`, `*_m
 coordinates read from the packs) must match exactly.
 
 Approved deviations (JSON): {"deviations": [{"field": glob, "reason": text, ...}]}; an entry may
-narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon], ...]), "within"
-(numbers differing by at most this much: a class of tiny differences approved without letting
+narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon], ...]; a null lon:
+any), "within" (numbers differing by at most this much: a class of tiny differences approved without letting
 larger ones through) or "decisions" (ids of placewise-data's decision register: only answers that
 decision governs, by `sources["worldview"]` or `disputed.decision` on either side) and "views"
 (the queries' worldview: a view code, or "default" for a query without one) and "near" (true or
 false: only lookups asked with or without `near`). Every entry needs a
-reason; a difference it covers is listed as approved and doesn't fail the diff.
+reason; a difference it covers is listed as approved and doesn't fail the diff. An entry with
+"pending": true is explained but nobody has approved it yet: the diff passes, a release (`--release`)
+doesn't. Only a person takes the mark away.
 """
 
 import json
@@ -32,7 +34,7 @@ MISSING = "<missing>"
 RECORD = "<record>"  # a query only one corpus has
 ENTRY_KEYS = frozenset(
     ("field", "reason", "op", "set", "text", "points", "within", "decisions", "views", "near", "issue")
-)
+) | {"pending"}
 
 
 @dataclass
@@ -48,6 +50,7 @@ class Deviation:
     views: frozenset | None = None
     near: bool | None = None
     issue: str | None = None
+    pending: bool = False
     used: int = 0
 
     def covers(self, query, name, a=None, b=None, traced=frozenset()):
@@ -68,7 +71,10 @@ class Deviation:
             for k, v in (("op", self.op), ("set", self.set), ("text", self.text))
         ):
             return False
-        return self.points is None or (query.get("lat"), query.get("lon")) in self.points
+        if self.points is None:
+            return True
+        lat = query.get("lat")
+        return (lat, query.get("lon")) in self.points or (lat, None) in self.points
 
 
 def load_deviations(path):
@@ -87,15 +93,18 @@ def load_deviations(path):
                 raise ValueError(f"{path}: deviation {i}: {key} must be a list of strings")
         if entry.get("near") is not None and not isinstance(entry["near"], bool):
             raise ValueError(f"{path}: deviation {i}: near must be true or false")
+        if not isinstance(entry.get("pending", False), bool):
+            raise ValueError(f"{path}: deviation {i}: pending must be true or false")
         if within is not None and not (_number(within) and within >= 0):
             raise ValueError(f"{path}: deviation {i}: within must be a number, at least 0")
         found.append(
             Deviation(
                 field=entry["field"], reason=entry["reason"], op=entry.get("op"), set=entry.get("set"),
                 text=entry.get("text"), issue=entry.get("issue"), within=within,
-                points=None if pts is None else frozenset((float(a), float(b)) for a, b in pts),
+                points=None if pts is None else frozenset((float(a), b and float(b)) for a, b in pts),
                 decisions=None if decisions is None else frozenset(decisions),
                 views=None if views is None else frozenset(views), near=entry.get("near"),
+                pending=entry.get("pending", False),
             )
         )  # fmt: skip
     return found
@@ -225,7 +234,8 @@ def _count(report, query, name, deviations, out, detail, values=(None, None), tr
     if approved:
         approved.used += 1
         counts[1] += 1
-        out(f"{describe(query)}  {detail}  [approved: {approved.reason}]")
+        mark = "NOT YET APPROVED" if approved.pending else "approved"
+        out(f"{describe(query)}  {detail}  [{mark}: {approved.reason}]")
     else:
         report.unapproved += 1
         out(f"{describe(query)}  {detail}")
@@ -249,9 +259,10 @@ def summary(report, deviations=()):
     lines += [f"header {h}" for h in report.headers]
     if report.counts:
         width = max(len(f) for f in report.counts)
-        lines.append(f"{'field':<{width}}  {'differ':>9}  {'approved':>9}")
+        lines.append(f"{'field':<{width}}  {'differ':>9}  {'listed':>9}")
         for name, (n, ok) in sorted(report.counts.items(), key=lambda kv: (-kv[1][0], kv[0])):
             lines.append(f"{name:<{width}}  {n:>9,}  {ok:>9,}")
     lines += [f"unused approval: {d.field} ({d.reason})" for d in deviations if not d.used]
+    lines += [f"waits for a person's approval: {d.field} ({d.reason})" for d in deviations if d.pending]
     lines.append(f"{report.unapproved:,} unapproved difference(s)")
     return "\n".join(lines)

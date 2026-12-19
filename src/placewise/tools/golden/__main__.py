@@ -52,6 +52,7 @@ def main(argv=None):
         default=golden_diff.REL_TOL,
         help=f"relative tolerance of computed measures (default {golden_diff.REL_TOL})",
     )
+    d.add_argument("--release", action="store_true", help="fail on a deviation still pending approval")
     d.add_argument("--quiet", action="store_true", help="the summary only, not every difference")
     args = parser.parse_args(argv)  # fmt: skip
     return _run(args) if args.command == "run" else _diff(args)
@@ -90,7 +91,8 @@ def _diff(args):
     out = (lambda line: None) if args.quiet else print
     report = golden_diff.diff(args.a, args.b, deviations, rel_tol=args.rel_tol, out=out)
     print(golden_diff.summary(report, deviations))
-    return 1 if report.unapproved else 0
+    pending = args.release and any(d.pending for d in deviations)
+    return 1 if report.unapproved or pending else 0
 
 
 if __name__ == "__main__":
