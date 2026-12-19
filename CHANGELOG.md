@@ -606,7 +606,7 @@ went with the NumPy engine are listed in `docs/deviations.md`, class 10.
 - `placewise.outline(ident, simplify_m=None)`, `Geocoder.outline` and `Client.outline`: a place's
   outline as GeoJSON; `Outline.to_geojson`, `Entity.geojson`; `placewise.io.to_geojson`,
   `write_geojson`, `entity_feature`, `outline_geometry`.
-- `Geocoder.parse` and `Client.parse`, and `POST /v1/parse`: location texts read against the packs.
+- `Client.parse` and `POST /v1/parse`: location texts read against the packs.
 - `placewise sandbox`: the map Sandbox on a loopback server.
 - `Place.type` (an admin2's "county", "census division" ...), appended last.
 - `placewise.geo`: `nest`, `open_ring`, `planar_signed_area`, `simplify_ring`.
