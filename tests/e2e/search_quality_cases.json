@@ -88,7 +88,7 @@
   {"q": "Noida", "top": ["lgd:ulb:301210", "geonames:7279746"], "category": "small city"},
   {"q": "Gurugram", "top": ["lgd:ulb:248576", "geonames:1270642"], "category": "small city"},
   {"q": "Springfield", "top": ["census:2970000", "census:1772000", "census:2567000"], "category": "ambiguous"},
-  {"q": "Springfield", "options": {"state": "IL"}, "top": ["census:1772000"], "category": "ambiguous"},
+  {"q": "Springfield", "options": {"admin1": "IL"}, "top": ["census:1772000"], "category": "ambiguous"},
   {"q": "Springfield, MA", "top": ["census:2567000"], "category": "ambiguous"},
   {"q": "Portland", "top": ["census:4159000"], "top3": ["census:2360545"], "category": "ambiguous", "needs": ["world:admin1.population"]},
   {"q": "Portland, ME", "top": ["census:2360545"], "category": "ambiguous"},
