@@ -2,6 +2,26 @@
 
 ## Unreleased (0.3.0)
 
+### Area lookup proves named points and parks (#42)
+
+- **Small areas in Canada, India and the US keep their city.** Canadian populated places, Indian
+  neighbourhoods and the GeoNames places inside a unit are now proven over an area, not given up on
+  when one is in reach. Of 50 boxes of about 100 m in Toronto, 49 have their city (it was 1); in
+  Delhi 36 (15), in New York 33 (27).
+- **Parks near an area are proven** too, so `near` is uniform more often: 13 of 25 boxes of 1 km
+  in India (it was 5), 11 in the US (8).
+- **A field straddles only for what it reads.** A sublocality, an FSA or a ZIP Code that changes
+  within the area no longer takes the city (Canada) or admin2 (Canada, US) with it.
+- **Override hooks can say what they change.** An `overrides` object with only `apply` may have
+  `area_effects`, pairs of field names and an extent: only those fields straddle, and only where the
+  extent meets the area. Without it every field straddles, as before. docs/area-lookup.md,
+  "Override hooks".
+- **Fixed:** on or beside a lake or sea, where `near` is sorted by distance, an area could call it
+  uniform though a city and a notable place swapped order within it.
+- Point lookups answer exactly as before.
+- Still not proven: water near a point. Rates before and after, for the world, the US, Canada, India
+  and three cities: docs/area-lookup.md.
+
 ### Auto mode fetches regional packs (#38)
 
 - **Packs by region.** Over an `index-v3.json`, what a lookup or a search fetches is the pack

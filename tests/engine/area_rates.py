@@ -1,10 +1,10 @@
 """How often real areas come back uniform (docs/area-lookup.md, "Uniform rates over real packs"):
-boxes and polygons of 0.01, 0.1 and 1 degree around random land points, each checked at random
+boxes and polygons of --sizes degrees around random land points, each checked at random
 points inside as the property test checks them (test_lookup_area.check), and per field the number
 of areas it was uniform over.
 
     uv run python tests/engine/area_rates.py PACK... [--areas 25] [--points 1000] [--seed 11]
-        [--within SOUTH,WEST,NORTH,EAST]
+        [--within SOUTH,WEST,NORTH,EAST] [--sizes 0.01,0.1,1]
 """
 
 import argparse
@@ -64,12 +64,13 @@ def main():
     parser.add_argument("--points", type=int, default=1000)
     parser.add_argument("--seed", type=int, default=11)
     parser.add_argument("--within", default="-60,-180,75,180")
+    parser.add_argument("--sizes", default="0.01,0.1,1")
     args = parser.parse_args()
     geo = Geocoder(packs=args.packs)
     rng = random.Random(args.seed)
     centres = land_points(geo, rng, args.areas, tuple(map(float, args.within.split(","))))
     print("area | " + " | ".join(FIELDS) + " | ms")
-    for size in (0.01, 0.1, 1.0):
+    for size in map(float, args.sizes.split(",")):
         for kind in ("box", "polygon"):
             uniform, spent = Counter(), 0.0
             for y, x in centres:

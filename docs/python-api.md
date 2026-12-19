@@ -49,6 +49,6 @@ a.result.label, a.straddles           # "Ontario, Canada", ("city", "locality", 
 - **Changed**: names are local by default with packs that have them (`languages=["en"]` for English).
 - `placewise.geo`: the limits and changed signs in `docs/deviations.md`.
 
-A small area in Canada or India often has no city: a named point near by could win somewhere in it
-(docs/area-lookup.md). To label a map cell, look up its centre, and use `straddles` to tell what may
-differ in the cell.
+A small area has no city where a border crosses it, a ZIP Code's or an Indian PIN area's included, or
+where two places could each win somewhere in it (docs/area-lookup.md). To label a map cell, look up
+its centre, and use `straddles` to tell what may differ in the cell.
