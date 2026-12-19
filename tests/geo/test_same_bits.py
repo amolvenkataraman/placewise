@@ -9,7 +9,7 @@ import numpy as np
 from placewise import geo
 from placewise.packs import PointIndex
 
-DIGEST = "c7bce27fedefa8cc07ec7f27dbd7bca5a46d3a5eb991f472eace452465cc6e0e"
+DIGEST = "a4b7e37c227698315b0342c2ac837dab96ae7dc90646202d8120d2edb73857f2"
 
 
 def _answers():
@@ -24,6 +24,10 @@ def _answers():
         geo.geodesic(lat1, lon1, lat2, lon2),
         geo.initial_bearing(lat1, lon1, lat2, lon2),
         *geo.destination(lat1, lon1, lon2 + 180, np.abs(lat2) * 100),
+        *geo.along(lat1, lon1, lat2, lon2, lat1 / 60),
+        geo.cross_track(lat1, lon1, lat2, lon2, lon1 / 2, lat2),
+        geo.along_track(lat1, lon1, lat2, lon2, lon1 / 2, lat2),
+        geo.equirectangular(lat1, lon1, lat2, lon2),
     ]
     index = PointIndex(lat1[:2000], lon1[:2000])
     out.extend(index.nearest(lat2[2000:], lon2[2000:], k=3))

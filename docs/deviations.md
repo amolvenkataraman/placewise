@@ -521,6 +521,31 @@ label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/us
   change no answer.
 - **Decision.** Accepted.
 
+## Coordinate maths in geocoordinates (0.3.0, #44)
+
+`placewise.geo`'s maths moves from NumPy to the geocoordinates crate, one family at a time. Each is
+compared with `python -m placewise.tools.geodiff` over the 28,642 questions of
+`golden/geo-before.jsonl.gz` (the answers at 6b6f861). `golden/geo-deviations.json` lists every class
+of difference with its bound and an example, and who approved it: **a class nobody has approved blocks
+the release.** The answers are now the same bits on every platform; NumPy's sines were each machine's own.
+
+### Headings, destinations, points along and beside a path
+
+| Change | Where |
+|---|---|
+| **`along_track` is signed**: negative when the closest point is behind point 1. It was never negative, so ahead and behind could not be told apart | `along_track` |
+| A latitude beyond 90 degrees, or a NaN, answers NaN, as `haversine` does. It was a number without meaning | all but `equirectangular` |
+| Points 1 and 2 in one place or exactly opposite fix no path: NaN | `cross_track`, `along_track` |
+| One place written two ways (180 and -180, a pole at two longitudes) has heading 0, as the same numbers twice always had. It was the heading of rounding noise | `initial_bearing`, `final_bearing` (180) |
+| From a pole, a heading is measured from the meridian of the longitude given, as `initial_bearing` measures it | `destination` |
+| Between exactly opposite points one great circle is followed. The answer used to stay at an end | `along` |
+| Up to 26 m lost within a millimetre of opposite, and 1 cm beside a pole, are right now | `midpoint`, `along_track`, `destination` |
+| Rounding, under a micrometre | all |
+
+**Lookups** change in one place: exactly at the South Pole the nearest airport is on the point itself
+(NZSP, 0 km), and its heading is 0 (N) instead of rounding noise. That is 1,433 of the 1,323,319
+golden queries, all at latitude -90; every other answer is the same.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

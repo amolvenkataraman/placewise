@@ -11,7 +11,9 @@ publish.workspace = true
 
 [dependencies]
 bytemuck = "1.25"
-geocoordinates = { version = "0.15", default-features = false }
+# the commit of its branch feat/placewise-gaps (geocoordinates-rs#390) until that is released: a
+# release of placewise needs the version on crates.io (#44)
+geocoordinates = { git = "https://github.com/justin13888/geocoordinates-rs", rev = "b95a0017d733bcee68c4681013b46c749d360e3d", default-features = false }
 libm = "0.2.16"
 ruzstd = { version = "0.9", default-features = false, features = ["std"] }
 serde_json = { version = "1.0", features = ["preserve_order"] }

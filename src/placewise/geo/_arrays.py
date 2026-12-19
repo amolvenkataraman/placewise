@@ -17,3 +17,14 @@ def out(value):
 def wrap_lon(lon):
     """Longitude in [-180, 180)."""
     return (np.asarray(lon, dtype=np.float64) + 180.0) % 360.0 - 180.0
+
+
+def elementwise(fn, columns, *scalars):
+    """fn(*columns, *scalars) of the compiled module over broadcast float64 arrays, which it takes
+    flat; its answer (an array, or a tuple of them) in their shape, floats for scalars."""
+    arrays = np.broadcast_arrays(*as_floats(*columns))
+    shape = arrays[0].shape
+    answer = fn(*(np.ascontiguousarray(a.ravel()) for a in arrays), *scalars)
+    if isinstance(answer, tuple):
+        return tuple(out(a.reshape(shape)) for a in answer)
+    return out(answer.reshape(shape))

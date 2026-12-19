@@ -25,27 +25,48 @@ def _load(tmp_path, *entries):
     return diff.load(path)
 
 
+def _array(*values, kind="f"):
+    return {"array": kind, "shape": [len(values)], "values": list(values)}
+
+
 @pytest.mark.parametrize(
     ("before", "after", "kinds"),
     [
         ({"out": 1.0}, {"out": 1.0}, []),
-        ({"out": [1.0, 2.0]}, {"out": [1.0, 2.5]}, [("value", 0.5)]),
-        ({"out": 0.0}, {"out": "-0.0"}, [("value", 0.0)]),
-        ({"out": 1.0}, {"out": "nan"}, [("shape", None)]),
-        ({"out": 1}, {"out": 1.0}, [("value", 0.0)]),
-        ({"out": [1.0]}, {"out": 1.0}, [("shape", None)]),
-        ({"out": 1.0}, {"error": "ValueError", "message": "m"}, [("error", None)]),
-        ({"error": "E", "message": "a"}, {"error": "E", "message": "b"}, [("message", None)]),
-        ({"error": "E", "message": "a"}, {"error": "F", "message": "a"}, [("error", None)]),
-        (
-            {"out": {"array": "f", "shape": [2], "values": [1.0, 2.0]}},
-            {"out": {"array": "i", "shape": [2], "values": [1.0, 2.0]}},
-            [("shape", None)],
-        ),
+        ({"out": [1.0, 2.0]}, {"out": [1.0, 2.5]}, ["value"]),
+        ({"out": 0.0}, {"out": "-0.0"}, ["value"]),
+        ({"out": 1}, {"out": 1.0}, ["value"]),
+        ({"out": "17TPJ"}, {"out": "17TPK"}, ["value"]),
+        ({"out": [1.0, 2.0]}, {"out": ["nan", 2.5]}, ["value", "nan"]),
+        ({"out": [1.0]}, {"out": 1.0}, ["shape"]),
+        ({"out": 1.0}, {"out": None}, ["shape"]),
+        ({"out": _array(1.0, 2.0)}, {"out": _array(1.0, 2.0, kind="i")}, ["shape"]),
+        ({"out": 1.0}, {"error": "ValueError", "message": "m"}, ["error"]),
+        ({"error": "E", "message": "a"}, {"error": "E", "message": "b"}, ["message"]),
+        ({"error": "E", "message": "a"}, {"error": "F", "message": "a"}, ["error"]),
     ],
 )
 def test_differences(before, after, kinds):
     assert diff.differences(_record(**before), _record(**after)) == kinds
+
+
+@pytest.mark.parametrize(
+    ("before", "after", "measure", "size"),
+    [
+        ([1.0, 2.0], [1.0, 2.5], None, 0.5),
+        ([1.0, 2.0], ["nan", 2.5], None, 0.5),  # the NaN is the kind "nan"
+        (359.75, 0.25, "degrees", 0.5),
+        (-3.0, 3.5, "magnitude", 0.5),
+        ([90.0, 0.0], [90.0, 120.0], "metres", 0.0),  # a pole at any longitude
+        ([0.0, 180.0], [0.0, -180.0], "metres", 0.0),
+        ([_array(0.0, 5.0), _array(0.0, 5.0)], [_array(0.0, 5.0), _array(1.0, 5.0)], "metres", 111_195.08),
+        ("a", "b", None, float("inf")),
+        (["a", 1.0], ["b", 1.0], None, float("inf")),
+    ],
+)
+def test_sizes(before, after, measure, size):
+    found = diff.size(_record(out=before), _record(out=after), measure)
+    assert found == pytest.approx(size, abs=0.01)
 
 
 def test_an_entry_covers_only_what_it_names(tmp_path):
@@ -61,7 +82,9 @@ def test_different_questions_are_refused():
         diff.diff([_record(out=1.0)], [_record(args=(2.0,), out=1.0)], [])
 
 
-@pytest.mark.parametrize("bad", [{"reason": " "}, {"example": ""}, {"kind": "other"}, {"extra": 1}])
+@pytest.mark.parametrize(
+    "bad", [{"reason": " "}, {"example": ""}, {"kind": "other"}, {"extra": 1}, {"measure": "x"}]
+)
 def test_bad_entries_are_refused(tmp_path, bad):
     with pytest.raises(ValueError, match="deviation 0"):
         _load(tmp_path, _entry(**bad))
@@ -92,9 +115,8 @@ def test_arguments_survive_recording():
 # CPU and system to the next, so the recording's bits are only its own machine's. Each leaves this
 # list as it moves to geocoordinates (#44), whose answers are the same bits everywhere.
 NUMPY = {
-    "equirectangular", "final_bearing", "midpoint", "along", "cross_track", "along_track", "to_utm",
-    "from_utm", "to_ups", "from_ups", "to_utm_ups", "from_utm_ups", "to_ecef", "from_ecef", "ecef_to_enu",
-    "enu_to_ecef", "aer", "to_web_mercator", "from_web_mercator", "tile_bounds",
+    "to_utm", "from_utm", "to_ups", "from_ups", "to_utm_ups", "from_utm_ups", "to_ecef", "from_ecef",
+    "ecef_to_enu", "enu_to_ecef", "aer", "to_web_mercator", "from_web_mercator", "tile_bounds",
     "tile", "to_mgrs", "from_mgrs",
 }  # fmt: skip
 ROUNDING = 1e-6
@@ -110,11 +132,34 @@ def test_geo_answers_as_before_or_as_listed(tmp_path):
     wrong = {}  # (function, kind) -> (count, largest difference, its arguments)
     for a, b in zip(before, after, strict=True):
         name = a["f"].removesuffix("[]")
-        for kind, size in diff.differences(a, b):
-            rounding = name in NUMPY and size is not None and not ROUNDING < size < NAN_AS_INT
-            if rounding or any(d.covers(a["f"], a["args"], kind, size) for d in listed):
+        for kind in diff.differences(a, b):
+            size = diff.size(a, b)
+            rounding = name in NUMPY and kind == "value" and not ROUNDING < size < NAN_AS_INT
+            if rounding or any(d.covers(a, b, kind) for d in listed):
                 continue
             n, most, args = wrong.get((a["f"], kind), (0, -1.0, None))
-            worse = (size or 0.0) > most
-            wrong[a["f"], kind] = (n + 1, max(most, size or 0.0), str(a["args"])[:90] if worse else args)
+            worse = size > most
+            wrong[a["f"], kind] = (n + 1, max(most, size), str(a["args"])[:90] if worse else args)
     assert not wrong, "\n".join(f"{k}: {v}" for k, v in sorted(wrong.items()))
+
+
+def _pick(answer, i):
+    """Row i of an array answer."""
+    if isinstance(answer, dict):
+        return answer["values"][i]
+    return [_pick(v, i) for v in answer] if isinstance(answer, list) else answer
+
+
+def test_arrays_answer_as_single_calls(tmp_path):
+    """Why the deviations of array calls ("*[]") need no list of their own."""
+    run.write(tmp_path / "now.jsonl.gz", BEFORE)
+    single, checked = {}, 0
+    for r in run.read(tmp_path / "now.jsonl.gz"):
+        name = r["f"].removesuffix("[]")
+        if name == r["f"]:
+            single[name, json.dumps(r["args"])] = r
+        elif name not in NUMPY and "out" in r:
+            for i, args in enumerate(zip(*(c["values"] for c in r["args"]), strict=True)):
+                assert single[name, json.dumps(list(args))]["out"] == _pick(r["out"], i), (name, args)
+                checked += 1
+    assert checked > 5000

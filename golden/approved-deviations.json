@@ -4642,6 +4642,30 @@
       "op": "suggest",
       "reason": "India Post office names (docs/naming.md, \"India Post office names\"): a search result for a post office shows the area's name without the office type (\"Koramangala\", \"Jaipur\") and the office's own name as an alias (\"Koramangala S.O\", \"Jaipur B.O\"); the id keeps the office's name.",
       "issue": "#19"
+    },
+    {
+      "field": "airport.bearing_deg",
+      "points": [
+        [
+          -90.0,
+          null
+        ]
+      ],
+      "pending": true,
+      "issue": "#44",
+      "reason": "Exactly at the South Pole, on top of its airport (NZSP, 0 km away), the heading is 0 (N), as for any place on the point itself; it was the heading of rounding noise, another for each way of writing the pole (docs/deviations.md, \"Coordinate maths in geocoordinates\")."
+    },
+    {
+      "field": "airport.compass",
+      "points": [
+        [
+          -90.0,
+          null
+        ]
+      ],
+      "pending": true,
+      "issue": "#44",
+      "reason": "Exactly at the South Pole, on top of its airport (NZSP, 0 km away), the heading is 0 (N), as for any place on the point itself; it was the heading of rounding noise, another for each way of writing the pole (docs/deviations.md, \"Coordinate maths in geocoordinates\")."
     }
   ]
 }

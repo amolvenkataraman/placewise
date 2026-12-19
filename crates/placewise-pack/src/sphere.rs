@@ -1,14 +1,17 @@
 //! Maths on the sphere, the same bits on every platform.
 //!
-//! Distances between points are `geocoordinates`' (haversine on the IUGG mean sphere, Karney's
-//! geodesic on WGS 84); the rest (bearings and destinations on the sphere, the nearest point of a
-//! great-circle arc) is here. Every transcendental is the `libm` crate's, never `f64::sin` and
+//! Distances, bearings and points along a great circle are `geocoordinates`' (on the IUGG mean
+//! sphere; Karney's geodesic on WGS 84), taking any longitude and answering NaN where it refuses;
+//! the nearest point of a great-circle arc and the flat-earth approximation are here. Every transcendental is the `libm` crate's, never `f64::sin` and
 //! the like, which call the platform's maths library: an answer never depends on the machine.
 
 use core::f64::consts::PI;
 
-use geocoordinates::geodesy::{geodesic_distance, haversine_distance};
-use geocoordinates::{Coordinate, Crs};
+use geocoordinates::geodesy::{
+    along_track_distance_spherical, cross_track_distance_spherical, destination_spherical, geodesic_distance,
+    haversine_distance, initial_bearing_spherical, intermediate_spherical,
+};
+use geocoordinates::{Coordinate, Crs, Length};
 
 /// The IUGG mean Earth radius, km: the sphere of every spherical measure.
 pub const MEAN_RADIUS_KM: f64 = 6371.0088;
@@ -156,38 +159,88 @@ pub fn geodesic_km(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
     }
 }
 
-/// Heading in degrees [0, 360) at the start of the great circle from point 1 to point 2: 0 north,
-/// 90 east (0 for coincident points).
+/// Heading in degrees [0, 360) at the start of the great circle from point 1 to point 2
+/// (`geocoordinates`'): 0 north, 90 east; 0 for coincident points, NaN for an invalid one.
 pub fn initial_bearing(lat1: f64, lon1: f64, lat2: f64, lon2: f64) -> f64 {
-    let (phi1, phi2) = (lat1.to_radians(), lat2.to_radians());
-    let dlon = (lon2 - lon1).to_radians();
-    let (sin1, cos1) = libm::sincos(phi1);
-    let (sin2, cos2) = libm::sincos(phi2);
-    let (sin_d, cos_d) = libm::sincos(dlon);
-    let y = sin_d * cos2;
-    let x = cos1 * sin2 - sin1 * cos2 * cos_d;
-    libm::atan2(y, x).to_degrees().rem_euclid(360.0)
+    match (wgs84(lat1, lon1), wgs84(lat2, lon2)) {
+        // two valid points fail only where they are one place, which has no bearing
+        (Some(a), Some(b)) => initial_bearing_spherical(a, b).unwrap_or(0.0),
+        _ => f64::NAN,
+    }
 }
 
 /// (lat, lon) reached by travelling `km` from (lat, lon) along the great circle leaving on
-/// `bearing` degrees, on a sphere of `radius_km`; the longitude in [-180, 180).
+/// `bearing` degrees (`geocoordinates`'), on a sphere of `radius_km`; a negative `km` travels
+/// the other way. The longitude is in [-180, 180); NaN for invalid input.
 pub fn destination(lat: f64, lon: f64, bearing: f64, km: f64, radius_km: f64) -> (f64, f64) {
-    let (phi, lam, theta, delta) = (
-        lat.to_radians(),
-        lon.to_radians(),
-        bearing.to_radians(),
-        km / radius_km,
-    );
-    let (sin_phi, cos_phi) = libm::sincos(phi);
-    let (sin_delta, cos_delta) = libm::sincos(delta);
-    let (sin_theta, cos_theta) = libm::sincos(theta);
-    let phi2 = libm::asin(sin_phi * cos_delta + cos_phi * sin_delta * cos_theta);
-    let lam2 = lam
-        + libm::atan2(
-            sin_theta * sin_delta * cos_phi,
-            cos_delta - sin_phi * libm::sin(phi2),
-        );
-    (phi2.to_degrees(), wrap_lon(lam2.to_degrees()))
+    let Some(start) = wgs84(lat, lon) else {
+        return (f64::NAN, f64::NAN);
+    };
+    travel(start, bearing, km * (MEAN_RADIUS_KM / radius_km))
+}
+
+/// [`destination`] on the mean sphere.
+fn travel(start: Coordinate, bearing: f64, km: f64) -> (f64, f64) {
+    let bearing = if km < 0.0 { bearing + 180.0 } else { bearing };
+    point(destination_spherical(
+        start,
+        bearing,
+        Length::from_meters(km.abs() * 1000.0),
+    ))
+}
+
+fn point(p: Result<Coordinate, geocoordinates::Error>) -> (f64, f64) {
+    p.map_or((f64::NAN, f64::NAN), |p| (p.lat(), wrap_lon(p.lon())))
+}
+
+/// (lat, lon) at `fraction` of the way along the great circle from point 1 (0) to point 2 (1)
+/// (`geocoordinates`'), or beyond either end; NaN for invalid input.
+pub fn along(lat1: f64, lon1: f64, lat2: f64, lon2: f64, fraction: f64) -> (f64, f64) {
+    let (Some(a), Some(b)) = (wgs84(lat1, lon1), wgs84(lat2, lon2)) else {
+        return (f64::NAN, f64::NAN);
+    };
+    if (0.0..=1.0).contains(&fraction) {
+        return point(intermediate_spherical(a, b, fraction));
+    }
+    let km = haversine_distance(a, b).map_or(f64::NAN, |d| d.meters() / 1000.0);
+    travel(a, initial_bearing_spherical(a, b).unwrap_or(0.0), km * fraction)
+}
+
+/// Signed km from point 3 to the great circle through points 1 and 2 (`geocoordinates`', on a
+/// sphere of `radius_km`): negative to the left of the direction of travel, positive to the
+/// right; NaN where 1 and 2 fix no great circle (coincident or antipodal) or a point is invalid.
+pub fn cross_track([lat1, lon1, lat2, lon2, lat3, lon3]: [f64; 6], radius_km: f64) -> f64 {
+    on_path([lat1, lon1, lat2, lon2, lat3, lon3], radius_km, |p, a, b| {
+        cross_track_distance_spherical(p, a, b)
+    })
+}
+
+/// Signed km along the great circle through points 1 and 2, from 1 to its closest point to point
+/// 3 (`geocoordinates`'): negative behind point 1; NaN as [`cross_track`], and where point 3 is
+/// a pole of the circle, every point of which is then as near.
+pub fn along_track(points: [f64; 6], radius_km: f64) -> f64 {
+    on_path(points, radius_km, |p, a, b| {
+        along_track_distance_spherical(p, a, b)
+    })
+}
+
+fn on_path(
+    [lat1, lon1, lat2, lon2, lat3, lon3]: [f64; 6],
+    radius_km: f64,
+    f: impl Fn(Coordinate, Coordinate, Coordinate) -> Result<Length, geocoordinates::Error>,
+) -> f64 {
+    match (wgs84(lat1, lon1), wgs84(lat2, lon2), wgs84(lat3, lon3)) {
+        (Some(a), Some(b), Some(p)) => {
+            f(p, a, b).map_or(f64::NAN, |d| d.meters() / 1000.0 * (radius_km / MEAN_RADIUS_KM))
+        }
+        _ => f64::NAN,
+    }
+}
+
+/// Flat-earth approximation of the distance in km, for short hops.
+pub fn equirectangular(lat1: f64, lon1: f64, lat2: f64, lon2: f64, radius_km: f64) -> f64 {
+    let x = wrap_lon(lon2 - lon1).to_radians() * libm::cos(((lat1 + lat2) / 2.0).to_radians());
+    radius_km * libm::hypot(x, (lat2 - lat1).to_radians())
 }
 
 /// km to radians on the mean sphere, and back.
@@ -240,6 +293,47 @@ mod tests {
         // there and back: the distance travelled
         let (lat, lon) = destination(48.85, 2.35, 123.0, 500.0, MEAN_RADIUS_KM);
         assert!(close(haversine_km(48.85, 2.35, lat, lon), 500.0, 1e-9));
+    }
+
+    #[test]
+    fn bearings_and_destinations_at_the_edges() {
+        assert_eq!(initial_bearing(5.0, 5.0, 5.0, 5.0), 0.0);
+        assert!(initial_bearing(91.0, 0.0, 0.0, 0.0).is_nan());
+        // backwards is the other way
+        let back = destination(10.0, 20.0, 30.0, -100.0, MEAN_RADIUS_KM);
+        assert_eq!(back, destination(10.0, 20.0, 210.0, 100.0, MEAN_RADIUS_KM));
+        // the same angle on a sphere half the size is half the way
+        let half = destination(10.0, 20.0, 30.0, 50.0, MEAN_RADIUS_KM / 2.0);
+        assert_eq!(half, destination(10.0, 20.0, 30.0, 100.0, MEAN_RADIUS_KM));
+        assert!(destination(10.0, 20.0, f64::NAN, 1.0, MEAN_RADIUS_KM).0.is_nan());
+    }
+
+    #[test]
+    fn points_along_a_great_circle() {
+        let near = |p: (f64, f64), lat, lon| close(p.0, lat, 1e-12) && close(p.1, lon, 1e-12);
+        assert!(near(along(0.0, 0.0, 0.0, 10.0, 0.25), 0.0, 2.5));
+        assert!(near(along(0.0, 0.0, 0.0, 10.0, 1.5), 0.0, 15.0));
+        assert!(near(along(0.0, 0.0, 0.0, 10.0, -0.5), 0.0, -5.0));
+        assert!(near(along(3.0, 4.0, 3.0, 4.0, 2.0), 3.0, 4.0));
+    }
+
+    #[test]
+    fn distances_from_a_path() {
+        let east = |lat, lon| [0.0, 0.0, 0.0, 10.0, lat, lon];
+        let deg = 111.195_08;
+        assert!(close(cross_track(east(1.0, 5.0), MEAN_RADIUS_KM), -deg, 1e-5)); // to its left
+        assert!(close(
+            along_track(east(1.0, 5.0), MEAN_RADIUS_KM),
+            5.0 * deg,
+            1e-4
+        ));
+        assert!(close(
+            along_track(east(1.0, -2.0), MEAN_RADIUS_KM),
+            -2.0 * deg,
+            1e-4
+        )); // behind
+        assert!(along_track(east(90.0, 0.0), MEAN_RADIUS_KM).is_nan());
+        assert!(cross_track([1.0, 1.0, 1.0, 1.0, 5.0, 5.0], MEAN_RADIUS_KM).is_nan());
     }
 
     #[test]
@@ -298,6 +392,12 @@ mod tests {
             let (y, x) = destination(y1, x1, x3, y3.abs() * 100.0, MEAN_RADIUS_KM);
             put(y);
             put(x);
+            let (y, x) = along(y1, x1, y2, x2, y3 / 60.0);
+            put(y);
+            put(x);
+            put(cross_track([y1, x1, y2, x2, y3, x3], MEAN_RADIUS_KM));
+            put(along_track([y1, x1, y2, x2, y3, x3], MEAN_RADIUS_KM));
+            put(equirectangular(y1, x1, y2, x2, MEAN_RADIUS_KM));
             let (a, b, p) = (
                 unit(y1, x1),
                 unit(y1 + (y2 - y1) * 1e-3, x1 + (x2 - x1) * 1e-3),
@@ -318,7 +418,7 @@ mod tests {
     fn same_bits_on_every_platform() {
         assert_eq!(
             digest(),
-            "613ed26c2ad3c7e26caa400c87c935e6a18386b7ad71c5b8b51de72dcc62c809"
+            "c3efaaebc7ff7461958cff7e77c27373b9fd8798ee09f1d210015e66c798a089"
         );
     }
 }

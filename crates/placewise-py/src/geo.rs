@@ -2,6 +2,8 @@
 //! the same bits on every platform. Functions take equal-length 1-D float64 arrays (Python
 //! broadcasts and reshapes).
 
+use std::borrow::Cow;
+
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_pack::sphere;
 use pyo3::exceptions::PyValueError;
@@ -10,23 +12,7 @@ use pyo3::prelude::*;
 use crate::pack::{same_length, values};
 
 type F64s<'py> = PyReadonlyArray1<'py, f64>;
-
-fn pairwise<'py>(
-    py: Python<'py>,
-    [lat1, lon1, lat2, lon2]: [F64s<'py>; 4],
-    f: impl Fn(f64, f64, f64, f64) -> f64 + Send + Sync,
-) -> PyResult<Bound<'py, PyArray1<f64>>> {
-    let (lat1, lon1, lat2, lon2) = (values(&lat1), values(&lon1), values(&lat2), values(&lon2));
-    for n in [lon1.len(), lat2.len(), lon2.len()] {
-        same_length(lat1.len(), n)?;
-    }
-    let out = py.detach(|| {
-        (0..lat1.len())
-            .map(|i| f(lat1[i], lon1[i], lat2[i], lon2[i]))
-            .collect::<Vec<f64>>()
-    });
-    Ok(PyArray1::from_vec(py, out))
-}
+type Array<'py> = Bound<'py, PyArray1<f64>>;
 
 /// Great-circle km on a sphere of radius_km (haversine; NaN for an invalid point).
 #[pyfunction]
@@ -40,7 +26,7 @@ fn haversine<'py>(
 ) -> PyResult<Bound<'py, PyArray1<f64>>> {
     let k = radius_km / sphere::MEAN_RADIUS_KM;
     let exact = radius_km == sphere::MEAN_RADIUS_KM;
-    pairwise(py, [lat1, lon1, lat2, lon2], move |a, b, c, d| {
+    each(py, [lat1, lon1, lat2, lon2], move |[a, b, c, d]| {
         let km = sphere::haversine_km(a, b, c, d);
         if exact { km } else { km * k }
     })
@@ -61,7 +47,9 @@ fn geodesic<'py>(
     lat2: F64s<'py>,
     lon2: F64s<'py>,
 ) -> PyResult<Bound<'py, PyArray1<f64>>> {
-    pairwise(py, [lat1, lon1, lat2, lon2], sphere::geodesic_km)
+    each(py, [lat1, lon1, lat2, lon2], |[a, b, c, d]| {
+        sphere::geodesic_km(a, b, c, d)
+    })
 }
 
 /// Initial great-circle bearing, degrees [0, 360).
@@ -73,11 +61,44 @@ fn initial_bearing<'py>(
     lat2: F64s<'py>,
     lon2: F64s<'py>,
 ) -> PyResult<Bound<'py, PyArray1<f64>>> {
-    pairwise(py, [lat1, lon1, lat2, lon2], sphere::initial_bearing)
+    each(py, [lat1, lon1, lat2, lon2], |[a, b, c, d]| {
+        sphere::initial_bearing(a, b, c, d)
+    })
+}
+
+/// The columns of a function over points: equal-length 1-D arrays.
+fn columns<'a, const N: usize>(given: &'a [F64s<'_>; N]) -> PyResult<[Cow<'a, [f64]>; N]> {
+    let out = given.each_ref().map(values);
+    for c in &out[1..] {
+        same_length(out[0].len(), c.len())?;
+    }
+    Ok(out)
+}
+
+/// f(row) -> one column.
+fn each<'py, const N: usize>(
+    py: Python<'py>,
+    given: [F64s<'py>; N],
+    f: impl Fn([f64; N]) -> f64 + Send + Sync,
+) -> PyResult<Array<'py>> {
+    let c = columns(&given)?;
+    let out = py.detach(|| (0..c[0].len()).map(|i| f(c.each_ref().map(|c| c[i]))).collect());
+    Ok(PyArray1::from_vec(py, out))
+}
+
+/// f(row) -> two columns.
+fn each_pair<'py, const N: usize>(
+    py: Python<'py>,
+    given: [F64s<'py>; N],
+    f: impl Fn([f64; N]) -> (f64, f64) + Send + Sync,
+) -> PyResult<(Array<'py>, Array<'py>)> {
+    let c = columns(&given)?;
+    let (a, b): (Vec<f64>, Vec<f64>) =
+        py.detach(|| (0..c[0].len()).map(|i| f(c.each_ref().map(|c| c[i]))).unzip());
+    Ok((PyArray1::from_vec(py, a), PyArray1::from_vec(py, b)))
 }
 
 /// (lat, lon) reached along a great circle from each point.
-#[allow(clippy::type_complexity)]
 #[pyfunction]
 fn destination<'py>(
     py: Python<'py>,
@@ -86,17 +107,77 @@ fn destination<'py>(
     bearing: F64s<'py>,
     km: F64s<'py>,
     radius_km: f64,
-) -> PyResult<(Bound<'py, PyArray1<f64>>, Bound<'py, PyArray1<f64>>)> {
-    let (lat, lon, bearing, km) = (values(&lat), values(&lon), values(&bearing), values(&km));
-    for n in [lon.len(), bearing.len(), km.len()] {
-        same_length(lat.len(), n)?;
-    }
-    let (out_lat, out_lon): (Vec<f64>, Vec<f64>) = py.detach(|| {
-        (0..lat.len())
-            .map(|i| sphere::destination(lat[i], lon[i], bearing[i], km[i], radius_km))
-            .unzip()
-    });
-    Ok((PyArray1::from_vec(py, out_lat), PyArray1::from_vec(py, out_lon)))
+) -> PyResult<(Array<'py>, Array<'py>)> {
+    each_pair(py, [lat, lon, bearing, km], |[lat, lon, bearing, km]| {
+        sphere::destination(lat, lon, bearing, km, radius_km)
+    })
+}
+
+/// (lat, lon) at a fraction of the way along the great circle from point 1 to point 2.
+#[pyfunction]
+fn along<'py>(
+    py: Python<'py>,
+    lat1: F64s<'py>,
+    lon1: F64s<'py>,
+    lat2: F64s<'py>,
+    lon2: F64s<'py>,
+    fraction: F64s<'py>,
+) -> PyResult<(Array<'py>, Array<'py>)> {
+    each_pair(py, [lat1, lon1, lat2, lon2, fraction], |[a, b, c, d, f]| {
+        sphere::along(a, b, c, d, f)
+    })
+}
+
+/// Signed km from point 3 to the great circle through points 1 and 2 (right positive).
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn cross_track<'py>(
+    py: Python<'py>,
+    lat1: F64s<'py>,
+    lon1: F64s<'py>,
+    lat2: F64s<'py>,
+    lon2: F64s<'py>,
+    lat3: F64s<'py>,
+    lon3: F64s<'py>,
+    radius_km: f64,
+) -> PyResult<Array<'py>> {
+    each(py, [lat1, lon1, lat2, lon2, lat3, lon3], |p| {
+        sphere::cross_track(p, radius_km)
+    })
+}
+
+/// Signed km from point 1 along the great circle through points 1 and 2 to its closest point to
+/// point 3.
+#[pyfunction]
+#[allow(clippy::too_many_arguments)]
+fn along_track<'py>(
+    py: Python<'py>,
+    lat1: F64s<'py>,
+    lon1: F64s<'py>,
+    lat2: F64s<'py>,
+    lon2: F64s<'py>,
+    lat3: F64s<'py>,
+    lon3: F64s<'py>,
+    radius_km: f64,
+) -> PyResult<Array<'py>> {
+    each(py, [lat1, lon1, lat2, lon2, lat3, lon3], |p| {
+        sphere::along_track(p, radius_km)
+    })
+}
+
+/// Flat-earth km on a sphere of radius_km.
+#[pyfunction]
+fn equirectangular<'py>(
+    py: Python<'py>,
+    lat1: F64s<'py>,
+    lon1: F64s<'py>,
+    lat2: F64s<'py>,
+    lon2: F64s<'py>,
+    radius_km: f64,
+) -> PyResult<Array<'py>> {
+    each(py, [lat1, lon1, lat2, lon2], |[a, b, c, d]| {
+        sphere::equirectangular(a, b, c, d, radius_km)
+    })
 }
 
 /// Exact k-nearest and radius search over fixed points, haversine km.
@@ -172,6 +253,10 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(geodesic, m)?)?;
     m.add_function(wrap_pyfunction!(initial_bearing, m)?)?;
     m.add_function(wrap_pyfunction!(destination, m)?)?;
+    m.add_function(wrap_pyfunction!(along, m)?)?;
+    m.add_function(wrap_pyfunction!(cross_track, m)?)?;
+    m.add_function(wrap_pyfunction!(along_track, m)?)?;
+    m.add_function(wrap_pyfunction!(equirectangular, m)?)?;
     m.add_class::<PointIndex>()?;
     Ok(())
 }

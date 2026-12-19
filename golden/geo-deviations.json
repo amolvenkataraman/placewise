@@ -1,4 +1,433 @@
 {
   "about": "Differences of placewise.geo from its answers at 6b6f861 (golden/geo-before.jsonl.gz), before its maths moved to geocoordinates (#44): python -m placewise.tools.geodiff diff. Every entry says why and shows an example. approved_by and approval (a link) are filled in only once a person has approved the entry; CI accepts a listed entry, a release needs every entry approved.",
-  "deviations": []
+  "deviations": [
+    {
+      "function": "*[]",
+      "kind": "value",
+      "reason": "Array calls answer exactly as the single calls do (tests/tools/geodiff checks it), so their differences are those listed for the single calls.",
+      "example": "initial_bearing of arrays"
+    },
+    {
+      "function": "*[]",
+      "kind": "nan",
+      "reason": "As above: array calls answer as the single calls do.",
+      "example": "initial_bearing of arrays holding latitude 91"
+    },
+    {
+      "function": "initial_bearing",
+      "kind": "value",
+      "within": 1e-09,
+      "measure": "degrees",
+      "reason": "Rounding: geocoordinates compares the points' longitudes after bringing them into range.",
+      "example": "(0, -180) to (10, 181): 5.652583268938552 -> 5.6525832689386935"
+    },
+    {
+      "function": "initial_bearing",
+      "kind": "value",
+      "args": [
+        [
+          0.0,
+          180.0,
+          0.0,
+          -180.0
+        ],
+        [
+          0.0,
+          -180.0,
+          0.0,
+          180.0
+        ],
+        [
+          90.0,
+          0.0,
+          90.0,
+          123.0
+        ],
+        [
+          90.0,
+          123.0,
+          90.0,
+          0.0
+        ]
+      ],
+      "reason": "A fix: one place written two ways (180 and -180, a pole at two longitudes) has no heading, so the answer is 0, as for the same numbers twice; it was the heading of rounding noise.",
+      "example": "(0, 180) to (0, -180): 90.0 -> 0.0"
+    },
+    {
+      "function": "initial_bearing",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 is no place: NaN, as haversine and geodesic answer; it was a number without meaning.",
+      "example": "(0, 0) to (91, 0): -0.0 -> nan"
+    },
+    {
+      "function": "final_bearing",
+      "kind": "value",
+      "within": 1e-09,
+      "measure": "degrees",
+      "reason": "Rounding, as initial_bearing, which it reads backwards.",
+      "example": "(0, -180) to (10, 181): 5.740074136412545 -> 5.740074136412659"
+    },
+    {
+      "function": "final_bearing",
+      "kind": "value",
+      "args": [
+        [
+          "-0.0",
+          "-0.0",
+          0.0,
+          0.0
+        ],
+        [
+          0.0,
+          180.0,
+          0.0,
+          -180.0
+        ],
+        [
+          0.0,
+          -180.0,
+          0.0,
+          180.0
+        ],
+        [
+          90.0,
+          0.0,
+          90.0,
+          123.0
+        ],
+        [
+          90.0,
+          123.0,
+          90.0,
+          0.0
+        ]
+      ],
+      "reason": "A fix: one place written two ways answers 180, as the same numbers twice always did (initial_bearing's 0, reversed).",
+      "example": "(0, 180) to (0, -180): 90.0 -> 180.0"
+    },
+    {
+      "function": "final_bearing",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 is no place: NaN, as initial_bearing.",
+      "example": "(0, 0) to (91, 0): 0.0 -> nan"
+    },
+    {
+      "function": "destination",
+      "kind": "value",
+      "within": 1e-06,
+      "measure": "metres",
+      "reason": "Rounding: geocoordinates turns unit vectors, where the old code took an arcsine.",
+      "example": "under a tenth of a micrometre everywhere"
+    },
+    {
+      "function": "destination",
+      "kind": "value",
+      "within": 0.02,
+      "measure": "metres",
+      "reason": "A fix: at and beside a pole the old arcsine lost up to a centimetre.",
+      "example": "(-89.9999999, -45) heading 359.9 for 0 km: latitude -90.0 -> -89.9999999"
+    },
+    {
+      "function": "destination",
+      "kind": "value",
+      "args": [
+        [
+          90.0,
+          123.0,
+          180.0,
+          1.5
+        ],
+        [
+          90.0,
+          123.0,
+          180.0,
+          900.0
+        ],
+        [
+          90.0,
+          123.0,
+          180.0,
+          15000.0
+        ],
+        [
+          90.0,
+          0.0,
+          45.0,
+          1.5
+        ],
+        [
+          90.0,
+          0.0,
+          45.0,
+          900.0
+        ],
+        [
+          90.0,
+          0.0,
+          45.0,
+          15000.0
+        ]
+      ],
+      "reason": "A fix: from a pole, a heading is measured from the meridian of the longitude given, as initial_bearing measures it, so south from (90, 123) runs down 123 E; the old answer ran down another meridian.",
+      "example": "(90, 123) heading 180 for 900 km: longitude -147 -> 123"
+    },
+    {
+      "function": "destination",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 is no place: NaN. A NaN longitude makes both NaN, where the latitude alone was answered.",
+      "example": "(91, 0) heading 180 for 0 km: (89.0, 0.0) -> (nan, nan)"
+    },
+    {
+      "function": "along",
+      "kind": "value",
+      "within": 1e-06,
+      "measure": "metres",
+      "reason": "Rounding: geocoordinates travels from the first point on its heading, where the old code weighted the two ends.",
+      "example": "under a tenth of a micrometre"
+    },
+    {
+      "function": "along",
+      "kind": "value",
+      "args": [
+        [
+          90.0,
+          0.0,
+          -90.0,
+          0.0,
+          0.25
+        ],
+        [
+          90.0,
+          0.0,
+          -90.0,
+          0.0,
+          1.5
+        ],
+        [
+          90.0,
+          0.0,
+          -90.0,
+          0.0,
+          -0.5
+        ],
+        [
+          -90.0,
+          0.0,
+          90.0,
+          0.0,
+          0.25
+        ],
+        [
+          -90.0,
+          0.0,
+          90.0,
+          0.0,
+          1.5
+        ],
+        [
+          -90.0,
+          0.0,
+          90.0,
+          0.0,
+          -0.5
+        ],
+        [
+          -89.9999999,
+          -45.0,
+          90.0,
+          123.0,
+          0.25
+        ],
+        [
+          -89.9999999,
+          -45.0,
+          90.0,
+          123.0,
+          1.0
+        ],
+        [
+          -89.9999999,
+          -45.0,
+          90.0,
+          123.0,
+          1.5
+        ],
+        [
+          -89.9999999,
+          -45.0,
+          90.0,
+          123.0,
+          -0.5
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          -180.0,
+          0.25
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          -180.0,
+          1.0
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          -180.0,
+          1.5
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          -180.0,
+          -0.5
+        ],
+        [
+          "-0.0",
+          "-0.0",
+          0.0,
+          180.0,
+          0.25
+        ],
+        [
+          "-0.0",
+          "-0.0",
+          0.0,
+          180.0,
+          1.5
+        ],
+        [
+          "-0.0",
+          "-0.0",
+          0.0,
+          180.0,
+          -0.5
+        ]
+      ],
+      "reason": "A fix: between exactly opposite points every great circle is a shortest path; one of them is followed, where the old answer stayed at one end or jumped to the other.",
+      "example": "a quarter of the way from (90, 0) to (-90, 0): (90.0, 0.0) -> (45.0, 0.0)"
+    },
+    {
+      "function": "along",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 is no place: NaN, as initial_bearing.",
+      "example": "(0, 0) to (91, 0), a quarter of the way: (22.75, 0.0) -> (nan, nan)"
+    },
+    {
+      "function": "midpoint",
+      "kind": "value",
+      "within": 1e-06,
+      "measure": "metres",
+      "reason": "Rounding: geocoordinates travels from the first point on its heading, where the old code weighted the two ends.",
+      "example": "under a tenth of a micrometre"
+    },
+    {
+      "function": "midpoint",
+      "kind": "value",
+      "args": [
+        [
+          -89.9999999,
+          -45.0,
+          90.0,
+          0.0
+        ],
+        [
+          -89.9999999,
+          -45.0,
+          90.0,
+          123.0
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          180.0
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          -180.0
+        ]
+      ],
+      "reason": "A fix: within a millimetre or so of exactly opposite, the old weights lost up to 26 m of the halfway point.",
+      "example": "(1e-9, -1e-9) to (0, 180): latitude 45.000201 -> 45.000435"
+    },
+    {
+      "function": "midpoint",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 is no place: NaN, as initial_bearing.",
+      "example": "(0, 0) to (91, 0): (45.5, 0.0) -> (nan, nan)"
+    },
+    {
+      "function": "cross_track",
+      "kind": "value",
+      "within": 1e-09,
+      "reason": "Rounding, in km: under a micrometre.",
+      "example": "5531.992357218222 -> 5531.992357218379"
+    },
+    {
+      "function": "cross_track",
+      "kind": "nan",
+      "reason": "Points 1 and 2 in one place, or exactly opposite, fix no great circle, and a latitude beyond 90 is no place: NaN, where the old number had no meaning.",
+      "example": "(90, 0) to (90, 0), point (85.06, 20): 187.6673864912704 -> nan"
+    },
+    {
+      "function": "along_track",
+      "kind": "value",
+      "within": 1e-09,
+      "reason": "Rounding, in km: under a micrometre.",
+      "example": "20010.214569190386 -> 20010.21456919007"
+    },
+    {
+      "function": "along_track",
+      "kind": "value",
+      "within": 5e-06,
+      "measure": "magnitude",
+      "reason": "A CHANGE OF MEANING: the distance is signed, negative where the closest point of the circle is behind point 1; the old arccosine could not tell ahead from behind (and lost up to 4 mm on paths of a centimetre).",
+      "example": "path (0, 0) to (0, 10), point (1, -2): 222.39 -> -222.39"
+    },
+    {
+      "function": "along_track",
+      "kind": "value",
+      "args": [
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          180.0,
+          53.4937743,
+          141.3124213
+        ],
+        [
+          1e-09,
+          -1e-09,
+          0.0,
+          -180.0,
+          -15.2601077,
+          53.0683812
+        ]
+      ],
+      "reason": "A fix: on paths between points a fraction of a millimetre from opposite, the old code lost up to 32 m; the answer is signed too.",
+      "example": "(1e-9, -1e-9) to (0, 180), point (53.4937743, 141.3124213): 16308.5350 -> 16308.5675"
+    },
+    {
+      "function": "along_track",
+      "kind": "nan",
+      "reason": "Points 1 and 2 in one place, or exactly opposite, fix no great circle, and a latitude beyond 90 is no place: NaN, where the old number had no meaning. So is a point 90 degrees from the whole circle, every point of which is then as near.",
+      "example": "(90, 0) to (90, 0), point (85.06, 20): 516.3261053858218 -> nan"
+    },
+    {
+      "function": "equirectangular",
+      "kind": "value",
+      "within": 1e-10,
+      "reason": "Rounding: the cosine and the square root are libm's, not NumPy's.",
+      "example": "18935.59184411394 -> 18935.591844113937"
+    }
+  ]
 }

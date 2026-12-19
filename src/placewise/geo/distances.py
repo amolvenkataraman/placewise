@@ -1,13 +1,13 @@
 """Distances between points. Pick by need: `equirectangular` for short hops in hot loops,
 `haversine` (the default) for labels and thresholds, `geodesic` for reported numbers. The
-haversine and the geodesic are computed in Rust (crates/placewise-pack, sphere.rs): the same bits
-on every platform."""
+distances are computed in Rust (geocoordinates, through crates/placewise-pack, sphere.rs): the same
+bits on every platform."""
 
 import numpy as np
 
 from placewise.constants.earth import MEAN_RADIUS_KM
 
-from ._arrays import as_floats, out, wrap_lon
+from ._arrays import elementwise, out
 from .units import convert
 
 
@@ -24,10 +24,9 @@ def haversine(lat1, lon1, lat2, lon2, radius_km=MEAN_RADIUS_KM):
 def equirectangular(lat1, lon1, lat2, lon2, radius_km=MEAN_RADIUS_KM):
     """Flat-earth approximation in km: fastest, accurate for short hops (well under 0.1 % below
     ~10 km away from the poles), increasingly wrong over long distances."""
-    lat1, lon1, lat2, lon2 = as_floats(lat1, lon1, lat2, lon2)
-    x = np.radians(wrap_lon(lon2 - lon1)) * np.cos(np.radians((lat1 + lat2) / 2))
-    y = np.radians(lat2 - lat1)
-    return out(radius_km * np.hypot(x, y))
+    from placewise import _core
+
+    return out(radius_km * np.asarray(_pairwise(_core.equirectangular, lat1, lon1, lat2, lon2, 1.0)))
 
 
 def geodesic(lat1, lon1, lat2, lon2):
@@ -40,11 +39,8 @@ def geodesic(lat1, lon1, lat2, lon2):
 
 
 def _pairwise(fn, *values):
-    """fn over broadcast float64 arrays, flattened for the compiled module, in their shape."""
-    arrays = np.broadcast_arrays(*as_floats(*values[:4]))
-    shape = arrays[0].shape
-    flat = [np.ascontiguousarray(a.ravel()) for a in arrays]
-    return out(fn(*flat, *values[4:]).reshape(shape))
+    """fn over four broadcast float64 arrays and the scalars after them."""
+    return elementwise(fn, values[:4], *values[4:])
 
 
 _METHODS = {"haversine": haversine, "fast": equirectangular, "geodesic": geodesic}

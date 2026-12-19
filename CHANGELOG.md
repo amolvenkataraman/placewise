@@ -2,6 +2,16 @@
 
 ## Unreleased (0.3.0)
 
+### `placewise.geo`'s maths is geocoordinates' (#44)
+
+- **`along_track` is signed** (breaking): negative when the closest point of the path is behind
+  point 1. It was never negative; `abs()` gives the old number.
+- **Invalid points answer NaN** from `initial_bearing`, `final_bearing`, `destination`, `along`,
+  `midpoint`, `cross_track` and `along_track`, as from `haversine`: a latitude beyond 90, a NaN. So
+  do the last two when points 1 and 2 are one place or exactly opposite.
+- Every difference, with its bound and whether it is approved yet: docs/deviations.md,
+  "Coordinate maths in geocoordinates".
+
 ### The release is its plan: postcodes by region, plan.json, settled names pools
 
 - **Postcodes by region.** The planner splits `world-postal` (69 MB, over the 32 MiB location
