@@ -1,6 +1,8 @@
 //! What the per-country naming rules share (placewise.engine.naming._common): polygon lookups
 //! that reach the shore, GeoNames places inside a boundary, and the per-point answer.
 
+use placewise_pack::PointIndex;
+use placewise_pack::probe;
 use placewise_pack::{Container, Error};
 
 use super::{Make, Named, Pick};
@@ -8,6 +10,7 @@ use crate::admin::pick;
 use crate::answer::{Cities as CitiesAnswer, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
 use crate::cities::Cities;
+use crate::margins::{Candidates, Usable, pick_holds};
 
 /// Feature pairs measured exactly per block of points (bounded memory).
 const PAIRS_PER_BLOCK: usize = 4_000_000;
@@ -103,7 +106,7 @@ pub(crate) fn near_features<C: Container>(
 pub fn near_bbox(boxes: &[[f64; 4]], rows: &[i64], lat: &[f64], lon: &[f64], km: f64) -> Vec<bool> {
     let dlat = km / 110.0;
     // an area probe: the test must come out the same everywhere in the area
-    placewise_pack::probe::check(lat, lon, |at, region, _| {
+    probe::check(lat, lon, |at, region, _| {
         let [s, _, n, _] = region.degrees();
         let low = if s <= 0.0 && n >= 0.0 {
             0.0
@@ -158,9 +161,9 @@ pub fn within<C: Container>(
         // at any distance: an area probe proves the side of km itself (the distance to an edge
         // moves by no more than the point does)
         let layer = cat.polygons(key)?;
-        let d = placewise_pack::probe::quiet(|| layer.nearest_edge_km(&gl, &go, &feats))?;
+        let d = probe::quiet(|| layer.nearest_edge_km(&gl, &go, &feats))?;
         for (&i, dd) in group.iter().zip(d) {
-            placewise_pack::probe::check(&lat[i..=i], &lon[i..=i], |_, region, _| {
+            probe::check(&lat[i..=i], &lon[i..=i], |_, region, _| {
                 let r = crate::margins::spread(region) + 1e-6;
                 if dd - r > km || dd + r <= km {
                     Ok(())
@@ -175,6 +178,13 @@ pub fn within<C: Container>(
         }
     }
     Ok((out, dist))
+}
+
+/// The rows of a point index within `km` of a point, with the km to each, as area proofs read
+/// them ([`Candidates`]).
+pub fn rows_within(index: &PointIndex<'_>, lat: f64, lon: f64, km: f64) -> Vec<(usize, f64)> {
+    let found = index.within(lat, lon, km);
+    found.into_iter().map(|f| (f.index, f.km)).collect()
 }
 
 /// Per point (positions `pts` of the batch, nearest-first candidates in `c`), the nearest
@@ -226,57 +236,27 @@ pub fn geonames_inside<C: Container>(
             out[j] = r as i64;
         }
     }
-    // an area probe: the place found (or none) is every point's: it stays within max_km and
-    // among the nearest read, and every other eligible place in the feature is farther everywhere
+    // an area probe: the place found (or none) is every point's (the list read holds the k
+    // nearest within CITY_RADIUS_KM), in the stage the caller named
+    let reach = max_km.min(crate::consts::CITY_RADIUS_KM);
+    let index = cat.point_index(cities.layer)?;
     for (j, &p) in pts.iter().enumerate() {
         if feature[j] < 0 {
             continue;
         }
-        let _s = crate::margins::Stage::set(crate::area::stage::LOCAL);
-        placewise_pack::probe::check(&lat[p..=p], &lon[p..=p], |_, region, limits| {
-            let all = cities.spans(
-                cat,
-                region,
-                limits,
-                crate::consts::CITY_RADIUS_KM.max(max_km),
-                None,
-            )?;
-            let near: Vec<&crate::margins::Span> = all
-                .iter()
-                .filter(|s| s.lo <= max_km && eligible(s.row) && s.row as i64 != out[j])
-                .collect();
-            let rows: Vec<usize> = near.iter().map(|s| s.row).collect();
-            let inside = if rows.is_empty() {
-                Vec::new()
-            } else {
-                cities.inside(cat, key, &rows).map_err(|e| e.to_string())?
+        probe::check(&lat[p..=p], &lon[p..=p], |_, region, limits| {
+            let c = Candidates {
+                k,
+                km: reach,
+                within: |y, x, d| rows_within(&index, y, x, d),
             };
-            let rivals = near
-                .iter()
-                .zip(inside)
-                .filter(|(s, f)| *f == feature[j] && !skip(j, names.get(s.row)));
-            let Ok(w) = usize::try_from(out[j]) else {
-                return match rivals.map(|(s, _)| s.row).next() {
-                    None => Ok(()),
-                    Some(r) => Err(format!("local: place {r} may be within {max_km} km")),
-                };
-            };
-            let me = all
-                .iter()
-                .find(|s| s.row == w)
-                .ok_or("local: the place is out of reach")?;
-            let others = all.iter().filter(|s| s.row != w).map(|s| s.lo);
-            // the list read holds the k nearest within CITY_RADIUS_KM
-            let reach = max_km.min(crate::consts::CITY_RADIUS_KM);
-            if me.hi > reach || !crate::margins::stays_listed(me.hi, k, others) {
-                return Err(format!("local: place {w} may be beyond {max_km} km or unlisted"));
-            }
-            for (s, _) in rivals {
-                if !crate::margins::clearly_below(me.hi, s.lo) {
-                    return Err(format!("local: place {} may be nearer than {w}", s.row));
-                }
-            }
-            Ok(())
+            pick_holds(region, limits, &c, usize::try_from(out[j]).ok(), |r| {
+                let ok = eligible(r)
+                    && cities.inside(cat, key, &[r]).map_err(|e| e.to_string())? == [feature[j]]
+                    && !skip(j, names.get(r));
+                Ok(ok.then_some(Usable { tier: 0, reach }))
+            })
+            .map_err(|why| format!("places: {why}"))
         });
     }
     Ok(out)

@@ -14,8 +14,10 @@ use super::usa::sublocality_inside;
 use super::{ADMIN2, Base, Boundaries, CITY, Ctx, LOCALITY, Make, Named, POSTAL, SUBLOCALITY};
 use crate::admin::pick;
 use crate::answer::Rule;
+use crate::area::stage;
 use crate::catalog::{Catalog, LayerId};
 use crate::consts::{CAN_DIVISIONS, CAN_FSA, CAN_METROS, CAN_NAMED, CAN_SUBDIVISIONS, REGIONS};
+use crate::margins::Stage;
 
 struct Csds {
     admin1: Vec<i64>,
@@ -204,6 +206,7 @@ impl Can {
         rural.retain(|&j| named[j] < 0);
         let rp: Vec<usize> = rural.iter().map(|&j| pts[j]).collect();
         let feats: Vec<i64> = rural.iter().map(|&j| csd[j]).collect();
+        let of_names = Stage::set(stage::LOCAL);
         let found = geonames_inside(
             cat,
             x.cities,
@@ -216,6 +219,7 @@ impl Can {
             &t.city_excluded,
             |_, _| false,
         )?;
+        drop(of_names);
         for (&j, r) in rural.iter().zip(found) {
             place[j] = r;
         }
@@ -253,9 +257,9 @@ impl Can {
         }
         self.sublocality(x, out, pts, &lat, &lon, &locality)?;
         if let Some(k) = self.postal {
-            placewise_pack::probe::stage(crate::area::stage::UNITS);
+            placewise_pack::probe::stage(stage::UNITS);
             let fsa = cat.polygons(k)?.query(&lat, &lon, true);
-            placewise_pack::probe::stage(crate::area::stage::NAMES);
+            placewise_pack::probe::stage(stage::NAMES);
             for (j, &p) in pts.iter().enumerate() {
                 out.put(POSTAL, p, k, fsa[j], Rule::Polygon, Make::Own);
             }
@@ -275,6 +279,7 @@ impl Can {
         lon: &[f64],
         locality: &[i64],
     ) -> Result<(), Error> {
+        let _s = Stage::set(stage::SUBLOCALITY);
         let mut todo: Vec<usize> = (0..pts.len()).filter(|&j| locality[j] >= 0).collect();
         if let (Some(np), false) = (self.named(x)?, todo.is_empty()) {
             let names: Vec<Vec<String>> = todo

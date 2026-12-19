@@ -450,6 +450,77 @@ fn ring_contains(ring: &[P], p: P) -> bool {
         == 1
 }
 
+/// `cell` (a box meeting the region) cut in up to four, the parts that meet the region, the
+/// south-west one first; empty when it is too small to cut.
+fn quarters(region: &Region, [s, w, n, e]: [i32; 4]) -> Vec<[i32; 4]> {
+    let (h, wd) = (i64::from(n) - i64::from(s), i64::from(e) - i64::from(w));
+    if h < 2 && wd < 2 {
+        return Vec::new();
+    }
+    let my = (i64::from(s) + h / 2) as i32;
+    let mx = (i64::from(w) + wd / 2) as i32;
+    let rows = if h >= 2 {
+        vec![(s, my), (my, n)]
+    } else {
+        vec![(s, n)]
+    };
+    let cols = if wd >= 2 {
+        vec![(w, mx), (mx, e)]
+    } else {
+        vec![(w, e)]
+    };
+    let mut out = Vec::with_capacity(4);
+    for &(rs, rn) in &rows {
+        for &(cw, ce) in &cols {
+            let c = [rs, cw, rn, ce];
+            if region.boxed || region.meets_box(c) {
+                out.push(c);
+            }
+        }
+    }
+    out
+}
+
+/// Prove something of every point of `region`, cell by cell: `measure(lat, lon, radius_km)`
+/// reads what the proof needs at a cell's centre, for a cap of that radius holding the cell, and
+/// `holds(&measured, radius_km)` proves it of every point within the radius of the centre. A cell
+/// it can't be proven of is cut in four, until the cells are `tol` km small or `cells` were
+/// measured (Err, the reason). A centre in the region of which it can't be proven alone ends the
+/// search: no cell around it can pass.
+///
+/// Sound as long as `holds` is: the cells cover the region, and each must pass.
+pub fn by_cells<M>(
+    region: &Region,
+    cells: usize,
+    tol: f64,
+    mut measure: impl FnMut(f64, f64, f64) -> Result<M, String>,
+    mut holds: impl FnMut(&M, f64) -> Result<(), String>,
+) -> Result<(), String> {
+    let mut queue = std::collections::VecDeque::from([region.bbox]);
+    let mut seen = 0usize;
+    while let Some(cell) = queue.pop_front() {
+        seen += 1;
+        let (lat, lon, radius_km) = cap(cell);
+        let measured = measure(lat, lon, radius_km)?;
+        let Err(why) = holds(&measured, radius_km) else {
+            continue;
+        };
+        if crate::geometry::e7_point(lat, lon).is_some_and(|p| region.contains(p)) {
+            holds(&measured, 0.0)?;
+        }
+        let parts = if radius_km <= tol {
+            Vec::new()
+        } else {
+            quarters(region, cell)
+        };
+        if parts.is_empty() || seen + queue.len() + parts.len() > cells {
+            return Err(why);
+        }
+        queue.extend(parts);
+    }
+    Ok(())
+}
+
 /// Whether some point of `region` lies within `km` of whatever `near(lat, lon, reach_km)` finds
 /// within reach of a point: the region's box cut into cells (those meeting the region), each
 /// searched from its centre at `km` plus the radius of a cap holding it, cells with a find cut in
@@ -483,36 +554,16 @@ pub fn reaches(
         if !near(lat, lon, km + radius_km) {
             continue;
         }
-        let [s, w, n, e] = cell;
-        let (h, wd) = (i64::from(n) - i64::from(s), i64::from(e) - i64::from(w));
-        if h < 2 && wd < 2 {
+        let parts = quarters(region, cell);
+        if parts.is_empty() {
             return Err(format!("something within {km} km of the area"));
         }
-        let my = (i64::from(s) + h / 2) as i32;
-        let mx = (i64::from(w) + wd / 2) as i32;
-        let rows: Vec<(i32, i32)> = if h >= 2 {
-            vec![(s, my), (my, n)]
-        } else {
-            vec![(s, n)]
-        };
-        let cols: Vec<(i32, i32)> = if wd >= 2 {
-            vec![(w, mx), (mx, e)]
-        } else {
-            vec![(w, e)]
-        };
         // pushed in reverse, so the south-west cell is searched first
-        for &(rs, rn) in rows.iter().rev() {
-            for &(cw, ce) in cols.iter().rev() {
-                stack.push([rs, cw, rn, ce]);
-            }
-        }
+        stack.extend(parts.into_iter().rev());
     }
     Ok(())
 }
 
-/// A cell's centre (degrees) and the radius (km) of a cap around it holding every point of the
-/// cell, and every point within 2·10⁻⁷ degrees of it (a point given in degrees rounds into the
-/// cell): along the meridian to the point's latitude, then along its parallel.
 /// The least and greatest distance (km, on the mean sphere, as point indexes measure it) from
 /// any point of `region` to (lat, lon): bounds that hold every distance the engine computes from a
 /// point of the region, each within `tol` km of the true one unless `limits.cells` cells were
@@ -524,34 +575,6 @@ pub fn distance_range(region: &Region, limits: &Limits, lat: f64, lon: f64, tol:
         let (clat, clon, r) = cap(cell);
         let d = angle_to_km(crate::sphere::angle(crate::sphere::unit(clat, clon), target));
         (d - r - slack(d), d + r + slack(d), r)
-    };
-    let split = |[s, w, n, e]: [i32; 4]| -> Vec<[i32; 4]> {
-        let (h, wd) = (i64::from(n) - i64::from(s), i64::from(e) - i64::from(w));
-        if h < 2 && wd < 2 {
-            return Vec::new();
-        }
-        let my = (i64::from(s) + h / 2) as i32;
-        let mx = (i64::from(w) + wd / 2) as i32;
-        let rows = if h >= 2 {
-            vec![(s, my), (my, n)]
-        } else {
-            vec![(s, n)]
-        };
-        let cols = if wd >= 2 {
-            vec![(w, mx), (mx, e)]
-        } else {
-            vec![(w, e)]
-        };
-        let mut out = Vec::with_capacity(4);
-        for &(rs, rn) in &rows {
-            for &(cw, ce) in &cols {
-                let c = [rs, cw, rn, ce];
-                if region.boxed || region.meets_box(c) {
-                    out.push(c);
-                }
-            }
-        }
-        out
     };
     // best-first refinement, once for the least distance and once for the greatest
     let bound = |least: bool| {
@@ -572,7 +595,7 @@ pub fn distance_range(region: &Region, limits: &Limits, lat: f64, lon: f64, tol:
             let children = if r <= tol || spent >= limits.cells {
                 Vec::new()
             } else {
-                split(cell)
+                quarters(region, cell)
             };
             if children.is_empty() {
                 return if least { k } else { -k };
@@ -589,6 +612,9 @@ pub fn distance_range(region: &Region, limits: &Limits, lat: f64, lon: f64, tol:
     (lo, hi)
 }
 
+/// A cell's centre (degrees) and the radius (km) of a cap around it holding every point of the
+/// cell, and every point within 2·10⁻⁷ degrees of it (a point given in degrees rounds into the
+/// cell): along the meridian to the point's latitude, then along its parallel.
 fn cap([s, w, n, e]: [i32; 4]) -> (f64, f64, f64) {
     let deg = |v: i32| f64::from(v) / 1e7;
     let (s, w, n, e) = (deg(s), deg(w), deg(n), deg(e));
@@ -712,6 +738,33 @@ mod tests {
                 assert!(hi - most <= 0.02 + step, "{most} vs {hi}");
             }
         }
+    }
+
+    #[test]
+    fn cells_prove_what_holds_in_every_part_only() {
+        // "north of the equator", of a box the cells must be cut to show it of
+        let margin = |lat: f64, _: f64, _: f64| Ok(lat);
+        let north = |lat: &f64, r: f64| {
+            if lat * 111.0 > r {
+                Ok(())
+            } else {
+                Err("may be south".to_string())
+            }
+        };
+        let above = Region::rect([e7(0.01), 0, e7(1.0), e7(1.0)]);
+        assert!(by_cells(&above, 1024, 0.005, margin, north).is_ok());
+        assert!(by_cells(&above, 8, 0.005, margin, north).is_err()); // too few cells
+        for s in [-0.5, -0.001, 0.0] {
+            let across = Region::rect([e7(s), 0, e7(1.0), e7(1.0)]);
+            assert!(by_cells(&across, 1024, 0.005, margin, north).is_err());
+        }
+        // a polygon's cells off it don't count
+        let tri = Region::polygon(
+            vec![vec![(e7(0.1), 0), (e7(1.0), e7(1.0)), (e7(1.0), e7(-1.0))]],
+            100,
+        )
+        .unwrap();
+        assert!(by_cells(&tri, 1024, 0.005, margin, north).is_ok());
     }
 
     #[test]

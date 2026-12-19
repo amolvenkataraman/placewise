@@ -236,9 +236,9 @@ def named_places(rows=CA_NAMED):
 ONTARIO = [((10, -149, 11, -148), "statcan:35", "Ontario", "ON")]
 
 
-def write_ca(out, regions=None, tz=None, provinces=ONTARIO):
+def write_ca(out, regions=None, tz=None, provinces=ONTARIO, named=CA_NAMED):
     """tz: {province, division or subdivision id: zone} (the `tz` column on all three); provinces:
-    rows of (box, id, name, code)."""
+    rows of (box, id, name, code); named: rows as CA_NAMED's."""
     provinces = polygons("provinces", provinces, ("id", "name", "code"))
     provinces = with_tz(provinces, tz)
     cd = with_tz(polygons("cd", CA_CD, ("id", "name", "cdtype", "province", "population")), tz)
@@ -247,7 +247,7 @@ def write_ca(out, regions=None, tz=None, provinces=ONTARIO):
     fsa = polygons(
         "fsa", [((10, -149, 10.5, -148.75), "statcan:L4T", "L4T", "ON")], ("id", "name", "province")
     )
-    layers = [provinces, cd, csd, cma, fsa, named_places(), *([regions] if regions else [])]
+    layers = [provinces, cd, csd, cma, fsa, named_places(named), *([regions] if regions else [])]
     return write_pack(out / "ca", "ca", VERSION, layers, created=CREATED)
 
 

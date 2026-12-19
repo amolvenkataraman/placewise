@@ -281,6 +281,8 @@ pub struct Named {
     pub fields: [Vec<Option<Pick>>; 7],
     /// points a country pack's rules answered
     pub answered: Vec<bool>,
+    /// points whose names the ZIP Code area they lie in had a say in
+    pub by_zip: Vec<bool>,
     /// the source of the admin1 a rule corrected
     pub admin1: Vec<Option<(LayerId, Rule)>>,
     /// every region containing the point (curated, then statistical), unsorted
@@ -294,10 +296,19 @@ impl Named {
         Self {
             fields: std::array::from_fn(|_| vec![None; n]),
             answered: vec![false; n],
+            by_zip: vec![false; n],
             admin1: vec![None; n],
             regions: vec![Vec::new(); n],
             city_km: vec![None; n],
         }
+    }
+
+    /// Whether point i's locality or city is the GeoNames city score's, or would have been had it
+    /// found one (so the score was read).
+    pub fn scored(&self, i: usize) -> bool {
+        [LOCALITY, CITY]
+            .iter()
+            .any(|&f| self.fields[f][i].as_ref().is_none_or(|p| p.rule == Rule::Score))
     }
 
     /// Every region containing each point: the curated layer's (which may overlap), then the

@@ -3,12 +3,14 @@
 
 use std::sync::Mutex;
 
-use placewise_pack::{Container, Error};
+use placewise_pack::{Container, Error, probe};
 
 use super::Tables;
+use super::common::rows_within;
 use crate::admin::pick;
 use crate::catalog::{Catalog, LayerId};
 use crate::index::padded;
+use crate::margins::{Candidates, Usable, pick_holds};
 
 pub struct NamedPoints {
     pub key: LayerId,
@@ -94,7 +96,8 @@ impl NamedPoints {
         let mut ask = Vec::new();
         for i in 0..lat.len() {
             let (rows, km) = padded(
-                index.nearest(lat[i], lon[i], self.candidates, Some(max_km)),
+                // an area probe proves what is picked of them itself (prove)
+                probe::quiet(|| index.nearest(lat[i], lon[i], self.candidates, Some(max_km))),
                 self.candidates,
             );
             let row: Vec<(usize, f64, bool)> = rows
@@ -121,6 +124,41 @@ impl NamedPoints {
         Ok(out)
     }
 
+    /// For an area probe: the row `found` (-1: none) is picked at every point of the area, all
+    /// in the same `feature`. `reach(row)`: the km within which a row of kind `ok` in the feature
+    /// may be picked, the deepest inside it winning (None: never).
+    #[allow(clippy::too_many_arguments)]
+    fn prove<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        (lat, lon): (f64, f64),
+        feature: i64,
+        ok: &[bool],
+        max_km: f64,
+        found: i64,
+        mut reach: impl FnMut(usize) -> Option<f64>,
+    ) -> Result<(), Error> {
+        if feature < 0 {
+            return Ok(()); // no row is in it
+        }
+        let index = cat.point_index(self.key)?;
+        probe::check(&[lat], &[lon], |_, region, limits| {
+            let c = Candidates {
+                k: self.candidates,
+                km: max_km,
+                within: |y, x, d| rows_within(&index, y, x, d),
+            };
+            pick_holds(region, limits, &c, usize::try_from(found).ok(), |r| {
+                if !ok[r] || self.inside(cat, &[r]).map_err(|e| e.to_string())? != [feature] {
+                    return Ok(None);
+                }
+                Ok(reach(r).map(|reach| Usable { tier: 0, reach }))
+            })
+            .map_err(|why| format!("named points: {why}"))
+        });
+        Ok(())
+    }
+
     /// Per point, the nearest settlement within cgndb_locality_km inside its `feature`; -1 for none.
     pub fn locality<C: Container>(
         &self,
@@ -130,11 +168,17 @@ impl NamedPoints {
         lon: &[f64],
         feature: &[i64],
     ) -> Result<Vec<i64>, Error> {
-        let found = self.candidates(cat, lat, lon, feature, &self.locality_ok, t.cgndb_locality_km)?;
-        Ok(found
+        let km = t.cgndb_locality_km;
+        let found = self.candidates(cat, lat, lon, feature, &self.locality_ok, km)?;
+        let out: Vec<i64> = found
             .iter()
             .map(|row| row.iter().find(|c| c.2).map_or(-1, |c| c.0 as i64))
-            .collect())
+            .collect();
+        for i in 0..lat.len() {
+            let at = (lat[i], lon[i]);
+            self.prove(cat, at, feature[i], &self.locality_ok, km, out[i], |_| Some(km))?;
+        }
+        Ok(out)
     }
 
     /// Per point, the neighbourhood inside its `feature` whose reach (by its scale) the point is
@@ -161,6 +205,11 @@ impl NamedPoints {
             if let Some(&(_, r)) = depth.iter().find(|&&(_, r)| !skip(i, names.get(r))) {
                 out[i] = r as i64;
             }
+        }
+        for i in 0..lat.len() {
+            let at = (lat[i], lon[i]);
+            let usable = |r: usize| (!skip(i, names.get(r))).then_some(self.radius[r]);
+            self.prove(cat, at, feature[i], &self.sublocality_ok, reach, out[i], usable)?;
         }
         Ok(out)
     }

@@ -371,6 +371,8 @@ impl<C: Container> Engine<C> {
                 basis: crate::area::Basis {
                     land,
                     answered: named.is_some_and(|m| m.answered[i]),
+                    by_zip: named.is_some_and(|m| m.by_zip[i]),
+                    scored: named.is_none_or(|m| m.scored(i)),
                     zone: core.zones.as_ref().is_some_and(|z| z.zone[i].is_some()),
                 },
                 ..Point::default()

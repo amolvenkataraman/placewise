@@ -10,9 +10,8 @@
 //! (within, near, on ...); distances, which do vary over an area, become a range that holds the
 //! distance from every point of it.
 //!
-//! What can't be proven straddles: the GeoNames city score, the nearest airport, postcode or
-//! water, and the naming rules that read them, whenever a candidate lies within their reach of the
-//! area. Never the other way round: a field reported uniform has that answer at every point.
+//! What can't be proven straddles. Never the other way round: a field reported uniform has that
+//! answer at every point.
 
 use placewise_pack::probe::{self, Limits, Region};
 use placewise_pack::sphere::angle_to_km;
@@ -35,8 +34,8 @@ pub mod stage {
     pub const TOWNS: usize = 4;
     /// the country packs' names
     pub const NAMES: usize = 5;
-    /// the country packs' unit lookups among their names (postal areas, districts): read nothing
-    /// the names' other rules found
+    /// the country packs' postal areas, looked up among their names: read nothing the names' other
+    /// rules found
     pub const UNITS: usize = 6;
     /// `admin2` and `admin3` layers
     pub const ADMIN2: usize = 7;
@@ -62,8 +61,13 @@ pub mod stage {
     pub const NEAR_CITIES: usize = 19;
     /// water beside a point (for `near`)
     pub const WATER_NEAR: usize = 20;
+    /// the country packs' sublocalities: the places and named points inside a unit, which only
+    /// `sublocality` reads
+    pub const SUBLOCALITY: usize = 21;
+    /// the India pack's districts, looked up among its names
+    pub const DISTRICTS: usize = 22;
 
-    pub const NAMES_ALL: [&str; 21] = [
+    pub const NAMES_ALL: [&str; 23] = [
         "country",
         "bounds",
         "zones",
@@ -85,6 +89,8 @@ pub mod stage {
         "city_tz",
         "near_cities",
         "water_near",
+        "sublocality",
+        "districts",
     ];
 }
 
@@ -121,6 +127,10 @@ pub struct Basis {
     pub land: bool,
     /// a country pack's naming rules answered
     pub answered: bool,
+    /// the names it gave read the ZIP Code area
+    pub by_zip: bool,
+    /// its city or locality read the GeoNames city score
+    pub scored: bool,
     /// the packs' zones gave the time zone
     pub zone: bool,
 }
@@ -237,15 +247,22 @@ fn needs(f: &str, b: Basis) -> u64 {
     use stage::*;
     let admin = bit(COUNTRY) | bit(ADMIN1);
     let bounds = admin | bit(BOUNDS);
-    let names = bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(NAMES) | bit(UNITS) | bit(LOCAL);
+    let mut names = bounds | bit(ZONES) | bit(TOWNS) | bit(NAMES) | bit(LOCAL);
+    if b.by_zip {
+        names |= bit(UNITS);
+    }
+    if b.scored {
+        names |= bit(CITIES);
+    }
     match f {
         "country" => bit(COUNTRY),
         "admin1" | "disputed" => bounds,
-        "admin2" | "admin3" if b.answered => bounds | bit(UNITS) | bit(ADMIN2),
+        "admin2" | "admin3" if b.answered => bounds | bit(DISTRICTS) | bit(ADMIN2),
         "admin2" | "admin3" => bounds | bit(ADMIN2),
         "borough" if b.answered => bounds,
         "borough" | "sublocality" | "regions" if !b.answered => admin,
-        "sublocality" | "regions" => names,
+        "sublocality" => names | bit(SUBLOCALITY),
+        "regions" => names,
         "city" | "locality" if !b.land => admin,
         "city" | "locality" if b.answered => names,
         "city" | "locality" => bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS),
@@ -601,6 +618,30 @@ mod tests {
         let b = Basis::default();
         assert_eq!(needs("country", b), bit(stage::COUNTRY));
         assert_eq!(needs("near", b), u64::MAX);
+        let named = Basis {
+            land: true,
+            answered: true,
+            zone: true,
+            ..b
+        };
+        assert_eq!(needs("city", named) & bit(stage::SUBLOCALITY), 0);
+        assert_ne!(needs("sublocality", named) & bit(stage::SUBLOCALITY), 0);
+        let reads = |f, b, k: usize| needs(f, b) & bit(k) != 0;
+        let (zip, scored) = (
+            Basis {
+                by_zip: true,
+                ..named
+            },
+            Basis {
+                scored: true,
+                ..named
+            },
+        );
+        for f in ["city", "regions"] {
+            assert!(!reads(f, named, stage::UNITS) && reads(f, zip, stage::UNITS));
+        }
+        assert!(!reads("city", named, stage::CITIES) && reads("city", scored, stage::CITIES));
+        assert!(!reads("admin2", named, stage::UNITS) && reads("admin2", named, stage::DISTRICTS));
         for f in FIELDS {
             assert_ne!(needs(f, b), 0);
         }

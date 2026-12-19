@@ -4,18 +4,20 @@
 
 use std::sync::OnceLock;
 
-use placewise_pack::{Container, Error};
+use placewise_pack::{Container, Error, probe};
 
-use super::common::{place_name, polygon, skip_near};
+use super::common::{place_name, polygon, rows_within, skip_near};
 use super::rules::{office_area_name, same_name};
 use super::{ADMIN2, Base, Boundaries, CITY, Ctx, LOCALITY, Make, Named, POSTAL, SUBLOCALITY};
 use crate::admin::pick;
 use crate::answer::Rule;
+use crate::area::stage;
 use crate::catalog::{Catalog, LayerId};
 use crate::consts::{
     IND_CITIES, IND_DISTRICTS, IND_NEIGHBOURHOODS, IND_PINCODES, IND_STATES, IND_VIEW_ONLY, REGIONS,
 };
 use crate::index::padded;
+use crate::margins::{Candidates, Stage, Usable, pick_holds};
 
 const VIEW: &str = "IN";
 
@@ -138,9 +140,9 @@ impl Ind {
             out.put(POSTAL, p, self.pin, pin[j], b.rules[j], Make::Own);
         }
         if let Some(d) = self.district {
-            placewise_pack::probe::stage(crate::area::stage::UNITS);
+            probe::stage(stage::DISTRICTS);
             let (district, rule) = self.rows(x, d, pts, x.tables.shore_km)?;
-            placewise_pack::probe::stage(crate::area::stage::NAMES);
+            probe::stage(stage::NAMES);
             for (j, &p) in pts.iter().enumerate() {
                 out.put(ADMIN2, p, d, district[j], rule[j], Make::Own);
             }
@@ -204,6 +206,7 @@ impl Ind {
         pin: &[i64],
         city: &[i64],
     ) -> Result<(), Error> {
+        let _s = Stage::set(stage::SUBLOCALITY);
         let mut found = vec![-1i64; pts.len()];
         if let (Some(hk), true) = (self.hoods, city.iter().any(|&c| c >= 0)) {
             found = self.neighbourhoods(x, out, pts, city, pin)?;
@@ -252,6 +255,7 @@ impl Ind {
         };
         let cat = x.cat;
         let k = x.tables.ind_neighbourhood_candidates.min(cat.count(hk).max(1));
+        let km = x.tables.ind_neighbourhood_km;
         let index = cat.point_index(hk)?;
         let city_ids = cat.strs_or_empty(ck, "id")?;
         let hood_city = cat.strs_or_empty(hk, "city")?;
@@ -271,19 +275,35 @@ impl Ind {
                 None => String::new(),
             };
             let (rows, _) = padded(
-                index.nearest(x.lat[p], x.lon[p], k, Some(x.tables.ind_neighbourhood_km)),
+                // an area probe proves the pick itself, below
+                probe::quiet(|| index.nearest(x.lat[p], x.lon[p], k, Some(km))),
                 k,
             );
+            let ok = |r: usize| hood_city.get(r) == own && !same_name(names.get(r), &locality);
+            let in_pin = |r: usize| Some(hood_pin.get(r)) == code;
             let usable: Vec<usize> = rows
                 .iter()
                 .filter(|&&r| r >= 0)
                 .map(|&r| r as usize)
-                .filter(|&r| hood_city.get(r) == own && !same_name(names.get(r), &locality))
+                .filter(|&r| ok(r))
                 .collect();
-            let same_pin = usable.iter().copied().find(|&r| Some(hood_pin.get(r)) == code);
-            if let Some(r) = same_pin.or(usable.first().copied()) {
+            let same_pin = usable.iter().copied().find(|&r| in_pin(r));
+            let pick = same_pin.or(usable.first().copied());
+            if let Some(r) = pick {
                 found[j] = r as i64;
             }
+            probe::check(&x.lat[p..=p], &x.lon[p..=p], |_, region, limits| {
+                let c = Candidates {
+                    k,
+                    km,
+                    within: |y, x, d| rows_within(&index, y, x, d),
+                };
+                pick_holds(region, limits, &c, pick, |r| {
+                    let tier = u8::from(!in_pin(r));
+                    Ok(ok(r).then_some(Usable { tier, reach: km }))
+                })
+                .map_err(|why| format!("neighbourhoods: {why}"))
+            });
         }
         Ok(found)
     }

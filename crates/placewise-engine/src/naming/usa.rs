@@ -258,7 +258,12 @@ impl Usa {
         let (place, prule) = self.places_of(x, &lat, &lon, &b.rules)?;
         placewise_pack::probe::stage(crate::area::stage::UNITS);
         let zcta = match self.postal_areas() {
-            Some(k) => cat.polygons(k)?.query(&lat, &lon, true),
+            Some(k) => {
+                for &p in pts {
+                    out.by_zip[p] = true;
+                }
+                cat.polygons(k)?.query(&lat, &lon, true)
+            }
             None => vec![-1; m],
         };
         placewise_pack::probe::stage(crate::area::stage::NAMES);
@@ -394,6 +399,7 @@ pub fn sublocality_inside<C: Container>(
     pts: &[usize],
     feature: &[i64],
 ) -> Result<Vec<i64>, Error> {
+    let _s = crate::margins::Stage::set(crate::area::stage::SUBLOCALITY);
     let names: Vec<[Option<String>; 3]> = pts
         .iter()
         .map(|&p| {
