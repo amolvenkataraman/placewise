@@ -1,0 +1,4 @@
+{
+  "about": "Differences of placewise.geo from its answers at 6b6f861 (golden/geo-before.jsonl.gz), before its maths moved to geocoordinates (#44): python -m placewise.tools.geodiff diff. Every entry says why and shows an example. approved_by and approval (a link) are filled in only once a person has approved the entry; CI accepts a listed entry, a release needs every entry approved.",
+  "deviations": []
+}
