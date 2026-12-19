@@ -102,13 +102,11 @@ class Search:
             raise KeyError(f"no place with id {ident!r} in the open packs")
         return self._entities(found, worldview, geometry, languages)[0]
 
-    def context(self, *, country=None, admin1=None, state=None, near=None, radius_km=None, bbox=None,
+    def context(self, *, country=None, admin1=None, near=None, radius_km=None, bbox=None,
                 within=None, kinds=None, strict=True):  # fmt: skip
         """The caller's context arguments, checked and normalised (context.Context)."""
         countries = ctx_mod.countries_of(country)
-        if admin1 is not None and state is not None and admin1 != state:
-            raise ValueError("give admin1= or state=, not both")
-        admin = ctx_mod.admin1_of(admin1 if admin1 is not None else state, countries)
+        admin = ctx_mod.admin1_of(admin1, countries)
         if radius_km is not None and (near is None or radius_km < 0):
             raise ValueError("radius_km needs near=(lat, lon) and can't be negative")
         return ctx_mod.Context(

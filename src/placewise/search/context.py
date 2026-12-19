@@ -1,4 +1,4 @@
-"""Context from outside the query text: country=, admin1= (state=), near= (+ radius_km=), bbox=,
+"""Context from outside the query text: country=, admin1=, near= (+ radius_km=), bbox=,
 within=, kinds=, checked and normalised here; the compiled search combines them with the context
 written in the text ("Paris, TX"), arguments winning when the two disagree, and filters by them
 (with strict=False they only push a place down).

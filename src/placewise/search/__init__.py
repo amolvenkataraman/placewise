@@ -30,7 +30,7 @@ def _default():
     return default_geocoder()
 
 
-def find(text, *, limit=10, country=None, admin1=None, state=None, near=None, radius_km=None, bbox=None,
+def find(text, *, limit=10, country=None, admin1=None, near=None, radius_km=None, bbox=None,
          within=None, kinds=None, prefix=False, strict=True, worldview=None, geometry=False,
          languages=None):  # fmt: skip
     """Places named `text`, best first, as Entities (placewise.model.Entity).
@@ -39,7 +39,7 @@ def find(text, *, limit=10, country=None, admin1=None, state=None, near=None, ra
         code (YYZ, CYYZ, M5V, 94105, 560001, CA-ON, US, IND, Q1049470), a placewise id
         ("census:0646870") or coordinates ("43.6426, -79.3871", a map URL).
     country: alpha-2, alpha-3, numeric, name or alias ("US", "USA", "United States"), or a list.
-    admin1 / state: "TX", "Texas", "US-TX", "Ontario", "KA" (one or a list).
+    admin1: a state, province or region: "TX", "Texas", "US-TX", "Ontario", "KA" (one or a list).
     near: (lat, lon) to prefer places close to it; with radius_km, only places within it.
     bbox: (south, west, north, east); within: a place id or name ("GTA", "region:sf-bay-area").
     kinds: PlaceKind values or everyday words ("city", "park", "water", "airport", "postal_code").
@@ -51,7 +51,7 @@ def find(text, *, limit=10, country=None, admin1=None, state=None, near=None, ra
         docs/naming.md, "Names in local languages").
     Context in the text and these arguments combine; the arguments win on conflict."""
     return _default().find(
-        text, limit=limit, country=country, admin1=admin1, state=state, near=near, radius_km=radius_km,
+        text, limit=limit, country=country, admin1=admin1, near=near, radius_km=radius_km,
         bbox=bbox, within=within, kinds=kinds, prefix=prefix, strict=strict, worldview=worldview,
         geometry=geometry, languages=languages,
     )  # fmt: skip

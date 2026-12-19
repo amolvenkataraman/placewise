@@ -18,6 +18,11 @@
 - Every difference, with its bound and whether it is approved yet: docs/deviations.md,
   "Coordinate maths in geocoordinates".
 
+### One Python surface, in process or over HTTP (#44)
+
+- **`find(state=...)` is gone** (breaking), from the package, the server, the `Client` and the npm
+  package: `admin1=` is the same filter. `placewise find --state` stays.
+
 ### One rule for areas and settings' signatures (#44)
 
 - An area is read by one rule in the Rust core, so `lookupArea` of the npm package takes a polygon's

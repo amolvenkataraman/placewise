@@ -274,7 +274,7 @@ class Handler(SecurityChecks, HandlerBase):
 
 
 FIND_PARAMS = (
-    "q", "limit", "country", "admin1", "state", "near", "radius_km", "bbox", "within", "kinds", "prefix",
+    "q", "limit", "country", "admin1", "near", "radius_km", "bbox", "within", "kinds", "prefix",
     "strict", "worldview", "geometry", "languages",
 )  # fmt: skip
 
@@ -298,7 +298,7 @@ def find_options(params):
         raise bad("limit must be a whole number") from None
     if not 1 <= out["limit"] <= const.MAX_FIND_LIMIT:
         raise bad(f"limit must be 1-{const.MAX_FIND_LIMIT}")
-    for name in ("country", "admin1", "state", "kinds"):
+    for name in ("country", "admin1", "kinds"):
         if name in params:
             out[name] = _list(name, params[name])
     if "within" in params:

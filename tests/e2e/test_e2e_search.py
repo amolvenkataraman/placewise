@@ -213,7 +213,7 @@ def test_paris_alone_is_paris_france(geo):
 
 def test_springfield_with_state(geo):
     has(geo, "usa")
-    assert top(geo, "Springfield", state="IL").region == "Illinois"
+    assert top(geo, "Springfield", admin1="IL").region == "Illinois"
     assert top(geo, "Springfield", admin1="Missouri").region == "Missouri"
 
 

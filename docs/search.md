@@ -18,7 +18,7 @@ import placewise
 placewise.find("Lake Tahoe")[0].bbox              # BBox(south, west, north, east)
 placewise.find("Paris, TX")[0].region             # "Texas"
 placewise.find("Paris", country="USA")[0]         # Paris, Texas (the most prominent US Paris)
-placewise.find("Springfield", state="IL")         # context as arguments
+placewise.find("Springfield", admin1="IL")         # context as arguments
 placewise.find("Victoria", near=(48.43, -123.37)) # Victoria, British Columbia
 placewise.find("Lake", within="region:sf-bay-area", kinds="water")
 placewise.find("YYZ")                             # Toronto (the city it serves), then the airport
@@ -92,7 +92,7 @@ where they disagree (`find("Paris, TX", country="FR")` ignores TX).
 | Argument | Accepts | Effect |
 |---|---|---|
 | `country=` | alpha-2, alpha-3, numeric, name or alias ("US", "USA", "United States", "U.S."), or a list | only places in it |
-| `admin1=` / `state=` | "TX", "Texas", "US-TX", "Ontario", "KA", or a list | only places in it |
+| `admin1=` | "TX", "Texas", "US-TX", "Ontario", "KA", or a list | only places in it |
 | `near=(lat, lon)` | a pair or a `Point` | boost by distance from the place's extent; with `radius_km=`, only places within it |
 | `bbox=(south, west, north, east)` | a tuple or `BBox` | only places whose point is inside |
 | `within=` | a place id or name ("GTA", "region:sf-bay-area", "census:06085") or an Entity | only places whose point is inside its outline |
@@ -351,7 +351,7 @@ built only with `geometry=True`: a country's outline has tens of thousands of ve
 
 - Results are what the open packs name: notable places (CN Tower, universities, stations) need the
   `world-notable` pack; India's cities come from GeoNames points until India city outlines exist.
-- The `country=`/`state=` filters read de facto boundaries; under another worldview, a place in a
+- The `country=`/`admin1=` filters read de facto boundaries; under another worldview, a place in a
   disputed area is filtered by where it is administered, and only its reported `country` follows the
   worldview.
 - English names only.

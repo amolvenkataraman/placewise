@@ -73,7 +73,7 @@ pub struct FindOptions {
     pub near: Option<(f64, f64)>,
     pub strict: bool,
     /// States, provinces or regions ("TX", "Ontario", "US-TX"), read as the Python package reads
-    /// `admin1=` / `state=`.
+    /// `admin1=`.
     pub admin1: Vec<String>,
     /// Kinds of place ("city", "park", "water" ...), as `kinds=`.
     pub kinds: Vec<String>,
@@ -108,7 +108,7 @@ impl Default for FindOptions {
 
 impl FindOptions {
     /// Options from JSON as the bindings and `placewise-canon` take them: `{"limit", "prefix",
-    /// "strict", "near": [lat, lon], "countries" (or "country"), "admin1" (or "state"), "kinds",
+    /// "strict", "near": [lat, lon], "countries" (or "country"), "admin1", "kinds",
     /// "radius_km", "bbox": [s, w, n, e], "within"}`, the Python package's `find` keywords; a
     /// lone string stands for a list of one. Keys absent keep `self`'s values.
     pub fn read(mut self, v: &Value) -> Self {
@@ -134,8 +134,8 @@ impl FindOptions {
         if !(v["countries"].is_null() && v["country"].is_null()) {
             self.countries = either("countries", "country");
         }
-        if !(v["admin1"].is_null() && v["state"].is_null()) {
-            self.admin1 = either("admin1", "state");
+        if !v["admin1"].is_null() {
+            self.admin1 = strings(&v["admin1"]);
         }
         if !v["kinds"].is_null() {
             self.kinds = strings(&v["kinds"]);

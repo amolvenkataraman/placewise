@@ -18,7 +18,7 @@ from ._index import best_per_query
 
 OPTIONAL_PACKS = const.OPTIONAL_PACKS
 _USABLE = frozenset(OPTIONAL_PACKS)
-_CONTEXT = ("country", "admin1", "state", "near", "kinds")
+_CONTEXT = ("country", "admin1", "near", "kinds")
 _KM_PER_DEGREE = 111.0  # of latitude; longitude degrees are never longer, so the margin is generous
 
 

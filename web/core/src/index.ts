@@ -86,8 +86,6 @@ export interface FindOptions {
   strict?: boolean;
   /** States, provinces or regions ("TX", "Ontario", "US-TX"), as `admin1=`. */
   admin1?: string | string[];
-  /** Another name for `admin1`. */
-  state?: string | string[];
   /** Kinds of place ("city", "park", "water" ...), as `kinds=`. */
   kinds?: string | string[];
   /** Only places within this many km of `near`. */

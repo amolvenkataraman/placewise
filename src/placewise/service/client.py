@@ -187,7 +187,7 @@ class Client:
                 value = [value.lat, value.lon] if hasattr(value, "lat") else list(value)
                 if hasattr(options[name], "as_tuple"):
                     value = list(options[name].as_tuple())
-            elif name in ("country", "admin1", "state", "kinds"):
+            elif name in ("country", "admin1", "kinds"):
                 value = [value] if isinstance(value, str) else [str(getattr(v, "value", v)) for v in value]
             elif name == "within":
                 value = str(getattr(getattr(value, "place", None), "id", value))

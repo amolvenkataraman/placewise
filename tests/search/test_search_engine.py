@@ -45,7 +45,7 @@ def test_same_name_in_two_countries_bigger_first(geo):
 
 def test_admin1_filter_and_strict_false(geo):
     assert ids(geo.find("Riverton", admin1="XB-W")) == ["geonames:5"]
-    assert ids(geo.find("Riverton", state="XB-W", strict=False)) == ["geonames:5", "town:riverton"]
+    assert ids(geo.find("Riverton", admin1="XB-W", strict=False)) == ["geonames:5", "town:riverton"]
 
 
 def test_near_boost_and_radius_filter(geo):

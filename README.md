@@ -265,7 +265,7 @@ r.postal.name, r.admin2.name                  # "89109", "Clark County"
 placewise.lookup(35.9208, 74.3089, worldview="IN").label   # "Gilgit, Ladakh, India" (docs/worldviews.md)
 
 placewise.find("Yosemite")[0]                 # Entity: place, a point inside it, bbox, radius, context
-placewise.find("Paris", country="USA")[0]     # Paris, Texas; also state=, near=, within=, kinds=
+placewise.find("Paris", country="USA")[0]     # Paris, Texas; also admin1=, near=, within=, kinds=
 placewise.find("YYZ")[0].place.name           # "Toronto" (the city it serves); kinds="airport" for the airport
 placewise.get("census:0646870")               # by id; placewise.suggest("Mississ") for type-ahead
 placewise.outline("iso:US-CA", simplify_m=500)  # its outline as GeoJSON (docs/search.md)
