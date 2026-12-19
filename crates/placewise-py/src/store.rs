@@ -13,7 +13,8 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
-use placewise_store::resolve::{Want, plan};
+use placewise_store::ondemand::{Needs, needed};
+use placewise_store::resolve::Want;
 use placewise_store::{
     Coverage, DirLock, Error, FetchError, Fetcher, Form, Index, InstallOptions, LockOptions, StoragePolicy,
     Store,
@@ -265,25 +266,39 @@ impl StoreIndex {
         crate::resolver::resolve_index(py, &self.inner, preferences, installed, allow_replace)
     }
 
-    /// The packs not yet installed that would add answers: `placewise_store::resolve::plan`.
-    #[pyo3(signature = (installed, kinds, countries, usable=None, everywhere=false, share_alike=false))]
-    fn plan(
+    /// The packs to fetch, in install order, and the release in use when the index's is another
+    /// (nothing may be fetched then): `placewise_store::ondemand::needed`.
+    #[pyo3(signature = (installed, kinds, countries, usable=None, everywhere=false, share_alike=false, languages=Vec::new(), region_languages=Vec::new(), release=None))]
+    #[allow(clippy::too_many_arguments)]
+    fn needed(
         &self,
-        installed: BTreeSet<String>,
+        py: Python<'_>,
+        installed: BTreeMap<String, Vec<String>>,
         kinds: BTreeSet<String>,
         countries: BTreeSet<String>,
         usable: Option<BTreeSet<String>>,
         everywhere: bool,
         share_alike: bool,
-    ) -> Vec<String> {
-        let want = Want {
-            countries: &countries,
-            kinds: &kinds,
-            usable: usable.as_ref(),
-            everywhere,
-            share_alike,
+        languages: Vec<String>,
+        region_languages: Vec<(String, Vec<String>)>,
+        release: Option<&str>,
+    ) -> PyResult<(Vec<String>, Option<String>)> {
+        let needs = Needs {
+            want: Want {
+                countries: &countries,
+                kinds: &kinds,
+                usable: usable.as_ref(),
+                everywhere,
+                share_alike,
+            },
+            languages: &languages,
+            region_languages: &region_languages,
+            release,
         };
-        plan(&self.inner, &installed, &want)
+        let found = py.detach(|| needed(&self.inner, &installed, &needs));
+        found
+            .map(|n| (n.packs, n.held))
+            .map_err(|e| crate::resolver::py_err(py, &e))
     }
 }
 
@@ -317,6 +332,18 @@ impl PackStore {
     /// Installed versions per pack, oldest first.
     fn installed(&self, py: Python<'_>) -> PyResult<BTreeMap<String, Vec<String>>> {
         py.detach(|| self.inner.installed()).map_err(|e| py_err(py, e))
+    }
+
+    /// The installed regional packs of release `version` to open: `Store::regional`.
+    fn regional(
+        &self,
+        py: Python<'_>,
+        version: &str,
+        known: BTreeSet<String>,
+        share_alike: bool,
+    ) -> PyResult<Vec<PathBuf>> {
+        py.detach(|| self.inner.regional(version, &known, share_alike))
+            .map_err(|e| py_err(py, e))
     }
 
     fn intact(&self, py: Python<'_>, name: &str, version: &str) -> PyResult<bool> {

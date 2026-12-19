@@ -124,6 +124,12 @@ pub(crate) fn check_pw(
     Ok(problems)
 }
 
+/// The manifest of the `.pw` at `path` (its header and directory are read, no section).
+pub(crate) fn manifest(path: &Path) -> io::Result<Value> {
+    let pw = Pw::open_with(FileSource::open(path)?, small_cache()).map_err(io::Error::other)?;
+    Ok(pw.manifest().clone())
+}
+
 /// The published file's SHA-256 that the inflated `.pw` at `path` recorded at install, or `None`
 /// for a pack kept as published (its own bytes are the published file's).
 pub(crate) fn published_sha256(path: &Path) -> io::Result<Option<String>> {

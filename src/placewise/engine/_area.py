@@ -18,7 +18,7 @@ def lookup_area_many(geo, areas, worldview, near, languages):
         return []
     # auto mode: the packs the areas' corners and centres need
     lats, lons = zip(*(p for a in areas for p in a.around()), strict=True)
-    _ondemand.before_lookup(geo, lats, lons, worldview)
+    _ondemand.before_lookup(geo, lats, lons, worldview, languages)
     found, straddles, distances, at, _why = geo._engine.results_area(
         areas, list(order), bool(near), True, geo._lookup_settings, prefs, _opaque_overrides(geo.overrides),
     )  # fmt: skip

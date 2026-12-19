@@ -12,7 +12,7 @@ fn parse(text: &str, what: &str) -> PyResult<Value> {
 }
 
 /// A resolver refusal as `ResolveError` or `MixedVersionError`.
-fn py_err(py: Python<'_>, e: &ResolveError) -> PyErr {
+pub(crate) fn py_err(py: Python<'_>, e: &ResolveError) -> PyErr {
     let class = if e.mixed_version {
         "MixedVersionError"
     } else {

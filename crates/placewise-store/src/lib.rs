@@ -8,6 +8,8 @@
 //!   ordered list of places to fetch it from ([`Index::candidates`]: the mirrors the caller adds,
 //!   then the index's URL, then its `mirrors`; #18);
 //! - [`resolve`]: which packs serve a set of countries and kinds, and the packs they require;
+//! - [`ondemand`]: what to fetch for a batch or a search, through the resolver for an
+//!   `index-v3.json`, and the installed regional packs to open;
 //! - [`resolver`]: the pack resolver (#21): from languages, regions, worldviews and kinds, the
 //!   ordered pack set of an `index-v3.json` release, with sizes, actions, fallbacks and gaps;
 //! - [`PackDigest`], [`Pins`]: the digest each pack's published file has, from the index or an
@@ -69,6 +71,8 @@ mod index;
 mod lock;
 #[cfg(feature = "install")]
 mod names;
+#[cfg(feature = "install")]
+pub mod ondemand;
 #[cfg(feature = "install")]
 mod pwfile;
 #[cfg(feature = "install")]

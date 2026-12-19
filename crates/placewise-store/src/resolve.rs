@@ -1,9 +1,8 @@
 //! Coverage resolution: which packs serve a set of countries and kinds, and the packs those
 //! require, in install order (each after what it requires).
 //!
-//! This is the store's half of the pack resolver (#21). Schema 3 extends the inputs (languages,
-//! ISO 3166-2 regions, bboxes, worldviews) and lists `fallback` packs as optional; the shape stays
-//! a function of the index and what's installed.
+//! [`plan`] is how an `index.json` (schemas 1 and 2) is planned from. An `index-v3.json` goes
+//! through the pack resolver ([`crate::resolver`], #21); [`crate::ondemand`] picks between them.
 
 use std::collections::BTreeSet;
 

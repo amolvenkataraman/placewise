@@ -3,16 +3,20 @@ search, work out the countries involved (from the world pack's country polygons)
 place asked for, let the store fetch what auto mode allows (placewise.store.operations.ondemand), and attach
 the new packs. Manual and locked modes never download; the store hints once instead.
 
+What to fetch is the store's choice: by kind, country and language over an index-v3.json, whose packs
+are split by region (jpn-postal, western-europe), among OPTIONAL_PACKS over an index.json.
+
 A batch is checked once, before any point is looked up, and only while the store still has a
-pack worth fetching (Store.wants), so a lookup with everything installed costs nothing extra.
+pack worth fetching (Store.pending), so a lookup with everything installed costs nothing extra.
 """
 
 import numpy as np
 
 from placewise.constants import lookup as const
 from placewise.constants.names import PLACE_KINDS
-from placewise.constants.store import COVERS_WORLD, SEARCH_KIND_PACKS
-from placewise.store.resolve.share_alike import is_share_alike
+from placewise.constants.store import COVERS_WORLD, KIND_NAMES, SEARCH_KIND_PACKS
+from placewise.store.paths import parse_pack_path
+from placewise.store.resolve.share_alike import is_share_alike, pack_is_share_alike
 
 from ._index import best_per_query
 
@@ -20,12 +24,16 @@ OPTIONAL_PACKS = const.OPTIONAL_PACKS
 _USABLE = frozenset(OPTIONAL_PACKS)
 _CONTEXT = ("country", "admin1", "near", "kinds")
 _KM_PER_DEGREE = 111.0  # of latitude; longitude degrees are never longer, so the margin is generous
+_BOX_POINTS = 4096  # points tested against every bounding box at a time
 
 
-def before_lookup(geocoder, lats, lons, worldview):
+def before_lookup(geocoder, lats, lons, worldview, languages=None):
     """Fetch and attach the packs a batch of points needs, if the store has any left to fetch."""
     store = geocoder._store
-    pending = store.pending(usable=_USABLE) if store is not None else None
+    if store is None:
+        return
+    reads = _reads(geocoder, languages)
+    pending = store.pending(**reads)
     if not pending:
         return
     try:
@@ -33,8 +41,20 @@ def before_lookup(geocoder, lats, lons, worldview):
         countries = point_countries(geocoder, lats, lons, worldview, only=only)
     except ValueError:
         return  # a bad worldview: the lookup itself reports it
-    if countries:
-        attach(geocoder, store.fetch_for(countries=countries, usable=_USABLE))
+    if countries and (only is None or not only.isdisjoint(countries)):
+        attach(geocoder, store.fetch_for(countries=countries, **reads))
+
+
+def _reads(geocoder, languages=None):
+    """What this Geocoder can use, as the store plans by: the packs it knows by name, the
+    languages of a query (None: the settings') and the data release it has open."""
+    names = geocoder.names
+    return {
+        "usable": _USABLE,
+        "languages": names.languages(languages),
+        "region_languages": names.regions,
+        "release": geocoder.packs[0].version,
+    }
 
 
 def before_search(geocoder, text, options):
@@ -44,6 +64,7 @@ def before_search(geocoder, text, options):
     if store is None:
         return
     try:
+        reads = _reads(geocoder, options.get("languages"))
         ctx = geocoder.search.context(**{k: options[k] for k in _CONTEXT if k in options})
     except ValueError:
         return  # the search itself reports the bad argument
@@ -60,7 +81,7 @@ def before_search(geocoder, text, options):
         SEARCH_KIND_PACKS[PLACE_KINDS[i]] for i in ctx.kinds or () if PLACE_KINDS[i] in SEARCH_KIND_PACKS
     }
     if countries or kinds:
-        attach(geocoder, store.fetch_for(countries=countries, extra_kinds=kinds, usable=_USABLE))
+        attach(geocoder, store.fetch_for(countries=countries, extra_kinds=kinds, **reads))
 
 
 def point_countries(geocoder, lats, lons, worldview=None, only=None):
@@ -105,16 +126,21 @@ def _in_boxes(countries, views, codes, lat, lon):
     if not rows:
         return inside
     margin = const.TERRITORIAL_KM / _KM_PER_DEGREE
-    for south, west, north, east in countries.bboxes()[rows].tolist():
-        lat_ok = (lat >= south - margin) & (lat <= north + margin)
-        west, east = west - margin, east + margin
-        lon_ok = (lon >= west) & (lon <= east) if west <= east else (lon >= west) | (lon <= east)
-        inside |= lat_ok & lon_ok
+    south, west, north, east = np.asarray(countries.bboxes())[rows].T[:, :, None]
+    south, west, north, east = south - margin, west - margin, north + margin, east + margin
+    wraps = west > east
+    for start in range(0, len(lat), _BOX_POINTS):  # every box at once, a bounded number of points
+        part = slice(start, start + _BOX_POINTS)
+        y, x = lat[part], lon[part]
+        after, before = x >= west, x <= east
+        lon_ok = (after & before) | (wraps & (after | before))
+        inside[part] = (lon_ok & (y >= south) & (y <= north)).any(axis=0)
     return inside
 
 
 def attach(geocoder, paths):
-    """Open the newly installed packs and rebuild the Geocoder around them (once per pack)."""
+    """Open the newly installed packs and rebuild the Geocoder around them (once per pack); one
+    open at an older version makes way for the new."""
     if not paths:
         return
     from placewise.packs import open_pack
@@ -124,17 +150,26 @@ def attach(geocoder, paths):
         new = [pack for pack in map(open_pack, paths) if (pack.name, pack.version) not in have]
         if not new:
             return
-        world, rest = geocoder.packs[:1], [*geocoder.packs[1:], *new]
-        order = {name: i for i, name in enumerate(OPTIONAL_PACKS)}
-        rest.sort(key=lambda p: order.get(p.name, len(order)))
-        geocoder._use([*world, *rest])
+        names = {p.name for p in new}
+        world, rest = geocoder.packs[:1], [p for p in geocoder.packs[1:] if p.name not in names]
+        geocoder._use([*world, *sorted([*rest, *new], key=_place)])
 
 
-def installed_packs(store, share_alike=False):
-    """The country packs, the world-postal and world-water packs, the park packs, the world-notable
-    and world-towns packs installed in the store that it can open (stores without `installed()`
-    have none), then, with `share_alike` (data.share_alike), the share-alike packs installed, by
-    name."""
+def _place(pack):
+    """The order a Geocoder has its packs in, as `installed_packs` gives them: those known by name,
+    share-alike packs, regional packs, names packs."""
+    if pack.name in _USABLE:
+        return 0, OPTIONAL_PACKS.index(pack.name), ""
+    if pack_is_share_alike(pack):
+        return 1, 0, pack.name
+    return 2, pack.manifest.get("kind") == KIND_NAMES, pack.name
+
+
+def installed_packs(store, share_alike=False, world=None):
+    """The packs installed in the store to open beside `world` (its path), in order: those known
+    by name (OPTIONAL_PACKS: country packs, world-wide and park packs), with `share_alike`
+    (data.share_alike) the share-alike packs, then the regional and names packs of the world pack's
+    release (Store.regional). Stores without `installed()` have none."""
     installed = getattr(store, "installed", None)
     if installed is None:
         return []
@@ -146,4 +181,7 @@ def installed_packs(store, share_alike=False):
                 found.append(store.current(name))
             except LookupError:  # not at the pinned version: the lookup goes on without it
                 continue
+    release = parse_pack_path(world) if world is not None and hasattr(store, "regional") else None
+    if release is not None:
+        found += store.regional(release[1], {*OPTIONAL_PACKS, *shared})
     return found

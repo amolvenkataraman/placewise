@@ -32,6 +32,8 @@ pub const KIND_WATER: &str = "water";
 pub const KIND_NOTABLE: &str = "notable";
 pub const KIND_POSTAL: &str = "postal";
 pub const KIND_TOWNS: &str = "towns";
+/// Names of other packs' places in more languages (schema 3).
+pub const KIND_NAMES: &str = "names";
 pub const KIND_OTHER: &str = "other";
 
 /// Downloads stop at the index's size plus this slack, so a broken or hostile server can't fill

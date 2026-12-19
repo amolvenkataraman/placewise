@@ -62,9 +62,10 @@ class Geocoder:
     Country packs (us, ca, in) name the points in their country (crates/placewise-engine, naming/).
 
     packs: opened Pack objects or pack directories; default: the "world" pack from the store
-    (downloaded on first use unless the data mode is locked) and the country packs installed
-    beside it; in auto mode (settings.data.mode) the packs a batch or a search needs are fetched
-    and attached before it runs (placewise.engine._ondemand). overrides: any object with
+    (downloaded on first use unless the data mode is locked) and the packs installed beside it
+    (country packs, and the regional and names packs of its release); in auto mode
+    (settings.data.mode) the packs a batch or a search needs are fetched and attached before it
+    runs (placewise.engine._ondemand). overrides: any object with
     `apply(result, lat, lon) -> Result`, applied last to every answer."""
 
     def __init__(self, packs=None, settings=None, store=None, overrides=None):
@@ -76,10 +77,8 @@ class Geocoder:
                 from placewise.store import Store
 
                 store = Store(settings=self.settings.data)
-            packs = [
-                store.ensure(const.DEFAULT_PACK),
-                *_ondemand.installed_packs(store, self.settings.data.share_alike),
-            ]
+            world = store.ensure(const.DEFAULT_PACK)
+            packs = [world, *_ondemand.installed_packs(store, self.settings.data.share_alike, world)]
             if callable(getattr(store, "fetch_for", None)):
                 self._store = store
         packs = [p if isinstance(p, Pack) else open_pack(p) for p in packs]
@@ -175,7 +174,7 @@ class Geocoder:
         `altitude_m`: None, one altitude for every point, or one per point (NaN: unknown);
         `languages` as lookup."""
         prefs = self.names.prefs(languages)
-        _ondemand.before_lookup(self, lats, lons, worldview)
+        _ondemand.before_lookup(self, lats, lons, worldview, languages)
         return self._lookup(lats, lons, worldview, near, everything=True, altitude=altitude_m, prefs=prefs)
 
     def lookup_area(self, south=None, west=None, north=None, east=None, *, polygon=None, worldview=None,

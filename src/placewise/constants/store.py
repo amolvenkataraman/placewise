@@ -36,6 +36,7 @@ KIND_WATER = "water"
 KIND_NOTABLE = "notable"
 KIND_POSTAL = "postal"  # postal areas split out of a country pack (it requires that pack)
 KIND_TOWNS = "towns"  # town and city outlines where no country pack names places (world-towns)
+KIND_NAMES = "names"  # schema 3: other packs' places in more languages (by languages, not a choice)
 KIND_OTHER = "other"
 PACK_KINDS = (
     KIND_BASE, KIND_COUNTRY, KIND_PARKS, KIND_WATER, KIND_NOTABLE, KIND_POSTAL, KIND_TOWNS, KIND_OTHER,
@@ -65,10 +66,15 @@ SEARCH_KIND_PACKS = {
 # Auto mode plans from the cached index while it is this fresh, so a lookup only touches the
 # network when a pack is actually missing.
 INDEX_PLAN_MAX_AGE_S = 7 * 24 * 3600
+# Auto mode keeps its choice of packs while the packs folder's modification time stays the same.
+# A time this recent isn't relied on: filesystems count it in steps of up to 2 s (FAT), so another
+# change could leave it as it is.
+PACKS_SETTLED_S = 2.0
 
 # The index and pack schemas the store reads, the archive limits (unpacked size, entries) and the
 # hashing are placewise-store's: crates/placewise-store/src/consts.rs.
 PACK_SCHEMA = 2  # pack.json / pack layout this code writes (docs/pack-format.md)
+PACK_SCHEMA_V3 = 3  # one `.pw` file per pack, listed in index-v3.json
 PACK_MANIFEST = "pack.json"
 PACK_FILE_SUFFIX = ".pw"  # a schema-3 pack: one file, `<name>-<version>.pw` (docs/pack-format.md)
 

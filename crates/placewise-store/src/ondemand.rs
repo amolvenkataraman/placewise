@@ -1,0 +1,273 @@
+//! Packs on demand: which packs to fetch for the countries a batch of points is in and the kinds
+//! a search asks for, and which installed packs a reader opens beside the base pack.
+//!
+//! An `index-v3.json` release is resolved by the pack resolver ([`crate::resolver`]): its regional
+//! packs (`jpn-postal`, `western-europe`, `world-names-de`) are found by what they say they hold,
+//! never by a list of names. An `index.json` (schemas 1 and 2) is planned as it always was
+//! ([`crate::resolve::plan`]).
+
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::PathBuf;
+
+use serde_json::Value;
+
+use crate::consts::{
+    COVERS_WORLD, KIND_BASE, KIND_COUNTRY, KIND_NAMES, KIND_NOTABLE, KIND_PARKS, KIND_POSTAL, KIND_TOWNS,
+    KIND_WATER,
+};
+use crate::pwfile::manifest;
+use crate::resolve::{Want, plan};
+use crate::resolver::{DOWNLOAD, KEEP, Preferences, Region, ResolveError};
+use crate::{Coverage, Error, Index, Store, version_key};
+
+/// The kinds of regional pack a reader answers from. Not `admin` (world-admin stands in for the
+/// base pack, never beside it).
+const READABLE: [&str; 7] = [
+    KIND_COUNTRY,
+    KIND_PARKS,
+    KIND_WATER,
+    KIND_NOTABLE,
+    KIND_POSTAL,
+    KIND_TOWNS,
+    KIND_NAMES,
+];
+
+/// [`Want`], with what only an `index-v3.json` can answer.
+#[derive(Clone, Copy, Debug)]
+pub struct Needs<'a> {
+    /// The countries, kinds and share-alike choice. `usable` limits an `index.json` only: an
+    /// `index-v3.json` pack's kind says whether a reader can use it.
+    pub want: Want<'a>,
+    /// BCP-47 tags and `local`: the names packs wanted follow from them, not from `kinds`.
+    pub languages: &'a [String],
+    /// The operator's per-region languages (`IN-TN` -> `ta`, `en`).
+    pub region_languages: &'a [(String, Vec<String>)],
+    /// The data release in use; None: the newest installed version of the index's base pack.
+    pub release: Option<&'a str>,
+}
+
+/// The packs to fetch.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Needed {
+    /// In install order, each after what it requires.
+    pub packs: Vec<String>,
+    /// The release in use, when it isn't the index's: `packs` would add answers, but packs of two
+    /// releases aren't used together, so none of them may be fetched before an update.
+    pub held: Option<String>,
+}
+
+/// The packs to fetch for `needs`, against what's `installed` (every version, oldest first). With
+/// an `index-v3.json`, a pack installed at another release than the one in use is fetched again
+/// at that one; the base pack never is (it is installed on first use, not on demand).
+pub fn needed(
+    index: &Index,
+    installed: &BTreeMap<String, Vec<String>>,
+    needs: &Needs<'_>,
+) -> Result<Needed, ResolveError> {
+    let want = &needs.want;
+    let Some(release) = index.version.as_deref() else {
+        return Ok(Needed {
+            packs: plan(index, &installed.keys().cloned().collect(), want),
+            held: None,
+        });
+    };
+    let base = index
+        .entries()
+        .iter()
+        .filter(|e| e.coverage.kind == KIND_BASE)
+        .filter_map(|e| installed.get(&e.name)?.last())
+        .max_by_key(|v| version_key(v));
+    let in_use = needs.release.or(base.map(String::as_str)).unwrap_or(release);
+    let regions = if want.everywhere {
+        vec![Region::Code(COVERS_WORLD.into())]
+    } else {
+        want.countries.iter().cloned().map(Region::Code).collect()
+    };
+    // the base pack is always of the set: names packs and others name it as their target
+    let kinds: BTreeSet<&str> = want.kinds.iter().map(String::as_str).chain([KIND_BASE]).collect();
+    let preferences = Preferences {
+        languages: needs.languages.to_vec(),
+        regions,
+        kinds: kinds.into_iter().map(str::to_owned).collect(),
+        region_languages: needs.region_languages.to_vec(),
+        share_alike: want.share_alike,
+        ..Preferences::default()
+    };
+    let have: BTreeMap<String, String> = installed
+        .iter()
+        .filter_map(|(name, versions)| {
+            let v = versions.iter().find(|v| *v == release).or(versions.last())?;
+            Some((name.clone(), v.clone()))
+        })
+        .collect();
+    let held = in_use != release;
+    let packs: Vec<String> = index
+        .resolve(&preferences, &have, true)?
+        .packs
+        .into_iter()
+        .filter(|c| c.kind != KIND_BASE)
+        // held: what an older release has still answers, so only what's missing is worth a word
+        .filter(|c| {
+            if held {
+                c.action == DOWNLOAD
+            } else {
+                c.action != KEEP
+            }
+        })
+        .map(|c| c.name)
+        .collect();
+    Ok(Needed {
+        held: (held && !packs.is_empty()).then(|| in_use.to_owned()),
+        packs,
+    })
+}
+
+impl Store {
+    /// The installed schema-3 packs of release `version` a reader opens beside the base pack,
+    /// besides those it knows by name (`known`): location packs, then the names packs whose
+    /// targets are installed too, each by name. Share-alike ones only with `share_alike`.
+    pub fn regional(
+        &self,
+        version: &str,
+        known: &BTreeSet<String>,
+        share_alike: bool,
+    ) -> Result<Vec<PathBuf>, Error> {
+        let installed = self.installed()?;
+        let has = |name: &str| {
+            installed
+                .get(name)
+                .is_some_and(|vs| vs.iter().any(|v| v == version))
+        };
+        let (mut location, mut names) = (Vec::new(), Vec::new());
+        for name in installed.keys().filter(|n| has(n) && !known.contains(*n)) {
+            let path = self.layout.pack_file(name, version)?;
+            if !path.is_file() {
+                continue; // a directory: schemas 1 and 2 have no regional packs
+            }
+            let found = manifest(&path).map_err(|e| Error::io(path.display(), e))?;
+            let Value::Object(found) = found else {
+                continue;
+            };
+            let cov = Coverage::from_manifest(name, &found, 0)
+                .map_err(|e| Error::Integrity(format!("{}: {e}", path.display())))?;
+            if !READABLE.contains(&cov.kind.as_str()) || (cov.share_alike && !share_alike) {
+                continue;
+            }
+            if cov.kind != KIND_NAMES {
+                location.push(path);
+            } else if cov.requires.iter().all(|r| has(r)) {
+                names.push(path);
+            }
+        }
+        location.append(&mut names);
+        Ok(location)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use serde_json::json;
+
+    const RELEASE: &str = "2026.12";
+
+    fn index() -> Index {
+        let pack = |kind: &str, covers: &[&str], requires: &[&str], langs: &[&str]| {
+            let languages: serde_json::Map<String, Value> =
+                langs.iter().map(|l| ((*l).to_owned(), json!(9))).collect();
+            json!({"url": "x.pw", "sha256": "0".repeat(64), "size_bytes": 1, "kind": kind,
+                   "covers": covers, "requires": requires, "languages": languages})
+        };
+        let doc = json!({"schema": 3, "version": RELEASE, "packs": {
+            "world": pack("base", &["*"], &[], &["en"]),
+            "jpn": pack("country", &["JP"], &[], &[]),
+            "jpn-postal": pack("postal", &["JP"], &[], &[]),
+            "world-postal": pack("postal", &["AU", "NR"], &[], &[]),
+            "usa": pack("country", &["US"], &[], &[]),
+            "usa-zip": pack("postal", &["US"], &["usa"], &[]),
+            "rus-sa": pack("country", &["RU"], &["world"], &[]),
+            "world-names-de": pack("names", &["JP", "US"], &["world"], &["de", "de-CH"]),
+            "jpn-names-de": pack("names", &["JP"], &["jpn"], &["de"]),
+        }});
+        Index::parse(doc.to_string().as_bytes(), "file:///r/index-v3.json").unwrap()
+    }
+
+    /// What's needed in `countries` for `kinds` and `languages`, with `installed` (name, version).
+    fn ask(
+        countries: &[&str],
+        kinds: &[&str],
+        languages: &[&str],
+        installed: &[(&str, &str)],
+        release: Option<&str>,
+    ) -> (Vec<String>, Option<String>) {
+        let set = |v: &[&str]| v.iter().map(|s| (*s).to_owned()).collect::<BTreeSet<_>>();
+        let (countries, kinds) = (set(countries), set(kinds));
+        let languages: Vec<String> = languages.iter().map(|s| (*s).to_owned()).collect();
+        let mut have: BTreeMap<String, Vec<String>> = BTreeMap::new();
+        for (name, version) in installed {
+            have.entry((*name).to_owned())
+                .or_default()
+                .push((*version).to_owned());
+        }
+        let needs = Needs {
+            want: Want {
+                countries: &countries,
+                kinds: &kinds,
+                usable: None,
+                everywhere: false,
+                share_alike: false,
+            },
+            languages: &languages,
+            region_languages: &[],
+            release,
+        };
+        let found = needed(&index(), &have, &needs).unwrap();
+        (found.packs, found.held)
+    }
+
+    #[test]
+    fn regions_pools_and_requirements() {
+        let world = [("world", RELEASE)];
+        let postal = |c: &[&str]| ask(c, &["postal"], &["local"], &world, None).0;
+        assert_eq!(postal(&["JP"]), ["jpn-postal"]);
+        assert_eq!(postal(&["NR", "JP"]), ["jpn-postal", "world-postal"]);
+        assert_eq!(postal(&["US"]), ["usa", "usa-zip"]);
+        assert_eq!(postal(&["TV"]), Vec::<String>::new());
+        assert_eq!(postal(&[]), Vec::<String>::new());
+        // opt-in only, and the base pack is never fetched on demand
+        assert_eq!(ask(&["RU"], &["country"], &[], &[], None).0, Vec::<String>::new());
+    }
+
+    #[test]
+    fn names_packs_by_language_for_the_packs_wanted() {
+        let world = [("world", RELEASE)];
+        let names = |kinds: &[&str], langs: &[&str]| ask(&["JP"], kinds, langs, &world, None).0;
+        assert_eq!(names(&[], &["local"]), Vec::<String>::new());
+        assert_eq!(names(&[], &["local", "de"]), ["world-names-de"]);
+        assert_eq!(
+            names(&["country"], &["de"]),
+            ["jpn", "jpn-names-de", "world-names-de"]
+        );
+    }
+
+    #[test]
+    fn one_release_at_a_time() {
+        let old = [("world", "2026.11.1"), ("jpn", "2026.11.1")];
+        let held = Some("2026.11.1".to_owned());
+        let wanted = &["country", "postal"];
+        // only what is missing altogether is worth an update
+        assert_eq!(
+            ask(&["JP"], wanted, &[], &old, None),
+            (vec!["jpn-postal".into()], held.clone())
+        );
+        assert_eq!(ask(&["JP"], &["country"], &[], &old, None), (vec![], None));
+        // a caller with the older world open, though the new one is installed
+        let both = [old[0], ("world", RELEASE), old[1]];
+        assert_eq!(ask(&["JP"], wanted, &[], &both, held.as_deref()).1, held);
+        // updated: the pack left behind comes again, at the release in use
+        assert_eq!(
+            ask(&["JP"], wanted, &[], &both, None),
+            (vec!["jpn".into(), "jpn-postal".into()], None)
+        );
+    }
+}

@@ -48,6 +48,7 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
         self._index = None
         self._plan_index_cache = None  # the index auto mode plans from (False: none to be had)
         self._fetch_lock = threading.Lock()  # one on-demand fetch at a time in this process
+        self._plans = None  # auto mode's last choices, and what they hold for (operations/ondemand.py)
         self._skipped = set()  # packs on-demand fetching gave up on, or already hinted at
 
     @property
