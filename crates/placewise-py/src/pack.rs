@@ -6,13 +6,14 @@ use std::path::PathBuf;
 use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
+use placewise_files::{DirFiles, map_file};
 use placewise_pack::pw::{Options as PwOptions, Pw};
 use placewise_pack::{Container, DirContainer, Error};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyIndexError, PyKeyError, PyOSError, PyValueError};
 use pyo3::prelude::*;
 
-use crate::files::{AnyContainer, DirFiles, PyFetch, map_file};
+use crate::files::{AnyContainer, PyFetch};
 
 pub(crate) type DirPack = placewise_pack::Pack<crate::files::AnyContainer>;
 
@@ -72,7 +73,7 @@ fn pw_of(pack: &DirPack) -> PyResult<PwRef<'_>> {
 }
 
 enum PwRef<'a> {
-    File(&'a Pw<crate::files::Mapped>),
+    File(&'a Pw<placewise_files::Mapped>),
     Remote(&'a Pw<placewise_pack::RangeSource<PyFetch>>),
 }
 

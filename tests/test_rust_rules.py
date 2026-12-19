@@ -17,11 +17,13 @@ ALLOWED = {
     "placewise-search": {"placewise-pack", "placewise-engine"},
     # the one API every binding answers through (#44)
     "placewise": {"placewise-pack", "placewise-engine", "placewise-search"},
+    "placewise-files": {"placewise-pack"},  # packs on disk, memory-mapped
     "placewise-store": {"placewise-pack"},  # checks and inflates schema-3 files
     # the schema-3 writer: build side only (it links C zstd), never on the wasm path
     "placewise-packwrite": {"placewise-pack"},
     "placewise-py": {
         "placewise",
+        "placewise-files",
         "placewise-pack",
         "placewise-engine",
         "placewise-search",
@@ -32,7 +34,7 @@ ALLOWED = {
     "placewise-wasm": {"placewise", "placewise-pack", "placewise-engine", "placewise-store"},
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
-OWN_CLIPPY = ("placewise-store", "placewise-py", "placewise-packwrite")
+OWN_CLIPPY = ("placewise-files", "placewise-store", "placewise-py", "placewise-packwrite")
 CORE_ONLY = ("std::fs::", "std::thread::")
 
 

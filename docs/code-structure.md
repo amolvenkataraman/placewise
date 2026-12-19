@@ -46,11 +46,12 @@ placewise.tools.repo_layer` and checked by `tests/tools/test_repo_layer.py`) and
 | `placewise-search` | Forward search, name to place (the port of `search/`): query reading, keys (one form per pack), the name indexes' exact, prefix and trigram fuzzy lookups, ranking under context, merging across packs; what a text names and where a point is come through its `Host` trait | filesystem access, network, threads, reference tables (the engine's `reference`) |
 | `placewise-packwrite` | The schema-3 writer (build side only): sections laid out, framed and compressed with C zstd (level 19, trained dictionaries), row groups interleaved, the directory hashed; reached from Python as `placewise._core.write_pw` (`packbuild.pack3`) | anything a reader needs (readers never link it, so the wasm path has no C) |
 | `placewise-store` | The pack store: `index.json` and `index-v3.json` parsed and validated (`Index`, with each pack's `Coverage` and its candidate URLs: the caller's mirrors, then its own, then the index's `mirrors`; `FileFetcher` reads `file://` copies, `mirror_url` turns a local directory into one), coverage resolution with `requires` (`resolve`), the pack resolver (`resolver`: preferences to the ordered pack set of an `index-v3.json` release, docs/pack-planning.md; Python, the CLI and npm call it), installing from a byte stream (size and SHA-256; a tar.xz unpacked safely and every file checked against `pack.json`; a schema-3 `.pw` hashed section by section through `placewise-pack` and kept compressed or inflated as the `StoragePolicy` says; atomic rename), verifying, pruning and the data directory's lock (`Store`, `DirLock`). The application implements `Fetcher` with its own networking; the crate ships none | network code (no HTTP client in its dependencies) |
+| `placewise-files` | Packs on disk: a schema-1/2 directory (`DirFiles`) and a schema-3 file (`map_file`), memory-mapped | network, threads, anything about a pack's contents |
 | `placewise` | The one API every binding answers through (#44): a `Session` of the engine and search over a set of packs, the options and defaults of its calls, areas, and the override rules applied to every answer | filesystem access, network, threads, rules about places (the engine's and search's) |
 | `placewise-wasm` | The browser build (docs/wasm.md): the `placewise` crate's `Session` over packs given as bytes or ranged reads; vector tiles; the wasm-bindgen bindings (wasm32-unknown-unknown only); the canonical corpus and its hash (docs/determinism.md) and the `placewise-canon` binary that computes it natively and under wasmtime | filesystem access (its binary opens the files it hands the session), network, threads |
-| `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; pack directories memory-mapped (`files.rs`); the store with a Python callable as its `Fetcher` (`store.rs`, under `placewise.store`, whose fetcher is urllib) | logic the core crates lack |
+| `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; packs opened through `placewise-files`, or by ranges a Python callable reads (`files.rs`); the store with a Python callable as its `Fetcher` (`store.rs`, under `placewise.store`, whose fetcher is urllib) | logic the core crates lack |
 
-**Dependencies point one way:** `pack` ← `engine` ← `search`; `store` and `packwrite` depend on
+**Dependencies point one way:** `pack` ← `engine` ← `search`; `files`, `store` and `packwrite` depend on
 `pack` alone; `py` sits on top and may use them all; `placewise` sits on `search`, and `wasm` on `placewise`.
 `tests/test_rust_rules.py` checks the manifests.
 
@@ -81,8 +82,8 @@ reason:
   `iter`/`keys`/`values`/`drain`. A plain `for x in &map` isn't caught, so reviews check for it.
 - **No network code and no app-specific logic** (epic rules; see "No app names" below).
 
-`clippy.toml` at the workspace root holds these rules. `placewise-store`, `placewise-packwrite`
-and `placewise-py` open files (and the writer runs threads), so each has its own `clippy.toml` with the same rules minus the filesystem and thread ones;
+`clippy.toml` at the workspace root holds these rules. `placewise-files`, `placewise-store`,
+`placewise-packwrite` and `placewise-py` open files (and the writer runs threads), so each has its own `clippy.toml` with the same rules minus the filesystem and thread ones;
 `tests/test_rust_rules.py` keeps them in step.
 
 ## Rules

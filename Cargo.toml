@@ -18,6 +18,7 @@ publish = false
 geocoordinates = { git = "https://github.com/justin13888/geocoordinates-rs", rev = "b91a42a47129db56698ed7ce8febc8feeb5da41f", default-features = false }
 placewise = { path = "crates/placewise" }
 placewise-pack = { path = "crates/placewise-pack" }
+placewise-files = { path = "crates/placewise-files" }
 placewise-engine = { path = "crates/placewise-engine" }
 placewise-search = { path = "crates/placewise-search" }
 # without its `install` feature: the pack resolver alone (the wasm build); placewise-py turns it on

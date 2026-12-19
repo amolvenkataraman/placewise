@@ -84,8 +84,8 @@ pub fn add_prebuilt(
         ..Options::default()
     };
     let report = py.detach(|| -> PyResult<_> {
-        let open = || -> Result<Pw<crate::files::Mapped>, placewise_pack::Error> {
-            Pw::open_with(crate::files::map_file(&src)?, PwOptions::default())
+        let open = || -> Result<Pw<placewise_files::Mapped>, placewise_pack::Error> {
+            Pw::open_with(placewise_files::map_file(&src)?, PwOptions::default())
         };
         let pack =
             placewise_pack::Pack::open(open().map_err(crate::pack::py_err)?).map_err(crate::pack::py_err)?;

@@ -356,6 +356,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "placewise-files"
+version = "0.1.0-alpha.2"
+dependencies = [
+ "memmap2",
+ "placewise-pack",
+]
+
+[[package]]
 name = "placewise-pack"
 version = "0.1.0-alpha.2"
 dependencies = [
@@ -382,10 +390,10 @@ name = "placewise-py"
 version = "0.1.0-alpha.2"
 dependencies = [
  "geocoordinates",
- "memmap2",
  "numpy",
  "placewise",
  "placewise-engine",
+ "placewise-files",
  "placewise-pack",
  "placewise-packwrite",
  "placewise-search",
