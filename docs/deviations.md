@@ -598,6 +598,20 @@ on until it meets its country's nearest code within reach, which is what docs/po
   another and none is lost; no other field differs.
 - **Decision.** Pending: a maintainer's approval blocks the release.
 
+## Cities of Western Sahara (0.3.0, #35)
+
+A city must be of the point's country. GeoNames codes every city of Western Sahara `EH`, so where a
+view answers Morocco (the default view does, for the part Morocco administers: placewise-data
+decision 0017) no point had a city. `EH` is an ISO 3166-1 code of disputed ground, not of a state, so
+its cities now count as that ground's under every view (`consts::TERRITORY_CODES`). No other
+claimant's cities do: on Woody Island that would name Vietnam's "Hoàng Sa" for "Sansha".
+
+- **What differs.** 712 of the 1,323,319 golden queries, all in Western Sahara: 708 gain their city
+  and locality (a point in Laayoune reads "Laayoune, Laâyoune - Boujdour - Sakia El Hamra, Morocco"),
+  and 4 get the city that scores best, El Aargub, instead of the only one coded `MA`, Imlili. The city
+  leaves `near`. Countries and regions don't change.
+- **Decision.** Pending: a maintainer's approval blocks the release.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

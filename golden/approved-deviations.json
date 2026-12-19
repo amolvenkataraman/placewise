@@ -4685,6 +4685,41 @@
       "pending": true,
       "issue": "#40",
       "reason": "A point near a border whose 8 nearest postcode points are all the neighbour's gets the nearest code of its own country within reach, as documented; it got none (docs/deviations.md, \"Postcodes near borders\")."
+    },
+    {
+      "field": "label",
+      "decisions": ["0017"],
+      "pending": true,
+      "issue": "#35",
+      "reason": "Western Sahara: a city there (GeoNames codes them EH) is the city of the ground it stands on under every view, so the part Morocco administers names Laayoune, Dakhla ... where a view answers Morocco; it named none (docs/deviations.md, \"Cities of Western Sahara\")."
+    },
+    {
+      "field": "*city*",
+      "decisions": ["0017"],
+      "pending": true,
+      "issue": "#35",
+      "reason": "Western Sahara: a city there (GeoNames codes them EH) is the city of the ground it stands on under every view, so the part Morocco administers names Laayoune, Dakhla ... where a view answers Morocco; it named none (docs/deviations.md, \"Cities of Western Sahara\")."
+    },
+    {
+      "field": "*locality*",
+      "decisions": ["0017"],
+      "pending": true,
+      "issue": "#35",
+      "reason": "Western Sahara: a city there (GeoNames codes them EH) is the city of the ground it stands on under every view, so the part Morocco administers names Laayoune, Dakhla ... where a view answers Morocco; it named none (docs/deviations.md, \"Cities of Western Sahara\")."
+    },
+    {
+      "field": "near*",
+      "decisions": ["0017"],
+      "pending": true,
+      "issue": "#35",
+      "reason": "Western Sahara: a city there (GeoNames codes them EH) is the city of the ground it stands on under every view, so the part Morocco administers names Laayoune, Dakhla ... where a view answers Morocco; it named none (docs/deviations.md, \"Cities of Western Sahara\")."
+    },
+    {
+      "field": "sources.near",
+      "decisions": ["0017"],
+      "pending": true,
+      "issue": "#35",
+      "reason": "Western Sahara: a city there (GeoNames codes them EH) is the city of the ground it stands on under every view, so the part Morocco administers names Laayoune, Dakhla ... where a view answers Morocco; it named none (docs/deviations.md, \"Cities of Western Sahara\")."
     }
   ]
 }

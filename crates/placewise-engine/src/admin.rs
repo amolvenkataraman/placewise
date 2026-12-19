@@ -19,7 +19,9 @@ use placewise_pack::{Container, Error};
 
 use crate::answer::{Admin as Answer, Coast, Offshore, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
-use crate::consts::{ADMIN1, CITIES, COUNTRIES, TERRITORIAL_KM, WATER_SEARCH_KM, WORLDVIEWS};
+use crate::consts::{
+    ADMIN1, CITIES, COUNTRIES, TERRITORIAL_KM, TERRITORY_CODES, WATER_SEARCH_KM, WORLDVIEWS,
+};
 use crate::viewtables::{Feature, ViewTables};
 use crate::worldview::{Dispute, Order, Worldviews};
 
@@ -523,6 +525,14 @@ impl Admin {
         let of = |r: i64| if r >= 0 { codes.country[r as usize] } else { -1 };
         out.push(of(a.view[i]));
         out.push(of(a.foreign[i]));
+        let areas = self.worldviews.as_ref().and_then(|w| w.areas.as_ref());
+        if let (Some(areas), Ok(k)) = (areas, usize::try_from(a.area[i])) {
+            for c in areas.claimants.get(k).into_iter().flatten() {
+                if TERRITORY_CODES.contains(&c.as_str()) {
+                    out.extend(codes.vocab.get(c));
+                }
+            }
+        }
         Ok(out)
     }
 

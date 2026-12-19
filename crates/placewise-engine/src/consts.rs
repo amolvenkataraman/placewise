@@ -213,3 +213,9 @@ pub const IND_PINCODE_NAME: &str = "pincode";
 /// The sources whose places are named for a post office (naming.OFFICE_SOURCES): named for the
 /// office's area (rules::office_area_name), the office's own name kept as an alias.
 pub const OFFICE_SOURCES: [&str; 2] = ["indiapost-pincode-boundary", "indiapost-pincode-directory"];
+
+/// ISO 3166-1 codes of a disputed territory rather than of a state. The cities of such a territory
+/// carry its code whoever holds the ground, so they are cities of that ground under every view:
+/// Laayoune (EH) is a city of the part Morocco administers (#35). No other claimant's cities are:
+/// on Woody Island that would put Vietnam's name over Sansha.
+pub const TERRITORY_CODES: [&str; 1] = ["EH"];

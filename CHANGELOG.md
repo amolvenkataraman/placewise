@@ -50,6 +50,7 @@
 
 - A point near a border gets its own country's nearest postcode in reach, however many of the
   neighbour's are nearer (#40).
+- Points in Western Sahara have their city where the view answers Morocco (#35).
 
 ### A Rust API (#44)
 
