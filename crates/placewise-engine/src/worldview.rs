@@ -75,6 +75,27 @@ impl Order {
     }
 }
 
+/// A worldview order's entries as [`Order::new`] takes them: "de_facto" and "disputed" as they
+/// are, view codes upper case, ISO alpha-3 codes ("ind") as the alpha-2 their view is named by.
+/// `views`: the packs' (None: without any, every other code is only upper-cased).
+pub fn order_entries<S: AsRef<str>>(views: Option<&Worldviews>, order: &[S]) -> Result<Vec<String>, String> {
+    if order.is_empty() {
+        return Err("a worldview order needs at least one entry".into());
+    }
+    let entry = |e: &S| {
+        let text = e.as_ref().trim();
+        let (low, upper) = (text.to_lowercase(), text.to_uppercase());
+        if low == DE_FACTO || low == DISPUTED {
+            return low;
+        }
+        let alpha2 = views
+            .filter(|w| !w.available.contains(&low))
+            .and_then(|w| w.iso3_to_iso2.get(&upper));
+        alpha2.cloned().unwrap_or(upper)
+    };
+    Ok(order.iter().map(entry).collect())
+}
+
 /// The worldviews layer's disputed areas.
 pub struct Areas {
     pub layer: LayerId,

@@ -6,6 +6,7 @@ behave as documented, and bad areas are refused."""
 import math
 import random
 
+import numpy as np
 import pytest
 from lookup_kit import write_world
 
@@ -271,6 +272,17 @@ def test_polygon_forms(geo):
 def test_bad_areas_are_refused(geo, area):
     with pytest.raises(ValueError):
         geo.lookup_area_many([area])
+
+
+def test_an_area_may_hold_numpy_numbers_but_not_itself(geo):
+    ring = np.array([(-139, 0), (-138, 0), (-138.5, 1)])
+    assert geo.lookup_area_many([[ring]]) == geo.lookup_area_many([ring.tolist()])
+    assert geo.lookup_area(*np.array([0, -139, 1, -138])) == geo.lookup_area(0, -139, 1, -138)
+    endless = []
+    endless.append(endless)
+    for bad in (endless, "Toronto", [["a", "b"]], None, 4):
+        with pytest.raises(ValueError):
+            geo.lookup_area_many([bad])
 
 
 def test_a_box_or_a_polygon_not_both(geo):

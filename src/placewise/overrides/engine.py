@@ -101,13 +101,13 @@ class OverrideEngine:
 
     def apply_area(self, result, area, straddles, distances, relabel=None):
         """An area lookup's answer with every rule applied over the area (docs/area-lookup.md,
-        "Override rules"): (Result, straddles, distances). `area` is the engine's ("box" or
-        "polygons", value); a rule whose area crosses it makes only the fields it writes straddle."""
+        "Override rules"): (Result, straddles, distances). `area` is a
+        placewise._core.Area; a rule whose area crosses it makes only the fields it writes straddle."""
         core = self._compiled()
         if not core.changes_answers():
             return dataclasses.replace(result), tuple(straddles), dict(distances)
         answer = result.to_dict()
-        args = (answer, area[0], area[1], list(straddles), dict(distances))
+        args = (answer, area, list(straddles), dict(distances))
         try:
             found, names_changed, label_set, straddles, distances = core.apply_area(*args)
         except _core.OverrideAreaError as e:

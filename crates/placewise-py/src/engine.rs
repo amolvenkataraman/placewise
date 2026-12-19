@@ -5,12 +5,14 @@ use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::answer::{Admin as AdminAnswer, Rule};
+use placewise_engine::consts::{DE_FACTO, DISPUTED};
 use placewise_engine::naming::Tables as NamingTables;
-use placewise_engine::worldview::Order;
+use placewise_engine::worldview::{Order, order_entries};
 use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyTuple};
 
+use crate::area::Area;
 use crate::names::NamePrefs;
 use crate::pack::{Pack, py_err, same_length, values};
 use crate::results;
@@ -303,8 +305,21 @@ impl Engine {
         })
     }
 
+    /// A worldview order's entries, normalised ("ind" -> "IN"), and those that name a view the
+    /// packs don't have (a lookup skips them).
+    fn worldview_order(&self, order: Vec<String>) -> PyResult<(Vec<String>, Vec<String>)> {
+        let views = self.inner.admin.worldviews.as_ref();
+        let out = order_entries(views, &order).map_err(PyValueError::new_err)?;
+        let missing = |v: &&String| {
+            let special = [DE_FACTO, DISPUTED].contains(&v.as_str());
+            !special && views.is_some_and(|w| !w.available.contains(&v.to_lowercase()))
+        };
+        let unknown = out.iter().filter(missing).cloned().collect();
+        Ok((out, unknown))
+    }
+
     /// The worldviews read from the countries layer (None without one): n, code, iso2, names,
-    /// claimant_rows, row_of_iso2, row_of_adm0, iso3_to_iso2, available, has_areas.
+    /// claimant_rows, row_of_iso2, row_of_adm0, available, has_areas.
     fn worldviews<'py>(&self, py: Python<'py>) -> PyResult<Option<Bound<'py, PyDict>>> {
         let Some(wv) = &self.inner.admin.worldviews else {
             return Ok(None);
@@ -317,7 +332,6 @@ impl Engine {
         d.set_item("claimant_rows", &wv.claimant_rows)?;
         d.set_item("row_of_iso2", &wv.row_of_iso2)?;
         d.set_item("row_of_adm0", &wv.row_of_adm0)?;
-        d.set_item("iso3_to_iso2", &wv.iso3_to_iso2)?;
         d.set_item("available", &wv.available)?;
         d.set_item("has_areas", wv.areas.is_some())?;
         d.set_item("de_facto_row", arr(py, wv.de_facto_row.clone()))?;
@@ -396,8 +410,7 @@ impl Engine {
         )
     }
 
-    /// The answers of areas, each ("box", (south, west, north, east)) or ("polygons", [[ring of
-    /// (lon, lat), hole, ...], ...]): (answer, straddles, distances, at, why), the answer as
+    /// The answers of areas, (answer, straddles, distances, at, why), the answer as
     /// `results` gives it for one point per area (the uniform fields only), `straddles` a tuple of
     /// field names per area, `distances` per area a dict of "airport", "water", "near.<k>" to
     /// (least, greatest) km, `at` the points looked up per area, `why` per part of each area the
@@ -407,7 +420,7 @@ impl Engine {
     fn results_area<'py>(
         &self,
         py: Python<'py>,
-        areas: Vec<(String, Bound<'py, PyAny>)>,
+        areas: Vec<PyRef<'py, Area>>,
         order: Vec<String>,
         near: bool,
         parks: bool,

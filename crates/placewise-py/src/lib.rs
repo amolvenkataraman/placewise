@@ -7,6 +7,7 @@
 use numpy::PyReadonlyArray1;
 use pyo3::prelude::*;
 
+mod area;
 mod engine;
 mod entities;
 mod files;
@@ -40,6 +41,7 @@ fn _core(m: &Bound<'_, PyModule>) -> PyResult<()> {
     search::register(m)?;
     entities::register(m)?;
     reference::register(m)?;
+    m.add_class::<area::Area>()?;
     m.add_class::<engine::Engine>()?;
     m.add_function(wrap_pyfunction!(engine::engine_constants, m)?)?;
     m.add_function(wrap_pyfunction!(engine::engine_naming_defaults, m)?)?;

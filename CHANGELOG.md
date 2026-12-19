@@ -18,6 +18,13 @@
 - Every difference, with its bound and whether it is approved yet: docs/deviations.md,
   "Coordinate maths in geocoordinates".
 
+### One rule for areas and settings' signatures (#44)
+
+- An area is read by one rule in the Rust core, so `lookupArea` of the npm package takes a polygon's
+  bare rings too, and `Geocoder.lookup_area` takes NumPy numbers and rings.
+- `load_settings` and `explain_settings` take `env=None` (the process's environment) instead of
+  `env=os.environ`, whose values `help()` and generated documentation printed.
+
 ### The release is its plan: postcodes by region, plan.json, settled names pools
 
 - **Postcodes by region.** The planner splits `world-postal` (69 MB, over the 32 MiB location

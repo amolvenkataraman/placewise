@@ -12,10 +12,10 @@ use std::collections::BTreeSet;
 use std::sync::Arc;
 
 use placewise_engine::Engine;
-use placewise_engine::consts::{CITIES, DE_FACTO, DISPUTED};
+use placewise_engine::consts::CITIES;
 use placewise_engine::naming::Tables;
 use placewise_engine::results::Settings;
-use placewise_engine::worldview::Order;
+use placewise_engine::worldview::{Order, order_entries};
 use placewise_pack::{Container, DirContainer, Error, Pack, PackFiles};
 use placewise_search::entities::Contexts;
 use placewise_search::{CitiesLayer, SearchData};
@@ -139,31 +139,7 @@ impl<C: Container> Session<C> {
 
     /// A worldview order's entries as [`Session::order`] normalises them.
     pub fn order_entries(&self, worldview: &[String]) -> Result<Vec<String>, Failure> {
-        let wv = self.engine.admin.worldviews.as_ref();
-        let mut out = Vec::new();
-        for entry in worldview {
-            let text = entry.trim();
-            let low = text.to_lowercase();
-            if low == DE_FACTO || low == DISPUTED {
-                out.push(low);
-                continue;
-            }
-            let upper = text.to_uppercase();
-            match wv {
-                Some(w)
-                    if low.len() == 3
-                        && !w.available.contains(&low)
-                        && w.iso3_to_iso2.contains_key(&upper) =>
-                {
-                    out.push(w.iso3_to_iso2[&upper].clone())
-                }
-                _ => out.push(upper),
-            }
-        }
-        if out.is_empty() {
-            return Err("a worldview order needs at least one entry".into());
-        }
-        Ok(out)
+        order_entries(self.engine.admin.worldviews.as_ref(), worldview)
     }
 
     /// The first read that failed inside a query (a range read whose fetch failed), as a failure:

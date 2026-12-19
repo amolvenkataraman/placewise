@@ -51,7 +51,6 @@ class Worldviews:
         self.claimant_rows = [tuple(r) for r in tables["claimant_rows"]]
         self.row_of_iso2 = tables["row_of_iso2"]
         self.row_of_adm0 = tables["row_of_adm0"]
-        self.iso3_to_iso2 = tables["iso3_to_iso2"]
         self.available = tables["available"]
         self.de_facto_row = tables["de_facto_row"]
         self.has_areas = tables["has_areas"]
@@ -61,23 +60,10 @@ class Worldviews:
         """A worldview order as a tuple: "de_facto" / "disputed" as is, view codes upper-case, ISO
         alpha-3 codes turned into the alpha-2 their column is named by ("ind" -> "IN"). A view
         the pack has no column for warns once, naming the views it has, and is skipped."""
-        if isinstance(order, str):
-            order = (order,)
-        out = []
-        for entry in order:
-            text = str(entry).strip()
-            low = text.lower()
-            if low in (const.DE_FACTO, const.DISPUTED):
-                out.append(low)
-            elif len(low) == 3 and low not in self.available and text.upper() in self.iso3_to_iso2:
-                out.append(self.iso3_to_iso2[text.upper()])
-            else:
-                out.append(text.upper())
-        if not out:
-            raise ValueError("a worldview order needs at least one entry")
-        for view in out:
-            special = view in (const.DE_FACTO, const.DISPUTED)
-            if not special and view.lower() not in self.available and view not in self._warned:
+        entries = [order] if isinstance(order, str) else order
+        out, unknown = self._engine.worldview_order([str(e) for e in entries])
+        for view in unknown:
+            if view not in self._warned:
                 self._warned.add(view)
                 known = ", ".join([const.DE_FACTO, const.DISPUTED, *(v.upper() for v in self.available)])
                 warnings.warn(

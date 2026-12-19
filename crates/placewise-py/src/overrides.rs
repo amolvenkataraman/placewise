@@ -198,7 +198,7 @@ impl Overrides {
     }
 
     /// An area lookup's answer (`Result.to_dict()`, its straddling fields cleared) with every
-    /// rule applied over the area (`kind`, `value` as `Engine.results_area` takes one), given the
+    /// rule applied over the area given the
     /// fields that `straddles` and the `distances` ranges: (dict, origin of the last rule that
     /// changed a name or None, whether a label rule set the label, straddles, distances)
     /// (docs/area-lookup.md, "Override rules").
@@ -206,13 +206,12 @@ impl Overrides {
         &self,
         py: Python<'py>,
         result: &Bound<'py, PyAny>,
-        kind: String,
-        value: &Bound<'py, PyAny>,
+        area: PyRef<'py, crate::area::Area>,
         straddles: Vec<String>,
         distances: std::collections::BTreeMap<String, (f64, f64)>,
     ) -> PyResult<Bound<'py, PyTuple>> {
         let value_json = to_json(result)?;
-        let area = crate::results::area_of(&kind, value)?;
+        let area = area.inner.clone();
         let distances = distances.into_iter().map(|(k, (a, b))| (k, [a, b])).collect();
         let core = self.read();
         let limits = placewise_pack::probe::Limits::default();

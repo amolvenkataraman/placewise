@@ -7,7 +7,6 @@
 use std::collections::BTreeMap;
 
 use numpy::{PyArray1, PyReadonlyArray1};
-use placewise_engine::area::Area;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
 use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
@@ -18,6 +17,7 @@ use pyo3::exceptions::PyValueError;
 use pyo3::prelude::*;
 use pyo3::types::{PyDict, PyList, PyString, PyTuple};
 
+use crate::area::Area;
 use crate::engine::Inner;
 use crate::pack::{py_err, same_length, values};
 
@@ -310,29 +310,12 @@ pub fn results<'py>(
     answer(py, e, points)
 }
 
-/// An area as Python gives it: ("box", (south, west, north, east)) or ("polygons", [polygon:
-/// [ring: [(lon, lat), ...], hole, ...], ...]).
-pub(crate) fn area_of(kind: &str, value: &Bound<'_, PyAny>) -> PyResult<Area> {
-    match kind {
-        "box" => {
-            let (s, w, n, e): (f64, f64, f64, f64) = value.extract()?;
-            Area::rect(s, w, n, e)
-        }
-        "polygons" => {
-            let polygons: Vec<Vec<Vec<(f64, f64)>>> = value.extract()?;
-            Area::polygons(&polygons)
-        }
-        _ => return Err(PyValueError::new_err(format!("area kind {kind:?}"))),
-    }
-    .map_err(PyValueError::new_err)
-}
-
 /// The answers of areas (see the Engine's `results_area`).
 #[allow(clippy::too_many_arguments)]
 pub fn results_area<'py>(
     py: Python<'py>,
     e: &Inner,
-    areas: Vec<(String, Bound<'py, PyAny>)>,
+    areas: Vec<PyRef<'py, Area>>,
     order: Vec<String>,
     near: bool,
     parks: bool,
@@ -340,10 +323,7 @@ pub fn results_area<'py>(
     prefs: &placewise_engine::names::Prefs,
     overridden: bool,
 ) -> PyResult<Bound<'py, PyTuple>> {
-    let areas = areas
-        .iter()
-        .map(|(k, v)| area_of(k, v))
-        .collect::<PyResult<Vec<_>>>()?;
+    let areas: Vec<_> = areas.iter().map(|a| a.inner.clone()).collect();
     let order = Order::new(&order);
     let mut s = settings.inner.clone();
     s.near = near;
