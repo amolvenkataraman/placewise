@@ -335,7 +335,7 @@ metro, curated or not. Fort Erie: St. Catharines - Niagara (CMA), Greater Golden
 Pearson: Toronto (CMA), Greater Toronto Area, GTHA, Greater Golden Horseshoe. The roll-up rules
 below always read the CBSA and CMA, whichever region comes first.
 
-The rules live in `placewise.engine.naming` (one module per country, pure rules in `rules.py`) and
+The rules live in `crates/placewise-engine`, `naming/` (one module per country, pure rules in `rules.rs`) and
 their thresholds in `placewise.constants.naming`. They are starting points, tuned against the
 public places in `tests/e2e/test_e2e_golden.py` and `tests/e2e/test_e2e_naming.py`.
 
@@ -347,7 +347,7 @@ country pack installed, the answer is the world one: `locality` and `city` are b
 city score (`crates/placewise-engine`, `cities.rs`), with no sublocality. So a US county that spills across
 the Niagara River never names a point on the Canadian side.
 
-**Town and city outlines** (the optional `world-towns` pack, `placewise.engine.naming.towns`).
+**Town and city outlines** (the optional `world-towns` pack, `crates/placewise-engine`, `naming/towns.rs`).
 Outside the US, Canada and India (whose packs win, and which the pack leaves out), a point inside
 one of its GHS-SMOD outlines (an urban centre or a town, cut at the borders, named after the most
 populous GeoNames place inside: packbuild/README.md, "World-towns pack") in the outline's own

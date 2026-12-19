@@ -68,7 +68,7 @@ def _layers(geo):
         if "-names" in pack.name:
             continue
         for name in pack.layers:
-            yield _VERSION.sub("", pack.name), name, geo.layers.add(pack, name)
+            yield _VERSION.sub("", pack.name), name, f"{pack.name}/{name}"
 
 
 def names(geo, prefs, batch=20000):

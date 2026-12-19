@@ -1,5 +1,5 @@
 """Town and city outlines world-wide: the optional world-towns pack (packbuild.towns,
-placewise.engine.naming.towns)."""
+crates/placewise-engine, naming/towns.rs)."""
 
 # the pack and its one polygon layer; the default Geocoder opens the pack when it is installed
 PACK = "world-towns"

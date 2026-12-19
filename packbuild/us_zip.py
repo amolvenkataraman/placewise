@@ -5,7 +5,7 @@ the ZCTAs its naming rules need when usa-zip isn't installed.
     uv run python -m packbuild.us_zip --version 2026.11   # out/usa-zip-2026.11/
 
 With usa-zip a US lookup has a `postal` code (and search finds ZIP Codes); without it, none. The
-locality is the same either way: the naming rules (placewise.engine.naming.usa) let a ZIP Code's
+locality is the same either way: the naming rules (crates/placewise-engine, naming/usa.rs) let a ZIP Code's
 postal city stand for a census-designated place or unincorporated land in a metro county, which
 needs the ZCTA a point is in. `postal_cities` keeps those ZCTAs, outlines unchanged, that can
 matter: their postal city is a place of the pack, and their box meets the box of a metro county

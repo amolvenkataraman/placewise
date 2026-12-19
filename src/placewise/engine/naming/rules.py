@@ -3,6 +3,7 @@
 import re
 import unicodedata
 
+from placewise import _core
 from placewise.constants import naming as const
 
 
@@ -48,3 +49,9 @@ def extends(name, base):
     words, inner = fold(name).split(), fold(base).split()
     n = len(inner)
     return 0 < n < len(words) and any(words[i : i + n] == inner for i in range(len(words) - n + 1))
+
+
+def generic_park_name(name):
+    """Whether a park name only says what kind of land it is ("Open Space", "Unknown Park"):
+    placewise.constants.parks.GENERIC_NAMES, as the engine reads them."""
+    return _core.generic_park_name(name)

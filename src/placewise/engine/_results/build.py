@@ -15,8 +15,8 @@ Lake Ontario"). `compose` is the same rule for a Result's fields, for the overri
 from placewise import _core
 from placewise.model import Match, Nearby, Relation, Result
 
-from .matches import FIELDS
-
+# the place fields, as crates/placewise-engine results/label.rs PLACE_FIELDS
+FIELDS = ("country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal", "admin3")
 _RELATIONS = {r.value: r for r in Relation}
 _WITHIN = Match(Relation.WITHIN, 0.0)  # shared: Matches are frozen
 

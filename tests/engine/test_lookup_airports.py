@@ -1,5 +1,5 @@
-"""Result.airport: AT by the airport's size, NEAR by size, service and distance (placewise.engine.
-_nearby.airports). Synthetic airports in Alphaland (lookup_kit), nothing real."""
+"""Result.airport: AT by the airport's size, NEAR by size, service and distance
+(crates/placewise-engine, airports.rs). Synthetic airports in Alphaland (lookup_kit), nothing real."""
 
 import numpy as np
 import pytest

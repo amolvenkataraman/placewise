@@ -11,12 +11,12 @@ engine (crates/placewise-engine, Engine::results), one call per chunk of points:
 4. country packs' names: sublocality, locality, city, borough, admin2, postal, regions (naming);
    elsewhere, the town or city outline a point is in, when the world-towns pack is open
    (naming.towns);
-   elsewhere the nearest postcode of the world-postal pack (_nearby.postal);
+   elsewhere the nearest postcode of the world-postal pack (postal.rs);
 5. the airport the point is at or near, by size and service, and the nearest country far
    offshore;
-6. parks the point is within or near, from the park packs (_nearby.parks);
-7. the sea or lake a point is on, and the water beside it, when a water pack is open (_nearby.water);
-8. notable places near it, when the world-notable pack is open (_nearby.notable);
+6. parks the point is within or near, from the park packs (parks.rs);
+7. the sea or lake a point is on, and the water beside it, when a water pack is open (water.rs);
+8. notable places near it, when the world-notable pack is open (notable.rs);
 9. the Results' fields, sources, labels and matches (_results makes the Places and Results).
 
 The settings go to the engine as one placewise._core.LookupSettings; the override hooks run here,
@@ -50,21 +50,15 @@ from . import _area, _ondemand
 from ._admin import Admin
 from ._layers import Layers
 from ._names import Names
-from ._nearby.notable import Notable
-from ._nearby.parks import Parks
-from ._nearby.postal import WorldPostal
-from ._nearby.water import Water
 from ._results.build import build as build_results
 from ._results.build import compose
-from .naming import Naming
 from .naming import tables as naming_tables
-from .naming.towns import Towns
 
 
 class Geocoder:
     """Reverse geocoder over one or more packs. For each world layer it needs (countries, admin1,
     cities, airports) it reads the first pack that has it; a missing layer leaves its fields empty.
-    Country packs (us, ca, in) name the points in their country (placewise.engine.naming).
+    Country packs (us, ca, in) name the points in their country (crates/placewise-engine, naming/).
 
     packs: opened Pack objects or pack directories; default: the "world" pack from the store
     (downloaded on first use unless the data mode is locked) and the country packs installed
@@ -115,38 +109,6 @@ class Geocoder:
 
     def __repr__(self):
         return f"<Geocoder {self.data_version}>"
-
-    @once
-    def parks(self):
-        """The park packs' layers (placewise.engine._nearby.parks), or None when no pack has any."""
-        return Parks(self.packs, self.layers, self._engine) or None
-
-    @once
-    def water(self):
-        """The water layers (placewise.engine._nearby.water); falsy when no pack has them."""
-        return Water(self.packs, self.layers, self._engine)
-
-    @once
-    def notable(self):
-        """The world-notable pack's layer (placewise.engine._nearby.notable), or None when no pack
-        has it."""
-        return Notable(self.packs, self.layers, self._engine) or None
-
-    @once
-    def postal(self):
-        """The world-postal pack's postcodes (placewise.engine._nearby.postal), or None when no pack
-        has them."""
-        return WorldPostal(self.packs, self.layers, self._engine) or None
-
-    @once
-    def naming(self):
-        """The country packs' rules; they need the GeoNames cities beside them."""
-        return Naming(self.packs, self.layers) if self.layers.has(const.CITIES) else None
-
-    @once
-    def towns(self):
-        """The world-towns outlines (placewise.engine.naming.towns), or None when no pack has them."""
-        return Towns(self.packs, self.layers, self.admin, self.layers.has(const.CITIES)) or None
 
     @once
     def search(self):
@@ -234,11 +196,10 @@ class Geocoder:
     def _run(self, lat, lon, alt, order, locked, near, everything, prefs=None):
         """The Results of distinct, valid points, in one pass of the steps."""
         prefs = prefs if prefs is not None else self.names.prefs()
-        parks = (everything or self._rules_read_parks) and self.parks is not None
+        parks = everything or self._rules_read_parks
         found = self._engine.results(
             lat, lon, alt, list(order), near, bool(everything), bool(parks), self._lookup_settings, prefs,
         )  # fmt: skip
-        self._registered()
         results = build_results(self, lat, lon, found, locked, prefs)
         if self.overrides is not None:
             apply = self.overrides.apply
@@ -249,11 +210,6 @@ class Geocoder:
             if alt is not None:
                 results = _in_flight(results, alt)
         return results
-
-    def _registered(self):
-        """Every layer the engine may answer registered (Layers.add), for its key and source."""
-        for name in ("naming", "towns", "postal", "parks", "water", "notable"):
-            getattr(self, name)
 
     @once
     def _lookup_settings(self):

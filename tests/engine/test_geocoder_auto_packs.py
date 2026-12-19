@@ -136,12 +136,12 @@ def test_a_search_for_parks_fetches_the_park_packs_of_its_area(tmp_path):
         meta={"usa-parks": {"covers": ["XA"]}},  # the synthetic country the outlines are in
     )
     geo = _geocoder(tmp_path / "data", index_url)
-    assert geo.parks is None
+    assert not geo._engine.park_layers()
     geo.lookup(*ALPHA_PRESERVE)  # parks aren't in data.auto_packs: a lookup doesn't fetch them
-    assert geo.parks is None
+    assert not geo._engine.park_layers()
     geo.find("Alpha Preserve", kinds="park", near=ALPHA_PRESERVE)
     assert {p.name for p in geo.packs} == {"world", "usa-parks", "world-parks"}
-    assert geo.parks is not None
+    assert geo._engine.park_layers()
 
 
 def test_opted_in_kinds_come_with_lookups(tmp_path):

@@ -1,4 +1,4 @@
-"""Town and city outlines in lookups (placewise.engine.naming.towns), on lookup_kit's invented
+"""Town and city outlines in lookups (crates/placewise-engine, naming/towns.rs), on lookup_kit's invented
 world with towns_kit's world-towns pack."""
 
 import dataclasses

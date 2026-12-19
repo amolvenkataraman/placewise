@@ -5,26 +5,19 @@
 country's rules (usa, can, ind) wherever its pack is loaded. A pack's rules apply only to points
 the world pack places in that country, on ground whose data agrees (disputed areas keep the world
 answer), so the world-only behaviour is unchanged everywhere else. Any pack's `admin2` layer
-answers admin2 where no country pack's rules did (admin2.py).
+answers admin2 where no country pack's rules did.
 
 The rules run in the compiled engine (crates/placewise-engine, naming/), in two steps around the
 GeoNames city score: the boundaries (polygon lookups, and the admin1 correction the score must
 see), then the names; its Results step sorts the regions and writes the sources. They answer
-layer rows; the engine makes their Places too (results/makers.rs). This package registers the
-country packs' layers, and `tables()` hands the engine the rules' constants.
+layer rows; the engine makes their Places too (results/makers.rs). Here are the rules'
+constants (`tables()`) and the pure name rules the pack builds share (`rules`).
 """
 
 from placewise.constants import lookup as lookup_const
 from placewise.constants import naming as const
 from placewise.constants import towns as towns_const
 from placewise.constants.countries.ind import subregions
-
-from . import admin2
-from .can import Can
-from .ind import Ind
-from .usa import Usa
-
-RULES = (Usa, Can, Ind)
 
 
 def tables():
@@ -61,23 +54,3 @@ def tables():
         "towns_layer": towns_const.LAYER,
         "towns_left_out": sorted(towns_const.LEFT_OUT),
     }
-
-
-class Naming:
-    """The country packs' layers, registered."""
-
-    def __init__(self, packs, layers):
-        self.layers = layers
-        self.rules = {}
-        for cls in RULES:
-            pack = next((p for p in packs if cls.accepts(p)), None)
-            if pack is not None:
-                rule = cls(pack, layers)
-                if hasattr(rule, "add_packs"):  # layers a rule reads from optional packs (usa-zip)
-                    rule.add_packs(packs)
-                self.rules[cls] = rule
-        self.admin2 = admin2.register(packs, layers)
-        self.admin3 = admin2.register(packs, layers, const.ADMIN3_LAYER)
-
-    def __bool__(self):
-        return bool(self.rules) or bool(self.admin2) or bool(self.admin3)

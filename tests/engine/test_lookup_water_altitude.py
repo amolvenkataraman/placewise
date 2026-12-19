@@ -1,4 +1,4 @@
-"""On or over water by altitude (placewise.engine._nearby.water.relation): "On" with no altitude, "Over"
+"""On or over water by altitude (crates/placewise-engine, results/label.rs): "On" with no altitude, "Over"
 from OVER_HEIGHT_M above the water's surface, or from AIRBORNE_M where the surface isn't known.
 Over lookup_kit's world and lookup_water_kit's synthetic water pack (nothing real)."""
 

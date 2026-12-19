@@ -11,7 +11,7 @@ the Census AIANNH areas, the western Aleutians) as the `timezones` layer: packbu
 Downloads land once in ~/.placewise/packbuild/ (packbuild.fetch.DEFAULT_CACHE, $PACKBUILD_CACHE);
 the pack is written to --out.
 
-Beside the boundaries, the naming rules (placewise.engine.naming.usa) read: every place's
+Beside the boundaries, the naming rules (crates/placewise-engine, naming/usa.rs) read: every place's
 population (SUB-EST for incorporated places, ACS 5-year for CDPs; counties' ACS 5-year population
 ranks them in the name index), each CBSA's principal cities
 (OMB list 2, largest first) and each ZCTA's postal city (ZIP Code Business Patterns, then

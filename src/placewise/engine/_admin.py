@@ -13,7 +13,7 @@
   "worldview"): an admin-1 row, a unit only the view has (Hong Kong under CN; its Place is the
   engine's, Make "unit:<k>"), or
   none, and the admin-1 polygon as the admin-2 where the entry demotes it. Country packs may then
-  correct it (placewise.engine.naming).
+  correct it (crates/placewise-engine, naming/).
 """
 
 import numpy as np
@@ -49,7 +49,7 @@ class Admin:
         pack = next((p for p in self.layers.packs if wv_const.WORLDVIEWS in p), None)
         if pack is None:
             return None
-        return self.layers.layer(self.layers.add(pack, wv_const.WORLDVIEWS))
+        return pack[wv_const.WORLDVIEWS]
 
     @once
     def worldviews(self):

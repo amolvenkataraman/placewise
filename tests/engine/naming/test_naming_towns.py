@@ -41,7 +41,7 @@ def same(a, b):
 def test_with_the_country_packs(packs, towns, geo):
     lat, lon = points()
     with_towns = Geocoder(packs=[*packs, towns])
-    assert with_towns.towns  # the layer is read ...
+    assert with_towns.layers.layer("world-towns/towns") is not None  # the layer is open ...
     assert same(with_towns.lookup_many(lat, lon), geo.lookup_many(lat, lon))  # ... and never used here
 
 

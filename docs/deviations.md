@@ -619,6 +619,6 @@ small part (about 70 MB).
 
 The first lookup is faster for the same reason: it builds only the trees of the features near the
 point. Of the remaining 1.4 s with every pack, about a third is the park names folded in Python for
-the engine (`engine/_nearby/parks.py`), and most of the rest is the layer trees of the water and
+the engine (`engine/_nearby/parks.py`; in the engine itself since 0.3.0), and most of the rest is the layer trees of the water and
 park layers, which `near` asks about every feature of; with `near=False` the first lookup takes
 0.83 s. Both move to build time with the prebuilt indexes of pack format v3 (0.3.0).

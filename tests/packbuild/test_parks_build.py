@@ -10,7 +10,6 @@ from packbuild import parks
 from packbuild.sources.parks import cpcad, eea, wikidata
 from packbuild.sources.parks.usa import nps, padus, usfs
 from placewise import _core
-from placewise.engine._nearby.parks import Parks
 from placewise.packs import open_pack
 
 
@@ -92,19 +91,9 @@ def test_the_engine_reads_the_built_packs(inputs):
     regions = ("usa", "usa-local", "world")
     packs = [open_pack(parks.build(r, inputs / "cache", inputs / "out", "2026.11")) for r in regions]
 
-    class Layers:  # the part of engine._layers.Layers that Parks uses
-        def __init__(self):
-            self.keys = []
-
-        def add(self, pack, name, maker=None):
-            self.keys.append(f"{pack.name}/{name}")
-            return self.keys[-1]
-
-    layers = Layers()
-    engine = _core.Engine([p._core.pack for p in packs])
-    found = Parks(packs, layers, engine)
-    assert found and layers.keys[-1] == "world-parks/park_points"
-    assert "usa-parks-local/parks_local" in layers.keys
+    layers = dict(_core.Engine([p._core.pack for p in packs]).park_layers())  # key -> is a point layer
+    assert list(layers)[-1] == "world-parks/park_points" and layers["world-parks/park_points"]
+    assert layers["usa-parks-local/parks_local"] is False
 
 
 def test_main_builds_the_named_packs(inputs, capsys):

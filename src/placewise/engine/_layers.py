@@ -19,23 +19,16 @@ class Layers:
         made on first use)."""
         self.packs = packs
         self._engine = engine
-        self._by_key = {}
+        self._by_key = {f"{p.name}/{name}": layer for p in packs for name, layer in p.layers.items()}
         self._world = {}
         for role in WORLD_ROLES:
             pack = next((p for p in packs if role in p), None)
             if pack is not None:
-                self._world[role] = self.add(pack, role)
+                self._world[role] = f"{pack.name}/{role}"
         self._places = {}  # languages (None: stored names) -> {(key, row, make): Place}
         self._columns = {}
 
     # -- layers -------------------------------------------------------------------------------------
-
-    def add(self, pack, name, maker=None):
-        """Register pack[name]; returns its key. `maker` is ignored: the engine makes the Places
-        (kept for callers written before)."""
-        key = f"{pack.name}/{name}"
-        self._by_key[key] = pack[name]
-        return key
 
     @property
     def engine(self):

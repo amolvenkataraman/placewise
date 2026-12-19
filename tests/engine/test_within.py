@@ -1,4 +1,5 @@
-"""Parks in Result.within and Result.near (placewise.engine._nearby.parks) on synthetic packs (parks_kit)."""
+"""Parks in Result.within and Result.near (crates/placewise-engine, parks.rs)
+on synthetic packs (parks_kit)."""
 
 import dataclasses
 

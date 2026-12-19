@@ -34,11 +34,9 @@ def lookup_area_many(geo, areas, worldview, near, languages):
             lats += [s, s, n, n, (s + n) / 2]
             lons += [w, e, w, e, middle]
         _ondemand.before_lookup(geo, lats, lons, worldview)
-    parks = geo.parks is not None
     found, straddles, distances, at, _why = geo._engine.results_area(
-        specs, list(order), bool(near), parks, geo._lookup_settings, prefs, _opaque_overrides(geo.overrides),
+        specs, list(order), bool(near), True, geo._lookup_settings, prefs, _opaque_overrides(geo.overrides),
     )  # fmt: skip
-    geo._registered()
     lat = np.array([points[0][0] for points in at], dtype=np.float64)
     lon = np.array([points[0][1] for points in at], dtype=np.float64)
     results = build_results(geo, lat, lon, found, locked, prefs)

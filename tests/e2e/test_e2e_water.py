@@ -63,7 +63,7 @@ def test_dashashwamedh_ghat_is_beside_the_ganges(full):
 
 
 def test_on_dal_lake(full):
-    lakes = full.water.layer("lakes")
+    lakes = full.layers.layer("world-water/lakes")
     if "hydrolakes" not in lakes.sources:
         pytest.skip("Dal Lake's outline comes from HydroLAKES (built without --no-hydrolakes)")
     # the open water of the northern basin, east of Hazratbal (Wikipedia's 34°07'N 74°52'E, rounded
@@ -119,13 +119,13 @@ def test_tehri_comes_from_global_dam_watch_and_search_finds_it(geo):
     assert found and found[0].place.id == r.water.place.id and found[0].place.kind == PlaceKind.WATER
 
 
-# --- on or over, by altitude (placewise.engine._nearby.water.relation) -----------------------------------
+# --- on or over, by altitude (crates/placewise-engine, results/label.rs) -----------------------------------
 
 
 def test_a_plane_over_lake_ontario(geo):
     r = geo.lookup(43.6, -77.9, altitude_m=10_000)
     assert r.label == "Over Lake Ontario" and r.water.relation == Relation.OVER
-    assert 60 < geo.water.layer("lakes").row(_row(geo, "wikidata:Q1062"))["elevation_m"] < 90
+    assert 60 < geo.layers.layer("world-water/lakes").row(_row(geo, "wikidata:Q1062"))["elevation_m"] < 90
     base = geo.lookup(43.6, -77.9).to_dict()
     high = r.to_dict()
     for d in (base, high):
@@ -150,4 +150,4 @@ def test_on_or_over_the_ocean_by_sea_level(geo):
 
 
 def _row(geo, ident):
-    return geo.water.layer("lakes").column("id").tolist().index(ident)
+    return geo.layers.layer("world-water/lakes").column("id").tolist().index(ident)

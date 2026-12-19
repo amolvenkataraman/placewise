@@ -1,4 +1,4 @@
-"""Water in lookups (placewise.engine._nearby.water) over lookup_kit's world and a synthetic
+"""Water in lookups (crates/placewise-engine, water.rs) over lookup_kit's world and a synthetic
 world-water pack (lookup_water_kit): on a sea or lake, and near one or a river."""
 
 import numpy as np
