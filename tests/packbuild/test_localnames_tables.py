@@ -5,6 +5,7 @@ import gzip
 
 from packbuild.localnames.ship import tables
 from packbuild.localnames.ship.tables import Builder, Curated, HanScripts
+from packbuild.localnames.tags import Local
 
 LIKELY = {
     "ja": "ja-Jpan-JP",
@@ -239,7 +240,7 @@ def test_a_lower_ranked_regional_name_gives_way_to_the_language_keys_winner():
 
 
 def test_shipped_presence_reads_display_names_against_the_features_own_region(tmp_path):
-    from packbuild.localnames import analysis, coverage
+    from packbuild.localnames import coverage
 
     path = tmp_path / "names.tsv.gz"
     with gzip.open(path, "wt", encoding="utf-8") as f:
@@ -251,12 +252,18 @@ def test_shipped_presence_reads_display_names_against_the_features_own_region(tm
             ("world", "cities", "geonames:1", "CA-QC", "en", "Montreal", "local", "wikidata", "location"),
             ("world", "cities", "geonames:1", "CA-QC", "fr", "Montréal", "alias", "geonames", "location"),
             ("world", "cities", "geonames:2", "CA-QC", "fr", "Laval", "local", "wikidata", "location"),
+            # an official name of no stated language is the name in both of Canada's (#33), not elsewhere
+            ("can", "csd", "statcan:3", "CA-QC", "und", "Saguenay", "official", "pack:can", "location"),
+            ("can", "csd", "statcan:4", "CA-QC", "und", "Chicoutimi", "alias", "pack:can", "location"),
+            ("world", "cities", "geonames:5", "JP", "und", "Nagoya", "local", "pack:world", "location"),
         ):
             f.write("\t".join(row) + "\n")
-    got = coverage.shipped_presence(path, analysis.Local(LOCAL, {}))
+    got = coverage.shipped_presence(path, Local(LOCAL, {}))
     assert got["world/countries/iso:CA"] == (True, False, True)
     assert got["world/cities/geonames:1"] == (False, False, True)
     assert got["world/cities/geonames:2"] == (True, True, False)
+    assert got["can/csd/statcan:3"] == (True, True, True)
+    assert got["can/csd/statcan:4"] == got["world/cities/geonames:5"] == (False, False, False)
 
 
 def test_hong_kong_takes_cldrs_short_form_in_every_language():

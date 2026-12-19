@@ -79,6 +79,10 @@ _ADMIN1_ID = re.compile(r"^(iso:[A-Z]{2}-[A-Z0-9]{1,3}|ne:.+)$")
 _DECISION = re.compile(r"^\d{4}$")
 _VIEW = re.compile(r"^[A-Z]{2,3}$")
 _ALPHA2 = re.compile(r"^[A-Z]{2}$")
+# Countries whose official place names are the name in every language that has no form of its own
+# (#33): Statistics Canada's and GeoNames' Montréal, Trois-Rivières and Toronto are the names in
+# French and in English, though their sources state no language
+ONE_NAME_COUNTRIES = frozenset({"CA"})
 # languages whose tags must always say their script: their script decides the spelling everywhere
 SCRIPT_REQUIRED = frozenset({"zh"})
 

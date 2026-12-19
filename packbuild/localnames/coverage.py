@@ -63,7 +63,12 @@ def shipped_presence(names_path, local):
             if tag in seen:
                 continue
             seen.add(tag)
-            if kind not in (OFFICIAL, KIND_LOCAL) or tag == tags.UND:
+            if kind not in (OFFICIAL, KIND_LOCAL):
+                continue
+            if tags.one_name(country, tag):
+                en = loc = True
+                loc_x = loc_x or local.beyond_english(country, sub)
+            if tag == tags.UND:
                 continue
             if tags.language(tag) == "en":
                 en = True

@@ -169,6 +169,12 @@ No display name that a feature had before changes. Weighted by population, StatC
 world's locality shares stay at 79.8% and 74.7%: they count a cell when any locality layer
 covering it has a name, so `world/cities` already counted Lucknow and Bengaluru.
 
+StatCan's and CGNDB's names state no language (`und`). In Canada such an official name is the place's
+name in every language that has no form of its own: Montréal, Trois-Rivières and Saguenay in French
+and in English, Toronto in both. The coverage and names reports count it so
+(`packbuild.languages.ONE_NAME_COUNTRIES`, #33). Where English has its own form, English shows that
+one (Montreal, Quebec City), and French and the default show the official name; both are searchable.
+
 A feature's region, which decides its local languages, is the first-level unit its point lies in.
 Where that point finds no unit of the feature's country, the province or state its pack states
 stands in. A box's centre can lie in a river, at sea or across a border: Montréal's subdivision

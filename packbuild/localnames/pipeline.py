@@ -275,6 +275,7 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
     from ..sources import SOURCES
     from . import analysis
     from .coverage import NamesCoverage, shipped_presence
+    from .tags import Local
 
     packs = [open_pack(p) for p in pack_dirs]
     versions = {p.version for p in packs}
@@ -285,7 +286,7 @@ def report(pack_dirs, out, data, block=4, population=True, names=None):
     canon, local, basis = canon_and_languages()
     log.info("reading the candidate table")
     cands = analysis.Data(out / "candidates.tsv.gz")
-    loc = analysis.Local(local, canon.likely)
+    loc = Local(local, canon.likely)
     admin1 = dict(zip(feats.fid, feats.admin1, strict=True))
     present = analysis.presence(cands, loc, admin1)
     world = next(p for p in packs if p.name == "world")

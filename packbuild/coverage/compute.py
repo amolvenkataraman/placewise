@@ -208,7 +208,7 @@ class Coverage:
         tags = {}
         for f, tag in spec.names.items():
             if f in layer.fields:
-                has = filled(layer, f)
+                has = layers.filled(layer, f)
                 tags[tag] = tags[tag] | has if tag in tags else has
         local = tags.get(layers.LOCAL, np.zeros(layer.count, dtype=bool)).copy()
         places = list(zip(country, admin1 if admin1 is not None else [None] * len(country), strict=True))
@@ -217,6 +217,8 @@ class Coverage:
                 continue
             known = {p: self.policy.is_local(tag, *p) for p in set(places)}
             local |= has & np.array([known[p] for p in places], dtype=bool)
+        if spec.one_name and "name" in layer.fields:
+            local |= layers.filled(layer, "name") & np.isin(country, list(policy_mod.ONE_NAME_COUNTRIES))
         tags[layers.LOCAL] = local
         return tags
 
@@ -370,7 +372,7 @@ class Coverage:
                     if present:
                         has = np.zeros(layer.count, dtype=bool)
                         for f in present:
-                            has |= filled(layer, f, positive=attr == "population")
+                            has |= layers.filled(layer, f, positive=attr == "population")
                         attrs[attr] = feature_shares(country, has)
                 out[name] = {
                     "layer": spec.layer,
@@ -379,22 +381,3 @@ class Coverage:
                     "attributes": attrs,
                 }
         return out
-
-
-def filled(layer, field, positive=False):
-    """Per feature: the field holds a value (a non-empty string, true, a number that isn't the
-    null sentinel or NaN; with `positive`, above 0)."""
-    kind = layer.fields[field]
-    col = layer.column(field)
-    if kind == "str":
-        return np.array([bool(v) for v in col], dtype=bool)
-    if kind == "bool":
-        return np.asarray(col, dtype=bool)
-    values = np.asarray(col, dtype=np.float64)
-    ok = np.isfinite(values)
-    null = layer.nulls.get(field)
-    if null is not None:
-        ok &= values != float(null)
-    if positive:
-        ok &= values > 0
-    return ok

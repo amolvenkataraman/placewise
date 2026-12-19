@@ -190,6 +190,38 @@ def test_local_follows_the_policy_of_the_features_admin1(tmp_path):
     assert xa["population_share"]["admin0:local"] == 0
 
 
+@pytest.mark.parametrize(
+    ("name", "region", "language"),
+    [
+        ("Montréal", "QC", "fr"),
+        ("Trois-Rivières", "QC", "fr"),
+        ("Québec", "QC", "fr"),
+        ("Toronto", "ON", "en"),
+    ],
+)
+def test_an_official_name_in_canada_is_local_whatever_its_region(name, region, language):
+    """#33: StatCan's names were read as English, so Quebec's counted as no local name."""
+
+    class Layer:
+        name, count, fields = "csd", 2, {"name": "str"}
+
+        def column(self, field):
+            return [name, ""]
+
+    policy = languages.Policy(
+        {"schema": 1, "sources": {}, "countries": {"CA": {"languages": ["en", "fr"], "sources": ["t"]}}},
+        {"CA": {"schema": 1, "country": "CA", "sources": {}, "subdivisions": {
+            f"iso:CA-{region}": {"languages": [language], "sources": ["t"]}}}},
+    )  # fmt: skip
+    cov = Coverage.__new__(Coverage)
+    cov.policy = policy
+    place = (["CA", "CA"], [f"iso:CA-{region}"] * 2)
+    got = cov.names_of(Layer(), layers.TABLE["can/csd"], *place)
+    assert got["local"].tolist() == got["en"].tolist() == [True, False]
+    elsewhere = cov.names_of(Layer(), layers.TABLE["can/csd"], ["JP", "JP"], [None, None])
+    assert elsewhere["local"].tolist() == [False, False]
+
+
 def test_matching_a_name_tag_to_a_local_tag():
     assert languages.matches("en", "en")
     assert languages.matches("zh", "zh-Hant-HK")  # a bare tag can't be told apart

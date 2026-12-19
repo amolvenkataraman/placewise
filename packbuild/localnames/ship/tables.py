@@ -34,7 +34,7 @@ Per feature:
    the language policy has an entry for it; for other features the first-level region their point
    lies in when the policy has an entry for it; else the country, else "".
 8. **Where**: `location` when the tag's language is one of the region's local languages
-   (analysis.Local), English, or `und`; else `names` (a names pack).
+   (tags.Local), English, or `und`; else `names` (a names pack).
 9. **English fallback** (packbuild.localnames.english.fallback): a feature without an English
    display name, shown in another script than Latin, gets one `en` entry of kind
    `transliteration`, a source's romanisation or the build's (source `romanized:<scheme>`).
@@ -55,7 +55,7 @@ from pathlib import Path
 
 from .. import features as feat
 from .. import tags
-from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_ADMIN_EN, RANK_PLACE, Local, language_key
+from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_ADMIN_EN, RANK_PLACE, language_key
 from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read, write_gz
 from .curated import STATUS_SHORT, Curated, status_short
 
@@ -175,7 +175,7 @@ class Builder:
     """Final entries per feature from its candidates (module docstring)."""
 
     def __init__(self, local, likely, curated=None, han=None):
-        self.loc = Local(local, likely)
+        self.loc = tags.Local(local, likely)
         self.local = local
         self.likely = likely
         self.curated = curated or Curated()

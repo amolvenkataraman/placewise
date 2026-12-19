@@ -251,41 +251,6 @@ def characterising(data, limit=40):
 # --- coverage per feature ---
 
 
-class Local:
-    """Whether a candidate is in one of its country's local languages (`local` {iso2: [tags]};
-    `likely` CLDR's likely subtags)."""
-
-    def __init__(self, local, likely):
-        self.local = {c: [tags.split(t) for t in ts] for c, ts in local.items()}
-        self.likely = likely
-
-    def _script(self, language, script):
-        return script or tags.split(self.likely.get(language, ""))[1]
-
-    def matches(self, country, tag, name, admin1=""):
-        """(local, local and not English): against the first-level region's languages where the
-        list has them, else the country's."""
-        language, script, _, _ = tags.split(tag)
-        candidates = self.local.get(admin1) or self.local.get(country, ())
-        if language == tags.MUL:  # Wikidata's one label for many languages: by its script
-            got = tags.detect_script(name)
-            hit = [lt for lt in candidates if self._script(lt[0], lt[1]) == got]
-            return bool(hit), any(lt[0] != "en" for lt in hit)
-        for lt in candidates:
-            if lt[0] != language:
-                continue
-            want = self._script(lt[0], lt[1])
-            have = script or tags.detect_script(name)
-            if (
-                have in ("Hani", "")
-                or want in ("", "Jpan", "Kore")
-                or have == want
-                or (want in ("Hans", "Hant") and have == "Hani")
-            ):
-                return True, language != "en"
-        return False, False
-
-
 def presence(data, local, admin1=None):
     """{fid: (local, local_non_en, en)} from names of kind official or local (`admin1`: {fid:
     ISO 3166-2 of the region it lies in})."""
@@ -297,6 +262,10 @@ def presence(data, local, admin1=None):
         loc = loc_x = en = False
         for tag, name, kind, _, _ in rows:
             if kind not in (OFFICIAL, LOCAL):
+                continue
+            if tags.one_name(country, tag):
+                en = loc = True
+                loc_x = loc_x or local.beyond_english(country, sub)
                 continue
             if tags.language(tag) == "en":
                 en = True

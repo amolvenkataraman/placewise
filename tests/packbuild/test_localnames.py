@@ -10,6 +10,7 @@ import pytest
 from packbuild.localnames import analysis, candidates, checks, tags
 from packbuild.localnames.sources import wikidata
 from packbuild.localnames.sources.readers import dbf_records
+from packbuild.localnames.tags import Local
 
 CANON = tags.Canon(
     aliases={"fra": "fr", "zho": "zh", "iw": "he", "sh": "sr-Latn"},
@@ -120,7 +121,7 @@ def test_ranking_prefers_cldr_for_countries_and_national_gazetteers_for_places()
 
 
 def test_local_language_matching_checks_the_script():
-    local = analysis.Local(
+    local = Local(
         {"TW": ["zh-Hant"], "RS": ["sr", "sr-Latn"], "IN": ["hi", "en"], "FR": ["fr"]}, CANON.likely
     )
     assert local.matches("TW", "zh-Hant-TW", "臺北") == (True, True)
@@ -151,7 +152,7 @@ def test_candidate_table_round_trip(tmp_path):
 
 
 def test_presence_counts_only_official_and_local_names():
-    local = analysis.Local({"JP": ["ja"]}, CANON.likely)
+    local = Local({"JP": ["ja"]}, CANON.likely)
 
     data = types.SimpleNamespace(
         by_feature={
@@ -170,7 +171,7 @@ def test_characterising_terms_are_found():
 
 
 def test_a_regions_languages_take_precedence_over_its_countrys():
-    local = analysis.Local({"CN": ["zh-Hans"], "CN-XZ": ["bo", "zh-Hans"]}, CANON.likely)
+    local = Local({"CN": ["zh-Hans"], "CN-XZ": ["bo", "zh-Hans"]}, CANON.likely)
     assert local.matches("CN", "bo", "ལྷ་ས", "CN-XZ") == (True, True)
     assert local.matches("CN", "bo", "ལྷ་ས", "CN-GD") == (False, False)
     assert local.matches("CN", "zh-Hans", "拉萨", "CN-XZ") == (True, True)

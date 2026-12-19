@@ -77,6 +77,8 @@
   address, a Plus Code (#46). It read their digits as a point.
 - In auto mode a search with `languages=` alone fetches those languages' names packs, and
   `placewise data status` lists the ones `names.languages` would fetch (#47).
+- The coverage and names reports count an official name in Canada as the name in the place's local
+  languages and in English: Montréal is a French name there (#33). No answer changes.
 
 ### A Rust API (#44)
 

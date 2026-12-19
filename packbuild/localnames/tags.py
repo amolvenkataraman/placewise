@@ -12,6 +12,8 @@ likelySubtags gives that language in that region where the language is written i
 
 import re
 
+from ..languages import ONE_NAME_COUNTRIES
+
 UND = "und"  # undetermined: a name whose language the source doesn't give
 MUL = "mul"  # Wikidata's "multiple languages" label: one spelling valid in many languages
 
@@ -183,3 +185,48 @@ def _block(cp):
         if lo <= cp <= hi:
             return name
     return ""
+
+
+class Local:
+    """Whether a candidate is in one of its country's local languages (`local` {iso2: [tags]};
+    `likely` CLDR's likely subtags)."""
+
+    def __init__(self, local, likely):
+        self.local = {c: [split(t) for t in ts] for c, ts in local.items()}
+        self.likely = likely
+
+    def _script(self, language, script):
+        return script or split(self.likely.get(language, ""))[1]
+
+    def beyond_english(self, country, admin1=""):
+        """Whether a local language of the region (else the country) is another than English."""
+        return any(lt[0] != "en" for lt in self.local.get(admin1) or self.local.get(country, ()))
+
+    def matches(self, country, tag, name, admin1=""):
+        """(local, local and not English): against the first-level region's languages where the
+        list has them, else the country's."""
+        language, script, _, _ = split(tag)
+        candidates = self.local.get(admin1) or self.local.get(country, ())
+        if language == MUL:  # Wikidata's one label for many languages: by its script
+            got = detect_script(name)
+            hit = [lt for lt in candidates if self._script(lt[0], lt[1]) == got]
+            return bool(hit), any(lt[0] != "en" for lt in hit)
+        for lt in candidates:
+            if lt[0] != language:
+                continue
+            want = self._script(lt[0], lt[1])
+            have = script or detect_script(name)
+            if (
+                have in ("Hani", "")
+                or want in ("", "Jpan", "Kore")
+                or have == want
+                or (want in ("Hans", "Hant") and have == "Hani")
+            ):
+                return True, language != "en"
+        return False, False
+
+
+def one_name(country, tag):
+    """Whether a display name tagged `tag` is the place's name in every language that has no form
+    of its own: one of no stated language in Canada (languages.ONE_NAME_COUNTRIES)."""
+    return tag == UND and country in ONE_NAME_COUNTRIES

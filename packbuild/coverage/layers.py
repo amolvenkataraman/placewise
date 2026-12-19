@@ -8,7 +8,9 @@ A **coverage key** is (layer, level, language):
 - language: `*` (any feature, named or not), a BCP-47 tag (a feature with a name in that
   language), or `local` (a feature with a name in a local language of its place: a field tagged
   `local`, or one whose tag is in the local-use list placewise-data's language policy gives the
-  feature's admin-1 or country, packbuild.coverage.compute).
+  feature's admin-1 or country, packbuild.coverage.compute). An official name in Canada counts in
+  the place's local languages as well as in English (`Spec.one_name`,
+  packbuild.languages.ONE_NAME_COUNTRIES).
 
 A key is present at a cell when any pack layer mapped to it answers there: a polygon containing
 the cell's centre, or a point within its reach (the distance the engine names it from). The table
@@ -18,6 +20,8 @@ English (`name`, tag `en`), with a few fields in other languages.
 """
 
 from dataclasses import dataclass, field
+
+import numpy as np
 
 from placewise.constants import lookup as lookup_const
 
@@ -32,6 +36,7 @@ class Spec:
     level: int | None = None  # admin level, for `admin` layers
     names: dict = field(default_factory=lambda: {"name": EN})  # name field -> language tag
     reach_km: float | str | None = None  # points: covered within this distance (km, or a field)
+    one_name: bool = False  # `name` is local too in languages.ONE_NAME_COUNTRIES (official names)
     spatial: bool = True  # measured on cells (population, area); False: by features only
 
 
@@ -52,14 +57,14 @@ TABLE = {
     "can/provinces": Spec(ADMIN, 1, names={"name": EN, "name_fr": "fr"}),
     "ind/states": Spec(ADMIN, 1),
     "usa/counties": Spec(ADMIN, 2),
-    "can/cd": Spec(ADMIN, 2),
+    "can/cd": Spec(ADMIN, 2, one_name=True),
     "ind/districts": Spec(ADMIN, 2),
-    "can/csd": Spec(ADMIN, 3),
-    "world/cities": Spec(LOCALITY, reach_km=lookup_const.CITY_RADIUS_KM),
+    "can/csd": Spec(ADMIN, 3, one_name=True),
+    "world/cities": Spec(LOCALITY, one_name=True, reach_km=lookup_const.CITY_RADIUS_KM),
     "world-towns/towns": Spec(LOCALITY),
     "usa/places": Spec(LOCALITY),
     "ind/cities": Spec(LOCALITY, names={"name": EN, "local_name": LOCAL}),
-    "can/populated_places": Spec(LOCALITY, spatial=False),
+    "can/populated_places": Spec(LOCALITY, one_name=True, spatial=False),
     "ind/neighbourhoods": Spec("sublocality", spatial=False),
     "usa/postal_cities": Spec("postal_city"),
     "usa-zip/zcta": Spec(POSTAL),
@@ -69,7 +74,7 @@ TABLE = {
     "ind/post_offices": Spec(POSTAL, spatial=False),
     "usa/cbsa": Spec(METRO),
     "usa/csa": Spec(METRO),
-    "can/cma": Spec(METRO),
+    "can/cma": Spec(METRO, one_name=True),
     "usa/regions": Spec(REGION),
     "can/regions": Spec(REGION),
     "ind/regions": Spec(REGION),
@@ -123,6 +128,25 @@ def spec(pack, layer):
     if layer.name in PARK_LAYERS:
         return Spec(PARK)
     return Spec(layer.name, spatial=layer.kind == "polygon")
+
+
+def filled(layer, field, positive=False):
+    """Per feature: the field holds a value (a non-empty string, true, a number that isn't the
+    null sentinel or NaN; with `positive`, above 0)."""
+    kind = layer.fields[field]
+    col = layer.column(field)
+    if kind == "str":
+        return np.array([bool(v) for v in col], dtype=bool)
+    if kind == "bool":
+        return np.asarray(col, dtype=bool)
+    values = np.asarray(col, dtype=np.float64)
+    ok = np.isfinite(values)
+    null = layer.nulls.get(field)
+    if null is not None:
+        ok &= values != float(null)
+    if positive:
+        ok &= values > 0
+    return ok
 
 
 ORDER = (ADMIN, LOCALITY, "sublocality", POSTAL, "postal_city", METRO, REGION, PARK)
