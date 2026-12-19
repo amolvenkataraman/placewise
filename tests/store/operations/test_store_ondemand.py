@@ -209,3 +209,11 @@ def test_pending_names_the_countries_a_missing_pack_serves(data_dir, full_releas
     store.install("usa")
     assert store.pending() == {"CA", "IN"}
     assert "*" in _auto_store(data_dir, full_release, auto_packs=("water",)).pending()
+
+
+def test_with_a_cached_index_and_no_network_nothing_is_raised(data_dir, full_release, tmp_path):
+    _auto_store(data_dir, full_release).fetch_index()
+    store = _auto_store(data_dir, full_release)
+    full_release.root.rename(tmp_path / "gone")
+    assert store.fetch_for(countries={"US"}) == []
+    assert "usa" not in store.installed()

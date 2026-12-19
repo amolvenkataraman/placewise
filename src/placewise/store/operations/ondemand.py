@@ -76,6 +76,7 @@ class OnDemandMixin:
                 self._plan_index_cache = self._index
             except StoreError as e:
                 log.warning("placewise: couldn't refresh the pack index (%s); using the cached one", e)
+                self._index = self._plan_index()
             names = [n for n in self.plan(countries, extra_kinds, usable) if n not in self._skipped]
             return [path for name in names if (path := self._fetch_one(name, countries)) is not None]
 
