@@ -17,8 +17,6 @@ from pathlib import Path
 
 import numpy as np
 
-from placewise.constants import packs as consts
-
 DECIMALS = 7
 # offset either side of a sampled line, in degrees (~110 m of latitude)
 OFFSET_DEG = 0.001
@@ -63,13 +61,10 @@ def search_cases(e2e_dir):
     return [(case["q"], case.get("options", {})) for case in data["cases"]]
 
 
-def ring_samples(layer_dir, count):
-    """About `count` points spaced evenly along every ring of a polygon layer, each with the two
-    points OFFSET_DEG either side of it (perpendicular, in degrees): 3 x count points."""
-    geom = Path(layer_dir) / consts.GEOM_DIR
-    lat = np.load(geom / "lat.npy").astype(np.float64) / consts.E7
-    lon = np.load(geom / "lon.npy").astype(np.float64) / consts.E7
-    ring = np.load(geom / "ring.npy")
+def ring_samples(layer, count):
+    """About `count` points spaced evenly along every ring of an open pack's polygon layer, each with
+    the two points OFFSET_DEG either side of it (perpendicular, in degrees): 3 x count points."""
+    lat, lon, ring = layer.rings()
     starts, ends = ring[:-1], ring[1:]
     nxt = np.arange(1, len(lat) + 1)
     nxt[ends - 1] = starts  # rings close implicitly
@@ -121,11 +116,11 @@ def _clean(array):
     return [(float(a), float(b)) for a, b in array]
 
 
-def worldview_codes(world_dir):
-    """The views the world pack's disputed-areas layer has a column for ("AR" ... "VN"), without
+def worldview_codes(world):
+    """The views the open world pack's disputed-areas layer has a column for ("AR" ... "VN"), without
     the UN and WB columns placewise does not offer (constants.worldviews.DROPPED_VIEWS)."""
     from placewise.constants.worldviews import DROPPED_VIEWS
 
-    meta = json.loads((Path(world_dir) / DISPUTED_LAYER[1] / "layer.json").read_text(encoding="utf-8"))
-    views = (f.removeprefix("adm0_a3_").upper() for f in meta["fields"] if f.startswith("adm0_a3_"))
+    fields = world[DISPUTED_LAYER[1]].fields
+    views = (f.removeprefix("adm0_a3_").upper() for f in fields if f.startswith("adm0_a3_"))
     return sorted(v for v in views if v not in DROPPED_VIEWS)

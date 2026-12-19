@@ -11,6 +11,7 @@ Search (items are (text, options) pairs), set `search`: `find` for each search-q
 `suggest` for every prefix of each case's text (with its options).
 """
 
+from placewise.packs import open_pack
 from placewise.tools.golden import points
 from placewise.tools.golden.corpus import read
 
@@ -19,7 +20,7 @@ SETS = ("e2e", "edges", "borders", "disputed", "search", "uniform")
 
 def build(packs, e2e_dir, *, sets=SETS, uniform=1_000_000, seed=20261215, borders=70_000, disputed=1000):
     """The plan for these packs; `borders` and `disputed` count samples (each makes three points)."""
-    by_name = {_pack_name(p): p for p in packs}
+    by_name = {p.name: p for p in map(open_pack, packs)}
     world = by_name["world"]
     views = points.worldview_codes(world)
     plan = []
@@ -37,10 +38,10 @@ def build(packs, e2e_dir, *, sets=SETS, uniform=1_000_000, seed=20261215, border
         found = []
         for pack, layer, share in points.BORDER_LAYERS:
             if pack in by_name:
-                found += points.ring_samples(by_name[pack] / layer, round(borders * share))
+                found += points.ring_samples(by_name[pack][layer], round(borders * share))
         plan.append(("lookup_many", "borders", {}, found))
     if "disputed" in sets:
-        found = points.ring_samples(world / points.DISPUTED_LAYER[1], disputed)
+        found = points.ring_samples(world[points.DISPUTED_LAYER[1]], disputed)
         plan.append(("lookup_many", "disputed", {}, found))
         plan += [("lookup_many", "disputed", {"worldview": v}, found) for v in views]
     if "search" in sets:
@@ -50,12 +51,6 @@ def build(packs, e2e_dir, *, sets=SETS, uniform=1_000_000, seed=20261215, border
     if "uniform" in sets and uniform:
         plan.append(("lookup_many", "uniform", {}, points.uniform_points(uniform, seed)))
     return plan
-
-
-def _pack_name(path):
-    from placewise.tools.golden.run import parse_pack
-
-    return parse_pack(path)[0]
 
 
 def prefixes(cases):

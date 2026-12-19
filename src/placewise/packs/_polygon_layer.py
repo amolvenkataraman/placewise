@@ -74,6 +74,12 @@ class PolygonLayer(Layer):
         feature = np.asarray(self._array(f"{consts.GEOM_DIR}/feature.npy"))
         return {"lat": lat, "lon": lon, "ring": ring, "part": part, "feature": feature}
 
+    def rings(self):
+        """(lat, lon, starts): every ring's vertices in degrees, end to end, and where each ring
+        starts (one more entry at the end). Rings close implicitly."""
+        g = self._geom
+        return g["lat"], g["lon"], g["ring"]
+
     @once
     def _bbox(self):
         return gm.from_e7(self._array(f"{consts.GEOM_DIR}/bbox.npy")).reshape(-1, 4)

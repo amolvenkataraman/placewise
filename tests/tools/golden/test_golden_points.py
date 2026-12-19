@@ -4,6 +4,8 @@ points; and which queries, in what order (plan)."""
 import pytest
 from golden_kit import write_e2e, write_world
 
+from packbuild.pack3.convert import convert
+from placewise.packs import open_pack
 from placewise.tools.golden import plan, points
 
 
@@ -23,7 +25,7 @@ def test_search_cases_keep_their_options(tmp_path):
 
 
 def test_ring_samples_lie_on_the_outline_and_either_side(world):
-    found = points.ring_samples(world / "countries", 40)
+    found = points.ring_samples(open_pack(world)["countries"], 40)
     assert len(found) == 120
     on, left, right = found[0], found[1], found[2]
     # the first sample is on Alphaland's southern edge (lat 10), the offsets 0.001 deg either side
@@ -47,7 +49,7 @@ def test_uniform_points_repeat_for_a_seed():
 
 
 def test_worldview_codes_come_from_the_disputed_areas_layer(world):
-    assert points.worldview_codes(world) == ["XA", "XB"]
+    assert points.worldview_codes(open_pack(world)) == ["XA", "XB"]
 
 
 def test_plan_order_and_sizes(world, tmp_path):
@@ -70,3 +72,16 @@ def test_plan_order_and_sizes(world, tmp_path):
 def test_prefixes_cover_every_prefix_once():
     found = plan.prefixes([("Ab", {}), ("Abc", {}), ("Ab", {"country": "XB"})])
     assert found == [("A", {}), ("Ab", {}), ("Abc", {}), ("A", {"country": "XB"}), ("Ab", {"country": "XB"})]
+
+
+def test_a_schema_3_pack_can_be_planned_over(world, tmp_path):
+    """#41: planning reads the open pack's layers, not a directory's files."""
+    packed = tmp_path / f"{world.name}.pw"
+    convert(world, packed)
+    e2e, sizes = write_e2e(tmp_path / "e2e"), {"uniform": 10, "borders": 20, "disputed": 5}
+    ours, theirs = plan.build([packed], e2e, **sizes), plan.build([world], e2e, **sizes)
+    # the packed layers hold the same rings in another order, so only the samples move along them
+    assert [(*p[:3], len(p[3])) for p in ours] == [(*p[:3], len(p[3])) for p in theirs]
+    assert [p for p in ours if p[1] not in ("borders", "disputed")] == [
+        p for p in theirs if p[1] not in ("borders", "disputed")
+    ]
