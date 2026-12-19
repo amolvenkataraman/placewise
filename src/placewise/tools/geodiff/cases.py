@@ -38,6 +38,7 @@ TEXTS = [
 CODES = [
     "8FVC9G8F+6W", "8fvc9g8f+6w", "8FVC9G8F+6WX", "8FVC0000+", "8F000000+", "9G8F+6W", "8FVC9G8F+6", "", "+",
     "8FVC9G8F6W", "CFX30000+", "87C4VXX7+87C4VXX",
+    "X2000000+", "2X000000+", " 8FVC9G8F+6W ", "8FVC9G8F+",
 ]  # fmt: skip
 MGRS = [
     "17TPJ3008733442", "17T PJ 30087 33442", "17tpj3033", "17TPJ", "31NAA6602100000", "32VKM9999",
@@ -50,6 +51,7 @@ MGRS = [
 GEOHASHES = ["ezs42", "EZS42", "dpz8336uu2", "0", "zzzzzzzzzzzz", "", "a", "ezs42ezs42ezs42"]
 
 
+CUT = [("8FVC0000+", 0.0, 0.0), ("8FVC9G8F+", 47.3655, 8.5245)]
 # the grids' rules and limits: no such hemisphere or zone, and positions off the grid
 FAR_UTM = [
     (17, "X", 5e5, 5e6), (0, "N", 5e5, 5e6), (17, "N", 9e6, 1e6), (17, "N", 5e5, -5e5), (17, "N", 5e5, 9.5e6),
@@ -154,7 +156,7 @@ def cases(n=400):
         ("plus_code_is_valid", plus_codes.is_valid, [(c,) for c in CODES]),
         ("plus_code_is_short", plus_codes.is_short, [(c,) for c in CODES]),
         ("plus_code_is_full", plus_codes.is_full, [(c,) for c in CODES]),
-        ("plus_code_shorten", plus_codes.shorten, [*nudged, ("8FVC0000+", 0.0, 0.0)]),
+        ("plus_code_shorten", plus_codes.shorten, [*nudged, *CUT]),
         ("plus_code_recover", plus_codes.recover_nearest, [*short, ("XX", 0.0, 0.0)]),
         ("parse", geo.parse, [(t,) for t in TEXTS]),
         ("format_dms", geo.format_dms, [(*p, k) for p in points for k in (0, 1, 4)]),

@@ -38,7 +38,9 @@ def test_encode_matches_official_data(lat, lng, length, expected):
 @pytest.mark.parametrize(("lat", "lng", "lat_units", "lng_units"), [r[:4] for r in ENCODING])
 def test_degrees_to_integers_matches_official_data(lat, lng, lat_units, lng_units):
     # the data's integer columns pin down the one step where float rounding can bite
-    assert pc._units(float(lat), float(lng)) == (int(lat_units), int(lng_units))
+    cell = pc.decode(pc.encode(float(lat), float(lng), 15))
+    units = round((cell.south + 90) * 25_000_000), round((cell.west + 180) * 8_192_000)
+    assert units == (int(lat_units), int(lng_units))
 
 
 @pytest.mark.parametrize("row", DECODING, ids=[r[0] for r in DECODING])

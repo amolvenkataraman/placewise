@@ -11,6 +11,8 @@ use pyo3::prelude::*;
 
 use crate::pack::{same_length, values};
 
+mod cells;
+mod frames;
 mod grids;
 
 type F64s<'py> = PyReadonlyArray1<'py, f64>;
@@ -98,6 +100,22 @@ fn each_pair<'py, const N: usize>(
     let (a, b): (Vec<f64>, Vec<f64>) =
         py.detach(|| (0..c[0].len()).map(|i| f(c.each_ref().map(|c| c[i]))).unzip());
     Ok((PyArray1::from_vec(py, a), PyArray1::from_vec(py, b)))
+}
+
+/// f(row) -> three columns.
+#[allow(clippy::type_complexity)]
+fn each_three<'py, const N: usize>(
+    py: Python<'py>,
+    given: [F64s<'py>; N],
+    f: impl Fn([f64; N]) -> (f64, f64, f64) + Send + Sync,
+) -> PyResult<(Array<'py>, Array<'py>, Array<'py>)> {
+    let c = columns(&given)?;
+    let rows: Vec<_> = py.detach(|| (0..c[0].len()).map(|i| f(c.each_ref().map(|c| c[i]))).collect());
+    Ok((
+        PyArray1::from_iter(py, rows.iter().map(|r| r.0)),
+        PyArray1::from_iter(py, rows.iter().map(|r| r.1)),
+        PyArray1::from_iter(py, rows.iter().map(|r| r.2)),
+    ))
 }
 
 /// (lat, lon) reached along a great circle from each point.
@@ -250,6 +268,8 @@ impl PointIndex {
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    cells::register(m)?;
+    frames::register(m)?;
     grids::register(m)?;
     m.add_function(wrap_pyfunction!(haversine, m)?)?;
     m.add_function(wrap_pyfunction!(haversine_km, m)?)?;

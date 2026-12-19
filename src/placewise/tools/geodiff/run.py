@@ -50,7 +50,9 @@ def records():
             yield record
         widths = {len(a) for a in answered}
         if len(answered) > 1 and len(widths) == 1 and fn.__name__ not in ("validate", "format_dms"):
-            yield answer(f"{name}[]", fn, tuple(np.array(c) for c in zip(*answered, strict=True)))
+            record = answer(f"{name}[]", fn, tuple(np.array(c) for c in zip(*answered, strict=True)))
+            if "out" in record:  # an array of radii is refused by NumPy, in each version's own words
+                yield record
 
 
 def restored(value):

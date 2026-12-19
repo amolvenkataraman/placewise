@@ -111,18 +111,6 @@ def test_arguments_survive_recording():
     assert str(again[1]) == "-0.0"
 
 
-# Functions still computed with NumPy, whose sin, cos and friends differ in the last bits from one
-# CPU and system to the next, so the recording's bits are only its own machine's. Each leaves this
-# list as it moves to geocoordinates (#44), whose answers are the same bits everywhere.
-NUMPY = {
-    "to_ecef", "from_ecef", "ecef_to_enu", "enu_to_ecef", "aer", "to_web_mercator", "from_web_mercator",
-    "tile", "tile_bounds",
-}  # fmt: skip
-ROUNDING = 1e-6
-# ... and they cast NaN to whole numbers (tile(nan, 0, 0)), which gives any huge one, by the CPU
-NAN_AS_INT = 2.0**60
-
-
 def test_geo_answers_as_before_or_as_listed(tmp_path):
     """Every answer of placewise.geo is the one before the port, or a listed deviation."""
     run.write(tmp_path / "now.jsonl.gz", BEFORE)
@@ -130,12 +118,10 @@ def test_geo_answers_as_before_or_as_listed(tmp_path):
     listed = diff.load(DEVIATIONS)
     wrong = {}  # (function, kind) -> (count, largest difference, its arguments)
     for a, b in zip(before, after, strict=True):
-        name = a["f"].removesuffix("[]")
         for kind in diff.differences(a, b):
-            size = diff.size(a, b)
-            rounding = name in NUMPY and kind == "value" and not ROUNDING < size < NAN_AS_INT
-            if rounding or any(d.covers(a, b, kind) for d in listed):
+            if any(d.covers(a, b, kind) for d in listed):
                 continue
+            size = diff.size(a, b)
             n, most, args = wrong.get((a["f"], kind), (0, -1.0, None))
             worse = size > most
             wrong[a["f"], kind] = (n + 1, max(most, size), str(a["args"])[:90] if worse else args)
@@ -157,7 +143,7 @@ def test_arrays_answer_as_single_calls(tmp_path):
         name = r["f"].removesuffix("[]")
         if name == r["f"]:
             single[name, json.dumps(r["args"])] = r
-        elif name not in NUMPY and "out" in r:
+        elif "out" in r:
             for i, args in enumerate(zip(*(c["values"] for c in r["args"]), strict=True)):
                 assert single[name, json.dumps(list(args))]["out"] == _pick(r["out"], i), (name, args)
                 checked += 1

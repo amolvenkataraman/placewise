@@ -339,3 +339,18 @@ def test_web_mercator():
     back = p.from_web_mercator(*p.to_web_mercator(lat, lon))
     np.testing.assert_allclose(back[0], lat, atol=1e-11)
     np.testing.assert_allclose(back[1], lon, atol=1e-11)
+
+
+def test_web_mercator_takes_the_edge_as_written_and_nothing_beyond():
+    for edge in (20037508.342789244, 20037508.342789248):
+        assert p.from_web_mercator(edge, edge) == pytest.approx((MAX_LAT, 180), abs=1e-12)
+    assert p.to_web_mercator(10, 181) == p.to_web_mercator(10, -179)
+    assert np.isnan(p.from_web_mercator(3e7, 0)).all()
+
+
+def test_what_is_no_point_answers_nan():
+    nan = math.nan
+    answers = [p.to_ecef(91, 0), p.from_ecef(nan, 0, 0), p.to_web_mercator(91, 0), p.aer(0, 0, 0, 91, 0, 0)]
+    answers += [p.ecef_to_enu(1, 2, 3, 91, 0), p.enu_to_ecef(1, 2, 3, 0, nan)]
+    for answer in answers:
+        assert np.isnan(answer).all()

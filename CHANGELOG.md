@@ -12,6 +12,9 @@
 - **Grids refuse what they don't hold** (breaking): UPS outside the polar caps, MGRS finer than 1 m,
   a forced UTM zone over 30 degrees away, and a NaN are a ValueError. `constants.utm` keeps the
   grids' parameters; the series' coefficients and MGRS letter tables are gone.
+- **Cells stop where they mean something** (breaking): geohashes at 12 characters, tiles at zoom 30.
+  A tile that doesn't exist, or a point that is nowhere, is a ValueError.
+- `constants.plus_codes` keeps what the package uses; the place values are gone.
 - Every difference, with its bound and whether it is approved yet: docs/deviations.md,
   "Coordinate maths in geocoordinates".
 

@@ -16,20 +16,24 @@ type Zones<'py> = PyReadonlyArray1<'py, i64>;
 /// The zone asked for where the standard rule picks it.
 const STANDARD: i64 = -1;
 
-fn bad(e: impl std::fmt::Display) -> PyErr {
+pub(super) fn bad(e: impl std::fmt::Display) -> PyErr {
     PyValueError::new_err(e.to_string())
 }
 
-/// 180 is the place -180 is, so it is in zone 1 too, as GeographicLib has it (geocoordinates
-/// puts it in zone 60).
-fn point(lat: f64, lon: f64) -> Result<Coordinate, String> {
-    let lon = if lon == 180.0 { -180.0 } else { lon };
+/// A point, or why there is none.
+pub(super) fn point(lat: f64, lon: f64) -> Result<Coordinate, String> {
     sphere::wgs84(lat, lon).ok_or_else(|| format!("not a point on Earth: lat={lat}, lon={lon}"))
+}
+
+/// A point as the grids take it. 180 is the place -180 is, so it is in zone 1 too, as GeographicLib
+/// has it (geocoordinates puts it in zone 60).
+fn on_grid(lat: f64, lon: f64) -> Result<Coordinate, String> {
+    point(lat, if lon == 180.0 { -180.0 } else { lon })
 }
 
 /// (zone, easting, northing) of a point in `zone`.
 fn project(lat: f64, lon: f64, zone: i64) -> Result<(i64, f64, f64), String> {
-    let p = point(lat, lon)?;
+    let p = on_grid(lat, lon)?;
     let text = |e: geocoordinates::Error| e.to_string();
     if zone == 0 {
         let g = Ups::try_from_coordinate(p).map_err(text)?;
@@ -130,7 +134,7 @@ fn to_mgrs(py: Python<'_>, lat: F64s<'_>, lon: F64s<'_>, digits: u8) -> PyResult
     py.detach(|| {
         (0..lat.len())
             .map(|i| {
-                let m = Mgrs::try_from_coordinate(point(lat[i], lon[i])?, precision)
+                let m = Mgrs::try_from_coordinate(on_grid(lat[i], lon[i])?, precision)
                     .map_err(|e| e.to_string())?;
                 // written without the zone's leading zero, as placewise always has
                 Ok(m.as_str().trim_start_matches('0').to_owned())

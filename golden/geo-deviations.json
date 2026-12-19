@@ -595,6 +595,312 @@
       ],
       "reason": "A fix: where its zone cuts a square, the centre is of the part inside the zone, so it reads back as the same square; it was a point of another zone.",
       "example": "1NAA: (0.4517, 179.8561), in zone 60 -> (0.1535, -179.8475), in zone 1"
+    },
+    {
+      "function": "to_ecef",
+      "kind": "value",
+      "within": 1e-08,
+      "reason": "Rounding, in metres: libm's sines, not NumPy's. Under 2 nanometres.",
+      "example": "(-42.7717418, 122.9171894, 0): y 3936389.5193299106 -> 3936389.5193299092"
+    },
+    {
+      "function": "from_ecef",
+      "kind": "value",
+      "within": 1e-08,
+      "reason": "Rounding, in degrees and metres: another exact inverse (geocoordinates'). Under 8 nanometres of height, 20,000 km up.",
+      "example": "height 20000000.0 -> 20000000.000000007"
+    },
+    {
+      "function": "ecef_to_enu",
+      "kind": "value",
+      "within": 1e-07,
+      "reason": "Rounding, in metres (and degrees): the point passes through latitude, longitude and height. Under 8 nanometres, 26,000 km away.",
+      "example": "up -14924183.833676575 -> -14924183.833676577"
+    },
+    {
+      "function": "enu_to_ecef",
+      "kind": "value",
+      "within": 1e-07,
+      "reason": "Rounding, in metres (and degrees): the point passes through latitude, longitude and height. Under 8 nanometres, 26,000 km away.",
+      "example": "x 1940881.6653521084 -> 1940881.665352108"
+    },
+    {
+      "function": "aer",
+      "kind": "value",
+      "within": 1e-07,
+      "reason": "Rounding, in metres (and degrees): the point passes through latitude, longitude and height. Under 8 nanometres, 26,000 km away.",
+      "example": "range 12209253.860165134 -> 12209253.860165136"
+    },
+    {
+      "function": "to_ecef",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
+      "example": "(91, 0, 0): (-111688.19, -0.0, 6355777.63) -> (nan, nan, nan)"
+    },
+    {
+      "function": "ecef_to_enu",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
+      "example": "an observer at (91, 0)"
+    },
+    {
+      "function": "enu_to_ecef",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
+      "example": "an observer at (91, 0)"
+    },
+    {
+      "function": "to_web_mercator",
+      "kind": "nan",
+      "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
+      "example": "(91, 0): (0.0, 20037508.34) -> (nan, nan)"
+    },
+    {
+      "function": "to_web_mercator",
+      "kind": "value",
+      "within": 1e-06,
+      "reason": "Rounding, in metres: under 35 nanometres.",
+      "example": "(84, 10): y 18807214.096747704 -> 18807214.096747674"
+    },
+    {
+      "function": "to_web_mercator",
+      "kind": "value",
+      "args": [
+        [
+          10.0,
+          181.0
+        ],
+        [
+          10.0,
+          -540.0
+        ]
+      ],
+      "reason": "A fix: a longitude beyond 180 is brought onto the map (181 is -179); it was drawn off its edge.",
+      "example": "(10, 181): x 20148827.83 -> -19926188.85"
+    },
+    {
+      "function": "from_web_mercator",
+      "kind": "value",
+      "within": 1e-12,
+      "reason": "Rounding, in degrees; the edge is 180, not 180.00000000000003.",
+      "example": "(20037508.342789244, 0): 180.00000000000003 -> 180.0"
+    },
+    {
+      "function": "from_web_mercator",
+      "kind": "nan",
+      "reason": "A LIMIT: metres off the square map are no place: NaN, where a longitude beyond 180 came back.",
+      "example": "(3e7, 3e7): (88.96, 269.49) -> (nan, nan)"
+    },
+    {
+      "function": "tile",
+      "kind": "value",
+      "args": [
+        [
+          10.0,
+          181.0,
+          1
+        ],
+        [
+          10.0,
+          181.0,
+          12
+        ],
+        [
+          10.0,
+          181.0,
+          22
+        ]
+      ],
+      "reason": "A fix: 181 is -179, in the map's first column; it was put in the last.",
+      "example": "(10, 181) at zoom 12: (4095, 1933) -> (11, 1933)"
+    },
+    {
+      "function": "tile",
+      "kind": "error",
+      "reason": "A latitude beyond 90 or a NaN is in no tile, and zooms are 0 to 30: ValueError, where a tile of garbage came back.",
+      "example": "(91, 0) at zoom 1: (1, 0) -> ValueError"
+    },
+    {
+      "function": "tile_bounds",
+      "kind": "value",
+      "within": 1e-12,
+      "reason": "Rounding, in degrees.",
+      "example": "85.0511139711174 -> 85.05111397111742"
+    },
+    {
+      "function": "tile_bounds",
+      "kind": "error",
+      "reason": "A tile that does not exist is a ValueError (zooms are 0 to 30, columns and rows 0 to 2^zoom - 1); its bounds ran off the Earth.",
+      "example": "(2, 0, 1): east 360.0 -> ValueError"
+    },
+    {
+      "function": "quadkey",
+      "kind": "error",
+      "reason": "As tile_bounds: a tile that does not exist is a ValueError; it had another tile's quadkey.",
+      "example": "(2, 0, 1): \"0\" -> ValueError"
+    },
+    {
+      "function": "from_quadkey",
+      "kind": "message",
+      "reason": "geocoordinates' wording.",
+      "example": "invalid quadkey digit '4' in '4' -> invalid quadkey reference: \"4\" holds '4', not 0-3"
+    },
+    {
+      "function": "geohash_encode",
+      "kind": "value",
+      "args": [
+        [
+          0.0,
+          180.0,
+          1
+        ],
+        [
+          0.0,
+          180.0,
+          5
+        ],
+        [
+          0.0,
+          180.0,
+          10
+        ],
+        [
+          0.0,
+          180.0,
+          12
+        ],
+        [
+          10.0,
+          181.0,
+          1
+        ],
+        [
+          10.0,
+          181.0,
+          5
+        ],
+        [
+          10.0,
+          181.0,
+          10
+        ],
+        [
+          10.0,
+          181.0,
+          12
+        ]
+      ],
+      "reason": "A fix: 180 is the place -180 is, and 181 is -179, so they have those geohashes; they had the cell west of the antimeridian.",
+      "example": "(0, 180): xbpbp -> 80000"
+    },
+    {
+      "function": "geohash_encode",
+      "kind": "error",
+      "reason": "A LIMIT: geohashes are 1 to 12 characters (12 is 4 cm), where any length was made; a latitude beyond 90 or a NaN is a ValueError, where it had a geohash.",
+      "example": "13 characters: dpz838bh7ebpb -> ValueError; (91, 0): upbpb -> ValueError"
+    },
+    {
+      "function": "geohash_decode",
+      "kind": "error",
+      "reason": "A LIMIT: as geohash_encode, over 12 characters is a ValueError.",
+      "example": "ezs42ezs42ezs42 -> ValueError"
+    },
+    {
+      "function": "geohash_decode",
+      "kind": "message",
+      "reason": "geocoordinates' wording.",
+      "example": "empty geohash -> invalid geohash reference: \"\" is empty"
+    },
+    {
+      "function": "plus_code_encode",
+      "kind": "message",
+      "reason": "The ValueError names the point as every other function's does.",
+      "example": "cannot encode non-finite coordinates (nan, 0.0) -> not a point on Earth: lat=NaN, lon=0"
+    },
+    {
+      "function": "plus_code_encode",
+      "kind": "error",
+      "reason": "An infinite latitude is clipped to 90 as any other beyond it, as the specification has it; it was refused.",
+      "example": "(inf, 0): ValueError -> CFX2X2X2+X2"
+    },
+    {
+      "function": "plus_code_decode",
+      "kind": "value",
+      "within": 1e-12,
+      "reason": "A fix of rounding, in degrees: the edges are divided once from whole cells, so they are the decimals they stand for.",
+      "example": "south 21.245999999999995 -> 21.246"
+    },
+    {
+      "function": "plus_code_decode",
+      "kind": "message",
+      "reason": "geocoordinates' wording.",
+      "example": "not a valid full plus code: '+' -> invalid Plus Code reference: \"+\" is not a full Plus Code"
+    },
+    {
+      "function": "plus_code_shorten",
+      "kind": "value",
+      "args": [
+        [
+          "7V4XGX2X+2X",
+          12.5,
+          180.0099999
+        ]
+      ],
+      "reason": "A fix: the reference is a kilometre away across the antimeridian, so the code shortens, and recovers; it was left whole.",
+      "example": "7V4XGX2X+2X near (12.5, 180.0099999): 7V4XGX2X+2X -> 2X+2X"
+    },
+    {
+      "function": "plus_code_recover",
+      "kind": "message",
+      "reason": "geocoordinates' wording.",
+      "example": "not a valid short plus code: 'XX' -> invalid Plus Code reference: \"XX\" is not a short Plus Code"
+    },
+    {
+      "function": "plus_code_decode",
+      "kind": "error",
+      "args": [
+        [
+          " 8FVC9G8F+6W "
+        ]
+      ],
+      "reason": "Spaces around a code are ignored, as around an MGRS reference; they made it invalid.",
+      "example": "' 8FVC9G8F+6W ': ValueError -> its cell"
+    },
+    {
+      "function": "plus_code_is_full",
+      "kind": "value",
+      "args": [
+        [
+          " 8FVC9G8F+6W "
+        ]
+      ],
+      "reason": "Spaces around a code are ignored, as around an MGRS reference; they made it invalid.",
+      "example": "' 8FVC9G8F+6W ': False -> True"
+    },
+    {
+      "function": "plus_code_is_valid",
+      "kind": "value",
+      "args": [
+        [
+          " 8FVC9G8F+6W "
+        ]
+      ],
+      "reason": "Spaces around a code are ignored, as around an MGRS reference; they made it invalid.",
+      "example": "' 8FVC9G8F+6W ': False -> True"
+    },
+    {
+      "function": "plus_code_is_valid",
+      "kind": "value",
+      "args": [
+        [
+          "X2000000+"
+        ],
+        [
+          "2X000000+"
+        ]
+      ],
+      "reason": "A code whose first digits name no place on the globe is not valid: is_valid is now is_full or is_short. The specification's isValid reads the letters only.",
+      "example": "X2000000+ (latitude 290): True -> False"
     }
   ]
 }

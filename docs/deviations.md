@@ -524,7 +524,7 @@ label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/us
 ## Coordinate maths in geocoordinates (0.3.0, #44)
 
 `placewise.geo`'s maths moves from NumPy to the geocoordinates crate, one family at a time. Each is
-compared with `python -m placewise.tools.geodiff` over the 28,698 questions of
+compared with `python -m placewise.tools.geodiff` over the 28,711 questions of
 `golden/geo-before.jsonl.gz` (the answers at 6b6f861). `golden/geo-deviations.json` lists every class
 of difference with its bound and an example, and who approved it: **a class nobody has approved blocks
 the release.** The answers are now the same bits on every platform; NumPy's sines were each machine's own.
@@ -555,6 +555,22 @@ the release.** The answers are now the same bits on every platform; NumPy's sine
 | A square outside its zone altogether is refused (`32XNJ`: Svalbard has no 32X) | `from_mgrs` |
 | Error wording | `to_mgrs`, `from_mgrs` |
 | Rounding, under 10 nanometres | all |
+
+### ECEF, Web Mercator, tiles, geohashes and Plus Codes
+
+| Change | Where |
+|---|---|
+| **Geohashes are 1 to 12 characters, zooms 0 to 30.** Beyond is a ValueError | `geohash_*`, `tile*`, `quadkey` |
+| A latitude beyond 90 or a NaN is NaN where the answer is numbers, a ValueError where it is a code or a tile. Both gave garbage | all; Plus Codes clip latitude, as their specification has it |
+| 180 is the place -180 is, and 181 is -179: their geohash, tile and map position. 181 was drawn off the map or in its last column | `geohash_encode`, `tile`, `to_web_mercator` |
+| A tile that doesn't exist is a ValueError. It had bounds off the Earth and another tile's quadkey | `tile_bounds`, `quadkey` |
+| Metres off the square map are NaN | `from_web_mercator` |
+| A code shortens across the antimeridian too, and never to a bare `+`, which nothing can recover | `plus_codes.shorten` |
+| A cell's edges are the decimals they stand for (21.246, not 21.245999999999995) | `plus_codes.decode` |
+| A code naming no place on the globe is not valid, and spaces around a code are ignored | `plus_codes.is_valid`, `is_full`, `is_short` |
+| Arrays of two dimensions keep their shape. They came back flat | `geohash_encode` |
+| Error wording | all |
+| Rounding, under 35 nanometres | ECEF, east-north-up, `aer`, Web Mercator |
 
 ### Lookups
 

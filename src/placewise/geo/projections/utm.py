@@ -7,6 +7,7 @@ from placewise import _core
 from placewise.constants import utm as _g
 
 from .._arrays import elementwise, out
+from ..codes import strings
 
 _STANDARD = -1  # the zone the standard rule picks, for _core.to_grid; 0 is UPS
 
@@ -59,7 +60,7 @@ def to_mgrs(lat, lon, precision=5):
     cell containing the point. Arrays give an array of strings."""
     if isinstance(precision, bool) or not isinstance(precision, (int, np.integer)) or not 0 <= precision <= 5:
         raise ValueError("precision must be an integer from 0 (100 km) to 5 (1 m)")
-    return elementwise(lambda *p: np.array(_core.to_mgrs(*p), dtype=str), (lat, lon), int(precision))
+    return strings(_core.to_mgrs, lat, lon, int(precision))
 
 
 def from_mgrs(text, centre=True):
