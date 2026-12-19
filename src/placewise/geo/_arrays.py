@@ -9,9 +9,10 @@ def as_floats(*values):
 
 
 def out(value):
-    """Plain float for a 0-d result, so scalar callers never see numpy types; arrays unchanged."""
+    """A plain Python value for a 0-d result, so scalar callers never see numpy types; arrays
+    unchanged."""
     value = np.asarray(value)
-    return float(value) if value.ndim == 0 else value
+    return value.item() if value.ndim == 0 else value
 
 
 def wrap_lon(lon):
@@ -19,10 +20,11 @@ def wrap_lon(lon):
     return (np.asarray(lon, dtype=np.float64) + 180.0) % 360.0 - 180.0
 
 
-def elementwise(fn, columns, *scalars):
-    """fn(*columns, *scalars) of the compiled module over broadcast float64 arrays, which it takes
-    flat; its answer (an array, or a tuple of them) in their shape, floats for scalars."""
-    arrays = np.broadcast_arrays(*as_floats(*columns))
+def elementwise(fn, columns, *scalars, typed=()):
+    """fn(*typed, *columns, *scalars) of the compiled module over broadcast arrays, which it takes
+    flat: `typed` as they are (zones, hemispheres), `columns` as float64. Its answer (an array, or a
+    tuple of them) in their shape, plain values for scalars."""
+    arrays = np.broadcast_arrays(*typed, *as_floats(*columns))
     shape = arrays[0].shape
     answer = fn(*(np.ascontiguousarray(a.ravel()) for a in arrays), *scalars)
     if isinstance(answer, tuple):

@@ -13,6 +13,9 @@ repository = "https://github.com/amolvenkataraman/placewise"
 publish = false
 
 [workspace.dependencies]
+# the commit of its branch feat/placewise-gaps (geocoordinates-rs#390) until that is released: a
+# release of placewise needs the version on crates.io (#44)
+geocoordinates = { git = "https://github.com/justin13888/geocoordinates-rs", rev = "b95a0017d733bcee68c4681013b46c749d360e3d", default-features = false }
 placewise = { path = "crates/placewise" }
 placewise-pack = { path = "crates/placewise-pack" }
 placewise-engine = { path = "crates/placewise-engine" }

@@ -9,6 +9,9 @@
 - **Invalid points answer NaN** from `initial_bearing`, `final_bearing`, `destination`, `along`,
   `midpoint`, `cross_track` and `along_track`, as from `haversine`: a latitude beyond 90, a NaN. So
   do the last two when points 1 and 2 are one place or exactly opposite.
+- **Grids refuse what they don't hold** (breaking): UPS outside the polar caps, MGRS finer than 1 m,
+  a forced UTM zone over 30 degrees away, and a NaN are a ValueError. `constants.utm` keeps the
+  grids' parameters; the series' coefficients and MGRS letter tables are gone.
 - Every difference, with its bound and whether it is approved yet: docs/deviations.md,
   "Coordinate maths in geocoordinates".
 

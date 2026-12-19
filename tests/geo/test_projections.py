@@ -63,7 +63,6 @@ UPS_FORWARD = [
     (-85, -120, "S", 1518959.788343, 1722271.304309),  # "-85 -120"
     (-86, 45, "S", 2314145.219066, 2314145.219066),  # "-86 45"
     (-80.5, 10, "S", 2183555.078319, 3040992.578568),  # "-80.5 10"
-    (83.627, -32.664, "N", 1617746.282023, 1403754.916018),  # "83.627 -32.664", zone=0 (Cape Morris Jesup)
 ]
 
 UPS_INVERSE = [
@@ -94,12 +93,9 @@ MGRS_INVERSE = [
     ("17TPJ300334", 43.64267573330290, -79.38756136737930),
     ("17TPJ33", 43.65574405374734, -79.32582606532672),
     ("17TPJ", 43.78785679263031, -79.13571618691720),
-    ("17TPJ123456789012", 44.05467055575542, -79.59744540952361),  # sub-metre digits are legal
     ("56HLH3436850948", -33.86879858520177, 151.20929858481274),
     ("32VKM4912959949", 59.99999931154178, 4.49999921742900),
     ("ZCC7772818959", 84.99999863462379, 29.99996764732417),
-    ("ZAA12", 83.92419214893549, 1.27303002005671),
-    ("YUB17770380", 83.62751783153258, -32.66423095308052),  # GeoConvert's own documented example
     ("ATK1895922271", -84.99999863462379, -119.99996764732417),
     ("BFR1414514145", -85.99999642566044, 45.0),
     ("BBY8355540992", -80.50000003713276, 10.00002324881510),
@@ -170,6 +166,37 @@ def test_from_ups_matches_geoconvert(hemi, easting, northing, lat, lon):
     assert p.from_ups(hemi, easting, northing) == pytest.approx((lat, lon), abs=DEG)
 
 
+def test_ups_is_refused_outside_the_polar_caps():
+    # GeoConvert answers these; placewise (geocoordinates) keeps UPS to where it is the standard grid
+    with pytest.raises(ValueError, match="UPS"):
+        p.to_ups(83.627, -32.664)  # Cape Morris Jesup
+    with pytest.raises(ValueError, match="polar cap"):
+        p.from_ups("N", 1617746.282023, 1403754.916018)
+    with pytest.raises(ValueError):
+        p.from_mgrs("YUB17770380")
+
+
+def test_a_forced_zone_reaches_30_degrees():
+    assert p.to_utm(10, -51.5, zone=17)[0] == 17  # 29.5 degrees from zone 17's central meridian
+    with pytest.raises(ValueError, match="zone 17 reaches 30 degrees"):
+        p.to_utm(10, -50, zone=17)
+    with pytest.raises(ValueError):
+        p.from_utm(17, "N", 9e6, 1e6)
+
+
+def test_180_is_in_zone_1_however_written():
+    assert p.to_utm(0, 180) == p.to_utm(0, -180) == p.to_utm(0, 540) and p.to_utm(0, 180)[0] == 1
+    assert p.to_mgrs(0, 180) == p.to_mgrs(0, -180) == "1NAA6602100000"
+
+
+def test_points_that_are_nowhere_are_refused():
+    for lat, lon in ((math.nan, 0), (0, math.nan), (91, 0)):
+        with pytest.raises(ValueError):
+            p.to_utm_ups(np.array([0.0, lat]), np.array([0.0, lon]))
+        with pytest.raises(ValueError):
+            p.to_mgrs(lat, lon)
+
+
 def test_from_ups_at_the_pole():
     # "n 2000000 2000000" gives latitude 90 (longitude is arbitrary there)
     assert p.from_ups("N", 2000000, 2000000)[0] == pytest.approx(90, abs=DEG)
@@ -226,6 +253,7 @@ def test_from_mgrs_corner():
         "17ZPJ12",  # UPS band with a zone
         "ZAQ12",  # row Q is beyond the north polar rows
         "17TPJ12 34 5",
+        "17TPJ123456789012",  # finer than 1 m: GeoConvert reads it, placewise stops at 5 digits
     ],
 )
 def test_from_mgrs_rejects_invalid(text):

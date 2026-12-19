@@ -381,6 +381,7 @@ dependencies = [
 name = "placewise-py"
 version = "0.1.0-alpha.2"
 dependencies = [
+ "geocoordinates",
  "memmap2",
  "numpy",
  "placewise",

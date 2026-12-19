@@ -428,6 +428,173 @@
       "within": 1e-10,
       "reason": "Rounding: the cosine and the square root are libm's, not NumPy's.",
       "example": "18935.59184411394 -> 18935.591844113937"
+    },
+    {
+      "function": "*[]",
+      "kind": "error",
+      "reason": "Array calls answer as the single calls do: one point no grid holds is a ValueError that names it (below), where it was NaN or a meaningless number beside the rest.",
+      "example": "to_ups of arrays holding (0, 0)"
+    },
+    {
+      "function": "to_utm",
+      "kind": "value",
+      "within": 1e-08,
+      "reason": "Rounding, in metres: geocoordinates sums the same series in another order. Under 4 nanometres.",
+      "example": "(80, 42): northing 8883084.955948304 -> 8883084.955948306"
+    },
+    {
+      "function": "to_ups",
+      "kind": "value",
+      "within": 1e-08,
+      "reason": "Rounding, in metres: geocoordinates sums the same series in another order. Under 4 nanometres.",
+      "example": "(84, 10): northing 1343401.3882639923 -> 1343401.3882639927"
+    },
+    {
+      "function": "to_utm_ups",
+      "kind": "value",
+      "within": 1e-08,
+      "reason": "Rounding, in metres: geocoordinates sums the same series in another order. Under 4 nanometres.",
+      "example": "(80, 42): northing 8883084.955948304 -> 8883084.955948306"
+    },
+    {
+      "function": "from_utm",
+      "kind": "value",
+      "within": 1e-07,
+      "measure": "metres",
+      "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+    },
+    {
+      "function": "from_ups",
+      "kind": "value",
+      "within": 1e-07,
+      "measure": "metres",
+      "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+    },
+    {
+      "function": "from_utm_ups",
+      "kind": "value",
+      "within": 1e-07,
+      "measure": "metres",
+      "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+    },
+    {
+      "function": "from_mgrs",
+      "kind": "value",
+      "within": 1e-07,
+      "measure": "metres",
+      "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+    },
+    {
+      "function": "to_utm",
+      "kind": "error",
+      "reason": "A LIMIT: a forced zone reaches 30 degrees from its central meridian, beyond which the grid stretches over 16% and then folds over; farther is a ValueError, where a number came back that no other software reads. A NaN longitude is a ValueError too; it gave zone -1537228672809129271.",
+      "example": "(21.246118, 91.7559598) in zone 1: easting -10107657 -> ValueError"
+    },
+    {
+      "function": "to_ups",
+      "kind": "error",
+      "reason": "A LIMIT: UPS is answered in the polar caps (lat >= 84, lat <= -80), where it is the standard grid; elsewhere, and for a NaN or a latitude beyond 90, it is a ValueError. GeographicLib answers it anywhere.",
+      "example": "(83.9999999, 10): (N, 2115776.05, 1343401.38) -> ValueError"
+    },
+    {
+      "function": "to_utm_ups",
+      "kind": "error",
+      "reason": "A latitude beyond 90 or a NaN is no place: ValueError, where NaN, or a meaningless number, came back with a zone.",
+      "example": "(91, 0): (0, N, 2000000.0, -1436411459.3) -> ValueError"
+    },
+    {
+      "function": "to_mgrs",
+      "kind": "error",
+      "reason": "A fix: a latitude beyond 90 was an IndexError (\"string index out of range\"); it is a ValueError that names the point.",
+      "example": "(91, 0)"
+    },
+    {
+      "function": "to_mgrs",
+      "kind": "message",
+      "reason": "The ValueError names the point.",
+      "example": "cannot convert float NaN to integer -> not a point on Earth: lat=NaN, lon=0"
+    },
+    {
+      "function": "from_mgrs",
+      "kind": "message",
+      "reason": "geocoordinates' wording: the text, and that it is not well formed.",
+      "example": "band I is not a UTM latitude band: '17IPJ11' -> invalid MGRS reference: \"17IPJ11\" is not a well-formed reference"
+    },
+    {
+      "function": "from_utm",
+      "kind": "error",
+      "reason": "A LIMIT: a position beyond the pole, across the equator from its hemisphere, or over 30 degrees from the central meridian is a ValueError, as is a NaN. GeographicLib reads a northing across the equator.",
+      "example": "(17, S, 500000, 10500000): latitude 4.52 -> ValueError"
+    },
+    {
+      "function": "from_ups",
+      "kind": "error",
+      "reason": "A LIMIT: a position outside the polar cap is a ValueError, as is a NaN (to_ups's rule). GeographicLib reads it.",
+      "example": "(N, 1617746.28, 1403754.92), Cape Morris Jesup: (83.627, -32.664) -> ValueError"
+    },
+    {
+      "function": "from_mgrs",
+      "kind": "error",
+      "args": [
+        [
+          "17TPJ123456789012",
+          true
+        ],
+        [
+          "17TPJ123456789012",
+          false
+        ],
+        [
+          "ZAA12",
+          true
+        ],
+        [
+          "ZAA12",
+          false
+        ],
+        [
+          "YUB17770380",
+          true
+        ],
+        [
+          "YUB17770380",
+          false
+        ],
+        [
+          "32XNJ12",
+          true
+        ],
+        [
+          "32XNJ12",
+          false
+        ]
+      ],
+      "reason": "A LIMIT: references stop at 1 m (5 digits per axis; 11 were read), and a square that holds no point of its own zone is refused: polar squares below 84 degrees, and zones Svalbard has no use for (32X). GeographicLib reads the first two kinds.",
+      "example": "17TPJ123456789012 -> ValueError; YUB17770380 (83.63 N) -> ValueError"
+    },
+    {
+      "function": "from_mgrs",
+      "kind": "value",
+      "args": [
+        [
+          "1NAA",
+          true
+        ],
+        [
+          "01NAA",
+          true
+        ],
+        [
+          "60NZF",
+          true
+        ]
+      ],
+      "reason": "A fix: where its zone cuts a square, the centre is of the part inside the zone, so it reads back as the same square; it was a point of another zone.",
+      "example": "1NAA: (0.4517, 179.8561), in zone 60 -> (0.1535, -179.8475), in zone 1"
     }
   ]
 }

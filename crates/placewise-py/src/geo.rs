@@ -11,6 +11,8 @@ use pyo3::prelude::*;
 
 use crate::pack::{same_length, values};
 
+mod grids;
+
 type F64s<'py> = PyReadonlyArray1<'py, f64>;
 type Array<'py> = Bound<'py, PyArray1<f64>>;
 
@@ -248,6 +250,7 @@ impl PointIndex {
 }
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
+    grids::register(m)?;
     m.add_function(wrap_pyfunction!(haversine, m)?)?;
     m.add_function(wrap_pyfunction!(haversine_km, m)?)?;
     m.add_function(wrap_pyfunction!(geodesic, m)?)?;

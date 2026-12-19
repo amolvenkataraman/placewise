@@ -129,7 +129,8 @@ pub fn nearest_on_arc(p: Vec3, a: Vec3, b: Vec3) -> ArcPoint {
     }
 }
 
-fn wgs84(lat: f64, lon: f64) -> Option<Coordinate> {
+/// A point in WGS84, its longitude brought into range; None for an impossible one.
+pub fn wgs84(lat: f64, lon: f64) -> Option<Coordinate> {
     if !lon.is_finite() {
         return None;
     }

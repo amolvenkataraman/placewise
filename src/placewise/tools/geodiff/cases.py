@@ -44,8 +44,22 @@ MGRS = [
     "33XVG74594",
     "ZAH0000000000", "BAN1234", "17IPJ11", "61TPJ11", "17TPJ123", "17TZZ11", "17AAA11", "", "YZH5",
     "17TPJ300873344230087334421",
+    "17TPJ123456789012", "ZAA12", "YUB17770380", "1NAA", "01NAA", "60NZF", "32XNJ12", "31VEK5", "17TNH",
+    "BFR1414514145",
 ]  # fmt: skip
 GEOHASHES = ["ezs42", "EZS42", "dpz8336uu2", "0", "zzzzzzzzzzzz", "", "a", "ezs42ezs42ezs42"]
+
+
+# the grids' rules and limits: no such hemisphere or zone, and positions off the grid
+FAR_UTM = [
+    (17, "X", 5e5, 5e6), (0, "N", 5e5, 5e6), (17, "N", 9e6, 1e6), (17, "N", 5e5, -5e5), (17, "N", 5e5, 9.5e6),
+    (17, "S", 5e5, 5e5), (17, "S", 5e5, 1.05e7), (17, "N", 1.2e6, 3e6), (17, "N", NAN, 3e6),
+]  # fmt: skip
+FAR_UPS = [
+    ("N", 2e6, 2e6), ("Q", 2e6, 2e6), ("N", 1617746.282023, 1403754.916018), ("S", 5e5, 5e5), ("N", NAN, 2e6),
+]  # fmt: skip
+DEEP = [(43.6425662, -79.3870568, k) for k in (-1, 0, 13, 20, 24, 30, 31)]
+BAD_TILES = [(0, 0, 24), (5, 7, 30), (0, 0, 31), (2, 0, 1), (-1, 0, 3), (0, 0, -1)]
 
 
 def spread(n, offset=0):
@@ -115,9 +129,9 @@ def cases(n=400):
         ("along_track", geo.along_track, triples),
         ("along_track", geo.along_track, [(*t, 1737.4) for t in triples[::5]]),
         ("to_utm", geo.to_utm, points + [(*p, z) for p in spread(60) for z in (1, 17, 31, 60, 0, 61)]),
-        ("from_utm", geo.from_utm, [u for u in utm if u[0]] + [(17, "X", 5e5, 5e6), (0, "N", 5e5, 5e6)]),
+        ("from_utm", geo.from_utm, [u for u in utm if u[0]] + FAR_UTM),
         ("to_ups", geo.to_ups, points),
-        ("from_ups", geo.from_ups, [u[1:] for u in utm if not u[0]] + [("N", 2e6, 2e6), ("Q", 2e6, 2e6)]),
+        ("from_ups", geo.from_ups, [u[1:] for u in utm if not u[0]] + FAR_UPS),
         ("to_utm_ups", geo.to_utm_ups, points),
         ("from_utm_ups", geo.from_utm_ups, utm),
         ("to_mgrs", geo.to_mgrs, [(*p, k) for p in points for k in (0, 1, 5)] + [(0.0, 0.0, 6)]),
@@ -129,11 +143,11 @@ def cases(n=400):
         ("aer", geo.aer, local),
         ("to_web_mercator", geo.to_web_mercator, points),
         ("from_web_mercator", geo.from_web_mercator, [*mercator, (3e7, 3e7)]),
-        ("tile", geo.tile, [(*p, z) for p in points[:200] for z in (0, 1, 12, 22)]),
-        ("tile_bounds", geo.tile_bounds, tiles),
-        ("quadkey", geo.quadkey, tiles),
+        ("tile", geo.tile, [(*p, z) for p in points[:200] for z in (0, 1, 12, 22)] + DEEP),
+        ("tile_bounds", geo.tile_bounds, tiles + BAD_TILES),
+        ("quadkey", geo.quadkey, tiles + BAD_TILES),
         ("from_quadkey", geo.from_quadkey, [("",), ("0",), ("0313102310",), ("4",), ("3" * 22,)]),
-        ("geohash_encode", geo.geohash_encode, [(*p, k) for p in points for k in (1, 5, 10, 12)]),
+        ("geohash_encode", geo.geohash_encode, [(*p, k) for p in points for k in (1, 5, 10, 12)] + DEEP),
         ("geohash_decode", geo.geohash_decode, [(g,) for g in GEOHASHES]),
         ("plus_code_encode", plus_codes.encode, [(*p, k) for p in points for k in (2, 8, 10, 11, 15, 7, 1)]),
         ("plus_code_decode", plus_codes.decode, [(c,) for c in CODES + full]),

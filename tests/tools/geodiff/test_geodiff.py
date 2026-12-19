@@ -115,9 +115,8 @@ def test_arguments_survive_recording():
 # CPU and system to the next, so the recording's bits are only its own machine's. Each leaves this
 # list as it moves to geocoordinates (#44), whose answers are the same bits everywhere.
 NUMPY = {
-    "to_utm", "from_utm", "to_ups", "from_ups", "to_utm_ups", "from_utm_ups", "to_ecef", "from_ecef",
-    "ecef_to_enu", "enu_to_ecef", "aer", "to_web_mercator", "from_web_mercator", "tile_bounds",
-    "tile", "to_mgrs", "from_mgrs",
+    "to_ecef", "from_ecef", "ecef_to_enu", "enu_to_ecef", "aer", "to_web_mercator", "from_web_mercator",
+    "tile", "tile_bounds",
 }  # fmt: skip
 ROUNDING = 1e-6
 # ... and they cast NaN to whole numbers (tile(nan, 0, 0)), which gives any huge one, by the CPU

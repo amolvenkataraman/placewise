@@ -524,7 +524,7 @@ label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/us
 ## Coordinate maths in geocoordinates (0.3.0, #44)
 
 `placewise.geo`'s maths moves from NumPy to the geocoordinates crate, one family at a time. Each is
-compared with `python -m placewise.tools.geodiff` over the 28,642 questions of
+compared with `python -m placewise.tools.geodiff` over the 28,698 questions of
 `golden/geo-before.jsonl.gz` (the answers at 6b6f861). `golden/geo-deviations.json` lists every class
 of difference with its bound and an example, and who approved it: **a class nobody has approved blocks
 the release.** The answers are now the same bits on every platform; NumPy's sines were each machine's own.
@@ -541,6 +541,22 @@ the release.** The answers are now the same bits on every platform; NumPy's sine
 | Between exactly opposite points one great circle is followed. The answer used to stay at an end | `along` |
 | Up to 26 m lost within a millimetre of opposite, and 1 cm beside a pole, are right now | `midpoint`, `along_track`, `destination` |
 | Rounding, under a micrometre | all |
+
+### UTM, UPS and MGRS
+
+| Change | Where |
+|---|---|
+| **UPS stops at the polar caps** (84 N, 80 S), where it is the standard grid. Elsewhere is a ValueError; it was computed anywhere, as GeographicLib does | `to_ups`, `from_ups`, `from_mgrs` (`YUB17770380`) |
+| **MGRS references stop at 1 m**, 5 digits per axis. Up to 11 were read | `from_mgrs` |
+| **A forced zone reaches 30 degrees** from its central meridian. Farther is a ValueError | `to_utm`, `from_utm` |
+| A NaN or a latitude beyond 90 is a ValueError that names the point. It gave NaN, an IndexError or a zone of -1537228672809129271. In an array, one such point refuses the call, as `to_utm` already did for a polar one | all |
+| A northing across the equator or the pole from its hemisphere is a ValueError | `from_utm` |
+| A square that its zone cuts gives the centre of the part inside, which reads back as the same square | `from_mgrs` (`1NAA`) |
+| A square outside its zone altogether is refused (`32XNJ`: Svalbard has no 32X) | `from_mgrs` |
+| Error wording | `to_mgrs`, `from_mgrs` |
+| Rounding, under 10 nanometres | all |
+
+### Lookups
 
 **Lookups** change in one place: exactly at the South Pole the nearest airport is on the point itself
 (NZSP, 0 km), and its heading is 0 (N) instead of rounding noise. That is 1,433 of the 1,323,319
