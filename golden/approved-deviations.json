@@ -4651,7 +4651,6 @@
           null
         ]
       ],
-      "pending": true,
       "issue": "#44",
       "reason": "Exactly at the South Pole, on top of its airport (NZSP, 0 km away), the heading is 0 (N), as for any place on the point itself; it was the heading of rounding noise, another for each way of writing the pole (docs/deviations.md, \"Coordinate maths in geocoordinates\")."
     },
@@ -4663,7 +4662,6 @@
           null
         ]
       ],
-      "pending": true,
       "issue": "#44",
       "reason": "Exactly at the South Pole, on top of its airport (NZSP, 0 km away), the heading is 0 (N), as for any place on the point itself; it was the heading of rounding noise, another for each way of writing the pole (docs/deviations.md, \"Coordinate maths in geocoordinates\")."
     }

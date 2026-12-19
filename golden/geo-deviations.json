@@ -5,13 +5,17 @@
       "function": "*[]",
       "kind": "value",
       "reason": "Array calls answer exactly as the single calls do (tests/tools/geodiff checks it), so their differences are those listed for the single calls.",
-      "example": "initial_bearing of arrays"
+      "example": "initial_bearing of arrays",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "*[]",
       "kind": "nan",
       "reason": "As above: array calls answer as the single calls do.",
-      "example": "initial_bearing of arrays holding latitude 91"
+      "example": "initial_bearing of arrays holding latitude 91",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "initial_bearing",
@@ -19,7 +23,9 @@
       "within": 1e-09,
       "measure": "degrees",
       "reason": "Rounding: geocoordinates compares the points' longitudes after bringing them into range.",
-      "example": "(0, -180) to (10, 181): 5.652583268938552 -> 5.6525832689386935"
+      "example": "(0, -180) to (10, 181): 5.652583268938552 -> 5.6525832689386935",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "initial_bearing",
@@ -51,13 +57,17 @@
         ]
       ],
       "reason": "A fix: one place written two ways (180 and -180, a pole at two longitudes) has no heading, so the answer is 0, as for the same numbers twice; it was the heading of rounding noise.",
-      "example": "(0, 180) to (0, -180): 90.0 -> 0.0"
+      "example": "(0, 180) to (0, -180): 90.0 -> 0.0",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "initial_bearing",
       "kind": "nan",
       "reason": "A latitude beyond 90 is no place: NaN, as haversine and geodesic answer; it was a number without meaning.",
-      "example": "(0, 0) to (91, 0): -0.0 -> nan"
+      "example": "(0, 0) to (91, 0): -0.0 -> nan",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "final_bearing",
@@ -65,7 +75,9 @@
       "within": 1e-09,
       "measure": "degrees",
       "reason": "Rounding, as initial_bearing, which it reads backwards.",
-      "example": "(0, -180) to (10, 181): 5.740074136412545 -> 5.740074136412659"
+      "example": "(0, -180) to (10, 181): 5.740074136412545 -> 5.740074136412659",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "final_bearing",
@@ -103,13 +115,17 @@
         ]
       ],
       "reason": "A fix: one place written two ways answers 180, as the same numbers twice always did (initial_bearing's 0, reversed).",
-      "example": "(0, 180) to (0, -180): 90.0 -> 180.0"
+      "example": "(0, 180) to (0, -180): 90.0 -> 180.0",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "final_bearing",
       "kind": "nan",
       "reason": "A latitude beyond 90 is no place: NaN, as initial_bearing.",
-      "example": "(0, 0) to (91, 0): 0.0 -> nan"
+      "example": "(0, 0) to (91, 0): 0.0 -> nan",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "destination",
@@ -117,7 +133,9 @@
       "within": 1e-06,
       "measure": "metres",
       "reason": "Rounding: geocoordinates turns unit vectors, where the old code took an arcsine.",
-      "example": "under a tenth of a micrometre everywhere"
+      "example": "under a tenth of a micrometre everywhere",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "destination",
@@ -125,7 +143,9 @@
       "within": 0.02,
       "measure": "metres",
       "reason": "A fix: at and beside a pole the old arcsine lost up to a centimetre.",
-      "example": "(-89.9999999, -45) heading 359.9 for 0 km: latitude -90.0 -> -89.9999999"
+      "example": "(-89.9999999, -45) heading 359.9 for 0 km: latitude -90.0 -> -89.9999999",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "destination",
@@ -169,13 +189,17 @@
         ]
       ],
       "reason": "A fix: from a pole, a heading is measured from the meridian of the longitude given, as initial_bearing measures it, so south from (90, 123) runs down 123 E; the old answer ran down another meridian.",
-      "example": "(90, 123) heading 180 for 900 km: longitude -147 -> 123"
+      "example": "(90, 123) heading 180 for 900 km: longitude -147 -> 123",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "destination",
       "kind": "nan",
       "reason": "A latitude beyond 90 is no place: NaN. A NaN longitude makes both NaN, where the latitude alone was answered.",
-      "example": "(91, 0) heading 180 for 0 km: (89.0, 0.0) -> (nan, nan)"
+      "example": "(91, 0) heading 180 for 0 km: (89.0, 0.0) -> (nan, nan)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along",
@@ -183,7 +207,9 @@
       "within": 1e-06,
       "measure": "metres",
       "reason": "Rounding: geocoordinates travels from the first point on its heading, where the old code weighted the two ends.",
-      "example": "under a tenth of a micrometre"
+      "example": "under a tenth of a micrometre",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along",
@@ -310,13 +336,17 @@
         ]
       ],
       "reason": "A fix: between exactly opposite points every great circle is a shortest path; one of them is followed, where the old answer stayed at one end or jumped to the other.",
-      "example": "a quarter of the way from (90, 0) to (-90, 0): (90.0, 0.0) -> (45.0, 0.0)"
+      "example": "a quarter of the way from (90, 0) to (-90, 0): (90.0, 0.0) -> (45.0, 0.0)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along",
       "kind": "nan",
       "reason": "A latitude beyond 90 is no place: NaN, as initial_bearing.",
-      "example": "(0, 0) to (91, 0), a quarter of the way: (22.75, 0.0) -> (nan, nan)"
+      "example": "(0, 0) to (91, 0), a quarter of the way: (22.75, 0.0) -> (nan, nan)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "midpoint",
@@ -324,7 +354,9 @@
       "within": 1e-06,
       "measure": "metres",
       "reason": "Rounding: geocoordinates travels from the first point on its heading, where the old code weighted the two ends.",
-      "example": "under a tenth of a micrometre"
+      "example": "under a tenth of a micrometre",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "midpoint",
@@ -356,33 +388,43 @@
         ]
       ],
       "reason": "A fix: within a millimetre or so of exactly opposite, the old weights lost up to 26 m of the halfway point.",
-      "example": "(1e-9, -1e-9) to (0, 180): latitude 45.000201 -> 45.000435"
+      "example": "(1e-9, -1e-9) to (0, 180): latitude 45.000201 -> 45.000435",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "midpoint",
       "kind": "nan",
       "reason": "A latitude beyond 90 is no place: NaN, as initial_bearing.",
-      "example": "(0, 0) to (91, 0): (45.5, 0.0) -> (nan, nan)"
+      "example": "(0, 0) to (91, 0): (45.5, 0.0) -> (nan, nan)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "cross_track",
       "kind": "value",
       "within": 1e-09,
       "reason": "Rounding, in km: under a micrometre.",
-      "example": "5531.992357218222 -> 5531.992357218379"
+      "example": "5531.992357218222 -> 5531.992357218379",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "cross_track",
       "kind": "nan",
       "reason": "Points 1 and 2 in one place, or exactly opposite, fix no great circle, and a latitude beyond 90 is no place: NaN, where the old number had no meaning.",
-      "example": "(90, 0) to (90, 0), point (85.06, 20): 187.6673864912704 -> nan"
+      "example": "(90, 0) to (90, 0), point (85.06, 20): 187.6673864912704 -> nan",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along_track",
       "kind": "value",
       "within": 1e-09,
       "reason": "Rounding, in km: under a micrometre.",
-      "example": "20010.214569190386 -> 20010.21456919007"
+      "example": "20010.214569190386 -> 20010.21456919007",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along_track",
@@ -390,7 +432,9 @@
       "within": 5e-06,
       "measure": "magnitude",
       "reason": "A CHANGE OF MEANING: the distance is signed, negative where the closest point of the circle is behind point 1; the old arccosine could not tell ahead from behind (and lost up to 4 mm on paths of a centimetre).",
-      "example": "path (0, 0) to (0, 10), point (1, -2): 222.39 -> -222.39"
+      "example": "path (0, 0) to (0, 10), point (1, -2): 222.39 -> -222.39",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along_track",
@@ -414,47 +458,61 @@
         ]
       ],
       "reason": "A fix: on paths between points a fraction of a millimetre from opposite, the old code lost up to 32 m; the answer is signed too.",
-      "example": "(1e-9, -1e-9) to (0, 180), point (53.4937743, 141.3124213): 16308.5350 -> 16308.5675"
+      "example": "(1e-9, -1e-9) to (0, 180), point (53.4937743, 141.3124213): 16308.5350 -> 16308.5675",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "along_track",
       "kind": "nan",
       "reason": "Points 1 and 2 in one place, or exactly opposite, fix no great circle, and a latitude beyond 90 is no place: NaN, where the old number had no meaning. So is a point 90 degrees from the whole circle, every point of which is then as near.",
-      "example": "(90, 0) to (90, 0), point (85.06, 20): 516.3261053858218 -> nan"
+      "example": "(90, 0) to (90, 0), point (85.06, 20): 516.3261053858218 -> nan",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "equirectangular",
       "kind": "value",
       "within": 1e-10,
       "reason": "Rounding: the cosine and the square root are libm's, not NumPy's.",
-      "example": "18935.59184411394 -> 18935.591844113937"
+      "example": "18935.59184411394 -> 18935.591844113937",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "*[]",
       "kind": "error",
       "reason": "Array calls answer as the single calls do: one point no grid holds is a ValueError that names it (below), where it was NaN or a meaningless number beside the rest.",
-      "example": "to_ups of arrays holding (0, 0)"
+      "example": "to_ups of arrays holding (0, 0)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_utm",
       "kind": "value",
       "within": 1e-08,
       "reason": "Rounding, in metres: geocoordinates sums the same series in another order. Under 4 nanometres.",
-      "example": "(80, 42): northing 8883084.955948304 -> 8883084.955948306"
+      "example": "(80, 42): northing 8883084.955948304 -> 8883084.955948306",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_ups",
       "kind": "value",
       "within": 1e-08,
       "reason": "Rounding, in metres: geocoordinates sums the same series in another order. Under 4 nanometres.",
-      "example": "(84, 10): northing 1343401.3882639923 -> 1343401.3882639927"
+      "example": "(84, 10): northing 1343401.3882639923 -> 1343401.3882639927",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_utm_ups",
       "kind": "value",
       "within": 1e-08,
       "reason": "Rounding, in metres: geocoordinates sums the same series in another order. Under 4 nanometres.",
-      "example": "(80, 42): northing 8883084.955948304 -> 8883084.955948306"
+      "example": "(80, 42): northing 8883084.955948304 -> 8883084.955948306",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_utm",
@@ -462,7 +520,9 @@
       "within": 1e-07,
       "measure": "metres",
       "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
-      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_ups",
@@ -470,7 +530,9 @@
       "within": 1e-07,
       "measure": "metres",
       "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
-      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_utm_ups",
@@ -478,7 +540,9 @@
       "within": 1e-07,
       "measure": "metres",
       "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
-      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_mgrs",
@@ -486,55 +550,73 @@
       "within": 1e-07,
       "measure": "metres",
       "reason": "Rounding: under 10 nanometres on the ground (and -180 for 180 where a UPS longitude lands on it).",
-      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286"
+      "example": "17TPJ3008733442's corner: latitude 43.64259725853729 -> 43.642597258537286",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_utm",
       "kind": "error",
       "reason": "A LIMIT: a forced zone reaches 30 degrees from its central meridian, beyond which the grid stretches over 16% and then folds over; farther is a ValueError, where a number came back that no other software reads. A NaN longitude is a ValueError too; it gave zone -1537228672809129271.",
-      "example": "(21.246118, 91.7559598) in zone 1: easting -10107657 -> ValueError"
+      "example": "(21.246118, 91.7559598) in zone 1: easting -10107657 -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_ups",
       "kind": "error",
       "reason": "A LIMIT: UPS is answered in the polar caps (lat >= 84, lat <= -80), where it is the standard grid; elsewhere, and for a NaN or a latitude beyond 90, it is a ValueError. GeographicLib answers it anywhere.",
-      "example": "(83.9999999, 10): (N, 2115776.05, 1343401.38) -> ValueError"
+      "example": "(83.9999999, 10): (N, 2115776.05, 1343401.38) -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_utm_ups",
       "kind": "error",
       "reason": "A latitude beyond 90 or a NaN is no place: ValueError, where NaN, or a meaningless number, came back with a zone.",
-      "example": "(91, 0): (0, N, 2000000.0, -1436411459.3) -> ValueError"
+      "example": "(91, 0): (0, N, 2000000.0, -1436411459.3) -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_mgrs",
       "kind": "error",
       "reason": "A fix: a latitude beyond 90 was an IndexError (\"string index out of range\"); it is a ValueError that names the point.",
-      "example": "(91, 0)"
+      "example": "(91, 0)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_mgrs",
       "kind": "message",
       "reason": "The ValueError names the point.",
-      "example": "cannot convert float NaN to integer -> not a point on Earth: lat=NaN, lon=0"
+      "example": "cannot convert float NaN to integer -> not a point on Earth: lat=NaN, lon=0",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_mgrs",
       "kind": "message",
       "reason": "geocoordinates' wording: the text, and that it is not well formed.",
-      "example": "band I is not a UTM latitude band: '17IPJ11' -> invalid MGRS reference: \"17IPJ11\" is not a well-formed reference"
+      "example": "band I is not a UTM latitude band: '17IPJ11' -> invalid MGRS reference: \"17IPJ11\" is not a well-formed reference",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_utm",
       "kind": "error",
       "reason": "A LIMIT: a position beyond the pole, across the equator from its hemisphere, or over 30 degrees from the central meridian is a ValueError, as is a NaN. GeographicLib reads a northing across the equator.",
-      "example": "(17, S, 500000, 10500000): latitude 4.52 -> ValueError"
+      "example": "(17, S, 500000, 10500000): latitude 4.52 -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_ups",
       "kind": "error",
       "reason": "A LIMIT: a position outside the polar cap is a ValueError, as is a NaN (to_ups's rule). GeographicLib reads it.",
-      "example": "(N, 1617746.28, 1403754.92), Cape Morris Jesup: (83.627, -32.664) -> ValueError"
+      "example": "(N, 1617746.28, 1403754.92), Cape Morris Jesup: (83.627, -32.664) -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_mgrs",
@@ -574,7 +656,9 @@
         ]
       ],
       "reason": "A LIMIT: references stop at 1 m (5 digits per axis; 11 were read), and a square that holds no point of its own zone is refused: polar squares below 84 degrees, and zones Svalbard has no use for (32X). GeographicLib reads the first two kinds.",
-      "example": "17TPJ123456789012 -> ValueError; YUB17770380 (83.63 N) -> ValueError"
+      "example": "17TPJ123456789012 -> ValueError; YUB17770380 (83.63 N) -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_mgrs",
@@ -594,73 +678,95 @@
         ]
       ],
       "reason": "A fix: where its zone cuts a square, the centre is of the part inside the zone, so it reads back as the same square; it was a point of another zone.",
-      "example": "1NAA: (0.4517, 179.8561), in zone 60 -> (0.1535, -179.8475), in zone 1"
+      "example": "1NAA: (0.4517, 179.8561), in zone 60 -> (0.1535, -179.8475), in zone 1",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_ecef",
       "kind": "value",
       "within": 1e-08,
       "reason": "Rounding, in metres: libm's sines, not NumPy's. Under 2 nanometres.",
-      "example": "(-42.7717418, 122.9171894, 0): y 3936389.5193299106 -> 3936389.5193299092"
+      "example": "(-42.7717418, 122.9171894, 0): y 3936389.5193299106 -> 3936389.5193299092",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_ecef",
       "kind": "value",
       "within": 1e-08,
       "reason": "Rounding, in degrees and metres: another exact inverse (geocoordinates'). Under 8 nanometres of height, 20,000 km up.",
-      "example": "height 20000000.0 -> 20000000.000000007"
+      "example": "height 20000000.0 -> 20000000.000000007",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "ecef_to_enu",
       "kind": "value",
       "within": 1e-07,
       "reason": "Rounding, in metres (and degrees): the point passes through latitude, longitude and height. Under 8 nanometres, 26,000 km away.",
-      "example": "up -14924183.833676575 -> -14924183.833676577"
+      "example": "up -14924183.833676575 -> -14924183.833676577",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "enu_to_ecef",
       "kind": "value",
       "within": 1e-07,
       "reason": "Rounding, in metres (and degrees): the point passes through latitude, longitude and height. Under 8 nanometres, 26,000 km away.",
-      "example": "x 1940881.6653521084 -> 1940881.665352108"
+      "example": "x 1940881.6653521084 -> 1940881.665352108",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "aer",
       "kind": "value",
       "within": 1e-07,
       "reason": "Rounding, in metres (and degrees): the point passes through latitude, longitude and height. Under 8 nanometres, 26,000 km away.",
-      "example": "range 12209253.860165134 -> 12209253.860165136"
+      "example": "range 12209253.860165134 -> 12209253.860165136",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_ecef",
       "kind": "nan",
       "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
-      "example": "(91, 0, 0): (-111688.19, -0.0, 6355777.63) -> (nan, nan, nan)"
+      "example": "(91, 0, 0): (-111688.19, -0.0, 6355777.63) -> (nan, nan, nan)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "ecef_to_enu",
       "kind": "nan",
       "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
-      "example": "an observer at (91, 0)"
+      "example": "an observer at (91, 0)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "enu_to_ecef",
       "kind": "nan",
       "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
-      "example": "an observer at (91, 0)"
+      "example": "an observer at (91, 0)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_web_mercator",
       "kind": "nan",
       "reason": "A latitude beyond 90 or a NaN is no place: NaN throughout, where some of the numbers still looked real.",
-      "example": "(91, 0): (0.0, 20037508.34) -> (nan, nan)"
+      "example": "(91, 0): (0.0, 20037508.34) -> (nan, nan)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_web_mercator",
       "kind": "value",
       "within": 1e-06,
       "reason": "Rounding, in metres: under 35 nanometres.",
-      "example": "(84, 10): y 18807214.096747704 -> 18807214.096747674"
+      "example": "(84, 10): y 18807214.096747704 -> 18807214.096747674",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "to_web_mercator",
@@ -676,20 +782,26 @@
         ]
       ],
       "reason": "A fix: a longitude beyond 180 is brought onto the map (181 is -179); it was drawn off its edge.",
-      "example": "(10, 181): x 20148827.83 -> -19926188.85"
+      "example": "(10, 181): x 20148827.83 -> -19926188.85",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_web_mercator",
       "kind": "value",
       "within": 1e-12,
       "reason": "Rounding, in degrees; the edge is 180, not 180.00000000000003.",
-      "example": "(20037508.342789244, 0): 180.00000000000003 -> 180.0"
+      "example": "(20037508.342789244, 0): 180.00000000000003 -> 180.0",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_web_mercator",
       "kind": "nan",
       "reason": "A LIMIT: metres off the square map are no place: NaN, where a longitude beyond 180 came back.",
-      "example": "(3e7, 3e7): (88.96, 269.49) -> (nan, nan)"
+      "example": "(3e7, 3e7): (88.96, 269.49) -> (nan, nan)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "tile",
@@ -712,38 +824,50 @@
         ]
       ],
       "reason": "A fix: 181 is -179, in the map's first column; it was put in the last.",
-      "example": "(10, 181) at zoom 12: (4095, 1933) -> (11, 1933)"
+      "example": "(10, 181) at zoom 12: (4095, 1933) -> (11, 1933)",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "tile",
       "kind": "error",
       "reason": "A latitude beyond 90 or a NaN is in no tile, and zooms are 0 to 30: ValueError, where a tile of garbage came back.",
-      "example": "(91, 0) at zoom 1: (1, 0) -> ValueError"
+      "example": "(91, 0) at zoom 1: (1, 0) -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "tile_bounds",
       "kind": "value",
       "within": 1e-12,
       "reason": "Rounding, in degrees.",
-      "example": "85.0511139711174 -> 85.05111397111742"
+      "example": "85.0511139711174 -> 85.05111397111742",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "tile_bounds",
       "kind": "error",
       "reason": "A tile that does not exist is a ValueError (zooms are 0 to 30, columns and rows 0 to 2^zoom - 1); its bounds ran off the Earth.",
-      "example": "(2, 0, 1): east 360.0 -> ValueError"
+      "example": "(2, 0, 1): east 360.0 -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "quadkey",
       "kind": "error",
       "reason": "As tile_bounds: a tile that does not exist is a ValueError; it had another tile's quadkey.",
-      "example": "(2, 0, 1): \"0\" -> ValueError"
+      "example": "(2, 0, 1): \"0\" -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "from_quadkey",
       "kind": "message",
       "reason": "geocoordinates' wording.",
-      "example": "invalid quadkey digit '4' in '4' -> invalid quadkey reference: \"4\" holds '4', not 0-3"
+      "example": "invalid quadkey digit '4' in '4' -> invalid quadkey reference: \"4\" holds '4', not 0-3",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "geohash_encode",
@@ -791,50 +915,66 @@
         ]
       ],
       "reason": "A fix: 180 is the place -180 is, and 181 is -179, so they have those geohashes; they had the cell west of the antimeridian.",
-      "example": "(0, 180): xbpbp -> 80000"
+      "example": "(0, 180): xbpbp -> 80000",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "geohash_encode",
       "kind": "error",
       "reason": "A LIMIT: geohashes are 1 to 12 characters (12 is 4 cm), where any length was made; a latitude beyond 90 or a NaN is a ValueError, where it had a geohash.",
-      "example": "13 characters: dpz838bh7ebpb -> ValueError; (91, 0): upbpb -> ValueError"
+      "example": "13 characters: dpz838bh7ebpb -> ValueError; (91, 0): upbpb -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "geohash_decode",
       "kind": "error",
       "reason": "A LIMIT: as geohash_encode, over 12 characters is a ValueError.",
-      "example": "ezs42ezs42ezs42 -> ValueError"
+      "example": "ezs42ezs42ezs42 -> ValueError",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "geohash_decode",
       "kind": "message",
       "reason": "geocoordinates' wording.",
-      "example": "empty geohash -> invalid geohash reference: \"\" is empty"
+      "example": "empty geohash -> invalid geohash reference: \"\" is empty",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_encode",
       "kind": "message",
       "reason": "The ValueError names the point as every other function's does.",
-      "example": "cannot encode non-finite coordinates (nan, 0.0) -> not a point on Earth: lat=NaN, lon=0"
+      "example": "cannot encode non-finite coordinates (nan, 0.0) -> not a point on Earth: lat=NaN, lon=0",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_encode",
       "kind": "error",
       "reason": "An infinite latitude is clipped to 90 as any other beyond it, as the specification has it; it was refused.",
-      "example": "(inf, 0): ValueError -> CFX2X2X2+X2"
+      "example": "(inf, 0): ValueError -> CFX2X2X2+X2",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_decode",
       "kind": "value",
       "within": 1e-12,
       "reason": "A fix of rounding, in degrees: the edges are divided once from whole cells, so they are the decimals they stand for.",
-      "example": "south 21.245999999999995 -> 21.246"
+      "example": "south 21.245999999999995 -> 21.246",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_decode",
       "kind": "message",
       "reason": "geocoordinates' wording.",
-      "example": "not a valid full plus code: '+' -> invalid Plus Code reference: \"+\" is not a full Plus Code"
+      "example": "not a valid full plus code: '+' -> invalid Plus Code reference: \"+\" is not a full Plus Code",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_shorten",
@@ -847,13 +987,17 @@
         ]
       ],
       "reason": "A fix: the reference is a kilometre away across the antimeridian, so the code shortens, and recovers; it was left whole.",
-      "example": "7V4XGX2X+2X near (12.5, 180.0099999): 7V4XGX2X+2X -> 2X+2X"
+      "example": "7V4XGX2X+2X near (12.5, 180.0099999): 7V4XGX2X+2X -> 2X+2X",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_recover",
       "kind": "message",
       "reason": "geocoordinates' wording.",
-      "example": "not a valid short plus code: 'XX' -> invalid Plus Code reference: \"XX\" is not a short Plus Code"
+      "example": "not a valid short plus code: 'XX' -> invalid Plus Code reference: \"XX\" is not a short Plus Code",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_decode",
@@ -864,7 +1008,9 @@
         ]
       ],
       "reason": "Spaces around a code are ignored, as around an MGRS reference; they made it invalid.",
-      "example": "' 8FVC9G8F+6W ': ValueError -> its cell"
+      "example": "' 8FVC9G8F+6W ': ValueError -> its cell",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_is_full",
@@ -875,7 +1021,9 @@
         ]
       ],
       "reason": "Spaces around a code are ignored, as around an MGRS reference; they made it invalid.",
-      "example": "' 8FVC9G8F+6W ': False -> True"
+      "example": "' 8FVC9G8F+6W ': False -> True",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_is_valid",
@@ -886,7 +1034,9 @@
         ]
       ],
       "reason": "Spaces around a code are ignored, as around an MGRS reference; they made it invalid.",
-      "example": "' 8FVC9G8F+6W ': False -> True"
+      "example": "' 8FVC9G8F+6W ': False -> True",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     },
     {
       "function": "plus_code_is_valid",
@@ -900,7 +1050,9 @@
         ]
       ],
       "reason": "A code whose first digits name no place on the globe is not valid: is_valid is now is_full or is_short. The specification's isValid reads the letters only.",
-      "example": "X2000000+ (latitude 290): True -> False"
+      "example": "X2000000+ (latitude 290): True -> False",
+      "approved_by": "justin13888",
+      "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
     }
   ]
 }
