@@ -120,3 +120,14 @@ def test_an_index_that_cant_be_resolved_stops_nothing(tmp_path, data_dir, caplog
     s = Store(data_dir, DataSettings(mode="auto"), index_url=_write(tmp_path / "v3", doc))
     assert s.plan(countries={"JP"}) == [] and s.fetch_for(countries={"US"}) == []
     assert len([r for r in caplog.records if "nowhere" in r.getMessage()]) == 1
+
+
+def test_status_lists_the_regional_packs(store, capsys, data_dir):
+    from placewise.cli import main
+
+    s = store()
+    assert main(["--data-dir", str(data_dir), "--index-url", s.index_url, "data", "status"]) == 0
+    out = capsys.readouterr().out
+    fetch, opt_in = out[out.index("auto mode fetches on") : out.index("opt-in")], out[out.index("opt-in") :]
+    assert "asia " in fetch and "jpn-postal" not in fetch
+    assert "jpn-postal" in opt_in and "world-admin" not in opt_in and "world-names-ta" not in out

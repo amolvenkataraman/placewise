@@ -309,6 +309,8 @@ def _cmd_status(args):
     usable = {lookup_const.DEFAULT_PACK, *lookup_const.OPTIONAL_PACKS}  # what lookups read
     fetch = store.plan(everywhere=True, usable=usable)
     available = store.available() if coverage else {}
+    usable |= {n for n, info in available.items() if info.schema == store_const.PACK_SCHEMA_V3
+               and coverage[n].kind in store_const.AUTO_KINDS and not is_share_alike(n)}  # fmt: skip
     _table(
         "auto mode fetches on first use"
         + ("" if store.mode == store_const.MODE_AUTO else f" (mode is {store.mode})"),
