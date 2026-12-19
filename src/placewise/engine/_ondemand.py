@@ -81,7 +81,7 @@ def before_search(geocoder, text, options):
     kinds = {
         SEARCH_KIND_PACKS[PLACE_KINDS[i]] for i in ctx.kinds or () if PLACE_KINDS[i] in SEARCH_KIND_PACKS
     }
-    if countries or kinds:
+    if countries or kinds or options.get("languages"):  # languages alone: the world's names packs
         attach(geocoder, store.fetch_for(countries=countries, extra_kinds=kinds, **reads))
 
 

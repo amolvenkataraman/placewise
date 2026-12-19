@@ -103,6 +103,14 @@ def test_the_names_settings_count_as_asking(geocoder):
     assert geo.lookup(*JAPAN).city.name == "Alphastadt"
 
 
+def test_a_search_in_a_language_gets_its_names_packs(tmp_path, geocoder):
+    geo = geocoder(auto_packs=())
+    geo.find("Alpha City")
+    assert _installed(tmp_path) == {"world"}
+    geo.find("Alpha City", languages=["de"])
+    assert _installed(tmp_path) == {"world", "world-names-de"}
+
+
 def test_a_search_gets_its_kinds_packs(tmp_path, geocoder):
     geo = geocoder(auto_packs=())
     geo.find("A100", kinds="postal_code", country="JP")

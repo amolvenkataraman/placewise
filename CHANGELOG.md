@@ -75,6 +75,8 @@
   Islands have their postcodes (#45).
 - `geo.parse` raises `ValueError` for text with words a coordinate doesn't have: "SW1A 1AA", an
   address, a Plus Code (#46). It read their digits as a point.
+- In auto mode a search with `languages=` alone fetches those languages' names packs, and
+  `placewise data status` lists the ones `names.languages` would fetch (#47).
 
 ### A Rust API (#44)
 

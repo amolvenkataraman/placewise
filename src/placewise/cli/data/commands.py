@@ -5,6 +5,7 @@ would fetch."""
 
 import sys
 
+from placewise.config import load_settings
 from placewise.constants import lookup as lookup_const
 from placewise.constants import store as store_const
 from placewise.store import StoreError
@@ -307,7 +308,9 @@ def _cmd_status(args):
     print(f"data dir: {store.data_dir} ({len(rows)} pack version(s), {human_size(total)} on disk)")
     _table("installed", rows)
     usable = {lookup_const.DEFAULT_PACK, *lookup_const.OPTIONAL_PACKS}  # what lookups read
-    fetch = store.plan(everywhere=True, usable=usable)
+    names = load_settings().names
+    fetch = store.plan(everywhere=True, usable=usable, languages=tuple(names.languages),
+                       region_languages=sorted(names.regions.items()))  # fmt: skip
     available = store.available() if coverage else {}
     usable |= {n for n, info in available.items() if info.schema == store_const.PACK_SCHEMA_V3
                and coverage[n].kind in store_const.AUTO_KINDS and not is_share_alike(n)}  # fmt: skip

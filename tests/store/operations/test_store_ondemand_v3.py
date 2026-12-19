@@ -122,6 +122,16 @@ def test_an_index_that_cant_be_resolved_stops_nothing(tmp_path, data_dir, caplog
     assert len([r for r in caplog.records if "nowhere" in r.getMessage()]) == 1
 
 
+def test_status_lists_the_names_packs_of_the_languages_set(store, capsys, data_dir, monkeypatch):
+    from placewise.cli import main
+
+    monkeypatch.setenv("PLACEWISE_NAMES_LANGUAGES", "local,ta")
+    s = store()
+    assert main(["--data-dir", str(data_dir), "--index-url", s.index_url, "data", "status"]) == 0
+    out = capsys.readouterr().out
+    assert "world-names-ta" in out[out.index("auto mode fetches on") : out.index("opt-in")]
+
+
 def test_status_lists_the_regional_packs(store, capsys, data_dir):
     from placewise.cli import main
 
