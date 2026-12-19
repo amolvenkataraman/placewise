@@ -24,7 +24,7 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `attribution/` | The source registry (`attribution/sources/*.json`, one file per purpose listing sources per region) and attribution output | build code |
 | `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py`, `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
-| `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to; `geo`'s answers before its maths moved to geocoordinates and their diff (`tools/geodiff/`, #44) | anything the library itself uses |
+| `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to; `geo`'s answers before its maths moved to geocoordinates and their diff (`tools/geodiff/`, #44); what still blocks a release, such as a difference nobody approved (`tools/release.py`) | anything the library itself uses |
 
 Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, the npm package `placewise`, docs/wasm.md;
 `web/sandbox`, the Sandbox, whose Vite build lands in `service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/planner/` decides which data goes in which pack, docs/pack-planning.md; `packbuild/sources/<region>/`

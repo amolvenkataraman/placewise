@@ -14,8 +14,8 @@ decision governs, by `sources["worldview"]` or `disputed.decision` on either sid
 (the queries' worldview: a view code, or "default" for a query without one) and "near" (true or
 false: only lookups asked with or without `near`). Every entry needs a
 reason; a difference it covers is listed as approved and doesn't fail the diff. An entry with
-"pending": true is explained but nobody has approved it yet: the diff passes, a release (`--release`)
-doesn't. Only a person takes the mark away.
+"pending": true is explained but nobody has approved it yet: the diff passes, a release
+(`tools/release.py`) doesn't. Only a person takes the mark away.
 """
 
 import json

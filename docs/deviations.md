@@ -527,7 +527,7 @@ label are unchanged. The maintainer decided this on 2026-12-16, for UC1 (docs/us
 compared with `python -m placewise.tools.geodiff` over the 28,711 questions of
 `golden/geo-before.jsonl.gz` (the answers at 6b6f861). `golden/geo-deviations.json` lists every class
 of difference with its bound and an example, and who approved it: **a class nobody has approved blocks
-the release.** The answers are now the same bits on every platform; NumPy's sines were each machine's own.
+the release** (`python -m placewise.tools.release`). The answers are now the same bits on every platform; NumPy's sines were each machine's own.
 
 ### Headings, destinations, points along and beside a path
 
@@ -571,6 +571,15 @@ the release.** The answers are now the same bits on every platform; NumPy's sine
 | Arrays of two dimensions keep their shape. They came back flat | `geohash_encode` |
 | Error wording | all |
 | Rounding, under 35 nanometres | ECEF, east-north-up, `aer`, Web Mercator |
+
+### What stays in placewise
+
+`geo.parse` reads map-site links and labelled text, which geocoordinates doesn't, and search asks
+it about every query, where geocoordinates would read the airport codes BLR and YUL as map
+references. It was already one Rust parser for every client. Over 1,716 texts (coordinates and the
+searches of `search_quality_cases.json`) the two read 1,694 the same. `format_*`, `from_exif`,
+`from_e7`, `validate`, `convert` and `compass` are text and tables, and use no sines. Polygons,
+polylines and the sun are out of geocoordinates' scope.
 
 ### Lookups
 

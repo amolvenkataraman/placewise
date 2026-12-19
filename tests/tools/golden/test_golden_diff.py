@@ -139,7 +139,7 @@ def test_an_approval_by_near_covers_only_queries_asked_so(tmp_path):
     assert report.counts == {"country.name": [2, 1]}
 
 
-def test_a_pending_deviation_passes_the_diff_but_not_a_release(tmp_path, capsys):
+def test_a_pending_deviation_passes_the_diff_and_says_so(tmp_path, capsys):
     path = tmp_path / "approved.json"
     entry = {"field": "country.name", "points": [[10.5, None]], "pending": True, "reason": "new"}
     path.write_text(json.dumps({"deviations": [entry]}))
@@ -154,7 +154,7 @@ def test_a_pending_deviation_passes_the_diff_but_not_a_release(tmp_path, capsys)
     write(tmp_path / "a.gz", a[:1])
     write(tmp_path / "b.gz", b[:1])
     args = ["diff", str(tmp_path / "a.gz"), str(tmp_path / "b.gz"), "--approved", str(path)]
-    assert main(args) == 0 and main([*args, "--release"]) == 1
+    assert main(args) == 0
 
 
 @pytest.mark.parametrize(

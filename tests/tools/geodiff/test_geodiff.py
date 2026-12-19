@@ -4,7 +4,6 @@ from pathlib import Path
 import pytest
 
 from placewise.tools.geodiff import diff, run
-from placewise.tools.geodiff.__main__ import main
 
 ROOT = Path(__file__).resolve().parents[3]
 BEFORE = ROOT / "golden" / "geo-before.jsonl.gz"
@@ -88,18 +87,6 @@ def test_different_questions_are_refused():
 def test_bad_entries_are_refused(tmp_path, bad):
     with pytest.raises(ValueError, match="deviation 0"):
         _load(tmp_path, _entry(**bad))
-
-
-def test_a_release_needs_a_persons_approval(tmp_path, capsys):
-    args = ["diff", str(BEFORE), str(BEFORE), "--deviations", str(tmp_path / "d.json")]
-    _load(tmp_path, _entry())
-    assert main(args) == 0
-    assert main([*args, "--release"]) == 1
-    assert "wait for a person's approval" in capsys.readouterr().out
-    _load(tmp_path, _entry(approved_by="someone"))  # no link to the approval
-    assert main([*args, "--release"]) == 1
-    _load(tmp_path, _entry(approved_by="someone", approval="https://example.org/1"))
-    assert main([*args, "--release"]) == 0
 
 
 def test_arguments_survive_recording():

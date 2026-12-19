@@ -17,7 +17,6 @@ def main(argv=None):
     d.add_argument("before")
     d.add_argument("after")
     d.add_argument("--deviations", help="the listed deviations (JSON)")
-    d.add_argument("--release", action="store_true", help="fail on a listed deviation nobody approved")
     d.add_argument("--show", type=int, default=5, help="unlisted differences shown per function and kind")
     args = parser.parse_args(argv)
     if args.command == "run":
@@ -34,10 +33,7 @@ def main(argv=None):
     print(diff.summary(report, deviations))
     for (name, kind), n in shown.items():
         print(f"  not listed: {n:>7,}  {name} {kind}")
-    pending = [d for d in deviations if not d.approved]
-    if args.release and pending:
-        print(f"release refused: {len(pending)} deviation(s) wait for a person's approval")
-    return 1 if report.unlisted or (args.release and pending) else 0
+    return 1 if report.unlisted else 0
 
 
 if __name__ == "__main__":

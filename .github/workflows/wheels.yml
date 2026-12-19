@@ -130,11 +130,23 @@ jobs:
           PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
         run: uv run python -m packbuild.worldviews gate
 
+  # What a person has not approved, or a crate not released yet, blocks a release.
+  release-gate:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - run: uv run python -m placewise.tools.release
+
   # Runs only for a v* tag pushed to this repository. Needs the `pypi` environment and a trusted
   # publisher configured on PyPI for this workflow.
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [wheel, sdist, worldviews-gate]
+    needs: [wheel, sdist, worldviews-gate, release-gate]
     runs-on: ubuntu-latest
     environment: pypi
     permissions:

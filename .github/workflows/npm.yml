@@ -72,10 +72,24 @@ jobs:
           path: web/core/dist
           if-no-files-found: error
 
+  # As wheels.yml's: what a person has not approved, or a crate not released yet, blocks a release.
+  release-gate:
+    if: github.event_name == 'push' || inputs.publish
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - run: uv run python -m placewise.tools.release
+
   # Mirrors wheels.yml's publish job: the `npm` environment, OIDC, no token. npm's trusted
   # publisher for `placewise` names this workflow file (npm.yml) and that environment.
   publish:
-    needs: package
+    needs: [package, release-gate]
+    # a dry run has no gate to pass (skipped)
+    if: ${{ !cancelled() && needs.package.result == 'success' && contains(fromJSON('["success", "skipped"]'), needs.release-gate.result) }}
     runs-on: ubuntu-latest
     environment: npm
     permissions:
