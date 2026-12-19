@@ -157,6 +157,17 @@ def test_a_pending_deviation_passes_the_diff_and_says_so(tmp_path, capsys):
     assert main(args) == 0
 
 
+def test_an_added_deviation_covers_only_what_was_missing(tmp_path):
+    path = tmp_path / "approved.json"
+    path.write_text(json.dumps({"deviations": [{"field": "country.name", "added": True, "reason": "new"}]}))
+    deviations = golden_diff.load_deviations(path)
+    without = answer()
+    del without["country"]["name"]
+    assert run_diff(tmp_path, [(P1, without)], [(P1, answer())], deviations)[0].unapproved == 0
+    assert run_diff(tmp_path, [(P1, answer())], [(P1, without)], deviations)[0].unapproved == 1
+    assert run_diff(tmp_path, [(P1, answer())], [(P1, answer(name="X"))], deviations)[0].unapproved == 1
+
+
 @pytest.mark.parametrize(
     "entry",
     [

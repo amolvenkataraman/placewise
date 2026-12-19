@@ -8,12 +8,13 @@ coordinates read from the packs) must match exactly.
 
 Approved deviations (JSON): {"deviations": [{"field": glob, "reason": text, ...}]}; an entry may
 narrow itself with "op", "set", "text" (a search's text), "points" ([[lat, lon], ...]; a null lon:
-any), "within" (numbers differing by at most this much: a class of tiny differences approved without letting
-larger ones through) or "decisions" (ids of placewise-data's decision register: only answers that
-decision governs, by `sources["worldview"]` or `disputed.decision` on either side) and "views"
-(the queries' worldview: a view code, or "default" for a query without one) and "near" (true or
-false: only lookups asked with or without `near`). Every entry needs a
-reason; a difference it covers is listed as approved and doesn't fail the diff. An entry with
+any), "within" (numbers differing by at most this much: a class of tiny differences approved
+without letting larger ones through), "decisions" (ids of placewise-data's decision register: only
+answers that decision governs, by `sources["worldview"]` or `disputed.decision` on either side),
+"views" (the queries' worldview: a view code, or "default" for a query without one), "near" (true or
+false: only lookups asked with or without `near`) or "added" (true: only fields the earlier answer
+lacks). Every entry needs a reason; a difference it covers is listed as approved and doesn't fail the
+diff. An entry with
 "pending": true is explained but nobody has approved it yet: the diff passes, a release
 (`tools/release.py`) doesn't. Only a person takes the mark away.
 """
@@ -34,7 +35,7 @@ MISSING = "<missing>"
 RECORD = "<record>"  # a query only one corpus has
 ENTRY_KEYS = frozenset(
     ("field", "reason", "op", "set", "text", "points", "within", "decisions", "views", "near", "issue")
-) | {"pending"}
+) | {"pending", "added"}
 
 
 @dataclass
@@ -50,11 +51,14 @@ class Deviation:
     views: frozenset | None = None
     near: bool | None = None
     issue: str | None = None
+    added: bool = False
     pending: bool = False
     used: int = 0
 
     def covers(self, query, name, a=None, b=None, traced=frozenset()):
         if not fnmatchcase(name, self.field):
+            return False
+        if self.added and a != MISSING:
             return False
         if self.decisions is not None and not self.decisions & traced:
             return False
@@ -93,8 +97,9 @@ def load_deviations(path):
                 raise ValueError(f"{path}: deviation {i}: {key} must be a list of strings")
         if entry.get("near") is not None and not isinstance(entry["near"], bool):
             raise ValueError(f"{path}: deviation {i}: near must be true or false")
-        if not isinstance(entry.get("pending", False), bool):
-            raise ValueError(f"{path}: deviation {i}: pending must be true or false")
+        for key in ("pending", "added"):
+            if not isinstance(entry.get(key, False), bool):
+                raise ValueError(f"{path}: deviation {i}: {key} must be true or false")
         if within is not None and not (_number(within) and within >= 0):
             raise ValueError(f"{path}: deviation {i}: within must be a number, at least 0")
         found.append(
@@ -104,7 +109,7 @@ def load_deviations(path):
                 points=None if pts is None else frozenset((float(a), b and float(b)) for a, b in pts),
                 decisions=None if decisions is None else frozenset(decisions),
                 views=None if views is None else frozenset(views), near=entry.get("near"),
-                pending=entry.get("pending", False),
+                pending=entry.get("pending", False), added=entry.get("added", False),
             )
         )  # fmt: skip
     return found
@@ -242,7 +247,7 @@ def _count(report, query, name, deviations, out, detail, values=(None, None), tr
 
 
 def _path_order(path):
-    return [int(p) if p.isdigit() else p for p in re.split(r"[.\[\]]+", path) if p]
+    return [(0, int(p), "") if p.isdigit() else (1, 0, p) for p in re.split(r"[.\[\]]+", path) if p]
 
 
 def _zip_longest(a, b):
