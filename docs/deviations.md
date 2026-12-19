@@ -374,6 +374,11 @@ master at b6ab4c6:
   now finds Montréal, whose national record has its English name. Location packs built with
   names tables answer in local names, so they score below the 2026.11.1 packs as released (0.997
   and 1.000, which have no names tables).
+  Neither is a fault of the ranking (#43). "San Fransisco" finds the right city: GeoNames lists the
+  misspelling as a name of its own San Francisco, and an exact name is found before the fuzzy match
+  that reaches the census record, so the case now takes either record. "Manali" scores the same with
+  and without local names (0.543 against 0.447): the suburb of Chennai has four times the people, and
+  no pack says which town is better known, so the case stays a known miss.
 - **Decision.** Accepted: what changes is what the rule says.
 
 ### Names reach the national packs' places

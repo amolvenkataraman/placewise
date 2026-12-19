@@ -286,7 +286,7 @@
   {"q": "Kolkatta", "top": ["lgd:ulb:250299", "geonames:1275004"], "category": "typo"},
   {"q": "Edmonten", "top": ["statcan:4811061"], "category": "typo"},
   {"q": "Albuqurque", "top": ["census:3502000"], "category": "typo"},
-  {"q": "San Fransisco", "top": ["census:0667000"], "category": "typo"},
+  {"q": "San Fransisco", "top": ["census:0667000", "geonames:5391959"], "category": "typo"},
   {"q": "Monteal", "top": ["statcan:2466023"], "category": "typo"},
   {"q": "Massachusets", "top": ["iso:US-MA"], "category": "typo"},
   {"q": "Tennesee", "top": ["iso:US-TN"], "category": "typo"},

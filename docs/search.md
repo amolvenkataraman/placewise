@@ -354,7 +354,6 @@ built only with `geometry=True`: a country's outline has tens of thousands of ve
 - The `country=`/`admin1=` filters read de facto boundaries; under another worldview, a place in a
   disputed area is filtered by where it is administered, and only its reported `country` follows the
   worldview.
-- English names only.
 - Prominence comes from population, area, tiers and page views, not from what people search for:
   Manali (Chennai's suburb) outnumbers Manali (the Himachal Pradesh hill town), and India Post's
   neighbourhoods rank like hamlets.
