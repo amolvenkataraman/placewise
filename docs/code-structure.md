@@ -51,6 +51,12 @@ placewise.tools.repo_layer` and checked by `tests/tools/test_repo_layer.py`) and
 | `placewise-wasm` | The browser build (docs/wasm.md): the `placewise` crate's `Session` over packs given as bytes or ranged reads; vector tiles; the wasm-bindgen bindings (wasm32-unknown-unknown only); the canonical corpus and its hash (docs/determinism.md) and the `placewise-canon` binary that computes it natively and under wasmtime | filesystem access (its binary opens the files it hands the session), network, threads |
 | `placewise-py` | The PyO3 bindings, `placewise._core`: NumPy arrays in and out, borrowed without copying where the dtype allows; packs opened through `placewise-files`, or by ranges a Python callable reads (`files.rs`); the store with a Python callable as its `Fetcher` (`store.rs`, under `placewise.store`, whose fetcher is urllib) | logic the core crates lack |
 
+The Python `Geocoder` asks the engine for a batch's columns (`Engine::results`) instead of a facade
+`Session` for JSON: its frozen dataclasses are made from the columns, and Python override hooks run on
+them. The rules of a lookup are the engine's either way, and how a batch is cut is the facade's
+(`points.rs`); `tests/test_rust_parity.py` and `tests/search/test_rust_fixture.py` hold the two to the
+same surface and answers.
+
 **Dependencies point one way:** `pack` ← `engine` ← `search`; `files`, `store` and `packwrite` depend on
 `pack` alone; `py` sits on top and may use them all; `placewise` sits on `search`, and `wasm` on `placewise`.
 `tests/test_rust_rules.py` checks the manifests.
