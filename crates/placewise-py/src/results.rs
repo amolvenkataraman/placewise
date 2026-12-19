@@ -7,6 +7,7 @@
 use std::collections::BTreeMap;
 
 use numpy::{PyArray1, PyReadonlyArray1};
+use placewise_engine::area::Effect;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
 use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
@@ -310,6 +311,10 @@ pub fn results<'py>(
     answer(py, e, points)
 }
 
+/// What an override hook says it may change: field names (None: every field), an area (None:
+/// anywhere).
+pub type DeclaredEffect<'py> = (Option<Vec<String>>, Option<PyRef<'py, Area>>);
+
 /// The answers of areas (see the Engine's `results_area`).
 #[allow(clippy::too_many_arguments)]
 pub fn results_area<'py>(
@@ -321,16 +326,21 @@ pub fn results_area<'py>(
     parks: bool,
     settings: &LookupSettings,
     prefs: &placewise_engine::names::Prefs,
-    overridden: bool,
+    effects: Vec<DeclaredEffect<'py>>,
 ) -> PyResult<Bound<'py, PyTuple>> {
     let areas: Vec<_> = areas.iter().map(|a| a.inner.clone()).collect();
+    let effects = effects
+        .iter()
+        .map(|(fields, extent)| Effect::new(fields.as_deref(), extent.as_ref().map(|a| a.inner.clone())))
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(PyValueError::new_err)?;
     let order = Order::new(&order);
     let mut s = settings.inner.clone();
     s.near = near;
     s.everything = true;
     s.parks = parks;
     let found = py
-        .detach(|| e.results_area(&order, &areas, &s, prefs, Limits::default(), overridden))
+        .detach(|| e.results_area(&order, &areas, &s, prefs, Limits::default(), &effects))
         .map_err(py_err)?;
     let (straddles, distances, at, why) = (
         PyList::empty(py),

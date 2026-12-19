@@ -66,7 +66,8 @@ class Geocoder:
     (country packs, and the regional and names packs of its release); in auto mode
     (settings.data.mode) the packs a batch or a search needs are fetched and attached before it
     runs (placewise.engine._ondemand). overrides: any object with
-    `apply(result, lat, lon) -> Result`, applied last to every answer."""
+    `apply(result, lat, lon) -> Result`, applied last to every answer; its optional `area_effects`
+    tells area lookups which fields it changes, and where (docs/area-lookup.md, "Override hooks")."""
 
     def __init__(self, packs=None, settings=None, store=None, overrides=None):
         self.settings = settings or Settings()

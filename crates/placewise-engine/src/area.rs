@@ -222,6 +222,43 @@ impl Area {
     }
 }
 
+/// What something that rewrites answers after the engine, where no probe sees it (an override
+/// hook), says it may change: some fields, at points of an extent.
+#[derive(Clone, Debug, PartialEq)]
+pub struct Effect {
+    /// a bit per field of [`FIELDS`]
+    fields: u64,
+    /// None: anywhere
+    extent: Option<Area>,
+}
+
+impl Effect {
+    /// `fields`: names of [`FIELDS`] (None: every field).
+    pub fn new(fields: Option<&[String]>, extent: Option<Area>) -> Result<Self, String> {
+        let mut mask = 0;
+        for f in fields.unwrap_or_default() {
+            let k = FIELDS
+                .iter()
+                .position(|g| g == f)
+                .ok_or_else(|| format!("{f:?} is not a field of an area's answer: {}", FIELDS.join(", ")))?;
+            mask |= bit(k);
+        }
+        Ok(Self {
+            fields: if fields.is_none() { u64::MAX } else { mask },
+            extent,
+        })
+    }
+
+    /// Whether it may change field k of [`FIELDS`] somewhere in `area`.
+    fn changes(&self, k: usize, area: &Area) -> bool {
+        self.fields & bit(k) != 0
+            && self
+                .extent
+                .as_ref()
+                .is_none_or(|e| e.parts.iter().any(|p| area.parts.iter().any(|q| p.meets(q))))
+    }
+}
+
 /// An area's answer.
 #[derive(Clone, Debug, PartialEq)]
 pub struct AreaPoint {
@@ -419,8 +456,7 @@ impl<C: Container> Engine<C> {
     /// The answer of each area: [`Engine::results`] at a point of each part, probed
     /// ([`placewise_pack::probe`]), each field kept where it is proven the same over the whole
     /// area and listed in `straddles` elsewhere. `limits`: the work any one check may do;
-    /// `overridden`: overrides change the answers after the engine (and no probe sees them), so
-    /// every field straddles.
+    /// `effects`: what is changed in the answers after the engine, which straddles.
     pub fn results_area(
         &self,
         order: &Order,
@@ -428,11 +464,11 @@ impl<C: Container> Engine<C> {
         s: &Settings,
         prefs: &crate::names::Prefs,
         limits: Limits,
-        overridden: bool,
+        effects: &[Effect],
     ) -> Result<Vec<AreaPoint>, Error> {
         areas
             .iter()
-            .map(|a| self.area_point(order, a, s, prefs, limits, overridden))
+            .map(|a| self.area_point(order, a, s, prefs, limits, effects))
             .collect()
     }
 
@@ -443,7 +479,7 @@ impl<C: Container> Engine<C> {
         s: &Settings,
         prefs: &crate::names::Prefs,
         limits: Limits,
-        overridden: bool,
+        effects: &[Effect],
     ) -> Result<AreaPoint, Error> {
         let mut found: Vec<(Point, probe::Report)> = Vec::with_capacity(area.parts.len());
         for region in &area.parts {
@@ -456,8 +492,9 @@ impl<C: Container> Engine<C> {
         }
         let uniform: Vec<bool> = FIELDS
             .iter()
-            .map(|&f| {
-                !overridden
+            .enumerate()
+            .map(|(k, &f)| {
+                !effects.iter().any(|e| e.changes(k, area))
                     && found.iter().all(|(p, r)| r.passed_all(needs(f, p.basis)))
                     && found.windows(2).all(|w| value(&w[0].0, f) == value(&w[1].0, f))
             })
@@ -623,6 +660,20 @@ mod tests {
         for (y, x) in [(0.0, 0.0), (1.0, 1.0), (0.0, 1.0), (1.0, 0.0)] {
             assert!(placewise_pack::sphere::haversine_km(r.at.0, r.at.1, y, x) <= d);
         }
+    }
+
+    #[test]
+    fn effects_change_their_fields_in_their_extent() {
+        let city = FIELDS.iter().position(|&f| f == "city").unwrap();
+        let here = Area::rect(0.0, 0.0, 1.0, 1.0).unwrap();
+        let there = Area::rect(2.0, 2.0, 3.0, 3.0).unwrap();
+        let one = |extent: &Area| Effect::new(Some(&["city".into()]), Some(extent.clone())).unwrap();
+        assert!(one(&here).changes(city, &here) && !one(&here).changes(city + 1, &here));
+        assert!(!one(&there).changes(city, &here));
+        let all = Effect::new(None, None).unwrap();
+        assert!((0..FIELDS.len()).all(|k| all.changes(k, &here)));
+        assert!(!Effect::new(Some(&[]), None).unwrap().changes(city, &here));
+        assert!(Effect::new(Some(&["label".into()]), None).is_err());
     }
 
     #[test]

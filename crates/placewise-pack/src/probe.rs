@@ -400,6 +400,15 @@ impl Region {
             || self.contains((s, w))
     }
 
+    /// Whether the two regions have a point in common, edges included.
+    pub fn meets(&self, other: &Region) -> bool {
+        // with no edge of one meeting the other, one holds all of the other or none of it
+        boxes_meet(self.bbox, other.bbox)
+            && (other.contains(self.rings[0][0])
+                || self.contains(other.rings[0][0])
+                || self.edges().any(|(a, b)| other.meets_segment(a, b)))
+    }
+
     /// Whether every point of the region lies in the closed box (west <= east).
     pub fn inside_box(&self, [s, w, n, e]: [i32; 4]) -> bool {
         let [rs, rw, rn, re] = self.bbox;
@@ -683,6 +692,25 @@ mod tests {
         assert!(Region::polygon(vec![square(0.0, 0.0, 1.0, 1.0), square(0.5, 0.5, 1.5, 1.5)], 100).is_err());
         assert!(Region::polygon(vec![vec![(0, 0), (0, 10), (0, 20)]], 100).is_err());
         assert!(Region::polygon(vec![square(0.0, 0.0, 1.0, 1.0)], 3).is_err());
+    }
+
+    #[test]
+    fn regions_meet() {
+        let rect = |s, w, n, e| Region::rect([e7(s), e7(w), e7(n), e7(e)]);
+        let ring = vec![square(0.0, 0.0, 1.0, 1.0), square(0.25, 0.25, 0.75, 0.75)];
+        let holed = Region::polygon(ring, 100).unwrap();
+        for (other, want) in [
+            (rect(0.4, 0.4, 0.6, 0.6), false),  // in the hole
+            (rect(0.1, 0.1, 0.2, 0.2), true),   // inside
+            (rect(0.5, 0.5, 0.8, 0.8), true),   // across the hole's edge
+            (rect(-1.0, -1.0, 2.0, 2.0), true), // around it
+            (rect(1.0, 1.0, 2.0, 2.0), true),   // at a corner
+            (rect(1.1, 0.0, 2.0, 1.0), false),
+            (rect(0.5, -1.0, 0.5, 2.0), true), // a line through it
+        ] {
+            assert_eq!(holed.meets(&other), want, "{:?}", other.bbox);
+            assert_eq!(other.meets(&holed), want, "{:?}", other.bbox);
+        }
     }
 
     #[test]

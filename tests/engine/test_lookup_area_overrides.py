@@ -2,6 +2,7 @@
 touches straddle, and only where its area crosses the lookup area; every uniform field still holds
 at random points inside (the property test of test_lookup_area, with random rules)."""
 
+import dataclasses
 import json
 import random
 
@@ -10,6 +11,7 @@ from lookup_kit import write_world
 from test_lookup_area import FIELDS, boxes, check, polygons
 
 from placewise.engine import Geocoder
+from placewise.model import Place, PlaceKind
 
 
 @pytest.fixture(scope="module")
@@ -147,3 +149,61 @@ def test_opaque_override_hooks_straddle_everything(world):
 
     a = Geocoder(packs=[world], overrides=Hook()).lookup_area(0.6, -139.9, 0.9, -139.7)
     assert set(a.straddles) == set(FIELDS) and a.result.country is None
+
+
+CITY_BOX = (0.4, -139.6, 0.8, -139.2)
+
+
+class CityHook:
+    """Names the city inside CITY_BOX, and says so."""
+
+    area_effects = ((("city",), CITY_BOX),)
+
+    def apply(self, result, lat, lon):
+        south, west, north, east = CITY_BOX
+        if south <= lat <= north and west <= lon <= east:
+            return dataclasses.replace(result, city=Place("app:1", "App City", PlaceKind.LOCALITY))
+        return result
+
+
+def test_a_hook_that_declares_its_effects_straddles_only_those(world):
+    plain, geo = Geocoder(packs=[world]), Geocoder(packs=[world], overrides=CityHook())
+    rng = random.Random(7)
+    for size in (0.02, 0.2, 1.0):
+        for area in boxes(rng, 6, size) + polygons(rng, 6, size):
+            check(geo, area, 300, rng)
+    for area, meets in (
+        ((0.55, -139.5, 0.6, -139.4), True),  # inside the extent
+        ((0.6, -139.9, 0.9, -139.5), True),  # across its edge
+        ((0.8, -139.9, 0.9, -139.2), True),  # along it
+        ((0.6, -139.9, 0.9, -139.7), False),
+    ):
+        a, want = geo.lookup_area(*area), plain.lookup_area(*area)
+        assert set(a.straddles) == set(want.straddles) | ({"city"} if meets else set())
+        assert (a.result.city is None) or not meets
+        if not meets:
+            assert a == want
+
+
+def test_declared_effects_may_be_anywhere_or_nothing_and_take_any_area(world):
+    area, plain = (0.6, -139.9, 0.9, -139.7), Geocoder(packs=[world])
+    want = set(plain.lookup_area(*area).straddles)
+    ring = [(-139.95, 0.5), (-139.75, 0.5), (-139.75, 0.7)]
+    for effects, more in (
+        ((), set()),  # only what an area's answer doesn't have, such as the label
+        (((None, None),), set(FIELDS)),
+        (((["country", "tz"], None),), {"country", "tz"}),
+        ((((), None), (("airport",), ring)), {"airport"}),
+        (((None, (2, -139, 3, -138)),), set()),
+        (((("near",), {"type": "Polygon", "coordinates": [ring]}),), {"near"}),
+    ):
+        hook = CityHook()
+        hook.area_effects = effects
+        a = Geocoder(packs=[world], overrides=hook).lookup_area(*area)
+        assert set(a.straddles) == want | more, effects
+        assert "airport" not in a.distances or "airport" not in more
+    for bad in (((("label",), None),), ((None, (1, 0, 0, 1)),)):
+        hook = CityHook()
+        hook.area_effects = bad
+        with pytest.raises(ValueError):
+            Geocoder(packs=[world], overrides=hook).lookup_area(*area)

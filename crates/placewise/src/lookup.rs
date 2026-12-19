@@ -51,7 +51,7 @@ impl<C: Container> Session<C> {
             &s,
             &prefs,
             placewise_pack::probe::Limits::default(),
-            false,
+            &[],
         )?;
         self.read_error()?;
         let mut facts = self.engine.facts(Some(&prefs))?;

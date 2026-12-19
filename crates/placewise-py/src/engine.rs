@@ -414,8 +414,10 @@ impl Engine {
     /// `results` gives it for one point per area (the uniform fields only), `straddles` a tuple of
     /// field names per area, `distances` per area a dict of "airport", "water", "near.<k>" to
     /// (least, greatest) km, `at` the points looked up per area, `why` per part of each area the
-    /// (stage, reason) of each stage that could not be proven (docs/area-lookup.md).
-    #[pyo3(signature = (areas, order, near, parks, settings, names=None, overridden=false))]
+    /// (stage, reason) of each stage that could not be proven (docs/area-lookup.md). `effects`:
+    /// the (fields, Area) an override hook may change, None for every field or anywhere, which
+    /// straddle.
+    #[pyo3(signature = (areas, order, near, parks, settings, names=None, effects=Vec::new()))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
     fn results_area<'py>(
         &self,
@@ -426,7 +428,7 @@ impl Engine {
         parks: bool,
         settings: PyRef<'py, results::LookupSettings>,
         names: Option<PyRef<'py, NamePrefs>>,
-        overridden: bool,
+        effects: Vec<results::DeclaredEffect<'py>>,
     ) -> PyResult<Bound<'py, PyTuple>> {
         let default = Prefs::default();
         let prefs = names.as_ref().map_or(&default, |n| &n.inner);
@@ -439,7 +441,7 @@ impl Engine {
             parks,
             &settings,
             prefs,
-            overridden,
+            effects,
         )
     }
 
