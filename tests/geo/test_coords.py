@@ -33,7 +33,18 @@ def test_parse(text, expected):
 
 
 @pytest.mark.parametrize(
-    "text", ["95, 10", "10, 200", "hello", "43.64", "43°38′N 43°38′N", "43 61 0 N 79 0 0 W"]
+    "text",
+    [
+        "95, 10",
+        "10, 200",
+        "hello",
+        "43.64",
+        "43°38′N 43°38′N",
+        "43 61 0 N 79 0 0 W",
+        "SW1A 1AA",
+        "LONDON 1 2",
+        "849VCWC8+R9",
+    ],
 )
 def test_parse_rejects_bad_input(text):
     with pytest.raises(ValueError):

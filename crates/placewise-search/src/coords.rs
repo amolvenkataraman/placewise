@@ -8,6 +8,9 @@ pub fn parse(text: &str) -> Result<(f64, f64), String> {
     if text.contains("://") || text.starts_with("www.") {
         return parse_url(text);
     }
+    if !only_coordinate_words(text) {
+        return Err(format!("can't read a coordinate pair from {}", py_repr(text)));
+    }
     let tokens = tokens(&text.to_uppercase());
     let letters: Vec<char> = tokens.iter().filter_map(Token::letter).collect();
     let (lat, lon) = if letters.is_empty() {
@@ -22,6 +25,43 @@ pub fn parse(text: &str) -> Result<(f64, f64), String> {
     };
     validate(lat, lon)?;
     Ok((lat, lon))
+}
+
+/// The words text may have beside its numbers and hemisphere letters.
+const WORDS: [&str; 22] = [
+    "GEO",
+    "N",
+    "S",
+    "E",
+    "W",
+    "LAT",
+    "LATITUDE",
+    "LON",
+    "LONG",
+    "LNG",
+    "LONGITUDE",
+    "D",
+    "DEG",
+    "DEGREE",
+    "DEGREES",
+    "M",
+    "MIN",
+    "MINUTES",
+    "SEC",
+    "SECONDS",
+    "GPS",
+    "AND",
+];
+
+/// Whether every word of `text` is one a written coordinate has. Any other says that its numbers
+/// are something else: a postcode ("SW1A 1AA"), an address, a Plus Code, or a hemisphere in a
+/// word this doesn't read ("43 Nord").
+fn only_coordinate_words(text: &str) -> bool {
+    // letters to Unicode, but written for ° ′ ″ here
+    let mark = |c: char| matches!(c, 'º' | 'ª' | 'ʹ' | 'ʺ' | 'ʼ' | 'ˈ' | 'ˮ');
+    text.split(|c: char| !c.is_alphabetic() || mark(c))
+        .filter(|w| !w.is_empty())
+        .all(|w| WORDS.contains(&w.to_uppercase().as_str()))
 }
 
 /// `coords.validate` for one point.
@@ -287,6 +327,31 @@ mod tests {
     use super::*;
 
     #[test]
+    fn other_words_are_no_coordinates() {
+        for text in [
+            "SW1A 1AA",
+            "LONDON 1 2",
+            "849VCWC8+R9",
+            "CWC8+R9 Mountain View",
+            "Highway 61 70",
+            "43.6 Nord 79.4 Ouest",
+            "43.64 north, 79.39 west",
+            "東京 1 2",
+        ] {
+            assert!(parse(text).is_err(), "{text}");
+        }
+        for text in [
+            "lat: 43.64, lon: -79.39",
+            "Latitude 43.64 Longitude -79.39",
+            "43.64º, -79.39º",
+            "43.64 deg -79.39 deg",
+            "geo:43.64,-79.39",
+        ] {
+            assert_eq!(parse(text), Ok((43.64, -79.39)), "{text}");
+        }
+    }
+
+    #[test]
     fn reads_text_and_urls() {
         assert_eq!(parse("43.64, -79.39"), Ok((43.64, -79.39)));
         assert_eq!(parse("43.64°, -79.39°"), Ok((43.64, -79.39)));
@@ -309,7 +374,6 @@ mod tests {
         );
         assert_eq!(parse("https://x/?ll=1.5, 2"), Ok((1.5, 2.0)));
         assert!(parse("Paris").is_err());
-        assert!(parse("LONDON 1 2").is_ok());
         assert_eq!(
             parse("91, 0"),
             Err("latitude must be within ±90 and longitude within ±180".into())

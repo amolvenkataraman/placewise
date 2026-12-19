@@ -73,6 +73,8 @@
 - Points in Western Sahara have their city where the view answers Morocco (#35).
 - French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Svalbard, Christmas Island and the Cocos
   Islands have their postcodes (#45).
+- `geo.parse` raises `ValueError` for text with words a coordinate doesn't have: "SW1A 1AA", an
+  address, a Plus Code (#46). It read their digits as a point.
 
 ### A Rust API (#44)
 

@@ -627,6 +627,15 @@ territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for Franc
   changes or loses one, and no other field differs.
 - **Decision.** Pending: a maintainer's approval blocks the release.
 
+## Text that is no coordinate (0.3.0, #46)
+
+`geo.parse` skipped the words of a text and read its digits: "SW1A 1AA" was (1, 1), "LONDON 1 2" was
+(1, 2) and the Plus Code 87M2JJR7+2V was (87.03, 7.03).
+
+- **What differs.** Text with a word a coordinate doesn't have raises `ValueError`. Hemisphere letters,
+  `lat`, `lon`, `deg` and the like, `geo:` URIs and map links read as before.
+- **Decision.** Pending: a maintainer's approval blocks the release.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,

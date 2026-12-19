@@ -1053,6 +1053,18 @@
       "example": "X2000000+ (latitude 290): True -> False",
       "approved_by": "justin13888",
       "approval": "https://github.com/amolvenkataraman/placewise/issues/44#issuecomment-7862979402"
+    },
+    {
+      "function": "parse",
+      "kind": "error",
+      "reason": "Text with a word a coordinate does not have is refused: a place name, a Plus Code, an MGRS reference, a postcode. Its digits were read as a point (docs/deviations.md, \"Text that is no coordinate\").",
+      "example": "\"LONDON 1 2\": (1, 2) -> ValueError"
+    },
+    {
+      "function": "parse",
+      "kind": "message",
+      "reason": "Text with a word a coordinate does not have is refused: a place name, a Plus Code, an MGRS reference, a postcode. Its digits were read as a point (docs/deviations.md, \"Text that is no coordinate\").",
+      "example": "\"17TPJ3008733442\": \"latitude must be within ±90 ...\" -> \"can't read a coordinate pair from ...\""
     }
   ]
 }
