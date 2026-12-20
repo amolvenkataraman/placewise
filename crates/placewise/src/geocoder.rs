@@ -19,7 +19,7 @@ pub struct Geocoder<C: Container> {
 }
 
 impl<C: Container> Geocoder<C> {
-    /// Over `packs`, the world pack first.
+    /// Over `packs`, in any order (the world pack is read first).
     pub fn new(packs: impl IntoIterator<Item = C>) -> Result<Self, Error> {
         let session = Session::open(packs.into_iter().collect(), Vec::new())?;
         Ok(Self { session })
@@ -110,7 +110,7 @@ impl<C: Container> Geocoder<C> {
 
 #[cfg(feature = "files")]
 impl Geocoder<crate::DiskPack> {
-    /// Over packs on disk, memory-mapped: pack directories or `.pw` files, the world pack first.
+    /// Over packs on disk, memory-mapped: pack directories or `.pw` files, in any order.
     pub fn open<P: AsRef<std::path::Path>>(paths: impl IntoIterator<Item = P>) -> Result<Self, Error> {
         let packs = paths
             .into_iter()

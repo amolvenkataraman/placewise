@@ -306,7 +306,7 @@ export function isShareAlike(name: string): boolean {
   return name.endsWith("-sa");
 }
 
-/** Open an engine over `packs`, in order (the world pack first). `countryNames`: the countries
+/** Open an engine over `packs`, in any order (the world pack is read first). `countryNames`: the countries
  * layer's name per row (default: the engine's, the ISO short names the Python package has).
  * `shareAlike`: opt in to share-alike (`-sa`, ODbL) packs; without it, a `-sa` pack among `packs`
  * is refused (an Error naming the option), as the Python package's `data.share_alike` does. */

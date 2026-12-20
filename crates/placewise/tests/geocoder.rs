@@ -52,6 +52,28 @@ fn answers_are_the_python_packages() {
 }
 
 #[test]
+fn packs_come_in_any_order() {
+    // the world pack is read first wherever it is given
+    let geo = Geocoder::open(PACKS).unwrap();
+    for order in [[1, 0, 2], [1, 2, 0], [2, 0, 1]] {
+        let other = Geocoder::open(order.map(|i| PACKS[i])).unwrap();
+        assert_eq!(other.packs().next().unwrap().name, "world");
+        let cases: Value = serde_json::from_str(ANSWERS).unwrap();
+        for case in cases["lookup"].as_array().unwrap() {
+            let (lat, lon) = (case["at"][0].as_f64().unwrap(), case["at"][1].as_f64().unwrap());
+            let options = LookupOptions::default();
+            let mut a = geo.lookup(lat, lon, &options).unwrap();
+            let mut b = other.lookup(lat, lon, &options).unwrap();
+            (a.data_version, b.data_version) = (None, None);
+            assert_eq!(
+                serde_json::to_string(&a).unwrap(),
+                serde_json::to_string(&b).unwrap()
+            );
+        }
+    }
+}
+
+#[test]
 fn answers_are_typed() {
     let geo = Geocoder::open(PACKS).unwrap();
     let here = geo.lookup(0.75, -138.25, &LookupOptions::default()).unwrap();

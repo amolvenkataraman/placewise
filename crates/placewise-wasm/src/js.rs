@@ -224,7 +224,7 @@ impl ByteSource for PwBytes {
 /// A pack as the browser hands it over.
 pub type JsPack = AnyPack<JsFiles, PwBytes>;
 
-/// The packs an engine will read, added in order (the world pack first).
+/// The packs an engine will read, added in any order (the world pack is read first).
 #[wasm_bindgen]
 #[derive(Default)]
 pub struct PackSet {

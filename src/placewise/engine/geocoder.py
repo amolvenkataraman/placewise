@@ -56,12 +56,22 @@ from ._results.build import compose
 from .naming import tables as naming_tables
 
 
+def _world_first(packs):
+    """`packs` with the world pack first, as the core's `world_first` (crates/placewise-engine) has
+    them: the pack called "world", else the first with countries; the others in the order given."""
+    named = (i for i, p in enumerate(packs) if p.name == const.DEFAULT_PACK)
+    countries = (i for i, p in enumerate(packs) if const.COUNTRIES in p)
+    i = next(named, next(countries, 0))
+    return [packs[i], *packs[:i], *packs[i + 1 :]]
+
+
 class Geocoder:
     """Reverse geocoder over one or more packs. For each world layer it needs (countries, admin1,
     cities, airports) it reads the first pack that has it; a missing layer leaves its fields empty.
     Country packs (us, ca, in) name the points in their country (crates/placewise-engine, naming/).
 
-    packs: opened Pack objects or pack directories; default: the "world" pack from the store
+    packs: opened Pack objects or pack paths, in any order (the world pack is read first, the
+    others in the order given); default: the "world" pack from the store
     (downloaded on first use unless the data mode is locked) and the packs installed beside it
     (country packs, and the regional and names packs of its release); in auto mode
     (settings.data.mode) the packs a batch or a search needs are fetched and attached before it
@@ -101,6 +111,7 @@ class Geocoder:
         attaching a pack fetched on demand needs). A share-alike (`-sa`) pack is refused unless
         data.share_alike is set."""
         check_packs(packs, self.settings.data.share_alike)
+        packs = _world_first(packs)
         self.packs = packs
         # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once;
         # it makes the Places too (Layers)
