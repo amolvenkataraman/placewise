@@ -35,6 +35,18 @@ jobs:
           args=()
           for crate in $CRATES; do args+=(-p "$crate"); done
           cargo publish --dry-run --all-features "${args[@]}"
+      # a dry run doesn't ask crates.io, which refuses a crate with a category it doesn't have
+      - name: The crates' categories are crates.io's
+        run: |
+          set -euo pipefail
+          cargo metadata --no-deps --format-version 1 | jq -r '.packages[].categories[]' > "$RUNNER_TEMP/categories"
+          cargo metadata --no-deps --format-version 1 --manifest-path crates/placewise-world-admin/Cargo.toml |
+            jq -r '.packages[].categories[]' >> "$RUNNER_TEMP/categories"
+          test -s "$RUNNER_TEMP/categories"
+          for category in $(sort -u "$RUNNER_TEMP/categories"); do
+            curl -sSf --retry 3 -A "placewise release check" -o /dev/null "https://crates.io/api/v1/categories/$category" ||
+              { echo "::error::crates.io has no category $category"; exit 1; }
+          done
       # the resolver and the credits alone, as the wasm build and some applications take it
       - run: cargo test -p placewise-store --no-default-features
 

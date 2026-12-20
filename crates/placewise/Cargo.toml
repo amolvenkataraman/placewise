@@ -8,7 +8,7 @@ license.workspace = true
 authors.workspace = true
 repository.workspace = true
 keywords = ["geocoding", "reverse-geocoding", "offline", "geography"]
-categories = ["science::geospatial"]
+categories = ["science::geo"]
 
 [features]
 # Geocoder::open: packs on disk, memory-mapped

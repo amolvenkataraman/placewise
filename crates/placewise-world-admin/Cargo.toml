@@ -15,7 +15,7 @@ repository = "https://github.com/amolvenkataraman/placewise"
 documentation = "https://docs.rs/placewise-world-admin"
 readme = "README.md"
 keywords = ["geocoding", "offline", "geography", "countries"]
-categories = ["science::geospatial"]
+categories = ["science::geo"]
 # the pack is ignored by git, so named here
 include = ["src/**", "data/world-admin.pw", "data/*.md", "data/*.json", "data/VERSION", "data/SHA256", "README.md", "LICENSE-*"]
 
