@@ -145,6 +145,7 @@ def test_share_alike_packs_need_the_opt_in(start, host):
     server = start(host)
     post(server, "/sandbox/start")
     wait_for(server, "world-admin")
+    assert state(server)["packs"]["rus-sa"] == {"state": "refused"}  # the page never asks for it
     reply = post(server, "/sandbox/packs", {"names": ["rus-sa"]})
     assert reply.status == 403 and "data.share_alike" in reply.json["error"]["message"]
     opted = start(host, share_alike=True)

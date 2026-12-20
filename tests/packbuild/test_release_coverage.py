@@ -114,6 +114,7 @@ def test_known_gaps(doc):
     assert gaps("CA") == {}
     assert gaps("RU")["share_alike"]["packs"] == ["rus-sa"]
     assert "counties or districts" in gaps("RU")["share_alike"]["text"]
+    assert doc["countries"]["RU"]["opt_in"] == ["admin2"] and "opt_in" not in doc["countries"]["CA"]
     assert "depth" not in gaps("RU")  # the pack that has more says it better
     assert "European Environment Agency" in gaps("DE")["parks"]["text"]
     assert (

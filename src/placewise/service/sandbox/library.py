@@ -127,7 +127,8 @@ class CacheLibrary:
                 "start": self._start_packs(),
                 "error": self._error,
                 "note": self._note,
-                "packs": {n: dict(s) for n, s in self._states.items()},
+                "packs": {n: {"state": REFUSED} for n in self._catalog if self._refused(n)}
+                | {n: dict(s) for n, s in self._states.items()},
             }
 
     def catalog(self):

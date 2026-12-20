@@ -17,6 +17,8 @@ This keeps what a page shows, already graded, about 150 KB:
                                     languages, share named in English]},
                           "english": [English, a source's romanisation, the build's romanisation,
                                       other Latin script, no Latin name]: all named features,
+                          "opt_in": ["admin3"],   the levels only a share-alike pack answers; "depth"
+                                    and "shares" count them (left out when there are none)
                           "gaps": [{"kind", "text", "packs"}]}},    what is known to be missing
      "views": {"CN": {"CN": {"population", "depth", "shares"}}},   those that differ from de facto
                                                                    (null: no such country)
@@ -89,8 +91,22 @@ def _names(names, code):
     return out
 
 
+# the layers that answer each level, by the names the country packs give them
+_LEVEL_LAYERS = {"admin2": {"admin2", "cd", "counties", "districts"}, "admin3": {"admin3", "csd", "villages"}}
+
+
 def _admin_layers(entry):
-    return {n for n in ("admin2", "admin3") if n in (entry.get("layers") or {})}
+    layers = set(entry.get("layers") or {})
+    return {level for level, names in _LEVEL_LAYERS.items() if names & layers}
+
+
+def _opt_in(code, packs):
+    """The admin levels only share-alike packs answer in a country: nobody has them by default."""
+    levels = {True: set(), False: set()}
+    for entry in packs.values():
+        if code in (entry.get("covers") or ()):
+            levels[bool(entry.get("share_alike"))] |= _admin_layers(entry)
+    return sorted(levels[True] - levels[False])
 
 
 def _gaps(code, entry, g, depth, packs):
@@ -148,6 +164,9 @@ def build(computed, packs, names=None, policy=None, lock=()):
             "names": _names(names, code),
             "gaps": _gaps(code, entry, g, depth, packs),
         }
+        opt_in = _opt_in(code, packs)
+        if opt_in:
+            out["opt_in"] = opt_in
         english = computed.get("english_names", {}).get("countries", {}).get(code, {}).get("features")
         if english:
             out["english"] = [english[c] for c in ENGLISH]
