@@ -291,7 +291,7 @@ there keeps the default view's city and locality (0055).
 - **Matsu before data 2026.12.** Natural Earth 1:10m draws no Matsu islands (Lienchiang County),
   so over the 2026.11 world pack they answer China from the mainland's territorial waters. From
   data 2026.12 the world pack draws them (above), and they answer as 0004 decides.
-- **Maritime areas.** The dataset's 29 sea and island disputes with their Marine Regions EEZ
+- **Maritime areas.** The dataset's 30 sea and island disputes with their Marine Regions EEZ
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
   country.
 - **A disputed area's default name** (`Disputed.name`) is English in every language; only a view's
