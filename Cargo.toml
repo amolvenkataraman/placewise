@@ -5,7 +5,7 @@ members = ["crates/*"]
 exclude = ["crates/placewise-world-admin"]
 
 [workspace.package]
-version = "0.3.0-rc.2"
+version = "0.3.0-rc.3"
 edition = "2024"
 rust-version = "1.87"
 license = "Apache-2.0 OR MIT"
@@ -19,14 +19,14 @@ publish = false
 geocoordinates = { version = "0.15.1", default-features = false }
 # the version too: crates.io takes no dependency without one (python -m placewise.tools.release
 # checks that they are all the workspace's)
-placewise = { path = "crates/placewise", version = "0.3.0-rc.2" }
-placewise-pack = { path = "crates/placewise-pack", version = "0.3.0-rc.2" }
-placewise-files = { path = "crates/placewise-files", version = "0.3.0-rc.2" }
-placewise-engine = { path = "crates/placewise-engine", version = "0.3.0-rc.2" }
-placewise-search = { path = "crates/placewise-search", version = "0.3.0-rc.2" }
+placewise = { path = "crates/placewise", version = "0.3.0-rc.3" }
+placewise-pack = { path = "crates/placewise-pack", version = "0.3.0-rc.3" }
+placewise-files = { path = "crates/placewise-files", version = "0.3.0-rc.3" }
+placewise-engine = { path = "crates/placewise-engine", version = "0.3.0-rc.3" }
+placewise-search = { path = "crates/placewise-search", version = "0.3.0-rc.3" }
 # without its `install` feature: the pack resolver alone (the wasm build); placewise-py turns it on
-placewise-store = { path = "crates/placewise-store", version = "0.3.0-rc.2", default-features = false }
-placewise-packwrite = { path = "crates/placewise-packwrite", version = "0.3.0-rc.2" }
+placewise-store = { path = "crates/placewise-store", version = "0.3.0-rc.3", default-features = false }
+placewise-packwrite = { path = "crates/placewise-packwrite", version = "0.3.0-rc.3" }
 pyo3 = { version = "0.30", features = ["abi3-py310"] }
 numpy = "0.30"
 
