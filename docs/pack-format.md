@@ -606,7 +606,14 @@ one frame. The finer bands use 64 KiB frames.
 
 `world-admin` (#16) is the base an app bundles (UC2, UC4): the `world` pack's `countries`,
 `admin1`, `worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview
-answers as there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`.
+answers as there, built by `python -m packbuild.world_admin <world pack> --names TABLE --out DIR
+[--check]`. With `--names` (the table `packbuild.localnames tables` writes) countries and admin 1
+carry names tables: each place's display name, one per tag, in English, Chinese (both scripts),
+Japanese, Korean, French, German, Spanish, Portuguese, Italian, Russian, Hindi and Arabic and in its
+local languages, the stored name and the English fallback. Over the 2026.12 dry run every one of
+them, in those languages and by default, is the name `world` gives with all its names packs open.
+Aliases stay in `world` and the names packs, since `world-admin` has no search index. A language it
+lacks falls back as [naming.md](naming.md#resolution-order) says: to the local languages.
 To fit 8 MB (UC2's budget, raised from 5 MB at the maintainer's choice on #16), `countries` and
 `admin1` are simplified together (shared arcs, as above) to 25 m in e7 degrees and snapped to
 multiples of 1,024 e7 units (11 m); a ring smaller than that becomes a triangle of its own
@@ -623,7 +630,8 @@ pack's country and admin1; nearer, it may get the neighbour. `--check` asks the 
 through both packs and counts any other difference as a fault, and fails on one: that is the
 acceptance bound CI's `uc2-packs` job runs.
 
-2026.11.1: 7,286,464 bytes with the worldview tables, which it gets as `packbuild.pack3
+The names take 0.46 MB: the 2026.12 dry run's is 7,766,016 bytes (7,310,336 without), both overview
+bands kept; the build fails past 8,000,000. 2026.11.1: 7,286,464 bytes with the worldview tables, which it gets as `packbuild.pack3
 convert` gives them to `world` (`--worldviews`). Golden corpus against `world` converted the same
 way (e2e, edges, 70k borders, disputed under every view, 1M uniform): 1,214,981 lookups,
 1,204,862 identical, 10,119 within bound, **0 faults**. Of the 10,119, 10,109 are points exactly

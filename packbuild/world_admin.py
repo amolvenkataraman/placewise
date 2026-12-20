@@ -1,7 +1,8 @@
 """world-admin: the small base pack an app bundles to name any point by country and first-level
 region with no download (#16; docs/pack-format.md, "world-admin").
 
-    python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--tolerance-m 25] [--quantum-e7 1024] [--check]
+    python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--names FILE] [--tolerance-m 25]
+        [--quantum-e7 1024]
         [--populated-tolerance-m M [--population-threshold 10]] [--check [--weighted]]
 
 It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw`:
@@ -12,6 +13,9 @@ It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw
   (`packbuild.pack3.topology`), to `--tolerance-m` in e7 degrees (metres at the equator), then
   snapped to multiples of `--quantum-e7` e7 units. Their bboxes and grid index stay the world
   pack's, so a grid cell inside a feature answers exactly as there. `worldviews` is kept whole;
+- names tables of `countries` and `admin1` (`--names`, the file `packbuild.localnames tables`
+  writes): the display names, one per tag, in LANGUAGES and in each place's local languages, with
+  its stored name and the English fallback (`names_for`). Aliases stay out, as the pack has no search;
 - overview bands 0 and 1 of all three layers (docs/pack-format.md, "Overview geometry"), made
   from the world pack's full outlines.
 
@@ -39,6 +43,10 @@ NAME = "world-admin"
 LAYERS = ("countries", "admin1", "worldviews", "country_facts")
 SIMPLIFIED = ("countries", "admin1")
 OVERVIEW = ("countries", "admin1", "worldviews")
+MAX_BYTES = 8_000_000  # docs/pack-format.md, "world-admin": UC2's budget; crates.io takes 10 MB
+NAMED = ("countries", "admin1")
+# the languages every place is named in where a source has the name; its local languages besides
+LANGUAGES = ("en", "zh", "ja", "ko", "fr", "de", "es", "pt", "it", "ru", "hi", "ar")
 E7_PER_METRE = 1e7 / 111_320.0  # at the equator
 # bands 0 and 1 (to z3): band 2 would take 2.4 MB of the 8 MB budget
 OVERVIEW_BANDS = 2
@@ -55,6 +63,45 @@ def _subset(src):
     src.files = {k: v for k, v in src.files.items() if k.split("/")[0] in LAYERS}
     src.layers = {name: src.layers[name] for name in LAYERS}
     return src
+
+
+def display_names(entries):
+    """The entries of a names table's feature that world-admin keeps, of [(tag, text, kind, source,
+    where)]: per tag the display name (the first official or local one), in LANGUAGES, in the
+    place's local languages or untagged (`where` "location"), and the English fallback. A regional
+    tag's name is left out where its shorter tag has the same text (zh-Hant-TW beside zh-Hant):
+    a request for it finds that."""
+    from .localnames import tags
+    from .localnames.candidates import TRANSLIT
+    from .localnames.ship.tables import DISPLAY, LOCATION
+
+    shown, out = {}, []
+    for tag, text, kind, source, where in entries:
+        language = tags.language(tag)
+        if where != LOCATION and language not in LANGUAGES:
+            continue
+        if kind in DISPLAY and tag not in shown:
+            shown[tag] = text
+        elif not (kind == TRANSLIT and language == "en"):
+            continue
+        out.append((tag, text, kind, source))
+    return [
+        e for e in out
+        if not (tags.split(e[0])[2] and shown.get(tags.join(*tags.split(e[0])[:2], "")) == e[1])
+    ]  # fmt: skip
+
+
+def names_for(path):
+    """(tables, language policy, decisions) for packbuild.pack3.convert.Converter from the names table
+    file `path`: the `world` pack's NAMED layers, `display_names` of each feature."""
+    from .localnames.ship.tables import read_table
+    from .pack3 import names
+
+    tables = {layer: {} for layer in NAMED}
+    for (pack, layer, ident), region, entries in read_table(path):
+        if pack == "world" and layer in tables and (kept := display_names(entries)):
+            tables[layer][ident] = (region, kept)
+    return tables, names.policy(), names.decisions(path, "world")
 
 
 def simplify(src, tolerance_m, quantum_e7, adaptive=None):
@@ -138,11 +185,12 @@ def _triangle(lat, lon):
 
 
 def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEFAULT_QUANTUM_E7, level=19,
-          threads=1, worldviews=None, adaptive=None):  # fmt: skip
+          threads=1, worldviews=None, adaptive=None, names=None):  # fmt: skip
     """Write `world-admin-<version>.pw` from the world pack at `world_dir` into `out_dir`; returns
     (path, the writer's report, overview coordinate bytes per band). `worldviews`: the worldview
     tables (packbuild.worldviews.tables.Tables) the world pack's conversion gets, so every view
-    answers as there. `adaptive` (a popgrid.Adaptive): tighter where people live (see simplify)."""
+    answers as there. `names`: `names_for`'s, or None for no names tables.
+    `adaptive` (a popgrid.Adaptive): tighter where people live (see simplify)."""
     from placewise import _core
 
     src = _subset(Source(world_dir))
@@ -151,7 +199,7 @@ def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEF
     full = {n: tuple(src.files[f"{n}/geom/{k}"] for k in geom) for n in OVERVIEW}
     tol = simplify(src, tolerance_m, quantum_e7, adaptive)
     src.pack.update(name=NAME, kind="admin", covers=["*"], requires=[], fallback=[])
-    converter = Converter(src, worldviews)
+    converter = Converter(src, worldviews, names)
     manifest, sections = converter.convert()
     for name in SIMPLIFIED:
         manifest["layers"][name]["outline"] = {"from": world, "tolerance_e7": round(tol, 1)}
@@ -319,6 +367,7 @@ def main(argv=None):
     )
     parser.add_argument("world", type=Path, help="a built world pack (schema-2 directory)")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--names", type=Path, help="a names table file (packbuild.localnames tables)")
     parser.add_argument("--tolerance-m", type=float, default=DEFAULT_TOLERANCE_M)
     parser.add_argument("--quantum-e7", type=int, default=DEFAULT_QUANTUM_E7)
     parser.add_argument("--level", type=int, default=19)
@@ -371,14 +420,18 @@ def main(argv=None):
     adaptive = None
     if args.populated_tolerance_m is not None:
         adaptive = popgrid.Adaptive(population, args.populated_tolerance_m, args.population_threshold)
+    names = names_for(args.names) if args.names else None
     out, report, bands = build(args.world, args.out, tolerance_m=args.tolerance_m, quantum_e7=args.quantum_e7,
                                level=args.level, threads=args.threads, worldviews=tables,
-                               adaptive=adaptive)  # fmt: skip
+                               adaptive=adaptive, names=names)  # fmt: skip
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     summary = {"file": str(out), "bytes": report["file_bytes"], "sha256": digest,
                "overview_coords_bytes": bands, "seconds": round(time.monotonic() - started, 1)}  # fmt: skip
     print(json.dumps(summary))
     (out.with_suffix(".report.json")).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    if report["file_bytes"] > MAX_BYTES:
+        print(f"{out}: {report['file_bytes']:,} bytes, past world-admin's {MAX_BYTES:,}", file=sys.stderr)
+        return 1
     if args.check:
         weight = population.density if args.weighted else None
         result = check(args.world, out, uniform=args.uniform, reference=args.reference, weight=weight)
