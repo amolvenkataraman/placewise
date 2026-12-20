@@ -646,6 +646,26 @@ territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for Franc
   outside them all. Area lookups already read 180 as -180 (`docs/area-lookup.md`).
 - **Decision.** Approved by a maintainer (2026-12-20).
 
+## Cities of a merged territory, Abyei and Scarborough Shoal, and cities before states (0.3.0, #48)
+
+- **What.** Measured over CI's golden sample (71,519 queries on data 2026.11.1) against master
+  before this work: 420 differ, all of them approved in `golden/approved-deviations.json`.
+  - Where a view answers a territory as part of another country, its cities are its own (placewise-data
+    0055): under `worldview="CN"` the New Territories answer Fanling, not Shenzhen, and Hong Kong,
+    Macao and Taipei are found by their towns' outlines.
+  - Abyei (0027) and Scarborough Shoal (0032) are in no country and flagged as disputed; Abyei is
+    Sudan's under RU and CN, the shoal China's (Hainan) under CN.
+  - A state found only by an alias or a former name comes after a city of that name
+    ([search.md](search.md#ranking)): "Mysore", "Queens" (County Laois) and "Man" (Manitoba) of the
+    2,930 searches.
+- **Type-ahead over data 2026.12.** Five of the first answers kept for the admin 2 packs of #25
+  ("Names in local languages (#14)" above) change with that release's names, the code being the
+  same: "Sant" Santiago (it was San Miguel de Tucumán, by its airport's code), "O'" and "O'H" the
+  O'Hare station (O'Higgins Park, Santiago), "Bengalo" Bengaluru (Bongalo, Saint Lucia) and "Gan"
+  Gansu (Hithadhoo, by its airport's code).
+- **Decision.** The worldview answers are approved decisions (0027, 0032, 0055). The search changes
+  are for a maintainer to confirm.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
