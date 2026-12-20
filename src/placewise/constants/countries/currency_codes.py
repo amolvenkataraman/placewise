@@ -16,7 +16,8 @@ Regenerate with `uv run python -m packbuild.currency_codes`.
 #
 # COPYRIGHT AND PERMISSION NOTICE
 #
-# Copyright © 2015-2024 Unicode, Inc.
+# Copyright © 2001-2026 Unicode, Inc. (CLDR 49)
+# Copyright © 2015-2024 Unicode, Inc. (cldr-json 49.0.0)
 #
 # NOTICE TO USER: Carefully read the following legal agreement. BY DOWNLOADING, INSTALLING, COPYING
 # OR OTHERWISE USING DATA FILES, AND/OR SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND

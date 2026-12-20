@@ -14,6 +14,7 @@ RE_DECISION = re.compile(r"^\d{4}$")
 RE_NE = re.compile(r"^([A-Z0-9]{3}|-99)$")
 RE_SLUG = re.compile(r"^[a-z0-9]+(-[a-z0-9]+)*$")
 RE_NAME_ID = re.compile(r"^(iso:[A-Z]{2}(-[A-Z0-9]{1,3})?|ne:.+|wikidata:Q\d+|hydrolakes:\d+)$")
+RE_OVERRIDE_ID = re.compile(RE_NAME_ID.pattern[:-2] + r"|geonames:\d+)$")  # cities are named by overrides too
 RE_RULE = re.compile(r"^\d[a-z]?$")
 # a BCP-47 tag in canonical case (language, Script, REGION, variants): `zh-Hant`, `nan-Latn-tailo`
 RE_TAG = re.compile(r"^[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?(-[a-z0-9]{5,8})*$")
