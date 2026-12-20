@@ -97,6 +97,7 @@ fn errors_say_whose_they_are() {
 }
 
 #[test]
+#[allow(clippy::disallowed_methods)] // whole packs in memory, as the browser's tests hold them
 fn a_sessions_packs_change_without_opening_the_kept_ones_again() {
     type Bytes = placewise::pack::pw::Pw<Vec<u8>>;
     let pack = |path: &str| Bytes::open(std::fs::read(path).unwrap()).unwrap();
