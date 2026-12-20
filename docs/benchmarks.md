@@ -45,23 +45,34 @@ uv run python benchmarks/budgets.py uc2 --packs world-admin-V.pw can-V.pw --cap 
 ## Browser
 
 Measured in headless Chromium, in the [Sandbox](sandbox.md) over `world-admin`, read by HTTP ranges
-from a local server. The first lookup is from 2026-12-16 and 17, on the page before its full-window
-map. The data and the memory are from 2026-12-20, over data 2026.12's dry run on a busy machine.
+from a local server. Measured on 2026-12-20 over data 2026.12's dry run, three
+times on a busy machine (load 15 on 16 cores).
 
 | | Budget (UC4) | Measured |
 |---|---|---|
 | wasm module | ≤ 1.5 MB gzip | 780 KB gzip, 2.39 MB raw |
-| first lookup, once the map is up | ≤ 300 ms | 94–125 ms; not measured again on a quiet machine |
+| first lookup, once the map is up | ≤ 300 ms | 119 and 245 ms, and **1.3 s** in the first run; 438–643 ms at a load of 40–46 |
 | data before the first paint | ≤ 10 MB | 8.2 MB: 3.1 MB of the pack, the rest the page, the map library and the module |
-| memory of the tab | ≤ 250 MB | **265–297 MB**, the map included; about 350 MB with `world` and `world-water`, more after many countries |
+| memory of the tab | ≤ 250 MB | **252–297 MB**, the map included; about 350 MB with `world` and `world-water` |
 
 The tab misses its budget since the map fills the window and draws twice the tiles.
+
+Over a whole release, on a tour of ten cities with a lookup in each (two runs; PSS and swap):
+
+| | Before worker replacement and tile limits | Now |
+|---|---|---|
+| the tab at rest after the tenth city | 885–891 MB | **297–344 MB** |
+| its highest moment, making New York's tiles | 1,033–1,049 MB | 811–825 MB |
+| the browser's GPU process after the tour | 453–492 MB | 155–181 MB |
+
+It ends at 356 MB at twice the pixel density and 397 MB in a 2560×1440 window.
 
 With all 14 packs read by range, the first lookup takes about 14 s in Node, because it builds every
 layer's indexes.
 
 `pnpm build:wasm` in `web/core` prints the module's size. For the rest, run `placewise sandbox
---port 8779 --packs world-admin-V.pw`, then `pnpm uc4` in `web/sandbox`.
+--port 8779 --packs world-admin-V.pw`, then `pnpm uc4` in `web/sandbox`. For the tour, serve a
+whole release and run `pnpm memory`.
 
 ## Search
 

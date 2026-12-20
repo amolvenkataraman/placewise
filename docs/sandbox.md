@@ -30,7 +30,7 @@ browser remembers the answer.
 - **From zoom 5** the packs of the countries in view load by themselves, parks from zoom 7, and
   postcodes once their layer is on. Opening an answer loads its country's pack at any zoom. Chips at
   the bottom show what is loading; a failed one has a Retry button. At most 12 such packs are open
-  at once, the last used ones, so memory stays bounded.
+  at once, and one the map has left closes once more than 6 are.
 - **Share-alike packs** (`-sa`, OpenStreetMap under the ODbL) are skipped unless `data.share_alike`
   is set. The Data tab and the country cards say where only such a pack has more detail.
 
@@ -190,10 +190,15 @@ scripts/decisions.py build` writes there. Without a register the map still works
 
 ## Memory and speed
 
-The tab takes about 265 to 350 MB with the base packs open, more after you have visited many
-countries. That is over the 250 MB that [UC4](use-cases.md#uc4-browser-and-wasm) allows: the map
-fills the window and draws many tiles. It was measured on a busy machine, and speed has not been
-measured on a quiet one yet ([benchmarks.md](benchmarks.md#browser)).
+The tab takes about 250 to 375 MB with the base packs open, and about as much again at rest after
+ten cities around the world. It rises to about 800 MB for a moment where a region has many parks and
+counties, as around New York. That is over the 250 MB that [UC4](use-cases.md#uc4-browser-and-wasm)
+allows: the map fills the window and draws many tiles ([benchmarks.md](benchmarks.md#browser)).
+
+Two things keep it from growing. MapLibre keeps 4 tiles per layer that are out of view. And when the
+engine's worker holds over 128 MB and has had nothing to do for three seconds, a fresh one with the
+same packs replaces it: WebAssembly memory never shrinks, and the engine keeps what it has decoded.
+What the map needs next is then decoded again.
 
 ## How it works
 

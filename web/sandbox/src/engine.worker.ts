@@ -29,7 +29,11 @@ const cancelled = new Set<number>();
 let running = false;
 let scheduled = false;
 
-const ready = init();
+/** The module's memory, which grows and never shrinks: the page replaces a worker that holds too much. */
+let memory: WebAssembly.Memory | undefined;
+const ready = init().then((module) => {
+  memory = (module as { memory: WebAssembly.Memory }).memory;
+});
 let engine: Engine | null = null;
 let open = new Set<string>();
 
@@ -67,7 +71,8 @@ function priority(op: Op, args: unknown[]): number {
 }
 
 async function run(job: Job) {
-  const post = (message: unknown, transfer: Transferable[] = []) => (self as unknown as Worker).postMessage(message, transfer);
+  const post = (message: object, transfer: Transferable[] = []) =>
+    (self as unknown as Worker).postMessage({ ...message, held: memory?.buffer.byteLength }, transfer);
   const started = performance.now();
   try {
     const result = await answer(job.op, job.args);

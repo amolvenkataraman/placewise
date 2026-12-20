@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { REGIONAL_LIMIT, attached, bytes, isRegional, namesPacks, packTitle, wanted } from "../src/packs.ts";
+import { KEPT_LIMIT, REGIONAL_LIMIT, attached, bytes, isRegional, namesPacks, packTitle, wanted } from "../src/packs.ts";
 
 const pack = (kind, covers, more = {}) => ({ kind, covers, requires: [], size: 1, layers: [], sources: [], languages: [], share_alike: false, ...more });
 const catalog = {
@@ -66,9 +66,11 @@ test("open regional packs stay while there is room, the last used longest", () =
   for (let i = 0; i < 20; i++) many[`c${i}`] = pack("country", [`C${i}`]);
   const open = Array.from({ length: 12 }, (_, i) => `c${i}`); // c0 used last
   const next = attached(many, ["world", "c15", "c16"], all, open);
-  assert.equal(next.filter((n) => isRegional(many[n])).length, REGIONAL_LIMIT);
-  assert.equal(next[0], "world");
-  assert.ok(next.includes("c15") && next.includes("c0") && !next.includes("c10") && !next.includes("c11"));
+  assert.deepEqual(next, ["world", "c0", "c1", "c15", "c16", "c2", "c3"]);
+  assert.equal(next.filter((n) => isRegional(many[n])).length, KEPT_LIMIT);
+  // what the map wants stays, up to its own limit
+  const wide = wanted(many, { ...wish, zoom: 6, countries: Array.from({ length: 20 }, (_, i) => `C${i}`) }, all);
+  assert.equal(attached(many, wide, all, open).filter((n) => isRegional(many[n])).length, REGIONAL_LIMIT);
 });
 
 test("a pack waits for the ones it requires, and leaves with them", () => {
