@@ -13,7 +13,8 @@ import { type Box, parseBox } from "./geo";
 import { type Role, drawOrder, hatchImages, hitLayer, labelLayer, labelTiles, layerSource, orderOf, role, sourceId, styleLayers } from "./layers";
 import { DE_FACTO, LOCAL } from "./views";
 import { TileCache } from "./tilecache";
-import { COLORS, type Theme } from "./colors";
+import { COLORS, IMAGERY_COLORS, type MapColors, type Theme } from "./colors";
+import { type ImagerySource, imagerySource, imageryTiles } from "./imagery";
 
 // MapLibre 6 runs its worker from a separate module; Vite emits it as an asset
 maplibregl.setWorkerUrl(workerUrl);
@@ -115,6 +116,7 @@ export class MapView {
   private hovered: MapArea | null = null;
   private again = false;
   private readonly lit = new Set<string>(); // the layers with a highlight to draw (styleLayers)
+  private imagery: ImagerySource | null = null;
 
   constructor(options: MapOptions) {
     this.view = options.view;
@@ -152,6 +154,44 @@ export class MapView {
     });
   }
 
+  /** The colours drawn now: the theme's, or those that read on imagery. */
+  private colors(): MapColors {
+    return this.imagery ? IMAGERY_COLORS : COLORS[this.theme];
+  }
+
+  /** Shows imagery under the map (imagery.ts), or none (null). False, and none shown, when the
+   * source needs a key and `key` is empty, or there is no such source. Its credit is the source's
+   * attribution: the page shows it with a MapLibre AttributionControl. */
+  setImagery(id: string | null, key = ""): boolean {
+    const source = id === null ? null : imagerySource(id);
+    const tiles = source ? imageryTiles(source, key) : null;
+    const map = this.map;
+    if (map.getLayer("imagery")) map.removeLayer("imagery");
+    if (map.getSource("imagery")) map.removeSource("imagery");
+    this.imagery = tiles ? source! : null;
+    if (source && tiles) {
+      map.addSource("imagery", {
+        type: "raster",
+        tiles: [tiles],
+        tileSize: source.tileSize,
+        maxzoom: source.maxzoom,
+        attribution: source.attribution,
+        ...(source.bounds ? { bounds: source.bounds } : {}),
+      });
+      // right above the background: under every pack layer
+      const above = map.getStyle().layers.find((l) => l.id !== "background")?.id;
+      map.addLayer({ id: "imagery", type: "raster", source: "imagery", paint: { "raster-fade-duration": 0 } }, above);
+    }
+    this.images();
+    this.repaint();
+    return id === null || tiles !== null;
+  }
+
+  /** The imagery shown, if any. */
+  get imageryId(): string | null {
+    return this.imagery?.id ?? null;
+  }
+
   /** Whether a layer is drawn: the toggles say, but a data view clears the map to the countries. */
   private shown(layer: TileLayer): boolean {
     const plain = role(layer) === "land" || layer.layer === "marine";
@@ -159,7 +199,7 @@ export class MapView {
   }
 
   private images() {
-    for (const [name, image] of Object.entries(hatchImages(COLORS[this.theme]))) {
+    for (const [name, image] of Object.entries(hatchImages(this.colors()))) {
       if (this.map.hasImage(name)) this.map.updateImage(name, image);
       else this.map.addImage(name, image);
     }
@@ -184,7 +224,7 @@ export class MapView {
       const before = [...ordered, ...this.leaving, ...gone]
         .filter((l) => had.has(l.key) && orderOf(l) > orderOf(layer))
         .sort((a, b) => orderOf(a) - orderOf(b))[0];
-      const anchor = before ? styleLayers(before, this.view, COLORS[this.theme])[0].id : map.getLayer("labels") ? "labels" : this.overlay();
+      const anchor = before ? styleLayers(before, this.view, this.colors())[0].id : map.getLayer("labels") ? "labels" : this.overlay();
       for (const spec of this.specs(layer)) map.addLayer(spec, anchor);
       had.set(layer.key, layer);
     }
@@ -215,20 +255,20 @@ export class MapView {
 
   private specs(layer: TileLayer): LayerSpecification[] {
     const visibility = this.shown(layer) ? "visible" : "none";
-    return styleLayers(layer, this.view, COLORS[this.theme], this.lit.has(layer.key)).map(
+    return styleLayers(layer, this.view, this.colors(), this.lit.has(layer.key)).map(
       (spec) => ({ ...spec, layout: { ...(spec as { layout?: object }).layout, visibility } }) as LayerSpecification,
     );
   }
 
   private drop(layer: TileLayer) {
-    for (const spec of styleLayers(layer, this.view, COLORS[this.theme])) if (this.map.getLayer(spec.id)) this.map.removeLayer(spec.id);
+    for (const spec of styleLayers(layer, this.view, this.colors())) if (this.map.getLayer(spec.id)) this.map.removeLayer(spec.id);
     if (this.map.getSource(sourceId(layer.key))) this.map.removeSource(sourceId(layer.key));
   }
 
   /** Repaints for a worldview or a theme: nothing is fetched. */
   private repaint() {
     const map = this.map;
-    const colors = COLORS[this.theme];
+    const colors = this.colors();
     map.setPaintProperty("background", "background-color", colors.sea);
     for (const layer of [...this.layers, ...this.leaving]) {
       for (const spec of styleLayers(layer, this.view, colors, this.lit.has(layer.key))) {
@@ -250,7 +290,7 @@ export class MapView {
       source.setTiles(tiles);
     } else if (this.layers.length) {
       this.map.addSource("labels", { type: "vector", tiles, maxzoom: 14 });
-      this.map.addLayer(labelLayer(COLORS[this.theme]), this.overlay());
+      this.map.addLayer(labelLayer(this.colors()), this.overlay());
     }
   }
 
@@ -286,7 +326,7 @@ export class MapView {
   refreshVisibility() {
     for (const layer of this.layers) {
       const visibility = this.shown(layer) ? "visible" : "none";
-      for (const spec of styleLayers(layer, this.view, COLORS[this.theme])) {
+      for (const spec of styleLayers(layer, this.view, this.colors())) {
         if (this.map.getLayoutProperty(spec.id, "visibility") !== visibility) this.map.setLayoutProperty(spec.id, "visibility", visibility);
       }
     }
@@ -304,7 +344,7 @@ export class MapView {
   private paintLand() {
     for (const layer of [...this.layers, ...this.leaving]) {
       if (role(layer) !== "land") continue;
-      const colors = COLORS[this.theme];
+      const colors = this.colors();
       this.map.setPaintProperty(`${layer.key}#fill`, "fill-color", this.landFill?.(this.theme) ?? colors.land);
       this.map.setPaintProperty(`${layer.key}#line`, "line-color", this.landFill ? colors.land : colors.border);
     }

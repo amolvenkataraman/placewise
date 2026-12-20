@@ -11,10 +11,13 @@ from placewise.constants import server as const
 from placewise.service.server.validation import ApiError
 
 # 'wasm-unsafe-eval': the engine is WebAssembly, compiled in the page (no JavaScript eval).
-# MapLibre runs its workers from blob: URLs and draws images from data: and blob: URLs
+# MapLibre runs its workers from blob: URLs and draws images from data: and blob: URLs. Beyond its own
+# server the page may reach only the imagery hosts, and does only once the user turns imagery on.
+_IMAGERY = " ".join(f"https://{host}" for host in const.SANDBOX_IMAGERY_HOSTS)
 PAGE_CSP = (
     "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; child-src blob:; "
-    "img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
+    f"img-src 'self' data: blob: {_IMAGERY}; style-src 'self' 'unsafe-inline'; "
+    f"connect-src 'self' {_IMAGERY}; "
     "frame-ancestors 'none'"
 )
 _TYPES = {

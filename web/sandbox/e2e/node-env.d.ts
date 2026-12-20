@@ -1,6 +1,9 @@
 // The Node globals and modules the browser tests and their config use (Playwright runs them in
 // Node); spares the workspace a dependency on @types/node.
 declare const process: { env: Record<string, string | undefined> };
+declare class Buffer extends Uint8Array {
+  static from(text: string, encoding: "base64"): Buffer;
+}
 declare module "node:fs" {
   export function readFileSync(path: URL | string, encoding: "utf-8"): string;
   export function writeFileSync(path: string, text: string): void;

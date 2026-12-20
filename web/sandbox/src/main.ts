@@ -27,6 +27,7 @@ import { pageEngine } from "@placewise/map";
 import { type Box, width } from "@placewise/map";
 import { setupGestures } from "./gestures";
 import { type Context, inspect, inspectArea, viewName } from "./inspector";
+import { setupImageryPanel } from "./imagerypanel";
 import { setupLayerPanel } from "./layerpanel";
 import { VIEWS, role, sourceId } from "@placewise/map";
 import { createLibrary } from "./library";
@@ -165,9 +166,13 @@ async function main() {
     renderLayers();
     wish();
   });
+  const imagery = setupImageryPanel($("#imagery-control"), (id, key) => views.forEach((v) => v.setImagery(id, key)));
   const makeMap = (container: HTMLElement, view: string, label: string, at: { center: [number, number]; zoom: number }) => {
     const made = new MapView({ container, ...at, view, lang: lang(), theme: theme(), label, shown: panel.shown });
     views.push(made);
+    void made.ready.then(() => {
+      if (imagery.chosen) made.setImagery(imagery.chosen.id, imagery.chosen.key);
+    });
     return made;
   };
   const firstQuick = route.ql ? QUICKLINKS.find((l) => l.name === route.ql) : undefined;

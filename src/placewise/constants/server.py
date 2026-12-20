@@ -65,6 +65,16 @@ SANDBOX_PORT_TRIES = 100  # ports tried, from the one asked for, until one is fr
 # large each is: what its start screen says until an index has been read
 SANDBOX_BASE_PACKS = {"world-admin": 7_300_000, "world": 37_600_000, "world-water": 28_200_000}
 SANDBOX_MAX_WANTED = 256  # packs in one request for packs
+# The imagery the Sandbox's page may show under the map when the user turns it on (web/map/src/imagery.ts):
+# Sentinel-2 cloudless (EOX), USGS, swisstopo, IGN, and MapTiler and Esri with the user's own key
+SANDBOX_IMAGERY_HOSTS = (
+    "tiles.maps.eox.at",
+    "basemap.nationalmap.gov",
+    "wmts.geo.admin.ch",
+    "data.geopf.fr",
+    "api.maptiler.com",
+    "static-map-tiles-api.arcgis.com",
+)
 SANDBOX_FILE_CHUNK = 1 << 20  # bytes per write when streaming a served file
 ENV_DECISIONS = "PLACEWISE_DECISIONS"  # placewise-data's decisions/ folder, for `placewise sandbox`
 ENV_COVERAGE = "PLACEWISE_COVERAGE"  # a placewise-data coverage report, for `placewise sandbox`

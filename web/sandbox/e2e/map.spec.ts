@@ -171,3 +171,30 @@ test("two zooms before a country's detail is drawn, its pack is fetched ahead bu
   await jump(page, 48.5, 31, 5.5);
   await expect.poll(() => openPacks(page), { timeout: 30_000 }).toContain("ukr");
 });
+
+test("imagery is fetched only once chosen, under the map, with its credit", async ({ page, sandbox }) => {
+  const asked: string[] = [];
+  // a grey tile in place of the provider's: the test never leaves the machine
+  const grey = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAAAAAA6fptVAAAACklEQVR4nGNgAAAAAgAB4iG8MwAAAABJRU5ErkJggg==", "base64");
+  await page.route("https://tiles.maps.eox.at/**", (route) => {
+    asked.push(route.request().url());
+    return route.fulfill({ status: 200, contentType: "image/png", body: grey });
+  });
+  await enter(page, sandbox, "#lat=48.5&lon=34&z=4");
+  await still(page);
+  expect(asked).toEqual([]);
+  await page.locator("#tab-layers").click();
+  await page.locator("#imagery").selectOption("s2-2016");
+  await expect.poll(() => asked.length, { timeout: 30_000 }).toBeGreaterThan(0);
+  expect(asked[0]).toMatch(/^https:\/\/tiles\.maps\.eox\.at\/wmts\/1\.0\.0\/s2cloudless_3857\/default\/g\/\d+\/\d+\/\d+\.jpg$/);
+  const order = await page.evaluate(() => (window as unknown as { __map: { getStyle(): { layers: { id: string }[] } } }).__map.getStyle().layers.map((l) => l.id));
+  expect(order.slice(0, 2)).toEqual(["background", "imagery"]); // under every pack layer
+  await expect(page.locator(".maplibregl-ctrl-attrib")).toContainText("Sentinel-2 cloudless");
+  // a keyed source without its key asks for nothing and says why
+  await page.locator("#imagery").selectOption("maptiler");
+  await expect(page.locator("#imagery-key-field")).toBeVisible();
+  await expect(page.locator("#imagery-note")).toContainText("Enter your key");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __map: { getLayer(id: string): unknown } }).__map.getLayer("imagery") ?? null)).toBeNull();
+  await page.locator("#imagery").selectOption("");
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __map: { getLayer(id: string): unknown } }).__map.getLayer("imagery") ?? null)).toBeNull();
+});

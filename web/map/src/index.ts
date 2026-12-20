@@ -6,6 +6,7 @@ export * from "./colors";
 export * from "./draw";
 export * from "./engine";
 export * from "./geo";
+export * from "./imagery";
 export * from "./layers";
 export * from "./mapview";
 export * from "./packs";

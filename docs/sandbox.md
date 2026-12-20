@@ -123,6 +123,24 @@ section lists every layer of the open packs, with its feature count and the zoom
 The switches are remembered in the browser. Postcodes, towns, metro areas, time zones, airports and
 notable places start switched off.
 
+**Imagery** lays aerial or satellite imagery under the map, to check placewise's outlines against
+the ground. There is none until you choose one. The fills then clear and the lines turn light, and
+the provider's credit is shown at the bottom. Its tiles come from the provider over the internet, so
+the provider sees the part of the map you look at; nothing else in the Sandbox leaves your machine.
+
+| Imagery | Where, how sharp | Terms |
+|---|---|---|
+| Sentinel-2 cloudless 2016 (EOX) | the world, about 10 m | CC BY 4.0 |
+| USGS National Map | the United States, 1 m (white outside it) | public domain |
+| swisstopo SWISSIMAGE | Switzerland, 10 cm | free, no registration |
+| IGN BD ORTHO | France, 20 cm | Licence Ouverte 2.0 |
+| MapTiler Satellite | the world, 5 cm to 2 m | your MapTiler key; its free plan is for non-commercial use |
+| Esri World Imagery | the world, 0.3 to 1 m in most places | your ArcGIS Location Platform key |
+
+A key is typed in the Layers tab, kept in your browser, and sent only to its provider. EOX's later
+Sentinel-2 years (CC BY-NC-SA) and Esri's tiles without a key are not offered: their terms don't
+allow it. Apple's imagery can't be drawn by another map library.
+
 ![New York with postcodes switched on in the Layers tab](images/sandbox-layers.png)
 
 ![Europe labelled in Japanese](images/sandbox-language-ja.png)
@@ -220,7 +238,7 @@ made again. The tiles come:
 A layer that two packs hold (world-admin's countries and world's) is drawn once. MapLibre GL JS
 draws the tiles. Labels come from a separate label tile that the engine names in the chosen
 language under the chosen worldview. Glyphs are drawn locally, so the page needs no network
-beyond the loopback server.
+beyond the loopback server, unless you choose imagery: its page policy allows those hosts only.
 
 Each layer has its own source, so a hidden layer costs nothing. Its first zoom is chosen per layer
 from its density: a tile at that zoom holds at most about 250,000 vertices or 600 points in 97% of

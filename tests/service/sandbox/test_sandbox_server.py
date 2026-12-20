@@ -2,8 +2,10 @@
 HTTP Range, the pack index, path safety, and the /v1 API it keeps as the fallback engine."""
 
 import errno
+import re
 import socket
 import sys
+from pathlib import Path
 
 import numpy as np
 import pytest
@@ -250,6 +252,26 @@ def test_the_page_may_compile_webassembly(sandbox):
     csp = call(sandbox, "GET", "/").headers["Content-Security-Policy"]
     assert "script-src 'self' 'wasm-unsafe-eval';" in csp
     assert "unsafe-eval'" not in csp.replace("wasm-unsafe-eval", "")  # no JavaScript eval
+
+
+def test_the_page_may_reach_the_imagery_hosts_and_no_others(sandbox):
+    csp = dict(
+        part.strip().split(" ", 1)
+        for part in call(sandbox, "GET", "/").headers["Content-Security-Policy"].split(";")
+    )
+    hosts = {f"https://{h}" for h in const.SANDBOX_IMAGERY_HOSTS}
+    for directive in ("connect-src", "img-src"):
+        allowed = set(csp[directive].split())
+        assert hosts <= allowed
+        assert not {
+            a for a in allowed - hosts if a.startswith(("http", "*")) or "*" in a
+        }  # no other site, no wildcard
+
+
+def test_the_imagery_hosts_are_the_maps_own():
+    """The hosts the page may reach are those of the map's imagery sources (web/map/src/imagery.ts)."""
+    source = (Path(__file__).parents[3] / "web/map/src/imagery.ts").read_text(encoding="utf-8")
+    assert set(re.findall(r'tiles:\s*"https://([a-z0-9.-]+)/', source)) == set(const.SANDBOX_IMAGERY_HOSTS)
 
 
 def test_a_whole_pack_file(sandbox, pack):

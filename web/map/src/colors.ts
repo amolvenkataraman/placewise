@@ -52,3 +52,14 @@ export const COLORS: Record<Theme, MapColors> = {
     ramp: ["#1757ac", "#338ced", "#84b9f3", "#cce3fd"], none: "#33373c",
   },
 };
+
+const CLEAR = "rgba(0,0,0,0)";
+
+/** Over imagery: no fills, so the ground shows, and light lines and labels that read on it. */
+export const IMAGERY_COLORS: MapColors = {
+  ...COLORS.dark,
+  sea: "#0b1520", land: CLEAR, water: CLEAR, localityFill: CLEAR, park: CLEAR,
+  border: "#ffffff", admin1: "#f2f2f2", admin2: "#d0d0d0", locality: "#ffd28a", parkLine: "#9cf28a",
+  postal: "#e3b6ff", timezone: "#ffc266", region: "#9cc8ff", label: "#f4f4f4", labelStrong: "#ffffff",
+  labelWater: "#a8d8ff", halo: "rgba(0,0,0,0.85)",
+};
