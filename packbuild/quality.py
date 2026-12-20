@@ -14,7 +14,11 @@ over the whole release, not over the place that was reported:
   another script has a name in it. Hong Kong's Central was "Victoria", in English alone.
 - `uninhabited`: a disputed area no city of the world pack lies in is decided by a record of its own,
   not by the one that takes whatever no other record covers. Nine islands were never looked at.
-- `label`: an answer that names anything has a label. Scarborough Shoal's was empty.
+- `areas`: at a point inside each disputed area, the de facto answer is the holder areas.json
+  records, and each of its views answers that view's country. Bassas da India answered TF in
+  2026.12.1 although record 0069 gives it no country.
+- `label`: an answer that names anything has a label, and no place is named by its id. Scarborough
+  Shoal's was empty; Bird Island's admin 1 was called "ne:VEN+99?".
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -122,12 +126,13 @@ def check_names(geo, points, names, tags):
 
 
 def check_labels(geo, points):
-    """`label`: no empty label where the answer names something."""
+    """`label`: no empty label where the answer names something, and no place named by its id."""
     out = []
     for r in geo.lookup_many(points[:, 0], points[:, 1]):
         if not r.label and (r.disputed or any(True for _ in _places(r))):
             name = r.disputed.name if r.disputed else next(_places(r))[0].name
             out.append(Finding("label", name, f"no label at a point in {name}"))
+        out += [Finding("label", p.id, f"named by its id as {f}") for p, f in _places(r) if p.name == p.id]
     return sorted(set(out))
 
 
@@ -173,6 +178,25 @@ def check_uninhabited(geo, areas):
         for i in sorted(set(ids) & set(areas))
         if i not in peopled and areas[i]["decision"] == CATCH_ALL_DECISION and areas[i].get("disputed", True)
     ]
+
+
+def check_areas(geo, areas):
+    """`areas`: at a point inside each disputed area, the de facto answer is its holder (none where
+    it has none) and each view areas.json gives answers that view's country."""
+    layer = geo.layers.layer("world/worldviews")
+    ids, out = layer.column("id"), []
+    for row in range(layer.count):
+        area = areas.get(ids[row])
+        if area is None or (point := _inside(layer, row)) is None:
+            continue
+        want = {None: area["holder"]} | {v: e["country"] for v, e in area["views"].items()}
+        for view, country in want.items():
+            r = geo.lookup(*point, **({"worldview": view} if view else {}))
+            got = r.cc or (r.country.id if r.country else None)  # "ne:SOL": no ISO code
+            if got != country:
+                said = f"in {view}'s view" if view else "de facto"
+                out.append(Finding("areas", ids[row], f"{area['ne_name']}: {got} {said}, {country} recorded"))
+    return out
 
 
 def check_against(index, previous):
@@ -244,6 +268,7 @@ def run(release, names, data, previous):
         *check_names(geo, points, table, LANGUAGES),
         *check_local_names(geo, languages_in(folder / "languages")),
         *check_uninhabited(geo, areas),
+        *check_areas(geo, areas),
         *check_labels(geo, points),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]

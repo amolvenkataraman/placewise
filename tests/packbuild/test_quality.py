@@ -62,6 +62,8 @@ def test_an_answer_with_names_and_no_label():
     shoal.label = "Scarborough Shoal"
     assert quality.check_labels(_Geo(shoal), HERE) == []
     assert quality.check_labels(_Geo(), HERE) == []  # nothing is named there
+    sliver = _result(admin1=_place("ne:VEN+99?", "ne:VEN+99?"), label="ne:VEN+99?, Venezuela")
+    assert _keys(quality.check_labels(_Geo(sliver), HERE)) == [("label", "ne:VEN+99?")]
 
 
 def test_a_large_city_with_no_name_in_its_own_script():
@@ -105,6 +107,27 @@ def test_an_area_without_a_city_needs_its_own_record():
         "settled": {"ne_name": "Scarborough Reef", "decision": "0032"},
     }
     assert _keys(quality.check_uninhabited(geo, areas)) == [("uninhabited", "rock")]
+
+
+def test_each_view_of_a_disputed_area_answers_the_country_recorded(monkeypatch):
+    layer = SimpleNamespace(count=2, column={"id": ["bassas", "somaliland"]}.get)
+    answers = {None: "TF", "FR": "TF"}
+
+    def lookup(lat, lon, worldview=None):
+        if lat == 2:
+            return SimpleNamespace(cc=None, country=SimpleNamespace(id="ne:SOL"))
+        return SimpleNamespace(cc=answers[worldview], country=None)
+
+    geo = _Geo(**{"world/worldviews": layer})
+    geo.lookup = lookup
+    monkeypatch.setattr(quality, "_inside", lambda layer, row: (row + 1, 0.0))
+    areas = {
+        "bassas": {"ne_name": "Bassas da India", "holder": None, "views": {"FR": {"country": "TF"}}},
+        "somaliland": {"ne_name": "Somaliland", "holder": "ne:SOL", "views": {}},
+    }
+    assert _keys(quality.check_areas(geo, areas)) == [("areas", "bassas")]  # TF de facto, not none
+    answers[None] = None
+    assert quality.check_areas(geo, areas) == []
 
 
 def test_what_the_last_release_had():
