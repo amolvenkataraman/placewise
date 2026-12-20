@@ -24,7 +24,8 @@ pub type Reading = (String, Option<String>);
 /// `fallback_keys` the name without generic words ("Peel Region" -> peel); `water_keys` the name
 /// without a water word ("Mississippi River" -> mississippi); `trailing` the query read with its
 /// last word as context ("Paris TX"). A postcode with a space ("SW1A 1AA") has `code` without it
-/// and `code_head`, its first part, to try when the whole code matches nothing.
+/// and `code_head`, its first part, to try when the whole code matches nothing. A code with digits
+/// beside a context ("75007, France") is `code` too, and `code_in_context`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Query {
     pub raw: String,
@@ -42,6 +43,7 @@ pub struct Query {
     pub trailing: Option<Box<Query>>,
     pub code: Option<String>,
     pub code_head: Option<String>,
+    pub code_in_context: bool,
     pub airport: bool,
 }
 
@@ -87,6 +89,15 @@ impl Query {
         if code.is_none() {
             (code, head) = spaced_code(&raw);
         }
+        let mut code_in_context = false;
+        if code.is_none() && !(context.is_empty() && place.is_none()) && name.chars().any(is_digit) {
+            (code, head) = if code_like(&name) {
+                (Some(name.clone()), None)
+            } else {
+                spaced_code(&name)
+            };
+            code_in_context = code.is_some();
+        }
         let trailing = trailing(&raw, &name, &context, place.as_deref(), host)?;
         Ok(Self {
             code_like: code_like(&raw),
@@ -97,6 +108,7 @@ impl Query {
             trailing,
             code,
             code_head: head,
+            code_in_context,
             airport,
             raw,
             name,

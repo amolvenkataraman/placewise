@@ -315,7 +315,7 @@
   {"q": "Cochin", "top": ["lgd:ulb:252220", "geonames:1273874"], "category": "old name"},
   {"q": "Mangalore", "top": ["lgd:ulb:252021", "geonames:1263780"], "category": "old name"},
   {"q": "Belgaum", "top": ["lgd:ulb:251824", "geonames:1276533"], "category": "old name"},
-  {"q": "Mysore", "top": ["lgd:ulb:252045"], "category": "old name", "needs": ["world:admin1.population"], "known": "the ind pack has no cities layer since LGD was dropped: Karnataka (formerly Mysore State, with admin1 population) now ranks above GeoNames' Mysuru"},
+  {"q": "Mysore", "top": ["lgd:ulb:252045", "geonames:1262321"], "category": "old name"},
   {"q": "Vizag", "top": ["lgd:ulb:251719", "geonames:1253102"], "category": "old name"},
   {"q": "Bangalore", "top": ["lgd:ulb:276600", "geonames:1277333"], "category": "old name"},
   {"q": "Trivandrum", "top": ["lgd:ulb:252260", "geonames:1254163"], "category": "old name"},

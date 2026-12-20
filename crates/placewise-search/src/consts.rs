@@ -34,6 +34,7 @@ pub const PLACE_KINDS: [&str; 25] = [
 pub const NAME_KINDS: [&str; 5] = ["official", "alias", "former", "abbreviation", "code"];
 pub const OFFICIAL: u8 = 0;
 pub const ALIAS: u8 = 1;
+pub const FORMER: u8 = 2;
 pub const ABBREVIATION: u8 = 3;
 pub const CODE: u8 = 4;
 /// How much each name kind is worth as a match, by [`NAME_KINDS`].
@@ -66,6 +67,8 @@ const fn eq(a: &[u8], b: &[u8]) -> bool {
 }
 
 pub const COUNTRY: u8 = kind("country");
+pub const ADMIN1: u8 = kind("admin1");
+pub const LOCALITY: u8 = kind("locality");
 pub const POSTAL: u8 = kind("postal_code");
 pub const PARK: u8 = kind("park");
 pub const WATER: u8 = kind("water");
@@ -86,6 +89,9 @@ pub const SPACED_CODE_LETTERS: usize = 3;
 pub const ID_SEPARATOR: char = ':';
 pub const GEO_SCHEME: &str = "geo";
 pub const AIRPORT_WORDS: [&str; 4] = ["airport", "airports", "intl", "international"];
+/// A state's other or former name that is also a city's name is the city's when the city has this
+/// rank or more ("Mysore": Mysuru before Karnataka, once Mysore State).
+pub const CITY_BEFORE_STATE_RANK: f64 = 0.5;
 pub const WATER_WORDS: [&str; 1] = ["river"];
 
 // -- gathering ----------------------------------------------------------------------------------

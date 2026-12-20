@@ -291,9 +291,16 @@ impl<'a, C: Container> Search<'a, C> {
         }
         if let Some(code) = &q.code {
             let before = g.pool.len();
-            g.each(Ask::Codes(code), &Tag::default())?;
+            let tag = || {
+                if q.code_in_context {
+                    Tag::group(0)
+                } else {
+                    Tag::default()
+                }
+            };
+            g.each(Ask::Codes(code), &tag())?;
             if let (Some(head), true) = (&q.code_head, g.pool.len() == before) {
-                g.each(Ask::Codes(head), &Tag::default())?;
+                g.each(Ask::Codes(head), &tag())?;
             }
         }
         if let Some(id) = &q.id {
