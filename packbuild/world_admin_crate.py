@@ -24,9 +24,9 @@ from pathlib import Path
 
 from placewise import attribution
 from placewise.constants.licences import LICENCES, PUBLIC_DOMAIN
+from placewise.constants.store import RELEASE_URL
 
 from .build_manifest import DATA_REPO
-from .release_mirrors import RELEASE_URL
 
 ROOT = Path(__file__).resolve().parents[1]
 CRATE = ROOT / "crates/placewise-world-admin"

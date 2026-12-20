@@ -27,7 +27,8 @@ holds or fetches by range.
 
 A pack compiled into the application can be opened beside others it downloaded and maps, as one
 `Geocoder`, through a boxed source (the `placewise-world-admin` crate is such a pack: 8 MB, the
-world's countries and admin-1 units, named in 20 languages). Packs come in any order.
+world's countries and admin-1 units, named in 12 languages and each place's own). Packs come in any
+order.
 
 ```rust
 use placewise::pack::{ByteSource, pw::Pw};

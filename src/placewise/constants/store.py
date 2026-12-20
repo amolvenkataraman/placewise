@@ -8,6 +8,8 @@
 # itself, which releases/latest never serves. A final release reads releases/latest/download/
 # (python -m placewise.tools.release refuses to release one that doesn't).
 DEFAULT_INDEX_URL = "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.12/index.json"
+# a data release's own files, whatever release is the latest
+RELEASE_URL = "https://github.com/{repo}/releases/download/{tag}/"
 INDEX_FILENAME = "index.json"  # appended to a mirror given as a directory
 # schema-3 packs are listed beside index.json; read first, index.json when a release has none
 INDEX_V3_FILENAME = "index-v3.json"

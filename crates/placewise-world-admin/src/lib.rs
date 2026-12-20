@@ -1,5 +1,5 @@
 //! placewise's `world-admin` pack, compiled in: the world's countries and admin-1 units, with
-//! their outlines, named in 20 languages.
+//! their outlines, named in 12 languages and each place's own.
 //!
 //! ```ignore
 //! use placewise::{Geocoder, LookupOptions, pack::pw::Pw};

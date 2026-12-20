@@ -2,8 +2,9 @@
 
 [placewise](https://github.com/amolvenkataraman/placewise)'s `world-admin` data pack, to compile
 into an application: the world's countries and admin-1 units (states, provinces, regions) with
-their outlines, named in 20 languages, under 8 MB. It answers the country and region of any point
-offline, before any other pack is downloaded.
+their outlines, named in 12 languages (Arabic, Chinese, English, French, German, Hindi, Italian,
+Japanese, Korean, Portuguese, Russian, Spanish) and each place's own, under 8 MB. It answers the
+country and region of any point offline, before any other pack is downloaded.
 
 ```rust
 use placewise::{Geocoder, LookupOptions, pack::pw::Pw};

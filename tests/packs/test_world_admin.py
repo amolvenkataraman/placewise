@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from pack_kit import blob_features, blob_ring, polygon_layer
 
-from packbuild import popgrid, world_admin
+from packbuild import popgrid, world_admin, world_admin_names
 from packbuild.pack3 import overview, topology
 from placewise import _core
 from placewise.model import Feature, Outline
@@ -192,12 +192,12 @@ def test_display_names_are_one_per_tag_in_the_bundled_and_local_languages():
         ("zh-Hant-HK", "上海市", "local", "cldr", "names"),  # zh-Hant answers it
         ("zh-Hant-TW", "上海", "local", "wikidata", "names"),
     ]
-    assert [(t, x) for t, x, *_ in world_admin.display_names(entries)] == [
+    assert [(t, x) for t, x, *_ in world_admin_names.display_names(entries)] == [
         ("de", "Shanghai"), ("en", "Shanghai"), ("und", "Shanghai Shi"), ("wuu", "上海"),
         ("zh-Hans", "上海市"), ("zh-Hant", "上海市"), ("zh-Hant-TW", "上海"),
     ]  # fmt: skip
     fallback = [("en", "Sansha", "transliteration", "geonames", "location")]
-    assert world_admin.display_names(fallback) == [("en", "Sansha", "transliteration", "geonames")]
+    assert world_admin_names.display_names(fallback) == [("en", "Sansha", "transliteration", "geonames")]
 
 
 def test_names_are_those_of_the_worlds_table(tmp_path, monkeypatch):
@@ -206,7 +206,7 @@ def test_names_are_those_of_the_worlds_table(tmp_path, monkeypatch):
     from placewise.model import Settings
 
     world = _world(tmp_path)
-    ids = {name: list(open_pack(world).layers[name].column("id")) for name in world_admin.NAMED}
+    ids = {name: list(open_pack(world).layers[name].column("id")) for name in world_admin_names.NAMED}
     texts = (("en", "Land", "location"), ("sw", "Nchi", "names"), ("zh-Hans", "地", "location"))
     rows = [
         ("world", layer, i, "CN", tag, f"{text} {i}", "local", "cldr", where)
@@ -219,10 +219,10 @@ def test_names_are_those_of_the_worlds_table(tmp_path, monkeypatch):
             f.write("\t".join(row) + "\n")
     monkeypatch.setattr("packbuild.pack3.names.policy", lambda: {"CN": ["zh-Hans"]})
     named, *_ = world_admin.build(
-        world, tmp_path / "out", tolerance_m=100, names=world_admin.names_for(table)
+        world, tmp_path / "out", tolerance_m=100, names=world_admin_names.names_for(table)
     )
     manifest = json.loads(_core.Pack(str(named)).manifest)
-    assert set(manifest["names"]["layers"]) == set(world_admin.NAMED)
+    assert set(manifest["names"]["layers"]) == set(world_admin_names.NAMED)
     assert set(manifest["languages"]) == {"en", "zh-Hans"}
     geo = Geocoder(packs=[str(named)], settings=Settings())
     for languages, text in ((["zh-Hans"], "地"), (["en"], "Land"), (["sw"], "地"), (None, "地")):
