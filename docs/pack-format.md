@@ -972,11 +972,17 @@ At the top level:
   location, then these, in order ("Mirrors and the order copies are tried"); integrity comes from
   the hashes, never the host. `packbuild.release` lists the release's own GitHub page first, then
   each `--mirror`, so the index alone is enough to install from.
+- `files` (optional, #48): the release's files that aren't packs but are read by a program, by name,
+  each with `url`, `sha256` and `size_bytes`. One so far: `coverage-<version>.json`, the report
+  behind the Sandbox's data views (per country: admin depth, names in local languages and English,
+  known gaps; each source's date), which `packbuild.release_coverage` describes and makes from
+  placewise-data's computed report. Readers that don't know the key ignore it, and nothing needs the
+  file to answer a lookup.
 - `assets`: the **release asset budget hook**. `count` is every asset of the release
-  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION and
-  DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack
-  planner (#21) groups small countries and thin languages so `count ≤ budget`, and the release
-  tooling fails when it isn't.
+  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION, DISCLAIMER,
+  `plan.json`, the coverage report and the frozen `index.json` pointer; no schema-2 archive since
+  the freeze); `budget` is 800. The pack planner (#21) groups small countries and thin languages so
+  `count ≤ budget`, and the release tooling fails when it isn't.
 - `schema` is the layout of this index (3, matching the packs it lists; accepted: index and pack
   schema move together from here on).
 

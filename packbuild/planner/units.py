@@ -51,6 +51,7 @@ EXTRA_ASSETS = (
     "ATTRIBUTION.md",
     "DISCLAIMER.md",
     "plan.json",
+    "coverage-<version>.json",
 )
 ATTESTATIONS = "GitHub's attestations API (placewise-data's attest workflow), not a release asset"
 

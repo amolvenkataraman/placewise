@@ -7,15 +7,17 @@ import subprocess
 
 import pytest
 from test_release import CLEAN, _pack, _plan_for, _pw, _release, _sha
+from test_release_coverage import add_computed_report
 
 from packbuild import build_manifest, frozen, lockfile, release
 
 
 @pytest.fixture(autouse=True)
 def lock(tmp_path, monkeypatch):
-    """An empty sources.lock.json as placewise-data's (as test_release's)."""
+    """An empty sources.lock.json as placewise-data's (as test_release's), its coverage report beside."""
     path = tmp_path / "sources.lock.json"
     lockfile.dump([], path)
+    add_computed_report(tmp_path)
     monkeypatch.setenv(lockfile.ENV_LOCKFILE, str(path))
     return path
 
@@ -133,6 +135,7 @@ def test_the_manifest_names_commits_inputs_and_outputs(tmp_path, lock):
     assert [o["name"] for o in doc["outputs"]] == [
         "ATTRIBUTION.md",
         "DISCLAIMER.md",
+        "coverage-2026.12.json",
         "index-v3.json",
         "index.json",
         "usa-2026.12.pw",

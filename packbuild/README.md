@@ -1367,6 +1367,7 @@ writes into `--out`:
 | `index-v3.json` | `packbuild.pack3.index`: relative URLs, so the directory is a complete mirror |
 | `ATTRIBUTION.md` | `attribution.render_markdown(only=...)`: the disclaimer, then just the sources these packs use |
 | `DISCLAIMER.md` | a copy of the repository's, which `ATTRIBUTION.md` links to |
+| `coverage-<version>.json` | `packbuild.release_coverage`: the compact coverage report the Sandbox's data views read, from placewise-data's `coverage/computed/<version>.json` and newest names report; listed in index-v3.json's `files` |
 | `build-manifest.json` | `packbuild.build_manifest`: code and lockfile commits, sha256 and size of every input and output |
 | `plan.json` | a copy of `--plan`, the planner's plan the packs were built to. The release must be exactly its packs, with its asset count; a real publish refuses a release without it |
 | `SHA256SUMS` | for `sha256sum -c` (every asset above) |
