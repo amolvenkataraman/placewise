@@ -129,17 +129,20 @@ export function hatchImages(c: MapColors): Record<string, { width: number; heigh
 
 const zoomed = (...stops: number[]) => ["interpolate", ["linear"], ["zoom"], ...stops] as unknown as ExpressionSpecification;
 
-/** The style layers of one drawn layer, bottom to top within it. */
-export function styleLayers(layer: TileLayer, view: string, c: MapColors): LayerSpecification[] {
+/** The style layers of one drawn layer, bottom to top within it. `lit`: one of its areas has been
+ * pointed at or opened. Before that its highlight has a constant opacity of 0, which MapLibre skips
+ * (and can still be pointed at); one that reads each area's state is drawn even when nothing shows. */
+export function styleLayers(layer: TileLayer, view: string, c: MapColors, lit = false): LayerSpecification[] {
   const base = { source: sourceId(layer.key), "source-layer": layer.key };
   const id = (part: string) => `${layer.key}#${part}`;
   const line = (part: string, paint: object) => ({ id: id(part), type: "line", ...base, layout: { "line-join": "round" }, paint });
   const fill = (part: string, paint: object) => ({ id: id(part), type: "fill", ...base, paint });
-  const differLine = unless(view, c.differ, "rgba(0,0,0,0)");
+  // nothing differs from de facto itself: not drawn at all
+  const differing = { "line-color": unless(view, c.differ, "rgba(0,0,0,0)"), "line-opacity": view === "de_facto" ? 0 : 1 };
   const state = (name: string) => ["boolean", ["feature-state", name], false];
   const hit = [
-    fill("hit", { "fill-color": c.accent, "fill-opacity": ["case", state("hover"), 0.16, state("open"), 0.07, 0] }),
-    line("open", { "line-color": c.accent, "line-width": ["case", state("open"), 2.2, 1.2], "line-opacity": ["case", state("open"), 1, state("hover"), 0.8, 0] }),
+    fill("hit", { "fill-color": c.accent, "fill-opacity": lit ? ["case", state("hover"), 0.16, state("open"), 0.07, 0] : 0 }),
+    line("open", { "line-color": c.accent, "line-width": ["case", state("open"), 2.2, 1.2], "line-opacity": lit ? ["case", state("open"), 1, state("hover"), 0.8, 0] : 0 }),
   ];
   const specs = ((): object[] => {
     const r = role(layer);
@@ -147,7 +150,7 @@ export function styleLayers(layer: TileLayer, view: string, c: MapColors): Layer
       case "land":
         return [
           fill("fill", { "fill-color": c.land }),
-          line("differ", { "line-color": differLine, "line-width": 2.5 }),
+          line("differ", { ...differing, "line-width": 2.5 }),
           line("line", { "line-color": c.border, "line-width": zoomed(1, 0.5, 6, 1.5) }),
           ...hit,
         ];
@@ -162,7 +165,7 @@ export function styleLayers(layer: TileLayer, view: string, c: MapColors): Layer
         return [fill("fill", { "fill-color": layer.layer === "marine" ? c.sea : c.water }), ...hit];
       case "admin1":
         return [
-          line("differ", { "line-color": differLine, "line-width": 2 }),
+          line("differ", { ...differing, "line-width": 2 }),
           line("line", { "line-color": c.admin1, "line-width": zoomed(3, 0.5, 8, 1.2), "line-opacity": zoomed(2, 0.25, 4, 0.9) }),
           ...hit,
         ];
@@ -248,8 +251,8 @@ export function labelLayer(c: MapColors): LayerSpecification {
     type: "symbol",
     source: "labels",
     "source-layer": "labels",
-    // disputed areas are named once there is room for them
-    filter: ["any", ["!=", kind, "worldviews"], [">=", ["zoom"], 4]],
+    // disputed areas and reservoirs are named once there is room for them
+    filter: [">=", ["zoom"], ["match", kind, "worldviews", 4, "reservoirs", 7, 0]],
     layout: {
       "text-field": ["get", "name"],
       "text-font": ["sans-serif"],

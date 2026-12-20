@@ -98,6 +98,7 @@ export class MapView {
   private openArea: MapArea | null = null;
   private hovered: MapArea | null = null;
   private again = false;
+  private readonly lit = new Set<string>(); // the layers with a highlight to draw (styleLayers)
 
   constructor(options: MapOptions) {
     this.view = options.view;
@@ -197,7 +198,7 @@ export class MapView {
 
   private specs(layer: TileLayer): LayerSpecification[] {
     const visibility = this.shown(layer) ? "visible" : "none";
-    return styleLayers(layer, this.view, COLORS[this.theme]).map(
+    return styleLayers(layer, this.view, COLORS[this.theme], this.lit.has(layer.key)).map(
       (spec) => ({ ...spec, layout: { ...(spec as { layout?: object }).layout, visibility } }) as LayerSpecification,
     );
   }
@@ -213,7 +214,7 @@ export class MapView {
     const colors = COLORS[this.theme];
     map.setPaintProperty("background", "background-color", colors.sea);
     for (const layer of [...this.layers, ...this.leaving]) {
-      for (const spec of styleLayers(layer, this.view, colors)) {
+      for (const spec of styleLayers(layer, this.view, colors, this.lit.has(layer.key))) {
         if (!map.getLayer(spec.id)) continue;
         for (const [name, value] of Object.entries(spec.paint ?? {})) map.setPaintProperty(spec.id, name as Parameters<maplibregl.Map["setPaintProperty"]>[1], value);
       }
@@ -310,6 +311,10 @@ export class MapView {
 
   private state(area: MapArea, state: Record<string, boolean>) {
     const source = sourceId(area.key);
+    if (area.key && !this.lit.has(area.key)) {
+      this.lit.add(area.key);
+      this.repaint();
+    }
     if (area.key && this.map.getSource(source)) this.map.setFeatureState({ source, sourceLayer: area.key, id: area.id }, state);
   }
 
