@@ -4,9 +4,9 @@
 
 import type * as maplibregl from "maplibre-gl";
 
-import { pickArea } from "./geo";
+import { pickArea } from "@placewise/map";
 import { escapeHtml } from "./markdown";
-import type { MapArea, MapView } from "./mapview";
+import type { MapArea, MapView } from "@placewise/map";
 
 const DOUBLE_MS = 260;
 const DOUBLE_PX = 14;

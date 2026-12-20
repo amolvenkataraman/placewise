@@ -1,7 +1,7 @@
 // A found place as the search box lists it, and where choosing it goes.
 import type { Entity } from "placewise";
 
-import { placeBox, width } from "./geo.ts"; // with its extension: Node reads this file in the tests
+import { placeBox, width } from "@placewise/map/geo"; // a subpath Node can read: this file runs in the tests
 
 export interface Pick {
   name: string;

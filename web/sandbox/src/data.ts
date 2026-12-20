@@ -9,7 +9,7 @@ import type { Context } from "./inspector";
 import { licenceLabel, viewName } from "./inspector";
 import type { Library } from "./library";
 import { escapeHtml } from "./markdown";
-import { bytes, languageName, packTitle } from "./packs";
+import { bytes, languageName, packTitle } from "@placewise/map";
 import { type CountryReport, DEPTHS, METRICS, type Metric, type Report, percent, steps, underView } from "./report";
 import { COLORS, type Theme } from "./theme";
 

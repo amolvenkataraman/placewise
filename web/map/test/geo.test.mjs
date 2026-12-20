@@ -1,9 +1,8 @@
-// The area a click means, and the hash route (src/geo.ts, src/route.ts).
+// The area a click means (src/geo.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
 import { parseBox, pickArea, pixels, width } from "../src/geo.ts";
-import { formatHash, parseHash } from "../src/route.ts";
 
 const france = { id: "FR", box: [42.3, -4.8, 51.1, 8.2] };
 const paris = { id: "FR-75", box: [48.8, 2.2, 48.9, 2.5] };
@@ -21,13 +20,4 @@ test("boxes cross the antimeridian", () => {
   assert.deepEqual(parseBox("-20,177,-15,-178"), [-20, 177, -15, -178]);
   assert.equal(parseBox("1,2,3"), null);
   assert.equal(parseBox(undefined), null);
-});
-
-test("the hash carries the compared worldview", () => {
-  const route = parseHash("#lat=30&lon=80&z=5&wv=IN&vs=CN");
-  assert.equal(route.wv, "IN");
-  assert.equal(route.vs, "CN");
-  assert.equal(formatHash(route), "#lat=30.0000&lon=80.0000&z=5&wv=IN&vs=CN");
-  assert.equal(parseHash("#vs=de_facto").vs, "de_facto");
-  assert.equal(parseHash("#vs=<b>").vs, undefined);
 });

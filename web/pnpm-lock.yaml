@@ -191,8 +191,27 @@ importers:
         specifier: ^7.0.2
         version: 7.0.2
 
+  map:
+    dependencies:
+      maplibre-gl:
+        specifier: ^6.22.0
+        version: 6.22.0
+      placewise:
+        specifier: workspace:*
+        version: link:../core
+    devDependencies:
+      typescript:
+        specifier: ^7.0.2
+        version: 7.0.2
+      vite:
+        specifier: ^8.4.2
+        version: 8.4.2
+
   sandbox:
     dependencies:
+      '@placewise/map':
+        specifier: workspace:*
+        version: link:../map
       maplibre-gl:
         specifier: ^6.22.0
         version: 6.22.0

@@ -11,9 +11,9 @@ import type { TileLayer } from "placewise";
 import type { PageEngine } from "./engine";
 import { type Box, parseBox } from "./geo";
 import { type Role, drawOrder, hatchImages, hitLayer, labelLayer, labelTiles, layerSource, orderOf, role, sourceId, styleLayers } from "./layers";
-import { DE_FACTO, LOCAL } from "./route";
+import { DE_FACTO, LOCAL } from "./views";
 import { TileCache } from "./tilecache";
-import { COLORS, type Theme } from "./theme";
+import { COLORS, type Theme } from "./colors";
 
 // MapLibre 6 runs its worker from a separate module; Vite emits it as an asset
 maplibregl.setWorkerUrl(workerUrl);

@@ -11,6 +11,8 @@
 // it, on the right of the divider (absent: no comparison); `lang` the language the
 // labels and answers are named in (absent: local, each place's own language).
 
+import { DE_FACTO, LOCAL } from "@placewise/map/views"; // a subpath Node can read: this file runs in the tests
+
 export interface Route {
   decision?: string;
   ql?: string;
@@ -23,8 +25,7 @@ export interface Route {
   lang?: string;
 }
 
-export const DE_FACTO = "de_facto";
-export const LOCAL = "local";
+export { DE_FACTO, LOCAL };
 
 function finite(value: string | null): number | undefined {
   if (value === null || value.trim() === "") return undefined;

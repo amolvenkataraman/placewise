@@ -257,8 +257,9 @@ paths also need the page's own `Origin` and a JSON body, which no other site can
 
 ## Building it
 
-`web/` is a pnpm workspace: `web/core` is the npm package, `web/sandbox` the page (Vite, TypeScript,
-MapLibre GL JS). Node is pinned in `.node-version`, pnpm in `web/package.json`.
+`web/` is a pnpm workspace: `web/core` is the npm package, `web/map` the map (`@placewise/map`, private:
+the engine's worker, the MapLibre view of its tiles, their styles, colours and cache, which packs a
+view needs, and area drawing, with no page UI), and `web/sandbox` the page (Vite, TypeScript). Node is pinned in `.node-version`, pnpm in `web/package.json`.
 
 ```sh
 cd web && pnpm install && pnpm --filter placewise build:wasm && pnpm build
@@ -273,7 +274,7 @@ running `placewise sandbox`.
 ## Tests
 
 `pnpm smoke` in `web/sandbox` runs the browser tests over synthetic packs, and `pnpm test` the
-page's unit tests; CI's `web` job runs both. With `SANDBOX_URL=http://127.0.0.1:8771` the smoke test
+page's unit tests (in `web/map`, the map's); CI's `web` job runs all three. With `SANDBOX_URL=http://127.0.0.1:8771` the smoke test
 runs against a Sandbox you started over real packs.
 
 CI's `sandbox-quicklinks` job clicks all 62 places of the Places tab and checks the page's answer

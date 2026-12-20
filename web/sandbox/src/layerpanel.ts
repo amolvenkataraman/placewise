@@ -3,7 +3,7 @@
 
 import type { TileLayer } from "placewise";
 
-import { LAYER_GROUPS, groupOf, role, shareAlike, shownByDefault } from "./layers";
+import { LAYER_GROUPS, groupOf, role, shareAlike, shownByDefault } from "@placewise/map";
 import { escapeHtml } from "./markdown";
 
 const STORE = "placewise-sandbox-layers-2";

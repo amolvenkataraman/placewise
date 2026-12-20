@@ -3,9 +3,9 @@
 // what it has read, and `generation` tells an answer made before a change from one made after.
 
 import { type SandboxState, type ServedIndex, type PackStatus, getCatalog, getIndex, getState, postPacks, postStart } from "./api";
-import type { PageEngine } from "./engine";
+import type { PageEngine } from "@placewise/map";
 import type { SourceInfo } from "./inspector";
-import { type Catalog, type Wish, ahead, attached, isRegional, wanted } from "./packs";
+import { type Catalog, type Wish, ahead, attached, isRegional, wanted } from "@placewise/map";
 
 const POLL_MS = 400;
 

@@ -3,10 +3,10 @@
 
 import type { Entity, Result } from "placewise";
 
-import { type Box, placeBox } from "./geo";
+import { type Box, placeBox } from "@placewise/map";
 import { type Context, licenceLabel, viewName } from "./inspector";
-import type { Role } from "./layers";
-import type { MapArea } from "./mapview";
+import type { Role } from "@placewise/map";
+import type { MapArea } from "@placewise/map";
 import { escapeHtml, skeleton } from "./markdown";
 
 const KINDS: Record<Role, string> = {

@@ -3,7 +3,7 @@
 
 import type { SandboxState } from "./api";
 import { escapeHtml } from "./markdown";
-import { bytes } from "./packs";
+import { bytes } from "@placewise/map";
 
 const KEY = "placewise-sandbox-agreed";
 const TITLES: Record<string, string> = {

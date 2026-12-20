@@ -1,7 +1,7 @@
 // Two worldviews side by side: a second map over the first, cut at a divider that is dragged or moved
 // with the arrow keys. The maps move together; each has its own worldview.
 
-import type { MapView } from "./mapview";
+import type { MapView } from "@placewise/map";
 
 export interface Compare {
   readonly on: boolean;

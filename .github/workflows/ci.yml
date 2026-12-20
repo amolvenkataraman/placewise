@@ -428,6 +428,9 @@ jobs:
       - name: The page's unit tests (web/sandbox/test)
         working-directory: web/sandbox
         run: pnpm test
+      - name: The map's unit tests (web/map/test)
+        working-directory: web/map
+        run: pnpm test
       - working-directory: web/sandbox
         run: pnpm exec playwright install --with-deps chromium-headless-shell
       - working-directory: web

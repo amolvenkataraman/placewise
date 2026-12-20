@@ -11,7 +11,7 @@
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification } from "maplibre-gl";
 import type { TileLayer } from "placewise";
 
-import type { MapColors } from "./theme";
+import type { MapColors } from "./colors";
 
 /** The worldview codes: Natural Earth's 31 points of view, the decision register's view codes
  * (docs/worldviews.md). */

@@ -9,7 +9,8 @@
 
 import type * as maplibregl from "maplibre-gl";
 
-export type Box = [number, number, number, number];
+import type { Box } from "./geo";
+
 export type Drawn = { kind: "box"; box: Box } | { kind: "polygon"; ring: number[][] };
 export type Mode = "box" | "polygon";
 

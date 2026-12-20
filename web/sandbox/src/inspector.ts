@@ -7,8 +7,8 @@
 import type { Area, AreaResult, Result } from "placewise";
 
 import type { Register } from "./decisions";
-import type { PageEngine } from "./engine";
-import { VIEWS, VIEW_NAMES } from "./layers";
+import type { PageEngine } from "@placewise/map";
+import { VIEWS, VIEW_NAMES } from "@placewise/map";
 import { escapeHtml, skeleton } from "./markdown";
 
 export interface SourceInfo {

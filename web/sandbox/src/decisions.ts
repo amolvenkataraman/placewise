@@ -8,7 +8,7 @@
 
 import type { Result } from "placewise";
 
-import type { PageEngine as Engine } from "./engine";
+import type { PageEngine as Engine } from "@placewise/map";
 
 import { escapeHtml, renderMarkdown } from "./markdown";
 import { DE_FACTO } from "./route";

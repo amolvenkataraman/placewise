@@ -4,7 +4,7 @@
 import type { PackInfo } from "placewise";
 
 import type { SourceInfo } from "./inspector";
-import type { Catalog } from "./packs";
+import type { Catalog } from "@placewise/map";
 
 export type PackState = "ready" | "absent" | "queued" | "checking" | "fetching" | "failed" | "refused";
 

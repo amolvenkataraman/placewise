@@ -3,7 +3,7 @@
 
 import type { Library } from "./library";
 import { escapeHtml } from "./markdown";
-import { bytes } from "./packs";
+import { bytes } from "@placewise/map";
 
 export function renderProgress(root: HTMLElement, live: HTMLElement, library: Library, title: (name: string) => string) {
   const wanted = library.want;

@@ -2,7 +2,7 @@
 // may be unfinished), Enter for a full search (`find`), and a chosen place flown to. It follows
 // the ARIA combobox pattern: arrows move through the suggestions, Enter picks, Escape closes.
 
-import type { PageEngine } from "./engine";
+import type { PageEngine } from "@placewise/map";
 import { escapeHtml } from "./markdown";
 import { type Pick, suggestion } from "./suggestion";
 
