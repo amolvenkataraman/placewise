@@ -1,6 +1,8 @@
 [workspace]
 resolver = "3"
 members = ["crates/*"]
+# a data pack, versioned as the data; it builds only once its pack is fetched
+exclude = ["crates/placewise-world-admin"]
 
 [workspace.package]
 version = "0.3.0-dev.0"
@@ -9,7 +11,8 @@ rust-version = "1.87"
 license = "Apache-2.0 OR MIT"
 authors = ["Amol Venkataraman"]
 repository = "https://github.com/amolvenkataraman/placewise"
-# nothing is published before 0.2.0 (#9)
+# of the crates that stay here: the Python and wasm bindings (published to PyPI and npm) and the
+# pack writer. The others don't inherit it, and go to crates.io (.github/workflows/crates.yml)
 publish = false
 
 [workspace.dependencies]

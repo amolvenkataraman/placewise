@@ -7,8 +7,8 @@ rust-version.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-# until its API is final (#44)
-publish = false
+keywords = ["geocoding", "reverse-geocoding", "offline", "geography"]
+categories = ["science::geospatial"]
 
 [features]
 # Geocoder::open: packs on disk, memory-mapped
@@ -36,3 +36,6 @@ required-features = ["files"]
 
 [lints]
 workspace = true
+
+[package.metadata.docs.rs]
+all-features = true
