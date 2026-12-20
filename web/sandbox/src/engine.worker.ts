@@ -1,8 +1,8 @@
 // The page's engine, in a Worker: the wasm build of the core (the `placewise` package, #17) over
 // the packs `placewise sandbox` serves, read with synchronous HTTP Range requests (which block
 // this worker, never the page). It answers lookups, searches and names, and makes the map's
-// vector tiles (docs/sandbox-rendering.md). It starts with no packs; the page adds and drops them
-// (`setPacks`), and the packs that stay keep what they have read.
+// vector tiles (docs/sandbox.md, "How it works"). It starts with no packs; the page adds and drops
+// them (`setPacks`), and the packs that stay keep what they have read.
 //
 // Jobs queue here and run one at a time, the page's questions first (lookups, search), then label
 // tiles, then geometry tiles, newest first: a tile the map no longer needs is cancelled before it

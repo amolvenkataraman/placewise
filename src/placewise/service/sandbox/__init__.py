@@ -1,6 +1,6 @@
 """The Sandbox: a local map of the installed packs (web/sandbox), served on loopback only by
 `placewise sandbox`. See server.py for what it serves, library.py for where its packs come from, and
-docs/sandbox-rendering.md.
+docs/sandbox.md, "How it works".
 
     from placewise.service.sandbox import make_sandbox_server, WEB_DIR
     server = make_sandbox_server(geocoder, settings, web=WEB_DIR, packs=[...], decisions=None, port=0)
