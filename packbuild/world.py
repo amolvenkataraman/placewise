@@ -73,6 +73,7 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
         *world_aliases.curated(),
     )
     log.info("features with aliases: %s", counts)
+    country_overrides(countries)
     airports = ourairports.airports(get(url("ourairports", "airports")))
     log.info("airports with a served city: %d", served.add(airports, cities, served.load()))
     facts = country_profiles.country_facts(
@@ -93,6 +94,28 @@ def admin1_english():
         log.warning("no %s: admin-1 names are Natural Earth's name_en alone", found)
         return {}
     return {row["id"]: row["name"] for row in json.loads(found.read_text(encoding="utf-8"))["names"]}
+
+
+def country_overrides(countries):
+    """Name `countries` in place by the curated datasets/names/overrides.json where it replaces
+    Natural Earth's own English name: the stored name is what a unit without local languages (the
+    Spratly Islands, Northern Cyprus) shows by default, and what search finds it by. The name
+    replaced stays as an alias, unless it was a data error (rule 2c: "Wake Island" for the Spratly
+    Islands unit)."""
+    found = datasets.path("names", "overrides.json")
+    if not found.is_file():
+        log.warning("no %s: countries keep Natural Earth's names", found)
+        return
+    rows = json.loads(found.read_text(encoding="utf-8"))["overrides"]
+    mine = {r["id"]: r for r in rows if r["lang"] == "en" and r.get("source") == "naturalearth-countries"}
+    names_, aliases = countries.columns["name"], countries.columns["aliases"]
+    for i, ident in enumerate(countries.columns["id"]):
+        row = mine.get(ident)
+        if row is None or names_[i] != row["replaces"]:
+            continue
+        if row["rule"] != "2c":
+            aliases[i] = "|".join(filter(None, (names_[i], aliases[i])))
+        names_[i] = row["name"]
 
 
 def admin1_population(admin1, cities, admin1_codes_path):
