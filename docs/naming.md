@@ -61,8 +61,11 @@ The name of a place is the first display name found along one list of languages:
    local-use list from the language policy (placewise-data `datasets/languages`, carried in each
    pack's manifest), again subdivision first. `local` inside an operator override means the
    policy's list;
-4. after the list, the local languages again (as if `local` ended every list), then
-5. the stored name.
+4. after the list, for a list that names Chinese in one script (`zh-Hant`, `zh-Hans-SG`), the name
+   in the other script: a reader of Traditional Chinese gets Delhi as 德里, the `zh-Hans` name,
+   not the Hindi one (`local` never does this: it keeps the policy's script);
+5. then the local languages again (as if `local` ended every list), then
+6. the stored name.
 
 The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and
 `regions = {"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
