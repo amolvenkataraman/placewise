@@ -25,7 +25,7 @@ browser remembers the answer.
 
 ![The start screen: what will be fetched, its size and its folder](images/sandbox-start.png)
 
-- **First** come `world-admin` (7 MB, enough to draw the world), then `world` and `world-water`,
+- **First** come `world-admin` (8 MB, enough to draw the world), then `world` and `world-water`,
   about 73 MB in all.
 - **From zoom 5** the packs of the countries in view load by themselves, parks from zoom 7, and
   postcodes once their layer is on. Opening an answer loads its country's pack at any zoom. Chips at

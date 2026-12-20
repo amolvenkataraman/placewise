@@ -68,7 +68,7 @@ Data 2026.12, size to download. `placewise data list` shows the current ones.
 | `world-notable` | 36 MB | 177,000 landmarks, stations, universities, stadiums |
 | `world-towns` | 6 MB | town outlines outside the US, Canada and India |
 | names packs: `world-names-de`, `usa-names-es`, ... | mostly under 1 MB each | names in other languages ([naming.md](naming.md#names-in-local-languages)) |
-| `world-admin` | 7 MB | countries and states only, to bundle in an app ([pack-format.md](pack-format.md#world-admin)); in Rust, the [`placewise-world-admin`](rust-api.md) crate |
+| `world-admin` | 8 MB | countries and states only, to bundle in an app ([pack-format.md](pack-format.md#world-admin)); in Rust, the [`placewise-world-admin`](rust-api.md) crate |
 
 **European park outlines** (`eur-parks`) are in data 2026.11.1 and not in 2026.12: the European
 Environment Agency's service was down when it was built.
