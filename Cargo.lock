@@ -337,7 +337,7 @@ checksum = "f6b464fbc74e149a392436b17d523f769e057cb6877f6a5c4618bc6f11800548"
 
 [[package]]
 name = "placewise"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "geocoordinates",
  "placewise-engine",
@@ -350,7 +350,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-engine"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "libm",
  "placewise-pack",
@@ -361,7 +361,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-files"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "memmap2",
  "placewise-pack",
@@ -369,7 +369,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-pack"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "bytemuck",
  "geocoordinates",
@@ -382,7 +382,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-packwrite"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "placewise-pack",
  "serde_json",
@@ -392,7 +392,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-py"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "geocoordinates",
  "numpy",
@@ -409,7 +409,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-search"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "libm",
  "placewise-engine",
@@ -422,7 +422,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-store"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "lzma-rust2",
  "placewise-pack",
@@ -433,7 +433,7 @@ dependencies = [
 
 [[package]]
 name = "placewise-wasm"
-version = "0.3.0-rc.3"
+version = "0.3.0-rc.4"
 dependencies = [
  "js-sys",
  "libm",

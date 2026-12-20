@@ -1,6 +1,6 @@
 [project]
 name = "placewise"
-version = "0.3.0rc3"
+version = "0.3.0rc4"
 description = "Offline, two-way geocoding and geo toolkit: the place people would name, plus distances, bearings, shapes and coordinates."
 readme = "README.md"
 # the code is Apache-2.0 OR MIT; the data tables generated into the package are CC BY 4.0 and Unicode-3.0 (NOTICE)

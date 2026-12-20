@@ -8,7 +8,7 @@
 The headline names load on first use, so `import placewise` stays cheap for toolkit-only users.
 """
 
-__version__ = "0.3.0rc3"
+__version__ = "0.3.0rc4"
 
 # name -> (module, attribute)
 _LAZY = {
