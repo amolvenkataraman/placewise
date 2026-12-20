@@ -3,6 +3,7 @@
     uv run python -m packbuild.release --packs ~/.placewise/packbuild/out/world-2026.12 \\
         ~/.placewise/packbuild/out/usa-2026.12 --pw ~/.placewise/packbuild/pw/world-2026.12.pw \\
         ~/.placewise/packbuild/pw/usa-2026.12.pw --plan plan-2026.12.json \\
+        --names names-2026.12.tsv.gz --previous 2026.11.1/index-v3.json \\
         --out ~/.placewise/packbuild/release/2026.12
 
 `--packs` are the built pack directories, which every check below reads; `--pw` their schema-3
@@ -17,9 +18,8 @@ attestation bundle placewise-data's attest workflow makes at publish), `SHA256SU
 `release-notes.md` (the release description, not an asset). The directory is a complete mirror
 but for that bundle. It then prints the `gh release create` command it would run.
 `--publish` runs it, and is refused unless PLACEWISE_ALLOW_PUBLISH=1 is set as well.
-`--prerelease` publishes the same files without making them the latest release, so clients don't
-see them until `gh release edit <tag> --prerelease=false --latest` does (docs/self-hosting.md,
-"Trying a release before it is out").
+`--prerelease` publishes the same files without making them the latest release, which clients read
+(docs/self-hosting.md, "Trying a release before it is out").
 
 index-v3.json is also the release's mirror list: beside each pack's sha256 its `mirrors` name the
 places holding these files, the release's own page on GitHub first (RELEASE_URL), then each
@@ -35,14 +35,12 @@ release without the pointer, any other bytes under its name, and any tag or asse
 the 2026.11.1 release (and, before uploading, checks it is still exactly as pinned). After
 publishing, `python -m packbuild.frozen check` confirms the latest release serves the pointer.
 
-Every output is byte-for-byte reproducible: preparing the same packs twice gives the same files.
-
-Share-alike sources (placewise.constants.licences.SHARE_ALIKE) may only be in a share-alike pack,
+Every output is byte-for-byte reproducible. Share-alike sources (placewise.constants.licences.SHARE_ALIKE) may only be in a share-alike pack,
 one whose name ends in `-sa` (placewise.constants.packs.SHARE_ALIKE_SUFFIX); any other pack that
 lists one is refused.
 
-The release asset budget (packbuild.planner, docs/pack-planning.md): a release whose assets would
-number more than ASSET_BUDGET (800, under GitHub's 1,000) is refused before anything is written.
+The release asset budget (packbuild.planner, docs/pack-planning.md): more than ASSET_BUDGET assets
+(800, under GitHub's 1,000) are refused before anything is written.
 
 Release blocks (packbuild.lockfile): every pack needs the record of the inputs it was built from
 (`.inputs/<name>-<version>.json` in its output folder, written by packbuild's write_pack), and a
@@ -50,6 +48,9 @@ pack is refused if that record is missing, if an input's bytes are not the ones 
 accepts, or if sources.lock.json blocks publishing an input it used (`"publish": {"status":
 "blocked", ...}`, until the maintainer signs off). Local builds may use blocked inputs; no release
 may.
+
+Quality gate (packbuild.quality): the engine opens the prepared directory and is asked what it
+answers (`--names`, `--previous`); a finding known-gaps.pkl doesn't list stops the publish step.
 
 Decision gate (packbuild.decisions): a pack built from an input that a record of placewise-data's
 register depends on carries strings that record decides, and is refused unless the record is
@@ -74,7 +75,7 @@ from placewise.constants import packs as consts
 from placewise.constants.store import PACK_FILE_SUFFIX, PACK_VERSION_PATTERN
 from placewise.packs import open_pack
 
-from . import build_manifest, decisions, frozen, lockfile, release_coverage
+from . import build_manifest, datasets, decisions, frozen, lockfile, quality, release_coverage
 from .pack3 import index as pack3_index
 from .planner.units import EXTRA_ASSETS, Policy
 from .release_checks import check_excluded_names, check_plan, check_share_alike
@@ -353,9 +354,7 @@ def _copy_into(path, out_dir):
 
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m packbuild.release", description=__doc__.split("\n")[0])
-    parser.add_argument(
-        "--packs", nargs="+", type=Path, required=True, metavar="DIR", help="built pack directories"
-    )
+    parser.add_argument("--packs", nargs="+", type=Path, required=True, help="built pack directories")
     parser.add_argument(
         "--pw", nargs="+", type=Path, required=True, metavar="FILE",
         help="their schema-3 packs (.pw), one per pack: what the release publishes",
@@ -364,12 +363,12 @@ def main(argv=None):
         "--plan", type=Path, required=True, metavar="FILE",
         help="the planner's plan-<version>.json the packs were built to (released as plan.json)",
     )  # fmt: skip
+    parser.add_argument("--names", type=Path, required=True, help="the build's names-<version>.tsv.gz")
+    parser.add_argument("--previous", type=Path, required=True, help="the last release's index-v3.json")
     parser.add_argument("--out", type=Path, required=True, metavar="DIR", help="release directory to write")
     parser.add_argument("--tag", help="release tag (default: the packs' version)")
     parser.add_argument("--repo", default=DATA_REPO, help=f"GitHub owner/name (default {DATA_REPO})")
-    parser.add_argument(
-        "--publish", action="store_true", help=f"create the GitHub release (needs {ALLOW_PUBLISH_ENV}=1)"
-    )
+    parser.add_argument("--publish", action="store_true", help=f"publish it (needs {ALLOW_PUBLISH_ENV}=1)")
     parser.add_argument(
         "--prerelease", action="store_true",
         help="publish without making it the latest release, to try it first",
@@ -381,18 +380,19 @@ def main(argv=None):
     )  # fmt: skip
     args = parser.parse_args(argv)
     if args.publish and os.environ.get(ALLOW_PUBLISH_ENV) != "1":
-        print(f"refusing to publish: set {ALLOW_PUBLISH_ENV}=1 as well as --publish", file=sys.stderr)
+        print(f"not publishing: set {ALLOW_PUBLISH_ENV}=1 as well as --publish", file=sys.stderr)
         return 2
     version = args.tag or _manifest(args.packs[0])["version"]
     mirrors = release_mirrors(version, args.mirror, args.repo)
     plan = prepare_release(args.packs, args.out, pw=args.pw, plan=args.plan, mirrors=mirrors)
     for path in (*plan.assets, plan.notes):
         print(f"{path.stat().st_size:>12,}  {path}")
+    if found := quality.problems(args.out, args.names, datasets.root().parent, args.previous):
+        print("refusing this release (packbuild.quality):", *found, sep="\n- ", file=sys.stderr)
+        return 1
     publish(plan, repo=args.repo, tag=args.tag, dry_run=not args.publish, prerelease=args.prerelease)
     if args.prerelease:
-        print(
-            f"to make it the latest: gh release edit {version} --repo {args.repo} --prerelease=false --latest"
-        )
+        print(f"to make it the latest: gh release edit {version} -R {args.repo} --prerelease=false --latest")
     return 0
 
 

@@ -59,7 +59,7 @@ uv run python -m packbuild.world_admin $OUT/world-$V --names $T --out $B/wa --ch
 
 # 6. prepare: verify, index, manifest. Nothing is uploaded; it prints the gh command it would run
 uv run python -m packbuild.release --packs <every pack directory> --pw <every .pw> \
-    --plan $PLAN --out $B/release
+    --plan $PLAN --names $T --previous <the last release's index-v3.json> --out $B/release
 ```
 
 The postal packs of step 5 go through step 3's `augment` and `convert` like the rest, and the admin
@@ -104,6 +104,23 @@ Everything is checked before anything is written. `packbuild.release` refuses:
 - packs that aren't exactly the plan's, or more than 800 assets;
 - a version without its coverage report in placewise-data (`coverage/computed/<version>.json`);
 - anything touching the frozen release below.
+
+Once the directory is written, the engine opens it and is asked what it answers
+([quality.py](../quality.py)). `packbuild.release` then refuses, before publishing:
+
+| Check | Finds |
+|---|---|
+| `names` | a place that answers without the name the names table has for it |
+| `local-name` | a city of 100,000 people, or a capital, with no name in the script used there |
+| `uninhabited` | a disputed area without a city that no decision record covers by itself |
+| `label` | an answer that names something and has an empty label |
+| `missing` | a pack, layer or language the last release had |
+| `fewer` | a layer, or a language's names, down by more than 2% |
+
+Fix each finding, or list it with its reason in placewise-data's `known-gaps.pkl`. A listed finding
+that is gone is refused too, so the list stays true. `python -m packbuild.quality DIR --names ...
+--previous ... --all` prints everything found, listed or not. A defect somebody reports gets its check
+here first ([the data bug process](https://github.com/amolvenkataraman/placewise-data/blob/main/docs/data-bugs.md)).
 
 Publishing needs both `--publish` and `PLACEWISE_ALLOW_PUBLISH=1`. It also refuses a code or
 placewise-data checkout that wasn't a clean git commit.

@@ -348,7 +348,7 @@ def _argv(built, out, *extra):
     plan = _plan_for(built, out.parent / "plan-2026.12.json")
     return [
         "--packs", *map(str, built), "--pw", *map(str, _pw(built)), "--plan", str(plan), "--out", str(out),
-        *extra,
+        "--names", "names.tsv.gz", "--previous", "index-v3.json", *extra,
     ]  # fmt: skip
 
 
@@ -356,6 +356,7 @@ def _argv(built, out, *extra):
 def clean(monkeypatch):
     """The CLI reads the commits from git; `runs` stubs subprocess, so give it a clean checkout."""
     monkeypatch.setattr(release.build_manifest, "provenance", lambda lock: CLEAN)
+    monkeypatch.setattr(release.quality, "problems", lambda *_: [])  # tests/packbuild/test_quality.py
 
 
 def test_cli_prepares_only_by_default(tmp_path, built, clean, runs, capsys):
@@ -374,7 +375,7 @@ def test_cli_prerelease_says_how_to_promote_it(tmp_path, built, clean, runs, cap
     assert release.main(argv) == 0
     printed = capsys.readouterr().out
     assert "--prerelease " in printed
-    assert "gh release edit 2026.12 --repo amolvenkataraman/placewise-data --prerelease=false" in printed
+    assert "gh release edit 2026.12 -R amolvenkataraman/placewise-data --prerelease=false" in printed
     assert json.loads((out / "index-v3.json").read_text())["mirrors"][1] == "https://cdn.example.org/2026.12/"
 
 

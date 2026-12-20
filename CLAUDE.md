@@ -10,6 +10,6 @@ Read [CONTRIBUTING.md](CONTRIBUTING.md) first; it has the commands and the conve
   flag the release that had the defect.
 - **Where issues go:** a wrong answer in
   [placewise-data](https://github.com/amolvenkataraman/placewise-data/issues), a software fault here. The
-  steps are in placewise-data's
-  [docs/data-bugs.md](https://github.com/amolvenkataraman/placewise-data/blob/main/docs/data-bugs.md).
+  steps are its
+  [data bug process](https://github.com/amolvenkataraman/placewise-data/blob/main/docs/data-bugs.md).
 - Limits we accept are in [docs/limits.md](docs/limits.md).
