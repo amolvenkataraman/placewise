@@ -76,3 +76,26 @@ fn a_tile_keeps_the_names_it_shares() -> Outcome<()> {
     assert_eq!(world.answer.country, None);
     Ok(())
 }
+
+/// A pack compiled into the application beside one mapped from disk (docs/rust-api.md).
+#[test]
+fn a_bundled_pack_beside_mapped_files() {
+    use placewise::pack::{ByteSource, pw::Pw};
+    type Source = Box<dyn ByteSource + Send + Sync>;
+
+    static WORLD: &[u8] = include_bytes!("data/world.pw");
+    let alpha = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/alpha.pw");
+    let bundled: Source = Box::new(WORLD);
+    let mapped: Source = Box::new(placewise::files::map_file(alpha.as_ref()).unwrap());
+    let mixed = Geocoder::new([Pw::open(mapped).unwrap(), Pw::open(bundled).unwrap()]).unwrap();
+
+    let world = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/world.pw");
+    let disk = Geocoder::open([world, alpha]).unwrap();
+    let options = LookupOptions::default();
+    let (a, b) = (
+        mixed.lookup(0.75, -138.25, &options).unwrap(),
+        disk.lookup(0.75, -138.25, &options).unwrap(),
+    );
+    assert_eq!((a.label, a.data_version), (b.label, b.data_version));
+    assert_eq!(placewise::VERSION, env!("CARGO_PKG_VERSION"));
+}

@@ -25,6 +25,36 @@ or `Error::Pack` (a pack that can't be read). Without the `files` feature the cr
 itself: `Geocoder::new` takes any `pack::Container`, such as an `AnyPack` over bytes the application
 holds or fetches by range.
 
+A pack compiled into the application can be opened beside others it downloaded and maps, as one
+`Geocoder`, through a boxed source (the `placewise-world-admin` crate is such a pack: 8 MB, the
+world's countries and admin-1 units, named in 20 languages). Packs come in any order.
+
+```rust
+use placewise::pack::{ByteSource, pw::Pw};
+
+type Source = Box<dyn ByteSource + Send + Sync>;
+
+let bundled: Source = Box::new(placewise_world_admin::PACK);
+let canada: Source = Box::new(placewise::files::map_file("packs/can-2026.12.pw".as_ref())?);
+let geo = Geocoder::new([Pw::open(bundled)?, Pw::open(canada)?])?;
+```
+
+## Credits
+
+What to show for the packs an application uses, from the `index-v3.json` it installs from
+(`placewise-store`, also with `default-features = false`):
+
+```rust
+let sources = placewise_store::Sources::from_index(&index_bytes)?;
+for (id, source) in sources.of_packs(["world", "can"])? {
+    // source.credit, source.licence, source.licence_url, source.notice
+}
+```
+
+`Index::sources` holds the same for an `Index` already parsed, also from its offline cache, and
+`Sources::from_records(placewise_world_admin::SOURCES_JSON.as_bytes())` the bundled pack's. A pack
+or source without a record is an error, never left out in silence.
+
 ## With geocoordinates
 
 placewise takes WGS84 degrees only. The `geocoordinates` crate turns other things into them;
@@ -76,7 +106,7 @@ one is missing here, or names a Rust item that isn't there.
 | `world.subregion` | `Subregions::lookup` |
 | `world.subregions` | `Reference::subregions` |
 | `world.group`, `world.groups`, `world.is_member`, `world.members`, `world.regions`, `world.profile` | None: groups and profiles are Python data |
-| `__version__` | None: Cargo's |
+| `__version__` | `VERSION` (as Cargo spells it: 0.3.0-rc.1, not 0.3.0rc1) |
 
 Installing packs is the `placewise-store` crate. Coordinate maths (`placewise.geo`) is
 `geocoordinates` itself. `placewise.io`, `tracks` and `privacy` are Python only.
