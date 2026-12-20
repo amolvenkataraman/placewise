@@ -277,7 +277,8 @@ paths also need the page's own `Origin` and a JSON body, which no other site can
 
 `web/` is a pnpm workspace: `web/core` is the npm package, `web/map` the map (`@placewise/map`, private:
 the engine's worker, the MapLibre view of its tiles, their styles, colours and cache, which packs a
-view needs, and area drawing, with no page UI), and `web/sandbox` the page (Vite, TypeScript). Node is pinned in `.node-version`, pnpm in `web/package.json`.
+view needs, and area drawing, with no page UI), and `web/sandbox` the page (Vite, TypeScript, React and Tailwind, in the look of the placewise
+map app). Node is pinned in `.node-version`, pnpm in `web/package.json`.
 
 ```sh
 cd web && pnpm install && pnpm --filter placewise build:wasm && pnpm build

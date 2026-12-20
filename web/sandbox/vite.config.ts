@@ -1,3 +1,5 @@
+import tailwindcss from "@tailwindcss/vite";
+import react from "@vitejs/plugin-react";
 import { defineConfig } from "vite";
 
 // The build lands in the Python package, which ships it in the wheel and serves it with
@@ -6,6 +8,8 @@ const sandbox = "http://127.0.0.1:8771";
 
 export default defineConfig({
   base: "./",
+  plugins: [react(), tailwindcss()],
+  resolve: { alias: { "@": new URL("./src", import.meta.url).pathname } },
   build: {
     outDir: "../../src/placewise/service/sandbox/web",
     emptyOutDir: true,

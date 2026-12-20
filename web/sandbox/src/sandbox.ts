@@ -1,5 +1,6 @@
 // The placewise Sandbox (#26): a full-window MapLibre map of the packs, drawn from vector tiles the
-// wasm engine makes in a Worker (docs/sandbox.md, "How it works"). Around it:
+// wasm engine makes in a Worker (docs/sandbox.md, "How it works"). App.tsx draws the page; this
+// runs it, once the page is drawn (main.tsx). Around the map:
 //
 // - a start screen: nothing is downloaded before the user agrees (start.ts);
 // - packs that load as the map moves and join the engine without a reload (library.ts, packs.ts);
@@ -10,9 +11,6 @@
 //
 // The hash is the page's state (route.ts): #decision=<id>, #ql=<quick-link>, #lat=..&lon=..&z=..,
 // #area=<box or polygon>, with &wv=<view>, &vs=<compared view> and &lang=<language>.
-
-import "maplibre-gl/dist/maplibre-gl.css";
-import "./style.css";
 
 import * as maplibregl from "maplibre-gl";
 import type { Result } from "placewise";
