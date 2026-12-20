@@ -1422,8 +1422,8 @@ Where the mirrors come from, in the order a pack is tried:
 Mirrors someone chose come first: they are a decision of the person running placewise (a local
 copy, a cache near them, a host that isn't throttled), and trying a slow or blocked primary first
 would cost every pack a failed request. The cached index keeps each pack's relative `href` beside
-its absolute `url`, so the same copies are tried from it. The index's `mirrors` are the publisher's fallbacks for its
-own URL, so they follow it. The index itself is read from `data.index_url` first and from the
+its absolute `url`, so the same copies are tried from it. The index's `mirrors` are the publisher's
+fallbacks for its own URL, so they follow it. The index itself is read from `data.index_url` first and from the
 caller's and settings' mirrors (1 and 2) only when that fails, because the index says which release
 is current and carries the hashes everything else is checked against.
 

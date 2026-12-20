@@ -636,6 +636,16 @@ territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for Franc
   `lat`, `lon`, `deg` and the like, `geo:` URIs and map links read as before.
 - **Decision.** Approved by a maintainer (2026-12-19).
 
+## Longitude 180 (0.3.0, #48)
+
+- **What.** A lookup at longitude 180 answers as one at -180. They are one meridian but gave two
+  answers at each of the ten latitudes tried: at 66.5° N "Offshore, 44 km NW of Эгвекинот" at 180
+  and Chukotka at -180; at 52° N the time zones America/Anchorage and America/Adak. The result
+  keeps the longitude asked for. No other longitude is touched.
+- **Why.** The packs' outlines end at -180, so a point at 180 was outside all of them. Area lookups
+  already read 180 as -180 (`docs/area-lookup.md`).
+- **Decision.** Waiting for the maintainer's.
+
 ## NumPy
 
 - **Removed.** The NumPy engine: its containment, distances, point index and border correction,
