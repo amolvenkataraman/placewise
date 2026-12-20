@@ -1,27 +1,17 @@
 """placewise._core, the compiled module (crates/placewise-py): built, importable, versioned with the
 package, and reading NumPy arrays in place."""
 
-import re
-
 import numpy as np
 import pytest
 
 import placewise
 from placewise import _core
-
-
-def _pep440(cargo_version):
-    """Cargo's SemVer pre-release spelling as PEP 440: 0.1.0-alpha.2 -> 0.1.0a2."""
-    return re.sub(
-        r"-(alpha|beta|rc)\.(\d+)$",
-        lambda m: {"alpha": "a", "beta": "b", "rc": "rc"}[m[1]] + m[2],
-        cargo_version,
-    )
+from placewise.tools.release import semver
 
 
 def test_versioned_with_the_package():
     # Cargo.toml's workspace version and pyproject.toml's version move together
-    assert _pep440(_core.__version__) == placewise.__version__
+    assert _core.__version__ == semver(placewise.__version__)
 
 
 def test_numpy_arrays_cross_without_copying():

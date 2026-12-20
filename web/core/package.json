@@ -1,6 +1,6 @@
 {
   "name": "placewise",
-  "version": "0.0.0",
+  "version": "0.3.0-dev.0",
   "description": "placewise in the browser and Node: offline reverse geocoding and place search, the Rust core built for WebAssembly.",
   "license": "Apache-2.0 OR MIT",
   "repository": {
