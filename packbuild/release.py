@@ -83,7 +83,7 @@ from .release_mirrors import release_mirrors
 from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
-ALLOW_PUBLISH_ENV = "PLACEWISE_ALLOW_PUBLISH"
+ALLOW_PUBLISH_ENV = "PLACEWISE_ALLOW_PUBLISH"  # placewise.constants.config reserves it
 DISCLAIMER = Path(__file__).resolve().parents[1] / DISCLAIMER_FILE  # the repo's; every release ships it
 NOTES_FILE = "release-notes.md"
 _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"

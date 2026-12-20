@@ -46,6 +46,9 @@ def test_store_env_names_map_onto_data_settings(tmp_path):
 
 def test_unrelated_env_is_ignored():
     assert load_settings(path=False, env={"HOME": "/x", "PATH": "/bin", "PLACEWISE_CONFIG": ""}) == Settings()
+    # the release's upload switch: its quality gate opens a Geocoder with it set
+    assert load_settings(path=False, env={const.ENV_ALLOW_PUBLISH: "1"}) == Settings()
+    assert const.ENV_ALLOW_PUBLISH == __import__("packbuild.release").release.ALLOW_PUBLISH_ENV
 
 
 def test_unknown_env_and_kwargs_are_errors():
