@@ -77,7 +77,9 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - **Sandbox.** `placewise sandbox` is a local map of a whole data release. Click down from a country
   to a district, double-click to see what placewise answers at a point, compare two worldviews side
   by side, and see what the data covers in each country. It asks before it downloads, and fetches a
-  country's detail as you zoom in ([docs/sandbox.md](docs/sandbox.md)).
+  country's detail as you zoom in, two zooms before it needs it. Zooming back out redraws from the
+  page's own tiles. Satellite or aerial imagery under the map, off until chosen, checks outlines
+  against the ground ([docs/sandbox.md](docs/sandbox.md)).
 - **HTTP.** `Client` has every method a `Geocoder` has; the server gains `/v1/lookup_area` and
   `/v1/parse`, and `near`, `altitude_m` and `languages` on lookups.
 - The same answers, bit for bit, on every platform ([docs/determinism.md](docs/determinism.md)).
