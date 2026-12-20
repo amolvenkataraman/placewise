@@ -62,7 +62,7 @@ decision in `sources["worldview"]` ([worldviews.md](worldviews.md)).
 |---|---|---|
 | `disputed` | set for every Natural Earth disputed area, whoever holds it, India's included | 0003 |
 | `disputed.name` | a neutral or the administrator's name: Falkland Islands, Southern Kuril Islands, Senkaku Islands; a view's official name under that view (Malvinas Islands, Diaoyu Islands) | 0024, 0029 to 0032 |
-| No country by default | Scarborough Shoal, the Spratly Islands, Abyei, Bir Tawil, the Southern Patagonian Ice Field: nobody holds the land, or its status was left open | 0032, 0027, 0026, 0049, 0043 |
+| No country by default | Scarborough Shoal, the Spratly Islands, Abyei, Bir Tawil, the Southern Patagonian Ice Field, Rockall, Bassas da India, Perejil, Hans Island: nobody holds the land, or its status was left open | 0032, 0027, 0026, 0049, 0069, 0043 |
 | Areas Natural Earth gives a code of their own | the country holding the ground: Guantánamo Bay the United States, Baikonur Kazakhstan, Bajo Nuevo and Serranilla Colombia | 0049 |
 | `admin1` under a view | that view's own: Hong Kong, Macau and Taiwan under `CN`, Fujian for Kinmen; none where a view gives a claimant no subdivision | 0002, 0004 to 0019 |
 | City under a view that merges a territory | the territory's own: Sheung Shui under `CN` is "Fanling, Hong Kong, China", not Shenzhen's | 0055 |
