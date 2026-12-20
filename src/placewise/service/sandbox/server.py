@@ -1,13 +1,15 @@
 """The Sandbox server: the built web app, the packs' files with HTTP Range, and the /v1 API.
 
     GET /                        the Sandbox (web/sandbox's Vite build)
-    GET /packs/index.json        the served packs: {"packs": [{"name", "version", "url", "layers"}],
-                                 "country_names": [...]}, the second the world pack's countries'
-                                 names per row as this package's Places have them (ISO short
-                                 names), which the wasm engine's labels use
+    GET /packs/index.json        the packs ready to read (mounts.py): {"packs": [...],
+                                 "country_names": [...], "sources": {...}}
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
+    GET /sandbox/state           whether fetching has been agreed to, and how far each pack is
+    GET /sandbox/catalog         every pack of the release: what it covers, needs and holds
+    POST /sandbox/start          the user agrees to fetching: read the index, get the base packs
+    POST /sandbox/packs          {"names": [...], "retry": false}: the packs wanted next
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
-    GET /coverage/report.json    placewise-data's coverage report, when one is given (coverage.py)
+    GET /coverage/report.json    the release's coverage report, when there is one (coverage.py)
     /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
 
 The page answers lookups itself with the wasm build of the core (#17, the `placewise` npm
@@ -16,52 +18,33 @@ fallback, and what `?engine=http` asks.
 
 The server binds loopback addresses only and answers only requests addressed to localhost (the
 API's Host check, against DNS rebinding); it serves no directory listings and nothing outside its
-mounts.
+mounts. Any site a browser has open can send a POST to localhost, so the two that make the server
+act take one only from this page: its own Origin, and a JSON body, which other sites can't send
+without a permission this server never gives.
 """
 
-import contextlib
-import email.utils
 import errno
 import ipaddress
-import mimetypes
-import os
 import sys
 import time
 from functools import partial
-from pathlib import Path, PurePosixPath
+from pathlib import Path
 from urllib.parse import unquote, urlsplit
 
 from placewise.constants import server as const
-from placewise.packs import open_pack
 from placewise.service.server.routes import Handler
 from placewise.service.server.servers import PlacewiseHTTPServer
-from placewise.service.server.validation import ApiError
-from placewise.store.resolve.share_alike import pack_is_share_alike
+from placewise.service.server.validation import ApiError, bad
 
+from .cache import SandboxError
 from .coverage import COVERAGE_REPORT, CoverageReport
 from .decisions import DECISIONS_PREFIX, served_name
+from .files import FileReplies, inside
+from .library import CacheLibrary, LocalLibrary
+from .mounts import PACKS_INDEX, PACKS_PREFIX, Packs, ReadyGeocoder, pack_mounts
 
-PACKS_PREFIX = "/packs/"
-PACKS_INDEX = "/packs/index.json"
-# 'wasm-unsafe-eval': the engine is WebAssembly, compiled in the page (no JavaScript eval).
-# MapLibre runs its workers from blob: URLs and draws images from data: and blob: URLs
-PAGE_CSP = (
-    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; child-src blob:; "
-    "img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self'; "
-    "frame-ancestors 'none'"
-)
-_TYPES = {
-    ".js": "text/javascript",
-    ".mjs": "text/javascript",
-    ".wasm": "application/wasm",
-    ".json": "application/json",
-    ".pbf": "application/x-protobuf",
-    ".npy": "application/octet-stream",
-}
-
-
-class SandboxError(ValueError):
-    """The Sandbox can't start: a non-loopback address, no built web app or no free port."""
+STATE, CATALOG = "/sandbox/state", "/sandbox/catalog"
+START, WANT = "/sandbox/start", "/sandbox/packs"
 
 
 def check_loopback(host):
@@ -75,90 +58,7 @@ def check_loopback(host):
     raise SandboxError(f"the Sandbox only listens on loopback (127.0.0.1 or ::1), not {host!r}")
 
 
-def pack_mounts(pack_paths, share_alike=False):
-    """{"<name>": (Path, version, layers)} for packs: directories (schemas 1 and 2) or `.pw` files
-    (schema 3). A later duplicate name is skipped, and so is a share-alike (`-sa`) pack unless
-    `share_alike` (data.share_alike: the browser's engine would answer from it)."""
-    mounts = {}
-    for path in map(Path, pack_paths):
-        pack = open_pack(path)
-        if not share_alike and pack_is_share_alike(pack):
-            continue
-        mounts.setdefault(pack.name, (path, pack.version, list(pack.layers)))
-    return mounts
-
-
-def source_info(ids):
-    """{id: {name, url, licence, licence_name, licence_url, family, credit}} for the source ids
-    the packs name that the shipped registry knows (placewise.attribution), so the page can show
-    each field's licence."""
-    from placewise.attribution import load_sources
-    from placewise.constants.licences import LICENCES
-
-    out = {}
-    registry = load_sources()
-    for source_id in sorted(ids):
-        s = registry.get(source_id)
-        if s is None:
-            continue
-        lic = LICENCES.get(s.licence)
-        out[source_id] = {
-            "name": s.name,
-            "url": s.url,
-            "licence": s.licence,
-            "licence_name": lic.name if lic else s.licence,
-            "licence_url": lic.url if lic else None,
-            "family": lic.family if lic else None,
-            "credit": s.credit,
-        }
-    return out
-
-
-def _index_entry(name, path, version, layers):
-    """A pack's entry in /api/packs: where its files are, and for a `.pw` file what opening it by
-    range needs (its size, and head_bytes: the bytes that hold its header, directory and
-    manifest)."""
-    entry = {"name": name, "version": version, "url": f"{PACKS_PREFIX}{name}/", "layers": layers}
-    if path.is_file():
-        from placewise._core import Pack as CorePack
-
-        entry.update(file=path.name, size=path.stat().st_size, head_bytes=CorePack(str(path)).head_bytes)
-    return entry
-
-
-def byte_range(header, size):
-    """(start, stop) of a `Range: bytes=...` header over a file of `size` bytes; None to serve the
-    whole file (no header, another unit, several ranges, or bad syntax: RFC 9110 lets a server
-    ignore Range); raises ApiError 416 when the one range is unsatisfiable."""
-    if not header:
-        return None
-    unit, _, spec = header.partition("=")
-    if unit.strip().lower() != "bytes" or "," in spec:
-        return None
-    first, dash, last = spec.strip().partition("-")
-    if not dash or not (first or last) or not (first + last).isdigit():
-        return None
-    if not first:  # the last N bytes
-        n = int(last)
-        if n == 0 or size == 0:
-            raise _unsatisfiable(size)
-        return max(0, size - n), size
-    start = int(first)
-    stop = min(size, int(last) + 1) if last else size
-    if last and int(last) < start:
-        return None
-    if start >= size:
-        raise _unsatisfiable(size)
-    return start, stop
-
-
-def _unsatisfiable(size):
-    return ApiError(
-        416, "range_not_satisfiable", "the range is outside the file", {"Content-Range": f"bytes */{size}"}
-    )
-
-
-class SandboxHandler(Handler):
+class SandboxHandler(FileReplies, Handler):
     """The API under /v1; everything else is a file from one of the server's mounts."""
 
     def _handle(self):
@@ -167,17 +67,16 @@ class SandboxHandler(Handler):
             return super()._handle()
         self._check_host()
         self._check_proxy()
+        if path in (START, WANT):
+            return self._act(path)
         if self.command not in ("GET", "HEAD"):
             raise ApiError(405, "method_not_allowed", "use GET or HEAD", {"Allow": "GET, HEAD"})
+        if path == STATE:
+            return self._write_json(200, self.server.library.state())
+        if path == CATALOG:
+            return self._write_json(200, {"packs": self.server.library.catalog()})
         if path == PACKS_INDEX:
-            return self._write_json(
-                200,
-                {
-                    "packs": self.server.pack_index(),
-                    "country_names": self.server.country_names(),
-                    "sources": self.server.source_info(),
-                },
-            )
+            return self._write_json(200, self.server.packs.index())
         if path == COVERAGE_REPORT:
             return self._coverage()
         found = self.server.resolve(unquote(path))
@@ -185,152 +84,87 @@ class SandboxHandler(Handler):
             raise ApiError(404, "not_found", "no such file")
         self._send_file(found, cache="no-cache")
 
+    def _act(self, path):
+        """The two requests that make the server do something, from its own page only."""
+        if self.command != "POST":
+            raise ApiError(405, "method_not_allowed", "use POST", {"Allow": "POST"})
+        self._check_same_origin()
+        body = self._read_json()
+        library = self.server.library
+        if path == START:
+            library.start()
+        else:
+            library.want(*_wanted(body))
+        self._write_json(200, library.state())
+
+    def _check_same_origin(self):
+        """Browsers name the page's origin on every POST; one that isn't this server's, or is
+        missing, is refused."""
+        host = self.headers.get("Host", "").strip().lower()
+        origin = self.headers.get("Origin", "").strip().lower()
+        if not host or origin != f"http://{host}":
+            raise ApiError(403, "forbidden", "only the Sandbox's own page may ask for this")
+        if self.headers.get("Sec-Fetch-Site", "same-origin") != "same-origin":
+            raise ApiError(403, "forbidden", "only the Sandbox's own page may ask for this")
+
     def _coverage(self):
         gzip = "gzip" in self.headers.get("Accept-Encoding", "")
         body = self.server.coverage.body(zipped=gzip)
         if body is None:
-            raise ApiError(
-                404, "not_found", "no coverage report is served (placewise sandbox --coverage FILE)"
-            )
-        self._settle_body()
-        self.send_response(200)
-        self.send_header("Content-Type", "application/json")
-        if gzip:
-            self.send_header("Content-Encoding", "gzip")
-        self.send_header("Vary", "Accept-Encoding")
-        self.send_header("Content-Length", str(len(body)))
-        self.send_header("Cache-Control", "no-cache")
-        self.send_header("X-Content-Type-Options", "nosniff")
-        if self.close_connection:
-            self.send_header("Connection", "close")
-        self.end_headers()
-        self._headers_sent = True
-        if self.command != "HEAD":
-            self.wfile.write(body)
+            raise ApiError(404, "not_found", "this release has no coverage report")
+        self._send_bytes(body, "application/json", "gzip" if gzip else None)
 
-    def _send_file(self, path, cache):
-        with path.open("rb") as f:
-            stat = os.fstat(f.fileno())
-            size = stat.st_size
-            etag = f'"{stat.st_mtime_ns:x}-{size:x}"'
-            span = byte_range(self.headers.get("Range"), size)
-            if_range = self.headers.get("If-Range")
-            if span is not None and if_range is not None and if_range != etag:
-                span = None  # the client's copy is stale: send the whole new file
-            start, stop = span or (0, size)
-            self._settle_body()
-            self.send_response(206 if span else 200)
-            content_type = _TYPES.get(path.suffix) or mimetypes.guess_type(path.name)[0]
-            self.send_header("Content-Type", content_type or "application/octet-stream")
-            self.send_header("Content-Length", str(stop - start))
-            if span:
-                self.send_header("Content-Range", f"bytes {start}-{stop - 1}/{size}")
-            self.send_header("Accept-Ranges", "bytes")
-            self.send_header("ETag", etag)
-            self.send_header("Last-Modified", email.utils.formatdate(stat.st_mtime, usegmt=True))
-            self.send_header("Cache-Control", cache)
-            self.send_header("X-Content-Type-Options", "nosniff")
-            self.send_header("Referrer-Policy", "no-referrer")
-            if path.suffix == ".html":
-                self.send_header("Content-Security-Policy", PAGE_CSP)
-            if self.close_connection:
-                self.send_header("Connection", "close")
-            self.end_headers()
-            self._headers_sent = True
-            f.seek(start)
-            left = 0 if self.command == "HEAD" else stop - start
-            while left > 0:
-                chunk = f.read(min(left, const.SANDBOX_FILE_CHUNK))
-                if not chunk:  # the file shrank under us; the client sees a short body
-                    self.close_connection = True
-                    break
-                self.wfile.write(chunk)
-                left -= len(chunk)
+
+def _wanted(body):
+    """(names, retry) of a POST /sandbox/packs body."""
+    names = body.get("names") if isinstance(body, dict) else None
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise bad('send {"names": ["can", ...]}')
+    if len(names) > const.SANDBOX_MAX_WANTED:
+        raise bad(f"at most {const.SANDBOX_MAX_WANTED} packs at a time")
+    return names, body.get("retry") is True
 
 
 class SandboxServer(PlacewiseHTTPServer):
-    """The API server with file mounts: `web` at /, each pack at /packs/<name>/ (a `.pw` pack as
-    /packs/<name>/<name>-<version>.pw), the decision register (a folder, or None) at /decisions/ and a
-    coverage report (a file, or None) at /coverage/report.json."""
+    """The API server with file mounts: `web` at /, each of `packs` (mounts.Packs) at /packs/<name>/
+    (a `.pw` pack as /packs/<name>/<name>-<version>.pw), the decision register (a folder, or None) at
+    /decisions/ and `coverage` (a CoverageReport) at /coverage/report.json. `library` says where the
+    packs come from (library.py)."""
 
     handler_class = SandboxHandler
 
-    def __init__(self, address, *, web, packs, decisions=None, coverage=None, **app):
+    def __init__(self, address, *, web, packs, library, coverage, decisions=None, **app):
         check_loopback(address[0])
         self.web = Path(web)
-        self.packs = dict(packs)
+        self.packs = packs
+        self.library = library
         self.decisions = None if decisions is None else Path(decisions)
-        self.coverage = CoverageReport(coverage)
-        self._country_names = None
-        self._pack_index = None
-        self._source_info = None
+        self.coverage = coverage
         super().__init__(address, **app)
 
-    def handle_error(self, request, client_address):  # a closed tab isn't worth a traceback
+    def server_close(self):
+        super().server_close()
+        self.library.close()
+
+    def handle_error(self, request, client_address):
+        # a browser closing a tab drops its keep-alive connections mid-read: not worth a traceback
         if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             return
         super().handle_error(request, client_address)
-
-    def pack_index(self):
-        if self._pack_index is None:  # a .pw entry opens the file for its head_bytes: once
-            self._pack_index = [_index_entry(name, *mount) for name, mount in sorted(self.packs.items())]
-            for entry in self._pack_index:  # each layer's sources, for the page's licences
-                pack = open_pack(self.packs[entry["name"]][0])
-                entry["sources"] = list(pack.sources)
-                entry["layer_sources"] = {n: list(getattr(pack[n], "sources", ()) or ()) for n in pack.layers}
-        return self._pack_index
-
-    def source_info(self):
-        """The registry's entries for every source a served pack names (made once)."""
-        if self._source_info is None:
-            ids = set()
-            for path, _, _ in self.packs.values():
-                pack = open_pack(path)
-                ids.update(pack.sources)
-                for name in pack.layers:
-                    ids.update(getattr(pack[name], "sources", ()) or ())
-            ids.update(("cldr", "wikidata", "geonames", "naturalearth"))  # names tables' sources
-            self._source_info = source_info(ids)
-        return self._source_info
-
-    def country_names(self):
-        """The world pack's (else world-admin's) countries' names per row, as the Python Places
-        have them (made once; [] without either)."""
-        if self._country_names is None:
-            from placewise.engine._layers import Layers
-
-            world = self.packs.get("world") or self.packs.get("world-admin")
-            self._country_names = Layers([open_pack(world[0])]).country_names() if world else []
-        return self._country_names
 
     def resolve(self, url_path):
         """The file a URL path names inside a mount, or None (outside every mount, a directory
         without index.html, a hidden file, or a path that climbs out with .. or a symlink)."""
         if url_path.startswith(PACKS_PREFIX):
             name, _, rest = url_path[len(PACKS_PREFIX) :].partition("/")
-            mount = self.packs.get(name)
-            if mount and mount[0].is_file():  # a .pw: served under its own name only
-                return mount[0].resolve() if rest == mount[0].name else None
-            return _inside(mount[0], rest) if mount else None
+            return self.packs.file(name, rest)
         if url_path.startswith(DECISIONS_PREFIX):
             name = served_name(url_path[len(DECISIONS_PREFIX) :])
-            return _inside(self.decisions, name) if self.decisions and name else None
-        found = _inside(self.web, url_path.lstrip("/") or "index.html")
+            return inside(self.decisions, name) if self.decisions and name else None
+        found = inside(self.web, url_path.lstrip("/") or "index.html")
         if found is None and url_path.endswith("/"):
-            found = _inside(self.web, url_path.lstrip("/") + "index.html")
+            found = inside(self.web, url_path.lstrip("/") + "index.html")
         return found
-
-
-def _inside(root, rel):
-    parts = PurePosixPath(rel).parts
-    if not parts or any(p in ("..", ".") or p.startswith(".") or "\\" in p or "\0" in p for p in parts):
-        return None
-    root = root.resolve()
-    with contextlib.suppress(OSError, ValueError):
-        path = root.joinpath(*parts).resolve()
-        if path.is_relative_to(root) and path.is_file():
-            return path
-    return None
 
 
 def check_web(web):
@@ -365,7 +199,8 @@ def make_sandbox_server(
     settings,
     *,
     web,
-    packs,
+    packs=(),
+    cache=None,
     decisions=None,
     coverage=None,
     host="127.0.0.1",
@@ -373,19 +208,30 @@ def make_sandbox_server(
     clock=None,
 ):
     """A bound Sandbox server on a loopback address, on `port` or the first free one above it (0: any;
-    `server.url` says which). web: the built Sandbox (a folder holding
-    index.html). packs: packs to serve (directories, or schema-3 `.pw` files). decisions:
-    placewise-data's decisions/ folder (served read-only), or None. coverage: a placewise-data
-    coverage report (served read-only), or None."""
+    `server.url` says which). geocoder: the engine behind /v1, or None for one over the packs served.
+    web: the built Sandbox (a folder holding index.html). packs: packs to serve (directories, or
+    schema-3 `.pw` files). cache: serve the configured release instead, fetched into this folder
+    (cache.cache_folder) once the user agrees in the page. decisions: placewise-data's decisions/
+    folder (served read-only), or None. coverage: a coverage report (coverage.check_coverage), or None
+    for the release's own."""
     host = check_loopback(host)
     web = check_web(web)
+    data = getattr(settings, "data", None)
+    mounts = Packs(pack_mounts(packs, getattr(data, "share_alike", False)))
+    report = CoverageReport(coverage)
+    if cache is None:
+        library = LocalLibrary(mounts, map(Path, packs))
+    else:
+        own = report if coverage is None else None
+        library = CacheLibrary(cache, data, mounts, index_url=data.index_url, report=own)
     bind = partial(
         SandboxServer,
         web=web,
-        packs=pack_mounts(packs, getattr(getattr(settings, "data", None), "share_alike", False)),
+        packs=mounts,
+        library=library,
         decisions=decisions,
-        coverage=coverage,
-        geocoder=geocoder,
+        coverage=report,
+        geocoder=geocoder or ReadyGeocoder(settings, mounts),
         settings=settings,
         keys=None,
         require_keys=False,

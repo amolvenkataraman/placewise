@@ -215,7 +215,7 @@ def test_the_pack_index(sandbox):
 
 
 def test_share_alike_packs_are_served_only_with_the_opt_in(fake, web, pack):
-    from placewise.service.sandbox.server import pack_mounts
+    from placewise.service.sandbox.mounts import pack_mounts
 
     sa = write_pack(pack.parent, "rus-sa", "2026.11", [_spots()], created=CREATED)
     assert sorted(pack_mounts([pack, sa])) == ["test"]
@@ -223,7 +223,7 @@ def test_share_alike_packs_are_served_only_with_the_opt_in(fake, web, pack):
 
 
 def test_source_info_names_share_alike_licences():
-    from placewise.service.sandbox.server import source_info
+    from placewise.service.sandbox.mounts import source_info
 
     osm = source_info({"openstreetmap", "not-a-source"})
     assert list(osm) == ["openstreetmap"]

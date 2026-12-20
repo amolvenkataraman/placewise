@@ -1,7 +1,10 @@
-"""`placewise sandbox` through main(argv): loopback-only binding, a missing web build, and the
-server it starts serving the web app and the packs (with Range) from the options given."""
+"""`placewise sandbox` through main(argv): loopback-only binding, a missing web build, asking before it
+fetches, and the server it starts serving the web app and the packs (with Range) from the options
+given."""
 
 import http.client
+import json
+import tempfile
 import threading
 
 import numpy as np
@@ -12,6 +15,7 @@ from placewise.cli.main import _build_parser
 from placewise.constants import server as server_const
 from placewise.packs import LayerData, write_pack
 from placewise.service import server as server_pkg
+from placewise.store import net
 
 
 @pytest.fixture
@@ -88,13 +92,32 @@ def test_an_unbuilt_sandbox_says_how_to_build_it(capsys, started, tmp_path, pack
     assert not started
 
 
-def test_an_unbuilt_sandbox_says_so_before_opening_any_pack(capsys, started, tmp_path, monkeypatch):
-    """A wheel without the web files used to download the world pack first."""
-    from placewise.cli import serve
+def test_by_default_it_asks_in_the_page_before_fetching(capsys, started, web, tmp_path, monkeypatch):
+    """It used to download the world pack before serving."""
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    monkeypatch.setattr(net, "_open", lambda url: pytest.fail(f"fetched {url}"))
+    assert main(["sandbox", "--port", "0", "--web-dir", str(web)]) == 0
+    out = capsys.readouterr().out
+    assert "packs are kept in" in out and str(tmp_path) in out
+    assert "Nothing is downloaded until you press start" in out
+    now = json.loads(_get(started[0], "/sandbox/state")[2])
+    assert (now["mode"], now["started"], now["packs"]) == ("cache", False, {})
 
-    monkeypatch.setattr(serve, "open_geocoder", lambda args: pytest.fail("opened a Geocoder"))
-    assert main(["sandbox", "--port", "0", "--web-dir", str(tmp_path / "none")]) == 1
-    assert "pnpm build" in capsys.readouterr().err
+
+def test_the_configured_release_and_offline_reach_the_library(started, web, tmp_path, monkeypatch):
+    monkeypatch.setattr(tempfile, "tempdir", str(tmp_path))
+    argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--index-url", "file:///release", "--offline"]
+    assert main(argv) == 0
+    library = started[0].library
+    assert library.store.index_url == "file:///release" and library.settings.locked
+
+
+def test_a_data_dir_serves_what_is_installed_there(capsys, started, web, packs, tmp_path):
+    argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--data-dir"]
+    assert main([*argv, str(packs.parent)]) == 0  # its packs/ folder
+    assert json.loads(_get(started[0], "/sandbox/state")[2])["mode"] == "local"
+    assert main([*argv, str(tmp_path / "empty")]) == 1
+    assert "no packs installed" in capsys.readouterr().err
 
 
 def test_it_serves_the_web_app_and_range_reads_the_packs(capsys, started, web, packs):
@@ -162,12 +185,12 @@ def test_a_folder_that_is_no_register_is_refused(capsys, started, web, packs, tm
 
 def test_it_serves_the_coverage_report(capsys, started, web, packs, tmp_path, monkeypatch):
     monkeypatch.delenv("PLACEWISE_COVERAGE", raising=False)
-    report = tmp_path / "2026.11.1.json"
-    report.write_text('{"schema": 1}')
+    report = tmp_path / "coverage-2026.12.json"
+    report.write_text('{"kind": "placewise-coverage"}')
     argv = ["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs), "--coverage", str(report)]
     assert main(argv) == 0
     assert f"coverage: {report}" in capsys.readouterr().out
-    assert _get(started[0], "/coverage/report.json")[2] == b'{"schema": 1}'
+    assert _get(started[0], "/coverage/report.json")[2] == report.read_bytes()
 
 
 def test_a_missing_coverage_report_is_refused(capsys, started, web, packs, tmp_path):

@@ -61,6 +61,10 @@ DEFAULT_FIND_LIMIT = 10
 # `placewise sandbox`: the local map, served on loopback only
 SANDBOX_PORT = 8771
 SANDBOX_PORT_TRIES = 100  # ports tried, from the one asked for, until one is free
+# what the Sandbox starts with, in the order fetched (world-admin draws the first map), and about how
+# large each is: what its start screen says until an index has been read
+SANDBOX_BASE_PACKS = {"world-admin": 7_300_000, "world": 37_600_000, "world-water": 28_200_000}
+SANDBOX_MAX_WANTED = 256  # packs in one request for packs
 SANDBOX_FILE_CHUNK = 1 << 20  # bytes per write when streaming a served file
 ENV_DECISIONS = "PLACEWISE_DECISIONS"  # placewise-data's decisions/ folder, for `placewise sandbox`
 ENV_COVERAGE = "PLACEWISE_COVERAGE"  # a placewise-data coverage report, for `placewise sandbox`
