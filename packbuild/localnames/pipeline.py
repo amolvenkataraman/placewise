@@ -196,6 +196,9 @@ def build(pack_dirs, out):
     log.info("+ English names by name and place: %d", len(joiner.T))
     steps["other_items"] = checks.other_items(joiner)
     log.info("- Wikidata items naming another place: %d features", steps["other_items"])
+    dropped = checks.other_labels(joiner)
+    steps["other_labels"] = [f"{fid}: {name} (Wikidata: {en})" for fid, en, name in dropped]
+    log.info("- Wikidata items whose labels name another place: %d features", len(dropped))
     steps["other_codes"] = checks.other_codes(joiner)
     log.info("- CLDR names of another unit's code: %d features", steps["other_codes"])
     dropped = checks.other_places_ne(joiner)

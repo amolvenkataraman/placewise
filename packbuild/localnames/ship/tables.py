@@ -20,7 +20,8 @@ Per feature:
    `official` entry from source `override`, ranked first, and the name it replaces becomes an alias
    (0001 rule 8); its `excluded_aliases` drop a name (`exclude`) or replace its text (`replace`);
    `admin1.json` gives admin-1 units' English names, as overrides citing the row's decision (a
-   contested place's) or none. Every
+   contested place's) or none; of `aliases.json`, a city's former English name ("Mysore") is kind
+   `former`, never the one shown, and a suppressed one ("Sealdah" of Kolkata) is dropped. Every
    decision a row cites that touches a feature is recorded with its status.
 5. **Characterising terms.** An alias matching analysis.CHARACTERISING is dropped.
 6. **Order.** Entries are grouped by tag (ascending); in each group the display candidates
@@ -229,7 +230,7 @@ class Builder:
             cands.append([tag, name, kind, source, mul])
         if group == feat.COUNTRY and ident in STATUS_SHORT and status_short(cands):
             self._cite(STATUS_SHORT[ident])
-        cands = self._curate(ident, cands)
+        cands = self._curate(ident, self.curated.city_names(ident, cands))
         self._regional(group, cands)
         best = {}
         for i, (tag, text, kind, source, mul) in enumerate(cands):

@@ -301,6 +301,36 @@ def test_an_item_two_features_share_stays_with_the_one_it_names():
     assert left == {(0, "Windward Islands"), (0, "Îles du Vent")}
 
 
+def test_wikidata_labels_of_another_place_are_dropped():
+    """GeoNames links Kolkata to Sealdah's item: no label of it agrees with Kolkata's names. A
+    renamed place (Mysore) and one with an English name of its own (Cologne) keep theirs."""
+    names = [("Kolkata", "IN"), ("Mysuru", "IN"), ("Köln", "DE")]
+    Feats = types.SimpleNamespace(  # noqa: N806
+        fid=[f"world/cities/geonames:{i}" for i in range(3)],
+        stored=[[("und", n, "local")] for n, _ in names],
+    )
+    t = candidates.Table(Feats)
+    wikidata = [
+        {"en": "Sealdah", "hi": "सियालदह", "bn": "শিয়ালদহ", "te": "సీల్డా"},
+        {"en": "Mysore", "hi": "मैसूर", "kn": "ಮೈಸೂರು", "ta": "மைசூர்"},
+        {"en": "Cologne", "de": "Köln", "fr": "Cologne", "nl": "Keulen"},
+    ]
+    others = [
+        {"en": "Kolkata", "hi": "कोलकाता", "bn": "কলকাতা", "te": "కోల్కతా"},
+        {"en": "Mysuru", "hi": "मैसूर", "kn": "ಮೈಸೂರು", "ta": "மைசூர்"},
+        {"de": "Köln", "fr": "Cologne", "nl": "Keulen"},
+    ]
+    for r, (theirs, ours) in enumerate(zip(wikidata, others, strict=True)):
+        for tag, name in theirs.items():
+            t.add(r, tag, name, "local", "wikidata", "qid<-gn")
+        for tag, name in ours.items():
+            t.add(r, tag, name, "local", "geonames", "gn")
+    t.add(0, "und", "Sealdah", "alias", "geonames", "gn")  # GeoNames lists it: no evidence
+    dropped = checks.other_labels(types.SimpleNamespace(T=t, feats=Feats))
+    assert dropped == [("world/cities/geonames:0", "sealdah", "kolkata")]
+    assert {r for r, s in zip(t.row, t.source, strict=True) if s == "wikidata"} == {1, 2}
+
+
 def test_cldr_names_of_another_units_code_are_dropped():
     Feats = types.SimpleNamespace(  # noqa: N806
         fid=["world/admin1/iso:UG-114", "world/admin1/iso:AT-9"], group=["admin1"] * 2, country=["UG", "AT"]
