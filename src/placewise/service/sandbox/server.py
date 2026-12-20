@@ -54,7 +54,6 @@ _TYPES = {
     ".wasm": "application/wasm",
     ".json": "application/json",
     ".pbf": "application/x-protobuf",
-    ".pmtiles": "application/octet-stream",
     ".npy": "application/octet-stream",
 }
 
@@ -251,19 +250,17 @@ class SandboxHandler(Handler):
 
 class SandboxServer(PlacewiseHTTPServer):
     """The API server with file mounts: `web` at /, each pack at /packs/<name>/ (a `.pw` pack as
-    /packs/<name>/<name>-<version>.pw), the decision
-    register (a folder, or None) at /decisions/, a coverage report (a file, or None) at
-    /coverage/report.json, and `extra` URL prefixes ("/spike/") mapped to folders."""
+    /packs/<name>/<name>-<version>.pw), the decision register (a folder, or None) at /decisions/ and a
+    coverage report (a file, or None) at /coverage/report.json."""
 
     handler_class = SandboxHandler
 
-    def __init__(self, address, *, web, packs, decisions=None, coverage=None, extra=None, **app):
+    def __init__(self, address, *, web, packs, decisions=None, coverage=None, **app):
         check_loopback(address[0])
         self.web = Path(web)
         self.packs = dict(packs)
         self.decisions = None if decisions is None else Path(decisions)
         self.coverage = CoverageReport(coverage)
-        self.extra = {prefix: Path(folder) for prefix, folder in (extra or {}).items()}
         self._country_names = None
         self._pack_index = None
         self._source_info = None
@@ -319,9 +316,6 @@ class SandboxServer(PlacewiseHTTPServer):
         if url_path.startswith(DECISIONS_PREFIX):
             name = served_name(url_path[len(DECISIONS_PREFIX) :])
             return _inside(self.decisions, name) if self.decisions and name else None
-        for prefix, folder in self.extra.items():
-            if url_path.startswith(prefix):
-                return _inside(folder, url_path[len(prefix) :])
         found = _inside(self.web, url_path.lstrip("/") or "index.html")
         if found is None and url_path.endswith("/"):
             found = _inside(self.web, url_path.lstrip("/") + "index.html")
@@ -361,14 +355,12 @@ def make_sandbox_server(
     coverage=None,
     host="127.0.0.1",
     port=const.SANDBOX_PORT,
-    extra=None,
     clock=None,
 ):
     """A bound Sandbox server on a loopback address. web: the built Sandbox (a folder holding
     index.html). packs: packs to serve (directories, or schema-3 `.pw` files). decisions:
     placewise-data's decisions/ folder (served read-only), or None. coverage: a placewise-data
-    coverage report (served read-only), or None. extra: {"/prefix/": folder}
-    more mounts."""
+    coverage report (served read-only), or None."""
     host = check_loopback(host)
     web = check_web(web)
     return SandboxServer(
@@ -377,7 +369,6 @@ def make_sandbox_server(
         packs=pack_mounts(packs, getattr(getattr(settings, "data", None), "share_alike", False)),
         decisions=decisions,
         coverage=coverage,
-        extra=extra,
         geocoder=geocoder,
         settings=settings,
         keys=None,

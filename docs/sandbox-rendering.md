@@ -151,20 +151,9 @@ The machine runs other jobs, so timings vary between runs. Memory doesn't.
 
 ## Reproducing
 
-```sh
-# packs: a folder of <name>-<version> pack directories (the 2026.11.1 release)
-uv run --with mapbox-vector-tile --with shapely python benchmarks/sandbox_render/produce.py \
-    --packs PACKS --out SPIKE --tippecanoe "pixi exec --spec tippecanoe tippecanoe"
-(cd web && pnpm install && pnpm build)
-uv run --with playwright python benchmarks/sandbox_render/measure.py --packs PACKS --spike SPIKE --runs 5
-```
-
-`measure.py` needs Chrome Headless Shell (`uv run --with playwright playwright install
-chromium-headless-shell`).
-
-The spike ran before the Sandbox had its 480 px side panel (decision review,
-[sandbox-decisions.md](sandbox-decisions.md)); at 1280×800 the map is now 800 px wide, so a rerun
-draws less of the world than the numbers above.
+The spike's scripts, `benchmarks/sandbox_render/produce.py` and `measure.py`, and the page's
+`?render=` switch are gone from the tree; commit 161de6a is the last with the scripts. The page had
+no side panel then: the map was the whole 1280×800 window.
 
 ## Building and serving the Sandbox
 
@@ -184,7 +173,7 @@ placewise sandbox [--port 8771] [--packs DIR ...] [--decisions DIR] [--open]
 The Vite build is not committed (`.gitignore`). The wheel ships it when it is present
 (`artifacts` in `pyproject.toml`), so build the web workspace before building a wheel. Without
 the build, `placewise sandbox` stops and says how to make it. `pnpm dev` runs Vite on 127.0.0.1
-and proxies `/v1`, `/packs`, `/decisions`, `/coverage` and `/spike` to a running `placewise sandbox`.
+and proxies `/v1`, `/packs`, `/decisions`, and `/coverage` to a running `placewise sandbox`.
 
 `placewise sandbox` listens only on a loopback address: 127.0.0.1 by default, or `::1`. It
 refuses any other address, host names included. It answers only requests addressed to localhost,
