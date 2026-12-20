@@ -416,6 +416,25 @@ fn entity_options(json: &str) -> Result<EntityOptions, JsError> {
 
 #[wasm_bindgen]
 impl Engine {
+    /// An engine over the packs named in `order`, kept from this one or given in `added`. Kept packs
+    /// aren't opened or read again; the caller frees this engine.
+    #[wasm_bindgen(js_name = withPacks)]
+    pub fn with_packs(
+        &self,
+        added: PackSet,
+        order: Vec<String>,
+        country_names: Vec<String>,
+    ) -> Result<Engine, JsError> {
+        let session = self
+            .session
+            .with_packs(added.packs, &order, country_names)
+            .map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(Engine {
+            session,
+            tiles: crate::tiles::TileState::default(),
+        })
+    }
+
     /// The packs, as JSON: `[{"name", "version", "layers"}]`.
     pub fn packs(&self) -> String {
         self.session.packs().to_string()

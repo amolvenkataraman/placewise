@@ -1,30 +1,60 @@
 # The Sandbox
 
-The Sandbox (#26) is a local map of all the data placewise has installed. Every layer of every pack
-is on it, and you can ask it what placewise answers at any point: under every worldview, in any
-language, with each field's source and licence. It is the place to look at what the packs hold, at
-contested borders, and at the decision register's choices.
+The Sandbox (#26) is a local map of a whole placewise data release. Every place on it, and every
+answer about it, comes from packs on your own machine. You can click down from a country to a
+district, ask what placewise answers at any point under every worldview and in any language, compare
+two worldviews side by side, and see what the data covers and what it lacks.
 
 It runs on your machine only. `placewise sandbox` serves it on a loopback address (127.0.0.1 or
 `::1`) and refuses any other. It is never hosted: the data's licences and the register's review
 are for the person running it.
 
 ```sh
-placewise sandbox [--packs DIR ...] [--decisions DIR] [--coverage FILE] [--port 8771] [--open]
+placewise sandbox [--port 8771] [--open] [--packs DIR ...] [--decisions DIR] [--coverage FILE]
 ```
 
-Without `--packs` it serves the installed packs. `--decisions` and `--coverage` default to
-placewise-data's `decisions/` and newest `coverage/computed/<version>.json` beside a source
-checkout ([sandbox-decisions.md](sandbox-decisions.md), [sandbox-rendering.md](sandbox-rendering.md)
-for building the page and what the server serves).
+Open the address it prints. When the port is taken, it uses the next free one; `--port 0` picks any.
 
 ![The world at zoom 2: countries, admin 1, water, disputed areas hatched, labels in each place's language](images/sandbox-world.png)
+
+## The first start
+
+The page first says what it will fetch, how large it is and where it goes, and waits for **My network
+is unmetered, start**. Nothing is downloaded before that, not even the release's index. Your browser
+remembers the answer.
+
+![The start screen: what will be fetched, its size and its folder](images/sandbox-start.png)
+
+- **First** come `world-admin` (7 MB, enough to draw the world), then `world` and `world-water`,
+  about 73 MB in all.
+- **From zoom 5** the packs of the countries in view load by themselves, parks from zoom 7, and
+  postcodes once their layer is on. Opening an answer loads its country's pack at any zoom. Chips at
+  the bottom show what is loading; a failed one has a Retry button. At most 12 such packs are open
+  at once, the last used ones, so memory stays bounded.
+- **Share-alike packs** (`-sa`, OpenStreetMap under the ODbL) are skipped unless `data.share_alike`
+  is set. The Data tab and the country cards say where only such a pack has more detail.
+
+The packs are kept in one private folder in the system's temporary directory,
+`placewise-sandbox-<your user id>`, which the system clears. Every pack is checked against its
+SHA-256 in the index before its first use in each run; a bad copy is deleted and fetched again, and
+another release's packs are dropped. The release is the one your settings name (`data.index_url`).
+With `--offline`, or when the index can't be reached, what is there already is used.
+
+`--packs DIR ...` serves your own packs instead, and `--data-dir DIR` the ones installed there.
+Neither asks or fetches anything.
+
+`--decisions` defaults to placewise-data's `decisions/` beside a source checkout
+([sandbox-decisions.md](sandbox-decisions.md)). `--coverage` replaces the release's own coverage
+report. [sandbox-rendering.md](sandbox-rendering.md) is about building the page and what the server
+serves.
 
 ## How it works
 
 Everything runs in the page. The wasm engine (the npm package `placewise`, [wasm.md](wasm.md))
 runs in a Web Worker and reads the served packs with HTTP Range requests. It answers the lookups,
-the search and the names, and it makes the map's vector tiles (MVT) itself:
+the search and the names, and it makes the map's vector tiles (MVT) itself. Packs join and leave the
+engine while you use it: the page never reloads, and an answer made before a change is dropped or
+made again. The tiles come:
 
 - at low zoom, from `world-admin`'s overview bands (geometry simplified per zoom band, shared
   borders simplified once);
@@ -39,133 +69,165 @@ Each layer has its own source, so a hidden layer costs nothing. Its first zoom i
 from its density: a tile at that zoom holds at most about 250,000 vertices or 600 points in 97% of
 cases. Above zoom 14 the zoom-14 tiles are scaled up.
 
-## What the page shows
+## Using the map
 
-The panel on the left has a search box, the worldview and language switchers, and five tabs.
+The map fills the window. The search box floats over it, the worldview control is at the bottom
+right, and the tabs (Explore, Layers, Data, Places, Decisions) open a drawer that starts closed. On a
+phone the tabs are at the bottom and the drawer comes up from there. The page follows your system's
+light or dark colours; **Theme** switches them.
 
-**Inspect.** Click the map, or press Enter on it to inspect its centre. The inspector shows:
+**Click an area** to zoom to it and open its card. Areas light up under the pointer. A click means
+the smallest area that is large enough to aim at, so France from afar, then a region, then a
+department, a district or a park. The card has the place's kind, id and codes, its source and
+licence, the worldviews that see it otherwise, its names, the other areas at that spot, and a
+breadcrumb whose steps lead back out. The map never zooms out on a click.
 
-- the answer's label, then every field (country, admin 1, admin 2, city, locality, postcode, time
-  zone, regions, water, airport, nearby places, the disputed area, the worldview rule) with its
-  place id, the pack layer that answered, and that layer's sources with their licences. A
-  share-alike source (ODbL) is marked in purple. Hover a source for its name, licence and credit;
+![Cher's card: its breadcrumb, id, source and licence](images/sandbox-card.png)
+
+**Double-click** (or press Enter for the middle of the map) to resolve the exact point. The answer shows:
+
+- its label, then every field (country, admin 1, admin 2, city, locality, postcode, time zone,
+  regions, water, airport, nearby places, the disputed area, the worldview rule) with its place id,
+  the pack layer that answered, and that layer's sources with their licences. A share-alike source
+  (ODbL) is marked in purple. Hover a source for its name, licence and credit;
 - **each view's answer side by side**: de facto, then every one of the 31 worldviews that gives a
   different country, admin 1, admin 2, disputed area, water or decision. The views that agree with
   de facto are listed under the table. A view's button switches the map to it;
-- every decision id links to the Decisions tab, with its computed status (approved, expired,
+- every decision id, linked to the Decisions tab, with its computed status (approved, expired,
   proposed);
 - **names in every language**: for each place in the answer, every name the names tables hold,
   with its language tag, kind (official, short, alternate, ...) and source;
 - the answer as JSON.
 
-**Areas.** Draw box, Draw polygon and Area of the view (on the Inspect tab) inspect an area as a
-whole ([area-lookup.md](area-lookup.md)): the fields that are the same at every point of it, with
-their sources, and the fields that straddle it. Drag for a box; click a polygon's vertices and
-double-click, press Enter or click the first vertex to close it (Backspace takes one back, Escape
-stops). The URL holds the area: `#area=south,west,north,east` or `#area=p:lon lat,lon lat,...`.
+![Srinagar, in English: every field with the layer that answered and its sources' licences](images/sandbox-inspector.png)
 
-![The inspector at Srinagar, in English: every field with the layer that answered and its sources' licences](images/sandbox-inspector.png)
+![Aksai Chin: de facto, India's and Taiwan's answers side by side, the views that agree, and China's names in every language with their sources](images/sandbox-inspector-views.png)
 
-![Aksai Chin: de facto, India's and Taiwan's answers side by side, the 28 views that agree, and China's names in every language with their sources](images/sandbox-inspector-views.png)
+**Worldview.** Pick one by its full name at the bottom right. The disputed areas and the borders a
+view moves are drawn again and the map relabelled. A disputed area has thin grey hatching where the
+view agrees with who administers the ground, and broad orange hatching leaning the other way where it
+differs.
 
-**Layers.** Every layer of every served pack, grouped by pack, with a toggle, its feature count,
-its kind, and the zoom it starts at. Packs built from share-alike data (`-sa` packs, ODbL) carry an
-ODbL badge. The toggles are remembered in the browser. By default the map shows countries, admin 1,
-admin 2, water, parks, disputed areas and cities; postcodes, time zones, statistical regions,
-towns, airports and notable places are a toggle away.
+**Compare** shows a second worldview right of a divider. Drag the divider, or focus it and use the
+arrow keys (Shift for larger steps). The two maps move together.
 
-![Shanghai at zoom 8.5 with the Layers tab: admin 2 and 3 from a share-alike pack, badged ODbL](images/sandbox-layers.png)
+![Kashmir: de facto left of the divider, India's view right of it](images/sandbox-compare.png)
 
-**Worldview and language.** The worldview switcher repaints the disputed areas and the borders a
-view moves (red where the view differs from de facto, green where it agrees) and relabels the map.
-The language switcher relabels it: `local` (each place in its own language, the default), English,
-or any language a names pack or the names tables cover. Neither reloads the page or fetches any
-geometry again: only the label tiles are made again. Both are kept in the URL (`&wv=IN&lang=ja`).
-
-| `wv=CN` | `wv=IN` |
-|---|---|
-| ![Kashmir and Aksai Chin under China's view](images/sandbox-worldview-cn.png) | ![The same under India's view](images/sandbox-worldview-in.png) |
-
-![Europe labelled in Japanese](images/sandbox-language-ja.png)
-
-**Search.** Type a place's name: suggestions come as you type (the engine's `suggest`, near the
-map's centre first). Arrow keys move through them, Enter picks one (or searches in full), and the
-map flies to the place and inspects it. `/` focuses the search box.
+**Search.** Type a place's name: suggestions come as you type, near the map's middle first. Arrow
+keys move through them, Enter picks one (or searches in full), and the map flies there and resolves
+it. `/` focuses the search box.
 
 ![Suggestions for "Kyoto"](images/sandbox-search.png)
 
-**Quick links.** The contested and odd places of the v0.3.0 plan's Track E: Kashmir, Aksai Chin and
+**Areas.** Under **Look up a whole area** in the Explore tab, Draw box, Draw polygon and Area of the
+view answer an area as a whole ([area-lookup.md](area-lookup.md)): the fields that are the same at
+every point of it, with their sources, and the fields that straddle it. Drag for a box; click a
+polygon's vertices and double-click, press Enter or click the first vertex to close it (Backspace
+takes one back, Escape stops).
+
+**Links.** The address holds what you see, so it can be copied: the place
+(`#lat=..&lon=..&z=..`), the worldview and the compared one (`&wv=IN&vs=CN`), the language
+(`&lang=ja`), an area (`#area=south,west,north,east` or `#area=p:lon lat,lon lat,...`), a place from
+the Places tab (`#ql=<name>`) or a decision (`#decision=<id>`).
+
+## The tabs
+
+**Explore** holds the open card or answer, the area tools and a six-step guided tour.
+
+**Layers** has a switch per kind of layer and the language of the labels: `local` (each place in its
+own, the default), English, or any language a names pack or the names tables cover. The last
+section lists every layer of the open packs, with its feature count and the zoom it starts at.
+The switches are remembered in the browser. Postcodes, towns, metro areas, time zones, airports and
+notable places start switched off.
+
+![New York with postcodes switched on in the Layers tab](images/sandbox-layers.png)
+
+![Europe labelled in Japanese](images/sandbox-language-ja.png)
+
+**Data** shows what the release covers, from its coverage report
+([pack-format.md](pack-format.md)):
+
+- **Coverage**: the map coloured by how deep each country's administrative levels go, or by the
+  share of its people whose postcode is answered or whose city has a name in a local language or in
+  English. Every map has a legend and a table. Click a country, or find it in the table, for its
+  card: the share of its people each field answers, its names, and its known gaps. European park
+  outlines are among those: their source was down when 2026.12 was built;
+- **Packs**: every pack of the release, its size, and whether it is open, on your machine, or needs
+  the share-alike setting;
+- **Sources**: each source's licence, the day it was retrieved, and the packs that use it;
+- **Trace**: how the last answer was found, step by step.
+
+![How deep each country goes, and the country table](images/sandbox-coverage.png)
+
+![Russia's card: what is answered, and what is known to be missing](images/sandbox-country.png)
+
+**Places** lists the contested and odd places of the v0.3.0 plan's Track E: Kashmir, Aksai Chin and
 the Himalayan borders, the SARs and Taiwan's islands, the South and East China Seas, Crimea and
 occupied Ukraine, Kosovo, Cyprus, the Caucasus, Israel and Palestine, Western Sahara, the African
 triangles, the Falklands, Essequibo, the enclaves and exclaves, the antimeridian and the poles, and
-the waters around the mainland US. Each opens its region and inspects its point under every view.
-The URL is `#ql=<name>`.
+the waters around the mainland US. Each opens its region and resolves its point under every view.
 
 ![Kalapani under Nepal's view: the area Nepal and India both claim, and each view's answer](images/sandbox-quicklink-kalapani-np.png)
 
-**Decisions.** The decision register's review panel ([sandbox-decisions.md](sandbox-decisions.md)):
+**Decisions** is the decision register's review panel ([sandbox-decisions.md](sandbox-decisions.md)):
 every entry with its computed status, codes and ids with their full names on hover, and
-`#decision=<id>` deep links that fly to the entry's region.
+`#decision=<id>` links that fly to the entry's region.
 
 ![Decision 0014, Crimea](images/sandbox-decision.png)
 
-**Coverage.** A choropleth of placewise-data's coverage report: each country coloured by its
-quality grade (the seven levels of placewise-data's README map, with stripes for extras below the
-greens; the grades are `packbuild/coverage/grade.py`'s, ported in `web/sandbox/src/coverage.ts` and
-tested against it), or by the share of its people a metric answers for (`admin1:local`,
-`locality:en`, ...) under the map's worldview.
-
-![Coverage grades](images/sandbox-coverage.png)
-
 ## Keyboard and accessibility
 
-- Tab reaches the skip link, the search box, the switchers, the tabs and the map. Arrow keys move
-  between tabs.
-- On the map: arrow keys pan, `+` and `-` zoom, Enter inspects the centre.
-- The search box is an ARIA combobox; the tabs are an ARIA tab list; the inspector's status is a
-  live region; every table has a caption or label.
+- Tab reaches the skip link, the map, the search box, the tabs, the open drawer and the worldview
+  control. Escape closes the drawer.
+- On the map: arrow keys pan, `+` and `-` zoom, Enter resolves the middle.
+- The divider between two worldviews is a slider: arrow keys, Shift and an arrow, Home and End.
+- The search box is an ARIA combobox; a tab's button says whether its panel is open; the answer, the
+  downloads and the page's state are live regions; every table has a caption or label.
+- Nothing is told by colour alone: hatching differs in direction and width as well, and every
+  coverage map has its table. Motion is dropped when your system asks for less of it.
 - `/` focuses search; on a decision entry, `p` and `n` step through the register.
 
 ## Performance (UC4)
 
-UC4's budgets ([use-cases.md](use-cases.md)) for the Sandbox over `world-admin`, measured with
-`pnpm uc4` (`web/sandbox/scripts/uc4.mjs`, Playwright, headless Chromium, 1280×800, Linux) on
-2026-12-16, data 2026.11.1:
+UC4's budgets ([use-cases.md](use-cases.md)) for the Sandbox over `world-admin` of the 2026.12 dry
+run, measured with `pnpm uc4` (`web/sandbox/scripts/uc4.mjs`, Playwright, headless Chromium,
+1280×800, Linux) on 2026-12-20. The machine was busy (load 40–46 on 16 cores) and headless Chromium
+draws in software, so the times are a worst case; they have not been measured on a quiet machine yet.
 
 | Budget | Target | Measured |
 |---|---|---|
-| first lookup after page load | ≤ 300 ms | **94–125 ms** from the click to the answer, once the map is up; the engine's own share 13–22 ms |
-| data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of pack, the rest the page, MapLibre and the wasm module |
-| tab memory | ≤ 250 MB | renderer PSS **207–209 MB** after first paint, two lookups under all 32 views and a worldview switch |
+| first lookup after page load | ≤ 300 ms | **438–643 ms** from the double-click to the answer, the engine's own share 15–24 ms |
+| data before first paint | ≤ 10 MB | **8.2 MB** in all: 3.1 MB of pack, the rest the page, MapLibre and the wasm module |
+| tab memory | ≤ 250 MB | renderer PSS **265–297 MB** after first paint, two lookups under all 32 views and a worldview switch |
 
-The rest of a lookup's time is the page: the message to and from the worker, and the frame the
-map draws for the marker. Headless Chromium draws in software, so on a busy machine (load 30–44
-on 16 cores) the same run measured 150–330 ms end to end, the engine still 1–22 ms.
+Between the engine's answer and the one you see, the page waits for frames the map is drawing. The
+page before this one, with a map of 800×800 pixels, measured 764–817 ms and 229–231 MB at the same
+load, and 94–125 ms when the machine was quiet. The map now fills the window and draws twice the
+tiles, which is where the extra memory goes. First paint takes 3.8–6.4 s here, a worldview switch
+6–10 s until the map is idle again.
 
-First paint (the map idle with every tile of the default layers drawn, 18 geometry and 12 label
-tiles) takes 1.1–2.6 s; the first lookup under all 32 views together 218–496 ms; a worldview switch
-until the map is idle again 0.9–1.6 s.
-
-With every pack of 2026.11.1 (157 packs, names packs included) and four 2026.12 admin 2 and
-share-alike packs, 161 in all, the same run is far over the budgets: 116 MB fetched before first
-paint (186 tiles of 54 layers at zoom 4; 9.7–12 s), a first lookup of 18–21 s and 0.4–0.5 s after,
-and a renderer of 1.7 GB. The lookups pay for the engine building every layer's indexes in the
-page (the prebuilt index sections will remove that), and the tiles read full geometry for every
-layer above world-admin's bands. The UC4 budgets count `world-admin` only.
+Only the packs the map needs are open, so a whole release costs little more than its base packs at
+first: about 350 MB of renderer memory with `world-admin`, `world` and `world-water`, and 500–800 MB
+after visiting six cities around the world at zoom 7, nine regional packs open.
 
 Reproduce:
 
 ```sh
-placewise sandbox --port 8779 --packs world-admin-2026.11.1.pw
+placewise sandbox --port 8779 --packs world-admin-2026.12.pw
 cd web/sandbox && pnpm uc4 http://127.0.0.1:8779
 ```
 
 ## Tests
 
+- `web/sandbox/e2e/start.spec.ts` (CI's `web` job, a synthetic release served locally): nothing is
+  fetched before the start button, a country's pack loads on zoom without a reload, a failed one is
+  tried again, and a taken port moves the Sandbox to the next.
+- `web/sandbox/e2e/map.spec.ts` (the same): click to a card and down to a district, double-click to
+  an answer, the answer made again when its country's pack arrives, compare, and the tabs.
 - `web/sandbox/e2e/decisions.spec.ts` (CI's `web` job, a synthetic pack): the map is drawn from the
-  engine's tiles, a keyboard inspect shows every field and each view's answer, a view button
-  switches the map's worldview; the decision panel ([sandbox-decisions.md](sandbox-decisions.md));
-  with `SANDBOX_URL`, search over real packs.
+  engine's tiles, Enter shows every field and each view's answer, a view button switches the map's
+  worldview; the decision panel ([sandbox-decisions.md](sandbox-decisions.md)); with `SANDBOX_URL`,
+  search over real packs.
 - `web/sandbox/e2e/quicklinks.spec.ts` (CI's `sandbox-quicklinks` job, the latest release's world
   and world-water): clicks every quick-link (62 points) and checks the page's answer under every
   view, label included, against `tests/e2e/worldview_quicklinks.json`'s `answers`, the Python
@@ -178,6 +240,9 @@ cd web/sandbox && SANDBOX_URL=http://127.0.0.1:8771 SANDBOX_QUICKLINKS=1 pnpm ex
 
 - `web/sandbox/e2e/area.spec.ts` (CI's `web` job): `#area=` boxes inside and across a border, and
   drawing a box and a polygon.
-- `web/sandbox/test/coverage.test.mjs`: the coverage grades against grade.py's.
+- `web/sandbox/test/`: which packs the map asks for and keeps open, the boxes it zooms to, and the
+  coverage steps and shares.
+- `tests/service/sandbox/`: the port, the cache folder, the checksums, consent, and requests from
+  other sites.
 - `crates/placewise-wasm/src/tiles.rs`, `mvt.rs`: projection, clipping, the antimeridian, label
   points, the zoom choice; `placewise-canon tiles PACKS_DIR` measures tiles natively.

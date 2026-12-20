@@ -4,6 +4,18 @@
 
 ### Ready to try before it is out (#48)
 
+- **A new Sandbox.** A full-window map that works on a phone and in dark colours. Click an area to
+  zoom to it and open its card, double-click to resolve the exact point, compare two worldviews
+  side by side, and see what the data covers and lacks for every country. The detail of the
+  countries in view loads by itself. docs/sandbox.md.
+- **`placewise sandbox` asks before it downloads** (behaviour change). Without `--packs` it served
+  the installed packs; now it fetches the configured release into a private temporary folder, once
+  you agree in the page. `--data-dir DIR` serves the packs installed there. A taken port moves it to
+  the next free one.
+- **Data releases carry `coverage-<version>.json`**, how deep each country goes, the names it has and
+  what is known to be missing, listed under `files` in index-v3.json. docs/pack-format.md.
+- **npm: `engine.setPacks()`** changes an engine's packs without opening the kept ones again.
+  docs/wasm.md, "Changing packs".
 - **One address for a release.** `data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`) takes a
   release's URL, a local directory, or an `index-v3.json` alone, whose `mirrors` (GitHub's page for
   that release first) say where the packs are. docs/self-hosting.md, "One address for a whole release".

@@ -27,7 +27,7 @@ const sandbox = () => page.evaluate(() => window.__sandbox);
 const inspectAt = async (dx) => {
   const box = await page.locator("#map").boundingBox();
   const t = Date.now();
-  await page.mouse.click(box.x + box.width * 0.75 + dx, box.y + box.height / 2);
+  await page.mouse.dblclick(box.x + box.width * 0.75 + dx, box.y + box.height / 2);
   await page.waitForFunction(() => document.querySelector("#inspector")?.dataset.state !== "pending" && document.querySelector("#answer-label"), null, { timeout: 60000 });
   const ms = Number(await page.locator("#inspector").getAttribute("data-first-ms"));
   const engineMs = Number(await page.locator("#inspector").getAttribute("data-engine-ms"));

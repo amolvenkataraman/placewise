@@ -44,6 +44,13 @@ pub struct Session<C: Container> {
     pub(crate) given: (String, String),
 }
 
+fn open_all<C: Container>(packs: Vec<C>) -> Result<Packs<C>, Error> {
+    Ok(packs
+        .into_iter()
+        .map(|c| Ok(Arc::new(Pack::open(c)?)))
+        .collect::<Result<_, placewise_pack::Error>>()?)
+}
+
 impl<F: PackFiles> Session<DirContainer<F>> {
     /// Open schema-1/2 pack directories (each one pack's files), as [`Session::open`].
     pub fn open_dirs(packs: Vec<F>, country_names: Vec<String>) -> Result<Self, Error> {
@@ -60,13 +67,37 @@ impl<C: Container> Session<C> {
     /// engine's own (the ISO short names, as the Python package has them). The repo layer's
     /// override rules apply from the start ([`Session::set_repo_layer`]).
     pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Error> {
+        Self::over(open_all(packs)?, country_names)
+    }
+
+    /// A session over the packs named in `order`: this one's, with what they have read and decoded,
+    /// and `added` ones, which replace any of the same name. The engine over them is built anew, so
+    /// the answers are those of [`Session::open`] over the same packs. Override rules given to this
+    /// session aren't carried over ([`Session::set_overrides`]).
+    pub fn with_packs(
+        &self,
+        added: Vec<C>,
+        order: &[String],
+        country_names: Vec<String>,
+    ) -> Result<Self, Error> {
+        let added = open_all(added)?;
+        let packs = order
+            .iter()
+            .map(|name| {
+                let named = |p: &&Arc<Pack<C>>| p.manifest().name == *name;
+                let found = added.iter().find(named).or_else(|| self.packs.iter().find(named));
+                found
+                    .cloned()
+                    .ok_or_else(|| format!("no pack {name:?} is open or added").into())
+            })
+            .collect::<Result<_, Error>>()?;
+        Self::over(packs, country_names)
+    }
+
+    fn over(packs: Packs<C>, country_names: Vec<String>) -> Result<Self, Error> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
         }
-        let packs: Packs<C> = packs
-            .into_iter()
-            .map(|c| Ok(Arc::new(Pack::open(c)?)))
-            .collect::<Result<_, placewise_pack::Error>>()?;
         let mut engine = Engine::new(packs.clone(), Tables::default())?;
         engine.country_names = country_names;
         let cities = packs

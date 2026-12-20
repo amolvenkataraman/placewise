@@ -387,8 +387,8 @@ jobs:
           "$RUNNER_TEMP"/pw/can-*.pw --enforce world_admin_mb,install_mb
 
   # The Sandbox: the web workspace typechecks and builds (with the wasm job's module), then the
-  # decision-review smoke test runs in Chromium against `placewise sandbox` over a synthetic pack
-  # and the test register, the page's wasm engine answering. Locally, SANDBOX_URL runs it against
+  # browser tests run in Chromium against `placewise sandbox` over synthetic packs, a synthetic
+  # release and the test register, the page's wasm engine answering. Locally, SANDBOX_URL runs it against
   # real data instead.
   web:
     needs: wasm
@@ -414,7 +414,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - working-directory: web
         run: pnpm build
-      - name: The coverage overlay's grades against grade.py's (web/sandbox/test)
+      - name: The page's unit tests (web/sandbox/test)
         working-directory: web/sandbox
         run: pnpm test
       - working-directory: web/sandbox

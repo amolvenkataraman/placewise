@@ -51,6 +51,10 @@ await init(readFileSync(createRequire(import.meta.url).resolve("placewise/placew
 naming the option) and `connect()` skips the ones the server lists, as the Python package's
 `data.share_alike` does. `isShareAlike(name)` tells them apart.
 
+**Changing packs.** `engine.setPacks(order, added)` answers from the packs named in `order` from then
+on: those already open, with what they have read, and the `added` ones (the shapes `openPacks` takes;
+`servedPack` gives them for a Sandbox's list). Packs left out are closed.
+
 **Reading packs.** A schema-3 pack (one `.pw` file) comes in one of two ways:
 
 - **Ranged** (`{pwSize, readPw, headBytes?, frameCacheBytes?}`): opening reads `headBytes` from
@@ -222,10 +226,12 @@ Measured 2026-12-16 on data 2026.11.1, with the module as `pnpm build:wasm` make
 | data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of the pack, the rest the page, MapLibre and the module |
 | tab memory | ≤ 250 MB | renderer PSS **207–209 MB**: page, map, engine worker, two lookups under all 32 views and a worldview switch |
 
-The Sandbox meets every UC4 budget. With all 14 packs of 2026.11.1 read by range in Node, every
+The Sandbox met every UC4 budget then. Its full-window map since (#48) draws twice the tiles and
+goes over the tab's memory, 265–297 MB; its lookups have only been timed on a busy machine
+([sandbox.md](sandbox.md#performance-uc4)). With all 14 packs of 2026.11.1 read by range in Node, every
 lookup still matches native and Python (the `wasm-golden` test over `.pw` files). The first
 lookup there takes about 14 s, because it builds every layer's indexes. The UC4 budgets count
-`world-admin` only; [sandbox.md](sandbox.md#performance-uc4) has the numbers over every pack.
+`world-admin` only; [sandbox.md](sandbox.md#performance-uc4) has the numbers over a whole release.
 
 Reproduce:
 

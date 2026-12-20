@@ -30,13 +30,13 @@ Then open <http://127.0.0.1:8771/#decision=0001>.
 2. `$PLACEWISE_DECISIONS`;
 3. `../placewise-data/decisions` next to the source checkout, when it has an `index.json`.
 
-Without a register, the map still works, and the Decisions panel says how to point it at one. Pass
+Without a register, the map still works, and the Decisions tab says how to point it at one. Pass
 `--packs DIR` to review against a particular data release, for example the 2026.11.1 packs:
 `placewise sandbox --packs ~/placewise-packs/2026.11.1 --decisions ../placewise-data/decisions`.
 
 ## What the page shows
 
-- **Decisions panel.** Every record, with its id, title, computed status and default label, and
+- **Decisions tab.** Every record, with its id, title, computed status and default label, and
   a count of approved, expired and proposed records. The status is the one placewise-data
   computes: `approved` only while every input the record depends on is as approved; **expired**
   (red) once an input changed since approval, or a decision it applies is no longer approved;
@@ -63,8 +63,8 @@ Without a register, the map still works, and the Decisions panel says how to poi
 - **Prev / Next** (keys `p` and `n`) step through the register in index order. **All decisions**
   goes back to the list.
 - **Worldview.** The selector, or a view's button in the table, repaints the disputed areas for
-  that view and is kept in the URL: `#decision=0014&wv=RU`. Clicks on the map are looked up under
-  it.
+  that view and is kept in the URL: `#decision=0014&wv=RU`. Double-clicks on the map are looked up
+  under it.
 - **`#lat=..&lon=..&z=..`** (with `&wv=` if wanted) opens a place. The URL follows the map as you
   pan, so it can be copied.
 
@@ -73,10 +73,10 @@ Links between entries open in the Sandbox. Other relative links go to placewise-
 ## The map
 
 The map is the Sandbox's own ([sandbox.md](sandbox.md)): engine-emitted vector tiles of every
-served pack. Disputed areas are tinted, hatched and outlined with a dashed line. Under a worldview,
-an area is **green** when that view gives it to the same country as `de_facto`, and **red** when
-it gives it to another country or admin 1; country and admin 1 borders a view moves are drawn red
-too. The colour comes from the pack's worldview tables, the same ones the engine answers from (each
+open pack. Disputed areas are hatched and outlined with a dashed line. Under a worldview, an area's
+hatching is **thin and grey** when that view gives it to the same country as `de_facto`, and **broad
+and orange**, leaning the other way, when it gives it to another country or admin 1; country and
+admin 1 borders a view moves are drawn orange too. The colour comes from the pack's worldview tables, the same ones the engine answers from (each
 feature carries `differ`, the views that move it). The inspector's per-view table is the engine's
 answer itself.
 
@@ -86,7 +86,7 @@ answer itself.
 and dependency markers, the full names on hover, the per-view table, prev/next and the worldview in
 the URL. CI runs it (the `web` job) against a synthetic pack and the test register in
 `tests/service/sandbox/decisions/` (two real records, 0001 approved and 0014 approved then expired),
-and the test answers the lookups itself. To run it against real data, start `placewise sandbox`
+and the page's wasm engine answers the lookups. To run it against real data, start `placewise sandbox`
 with real packs and the register, then:
 
 ```sh

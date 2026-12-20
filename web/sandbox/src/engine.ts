@@ -1,24 +1,31 @@
 // The page's engine. By default the wasm engine (the `placewise` package, #17) answers in a
 // Worker (engine.worker.ts), reading the packs `placewise sandbox` serves with HTTP Range
-// requests: lookups, search, names and the map's vector tiles. If it can't start (no packs
-// served, an old browser), or with ?engine=http, the server's /v1 API answers lookups instead (the
-// Python engine), and the map has no tiles.
+// requests: lookups, search, names and the map's vector tiles. If it can't start (an old browser),
+// or with ?engine=http, the server's /v1 API answers lookups instead (the Python engine), and the
+// map has no tiles.
 
-import type { Area, AreaResult, Entity, FindOptions, LookupOptions, PlaceNames, Result, TileLayer, TileOptions } from "placewise";
+import type {
+  Area, AreaResult, Entity, EntityOptions, FindOptions, LookupOptions, PackInfo, PlaceNames, Result, TileLayer, TileOptions,
+} from "placewise";
 
 export interface PageEngine {
   /** Which engine answers: "wasm", "http", or "starting". */
   readonly kind: string;
   /** The worker's time on the last call of each op, in ms (the rest of a call's time is waiting). */
   readonly lastMs: Record<string, number>;
+  /** and on all of them together */
+  readonly totalMs: Record<string, number>;
   /** Resolves once the engine has started (or fallen back). */
   readonly started: Promise<string>;
-  packs(): Promise<{ name: string; version: string; layers?: string[] }[]>;
+  /** Answer from the packs named in `order` from now on (`served`: the Sandbox's index). */
+  setPacks(order: string[], served: PackInfo[], countryNames?: string[]): Promise<void>;
   lookup(lat: number, lon: number, options?: LookupOptions): Promise<Result>;
   /** The answer for a whole box or polygon (the wasm engine only). */
   lookupArea(area: Area, options?: LookupOptions): Promise<AreaResult>;
   find(query: string, options?: FindOptions): Promise<Entity[]>;
   suggest(query: string, options?: Omit<FindOptions, "prefix">): Promise<Entity[]>;
+  /** One place by its id; null when no open pack has it. */
+  get(id: string, options?: EntityOptions): Promise<Entity | null>;
   names(layer: string, row: number, languages?: string[]): Promise<PlaceNames | null>;
   tileLayers(zooms?: boolean): Promise<TileLayer[]>;
   tile(z: number, x: number, y: number, options: TileOptions, signal?: AbortSignal): Promise<Uint8Array>;
@@ -31,7 +38,6 @@ async function http<T>(path: string): Promise<T> {
 }
 
 const httpEngine = {
-  packs: async () => (await http<{ packs: { name: string; version: string }[] }>("/packs/index.json")).packs,
   lookup: (lat: number, lon: number, options: LookupOptions = {}) => {
     const params = new URLSearchParams({ lat: String(lat), lon: String(lon) });
     if (options.worldview?.length) params.set("worldview", options.worldview.join(","));
@@ -40,7 +46,7 @@ const httpEngine = {
   },
   find: async (query: string, options: FindOptions = {}) => {
     const params = new URLSearchParams({ q: query, limit: String(options.limit ?? 8) });
-    const found = await http<{ results?: Entity[] }>(`/v1/search?${params}`);
+    const found = await http<{ results?: Entity[] }>(`/v1/find?${params}`);
     return found.results ?? [];
   },
 };
@@ -51,6 +57,7 @@ export function pageEngine(mode: string | null): PageEngine {
   let next = 1;
   const pending = new Map<number, { op: string; resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   const lastMs: Record<string, number> = {};
+  const totalMs: Record<string, number> = {};
   let worker: Worker | null = null;
   const started = new Promise<string>((resolve) => {
     if (mode === "http") {
@@ -77,7 +84,10 @@ export function pageEngine(mode: string | null): PageEngine {
       const p = pending.get(id);
       if (!p) return;
       pending.delete(id);
-      if (ms !== undefined) lastMs[p.op] = ms;
+      if (ms !== undefined) {
+        lastMs[p.op] = ms;
+        totalMs[p.op] = (totalMs[p.op] ?? 0) + ms;
+      }
       if (error !== undefined) p.reject(new Error(error));
       else p.resolve(result);
     };
@@ -101,7 +111,10 @@ export function pageEngine(mode: string | null): PageEngine {
     },
     started,
     lastMs,
-    packs: async () => ((await wasm()) ? call("packs", []) : httpEngine.packs()),
+    totalMs,
+    setPacks: async (order, served, countryNames) => {
+      if (await wasm()) await call("setPacks", [order, served, countryNames]);
+    },
     lookup: async (lat, lon, options) => ((await wasm()) ? call("lookup", [lat, lon, options]) : httpEngine.lookup(lat, lon, options)),
     lookupArea: async (area, options) => {
       if (!(await wasm())) throw new Error("area lookups need the wasm engine");
@@ -110,6 +123,7 @@ export function pageEngine(mode: string | null): PageEngine {
     find: async (query, options) => ((await wasm()) ? call("find", [query, options]) : httpEngine.find(query, options)),
     suggest: async (query, options) =>
       (await wasm()) ? call("suggest", [query, options]) : httpEngine.find(query, { ...options, prefix: true }),
+    get: async (id, options) => ((await wasm()) ? call<Entity>("get", [id, options]).catch(() => null) : null),
     names: async (layer, row, languages) => ((await wasm()) ? call("names", [layer, row, languages]) : null),
     tileLayers: async (zooms) => ((await wasm()) ? call("tileLayers", [zooms ?? false]) : []),
     tile: async (z, x, y, options, signal) => {

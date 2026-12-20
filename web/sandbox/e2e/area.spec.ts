@@ -35,6 +35,8 @@ test("drawing a box and a polygon answers them", async ({ page }) => {
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
 
+  await page.locator("#tab-explore").click();
+  await page.locator(".area-tools-box summary").click();
   await page.locator("#draw-box").click();
   await expect(page.locator("#draw-box")).toHaveAttribute("aria-pressed", "true");
   await page.mouse.move(cx - 40, cy - 30);
@@ -56,7 +58,7 @@ test("drawing a box and a polygon answers them", async ({ page }) => {
   await expect(page.locator("#inspector")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
   await expect(page.locator("#inspect-title")).toHaveText("Polygon of 3 vertices");
 
-  // a click on the map inspects a point again
-  await page.mouse.click(cx, cy);
+  // a double-click on the map resolves a point again
+  await page.mouse.dblclick(cx, cy);
   await expect(page.locator("#inspect-title")).not.toContainText("Polygon", { timeout: 30_000 });
 });

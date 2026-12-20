@@ -1,4 +1,4 @@
-// The quick-links over real packs: each one, clicked in the Quick links panel, opens its point in
+// The quick-links over real packs: each one, clicked in the Places tab, opens its point in
 // the inspector, and the page's answer under every view (the wasm engine's, in the page) is the one
 // tests/e2e/test_e2e_worldview_quicklinks.py expects of the Python engine
 // (tests/e2e/worldview_quicklinks.json, each point's `answers`): country, admin-1, admin-2, the
@@ -56,11 +56,11 @@ for (const group of GROUPS) {
     test.setTimeout(30_000 * group.links.length);
     const errors: string[] = [];
     page.on("pageerror", (error) => errors.push(String(error)));
-    await page.goto("/");
+    await page.goto("/#lang=en"); // the expectations are in English
     await expect(page.locator("#status")).toContainText("engine: wasm", { timeout: 60_000 });
     const failures: string[] = [];
     for (const link of group.links) {
-      await page.locator("#tab-quicklinks").click();
+      if (await page.locator("#panel-places").isHidden()) await page.locator("#tab-places").click();
       await page.locator(`#quicklinks a[data-ql="${link.name.replace(/"/g, '\\"')}"]`).click();
       await expect(page.locator("#inspect-title")).toContainText(link.name);
       await expect(page.locator("#inspector")).toHaveAttribute("data-state", "done", { timeout: 30_000 });

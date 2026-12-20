@@ -299,8 +299,8 @@ def test_refuses_a_directory_not_named_after_its_pack(tmp_path, built):
 
 
 def test_refuses_a_release_over_the_asset_budget(tmp_path, built):
-    # two packs and six other files (without a plan, no plan.json): eight
-    with pytest.raises(ValueError, match="8 release assets over the budget of 6"):
+    # two packs and seven other files (without a plan, no plan.json): nine
+    with pytest.raises(ValueError, match="9 release assets over the budget of 6"):
         _release(built, tmp_path / "release", budget=6)
     assert not (tmp_path / "release").exists()
     assert release.ASSET_BUDGET == 800
