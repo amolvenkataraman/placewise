@@ -11,11 +11,11 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use placewise_engine::Engine;
 use placewise_engine::consts::CITIES;
 use placewise_engine::naming::Tables;
 use placewise_engine::results::Settings;
 use placewise_engine::worldview::{Order, order_entries};
+use placewise_engine::{Engine, world_first};
 use placewise_pack::{Container, DirContainer, Pack, PackFiles};
 use placewise_search::entities::Contexts;
 use placewise_search::{CitiesLayer, SearchData};
@@ -26,8 +26,8 @@ use crate::options::default_settings;
 
 type Packs<C> = Vec<Arc<Pack<C>>>;
 
-/// The engine and search over a set of packs, in the order given (the world pack first, as the
-/// Geocoder reads them).
+/// The engine and search over a set of packs: the world pack first, wherever it was given
+/// ([`world_first`]), the others in the order given.
 pub struct Session<C: Container> {
     pub(crate) packs: Packs<C>,
     pub(crate) engine: Engine<C>,
@@ -98,6 +98,7 @@ impl<C: Container> Session<C> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
         }
+        let packs = world_first(packs);
         let mut engine = Engine::new(packs.clone(), Tables::default())?;
         engine.country_names = country_names;
         let cities = packs

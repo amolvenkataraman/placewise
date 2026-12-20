@@ -82,9 +82,9 @@ def compose(label_settings, fields):
         (p.name, p.tier, p.codes.get("designation"), None if p.bbox is None else p.bbox.as_tuple())
         for p in within
     ]
-    airport, water = get("airport"), get("water")
+    airport, water, country = get("airport"), get("water"), get("country")
     return _core.compose_label(
         label_settings.style, label_settings.template, bool(label_settings.parks), places,
         regions[0].name if regions else None, parks, airport.place.name if airport else None,
-        water.place.name if water else None,
+        water.place.name if water else None, country.name_en if country else None,
     )  # fmt: skip

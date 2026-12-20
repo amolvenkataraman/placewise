@@ -101,6 +101,12 @@ pub struct Admin {
     pub unit: Vec<i64>,
     /// the admin1 row reported as the admin2 (Hong Kong's districts under CN), or -1
     pub demoted: Vec<i64>,
+    /// where the worldview reports the point's whole country as part of another (Hong Kong's
+    /// under CN), the countries row that country is reported as by default, else -1: the city and
+    /// the locality are that country's still (decision 0055)
+    pub home: Vec<i64>,
+    /// with `home`, the admin1 row under the point before the view renamed or replaced it, or -1
+    pub home_admin1: Vec<i64>,
     /// outside every country polygon, the nearest country border at any distance, when the
     /// batch asked for it ([`crate::Engine::admin_answer_coast`]: the sea needs it); empty, or
     /// None for a point, where it was not measured
@@ -136,12 +142,33 @@ impl Admin {
             decision: vec![-1; n],
             unit: vec![-1; n],
             demoted: vec![-1; n],
+            home: vec![-1; n],
+            home_admin1: vec![-1; n],
             coast: Vec::new(),
         }
     }
 
     pub fn len(&self) -> usize {
         self.cidx.len()
+    }
+
+    /// The countries row whose places name point i: `home` where a view merged its country into
+    /// another, else the one the view reports.
+    pub fn places_of(&self, i: usize) -> i64 {
+        if self.home[i] >= 0 {
+            self.home[i]
+        } else {
+            self.view[i]
+        }
+    }
+
+    /// The admin1 row that goes with [`Self::places_of`].
+    pub fn admin1_of_places(&self, i: usize) -> i64 {
+        if self.home[i] >= 0 {
+            self.home_admin1[i]
+        } else {
+            self.aidx[i]
+        }
     }
 
     pub fn is_empty(&self) -> bool {

@@ -57,6 +57,8 @@ pub struct Park<'a> {
 #[derive(Clone, Debug, Default)]
 pub struct Fields<'a> {
     pub places: [Option<Named<'a>>; 9],
+    /// the country's English name, whatever language the label is in
+    pub country_en: Option<&'a str>,
     /// the first (smallest) region's name
     pub region: Option<&'a str>,
     /// the parks the point is in, most significant first
@@ -172,7 +174,11 @@ pub fn compose(settings: &Label, f: &Fields<'_>) -> String {
     }
     let name = first.0.or(first.1);
     let mut parts: Vec<&str> = Vec::with_capacity(3);
-    for p in [name, f.places[ADMIN1], f.places[COUNTRY]].into_iter().flatten() {
+    let country = f.places[COUNTRY];
+    // an admin 1 that is the whole country (Natural Earth's Antarctica, Gibraltar, Monaco) often has
+    // only the English name where the country has the label's language: still a repeat
+    let admin1 = f.places[ADMIN1].filter(|a| country.is_none() || Some(a.name) != f.country_en);
+    for p in [name, admin1, country].into_iter().flatten() {
         if !p.name.is_empty() && parts.last() != Some(&p.name) {
             parts.push(p.name);
         }
@@ -392,6 +398,15 @@ mod tests {
             compose(&s, &fields(named(""), named("Brooklyn"))),
             "New York, United States"
         );
+        // an admin 1 under the country's English name repeats it in any language
+        let mut f = Fields::default();
+        f.places[COUNTRY] = named("南极洲");
+        f.places[ADMIN1] = named("Antarctica");
+        assert_eq!(compose(&s, &f), "Antarctica, 南极洲");
+        f.country_en = Some("Antarctica");
+        assert_eq!(compose(&s, &f), "南极洲");
+        f.places[COUNTRY] = None;
+        assert_eq!(compose(&s, &f), "Antarctica");
         let city = Label {
             by_locality: false,
             ..Label::default()

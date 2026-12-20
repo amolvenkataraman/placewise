@@ -49,6 +49,13 @@ jobs:
           for crate in placewise-pack placewise-files placewise-engine placewise-search placewise-store placewise; do
             cargo test -p "$crate"
           done
+          # what the wasm build and an application that only resolves and credits packs take
+          cargo test -p placewise-store --no-default-features
+      # they go to crates.io (crates.yml): what is packed must build by itself
+      - name: The library crates package
+        run: >-
+          cargo package --all-features -p placewise-pack -p placewise-files -p placewise-engine
+          -p placewise-search -p placewise-store -p placewise
       # preserve_order changes the JSON maps of every crate of an application that depends on
       # placewise; only the leaf crates (Python, wasm, the pack writer) may turn it on
       - name: The library crates leave serde_json's maps alone

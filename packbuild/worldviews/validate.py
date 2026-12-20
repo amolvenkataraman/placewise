@@ -179,7 +179,7 @@ def _known_id(ctx, place_id, areas):
         return None if ctx.packs.water is None else place_id in ctx.packs.water
     if place_id in areas or place_id in ctx.packs.areas:
         return place_id in ctx.packs.areas
-    if place_id in ctx.packs.countries or place_id in ctx.packs.admin1:
+    if any(place_id in ids for ids in (ctx.packs.countries, ctx.packs.admin1, ctx.packs.cities)):
         return True
     # Natural Earth's marine features (the ocean halves, `ne:1159115079`) are world-water's
     return None if ctx.packs.water is None else place_id in ctx.packs.water

@@ -534,6 +534,22 @@ impl Worldviews {
                 .is_some_and(|a| a.features[area as usize].is_some())
     }
 
+    /// The countries row a point answers de facto, where the view `label` reports its whole unit as
+    /// part of another country, `view`, and the point isn't in an area or admin-1 another country
+    /// holds; else -1.
+    pub fn merged(&self, cidx: i64, area: i64, sub: Option<&Feature>, view: i64, label: &str) -> i64 {
+        let Ok(c) = usize::try_from(cidx) else {
+            return -1;
+        };
+        let home = self.de_facto_row[c];
+        let whole = (self.assign.get(&label.to_lowercase())).is_some_and(|rows| rows[c] == view);
+        if whole && view >= 0 && home >= 0 && view != home && self.de_facto(cidx, area, sub) == home {
+            home
+        } else {
+            -1
+        }
+    }
+
     /// The row a point answers de facto: its admin-1's entries, else its area's holder, else
     /// its polygon's de facto row.
     pub fn de_facto(&self, cidx: i64, area: i64, sub: Option<&Feature>) -> i64 {

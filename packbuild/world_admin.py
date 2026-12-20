@@ -14,8 +14,7 @@ It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw
   snapped to multiples of `--quantum-e7` e7 units. Their bboxes and grid index stay the world
   pack's, so a grid cell inside a feature answers exactly as there. `worldviews` is kept whole;
 - names tables of `countries` and `admin1` (`--names`, the file `packbuild.localnames tables`
-  writes): the display names, one per tag, in LANGUAGES and in each place's local languages, with
-  its stored name and the English fallback (`names_for`). Aliases stay out, as the pack has no search;
+  writes; packbuild.world_admin_names);
 - overview bands 0 and 1 of all three layers (docs/pack-format.md, "Overview geometry"), made
   from the world pack's full outlines.
 
@@ -38,15 +37,13 @@ import numpy as np
 from . import popgrid
 from .pack3 import overview, topology
 from .pack3.convert import Converter, Source, section_list
+from .world_admin_names import names_for
 
 NAME = "world-admin"
 LAYERS = ("countries", "admin1", "worldviews", "country_facts")
 SIMPLIFIED = ("countries", "admin1")
 OVERVIEW = ("countries", "admin1", "worldviews")
 MAX_BYTES = 8_000_000  # docs/pack-format.md, "world-admin": UC2's budget; crates.io takes 10 MB
-NAMED = ("countries", "admin1")
-# the languages every place is named in where a source has the name; its local languages besides
-LANGUAGES = ("en", "zh", "ja", "ko", "fr", "de", "es", "pt", "it", "ru", "hi", "ar")
 E7_PER_METRE = 1e7 / 111_320.0  # at the equator
 # bands 0 and 1 (to z3): band 2 would take 2.4 MB of the 8 MB budget
 OVERVIEW_BANDS = 2
@@ -63,45 +60,6 @@ def _subset(src):
     src.files = {k: v for k, v in src.files.items() if k.split("/")[0] in LAYERS}
     src.layers = {name: src.layers[name] for name in LAYERS}
     return src
-
-
-def display_names(entries):
-    """The entries of a names table's feature that world-admin keeps, of [(tag, text, kind, source,
-    where)]: per tag the display name (the first official or local one), in LANGUAGES, in the
-    place's local languages or untagged (`where` "location"), and the English fallback. A regional
-    tag's name is left out where its shorter tag has the same text (zh-Hant-TW beside zh-Hant):
-    a request for it finds that."""
-    from .localnames import tags
-    from .localnames.candidates import TRANSLIT
-    from .localnames.ship.tables import DISPLAY, LOCATION
-
-    shown, out = {}, []
-    for tag, text, kind, source, where in entries:
-        language = tags.language(tag)
-        if where != LOCATION and language not in LANGUAGES:
-            continue
-        if kind in DISPLAY and tag not in shown:
-            shown[tag] = text
-        elif not (kind == TRANSLIT and language == "en"):
-            continue
-        out.append((tag, text, kind, source))
-    return [
-        e for e in out
-        if not (tags.split(e[0])[2] and shown.get(tags.join(*tags.split(e[0])[:2], "")) == e[1])
-    ]  # fmt: skip
-
-
-def names_for(path):
-    """(tables, language policy, decisions) for packbuild.pack3.convert.Converter from the names table
-    file `path`: the `world` pack's NAMED layers, `display_names` of each feature."""
-    from .localnames.ship.tables import read_table
-    from .pack3 import names
-
-    tables = {layer: {} for layer in NAMED}
-    for (pack, layer, ident), region, entries in read_table(path):
-        if pack == "world" and layer in tables and (kept := display_names(entries)):
-            tables[layer][ident] = (region, kept)
-    return tables, names.policy(), names.decisions(path, "world")
 
 
 def simplify(src, tolerance_m, quantum_e7, adaptive=None):
@@ -149,8 +107,8 @@ def _rebuild(src, name, rings, vlat, vlon):
         if len(v):
             same = (la == np.roll(la, 1)) & (lo == np.roll(lo, 1))
             la, lo = la[~same], lo[~same]
-        if _distinct(la, lo) < 3:
-            la, lo = _triangle(lat0[ring0[r] : ring0[r + 1]], lon0[ring0[r] : ring0[r + 1]])
+        if topology.distinct(la, lo) < 3:
+            la, lo = topology.triangle(lat0[ring0[r] : ring0[r + 1]], lon0[ring0[r] : ring0[r + 1]])
             if la is None:
                 keep[r] = False
                 continue
@@ -163,25 +121,6 @@ def _rebuild(src, name, rings, vlat, vlon):
     src.files[g + "lat"] = np.concatenate(lat_out).astype("<i4")
     src.files[g + "lon"] = np.concatenate(lon_out).astype("<i4")
     src.files[g + "ring"] = np.concatenate([[0], np.cumsum(ring_lens)]).astype("<i8")
-
-
-def _distinct(la, lo):
-    return len(np.unique((np.asarray(la, np.int64) << 32) | (np.asarray(lo, np.int64) & 0xFFFFFFFF)))
-
-
-def _triangle(lat, lon):
-    """Three of a ring's corners spanning it (the first, the farthest from it, the farthest from
-    the line through those), unsnapped; (None, None) if it has fewer than three distinct."""
-    if _distinct(lat, lon) < 3:
-        return None, None
-    y, x = np.asarray(lat, np.float64), np.asarray(lon, np.float64)
-    a = 0
-    b = int(np.argmax(np.hypot(x - x[a], y - y[a])))
-    c = int(np.argmax(np.abs((x[b] - x[a]) * (y - y[a]) - (y[b] - y[a]) * (x - x[a]))))
-    if len({a, b, c}) < 3:
-        return None, None
-    order = sorted((a, b, c))  # in the ring's own order, so its orientation is kept
-    return np.asarray(lat)[order].astype(np.int64), np.asarray(lon)[order].astype(np.int64)
 
 
 def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEFAULT_QUANTUM_E7, level=19,

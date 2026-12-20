@@ -74,7 +74,7 @@ def _and_names():
             for s in table.SUBREGIONS
             for n in (s.name, *s.aliases)
         ),
-        *(n for c in countries.COUNTRIES for n in (c.name, *c.aliases)),
+        *(n for c in countries.COUNTRIES for n in (c.name, *c.aliases, *c.matched)),
         *(n for m in countries.METROS for n in (m.name, *m.aliases)),
         *(n for region in _regions.all_regions() for n in (region.name, *region.aliases)),
         *AND_NAMES,

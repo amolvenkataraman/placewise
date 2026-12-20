@@ -25,6 +25,9 @@ class Country:
     numeric: str  # three digits, zero padded
     name: str
     aliases: tuple[str, ...] = ()
+    # names a text may call it, matched like the aliases but never given as one, nor shown: ISO's
+    # short names that take a side in a dispute (decision 0066)
+    matched: tuple[str, ...] = ()
 
 
 # One row per country; long alias lists run past the line limit on purpose.
@@ -101,7 +104,7 @@ COUNTRIES = (
     Country("ET", "ETH", "231", "Ethiopia", ('Federal Democratic Republic of Ethiopia',)),
     Country("FI", "FIN", "246", "Finland", ('Republic of Finland',)),
     Country("FJ", "FJI", "242", "Fiji", ('Republic of Fiji',)),
-    Country("FK", "FLK", "238", "Falkland Islands", ('Falkland Islands (Malvinas)',)),
+    Country("FK", "FLK", "238", "Falkland Islands", (), ('Falkland Islands (Malvinas)',)),
     Country("FM", "FSM", "583", "Micronesia", ('Micronesia, Federated States of', 'Federated States of Micronesia')),  # noqa: E501
     Country("FO", "FRO", "234", "Faroe Islands", ()),
     Country("FR", "FRA", "250", "France", ('French Republic',)),
@@ -257,7 +260,7 @@ COUNTRIES = (
     Country("TR", "TUR", "792", "Türkiye", ('Turkey', 'Republic of Turkey', 'Republic of Türkiye')),
     Country("TT", "TTO", "780", "Trinidad and Tobago", ('Republic of Trinidad and Tobago',)),
     Country("TV", "TUV", "798", "Tuvalu", ()),
-    Country("TW", "TWN", "158", "Taiwan", ('Taiwan, Province of China',)),
+    Country("TW", "TWN", "158", "Taiwan", (), ('Taiwan, Province of China',)),
     Country("TZ", "TZA", "834", "Tanzania", ('Tanzania, United Republic of', 'United Republic of Tanzania')),
     Country("UA", "UKR", "804", "Ukraine", ()),
     Country("UG", "UGA", "800", "Uganda", ('Republic of Uganda',)),
@@ -284,8 +287,8 @@ COUNTRIES = (
 
 # Names and aliases of contested countries that no worldview dataset entry or decision record
 # already says, with the placewise-data decision that asks about them (`python -m
-# packbuild.worldviews trace` fails on a contested string citing none). 0066 is proposed: the
-# strings stay as they are until the maintainer decides.
+# packbuild.worldviews trace` fails on a contested string citing none). 0066 (approved)
+# keeps them all as aliases but FK's and TW's, which are only matched (`Country.matched`).
 DECISIONS = {
     "0066": {
         "CN": ("PRC", "Mainland China"),
@@ -300,8 +303,12 @@ DECISIONS = {
 BY_ALPHA2 = {c.alpha2: c for c in COUNTRIES}
 BY_ALPHA3 = {c.alpha3: c for c in COUNTRIES}
 BY_NUMERIC = {c.numeric: c for c in COUNTRIES}
-# every name and alias, normalised (see _keys.key), to alpha-2; codes themselves are not here
-BY_NAME = {key(n): c.alpha2 for c in COUNTRIES for n in (c.name, *c.aliases)}
+# every name, alias and matched form, normalised (see _keys.key), to alpha-2; codes themselves are
+# not here
+BY_NAME = {key(n): c.alpha2 for c in COUNTRIES for n in (c.name, *c.aliases, *c.matched)}
+# the names with a comma of their own ("Korea, Republic of"), matched without it too
+COMMA_NAMES = tuple(n for c in COUNTRIES for n in (*c.aliases, *c.matched) if "," in n)
+BY_NAME |= {key(n.replace(",", "")): BY_NAME[key(n)] for n in COMMA_NAMES}
 
 
 def lookup(text):

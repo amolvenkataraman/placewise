@@ -32,6 +32,8 @@ ALLOWED = {
     },
     # placewise-store without its `install` feature: the pack resolver alone (pure, no files)
     "placewise-wasm": {"placewise", "placewise-pack", "placewise-engine", "placewise-store"},
+    # a data pack to compile in, outside the workspace (its version is the data's)
+    "placewise-world-admin": set(),
 }
 # crates that open files or run threads: their clippy.toml drops only those rules
 OWN_CLIPPY = ("placewise-files", "placewise-store", "placewise-py", "placewise-packwrite")
@@ -59,6 +61,8 @@ def test_dependencies_point_one_way(toml, crate):
     manifest = _load(toml, CRATES / crate / "Cargo.toml")
     deps = {d for d in manifest.get("dependencies", {}) if d.startswith("placewise")}
     assert deps <= ALLOWED[crate], f"{crate} may not depend on {sorted(deps - ALLOWED[crate])}"
+    if crate == "placewise-world-admin":  # no member of the workspace, and a few constants
+        return
     assert manifest.get("lints") == {"workspace": True}, f"{crate} must take the workspace lints"
 
 

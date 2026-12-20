@@ -180,3 +180,17 @@ def test_a_malformed_coverage_field_is_a_clear_error(data_dir, release):
     release.add("usa", "2026.11", meta={"covers": "US"})
     with pytest.raises(StoreError, match=r"usa.*covers"):
         make_store(data_dir, release).fetch_index()
+
+
+def test_an_indexs_credits_are_passed_over_and_kept_in_the_cache(data_dir):
+    """index-v3.json's `sources` (data 2026.12) is for applications; installing needs none of it."""
+    from placewise.store.operations.index import parse_index
+
+    entry = {"url": "world-2026.12.pw", "sha256": "a" * 64, "size_bytes": 1, "kind": "base", "covers": ["*"]}
+    doc = {"schema": 3, "version": "2026.12", "packs": {"world": {**entry, "sources": ["geonames"]}}}
+    record = {"title": "GeoNames", "url": "u", "licence": "CC-BY-4.0", "credit": "c"}
+    plain = parse_index(json.dumps(doc).encode(), "https://example.invalid/index-v3.json")
+    credited = parse_index(
+        json.dumps({**doc, "sources": {"geonames": record}}).encode(), "https://example.invalid/index-v3.json"
+    )
+    assert credited.packs == plain.packs and credited.urls == plain.urls

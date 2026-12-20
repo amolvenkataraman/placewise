@@ -239,6 +239,9 @@ def prepare_release(
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
     index_doc = pack3_index.build(pw, budget=budget, assets=assets, mirrors=mirrors)  # urls: the file names
+    # the credits of exactly the sources its packs name; an unregistered one is a KeyError
+    cited = {s for e in index_doc["packs"].values() for s in e["sources"]}
+    index_doc["sources"] = attribution.source_records(cited)
     report = release_coverage.add_to(index_doc, lock.parent, lock)  # (file name, bytes), or None
     input_rows = build_manifest.inputs(pack_dirs, entries)
     prov = provenance if provenance is not None else build_manifest.provenance(lock)
@@ -348,8 +351,6 @@ def _copy_into(path, out_dir):
     return target
 
 
-# what every -sa pack's manifest must carry (ODbL 4.2: the licence and the copyright notice in the
-# database; packbuild.osm.sa.ABOUT)
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m packbuild.release", description=__doc__.split("\n")[0])
     parser.add_argument(

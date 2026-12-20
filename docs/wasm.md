@@ -269,15 +269,15 @@ PLACEWISE_CANON_BIN=target/release/placewise-canon PLACEWISE_COUNTRY_NAMES=…/n
 environment, with no token. It builds the module and the package, packs the tarball, installs it
 into an empty project, and loads it in Node.
 
-- **A `v*` tag** publishes, with provenance. `web/core/package.json`'s `version` must equal the
+- **A `v*` tag** stages a release (`npm stage publish`), with provenance, under the dist-tag `latest`,
+  or `next` for a prerelease. `web/core/package.json`'s `version` must equal the
   tag; the workflow checks this and also refuses the `0.0.0` placeholder. Bump the version in the
   release commit.
-- **Running the workflow by hand** does `npm publish --dry-run`, unless its `publish` input is
-  true.
-- **Staged publishing is on for `placewise`.** A publish from CI creates a *staged* release. It is
-  not installable until a maintainer approves it on npmjs.com (the package's page, "Staged
-  releases"). After the workflow succeeds, approve the release there, then check
-  `npm view placewise version`. The workflow never waits for the registry.
+- **Running the workflow by hand** is a dry run, unless its `publish` input is true.
+- **A staged release is not installable** until a maintainer approves it: `npm stage list placewise`,
+  then `npm stage approve <stage-id>` (it asks for 2FA), or on npmjs.com (the package's page, "Staged
+  releases"). Then check `npm view placewise dist-tags`. The workflow never waits for the registry.
+  The package's trusted publisher must allow `npm stage publish`.
 
 ## Open
 

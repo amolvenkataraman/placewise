@@ -7,6 +7,7 @@ import re
 from dataclasses import dataclass
 
 from placewise.constants._keys import key
+from placewise.constants.countries import countries
 from placewise.constants.location_text import LOWERCASE_PLACEHOLDERS
 
 from .. import cities as _cities
@@ -136,7 +137,7 @@ def _expand(text, start, end):
     if len(key(first)) <= 3 and _is_upper(first) and _readings(first, True):
         return [(start + words[0][0], start + words[0][1]), *_expand(text, start + words[1][0], end)]
     # trailing region or country: "Austin TX", "Ottawa Canada", "Durham North Carolina"
-    for n in (3, 2, 1):
+    for n in (4, 3, 2, 1):  # four: "Taiwan Province of China"
         if len(words) - n < 1:
             continue
         tail = chunk[words[-n][0] :]
@@ -221,7 +222,7 @@ def _plain_tokens(text, start, end):
     if m and m.end():
         text.blank(start, start + m.end())
     tokens, reversed_inside = [], False
-    for s, e in _split(text, start, end, _HIERARCHY):
+    for s, e in _split(text, start, end, _HIERARCHY, keep=_in_a_name):
         m = _LEADING.match(text.get(s, e))
         if m and m.end():  # "San Francisco, Remote in US": "in" is a word here, not Indiana
             text.blank(s, s + m.end())
@@ -349,6 +350,22 @@ def _inside_parens(chunk):
         inside.append(depth > 0)
         depth -= c == ")" and depth > 0
     return inside
+
+
+# a country's own name with a comma in it, as a whole part: "Seoul, Korea, Republic of"
+_COMMA_NAMES = re.compile(
+    r"(?:^|(?<=[,;|/(-])|(?<=[,;|/(-]\s))(?:"
+    + "|".join(re.escape(n) for n in sorted(countries.COMMA_NAMES, key=len, reverse=True))
+    + r")(?=\s*(?:$|[,;|/)-]))",
+    re.IGNORECASE,
+)
+
+
+def _in_a_name(chunk, m):
+    """Is this comma inside a country's own name ("Taiwan, Province of China")?"""
+    return m.group().strip() == "," and any(
+        n.start() < m.start() < n.end() for n in _COMMA_NAMES.finditer(chunk)
+    )
 
 
 def _protected_and(chunk, m):

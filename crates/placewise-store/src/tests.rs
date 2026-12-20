@@ -799,7 +799,9 @@ fn index_v3_entries_take_the_release_version_and_round_trip_the_cache() {
     let doc = format!(
         r#"{{"schema": 3, "version": "2027.01", "packs": {{"world": {{"url": "world-2027.01.pw",
         "sha256": "{sha}", "size_bytes": 10, "installed_bytes": 20, "head_bytes": 4,
-        "dir_sha256": "{sha}", "kind": "base", "covers": ["*"], "requires": [], "fallback": []}}}}}}"#
+        "dir_sha256": "{sha}", "kind": "base", "covers": ["*"], "requires": [], "fallback": [],
+        "sources": ["a"]}}}}, "sources": {{"a": {{"title": "A", "url": "u", "licence": "CC-BY-4.0",
+        "licence_url": "l", "credit": "c", "notice": "n"}}}}}}"#
     );
     let index = Index::parse(doc.as_bytes(), src).unwrap();
     let world = index.get("world").unwrap();
@@ -810,6 +812,8 @@ fn index_v3_entries_take_the_release_version_and_round_trip_the_cache() {
     let cached = Index::parse(&index.to_cache_json(), "file:///data/index.json").unwrap();
     let again = cached.get("world").unwrap();
     assert_eq!(cached.version, index.version);
+    assert_eq!(index.sources.of_packs(["world"]).unwrap()["a"].credit, "c");
+    assert_eq!(cached.sources, index.sources); // offline too
     assert_eq!(
         (&again.url, again.head_bytes, &again.dir_sha256, again.schema),
         (&world.url, world.head_bytes, &world.dir_sha256, 3)

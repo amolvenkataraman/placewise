@@ -3,14 +3,9 @@ pack's sha256 makes the index the release's mirror list (docs/self-hosting.md)."
 
 from urllib.parse import urlsplit
 
-from placewise.constants.store import DEFAULT_INDEX_URL
+from placewise.constants.store import RELEASE_URL
 
 from .build_manifest import DATA_REPO
-
-# a release's assets stay here; clients read the index at releases/latest/download/
-RELEASE_URL = DEFAULT_INDEX_URL.replace(DATA_REPO, "{repo}").replace(
-    "/latest/download/index.json", "/download/{tag}/"
-)
 
 
 def release_mirrors(version, extra=(), repo=DATA_REPO):

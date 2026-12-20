@@ -40,6 +40,6 @@ def test_the_rust_forms_exist(names, rust):
         assert re.search(rf"pub (struct|enum) {owner}\b", text), f"{names}: no {owner}"
         assert re.search(rf"pub (fn )?{member}\b", text), f"{names}: no {item}"
     else:
-        assert re.search(rf"pub (struct|enum|use .*as) {item}\b|pub use .*as {item};", text), (
+        assert re.search(rf"pub (struct|enum|const|use .*as) {item}\b|pub use .*as {item};", text), (
             f"{names}: no {item}"
         )

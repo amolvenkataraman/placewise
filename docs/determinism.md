@@ -78,7 +78,9 @@ wasm32-wasip1 under wasmtime, and the browser build under Node. Since the worldv
 the same packs gave `6088fe0336e06c965eb2056948e11d06ef01e7ec32a9d1cbc5115be59a94b5b7` (native Linux
 x86_64 and Node); since Places and search's Entities are made in the core (0.3.0), searches answer
 `Entity.to_dict()` and they give `038a9244a7107f6b99020dcfd5dc1be70ef14812ba6132805e3f030a5ef071ea`
-(native Linux x86_64 and Node). CI adds aarch64 Linux, macOS and Windows.
+(native Linux x86_64 and Node), and since the answers of a merged territory's cities, Abyei and
+Scarborough Shoal (0.3.0, #48) `bcb4bc9330a6228d61b2bfdeec19e3fe46fab9a0f4f16dee17762fa53fe26c21`
+(the same two). CI adds aarch64 Linux, macOS and Windows.
 
 ## What keeps it identical
 

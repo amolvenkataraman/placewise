@@ -833,7 +833,12 @@ impl<C: Container> Engine<C> {
             airport = p.airport.as_ref().map(|e| facts.name(e.place)).transpose()?;
             water = p.water.as_ref().map(|e| facts.name(e.place)).transpose()?;
         }
+        let country_en = match p.fields[COUNTRY] {
+            Some(r) => facts.country_en(r)?,
+            None => None,
+        };
         let mut fields = Fields {
+            country_en: country_en.as_deref(),
             region: region.as_deref(),
             airport: airport.as_deref(),
             water: water.as_deref(),

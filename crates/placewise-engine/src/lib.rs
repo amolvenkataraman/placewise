@@ -115,6 +115,25 @@ pub struct Core {
     pub named: Option<naming::Named>,
 }
 
+/// `packs` with the world pack first, the others in the order given: countries, admin-1 units,
+/// cities and water come from the first pack that has the layer, and a country pack's `cities`
+/// or `admin1` is not the world's. The pack called "world", else the first with countries
+/// (world-admin); packs with neither stay as they are.
+pub fn world_first<C: Container>(mut packs: Vec<Arc<Pack<C>>>) -> Vec<Arc<Pack<C>>> {
+    let world = packs.iter().position(|p| p.manifest().name == WORLD).or_else(|| {
+        packs
+            .iter()
+            .position(|p| p.manifest().layers.iter().any(|l| l == consts::COUNTRIES))
+    });
+    if let Some(i) = world {
+        packs[..=i].rotate_right(1);
+    }
+    packs
+}
+
+/// The name of the world pack.
+const WORLD: &str = "world";
+
 impl<C: Container> Engine<C> {
     /// An engine over `packs`, answering worldviews from the packs' worldview tables, or from the
     /// built-in ones when no pack carries any ([`viewtables`]).

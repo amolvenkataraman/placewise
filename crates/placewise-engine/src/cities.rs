@@ -2,7 +2,9 @@
 //!
 //! - city: among GeoNames cities within CITY_RADIUS_KM, the best population^ALPHA / (km + D0),
 //!   halved for a city in another admin1 and never a city of another country (a disputed area's
-//!   claimants all count as its country). Far offshore, the best within OFFSHORE_LABEL_KM.
+//!   claimants all count as its country). Under a view that merges the point's country into
+//!   another (Hong Kong into China under CN), the cities and the admin1 are still its own
+//!   ([`crate::answer::Admin::places_of`], decision 0055). Far offshore, the best within OFFSHORE_LABEL_KM.
 //! - tz: where no zone polygon answered, the zone of the nearest city of the same country.
 //! - notable: cities of NOTABLE_POPULATION+ near each point, for Result.near.
 
@@ -188,7 +190,8 @@ impl Cities {
                 km.extend(nk);
                 cand.push((idx, km));
             }
-            let admin1: Option<Vec<i64>> = restricted.then(|| pts.iter().map(|&p| a.aidx[p]).collect());
+            let admin1: Option<Vec<i64>> =
+                restricted.then(|| pts.iter().map(|&p| a.admin1_of_places(p)).collect());
             let chosen = self.choose(
                 cat,
                 &cand,
@@ -204,7 +207,7 @@ impl Cities {
                     continue;
                 }
                 let admin1 = match (restricted, admin1_key) {
-                    (true, Some(key)) => Some((a.aidx[p], key)),
+                    (true, Some(key)) => Some((a.admin1_of_places(p), key)),
                     _ => None,
                 };
                 let allowed = restricted.then(|| &allowed[j][..]);
