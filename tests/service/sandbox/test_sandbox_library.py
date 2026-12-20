@@ -126,7 +126,9 @@ def test_the_catalog_says_what_there_is(start, host):
     server = start(host)
     post(server, "/sandbox/start")
     wait_for(server, "world-admin")
-    packs = call(server, "GET", "/sandbox/catalog").json["packs"]
+    catalog = call(server, "GET", "/sandbox/catalog").json
+    packs = catalog["packs"]
+    assert "sources" in catalog  # the registry's entries, without the synthetic source
     assert set(packs) == set(PACKS)
     assert packs["can-zip"]["requires"] == ["can"] and packs["can"]["covers"] == ["CA"]
     assert packs["can"]["layers"] == ["spots"] and packs["can"]["size"] > 0

@@ -5,7 +5,7 @@
                                  "country_names": [...], "sources": {...}}
     GET /packs/<name>/<file>     a pack file; `Range: bytes=...` answers 206 with that slice
     GET /sandbox/state           whether fetching has been agreed to, and how far each pack is
-    GET /sandbox/catalog         every pack of the release: what it covers, needs and holds
+    GET /sandbox/catalog         every pack of the release: what it covers, needs and holds; its sources
     POST /sandbox/start          the user agrees to fetching: read the index, get the base packs
     POST /sandbox/packs          {"names": [...], "retry": false}: the packs wanted next
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
@@ -41,7 +41,7 @@ from .coverage import COVERAGE_REPORT, CoverageReport
 from .decisions import DECISIONS_PREFIX, served_name
 from .files import FileReplies, inside
 from .library import CacheLibrary, LocalLibrary
-from .mounts import PACKS_INDEX, PACKS_PREFIX, Packs, ReadyGeocoder, pack_mounts
+from .mounts import PACKS_INDEX, PACKS_PREFIX, Packs, ReadyGeocoder, pack_mounts, source_info
 
 STATE, CATALOG = "/sandbox/state", "/sandbox/catalog"
 START, WANT = "/sandbox/start", "/sandbox/packs"
@@ -74,7 +74,9 @@ class SandboxHandler(FileReplies, Handler):
         if path == STATE:
             return self._write_json(200, self.server.library.state())
         if path == CATALOG:
-            return self._write_json(200, {"packs": self.server.library.catalog()})
+            packs = self.server.library.catalog()
+            sources = source_info(set().union(*(p["sources"] for p in packs.values())))
+            return self._write_json(200, {"packs": packs, "sources": sources})
         if path == PACKS_INDEX:
             return self._write_json(200, self.server.packs.index())
         if path == COVERAGE_REPORT:
