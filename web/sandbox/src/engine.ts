@@ -15,6 +15,9 @@ export interface PageEngine {
   readonly lastMs: Record<string, number>;
   /** and on all of them together */
   readonly totalMs: Record<string, number>;
+  /** The engine's memory in MB, and how often a worker that held too much was replaced. */
+  readonly heldMb: number;
+  readonly replaced: number;
   /** Resolves once the engine has started (or fallen back). */
   readonly started: Promise<string>;
   /** Answer from the packs named in `order` from now on (`served`: the Sandbox's index). */
@@ -51,59 +54,120 @@ const httpEngine = {
   },
 };
 
+/** Over this, a worker with nothing to do is replaced by a fresh one with the same packs. WebAssembly
+ * memory never shrinks, and the engine keeps what it has decoded: after New York alone it holds
+ * 300 MB, most of it for packs and tiles the map has left. */
+export const HELD_LIMIT = 128 * 1024 * 1024;
+const QUIET_MS = 3000;
+
+interface Message {
+  id: number;
+  result?: unknown;
+  error?: string;
+  ms?: number;
+  held?: number;
+}
+type Pending = Map<number, { op: string; resolve: (v: unknown) => void; reject: (e: Error) => void }>;
+
+/** One worker and the calls it hasn't answered. */
+class EngineWorker {
+  readonly pending: Pending = new Map();
+  /** resolves with why it didn't start, or null */
+  readonly started: Promise<string | null>;
+  held = 0;
+  private readonly worker: Worker;
+  private next = 1;
+
+  constructor(onAnswer: (op: string, ms: number) => void) {
+    this.worker = new Worker(new URL("./engine.worker.ts", import.meta.url), { type: "module", name: "placewise-engine" });
+    this.started = new Promise((resolve) => {
+      this.worker.onmessage = (event: MessageEvent<Message>) => {
+        const { id, result, error, ms, held } = event.data;
+        if (id === 0) return resolve(error ?? null);
+        this.held = held ?? this.held;
+        const p = this.pending.get(id);
+        if (!p) return;
+        this.pending.delete(id);
+        if (error !== undefined) p.reject(new Error(error));
+        else p.resolve(result);
+        onAnswer(p.op, ms ?? 0);
+      };
+      this.worker.onerror = (event) => {
+        console.warn("placewise: the engine worker failed", event.message);
+        resolve(event.message || "the worker failed");
+      };
+    });
+  }
+
+  call<T>(op: string, args: unknown[], signal?: AbortSignal): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const id = this.next++;
+      this.pending.set(id, { op, resolve: resolve as (v: unknown) => void, reject });
+      this.worker.postMessage({ id, op, args });
+      signal?.addEventListener("abort", () => this.worker.postMessage({ id, op: "cancel" }), { once: true });
+    });
+  }
+
+  stop() {
+    this.worker.terminate();
+  }
+}
+
 /** The engine for this page: `mode` "wasm" (default) or "http". */
 export function pageEngine(mode: string | null): PageEngine {
   const state = { kind: "starting" };
-  let next = 1;
-  const pending = new Map<number, { op: string; resolve: (v: unknown) => void; reject: (e: Error) => void }>();
   const lastMs: Record<string, number> = {};
   const totalMs: Record<string, number> = {};
-  let worker: Worker | null = null;
-  const started = new Promise<string>((resolve) => {
-    if (mode === "http") {
-      state.kind = "http";
-      resolve("http");
-      return;
-    }
+  let worker: EngineWorker | null = null;
+  let packs: unknown[] | null = null; // the last setPacks
+  let quiet: ReturnType<typeof setTimeout> | undefined;
+  let replacing = false;
+  let replaced = 0;
+
+  const answered = (op: string, ms: number) => {
+    lastMs[op] = ms;
+    totalMs[op] = (totalMs[op] ?? 0) + ms;
+    clearTimeout(quiet);
+    if (worker && worker.held > HELD_LIMIT) quiet = setTimeout(() => void replace(), QUIET_MS);
+  };
+  /** The old worker answers until the fresh one has its packs open, and what it was asked. */
+  const replace = async () => {
+    const old = worker;
+    const asked = packs;
+    if (replacing || !old || !asked || old.pending.size) return;
+    replacing = true;
+    let fresh: EngineWorker | null = null;
     try {
-      worker = new Worker(new URL("./engine.worker.ts", import.meta.url), { type: "module", name: "placewise-engine" });
+      fresh = new EngineWorker(answered);
+      const failed = await fresh.started;
+      if (failed) throw new Error(failed);
+      await fresh.call("setPacks", asked);
+      if (packs !== asked) return fresh.stop(); // the packs changed meanwhile: the old one has them
+      worker = fresh;
+      replaced++;
+      while (old.pending.size) await new Promise((resolve) => setTimeout(resolve, 50));
+      old.stop();
     } catch (error) {
-      console.warn("placewise: no engine worker; the server's /v1 answers instead", error);
-      state.kind = "http";
-      resolve("http");
-      return;
+      console.warn("placewise: the engine keeps its old worker", error);
+      fresh?.stop();
+    } finally {
+      replacing = false;
     }
-    worker.onmessage = (event: MessageEvent<{ id: number; result?: unknown; error?: string; ms?: number }>) => {
-      const { id, result, error, ms } = event.data;
-      if (id === 0) {
-        state.kind = error ? "http" : "wasm";
-        if (error) console.warn("placewise: the wasm engine didn't start; the server's /v1 answers instead:", error);
-        resolve(state.kind);
-        return;
-      }
-      const p = pending.get(id);
-      if (!p) return;
-      pending.delete(id);
-      if (ms !== undefined) {
-        lastMs[p.op] = ms;
-        totalMs[p.op] = (totalMs[p.op] ?? 0) + ms;
-      }
-      if (error !== undefined) p.reject(new Error(error));
-      else p.resolve(result);
-    };
-    worker.onerror = (event) => {
-      console.warn("placewise: the engine worker failed", event.message);
-      state.kind = "http";
-      resolve("http");
-    };
-  });
-  const call = <T>(op: string, args: unknown[], signal?: AbortSignal): Promise<T> =>
-    new Promise<T>((resolve, reject) => {
-      const id = next++;
-      pending.set(id, { op, resolve: resolve as (v: unknown) => void, reject });
-      worker!.postMessage({ id, op, args });
-      signal?.addEventListener("abort", () => worker!.postMessage({ id, op: "cancel" }), { once: true });
-    });
+  };
+
+  const started = (async () => {
+    if (mode === "http") return (state.kind = "http");
+    let failed: string | null;
+    try {
+      worker = new EngineWorker(answered);
+      failed = await worker.started;
+    } catch (error) {
+      failed = String(error);
+    }
+    if (failed) console.warn("placewise: the wasm engine didn't start; the server's /v1 answers instead:", failed);
+    return (state.kind = failed ? "http" : "wasm");
+  })();
+  const call = <T>(op: string, args: unknown[], signal?: AbortSignal): Promise<T> => worker!.call<T>(op, args, signal);
   const wasm = async () => (await started) === "wasm";
   return {
     get kind() {
@@ -112,8 +176,17 @@ export function pageEngine(mode: string | null): PageEngine {
     started,
     lastMs,
     totalMs,
+    get heldMb() {
+      return Math.round((worker?.held ?? 0) / 1048576);
+    },
+    get replaced() {
+      return replaced;
+    },
     setPacks: async (order, served, countryNames) => {
-      if (await wasm()) await call("setPacks", [order, served, countryNames]);
+      if (!(await wasm())) return;
+      const args = [order, served, countryNames];
+      packs = args;
+      await call("setPacks", args);
     },
     lookup: async (lat, lon, options) => ((await wasm()) ? call("lookup", [lat, lon, options]) : httpEngine.lookup(lat, lon, options)),
     lookupArea: async (area, options) => {

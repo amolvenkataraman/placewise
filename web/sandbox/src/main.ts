@@ -72,6 +72,13 @@ const metrics = {
   generation: 0,
   /** the engine's time on the calls of each kind */
   engineMs: engine.totalMs,
+  /** its memory, and how often its worker was replaced to give some back (engine.ts) */
+  get heldMb() {
+    return engine.heldMb;
+  },
+  get replaced() {
+    return engine.replaced;
+  },
 };
 (window as unknown as { __sandbox: typeof metrics }).__sandbox = metrics;
 

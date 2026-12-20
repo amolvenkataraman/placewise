@@ -19,8 +19,9 @@ export interface CatalogEntry {
 }
 export type Catalog = Record<string, CatalogEntry>;
 
-/** Regional packs attached at once. */
+/** Regional packs the map may want at once, and how many are open before one it has left is closed. */
 export const REGIONAL_LIMIT = 12;
+export const KEPT_LIMIT = 6;
 /** The zoom the countries in view load their packs from, and their parks. */
 export const COUNTRY_ZOOM = 5;
 export const PARKS_ZOOM = 7;
@@ -114,7 +115,7 @@ export function wanted(catalog: Catalog, wish: Wish, served: (name: string) => b
 export function attached(catalog: Catalog, want: string[], ready: (name: string) => boolean, open: string[]): string[] {
   const usable = (name: string) => ready(name) && (catalog[name]?.requires ?? []).every(ready);
   const keep = want.filter(usable);
-  let room = REGIONAL_LIMIT - keep.filter((n) => isRegional(catalog[n])).length;
+  let room = KEPT_LIMIT - keep.filter((n) => isRegional(catalog[n])).length;
   for (const name of open) {
     const p = catalog[name];
     if (!p || keep.includes(name) || !usable(name)) continue;

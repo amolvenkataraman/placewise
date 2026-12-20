@@ -34,12 +34,16 @@ export interface TileMetrics {
   labelTiles: number;
 }
 
-const TILES_KEPT = 160;
+const BYTES_KEPT = 12 * 1024 * 1024;
+/** Tiles out of view MapLibre keeps ready to draw, per layer: its own default is five screens of
+ * them, some 40 MB of buffers for each city visited. */
+const TILES_READY = 4;
 
 /** Serves `pw://geo/<key>/z/x/y` and `pw://labels/z/x/y?wv&lang&layers` from the engine's worker, the
  * last geometry tiles kept: the two maps of a comparison show the same ones. */
 export function serveTiles(engine: PageEngine, metrics: TileMetrics) {
   const kept = new Map<string, ArrayBuffer>();
+  let bytes = 0;
   maplibregl.addProtocol("pw", async (request, abort) => {
     const url = new URL(request.url.replace(/^pw:\/\//, "http://pw/"));
     const parts = url.pathname.split("/").filter(Boolean);
@@ -66,9 +70,14 @@ export function serveTiles(engine: PageEngine, metrics: TileMetrics) {
     if (labels) metrics.labelTiles++;
     else metrics.tiles++;
     const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
-    if (!labels) {
+    if (!labels && !kept.has(request.url)) {
       kept.set(request.url, buffer.slice(0));
-      if (kept.size > TILES_KEPT) kept.delete(kept.keys().next().value!);
+      bytes += buffer.byteLength;
+      for (const [url, tile] of kept) {
+        if (bytes <= BYTES_KEPT) break;
+        kept.delete(url);
+        bytes -= tile.byteLength;
+      }
     }
     return { data: buffer };
   });
@@ -117,6 +126,7 @@ export class MapView {
       minZoom: 0.6,
       renderWorldCopies: true,
       attributionControl: false,
+      maxTileCacheSize: TILES_READY,
       doubleClickZoom: false, // a double-click resolves a point (gestures.ts)
       fadeDuration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 200,
     });
