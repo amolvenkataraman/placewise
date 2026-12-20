@@ -130,10 +130,11 @@ async function answerAll(e, records) {
   return answers;
 }
 
-/** A Place as Python's to_dict() has it: the wasm answer's without the layer row it names. */
+/** A Place as the corpus has it: without the layer row it names, and without the `names` list, which
+ * the corpus leaves out for its size (placewise.tools.golden.run). */
 const plain = (p) => {
   if (p == null) return null;
-  const { layer, row, make, ...rest } = p;
+  const { layer, row, make, names, ...rest } = p;
   return canonical(rest);
 };
 const canonical = (v) =>
