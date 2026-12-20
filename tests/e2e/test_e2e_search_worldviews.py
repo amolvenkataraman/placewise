@@ -9,7 +9,7 @@ VIEWS = ("de_facto", "CN", "IN", "RU", "TR", "UA")
 NAMES = (
     "Abyei", "Scarborough Shoal", "Crimea", "Simferopol", "Sevastopol", "Donetsk", "Northern Cyprus",
     "Kyrenia", "Famagusta", "Gilgit", "Srinagar", "Itanagar", "Laayoune", "Sukhumi", "Tskhinvali",
-    "Tiraspol", "Hebron", "Hong Kong",
+    "Tiraspol", "Hebron", "Hong Kong", "Bir Tawil", "Spratly Islands", "Rockall", "Bassas da India",
 )  # fmt: skip
 
 
@@ -23,6 +23,7 @@ def test_a_found_places_country_is_the_lookups(view):
             flagged += r.disputed is not None
             # ISO alpha-2 on both sides: Northern Cyprus, which has none, gives None
             assert e.country == r.cc, (name, e.place.id)
+            assert (e.disputed and e.disputed.name) == (r.disputed and r.disputed.name), (name, e.place.id)
     assert flagged >= len(NAMES) - 3  # the names do lead into disputed areas
 
 

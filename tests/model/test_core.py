@@ -143,6 +143,8 @@ def test_disputed_relative_and_entity_shapes():
         "Kashmir", ("IN", "PK"), administered_by="PK", applied_view="de_facto", views={"IN": "IN-LA"}
     )
     assert Disputed.from_dict(d.to_dict()) == d
+    nobodys = Disputed("Bir Tawil", ())  # to_dict leaves the empty claimants out
+    assert Disputed.from_dict(nobodys.to_dict()) == nobodys
     r = Relative("home", 12.1, 225.0, "SW", inside=False)
     assert r.to_dict()["compass"] == "SW"
     e = Entity(

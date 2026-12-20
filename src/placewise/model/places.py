@@ -178,7 +178,7 @@ class Disputed(Model):
     each view calls it, and the decision of placewise-data's register that governs the answer."""
 
     name: str  # in the applied view
-    claimants: tuple[str, ...]
+    claimants: tuple[str, ...] = ()  # none for Bir Tawil, which nobody claims
     administered_by: str | None = None
     applied_view: str = "de_facto"
     views: dict[str, str] = field(default_factory=dict)  # view -> country code it assigns the area to
