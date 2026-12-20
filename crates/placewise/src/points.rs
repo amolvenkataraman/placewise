@@ -38,12 +38,8 @@ impl Points {
         };
         for (i, (&la, &lo)) in lat.iter().zip(lon).enumerate() {
             if !(la.abs() <= 90.0 && lo.abs() <= 180.0) {
-                return Err(format!(
-                    "point {i} ({}, {}) is not a valid WGS84 latitude/longitude",
-                    float(la),
-                    float(lo)
-                )
-                .into());
+                // by position only: errors end up in logs, and a location is private
+                return Err(format!("point {i} is not a valid WGS84 latitude/longitude").into());
             }
         }
         let alt = |i: usize| altitude.as_ref().map_or(0, |a| a[i].to_bits());
@@ -149,11 +145,8 @@ mod tests {
         };
         assert_eq!(err(&[0.0], &[], None), "1 latitudes but 0 longitudes");
         let bad = "is not a valid WGS84 latitude/longitude";
-        assert_eq!(
-            err(&[0.0, 91.0], &[0.0, 1.5], None),
-            format!("point 1 (91.0, 1.5) {bad}")
-        );
-        assert_eq!(err(&[0.0], &[NAN], None), format!("point 0 (0.0, nan) {bad}"));
+        assert_eq!(err(&[0.0, 91.0], &[0.0, 1.5], None), format!("point 1 {bad}"));
+        assert_eq!(err(&[0.0], &[NAN], None), format!("point 0 {bad}"));
         let two = [0.0, 1.0];
         assert_eq!(err(&two, &two, Some(&[1.0; 3])), "2 points but 3 altitudes");
         assert_eq!(

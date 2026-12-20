@@ -32,7 +32,7 @@ class BBox(Model):
     def __post_init__(self):
         coords.validate((self.south, self.north), (self.west, self.east))
         if self.south > self.north:
-            raise ValueError(f"bbox south ({self.south}) is north of its north ({self.north})")
+            raise ValueError("bbox south is north of its north")
         for name in ("south", "west", "north", "east"):
             set_field(self, name, float(getattr(self, name)))
 

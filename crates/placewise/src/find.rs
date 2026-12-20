@@ -121,7 +121,7 @@ fn find_context<C: Container>(search: &Search<'_, C>, opt: &FindOptions) -> Resu
         placewise_search::coords::validate(s, w)?;
         placewise_search::coords::validate(n, e)?;
         if s > n {
-            return Err(format!("bbox south ({s}) is north of its north ({n})").into());
+            return Err("bbox south is north of its north".into());
         }
     }
     let within = match &opt.within {

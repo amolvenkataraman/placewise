@@ -155,6 +155,15 @@ impl<C: Container> Engine<C> {
         views: ViewTables,
         tables: naming::Tables,
     ) -> Result<Self, Error> {
+        let mut names = std::collections::BTreeSet::new();
+        for p in &packs {
+            let name = &p.manifest().name;
+            if !names.insert(name) {
+                return Err(Error::Format(format!(
+                    "pack {name:?} is given twice: open each pack once"
+                )));
+            }
+        }
         let catalog = Catalog::new(packs);
         let admin = admin::Admin::new(&catalog, views)?;
         let borders = borders::Borders::new(&catalog, &admin)?;

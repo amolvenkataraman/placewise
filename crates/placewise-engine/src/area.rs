@@ -160,10 +160,10 @@ impl Area {
     /// ending at 180 ends just before it).
     pub fn rect(south: f64, west: f64, north: f64, east: f64) -> Result<Self, String> {
         if !(lat_ok(south) && lat_ok(north)) {
-            return Err(format!("latitudes {south}, {north} are not within -90..90"));
+            return Err("a latitude of the area is not within -90..90".to_string());
         }
         if !(lon_ok(west) && lon_ok(east)) {
-            return Err(format!("longitudes {west}, {east} are not within -180..180"));
+            return Err("a longitude of the area is not within -180..180".to_string());
         }
         if south > north {
             return Err(format!("south {south} is north of north {north}"));

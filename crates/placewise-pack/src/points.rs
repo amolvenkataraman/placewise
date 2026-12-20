@@ -152,10 +152,7 @@ impl PointIndex<'static> {
             return Err("too many points".into());
         }
         if let Some(i) = (0..lat.len()).find(|&i| query_point(lat[i], lon[i]).is_none()) {
-            return Err(format!(
-                "point {i} ({}, {}) is not a valid location",
-                lat[i], lon[i]
-            ));
+            return Err(format!("point {i} is not a valid location"));
         }
         let mut order: Vec<u32> = (0..lat.len() as u32).collect();
         let all: Vec<Vec3> = (0..lat.len()).map(|i| unit(lat[i], lon[i])).collect();
