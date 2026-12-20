@@ -247,6 +247,7 @@ def test_worldview_india_reports_india_for_indian_claims(geo):
 
 # places whose point lies just off the world pack's 1:10m coast (harbours, islands, river banks):
 # (query, packs, expected name, region, country)
+CENTRAL_AND_WESTERN = ("Central and Western", "Central and Western District")  # 2026.11.1, 2026.12
 COASTAL = [
     ("Boston", ("usa",), "Boston", "Massachusetts", "US"),
     ("Key West", ("usa",), "Key West", "Florida", "US"),
@@ -262,7 +263,7 @@ COASTAL = [
     ("Tofino", ("can",), "Tofino", "British Columbia", "CA"),
     ("Kochi", ("ind",), "Kochi", "Kerala", "IN"),
     ("Alappuzha", ("ind",), "Alappuzha", "Kerala", "IN"),
-    ("Central, Hong Kong", (), ("Central", "中環"), ("Central and Western District",), "HK"),
+    ("Central, Hong Kong", (), ("Central", "中環"), CENTRAL_AND_WESTERN, "HK"),
     ("Dubrovnik", (), "Dubrovnik", None, "HR"),
     ("Lagos", (), "Lagos", "Lagos", "NG"),
     ("Mombasa", (), "Mombasa", None, "KE"),
