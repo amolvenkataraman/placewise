@@ -117,6 +117,7 @@ class PackIds:
     areas: dict  # ne:<NE_ID> -> its row: name, adm0_a3, adm0_a3_<view>
     views: frozenset  # the world pack's view codes (upper case)
     water: frozenset | None = None  # the world-water pack's marine and lake ids; None: not checked
+    cities: frozenset = frozenset()  # the world pack's city ids (a label override may name one)
     by_a3: dict = field(init=False, repr=False)
 
     def __post_init__(self):
@@ -145,6 +146,7 @@ class PackIds:
         views = frozenset(
             f[len("adm0_a3_") :].upper() for f in pack["worldviews"].fields if f.startswith("adm0_a3_")
         )
+        cities = frozenset(pack["cities"].column("id"))
         water = None
         if water_dir is not None:
             wpack = open_pack(water_dir)
@@ -153,7 +155,7 @@ class PackIds:
                 for layer in (water_const.MARINE, *water_const.LAKE_LAYERS)
                 for i in wpack[layer].column("id")
             )
-        return cls(countries=countries, admin1=admin1, areas=areas, views=views, water=water)
+        return cls(countries=countries, admin1=admin1, areas=areas, views=views, water=water, cities=cities)
 
     def unit_of(self, adm0_a3):
         """The dataset's country code for a Natural Earth ADM0_A3 (`CN`, `ne:SOL`), None when the

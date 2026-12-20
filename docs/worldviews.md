@@ -268,11 +268,13 @@ Sandbox's quick-link spec (CI's `sandbox-quicklinks` job) check it. Per point:
   placewise-data's main and that each is in the register;
 - `names`: the names shown in the languages of the view's government and of the answering country
   (`datasets/languages/world.json`), for de facto and the views that differ. They need the names
-  packs, which no release carries yet, so they are checked only with `E2E_NAMES_PACKS_DIR`, not
+  packs (data 2026.12), so they are checked only with `E2E_NAMES_PACKS_DIR`, not
   in CI.
 
-Matsu has an entry per kind of world pack: with Lienchiang (data 2026.12) and without it (2026.11,
-which CI's e2e job uses).
+A point two kinds of world pack answer differently has an entry for each: data 2026.12's under its
+name, an older one's beside it. Matsu has Lienchiang since 2026.12 ("... (world without
+iso:TW-LIE)" before); elsewhere the English label does, as the older packs store one name per place
+("... (world without names tables)").
 
 ### Traceability of contested strings
 
@@ -283,7 +285,8 @@ overrides and the names and aliases of contested places in the other name files,
 override rules and its country table, each with the decision it cites, and fails on any citing
 none or an id the register lacks (`--list` prints them all; `packbuild/worldviews/trace.py` says
 what counts as contested). It never invents a decision: an untraced string is for the maintainer,
-with a proposed record drafted where one is plainly missing (0066, the country table's aliases).
+with a proposed record drafted where one is plainly missing (as 0066, the country table's aliases,
+was).
 
 `tests/e2e/test_e2e_china_family.py` holds the China family's boundaries (#24): points on both
 sides of Shenzhen-Hong Kong and Zhuhai-Macao, Xiamen and Kinmen, Fuzhou and Matsu, Taipei and
