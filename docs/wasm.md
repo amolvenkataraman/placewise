@@ -51,6 +51,10 @@ await init(readFileSync(createRequire(import.meta.url).resolve("placewise/placew
 naming the option) and `connect()` skips the ones the server lists, as the Python package's
 `data.share_alike` does. `isShareAlike(name)` tells them apart.
 
+**Changing packs.** `engine.setPacks(order, added)` answers from the packs named in `order` from then
+on: those already open, with what they have read, and the `added` ones (the shapes `openPacks` takes;
+`servedPack` gives them for a Sandbox's list). Packs left out are closed.
+
 **Reading packs.** A schema-3 pack (one `.pw` file) comes in one of two ways:
 
 - **Ranged** (`{pwSize, readPw, headBytes?, frameCacheBytes?}`): opening reads `headBytes` from

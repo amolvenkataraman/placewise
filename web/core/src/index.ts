@@ -195,6 +195,14 @@ export interface OverrideOptions {
 export interface Engine {
   readonly kind: "wasm";
   packs(): Promise<PackInfo[]>;
+  /** Answer from the packs named in `order` from now on (the world pack first): those open already,
+   * with what they have read, and `added` ones. Packs left out are closed. Override rules given
+   * before are dropped. A share-alike pack needs `shareAlike`, as in `openPacks`. */
+  setPacks(
+    order: string[],
+    added?: PackSource[],
+    options?: { countryNames?: string[]; served?: PackInfo[]; shareAlike?: boolean },
+  ): Promise<void>;
   /** "world-2026.11.1+usa-2026.11.1". */
   dataVersion(): string;
   lookup(lat: number, lon: number, options?: LookupOptions): Promise<Result>;
@@ -315,6 +323,14 @@ export async function openPacks(
   options: { countryNames?: string[]; served?: PackInfo[]; shareAlike?: boolean } & OverrideOptions = {},
 ): Promise<Engine> {
   await init();
+  const inner = checkShareAlike(packSet(packs).open(options.countryNames ?? []), options.shareAlike);
+  const engine = new LocalEngine(inner, options.served);
+  if (options.repoLayer === false) engine.setRepoLayer(false);
+  if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
+  return engine;
+}
+
+function packSet(packs: PackSource[]): PackSet {
   const set = new PackSet();
   for (const pack of packs) {
     if ("pw" in pack) {
@@ -331,21 +347,18 @@ export async function openPacks(
       set.addRanged(pack.packJson, pack.read);
     }
   }
-  const inner = set.open(options.countryNames ?? []);
-  if (!options.shareAlike) {
-    const shared = (JSON.parse(inner.packs()) as PackInfo[]).filter((p) => isShareAlike(p.name));
-    if (shared.length > 0) {
-      inner.free();
-      throw new Error(
-        `placewise: ${shared.map((p) => p.name).join(", ")}: share-alike packs (OpenStreetMap, ODbL 1.0) are ` +
-          "opt-in: pass { shareAlike: true } to use them (docs/share-alike.md)",
-      );
-    }
-  }
-  const engine = new LocalEngine(inner, options.served);
-  if (options.repoLayer === false) engine.setRepoLayer(false);
-  if (options.overrides !== undefined) engine.setOverrides(options.overrides, options.geojson);
-  return engine;
+  return set;
+}
+
+/** `inner`, unless it holds a share-alike pack nobody opted in to. */
+function checkShareAlike(inner: WasmEngine, allowed = false): WasmEngine {
+  const shared = allowed ? [] : (JSON.parse(inner.packs()) as PackInfo[]).filter((p) => isShareAlike(p.name));
+  if (shared.length === 0) return inner;
+  inner.free();
+  throw new Error(
+    `placewise: ${shared.map((p) => p.name).join(", ")}: share-alike packs (OpenStreetMap, ODbL 1.0) are ` +
+      "opt-in: pass { shareAlike: true } to use them (docs/share-alike.md)",
+  );
 }
 
 /** A synchronous HTTP Range reader of the files under `baseUrl` (a pack's URL prefix). Synchronous
@@ -412,22 +425,7 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   // the world pack first (else world-admin), as the engine reads them
   const rank = (p: PackInfo) => (p.name === "world" ? 0 : p.name === "world-admin" ? 1 : 2);
   const ordered = [...served].sort((a, b) => rank(a) - rank(b));
-  const packs = await Promise.all(
-    ordered.map(async (p): Promise<PackSource> => {
-      const url = new URL(p.url ?? `/packs/${p.name}/`, `${base}/`).href;
-      if (p.file && p.size !== undefined) {
-        return {
-          pwSize: p.size,
-          readPw: fileRangeReader(url + p.file),
-          headBytes: p.head_bytes,
-          frameCacheBytes: options.frameCacheBytes,
-        };
-      }
-      const json = await fetch(`${url}pack.json`);
-      if (!json.ok) throw new Error(`placewise: ${p.name}/pack.json answered ${json.status}`);
-      return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };
-    }),
-  );
+  const packs = await Promise.all(ordered.map((p) => servedPack(p, { baseUrl: base, frameCacheBytes: options.frameCacheBytes })));
   return openPacks(packs, {
     countryNames: options.countryNames ?? index.country_names,
     served: ordered,
@@ -438,10 +436,31 @@ export async function connect(options: ConnectOptions = {}): Promise<Engine> {
   });
 }
 
+/** How to read one pack a `placewise sandbox` lists, by HTTP Range requests (`connect` does it for
+ * all of them). */
+export async function servedPack(
+  pack: PackInfo,
+  options: { baseUrl?: string; frameCacheBytes?: number } = {},
+): Promise<PackSource> {
+  const base = options.baseUrl ?? (typeof location === "undefined" ? "" : location.origin);
+  const url = new URL(pack.url ?? `/packs/${pack.name}/`, `${base}/`).href;
+  if (pack.file && pack.size !== undefined) {
+    return {
+      pwSize: pack.size,
+      readPw: fileRangeReader(url + pack.file),
+      headBytes: pack.head_bytes,
+      frameCacheBytes: options.frameCacheBytes,
+    };
+  }
+  const json = await fetch(`${url}pack.json`);
+  if (!json.ok) throw new Error(`placewise: ${pack.name}/pack.json answered ${json.status}`);
+  return { packJson: new Uint8Array(await json.arrayBuffer()), read: rangeReader(url) };
+}
+
 class LocalEngine implements Engine {
   readonly kind = "wasm" as const;
-  private readonly inner: WasmEngine;
-  private readonly served?: PackInfo[];
+  private inner: WasmEngine;
+  private served?: PackInfo[];
 
   constructor(inner: WasmEngine, served?: PackInfo[]) {
     this.inner = inner;
@@ -451,6 +470,17 @@ class LocalEngine implements Engine {
   async packs(): Promise<PackInfo[]> {
     const packs = JSON.parse(this.inner.packs()) as PackInfo[];
     return packs.map((p) => ({ ...p, url: this.served?.find((s) => s.name === p.name)?.url }));
+  }
+
+  async setPacks(
+    order: string[],
+    added: PackSource[] = [],
+    options: { countryNames?: string[]; served?: PackInfo[]; shareAlike?: boolean } = {},
+  ): Promise<void> {
+    const next = checkShareAlike(this.inner.withPacks(packSet(added), order, options.countryNames ?? []), options.shareAlike);
+    this.inner.free();
+    this.inner = next;
+    this.served = options.served ?? this.served;
   }
 
   dataVersion(): string {
