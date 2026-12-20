@@ -291,11 +291,12 @@ def merge_layers(layers):
     return out
 
 
-def step_assemble(work, plan_path, out, cache_dir, version=VERSION):
+def step_assemble(work, plan_path, out, cache_dir, version=None):
     """Build every planned pack holding admin 2 units (and packbuild.china's packs where the planner
-    pools or keeps them): `<out>/<name>-<version>` and its `.pw` in `<out>/pw/`. Returns {pack
-    name: (.pw path, size)}."""
+    pools or keeps them): `<out>/<name>-<version>` and its `.pw` in `<out>/pw/`, the version being
+    the plan's unless given. Returns {pack name: (.pw path, size)}."""
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
+    version = version or plan["version"]
     done = {}
     for name, pack in plan["packs"].items():
         ids = pack["units"]

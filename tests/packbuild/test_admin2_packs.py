@@ -152,3 +152,16 @@ def test_admin_layers_count_by_name_in_any_pack(name, fields, level, names):
     layer.name, layer.fields = name, fields
     spec = cov_layers.spec("western-europe", layer)
     assert (spec.layer, spec.level, spec.names) == (cov_layers.ADMIN, level, names)
+
+
+def test_assembled_packs_take_the_plans_version(tmp_path, monkeypatch):
+    import json
+
+    plan = tmp_path / "plan.json"
+    plan.write_text(json.dumps({"version": "2026.12.1", "packs": {"twn": {"units": ["twn"]}}}))
+    written = []
+    monkeypatch.setattr(packs, "_china", lambda uid, cache: ([], [], {"covers": ["TW"]}))
+    monkeypatch.setattr(packs, "write", lambda out, name, version, *_: written.append(f"{name}-{version}"))
+    monkeypatch.setattr(packs, "convert", lambda src, out: (src, 0))
+    packs.step_assemble(tmp_path, plan, tmp_path / "out", tmp_path / "cache")
+    assert written == ["twn-2026.12.1"]
