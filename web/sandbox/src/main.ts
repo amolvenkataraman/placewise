@@ -1,5 +1,5 @@
 // The placewise Sandbox (#26): a full-window MapLibre map of the packs, drawn from vector tiles the
-// wasm engine makes in a Worker (docs/sandbox-rendering.md). Around it:
+// wasm engine makes in a Worker (docs/sandbox.md, "How it works"). Around it:
 //
 // - a start screen: nothing is downloaded before the user agrees (start.ts);
 // - packs that load as the map moves and join the engine without a reload (library.ts, packs.ts);

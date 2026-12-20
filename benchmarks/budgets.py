@@ -82,7 +82,7 @@ BUDGETS = {
 # what the prebuilt indexes must at least buy, against the same packs without them (--against):
 # lower is better for a time or memory ratio, higher for throughput. On the reference machine,
 # over packs whose trees are large (world-water, usa-parks-local, world-postal), the cold start
-# takes 0.4 to 0.6 of the time (docs/use-cases.md), hence 0.85 with room for noise; throughput
+# takes 0.4 to 0.6 of the time (docs/benchmarks.md), hence 0.85 with room for noise; throughput
 # once warm is the same trees' pass, so only a loss beyond noise fails
 RATIOS = {
     "uc1": {"pts_ratio": 0.9, "pss_ratio": 1.0},

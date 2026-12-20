@@ -52,11 +52,10 @@ accepts, or if sources.lock.json blocks publishing an input it used (`"publish":
 may.
 
 Decision gate (packbuild.decisions): a pack built from an input that a record of placewise-data's
-decision register depends on carries strings that record decides, and is refused unless the record
-is approved and its approval has not expired (an input it depends on changed, or a decision it
-applies is no longer approved). The gate recomputes every record's status from the register's
-index.json against this lockfile and placewise-data's datasets, and refuses a missing or stale
-register.
+register depends on carries strings that record decides, and is refused unless the record is
+approved and its approval has not expired (an input it depends on changed, or a decision it applies
+is no longer approved). The gate recomputes every status from the register's index.json against
+this lockfile and placewise-data's datasets, and refuses a missing or stale register.
 """
 
 import argparse
@@ -78,7 +77,7 @@ from placewise.packs import open_pack
 from . import build_manifest, decisions, frozen, lockfile, release_coverage
 from .pack3 import index as pack3_index
 from .planner.units import EXTRA_ASSETS, Policy
-from .release_checks import check_plan, check_share_alike
+from .release_checks import check_excluded_names, check_plan, check_share_alike
 from .release_mirrors import release_mirrors
 from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
 
@@ -236,6 +235,7 @@ def prepare_release(
     blocked += [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
     blocked += decisions.check_release(pack_dirs, entries, pw=pw)
     blocked += decisions.check_names(pw_manifests, entries)
+    blocked += check_excluded_names(pw, lock.parent, required=plan is not None)
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
     index_doc = pack3_index.build(pw, budget=budget, assets=assets, mirrors=mirrors)  # urls: the file names

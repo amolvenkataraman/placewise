@@ -1,6 +1,8 @@
 """World postcodes over the real world and world-postal packs: public places only. GeoNames'
 codes are points, so every answer is `near`, never `within`."""
 
+import re
+
 import pytest
 from e2e_kit import geocoder, optional
 
@@ -28,7 +30,8 @@ def test_landmarks_get_their_postcode_near(geo, place, lat, lon, country, codes)
     assert r.postal is not None, place
     assert r.postal.name in codes and r.postal.codes["country"] == country, place
     assert r.postal.kind == PlaceKind.POSTAL_CODE
-    assert r.sources["postal"] == "world-postal/postal:nearest"
+    # world-postal, or the regional pack a release since 2026.12 has the country's codes in
+    assert re.fullmatch(r"[a-z-]+-postal/postal:nearest", r.sources["postal"])
     assert r.matches["postal"].relation == Relation.NEAR and r.matches["postal"].distance_km < 5
 
 

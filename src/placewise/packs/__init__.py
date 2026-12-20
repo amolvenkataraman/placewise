@@ -3,7 +3,7 @@
 the name index (`NameIndex`) forward search reads; `NameData` is what write_pack builds it from.
 `once` is the thread-safe cached property the lazy indexes use (and the engine's, over them).
 
-The on-disk format is docs/pack-format.md (schema 2).
+The on-disk format is docs/pack-format-schema2.md (schema 2).
 """
 
 from ._ids import IdTemplate

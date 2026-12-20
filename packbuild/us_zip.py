@@ -11,7 +11,7 @@ needs the ZCTA a point is in. `postal_cities` keeps those ZCTAs, outlines unchan
 matter: their postal city is a place of the pack, and their box meets the box of a metro county
 (widened by POSTAL_MARGIN_DEG, past the naming rules' 1 km shore snap). Outside them a point's
 postal city never applies, so leaving the rest out changes no answer (proved on the 2026.11 packs:
-packbuild/README.md).
+packbuild/docs/packs.md).
 """
 
 import argparse

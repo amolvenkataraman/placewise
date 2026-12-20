@@ -1,4 +1,4 @@
-# `mise run sandbox`: the Sandbox built from this checkout (README.md, "Try the Sandbox").
+# `mise run sandbox`: the Sandbox built from this checkout (CONTRIBUTING.md, "The Sandbox").
 # The tools are the task's own, so the file changes nothing else in the checkout. Keep wasm-bindgen
 # in step with crates/placewise-wasm, and it and binaryen with .github/actions/wasm-tools.
 [tasks.sandbox]

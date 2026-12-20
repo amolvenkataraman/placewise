@@ -8,8 +8,8 @@
 Only those names, directly inside the folder, are served: no subfolders, no hidden files, nothing a
 symlink leads out to. The records themselves (`NNNN-<slug>.pkl`) are not served: placewise-data
 renders them into index.json (`pkl eval`, its scripts/decisions.py). The Sandbox reads it to walk
-the maintainer through each record on the map (docs/sandbox-decisions.md); approving stays a git
-edit in placewise-data (`scripts/decisions.py approve`).
+the maintainer through each record on the map (docs/sandbox.md, "The decision register"); approving
+stays a git edit in placewise-data (`scripts/decisions.py approve`).
 """
 
 import os

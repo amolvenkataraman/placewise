@@ -21,12 +21,10 @@ Traditional Chinese name needs a schema-3 world pack with names tables ($E2E_NAM
 test_e2e_local_names).
 """
 
-import os
 from functools import cache
-from pathlib import Path
 
 import pytest
-from e2e_kit import geocoder, packs_dirs, require_packs
+from e2e_kit import geocoder, named_packs, require_packs
 
 from placewise.constants import worldviews as wv_const
 from placewise.packs import open_pack
@@ -256,13 +254,7 @@ def test_tw_keeps_the_rocs_claims(name, point, decision, admin1, area):
 def _names_geo():
     from placewise.engine import Geocoder
 
-    env = os.environ.get("E2E_NAMES_PACKS_DIR")
-    root = Path(env) if env else packs_dirs()[0]
-    packs = [open_pack(p) for p in sorted(root.glob("*.pw"))]
-    world = next((p for p in packs if p.name == "world"), None)
-    if world is None or not world.manifest.get("names"):
-        pytest.skip(f"no world pack with names tables in {root}")
-    return Geocoder(packs=[world, *(p for p in packs if p is not world)])
+    return Geocoder(packs=named_packs())
 
 
 @pytest.mark.parametrize("languages", [["zh-Hant"], ["zh-Hant-TW"]], ids=["zh-Hant", "zh-Hant-TW"])

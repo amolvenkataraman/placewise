@@ -9,7 +9,7 @@ admin 2 packs (OCHA COD-AB units)."""
 from functools import lru_cache
 
 import pytest
-from e2e_kit import packs_dirs
+from e2e_kit import english, packs_dirs
 
 
 @lru_cache(maxsize=1)
@@ -23,7 +23,7 @@ def _all():
     except (FileNotFoundError, OSError):
         pytest.skip(f"no world pack in {packs_dirs()[0]}")
     packs = [open_pack(p) for p in paths]
-    return Geocoder(packs=paths), packs
+    return Geocoder(packs=paths, settings=english()), packs
 
 
 def _geo(need):
@@ -67,31 +67,28 @@ def test_a_wanted_language_counts_as_the_places_own():
     assert _ids(geo.find("Londres"), 1) == ["geonames:3846616"]  # Londres, Argentina
 
 
-# the 18 type-ahead answers the admin 2 packs of #25 changed, and "Gan": the first answer as before
-# them (the first 13), or as decided (docs/deviations.md, "Names in local languages (#14)")
+# the 18 type-ahead answers the admin 2 packs of #25 changed, and "Gan", as decided (docs/search.md,
+# "Ranking"), five of them as the names of data 2026.12 rank them
 ADMIN2_PREFIXES = [
     ("Vis", {}, "wikidata:Q203767"),
-    ("Sant", {}, "geonames:3836873"),
+    ("Sant", {}, "geonames:3871336"),  # Santiago, the bigger city, not San Miguel de Tucumán (SANT)
     ("Reg", {}, "geonames:2523630"),
     ("Rai", {}, "geonames:3374333"),
     ("Aur", {}, "geonames:3036016"),
     ("Aura", {}, "wikidata:Q774178"),
     ("Gran", {}, "wikidata:Q159085"),
     ("Gol", {}, "wikidata:Q1512159"),
-    ("O'", {}, "wikidata:Q7071826"),
-    ("O'H", {}, "wikidata:Q7071826"),
+    ("O'", {}, "wikidata:Q3032072"),  # O'Hare, the station
+    ("O'H", {}, "wikidata:Q3032072"),
     ("Mad", {}, "geonames:3117735"),
     ("Ber", {}, "geonames:2950159"),  # Berlin, not Bermuda after Ber in Mali
     ("Sil", {}, "wikidata:Q1340405"),
     ("Time", {}, "geonames:3134628"),  # an exact name before a prefix
     ("Sec", {}, "codab:SVN.048.083"),
     ("Hobo", {}, "geonames:3680854"),
-    ("Bengalo", {}, "codab:LCA.005.009"),  # a one-letter typo of Bongalo
+    ("Bengalo", {}, "geonames:1277333"),  # Bengaluru, not Bongalo in Saint Lucia
     ("E", {"kinds": "county"}, "codab:ZAF.007.003"),  # Ekurhuleni, 3.8 million people
-    # Gansu's second row (an admin 2 pack's provinces) pushes the town of Gan out of the 64
-    # candidates compared by name, so GAN, its airport, is no longer after it (kept: see
-    # docs/deviations.md, "Search languages")
-    ("Gan", {}, "geonames:1282256"),
+    ("Gan", {}, "iso:CN-GS"),  # Gansu, 25 million people; the town of Gan and its airport (GAN) follow
 ]
 
 

@@ -1,9 +1,9 @@
-"""Measurements for the planner before schema 3 is written (docs/pack-planning.md, "The 2026.11.1
-plan"): today's packs from a schema-2 index.json, split per country by the coverage report's
+"""Measurements for the planner before schema 3 is written (docs/pack-planning.md, "Input:
+the measurements"): today's packs from a schema-2 index.json, split per country by the coverage report's
 feature counts, plus the planned packs as PLACEHOLDERS until they are built or estimated.
 
 - `measured`: a schema-3 pack's own sizes, when `--index` is an index-v3.json (packbuild.pack3);
-- `derived`: a schema-2 pack's `.tar.xz` size times PW_FACTOR (the spike's seekable `.pw` against
+- `derived`: a schema-2 pack's `.tar.xz` size times PW_FACTOR (a seekable `.pw` against its
   `.tar.xz`); a pack covering a list of countries is split among them by feature count.
 - `placeholder`: a guess for data not built yet (world-admin, the China family, admin2 worldwide).
   Every such unit says so in `provenance` and `notes`.
@@ -26,8 +26,8 @@ from pathlib import Path
 
 from .units import MEASUREMENTS_SCHEMA, unit_from_dict, unit_to_dict
 
-PW_FACTOR = 1.41  # spike: 86.7 MB of .pw against 61.4 MB of .tar.xz (docs/pack-format-v3.md)
-INFLATE_FACTOR = 2.3  # inflated against compressed .pw (docs/pack-format-v3.md: 2-2.5x)
+PW_FACTOR = 1.41  # a prototype of world, ind and usa: 86.7 MB of .pw, 61.4 MB of .tar.xz
+INFLATE_FACTOR = 2.3  # inflated against compressed .pw (docs/pack-format.md, "Installed form")
 PLACEHOLDER = "placeholder"
 # names: compressed and inflated bytes per entry (fid 8, tag 2, kind 1, source 1, text ~14)
 NAME_BYTES, NAME_INSTALLED = 14, 28

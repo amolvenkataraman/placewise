@@ -1,13 +1,12 @@
 # The Sandbox
 
-The Sandbox (#26) is a local map of a whole placewise data release. Every place on it, and every
+The Sandbox is a local map of a whole placewise data release. Every place on it, and every
 answer about it, comes from packs on your own machine. You can click down from a country to a
 district, ask what placewise answers at any point under every worldview and in any language, compare
 two worldviews side by side, and see what the data covers and what it lacks.
 
 It runs on your machine only. `placewise sandbox` serves it on a loopback address (127.0.0.1 or
-`::1`) and refuses any other. It is never hosted: the data's licences and the register's review
-are for the person running it.
+`::1`) and refuses any other. There is no hosted copy.
 
 ```sh
 placewise sandbox [--port 8771] [--open] [--packs DIR ...] [--decisions DIR] [--coverage FILE]
@@ -15,17 +14,18 @@ placewise sandbox [--port 8771] [--open] [--packs DIR ...] [--decisions DIR] [--
 
 Open the address it prints. When the port is taken, it uses the next free one; `--port 0` picks any.
 
-![The world at zoom 2: countries, admin 1, water, disputed areas hatched, labels in each place's language](images/sandbox-world.png)
+![The world at zoom 2: countries, admin 1, water, disputed areas hatched, labels in each place's
+language](images/sandbox-world.png)
 
 ## The first start
 
-The page first says what it will fetch, how large it is and where it goes, and waits for **My network
-is unmetered, start**. Nothing is downloaded before that, not even the release's index. Your browser
-remembers the answer.
+The page first says what it will fetch, how large it is and where it goes, and waits for **My
+network is unmetered, start**. Nothing is downloaded before that, not even the release's index. Your
+browser remembers the answer.
 
 ![The start screen: what will be fetched, its size and its folder](images/sandbox-start.png)
 
-- **First** come `world-admin` (7 MB, enough to draw the world), then `world` and `world-water`,
+- **First** come `world-admin` (8 MB, enough to draw the world), then `world` and `world-water`,
   about 73 MB in all.
 - **From zoom 5** the packs of the countries in view load by themselves, parks from zoom 7, and
   postcodes once their layer is on. Opening an answer loads its country's pack at any zoom. Chips at
@@ -43,38 +43,15 @@ With `--offline`, or when the index can't be reached, what is there already is u
 `--packs DIR ...` serves your own packs instead, and `--data-dir DIR` the ones installed there.
 Neither asks or fetches anything.
 
-`--decisions` defaults to placewise-data's `decisions/` beside a source checkout
-([sandbox-decisions.md](sandbox-decisions.md)). `--coverage` replaces the release's own coverage
-report. [sandbox-rendering.md](sandbox-rendering.md) is about building the page and what the server
-serves.
-
-## How it works
-
-Everything runs in the page. The wasm engine (the npm package `placewise`, [wasm.md](wasm.md))
-runs in a Web Worker and reads the served packs with HTTP Range requests. It answers the lookups,
-the search and the names, and it makes the map's vector tiles (MVT) itself. Packs join and leave the
-engine while you use it: the page never reloads, and an answer made before a change is dropped or
-made again. The tiles come:
-
-- at low zoom, from `world-admin`'s overview bands (geometry simplified per zoom band, shared
-  borders simplified once);
-- above them, from each pack's full geometry, read a run of vertices at a time.
-
-A layer that two packs hold (world-admin's countries and world's) is drawn once. MapLibre GL JS
-draws the tiles. Labels come from a separate label tile that the engine names in the chosen
-language under the chosen worldview. Glyphs are drawn locally, so the page needs no network
-beyond the loopback server.
-
-Each layer has its own source, so a hidden layer costs nothing. Its first zoom is chosen per layer
-from its density: a tile at that zoom holds at most about 250,000 vertices or 600 points in 97% of
-cases. Above zoom 14 the zoom-14 tiles are scaled up.
+`--decisions` names the [decision register](#the-decision-register) to show, and `--coverage` a
+coverage report in place of the release's own.
 
 ## Using the map
 
 The map fills the window. The search box floats over it, the worldview control is at the bottom
-right, and the tabs (Explore, Layers, Data, Places, Decisions) open a drawer that starts closed. On a
-phone the tabs are at the bottom and the drawer comes up from there. The page follows your system's
-light or dark colours; **Theme** switches them.
+right, and the tabs (Explore, Layers, Data, Places, Decisions) open a drawer that starts closed. On
+a phone the tabs are at the bottom and the drawer comes up from there. The page follows your
+system's light or dark colours; **Theme** switches them.
 
 **Click an area** to zoom to it and open its card. Areas light up under the pointer. A click means
 the smallest area that is large enough to aim at, so France from afar, then a region, then a
@@ -84,7 +61,8 @@ breadcrumb whose steps lead back out. The map never zooms out on a click.
 
 ![Cher's card: its breadcrumb, id, source and licence](images/sandbox-card.png)
 
-**Double-click** (or press Enter for the middle of the map) to resolve the exact point. The answer shows:
+**Double-click** (or press Enter for the middle of the map) to resolve the exact point. The answer
+shows:
 
 - its label, then every field (country, admin 1, admin 2, city, locality, postcode, time zone,
   regions, water, airport, nearby places, the disputed area, the worldview rule) with its place id,
@@ -99,14 +77,16 @@ breadcrumb whose steps lead back out. The map never zooms out on a click.
   with its language tag, kind (official, short, alternate, ...) and source;
 - the answer as JSON.
 
-![Srinagar, in English: every field with the layer that answered and its sources' licences](images/sandbox-inspector.png)
+![Srinagar, in English: every field with the layer that answered and its sources'
+licences](images/sandbox-inspector.png)
 
-![Aksai Chin: de facto, India's and Taiwan's answers side by side, the views that agree, and China's names in every language with their sources](images/sandbox-inspector-views.png)
+![Aksai Chin: de facto, India's and Taiwan's answers side by side, the views that agree, and China's
+names in every language with their sources](images/sandbox-inspector-views.png)
 
 **Worldview.** Pick one by its full name at the bottom right. The disputed areas and the borders a
 view moves are drawn again and the map relabelled. A disputed area has thin grey hatching where the
-view agrees with who administers the ground, and broad orange hatching leaning the other way where it
-differs.
+view agrees with who administers the ground, and broad orange hatching leaning the other way where
+it differs.
 
 **Compare** shows a second worldview right of a divider. Drag the divider, or focus it and use the
 arrow keys (Shift for larger steps). The two maps move together.
@@ -145,7 +125,7 @@ notable places start switched off.
 ![Europe labelled in Japanese](images/sandbox-language-ja.png)
 
 **Data** shows what the release covers, from its coverage report
-([pack-format.md](pack-format.md)):
+([pack-format.md](pack-format.md#index-v3json)):
 
 - **Coverage**: the map coloured by how deep each country's administrative levels go, or by the
   share of its people whose postcode is answered or whose city has a name in a local language or in
@@ -161,19 +141,40 @@ notable places start switched off.
 
 ![Russia's card: what is answered, and what is known to be missing](images/sandbox-country.png)
 
-**Places** lists the contested and odd places of the v0.3.0 plan's Track E: Kashmir, Aksai Chin and
-the Himalayan borders, the SARs and Taiwan's islands, the South and East China Seas, Crimea and
-occupied Ukraine, Kosovo, Cyprus, the Caucasus, Israel and Palestine, Western Sahara, the African
-triangles, the Falklands, Essequibo, the enclaves and exclaves, the antimeridian and the poles, and
-the waters around the mainland US. Each opens its region and resolves its point under every view.
+**Places** lists 62 contested and odd places: Kashmir, Aksai Chin and the Himalayan borders, the
+SARs and Taiwan's islands, the South and East China Seas, Crimea and occupied Ukraine, Kosovo,
+Cyprus, the Caucasus, Israel and Palestine, Western Sahara, the African triangles, the Falklands,
+Essequibo, the enclaves and exclaves, the antimeridian and the poles, and the waters around the
+mainland US. Each opens its region and resolves its point under every view.
 
-![Kalapani under Nepal's view: the area Nepal and India both claim, and each view's answer](images/sandbox-quicklink-kalapani-np.png)
+![Kalapani under Nepal's view: the area Nepal and India both claim, and each view's
+answer](images/sandbox-quicklink-kalapani-np.png)
 
-**Decisions** is the decision register's review panel ([sandbox-decisions.md](sandbox-decisions.md)):
-every entry with its computed status, codes and ids with their full names on hover, and
-`#decision=<id>` links that fly to the entry's region.
+**Decisions** goes through the decision register: see [below](#the-decision-register).
+
+## The decision register
+
+placewise-data's [decision
+register](https://github.com/amolvenkataraman/placewise-data/tree/main/decisions) holds one record
+per contested name or assignment. The Decisions tab goes through them on the map, so a record can be
+judged by looking at the region it is about. The page only reads: approving a record is a git edit
+in placewise-data, whose `decisions/README.md` says how.
 
 ![Decision 0014, Crimea](images/sandbox-decision.png)
+
+The register served is the first of `--decisions DIR`, `$PLACEWISE_DECISIONS`, and
+`../placewise-data/decisions` beside a source checkout. It needs the `index.json` that `python3
+scripts/decisions.py build` writes there. Without a register the map still works.
+
+- The list gives each record's id, title, default label and status. **Approved** holds only while
+  every input is as it was approved; a record is **expired** (red) once an input changed, or a
+  decision it applies is no longer approved. Hover the badge for why. A red mark means the record is
+  listed under "Needs a closer look" in `INDEX.md`.
+- `#decision=<id>` flies to the record's focus point and opens it: who approved it, the sources,
+  datasets and decisions it depends on with what changed, its text, and a table of the views. Each
+  row has the label the register expects and what the engine answers now from the packs you serve. A
+  difference between the two is what the record changes.
+- View codes and place ids show their full name on hover. `p` and `n` step through the records.
 
 ## Keyboard and accessibility
 
@@ -187,78 +188,94 @@ every entry with its computed status, codes and ids with their full names on hov
   coverage map has its table. Motion is dropped when your system asks for less of it.
 - `/` focuses search; on a decision entry, `p` and `n` step through the register.
 
-## Performance (UC4)
+## Memory and speed
 
-UC4's budgets ([use-cases.md](use-cases.md)) for the Sandbox over `world-admin` of the 2026.12 dry
-run, measured with `pnpm uc4` (`web/sandbox/scripts/uc4.mjs`, Playwright, headless Chromium,
-1280×800, Linux) on 2026-12-20. The machine was busy (load 15 on 16 cores, three runs) and headless
-Chromium draws in software; at a load of 40–46 the same lookups took 438–643 ms.
+The tab takes about 250 to 375 MB with the base packs open, and about as much again at rest after
+ten cities around the world. It rises to about 800 MB for a moment where a region has many parks and
+counties, as around New York. That is over the 250 MB that [UC4](use-cases.md#uc4-browser-and-wasm)
+allows: the map fills the window and draws many tiles ([benchmarks.md](benchmarks.md#browser)).
 
-| Budget | Target | Measured |
-|---|---|---|
-| first lookup after page load | ≤ 300 ms | **119 and 245 ms** from the double-click to the answer, 1,317 ms in the first run; the engine's own share 9–49 ms |
-| data before first paint | ≤ 10 MB | **8.2 MB** in all: 3.1 MB of pack, the rest the page, MapLibre and the wasm module |
-| tab memory | ≤ 250 MB | renderer PSS **252–297 MB** after first paint, two lookups under all 32 views and a worldview switch |
+Two things keep it from growing. MapLibre keeps 4 tiles per layer that are out of view. And when the
+engine's worker holds over 128 MB and has had nothing to do for three seconds, a fresh one with the
+same packs replaces it: WebAssembly memory never shrinks, and the engine keeps what it has decoded.
+What the map needs next is then decoded again.
 
-Between the engine's answer and the one you see, the page waits for frames the map is drawing. The
-page before this one, with a map of 800×800 pixels, measured 764–817 ms and 229–231 MB at a
-load of 40–46, and 94–125 ms when the machine was quiet. The map now fills the window and draws twice the
-tiles, which is where the extra memory goes. First paint takes 1.4–3.9 s here, a worldview switch
-1.6–6.5 s until the map is idle again.
+## How it works
 
-Over a whole release, a tour of ten cities around the world at zoom 7 with a lookup in each
-(renderer PSS and swap, six seconds after each lookup, 1280×800, 2026-12-20, two runs of each):
+Everything runs in the page. The wasm engine (the npm package `placewise`, [wasm.md](wasm.md))
+runs in a Web Worker and reads the served packs with HTTP Range requests. It answers the lookups,
+the search and the names, and it makes the map's vector tiles (MVT) itself. Packs join and leave the
+engine while you use it: the page never reloads, and an answer made before a change is dropped or
+made again. The tiles come:
 
-| | before | now |
-|---|---|---|
-| after the tenth city | 885–891 MB | **297–344 MB** |
-| the highest moment, New York while its tiles are made | 1,033–1,049 MB | 811–825 MB |
-| the browser's GPU process after the tour | 453–492 MB | 155–181 MB |
+- at low zoom, from `world-admin`'s overview bands (geometry simplified per zoom band, shared
+  borders simplified once);
+- above them, from each pack's full geometry, read a run of vertices at a time.
 
-At twice the pixel density the tour ends at 356 MB (979 before), in a 2560×1440 window at 397 MB.
-Three things keep it there:
+A layer that two packs hold (world-admin's countries and world's) is drawn once. MapLibre GL JS
+draws the tiles. Labels come from a separate label tile that the engine names in the chosen
+language under the chosen worldview. Glyphs are drawn locally, so the page needs no network
+beyond the loopback server.
 
-- **The engine's worker is replaced** (`engine.ts`) when it holds over 128 MB and has had nothing to
-  do for three seconds. WebAssembly memory never shrinks, and the engine keeps what it has decoded:
-  New York alone takes it to about 300 MB. The fresh worker opens the same packs and answers once it
-  is ready; what the map or a lookup needs next is decoded again, which about doubled the engine's
-  time on tiles over the tour (8 to 15 s in all).
-- **MapLibre keeps 4 tiles per layer** that are out of view, not its five screens of them.
-- **A country's pack closes** once more than 6 are open and the map has left it.
+Each layer has its own source, so a hidden layer costs nothing. Its first zoom is chosen per layer
+from its density: a tile at that zoom holds at most about 250,000 vertices or 600 points in 97% of
+cases. Above zoom 14 the zoom-14 tiles are scaled up.
 
-Reproduce:
+If the engine can't start, or with `?engine=http`, the Python engine behind `/v1` answers lookups
+instead and the map has no tiles.
+
+**The tiles.** `Engine.tileLayers()` lists the drawn layers, and `Engine.tile(z, x, y, options)`
+makes one tile: the geometry of the layers asked for, or their labels. The page reads them through
+the `pw:` protocol, `pw://geo/<key>/{z}/{x}/{y}` and `pw://labels/{z}/{x}/{y}?wv=&lang=&layers=`.
+The worker takes the page's questions first, then label tiles, then geometry tiles, newest first,
+and drops a tile the map no longer needs. `crates/placewise-wasm/src/tiles.rs` documents the
+choices, and `placewise-canon tiles PACKS_DIR` measures tiles natively.
+
+**The server** answers only requests addressed to localhost, against DNS rebinding. Its two `POST`
+paths also need the page's own `Origin` and a JSON body, which no other site can send.
+
+| Path | What |
+|---|---|
+| `/` | the page |
+| `/sandbox/state` | whether the user agreed to fetching, the folder, what starting fetches, and each pack's state (queued, checking, fetching, ready, failed, refused) |
+| `/sandbox/catalog` | every pack of the release (kind, countries, what it needs, size, layers, sources) and the sources' registry entries |
+| `POST /sandbox/start` | the user agreed: read the index, then fetch the base packs |
+| `POST /sandbox/packs` | `{"names": [...], "retry": false}`: the packs the map wants next, in place of those asked for before and not begun |
+| `/packs/index.json` | the packs ready to read, with their layers and sources, and the world pack's country names |
+| `/packs/<name>/<file>` | a pack's files, by HTTP Range |
+| `/decisions/<file>` | the decision register, read-only |
+| `/coverage/report.json` | the coverage report; 404 until the index is read |
+| `/v1/...` | the HTTP API ([self-hosting.md](self-hosting.md#the-api)) |
+
+## Building it
+
+`web/` is a pnpm workspace: `web/core` is the npm package, `web/sandbox` the page (Vite, TypeScript,
+MapLibre GL JS). Node is pinned in `.node-version`, pnpm in `web/package.json`.
 
 ```sh
-placewise sandbox --port 8779 --packs world-admin-2026.12.pw
-cd web/sandbox && pnpm uc4 http://127.0.0.1:8779
+cd web && pnpm install && pnpm --filter placewise build:wasm && pnpm build
 ```
+
+That needs the tools of [wasm.md](wasm.md#build), and writes `src/placewise/service/sandbox/web/`,
+which is not in git. Build it before a wheel, which ships it. Without it `placewise sandbox` stops
+and says how to make it. `mise run sandbox` does all of it
+([CONTRIBUTING.md](../CONTRIBUTING.md#the-sandbox)). `pnpm dev` in `web/sandbox` runs Vite against a
+running `placewise sandbox`.
 
 ## Tests
 
-- `web/sandbox/e2e/start.spec.ts` (CI's `web` job, a synthetic release served locally): nothing is
-  fetched before the start button, a country's pack loads on zoom without a reload, a failed one is
-  tried again, and a taken port moves the Sandbox to the next.
-- `web/sandbox/e2e/map.spec.ts` (the same): click to a card and down to a district, double-click to
-  an answer, the answer made again when its country's pack arrives, compare, and the tabs.
-- `web/sandbox/e2e/decisions.spec.ts` (CI's `web` job, a synthetic pack): the map is drawn from the
-  engine's tiles, Enter shows every field and each view's answer, a view button switches the map's
-  worldview; the decision panel ([sandbox-decisions.md](sandbox-decisions.md)); with `SANDBOX_URL`,
-  search over real packs.
-- `web/sandbox/e2e/quicklinks.spec.ts` (CI's `sandbox-quicklinks` job, the latest release's world
-  and world-water): clicks every quick-link (62 points) and checks the page's answer under every
-  view, label included, against `tests/e2e/worldview_quicklinks.json`'s `answers`, the Python
-  engine's expectations ([worldviews.md](worldviews.md#per-view-expectations)).
+`pnpm smoke` in `web/sandbox` runs the browser tests over synthetic packs, and `pnpm test` the
+page's unit tests; CI's `web` job runs both. With `SANDBOX_URL=http://127.0.0.1:8771` the smoke test
+runs against a Sandbox you started over real packs.
+
+CI's `sandbox-quicklinks` job clicks all 62 places of the Places tab and checks the page's answer
+under every view against the Python engine's
+([worldviews.md](worldviews.md#per-view-expectations)):
 
 ```sh
 placewise sandbox --port 8771 --packs <world pack> <world-water pack>
 cd web/sandbox && SANDBOX_URL=http://127.0.0.1:8771 SANDBOX_QUICKLINKS=1 pnpm exec playwright test e2e/quicklinks.spec.ts
 ```
 
-- `web/sandbox/e2e/area.spec.ts` (CI's `web` job): `#area=` boxes inside and across a border, and
-  drawing a box and a polygon.
-- `web/sandbox/test/`: which packs the map asks for and keeps open, the boxes it zooms to, and the
-  coverage steps and shares.
-- `tests/service/sandbox/`: the port, the cache folder, the checksums, consent, and requests from
-  other sites.
-- `crates/placewise-wasm/src/tiles.rs`, `mvt.rs`: projection, clipping, the antimeridian, label
-  points, the zoom choice; `placewise-canon tiles PACKS_DIR` measures tiles natively.
+`tests/service/sandbox/` covers the server: the port, the cache folder, checksums, consent, and
+requests from other sites.

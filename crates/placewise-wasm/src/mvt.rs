@@ -1,7 +1,7 @@
 //! A Mapbox Vector Tile 2.1 encoder: layers of points and polygons in tile coordinates, with
 //! string and number properties, written as the protobuf the specification gives
 //! (<https://github.com/mapbox/vector-tile-spec/tree/master/2.1>). The Sandbox's map draws what
-//! [`crate::tiles`] encodes with it (docs/sandbox-rendering.md).
+//! [`crate::tiles`] encodes with it (docs/sandbox.md, "How it works").
 
 use std::collections::BTreeMap;
 

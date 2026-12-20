@@ -1,6 +1,6 @@
 # Area lookup
 
-Area lookup (#12) answers for a whole box or polygon. Each field gets the answer it has at every
+Area lookup answers for a whole box or polygon. Each field gets the answer it has at every
 point of the area, or is reported as straddling it. The answer is proven, not sampled. A field
 reported uniform has that answer everywhere in the area. A field that might differ somewhere in
 the area, or that the engine can't prove is the same, straddles. The engine never claims a field is
@@ -57,8 +57,8 @@ The Sandbox (`placewise sandbox`, [sandbox.md](sandbox.md)) has **Draw box**, **
 - **Area of the view**: looks up the area the map shows.
 
 The tab shows the uniform fields with their sources and licences, and lists the straddling
-fields. The area is kept in the URL as `#area=south,west,north,east` or
-`#area=p:lon lat,lon lat,...`.
+fields. The area is kept in the URL as `#area=south,west,north,east` or `#area=p:lon lat,lon
+lat,...`.
 
 ## The answer
 
@@ -138,8 +138,8 @@ readers answer at that point is checked against the whole part:
   - When every grid cell the area touches lies inside the same feature, the test is skipped.
 - **Distance within r** (borders within territorial waters, parks near, cities within reach,
   airports, water's shore...): nothing may lie within r of any point of the area.
-  - The area is covered by a quadtree of cells, each inside a cap of radius
-    R·(half-height + half-width·cos(least |lat|)), plus a 2e-7° slack.
+  - The area is covered by a quadtree of cells, each inside a cap of radius R·(half-height +
+    half-width·cos(least |lat|)), plus a 2e-7° slack.
   - Each cell is searched out to r plus its radius.
 - **Unbounded nearest** (the nearest of anything, however far): the query can't be proven by
   itself, so it fails, unless the step proves what it reads from the answer (below).
@@ -206,11 +206,11 @@ empty neighbourhood:
    - it stays within its reach everywhere;
    - it stays among the candidates the step reads (the 16 nearest cities, the 8 nearest airports
      or postcodes, ...);
-   - for an airport, it keeps the same relation (AT or NEAR) everywhere.
-   With no winner, no valid candidate may come within reach of any point.
-4. **Lists** (the notable places in near) are proven when every member stays in reach
-   and listed, no outsider can score into the list, and the members' distance ranges don't
-   overlap, so the list keeps its order.
+   - for an airport, it keeps the same relation (AT or NEAR) everywhere. With no winner, no valid
+     candidate may come within reach of any point.
+4. **Lists** (the notable places in near) are proven when every member stays in reach and listed, no
+   outsider can score into the list, and the members' distance ranges don't overlap, so the list
+   keeps its order.
 5. **Nearest-value queries** (a time zone from the nearest allowed city) are proven when every city
    that may be nearest somewhere has the same zone.
 6. **Shore margins** (on a lake, on the sea) are proven when the point's distance to the shore,
@@ -218,8 +218,8 @@ empty neighbourhood:
 
 ### Cell by cell
 
-Two places' distance ranges over an area may overlap though one of them is nearer from every point of
-it. So the proofs of named points, parks and notable cities compare places within one cell of the
+Two places' distance ranges over an area may overlap though one of them is nearer from every point
+of it. So the proofs of named points, parks and notable cities compare places within one cell of the
 area at a time (`probe::by_cells`):
 
 - From a cell's centre, every distance is known for the whole cell within the cell's radius.
@@ -267,7 +267,7 @@ What this means in practice:
     uniform about as often as the borders allow, in dense cities too.
   - Over large areas, or midway between two candidates, they straddle.
 - **At sea** the water and the empty fields are proven from the borders within the territorial sea
-  and the sea's own margin. How far the nearest country is, at any distance, matters only to near.
+  and the sea's own margin. How far the nearest country is matters only to near.
 - **Not proven:** water near a point. near straddles whenever the sea, a lake or a river lies within
   its reach of the area (5 km for the sea).
 
@@ -319,12 +319,12 @@ class MarketNames:
 ```
 
 - The fields are an area's fields (`straddles` lists them). `None` means every field.
-- The extent is any area `lookup_area` takes: a box, rings or GeoJSON. `None` means anywhere. A point
-  is in it by the e7 rule.
+- The extent is any area `lookup_area` takes: a box, rings or GeoJSON. `None` means anywhere. A
+  point is in it by the e7 rule.
 - A field straddles where the extent meets the area, edges included. The hook isn't run: its answer
   over the area isn't known.
-- Declare every field the hook writes, and all of the ground it writes them on. placewise can't check
-  the declaration, so one that leaves something out makes area answers wrong.
+- Declare every field the hook writes, and all of the ground it writes them on. placewise can't
+  check the declaration, so one that leaves something out makes area answers wrong.
 - Changing a field's name or source is changing the field. The label isn't a field: an area's label
   is composed from its uniform fields, without the hook. A hook that changes only labels declares
   `area_effects = ()`.
@@ -340,145 +340,7 @@ fields straddle. The engine never answers wrongly; it answers less.
 | quadtree cells, per distance check or proof | 1,024 (parks near: 256) |
 
 Area lookup is deterministic: the same packs, area and options give the same answer every time,
-and the wasm engine runs the same Rust code. Point lookups are unchanged: the probe hooks do nothing outside an area lookup, and the
-golden corpus is identical.
+and the wasm engine runs the same Rust code. 
 
-## Tests
-
-The property test (`tests/engine/test_lookup_area.py`) uses the synthetic pack. It looks up random
-areas and checks them at 1,000 random points inside each:
-
-- the areas are boxes and polygons (some with holes) at 0.02°, 0.2° and 1°, plus multipolygons, an
-  antimeridian box and a polar box;
-- at every point, `lookup` must give each uniform field's answer;
-- every distance must fall in its range.
-
-The same test also covers validation, determinism, the polygon forms and worldviews.
-`tests/engine/test_lookup_area_overrides.py` runs the property test with random override rules
-loaded: circles, boxes, GeoJSON, country and place areas; label, city, add, rename, hide, region
-and tune rules. It also has targeted cases: a rule inside, outside and across the area; an added
-airport; tune limits; hooks that declare their effects.
-`tests/engine/test_lookup_area_places.py` runs it on packs crowded with random named points,
-neighbourhoods and parks.
-`web/core/test/area.test.mjs` checks the wasm engine the same way over the real world pack.
-
-## Uniform rates over real packs
-
-These rates come from the 2026.11.1 packs, 12 packs in all: world, usa, usa-zip,
-can, ind, world-parks, usa-parks, can-parks, world-postal, world-towns, world-water and
-world-notable.
-
-Method:
-
-- 25 areas per size, centred on random land points.
-- Polygons are 3 to 9 vertices around the centre, some with a hole.
-- Each area was checked at 1,000 random points inside it. There were no violations in any
-  of the 600 areas, nor in the 600 of the city tables below.
-
-Each cell is how many of the 25 areas had the field uniform. A field that is empty everywhere
-(for example, no admin3) counts as uniform. "18 → 22" is before → after the proofs of named points
-and parks near (#42), over the same areas and points; a single number is unchanged. Locality and
-regions follow city, and borough follows admin1.
-
-**World**, land points between 60° S and 75° N:
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 24 | 22 | 22 | 22 | 22 | 21 | 22 | 25 | 22 | 24 | 16 → 19 | 30 |
-| polygon 0.01° | 24 | 24 | 24 | 24 | 24 | 22 | 24 | 25 | 24 | 25 | 17 → 21 | 2 |
-| box 0.1° | 24 | 20 | 20 | 16 | 20 | 13 | 20 | 25 | 21 | 24 | 8 → 11 | 2 |
-| polygon 0.1° | 24 | 21 | 20 → 21 | 17 | 20 | 17 | 21 | 25 | 22 | 24 | 11 → 12 | 11 |
-| box 1° | 16 | 9 | 9 | 3 | 9 | 3 | 9 | 16 | 6 | 23 | 1 → 2 | 17 |
-| polygon 1° | 21 | 12 | 12 | 7 | 12 | 8 | 12 | 22 | 10 | 23 | 3 | 19 |
-
-**United States**, land points in 25–49° N, 125–67° W, where the US packs' counties, ZCTAs and
-names apply:
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 25 | 25 | 20 → 25 | 20 | 20 | 19 | 24 | 24 | 25 | 22 | 8 → 11 | 22 |
-| polygon 0.01° | 25 | 25 | 20 → 25 | 20 | 20 | 20 | 24 | 24 | 25 | 22 | 9 → 13 | 2 |
-| box 0.1° | 25 | 17 | 4 → 17 | 3 | 4 | 2 | 16 | 23 | 22 | 13 | 1 → 2 | 3 |
-| polygon 0.1° | 25 | 21 | 8 → 21 | 5 → 6 | 6 → 7 | 6 | 20 | 23 | 23 | 20 | 2 → 3 | 3 |
-| box 1° | 21 | 1 | 1 | 0 | 1 | 0 | 1 | 10 | 8 | 3 | 0 | 40 |
-| polygon 1° | 23 | 1 | 1 | 0 | 1 | 0 | 1 | 15 | 12 | 4 | 0 | 35 |
-
-**Canada**, land points in 43–55° N, 125–60° W (some in the US):
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 25 | 24 | 21 → 24 | 18 → 22 | 18 → 22 | 21 | 24 | 25 | 24 | 21 | 10 | 23 |
-| polygon 0.01° | 25 | 24 | 23 → 24 | 19 → 23 | 19 → 23 | 23 | 24 | 25 | 24 | 22 | 10 → 11 | 3 |
-| box 0.1° | 24 | 15 | 11 → 15 | 8 → 9 | 8 → 9 | 11 | 15 | 24 | 14 | 14 | 3 | 3 |
-| polygon 0.1° | 25 | 19 | 15 → 19 | 12 → 15 | 12 → 14 | 15 | 19 | 24 | 20 | 16 | 6 | 10 |
-| box 1° | 18 | 2 | 2 | 1 → 2 | 1 → 2 | 2 | 2 | 14 | 1 | 5 | 0 | 16 |
-| polygon 1° | 20 | 4 | 4 | 2 → 4 | 2 → 4 | 4 | 4 | 17 | 6 | 10 | 0 | 12 |
-
-**India**, land points in 9–30° N, 72–86° E:
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.01° | 25 | 17 | 17 | 16 | 16 | 17 | 17 | 25 | 25 | 25 | 5 → 13 | 29 |
-| polygon 0.01° | 25 | 22 | 22 | 21 | 21 | 22 | 22 | 25 | 25 | 25 | 9 → 19 | 2 |
-| box 0.1° | 23 | 1 | 1 | 0 | 1 | 1 | 1 | 23 | 18 | 25 | 0 | 2 |
-| polygon 0.1° | 24 | 8 | 8 | 4 | 6 | 8 | 8 | 25 | 22 | 25 | 1 → 2 | 2 |
-| box 1° | 18 | 0 | 0 | 0 | 0 | 0 | 0 | 6 | 3 | 25 | 0 | 15 |
-| polygon 1° | 21 | 0 | 0 | 0 | 0 | 0 | 0 | 18 | 9 | 25 | 0 | 27 |
-
-Random land is mostly countryside. In dense cities, where named points and parks are all around, the
-difference is larger. These are 50 areas each, of about 100 m and 1 km, on land points in a box
-around the city.
-
-**Toronto**, 43.6–43.83° N, 79.6–79.15° W:
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.001° | 50 | 49 | 45 → 49 | 1 → 49 | 1 → 43 | 45 | 49 | 50 | 50 | 49 | 0 → 21 | 14 |
-| polygon 0.001° | 50 | 49 | 47 → 49 | 1 → 49 | 1 → 47 | 47 | 49 | 50 | 50 | 50 | 0 → 25 | 4 |
-| box 0.01° | 50 | 40 | 11 → 40 | 0 → 40 | 0 → 4 | 11 | 40 | 46 | 44 | 41 | 0 → 2 | 4 |
-| polygon 0.01° | 50 | 43 | 21 → 43 | 0 → 43 | 0 → 16 | 21 | 43 | 48 | 46 | 46 | 0 → 5 | 5 |
-
-**Delhi**, 28.45–28.8° N, 77–77.35° E:
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.001° | 50 | 44 | 44 | 15 → 36 | 15 → 34 | 44 | 44 | 49 | 50 | 50 | 0 → 13 | 18 |
-| polygon 0.001° | 50 | 47 | 47 | 18 → 39 | 18 → 38 | 47 | 47 | 49 | 50 | 50 | 0 → 15 | 3 |
-| box 0.01° | 50 | 15 | 15 | 3 → 8 | 3 → 4 | 15 | 15 | 48 | 44 | 50 | 0 | 4 |
-| polygon 0.01° | 50 | 25 | 25 | 7 → 17 | 7 → 9 | 25 | 25 | 48 | 47 | 50 | 0 | 5 |
-
-**New York**, 40.6–40.85° N, 74.02–73.8° W (14 to 19 of the 50 cross a shore):
-
-| Area | country | admin1 | admin2 | city | sublocality | postal | tz | airport | water | within | near | ms |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| box 0.001° | 36 | 36 | 33 → 36 | 27 → 33 | 27 | 33 | 36 | 49 | 36 | 50 | 0 → 2 | 17 |
-| polygon 0.001° | 36 | 36 | 35 → 36 | 32 → 35 | 32 | 35 | 36 | 50 | 36 | 50 | 0 → 2 | 4 |
-| box 0.01° | 31 | 27 | 6 → 27 | 1 → 6 | 1 | 6 | 27 | 40 | 31 | 42 | 0 | 5 |
-| polygon 0.01° | 33 | 31 | 14 → 31 | 5 → 14 | 5 → 8 | 14 | 31 | 46 | 33 | 47 | 0 | 8 |
-
-- The ms column is the mean time per area lookup, in Python on one core. The first row's includes
-  the run's first lookups, which build the packs' indexes. In the Sandbox over world-admin, the
-  page's first area lookup takes 300–350 ms for the same reason, and later ones 2–26 ms. UC4's
-  budgets still hold with area lookup and its proofs in (2026-12-17: first lookup 48–51 ms,
-  6.0 MB before first paint, renderer 199–203 MB).
-- The score margins bound many candidates' distances over large areas: 1° areas take 12–40 ms. The
-  proofs of #42 cost no more time than the searches they replace.
-- In the US, admin1 is rarely uniform over 1° areas. The state comes from the US pack's county
-  boundaries ("bounds"), and a 1° area almost always crosses a county line.
-- City straddles in small areas mostly where a border does. In the US, that includes ZCTA borders:
-  the ZIP Code has a say in the city. In India, it includes PIN area borders, as the PIN area is the
-  unit its country and state are read by.
-- What keeps near from being uniform is water within its reach, notable places (which reach only
-  0.3–2 km, so their list does change within 1 km), and, over larger areas, entries that do swap.
-
-Reproduce with `tests/engine/area_rates.py`, which samples and checks as the property test does
-and prints one row per area kind and size:
-
-```sh
-uv run python tests/engine/area_rates.py PACK...                                     # world
-uv run python tests/engine/area_rates.py PACK... --seed 12 --within 25,-125,49,-67   # United States
-uv run python tests/engine/area_rates.py PACK... --seed 13 --within 43,-125,55,-60   # Canada
-uv run python tests/engine/area_rates.py PACK... --seed 14 --within 9,72,30,86       # India
-# Toronto; Delhi: 28.45,77.0,28.8,77.35; New York: 40.6,-74.02,40.85,-73.8
-uv run python tests/engine/area_rates.py PACK... --seed 15 --areas 50 --sizes 0.001,0.01 --within 43.6,-79.6,43.83,-79.15
-```
+How often each field is uniform over real packs, and what an area lookup costs, is in
+[benchmarks.md](benchmarks.md#area-lookups).

@@ -1,4 +1,4 @@
-"""Installing packs: download, verify, unpack and move into place atomically (docs/pack-format.md,
+"""Installing packs: download, verify, unpack and move into place atomically (docs/pack-format-schema2.md,
 "Distribution"; placewise-store does it, fetching through net.open_stream), plus ensure-on-first-use
 and updates from the index."""
 

@@ -1,5 +1,5 @@
 // The map's layers: one vector source per drawn pack layer, made in the page by the engine
-// (engine-emitted MVT, docs/sandbox-rendering.md), each styled by what it is (water, land,
+// (engine-emitted MVT, docs/sandbox.md, "How it works"), each styled by what it is (water, land,
 // borders, parks, postcodes, points), and a label source named in the chosen language under the
 // chosen worldview. A worldview or theme switch is a paint change (each feature carries `differ`, the
 // views that give it another country or admin-1); a language or worldview switch reloads the label

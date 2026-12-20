@@ -7,7 +7,7 @@ import time
 from functools import cache
 
 import pytest
-from e2e_kit import pack_path
+from e2e_kit import english, pack_path
 
 from placewise.model import PlaceKind
 
@@ -35,7 +35,7 @@ def _geocoder():
     packs = [open_pack(p) for p in paths]
     if not packs or packs[0].name != "world" or packs[0].names is None:
         return None
-    return Geocoder(packs=packs)
+    return Geocoder(packs=packs, settings=english())
 
 
 @pytest.fixture(scope="module")
@@ -146,7 +146,7 @@ def test_regions(geo, text, packs, region_id):
         ("94105", ("usa",), PlaceKind.POSTAL_CODE, "94105"),
         ("560001", ("ind",), PlaceKind.POSTAL_CODE, None),
         ("CA-ON", (), PlaceKind.ADMIN1, "Ontario"),
-        ("US", (), PlaceKind.COUNTRY, "United States of America"),
+        ("US", (), PlaceKind.COUNTRY, ("United States of America", "United States")),  # stored; English
         ("IND", (), PlaceKind.COUNTRY, "India"),
         ("census:0646870", ("usa",), PlaceKind.LOCALITY, "Menlo Park"),
         ("iso:IN-KA", (), PlaceKind.ADMIN1, "Karnataka"),
@@ -157,7 +157,7 @@ def test_codes_and_ids(geo, code, packs, kind, name):
     e = top(geo, code)
     assert e.place.kind == kind, (code, e.place)
     if name is not None:
-        assert e.place.name == name
+        assert e.place.name in ((name,) if isinstance(name, str) else name)
 
 
 @pytest.mark.parametrize(
@@ -252,7 +252,13 @@ COASTAL = [
     ("Key West", ("usa",), "Key West", "Florida", "US"),
     ("Corpus Christi", ("usa",), "Corpus Christi", "Texas", "US"),
     ("Biloxi", ("usa",), "Biloxi", "Mississippi", "US"),
-    ("Quebec City", (), "Québec", ("Québec", "Quebec"), "CA"),  # NE's name, English after 2026.11.1
+    (
+        "Quebec City",
+        (),
+        ("Québec", "Quebec City"),
+        ("Québec", "Quebec"),
+        "CA",
+    ),  # NE's name, English after 2026.11.1
     ("Tofino", ("can",), "Tofino", "British Columbia", "CA"),
     ("Kochi", ("ind",), "Kochi", "Kerala", "IN"),
     ("Alappuzha", ("ind",), "Alappuzha", "Kerala", "IN"),
@@ -270,7 +276,7 @@ COASTAL = [
 def test_coastal_places_are_in_the_country_and_region_of_their_coast(geo, text, packs, name, region, country):
     has(geo, "world", *packs)
     e = top(geo, text)
-    assert e.place.name == name, (text, e.place.id)
+    assert e.place.name in ((name,) if isinstance(name, str) else name), (text, e.place.id)
     assert e.country == country and e.region is not None, (text, e.country, e.region)
     if region is not None:
         assert e.region in ((region,) if isinstance(region, str) else region), (text, e.region)

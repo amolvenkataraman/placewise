@@ -1,4 +1,4 @@
-"""Write a pack's name index (docs/pack-format.md, "Name index") from `NameData`.
+"""Write a pack's name index (docs/pack-format-schema2.md, "Name index") from `NameData`.
 
 `prepare` validates and computes everything (keys, sort orders, inside points) before the pack
 writer touches the disk; `write` puts the result in `names/`.

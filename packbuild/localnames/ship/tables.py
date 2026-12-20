@@ -18,7 +18,8 @@ Per feature:
    (decision 0001, rule 1).
 4. **Curated rows** (placewise-data `datasets/names`): `overrides.json` adds its name as an
    `official` entry from source `override`, ranked first, and the name it replaces becomes an alias
-   (0001 rule 8); its `excluded_aliases` drop a name (`exclude`) or replace its text (`replace`);
+   (0001 rule 8); its `excluded_aliases` drop a name (`exclude`) or replace its text (`replace`)
+   in every language (packbuild.excluded_names);
    `admin1.json` gives admin-1 units' English names, as overrides citing the row's decision (a
    contested place's) or none; of `aliases.json`, a city's former English name ("Mysore") is kind
    `former`, never the one shown, and a suppressed one ("Sealdah" of Kolkata) is dropped. Every
@@ -53,6 +54,8 @@ import re
 import zipfile
 from collections import defaultdict
 from pathlib import Path
+
+from placewise.constants._keys import city_key
 
 from .. import features as feat
 from .. import tags
@@ -283,10 +286,10 @@ class Builder:
             self.cited[self.pack][decision] = self.curated.statuses.get(decision, "unknown")
 
     def _curate(self, ident, cands):
-        for tag, name, repl, decision in self.curated.excluded.get(ident, ()):
+        for _, name, repl, decision in self.curated.excluded.get(ident, ()):
             hit = False
             for c in cands:
-                if c[0] is not None and tags.language(c[0]) == tags.language(tag) and c[1] == name:
+                if c[0] is not None and city_key(c[1]) == city_key(name):  # in any language
                     hit = True
                     if repl is None:
                         c[0] = None

@@ -74,10 +74,20 @@ def _release(packs, out, **kw):
     return release.prepare_release(packs, out, pw=kw.pop("pw", None) or _pw(packs), **kw)
 
 
+def exclude_names(data, *rows):
+    """The overrides.json of `data`, a placewise-data checkout, excluding `rows` of (id, name)."""
+    path = data / "datasets" / "names" / "overrides.json"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(json.dumps({"excluded_aliases": [{"id": i, "name": n} for i, n in rows]}))
+    return path
+
+
 @pytest.fixture(autouse=True)
 def lock(tmp_path, monkeypatch):
-    """An empty sources.lock.json as placewise-data's; tests add entries with lockfile.dump."""
+    """An empty sources.lock.json as placewise-data's, beside an overrides.json that excludes no
+    name; tests add entries with lockfile.dump."""
     path = tmp_path / "sources.lock.json"
+    exclude_names(tmp_path)
     lockfile.dump([], path)
     monkeypatch.setenv(lockfile.ENV_LOCKFILE, str(path))
     return path

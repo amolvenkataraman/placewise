@@ -64,7 +64,9 @@ def test_a_village_near_florence_is_not_florence(geo):
     point = (43.7246, 11.2856)  # Ponte a Ema, a village outside Florence's urban centre
     assert names(plain.lookup(*point)) == ("Florence", "Florence")  # the bigger city scored higher
     r = geo.lookup(*point)
-    assert names(r) == ("Ponte a Ema", "Ponte a Ema") and r.sources["locality"] == TOWNS
+    # its name by GeoNames; Wikidata's item of it and the next village is labelled "Grassina"
+    assert names(r) in {("Ponte a Ema", "Ponte a Ema"), ("Grassina", "Grassina")}
+    assert r.locality.id == "geonames:3170305" and r.sources["locality"] == TOWNS
     assert names(geo.lookup(43.7731, 11.2560)) == ("Florence", "Florence")  # the Duomo
 
 

@@ -1,4 +1,4 @@
-//! Vector tiles of a session's packs, made in the page (docs/sandbox-rendering.md, option 2): every
+//! Vector tiles of a session's packs, made in the page (docs/sandbox.md, "How it works"): every
 //! polygon and point layer as Mapbox Vector Tiles, and a label layer named in the languages and
 //! under the worldview asked for, so the Sandbox switches either without refetching geometry.
 //!

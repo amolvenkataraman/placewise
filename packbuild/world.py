@@ -24,7 +24,16 @@ from pathlib import Path
 from placewise.constants._keys import city_key
 from placewise.constants.lookup import CITY_EXCLUDED_FEATURE_CODES
 
-from . import country_profiles, datasets, names, offshore_islands, served, timezones, world_aliases
+from . import (
+    country_profiles,
+    datasets,
+    excluded_names,
+    names,
+    offshore_islands,
+    served,
+    timezones,
+    world_aliases,
+)
 from .fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch, unzip
 from .layer import write_pack
 from .sources import geonames, naturalearth, ourairports, url
@@ -71,6 +80,7 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
         get(url("geonames", "alternate_names")),
         country_ids,
         *world_aliases.curated(),
+        excluded=excluded_names.load(),
     )
     log.info("features with aliases: %s", counts)
     country_overrides(countries)

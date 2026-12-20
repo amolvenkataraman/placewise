@@ -5,6 +5,8 @@ from pathlib import Path
 
 from placewise.constants.store import PACK_FILE_SUFFIX
 
+from . import excluded_names
+
 
 def check_plan(path, version, given, assets):
     """The plan's bytes, once its version, packs and asset count are the release's."""
@@ -23,6 +25,18 @@ def check_plan(path, version, given, assets):
     if problems:
         raise ValueError(f"the release is not its plan ({path}):\n" + "\n".join(f"- {p}" for p in problems))
     return data
+
+
+def check_excluded_names(pw, data_root, required):
+    """What packs `pw` carry of the names placewise-data (at `data_root`) excludes; `required`: a
+    checkout without the dataset is refused."""
+    path = Path(data_root).joinpath("datasets", *excluded_names.FILE)
+    if not path.is_file():
+        if required:
+            raise ValueError(f"no {path}: a release checks its packs for the names it excludes")
+        return []
+    excluded = excluded_names.load(path)
+    return [p for pack in pw for p in excluded_names.problems(pack, excluded)]
 
 
 SHARE_ALIKE_NOTICES = ("share_alike", "licence", "licence_url", "attribution", "notice")

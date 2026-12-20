@@ -1,4 +1,4 @@
-//! The published pack index, `index.json` (docs/pack-format.md, "Index"): what each pack is, where
+//! The published pack index, `index.json` (docs/pack-format-schema2.md, "Index"): what each pack is, where
 //! to fetch it and what it covers.
 //!
 //! Schema 1 (`index.json`, schema-1 and -2 archives) and schema 3 (`index-v3.json`, `.pw` packs,

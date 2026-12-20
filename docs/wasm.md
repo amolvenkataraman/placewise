@@ -1,16 +1,8 @@
-# placewise in the browser: the wasm build and the `placewise` npm package
+# placewise in the browser and Node
 
-The Rust core runs in a browser or in Node (#17). Lookups and searches run on the page, against
-packs handed over as bytes or read with HTTP Range requests. The same engine and search answer
-for the Python package.
-
-- `crates/placewise`: the engine (`placewise-engine`) and search (`placewise-search`) behind one
-  `Session`, answering in JSON: the API every binding answers through.
-- `crates/placewise-wasm`: its wasm-bindgen bindings (`js.rs`, wasm32-unknown-unknown only) and the canonical corpus (`canon.rs`,
-  docs/determinism.md).
-- `web/core`: the npm package `placewise`, a TypeScript wrapper over the bindings
-  (`src/index.ts`). `web/core` keeps its directory name; `package.json` is the only file that
-  names the package.
+The npm package `placewise` is the Rust core compiled to WebAssembly. Lookups and searches run on
+the page, against packs handed over as bytes or read with HTTP Range requests, and give the Python
+package's answers.
 
 ## Use
 
@@ -46,14 +38,14 @@ await init(readFileSync(createRequire(import.meta.url).resolve("placewise/placew
 ```
 
 **Share-alike packs are opt-in.** A `-sa` pack holds OpenStreetMap data under the ODbL 1.0
-([share-alike.md](share-alike.md)). `openPacks(packs, { shareAlike: true })` and
-`connect({ shareAlike: true })` opt in; without it `openPacks` refuses a `-sa` pack (an `Error`
-naming the option) and `connect()` skips the ones the server lists, as the Python package's
-`data.share_alike` does. `isShareAlike(name)` tells them apart.
+([share-alike.md](share-alike.md)). `openPacks(packs, { shareAlike: true })` and `connect({
+shareAlike: true })` opt in; without it `openPacks` refuses a `-sa` pack (an `Error` naming the
+option) and `connect()` skips the ones the server lists, as the Python package's `data.share_alike`
+does. `isShareAlike(name)` tells them apart.
 
-**Changing packs.** `engine.setPacks(order, added)` answers from the packs named in `order` from then
-on: those already open, with what they have read, and the `added` ones (the shapes `openPacks` takes;
-`servedPack` gives them for a Sandbox's list). Packs left out are closed.
+**Changing packs.** `engine.setPacks(order, added)` answers from the packs named in `order` from
+then on: those already open, with what they have read, and the `added` ones (the shapes `openPacks`
+takes; `servedPack` gives them for a Sandbox's list). Packs left out are closed.
 
 **Reading packs.** A schema-3 pack (one `.pw` file) comes in one of two ways:
 
@@ -75,8 +67,8 @@ A schema-2 pack also comes in one of two ways:
 
 `rangeReader` makes its requests with synchronous XMLHttpRequest, because the engine is
 synchronous. A page's synchronous request can't ask for an ArrayBuffer, so the bytes arrive as
-`x-user-defined` text. That works on the main thread but blocks it while it fetches. Running the
-engine in a Worker would avoid that; it is open (see below).
+`x-user-defined` text. That works on the main thread but blocks it while it fetches. Run the
+engine in a Worker to avoid that, as the Sandbox does.
 
 **Platform rules.** The wasm path keeps the core's rules (`docs/code-structure.md`, "Rust
 crates"): no threads, no filesystem, no network, maths through `libm`, and no C dependency. The
@@ -103,32 +95,29 @@ computes:
 Every Place is made by the engine's makers (`placewise-engine`, `results/makers.rs`), which the
 Python package reads too, so its kind, codes, aliases, source and type are the Python package's,
 including the places a naming rule makes: an India Post office area's id is
-`indiapost:<PIN>:<office>`. Countries carry their ISO short names ("United States", Natural
-Earth's "United States of America" kept as an alias) from the engine's reference tables. Parks are answered too,
-by the engine's rules.
+`indiapost:<PIN>:<office>`. Countries carry their ISO short names ("United States", Natural Earth's
+"United States of America" kept as an alias) from the engine's reference tables. Parks are answered
+too, by the engine's rules.
 
-These differ from the Python package:
-
-- **Search** reads text as the Python package does: country and region readings ("CA" as
+**Search** reads text as the Python package does: country and region readings ("CA" as
   California), city aliases (Bombay), curated regions (GTA) and coordinates (text and map URLs)
   come from the core's reference tables, and `find`'s `countries`, `admin1` / `state`, `kinds`,
   `near`, `radius_km`, `bbox` and `within` are the Python keywords, read by the same code. Override
   rules apply to search as to lookups. Entities are `Entity.to_dict()`, built by the core as the
   Python package builds them (`placewise_search::entities`; see "Search's Entities" below).
 
-The `wasm-golden` CI job checks these differences stay the only ones. It asks the Python golden
-corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) and its 2,930 searches (every
-search-quality case, and every prefix as a suggest) through the wasm build under Node, reading
-the packs through the range callback.
+The `wasm-golden` CI job checks this. It asks the Python golden corpus's lookups (at least 10,000;
+41,912 on data 2026.11.1) and its 2,930 searches (every search-quality case, and every prefix as a
+suggest) through the wasm build under Node, reading the packs through the range callback.
 
 - **wasm against native.** The answers equal native `placewise-canon answer`, compared with
   `deepStrictEqual`. Doubles compare as bits.
 - **Searches.** The wasm answers equal native `placewise-canon answer`'s, and name the same places
   in the same order as the Python package's Entities.
-- **wasm against Python.** The answers agree on every field compared: label, tz, every place
-  (each field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it,
-  sources, near distances, matches and disputed. Records where an override rule applied are counted and left out; there were none on
-  2026.11.1.
+- **wasm against Python.** The answers agree on every field compared: label, tz, every place (each
+  field's, `regions`, `within`, `near`, `airport` and `water`) as `to_dict()` has it, sources, near
+  distances, matches and disputed. Records where an override rule applied are counted and left out;
+  there were none on 2026.11.1.
 - **Searches against Python.** The corpus's searches (the e2e search cases, `find` and `suggest`)
   equal native `placewise-canon answer` and Python's whole Entities, with no documents given
   (both apply the repo layer, `aliases.toml`). On 2026.11.1 all 2,930 do.
@@ -142,17 +131,6 @@ radius and (`geometry: true`) outline, its city, region and country with `contex
 options' `worldview` and named in their `languages` / `regions`, with the session's override rules
 applied, as in Python.
 
-Migrating from the answers before 0.3.0 (`{id, name, kind, layer, row, point, radius_km, score}`):
-
-| Before | Now |
-|---|---|
-| `id`, `name`, `kind` | `place.id`, `place.name`, `place.kind` (with the place's `codes`, `aliases`, `source`, `tier`, `names`) |
-| `point`, `radius_km` | `point`, `radius_km` |
-| `score` | `score`, rounded to 6 decimals |
-| `layer`, `row` | gone; `place.source` names the dataset |
-| coordinates: `{id: "geo:<lat>,<lon>", kind: "point", point}` | `place: {id: "geo:<lat>,<lon>"` (6 decimals), `name`: the point's label, `kind: "custom"}` |
-| (none) | `bbox`, `city`, `region`, `country`, `context_matches`, `context_certain`, `alternates`; `outline` with `geometry: true` |
-
 ```ts
 const [top] = await engine.find("Paris", { limit: 5, worldview: ["IN"], languages: ["fr"] });
 console.log(top.place.id, top.place.name, top.country, top.context_certain);
@@ -161,8 +139,8 @@ const one = await engine.get("iso:FR", { geometry: true }); // its outline too
 
 ## Choosing packs
 
-`resolvePacks(index, preferences, installed, { allowReplace })` is the pack resolver (#21,
-[pack-planning.md](pack-planning.md#resolver)), the Rust code `placewise data plan` runs: from an
+`resolvePacks(index, preferences, installed, { allowReplace })` is the pack resolver
+([pack-planning.md](pack-planning.md#resolver)), the Rust code `placewise data plan` runs: from an
 `index-v3.json` document and a caller's `languages`, `regions` (codes or `[s, w, n, e]` boxes),
 `worldviews`, `kinds`, `region_languages` and `share_alike`, the packs to fetch in order, with
 sizes, actions and reasons, optional fallbacks and gaps. It needs `init()` first and fetches
@@ -213,34 +191,13 @@ rule type (547 answers changed): every answer equals the Python package's in its
 regions, nearby entries, sources and matches, and searches for added, renamed and hidden places
 give its ids.
 
-## Budgets (UC4, docs/use-cases.md)
-
-Measured 2026-12-16 on data 2026.11.1, with the module as `pnpm build:wasm` makes it, against
-`placewise sandbox --packs world-admin-2026.11.1.pw` (schema 3, read by range), in the Sandbox
-(the map drawn from the engine's own vector tiles, [sandbox.md](sandbox.md)):
-
-| Budget | Target | Measured |
-|---|---|---|
-| wasm module | ≤ 1.5 MB gzip | **780 KB gzip** (2.39 MB raw; the tile encoder, names, the reference tables, overrides and area lookup with its score-margin proofs included; 2026-12-17) |
-| first lookup after load | ≤ 300 ms | Chromium over HTTP, once the map is up: **94–125 ms** |
-| data before first paint | ≤ 10 MB | **5.9 MB** in all: 1.8 MB of the pack, the rest the page, MapLibre and the module |
-| tab memory | ≤ 250 MB | renderer PSS **207–209 MB**: page, map, engine worker, two lookups under all 32 views and a worldview switch |
-
-The Sandbox met every UC4 budget then. Its full-window map since (#48) draws twice the tiles and
-goes over the tab's memory, 252–297 MB; its lookups have only been timed on a busy machine
-([sandbox.md](sandbox.md#performance-uc4)). With all 14 packs of 2026.11.1 read by range in Node, every
-lookup still matches native and Python (the `wasm-golden` test over `.pw` files). The first
-lookup there takes about 14 s, because it builds every layer's indexes. The UC4 budgets count
-`world-admin` only; [sandbox.md](sandbox.md#performance-uc4) has the numbers over a whole release.
-
-Reproduce:
-
-- the module: `pnpm build:wasm` in `web/core` prints `src/wasm/size.json`;
-- Node: the `wasm-golden` test prints open and first-lookup times;
-- the browser: `placewise sandbox --port 8779 --packs world-admin-<version>.pw`, then `pnpm uc4`
-  in `web/sandbox` (Playwright, Chromium headless).
-
 ## Build
+
+- `crates/placewise`: the engine and search behind one `Session`, answering in JSON, which every
+  binding answers through.
+- `crates/placewise-wasm`: its wasm-bindgen bindings and the canonical corpus
+  ([determinism.md](determinism.md)).
+- `web/core`: the npm package, a TypeScript wrapper (`src/index.ts`).
 
 ```sh
 rustup target add wasm32-unknown-unknown
@@ -269,18 +226,11 @@ PLACEWISE_CANON_BIN=target/release/placewise-canon PLACEWISE_COUNTRY_NAMES=…/n
 environment, with no token. It builds the module and the package, packs the tarball, installs it
 into an empty project, and loads it in Node.
 
-- **A `v*` tag** stages a release (`npm stage publish`), with provenance, under the dist-tag `latest`,
-  or `next` for a prerelease. `web/core/package.json`'s `version` must equal the
-  tag; the workflow checks this and also refuses the `0.0.0` placeholder. Bump the version in the
-  release commit.
+- **A `v*` tag** stages a release (`npm stage publish`), with provenance, under the dist-tag
+  `latest`, or `next` for a prerelease. `web/core/package.json`'s `version` must equal the tag; the
+  workflow checks this and also refuses the `0.0.0` placeholder.
 - **Running the workflow by hand** is a dry run, unless its `publish` input is true.
-- **A staged release is not installable** until a maintainer approves it: `npm stage list placewise`,
-  then `npm stage approve <stage-id>` (it asks for 2FA), or on npmjs.com (the package's page, "Staged
-  releases"). Then check `npm view placewise dist-tags`. The workflow never waits for the registry.
-  The package's trusted publisher must allow `npm stage publish`.
-
-## Open
-
-- The browser's first lookup and first-paint data wait on schema 3 (#10) and `world-admin` (#16).
-- Running the engine in a Worker, with asynchronous range reads, would keep the page responsive
-  while packs load. The Sandbox's MVT renderer (docs/sandbox-rendering.md) needs a Worker anyway.
+- **A staged release is not installable** until a maintainer approves it: `npm stage list
+  placewise`, then `npm stage approve <stage-id>` (it asks for 2FA), or on npmjs.com (the package's
+  page, "Staged releases"). Then check `npm view placewise dist-tags`. The package's trusted
+  publisher must allow `npm stage publish`. The workflow never waits for the registry.

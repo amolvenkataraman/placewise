@@ -1,6 +1,6 @@
 """The OpenStreetMap -sa packs' builder (packbuild.osm.sa, placewise-data#10): which levels ship, the
 units kept (claims, stand-ins), the packs' layers and notices, and the release's share-alike
-checks. The extracts themselves are read by hand (packbuild/README.md)."""
+checks. The extracts themselves are read by hand (packbuild/docs/packs.md)."""
 
 import json
 

@@ -1,4 +1,4 @@
-//! The name index forward search reads (docs/pack-format.md, "Name index"): key tables with
+//! The name index forward search reads (docs/pack-format-schema2.md, "Name index"): key tables with
 //! exact and prefix lookup, the entries, ids by binary search, and the trigram postings.
 //!
 //! Keys are looked up as given: normalising text (`city_key`, `key`) is the caller's.

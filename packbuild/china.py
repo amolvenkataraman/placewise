@@ -316,7 +316,7 @@ def main(argv=None):
             built.append(write(args.out, "chn", args.version, chn(args.cache_dir)))
         elif name == "mac":
             log.info("mac: no attribution-only source has Macao's parishes (placewise-data "
-                     "research/china-family.md); it waits for the OpenStreetMap -sa decision")  # fmt: skip
+                     "research/china-family.md); they ship in the OpenStreetMap -sa packs")  # fmt: skip
         if args.with_osm is not None and name in ("chn", "mac"):
             lockfile.reset()
             levels = (2, 3) if name == "chn" else (2,)

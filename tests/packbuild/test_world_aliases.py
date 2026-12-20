@@ -134,3 +134,26 @@ def test_add_puts_alias_columns_on_the_three_layers(layers, alternates):
         assert all(layer.types[c] == "str" for c in world_aliases.COLUMNS)
         assert "placewise-names" in layer.sources
     assert counts["cities"] == 2 and counts["admin1"] == 2 and counts["countries"] == 2
+
+
+def test_add_keeps_no_excluded_name(layers, alternates):
+    cities, admin1, countries = layers
+    excluded = {
+        "iso:CA": ["Dominion of Canada"], "iso:CD": ["Zaire"], "iso:CA-ON": ["Ont."],
+        "geonames:6167865": ["TOR"], "geonames:6094817": ["Toronto"],
+    }  # fmt: skip
+    world_aliases.add(
+        cities,
+        admin1,
+        countries,
+        alternates,
+        {"CA": 6251999, "CD": 203312},
+        CURATED,
+        INDIA,
+        excluded=excluded,
+    )
+    assert list(countries.columns["aliases"]) == ["", ""]
+    assert list(countries.columns["former_names"]) == ["", ""]
+    assert list(admin1.columns["abbreviations"]) == ["", ""]
+    assert list(cities.columns["abbreviations"]) == ["", "", ""]
+    assert list(cities.columns["former_names"]) == ["", "", "Cochin"]  # others keep theirs

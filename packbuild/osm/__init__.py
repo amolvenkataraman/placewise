@@ -11,6 +11,6 @@ package measures what it would add, country by country, over the attribution-onl
   sources), built locally and never released, and the comparison: `packbuild coverage`'s own
   metrics over them, and boundary agreement with the national references.
 
-`python -m packbuild.osm ...` runs it (packbuild/README.md, "OpenStreetMap study"). Needs the `osm`
+`python -m packbuild.osm ...` runs it (packbuild/docs/coverage.md, "OpenStreetMap study"). Needs the `osm`
 dependency group (pyosmium; pyogrio for the attribution-only files): `uv sync --group osm`.
 """

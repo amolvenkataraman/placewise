@@ -1,7 +1,7 @@
 """What a pack covers: its kind (base, country, parks, water, notable, postal), the countries it
 serves (ISO 3166-1 alpha-2, or "*" for world-wide), the packs it needs beside it and its size once
 installed. Releases write these into index.json (packbuild/release.py); for an index or pack.json
-that predates them, the pack's name and layers say the same (docs/pack-format.md, "Index")."""
+that predates them, the pack's name and layers say the same (docs/pack-format-schema2.md, "Index")."""
 
 import json
 from dataclasses import dataclass

@@ -2,8 +2,9 @@
 
 Packs are found in $E2E_PACKS_DIR, else where packbuild writes them (`packbuild.fetch.DEFAULT_CACHE`
 / "out", i.e. ~/.placewise/packbuild/out unless $PACKBUILD_CACHE says otherwise). The newest
-`<name>-<version>` directory wins. A test that needs a pack which isn't built is skipped, never
-failed: build it with `uv run python -m packbuild.<builder>`.
+`<name>-<version>` directory, or `<name>-<version>.pw` file (schema 3, releases since 2026.12),
+wins. A test that needs a pack which isn't built is skipped, never failed: build it with
+`uv run python -m packbuild.<builder>`.
 
 The variable is deliberately not PLACEWISE_*: placewise's config loader rejects unknown
 PLACEWISE_* variables.
@@ -16,6 +17,7 @@ from pathlib import Path
 import pytest
 
 ENV_PACKS_DIR = "E2E_PACKS_DIR"
+ENV_NAMES_DIR = "E2E_NAMES_PACKS_DIR"
 
 
 def packs_dirs():
@@ -27,22 +29,55 @@ def packs_dirs():
 
 
 def pack_path(name):
-    """The newest built pack directory for `name`, or None ("world" never picks "world-water")."""
+    """The newest built pack for `name`, or None ("world" never picks "world-water")."""
     from placewise.store.paths import parse_pack_dir
+
+    def pack(p):
+        return (p / "pack.json").is_file() or (p.suffix == ".pw" and p.is_file())
 
     for root in packs_dirs():
         found = sorted(
             p
             for p in root.glob(f"{name}-*")
-            if (p / "pack.json").is_file() and (parse_pack_dir(p.name) or ("",))[0] == name
+            if pack(p) and (parse_pack_dir(p.name.removesuffix(".pw")) or ("",))[0] == name
         )
         if found:
             return found[-1]
     return None
 
 
+def named_packs(root=None):
+    """The `.pw` packs of a release with names tables (in `root`, else $E2E_NAMES_PACKS_DIR, else the
+    packs' directory), opened, the world pack first; skips the calling test without one. Share-alike
+    packs are opted into, and world-admin is the world pack's own ground again: neither is read."""
+    from placewise.packs import open_pack
+
+    root = Path(root or os.environ.get(ENV_NAMES_DIR) or packs_dirs()[0])
+    packs = [open_pack(p) for p in sorted(root.glob("*.pw")) if "-sa-" not in p.name]
+    packs = [p for p in packs if p.name != "world-admin"]
+    world = next((p for p in packs if p.name == "world"), None)
+    if world is None or not world.manifest.get("names"):
+        pytest.skip(f"no world pack with names tables in {root}")
+    return [world, *(p for p in packs if p is not world)]
+
+
+def postal_packs():
+    """The regional packs a release since 2026.12 has most of world-postal's codes in (jpn-postal,
+    asia-postal ...), beside a world-postal of the rest."""
+    stems = {p.name.split("-postal-")[0] for d in packs_dirs() for p in d.glob("*-postal-*.pw")}
+    return tuple(f"{s}-postal" for s in sorted(stems - {"world"}))
+
+
+def english():
+    """Settings that name places in English: these tests expect English names, which packs since
+    2026.12 give only when asked (a lookup's default is the local name, test_e2e_local_names.py)."""
+    from placewise.model.settings import NameSettings, Settings
+
+    return Settings(names=NameSettings(languages=("en",)))
+
+
 def require_packs(*names):
-    """Pack directories for `names`, skipping the calling test if any isn't built."""
+    """The packs' paths for `names`, skipping the calling test if any isn't built."""
     paths = [pack_path(n) for n in names]
     missing = [n for n, p in zip(names, paths, strict=True) if p is None]
     if missing:
@@ -75,10 +110,18 @@ def require_naming_data(*names):
 def ind_has_cities():
     """Whether the built ind pack has LGD's `cities` and `neighbourhoods` (packs before 2026.12):
     without them India's locality and city come from the world rules (GeoNames' city score) and
-    a sublocality from the PIN area's post office (packbuild/README.md, India pack)."""
+    a sublocality from the PIN area's post office (packbuild/docs/packs.md, "India pack")."""
     from placewise.packs import open_pack
 
     return "cities" in open_pack(require_packs("ind")[0])
+
+
+def has_names():
+    """Whether the world pack has names tables (packs since 2026.12): asked for English, they give
+    the English names of the sources where older packs have the one name they store."""
+    from placewise.packs import open_pack
+
+    return bool(open_pack(require_packs("world")[0]).manifest.get("names"))
 
 
 def with_zip(names):
@@ -115,7 +158,9 @@ def naming_geocoder():
 # every combination alive made the e2e suite exceed the machine's memory budget.
 @lru_cache(maxsize=2)
 def geocoder(*names):
-    """A Geocoder over the named packs (cached per combination)."""
+    """A Geocoder over the named packs (cached per combination), naming places in English."""
     from placewise.engine import Geocoder
 
-    return Geocoder(packs=require_packs(*names))
+    if "world-postal" in names:
+        names = (*names, *(n for n in postal_packs() if n not in names))
+    return Geocoder(packs=require_packs(*names), settings=english())

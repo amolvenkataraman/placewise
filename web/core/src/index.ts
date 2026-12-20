@@ -228,7 +228,7 @@ export interface Engine {
   tileLayers(zooms?: boolean): TileLayer[];
   /** Every name of a place (pack layer `<pack>/<layer>`, row), with its language, kind and source. */
   names(layer: string, row: number, languages?: string[]): PlaceNames | null;
-  /** One Mapbox Vector Tile (docs/sandbox-rendering.md). */
+  /** One Mapbox Vector Tile (docs/sandbox.md, "How it works"). */
   tile(z: number, x: number, y: number, options?: TileOptions): Uint8Array;
 }
 

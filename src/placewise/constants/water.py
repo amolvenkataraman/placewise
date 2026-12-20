@@ -3,7 +3,7 @@ docs/water.md). Distances are starting points, to tune against public places (te
 
 # the optional pack the default Geocoder opens beside "world" when it is installed
 PACK = "world-water"
-# its layers (packbuild/README.md, "Water pack"); any pack carrying them is read
+# its layers (packbuild/docs/packs.md, "Water pack"); any pack carrying them is read
 MARINE = "marine"  # seas, oceans, gulfs, bays, straits: Natural Earth marine polygons
 LAKES = "lakes"  # lakes and reservoirs: HydroLAKES, Natural Earth
 RESERVOIRS = "reservoirs"  # Global Dam Watch reservoirs no named lake covers; read like lakes

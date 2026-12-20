@@ -1,4 +1,4 @@
-"""LayerData contents as the arrays a pack stores (docs/pack-format.md): typed columns, and point
+"""LayerData contents as the arrays a pack stores (docs/pack-format-schema2.md): typed columns, and point
 and polygon geometry as flat e7 arrays with their offsets and bboxes. Every check raises
 ValueError naming the layer and column or feature at fault."""
 

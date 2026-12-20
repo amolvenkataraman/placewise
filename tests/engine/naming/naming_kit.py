@@ -1,6 +1,6 @@
 # ruff: noqa: E501  (data rows are longer than a line)
 """A synthetic world and country packs for the naming tests: invented boxes in open Pacific water
-that carry the real packs' layer names, columns and id schemes (packbuild/README.md). The ISO
+that carry the real packs' layer names, columns and id schemes (packbuild/docs/packs.md). The ISO
 codes are real so the rules recognise the countries; every place and coordinate is made up.
 
       lon -150 ........ -149.5 .. -149.4 ... -149 | -149 ......... -148 | -148 ........ -147

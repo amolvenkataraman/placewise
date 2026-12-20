@@ -14,14 +14,15 @@ most CAP of them, none equal to its own name, split into pipe-separated columns 
 | `airport_codes` | IATA codes of the airports serving a city ("YYZ", "YTO"); cities only |
 
 A GeoNames name is dropped when the curated dataset suppresses it ("Ernakulam" is not Kochi) or
-when it is the name of another city of the same country (it would hijack that city).
+when it is the name of another city of the same country (it would hijack that city). No name of
+packbuild.excluded_names is kept, whatever its source.
 """
 
 import json
 
 from placewise.constants._keys import city_key
 
-from . import aliases, datasets
+from . import aliases, datasets, excluded_names
 from .sources import geonames
 
 COLUMNS = ("aliases", "abbreviations", "former_names", "airport_codes")
@@ -85,11 +86,16 @@ def _india_formers(india):
     return out
 
 
-def add(cities, admin1, countries, alternates_path, country_ids, curated, india=None):
+def add(cities, admin1, countries, alternates_path, country_ids, curated, india=None, excluded=None):
     """Add COLUMNS to the three layers in place; `country_ids` is {alpha-2: GeoNames id}
-    (countryInfo), `curated` a packbuild.aliases.PackAliases, `india` the ind.json document.
+    (countryInfo), `curated` a packbuild.aliases.PackAliases, `india` the ind.json document,
+    `excluded` the names no pack may carry, by id (packbuild.excluded_names; default: none).
     Returns {layer name: features with at least one alias}."""
     india_formers = _india_formers(india or {})
+
+    def dropped(ident, gid=None):
+        return curated.suppressed.get(gid, set()) | excluded_names.keys(excluded or {}, ident)
+
     city_ids = [_gid(v) for v in cities.columns["id"]]
     admin1_ids = [_gid(v) for v in admin1.columns.get("geonames", [""] * len(admin1.columns["id"]))]
     iso2 = list(countries.columns["iso2"])
@@ -105,7 +111,8 @@ def add(cities, admin1, countries, alternates_path, country_ids, curated, india=
         biggest[k] = max(biggest.get(k, -1), int(pop))
 
     rows = []
-    for gid, name, ascii_name, country, pop in zip(
+    for ident, gid, name, ascii_name, country, pop in zip(
+        cities.columns["id"],
         city_ids,
         cities.columns["name"],
         cities.columns["asciiname"],
@@ -125,27 +132,31 @@ def add(cities, admin1, countries, alternates_path, country_ids, curated, india=
             for n, k in found
             if k == "code" or city_key(n) in others or (city_key(n), country) not in biggest
         ]
-        rows.append((own, mine + found, curated.suppressed.get(gid, set())))
+        rows.append((own, mine + found, dropped(ident, gid)))
     counts = {"cities": _set(cities, columns(rows))}
 
     rows = []
-    for gid, name, country in zip(admin1_ids, admin1.columns["name"], admin1.columns["country"], strict=True):
+    for ident, gid, name, country in zip(
+        admin1.columns["id"], admin1_ids, admin1.columns["name"], admin1.columns["country"], strict=True
+    ):
         mine = [(f, "former") for f in india_formers.get(city_key(name), ())] if country == "IN" else []
         formers = {city_key(n) for n, _ in mine}
         found = geonames.pick_alternates(
             alternates.get(gid, ()), population=geonames.HISTORIC_MIN_POPULATION, formers=formers, codes=False
         )
-        rows.append(((name,), mine + found, curated.suppressed.get(gid, set())))
+        rows.append(((name,), mine + found, dropped(ident, gid)))
     counts["admin1"] = _set(admin1, columns(rows))
 
     rows = []
-    for gid, name, code in zip(country_gids, countries.columns["name"], iso2, strict=True):
+    for ident, gid, name, code in zip(
+        countries.columns["id"], country_gids, countries.columns["name"], iso2, strict=True
+    ):
         mine = list(curated.countries.get(code, ()))
         formers = {city_key(n) for n, k in mine if k == "former"}
         found = geonames.pick_alternates(
             alternates.get(gid, ()), population=geonames.HISTORIC_MIN_POPULATION, formers=formers, codes=False
         )
-        rows.append(((name,), mine + found, set()))
+        rows.append(((name,), mine + found, dropped(ident)))
     counts["countries"] = _set(countries, columns(rows))
     return counts
 

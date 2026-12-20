@@ -79,6 +79,9 @@ def regions_at(name, lat, lon):
     ],
 )
 def test_landmark_regions(pack, point, inside, outside):
+    layer = _layer(pack)
+    areas = [layer.value("area_km2", int(i)) for i in layer.query_all(*point)]
+    assert areas == sorted(areas)  # the smallest region around a point first, however rows are stored
     found = regions_at(pack, *point)
     assert inside <= found, f"{point}: {sorted(found)}"
     assert not (outside & found), f"{point}: {sorted(found)}"
@@ -99,14 +102,14 @@ def test_open_ocean_is_in_no_region(pack):
 
 
 @pytest.mark.parametrize(("pack", "country"), [("usa", "US"), ("can", "CA"), ("ind", "IN")])
-def test_every_curated_region_of_the_country_is_drawn_smallest_first(pack, country):
+def test_every_curated_region_of_the_country_is_drawn(pack, country):
     if not datasets.root().is_dir():
         pytest.skip(f"curated datasets not found at {datasets.root()}")
     layer = _layer(pack)
     ids = [layer.value("id", i) for i in range(len(layer))]
     assert sorted(ids) == sorted(r["id"] for r in dataset.load() if r["country"] == country)
     areas = [layer.value("area_km2", i) for i in range(len(layer))]
-    assert areas == sorted(areas) and areas[0] > 0
+    assert min(areas) > 0
     for i in range(len(layer)):
         row = layer.row(i)
         assert row["country"] == country and row["kind"] in dataset.KINDS and row["members"]

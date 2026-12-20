@@ -20,8 +20,9 @@ converts GCJ-02 or BD-09 before it calls.
 | `placewise.Client(url, key)` | every method above, answered by a placewise server |
 | `placewise.text.parse_location(text, gazetteer)` | one location string as a `ParsedLocation`, without packs |
 
-Results are frozen dataclasses (`Result`, `Place`, `Nearby`, `Match`, `AreaResult`, `Entity`) whose
-values come from the Rust core. `placewise.geo`, `io`, `tracks` and `privacy` are toolkits beside it.
+Results are frozen dataclasses (`Result`, `Place`, `Nearby`, `Match`, `AreaResult`, `Entity`). Read
+their fields by name: new releases add fields. `placewise.geo`, `io`, `tracks` and `privacy` are
+toolkits beside it.
 
 ```python
 from placewise import Geocoder
@@ -32,23 +33,12 @@ r.label, r.city.name, r.tz            # "Toronto, Ontario, Canada", "Toronto", "
 [x.label for x in geo.lookup_many([43.64, 28.61], [-79.39, 77.21])]
 geo.find("Paris, TX")[0].place.id     # "census:4855080"
 a = geo.lookup_area(43.6996, -79.4006, 43.7004, -79.3994)
-a.result.label, a.straddles           # "Ontario, Canada", ("city", "locality", "sublocality", ...)
+a.result.label, a.straddles           # "Toronto, Ontario, Canada", (): the same all over it
 ```
 
-## Changes from 0.1.0a2
+A small area has no city where a border crosses it, a ZIP Code's or an Indian PIN area's included,
+or where two places could each win somewhere in it (docs/area-lookup.md). To label a map cell, look
+up its centre, and use `straddles` to tell what may differ in the cell.
 
-- **Added**: `Geocoder.suggest` and `.parse`; `languages=` on every lookup and search;
-  `lookup_area`, `lookup_area_many` and `outline`;
-  `Client.parse` and `Client.outline`; `Result.admin3`; `Place.type`, `name_en` and `names`;
-  `Disputed.names` and `decision`.
-- **Breaks code that passes dataclass fields by position**: `Result.admin3` sits after `admin2`, and
-  `NearSettings.airport_large` before `notable_urban`.
-- **Removed**: `Geocoder.cities`, `.timezones`, `.naming`, `.notable`, `.parks`, `.postal`, `.towns`
-  and `.water`, and `Search.indexes`: steps of the NumPy engine, which is gone.
-- **Removed**: `find(state=...)`; `admin1=` is the same filter.
-- **Changed**: names are local by default with packs that have them (`languages=["en"]` for English).
-- `placewise.geo`: the limits and changed signs in `docs/deviations.md`.
-
-A small area has no city where a border crosses it, a ZIP Code's or an Indian PIN area's included, or
-where two places could each win somewhere in it (docs/area-lookup.md). To label a map cell, look up
-its centre, and use `straddles` to tell what may differ in the cell.
+Names are local by default; pass `languages=["en"]` for English ([naming.md](naming.md)). What
+changed since 0.1 is in the [changelog](../CHANGELOG.md).

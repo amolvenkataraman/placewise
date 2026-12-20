@@ -1,4 +1,4 @@
-//! Derived ids (docs/pack-format.md, "Derived ids"): a layer's `id` built from its other string
+//! Derived ids (docs/pack-format-schema2.md, "Derived ids"): a layer's `id` built from its other string
 //! fields by a template, `postal:{country}:{name:compact}`, numbered by `repeat` (`:{n}`) from
 //! the second row holding the same values.
 
