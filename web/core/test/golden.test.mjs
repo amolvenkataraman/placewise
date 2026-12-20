@@ -320,3 +320,17 @@ test("wasm searches match the native engine and the Python golden answers", {
   for (const q of differ.slice(0, 20)) console.log("  ", JSON.stringify(q));
   assert.deepEqual(differ, [], "wasm searches differ from the Python golden corpus");
 });
+
+test("a map label names a country as a lookup does", { skip }, async () => {
+  const wasm = readFileSync(fileURLToPath(new URL("../dist/wasm/placewise_wasm_bg.wasm", import.meta.url)));
+  await init(wasm);
+  const world = packDirs(PACKS)[0];
+  const engine = await openPacks([rangedPack(world)]);
+  const china = (options) => {
+    const tile = new TextDecoder().decode(engine.tile(3, 6, 3, { geometry: false, labels: true, ...options }));
+    return ["中国", "People's Republic of China", "China"].find((name) => tile.includes(name));
+  };
+  const at = { lat: 39.9, lon: 116.4 };
+  for (const options of [{ languages: ["local"] }, { languages: ["en"] }, { languages: ["en"], worldview: ["TW"] }])
+    assert.equal(china(options), (await engine.lookup(at.lat, at.lon, options)).country.name, JSON.stringify(options));
+});

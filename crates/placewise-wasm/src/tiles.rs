@@ -28,6 +28,7 @@ use std::sync::{Arc, Mutex, OnceLock};
 
 use placewise_engine::catalog::LayerId;
 use placewise_engine::consts::COUNTRIES;
+use placewise_engine::naming::Make;
 use placewise_engine::results::name_view;
 use placewise_engine::results::places::{Areas, Facts, PlaceRef};
 use placewise_pack::{Container, ContainerExt, Kind};
@@ -996,18 +997,21 @@ impl<'s, C: Container> Namer<'s, C> {
         let cat = &self.s.engine().catalog;
         let views = self.s.engine().admin.worldviews.as_ref().map(|w| &w.tables);
         let id = cat.strs_or_empty(layer, "id").map_err(fail)?.get(row).to_string();
-        let named = views
-            .filter(|v| !v.names.is_empty())
-            .and_then(|v| v.name(placewise_pack::fid(&id), self.view))
-            .map(|n| n.text.clone());
-        let name = match named {
-            Some(n) => n,
-            None => self
-                .facts
-                .name(PlaceRef::own(layer, row))
-                .map_err(fail)?
-                .to_string(),
-        };
+        // as a lookup: a country takes the view's name only where the view has one of its own
+        // (China under TW), and either is said in the languages asked for
+        let key = placewise_pack::fid(&id);
+        let named = views.filter(|v| !v.names.is_empty()).and_then(|v| {
+            if cat.name(layer) == COUNTRIES {
+                v.own_name_index(key, self.view?)
+            } else {
+                v.name_index(key, self.view)
+            }
+        });
+        let mut place = PlaceRef::own(layer, row);
+        if let Some(k) = named {
+            place.make = Make::Named(k as u32);
+        }
+        let name = self.facts.name(place).map_err(fail)?.to_string();
         if name.is_empty() {
             return Ok(());
         }
