@@ -106,6 +106,9 @@ pub struct Areas {
     pub assign: BTreeMap<String, Vec<i64>>,
     /// per area, the countries row holding it de facto (-1: none)
     pub holder: Vec<i64>,
+    /// per area, the countries feature Natural Earth draws it in (-1: none), which a point at sea
+    /// in the area takes before the area's entries decide
+    pub ne_country: Vec<i64>,
     pub claimants: Vec<Vec<String>>,
     /// per area, {view: claimant code}: "de_facto" first, then the views that differ
     pub views: Vec<Vec<(String, String)>>,
@@ -309,13 +312,13 @@ impl Worldviews {
         let ids = strings(cat, id, "id")?;
         let fids: Vec<u64> = ids.iter().map(|i| fid(i)).collect();
         let features: Vec<Option<Feature>> = fids.iter().map(|&f| self.tables.feature(f)).collect();
-        let ne_holder: Vec<i64> = strings(cat, id, "adm0_a3")?
+        let ne_country: Vec<i64> = strings(cat, id, "adm0_a3")?
             .iter()
-            .map(|v| {
-                self.row_of_adm0
-                    .get(v)
-                    .map_or(-1, |&r| self.de_facto_row[r as usize])
-            })
+            .map(|v| self.row_of_adm0.get(v).copied().unwrap_or(-1))
+            .collect();
+        let ne_holder: Vec<i64> = ne_country
+            .iter()
+            .map(|&r| if r >= 0 { self.de_facto_row[r as usize] } else { -1 })
             .collect();
         let holder: Vec<i64> = (0..ids.len())
             .map(|k| {
@@ -387,6 +390,7 @@ impl Worldviews {
             fids,
             assign,
             holder,
+            ne_country,
             claimants,
             views,
             flagged,

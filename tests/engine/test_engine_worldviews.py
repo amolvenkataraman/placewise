@@ -74,6 +74,20 @@ def test_territorial_waters_of_an_area_belong_to_it(geo):
     assert geo.lookup(11.05, -148.5, worldview=("XA",)).country.id == "iso:XA"
 
 
+def test_the_sea_around_an_area_without_holder_is_the_areas(geo):
+    r = geo.lookup(12.68, -149.775)  # 3.3 km off Drowned Rock, 20 km off Gammaland
+    assert (r.cc, r.disputed.name) == (None, "Drowned Rock")
+    assert geo.lookup(12.68, -149.775, worldview=("XA",)).cc == "XC"
+    assert geo.lookup(12.625, -149.775).disputed.name == "Drowned Rock"  # on it
+    assert geo.lookup(12.625, -149.775, worldview=("XA",)).cc == "XC"
+
+
+def test_an_area_beyond_any_coast_is_its_holders(geo):
+    r = geo.lookup(13.675, -149.275)  # Far Reef, 50 km from Epsilonland
+    assert (r.cc, r.disputed.name) == ("XD", "Far Reef")
+    assert geo.lookup(13.6, -149.275).cc is None  # the open sea beside it
+
+
 def test_a_unit_that_is_nobodys_country_answers_its_holder(geo):
     r = geo.lookup(*GLACIER)
     assert r.country.id == "iso:XA" and r.admin1.id == "iso:XA-N"

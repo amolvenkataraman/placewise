@@ -13,7 +13,10 @@ South Province            | East Region                 |   Delta South
 lon -150 .. -149          | -149 .. -148                | -148 .. -147         lat 10 - 11
 
 Gammaland (XC, island, lat 12 - 12.5, lon -150 .. -149.5): its own country; the XA view merges it
-into XA as the view-only admin-1 "Gamma Region", its own admin-1 demoted to the admin-2.
+into XA as the view-only admin-1 "Gamma Region", its own admin-1 demoted to the admin-2. Drowned
+Rock, 11 km north of it, is an area outside every country polygon that has no holder (Natural
+Earth draws it in Gammaland; the XA view gives it to XC). Epsilonland (XE, lat 13 - 13.2) has one
+admin-1, unnamed. Far Reef (lat 13.65 - 13.7), 50 km from any coast, is held by XD.
 Deltaland's view claims all of Betaland (a whole-country claim, not flagged).
 """
 
@@ -46,6 +49,11 @@ DATASET = {
                 "views": {"XB": {"country": "XB", "admin1": None}},
             },
             "ne:4": {"holder": "XD", "disputed": False, "claimants": ["XD"], "decision": "0104", "views": {}},
+            "ne:5": {
+                "holder": None, "ne_holder": "CCC", "admin1": None, "claimants": ["XC", "XA"],
+                "decision": "0108", "views": {"XA": {"country": "XC", "admin1": None, "ne": "CCC"}},
+            },
+            "ne:6": {"holder": "XD", "claimants": ["XD", "XB"], "decision": "0109", "views": {}},
         }
     },
     "units": {
@@ -86,6 +94,7 @@ COUNTRIES = [
     ("ne:NWG", "Nowhere Glacier", "", "", "NWG", "Nowhere", (11, -150, 11.5, -149.5),
      {"xa": "AAA", "xb": "BBB"}),
     ("iso:XC", "Gammaland", "XC", "XCC", "CCC", "Alphaland", (12, -150, 12.5, -149.5), {}),
+    ("iso:XE", "Epsilonland", "XE", "XEE", "EEE", "Epsilonland", (13, -150, 13.2, -149.8), {}),
 ]  # fmt: skip
 
 ADMIN1 = [
@@ -97,6 +106,7 @@ ADMIN1 = [
     ("iso:XD-02", "Delta North", "XD", "DDD", (10.5, -148, 11, -147)),
     ("ne:NWG+00?", "Glacier", "", "NWG", (11, -150, 11.5, -149.5)),
     ("iso:XC-01", "Gamma Island", "XC", "CCC", (12, -150, 12.5, -149.5)),
+    ("ne:EEE+99?", "", "XE", "EEE", (13, -150, 13.2, -149.8)),
 ]
 
 AREAS = [
@@ -105,6 +115,8 @@ AREAS = [
     ("ne:2", "Quiet Strip", "AAA", (10, -149.3, 10.2, -149), {"xa": "AAA", "xb": "BBB", "xd": "AAA"}),
     ("ne:3", "Nowhere Glacier", "NWG", (11, -150, 11.5, -149.5), {"xa": "AAA", "xb": "BBB", "xd": "-99"}),
     ("ne:4", "Odd Bit", "DDD", (10, -147.2, 10.2, -147), {"xa": "B99", "xb": "DDD", "xd": "DDD"}),
+    ("ne:5", "Drowned Rock", "CCC", (12.6, -149.8, 12.65, -149.75), {"xa": "CCC", "xb": "CCC", "xd": "CCC"}),
+    ("ne:6", "Far Reef", "DDD", (13.65, -149.3, 13.7, -149.25), {"xa": "DDD", "xb": "DDD", "xd": "DDD"}),
 ]
 
 CITIES = [

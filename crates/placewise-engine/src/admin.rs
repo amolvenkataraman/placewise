@@ -256,28 +256,37 @@ impl Admin {
                 }
             }
         }
-        a.area = self.areas_of(cat, &a, lat, lon)?;
+        self.areas_of(cat, &mut a, lat, lon)?;
         Ok(a)
     }
 
+    /// The disputed area of each point: on land, the one it is in; within the territorial sea, the
+    /// nearest held by its country or drawn in it by Natural Earth (Bassas da India, which has no
+    /// holder); farther out, the one it is in, whose Natural Earth country it then takes, so that
+    /// the area's entries decide (Matthew Island, 70 km from New Caledonia's coast).
     fn areas_of<C: Container>(
         &self,
         cat: &Catalog<C>,
-        a: &Answer,
+        a: &mut Answer,
         lat: &[f64],
         lon: &[f64],
-    ) -> Result<Vec<i64>, Error> {
-        let mut out = vec![-1; lat.len()];
+    ) -> Result<(), Error> {
+        a.area = vec![-1; lat.len()];
         let Some(areas) = self.worldviews.as_ref().and_then(|w| w.areas.as_ref()) else {
-            return Ok(out);
+            return Ok(());
         };
         let wv = self.worldviews.as_ref().expect("areas come with worldviews");
         let layer = cat.polygons(areas.layer)?;
+        let ours = |f: usize, c: i64| {
+            let ne = areas.ne_country[f];
+            let held = wv.de_facto_row[c as usize];
+            areas.holder[f] == held || (ne >= 0 && wv.de_facto_row[ne as usize] == held)
+        };
         let land: Vec<usize> = (0..lat.len()).filter(|&i| a.cmode[i] == Rule::Polygon).collect();
         if !land.is_empty() {
             let (ll, lo) = pick(lat, lon, &land);
             for (j, r) in layer.query(&ll, &lo, true).into_iter().enumerate() {
-                out[land[j]] = r;
+                a.area[land[j]] = r;
             }
         }
         let off: Vec<usize> = (0..lat.len()).filter(|&i| a.cmode[i] == Rule::Offshore).collect();
@@ -285,18 +294,28 @@ impl Admin {
             let (ol, oo) = pick(lat, lon, &off);
             let (q, f, d) = layer.near_boundary(&ol, &oo, TERRITORIAL_KM);
             let keep: Vec<usize> = (0..q.len())
-                .filter(|&k| {
-                    areas.holder[f[k] as usize] == wv.de_facto_row[a.cidx[off[q[k] as usize]] as usize]
-                })
+                .filter(|&k| ours(f[k] as usize, a.cidx[off[q[k] as usize]]))
                 .collect();
             let (kq, kd): (Vec<i64>, Vec<f64>) = keep.iter().map(|&k| (q[k], d[k])).unzip();
             for (j, b) in best_per_query(&kq, &kd, off.len()).into_iter().enumerate() {
                 if b >= 0 {
-                    out[off[j]] = f[keep[b as usize]];
+                    a.area[off[j]] = f[keep[b as usize]];
                 }
             }
         }
-        Ok(out)
+        let far: Vec<usize> = (0..lat.len()).filter(|&i| a.cidx[i] < 0).collect();
+        if !far.is_empty() {
+            let (fl, fo) = pick(lat, lon, &far);
+            for (j, r) in layer.query(&fl, &fo, true).into_iter().enumerate() {
+                if r >= 0 && areas.ne_country[r as usize] >= 0 {
+                    let i = far[j];
+                    a.area[i] = r;
+                    a.cidx[i] = areas.ne_country[r as usize];
+                    a.cmode[i] = Rule::Offshore;
+                }
+            }
+        }
+        Ok(())
     }
 
     /// The worldview, admin1 and the admin1 of another sovereign, once the country is final.

@@ -81,6 +81,11 @@ holder overrides the country polygon (Siachen Glacier answers India; Guantánamo
 Baikonur Kazakhstan). Natural Earth's pseudo-units (`ne:KAS`, `ne:USG` ...) never appear in
 answers when the tables answer them.
 
+**At sea.** Within the territorial sea, a point takes the nearest disputed area within it that its
+country holds or that Natural Earth draws in its country, so the sea around Bassas da India, which
+has no holder, is Bassas da India's. Farther out, a point inside an area's outline is in that area,
+as on land (Matthew and Hunter Islands, Sapodilla Cayes); the open sea around it is in no country.
+
 **`disputed`.** Every Natural Earth disputed area is flagged in every view, whoever holds it
 (0003); an admin-1 the tables flag is too (Russian-occupied Donetsk, Luhansk, Zaporizhzhia,
 Kherson; Crimea and Sevastopol). `Disputed` carries the name in the applied view, the claimants,
