@@ -30,6 +30,8 @@ jobs:
       - run: uv sync
       - run: uv run ruff check .
       - run: uv run ruff format --check .
+      # the docs' links and anchors, and the headings that code and tests cite
+      - run: python3 scripts/check_docs.py
 
   rust:
     runs-on: ubuntu-latest

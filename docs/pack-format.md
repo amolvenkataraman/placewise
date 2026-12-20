@@ -69,7 +69,7 @@ The header, the directory and the manifest are contiguous at the head of the fil
 |---|---|---|---|
 | 0 | 8 | `magic` | `89 50 57 50 0D 0A 1A 0A` (`\x89PWP\r\n\x1a\n`: a high byte, then CR LF, ^Z and LF, so text-mode and 7-bit transfers that mangle the file fail the check, as in PNG) |
 | 8 | 2 | `schema` | `3` |
-| 10 | 2 | `flags` | bit 0: *inflated* (every section is raw; see [Installed form](#installed-form-and-the-storage-policy)). Other bits are 0; a reader refuses a pack with an unknown bit set |
+| 10 | 2 | `flags` | bit 0: *inflated* (every section is raw; see [Installed form](#installed-form)). Other bits are 0; a reader refuses a pack with an unknown bit set |
 | 12 | 4 | `header_bytes` | `64` |
 | 16 | 8 | `dir_offset` | `64` |
 | 24 | 8 | `dir_length` | bytes of the directory |
@@ -213,7 +213,7 @@ across arcs. Raising the zstd level past 19 does nothing for frames this small.
 with the trained dictionaries' sizes. The first schema-3 build of `world`, `ind` and `usa` reports
 these numbers, and the reports replace the estimates above.
 
-### Installed form and the storage policy
+### Installed form
 
 A downloaded pack is kept on disk in one of two forms, both valid schema 3:
 
@@ -231,8 +231,9 @@ file's SHA-256 in a section of its own, `inflated_from` (utf8, 64 hex characters
 and every other section keep their bytes and hashes, and the store can still name the release
 file it came from.
 
-**One component decides the form.** The choice belongs to a single **storage policy** in the
-store: `StoragePolicy` in the `placewise-store` crate, a default form and per-pack overrides. Its
+### The storage policy
+
+One component decides the form, the store's **storage policy**: `StoragePolicy` in the `placewise-store` crate, a default form and per-pack overrides. Its
 install pipeline downloads the `.pw`, checks its size and SHA-256, opens it with placewise-pack's
 reader and hashes every section (and frame) against the directory, then asks the policy how to
 keep it: as published, or inflated into a new file. Only then is it renamed into place as
@@ -464,7 +465,7 @@ A pack may store them, in sections of their own:
   +39%); `can` and `world-water` under 2%. Compressed (zstd 19) they would take 21.8 MB: k-d boxes
   to 0.43, nodes 0.19–0.25, orders and children 0.27–0.30, but the border caps (f8) only to 0.90.
   Then every process would decode its own copy: see
-  [the storage policy](#installed-form-and-the-storage-policy).
+  [the storage policy](#the-storage-policy).
 - **Measured** (2026.11.1, all fourteen packs, a shared desktop under heavy load; the golden corpus
   and the cold starts are in [Measurements](#measurements) and docs/use-cases.md): answers
   identical over 1,326,079 golden queries; the cold start (open and the first lookup) takes 0.50
@@ -517,7 +518,7 @@ the same bytes:
   fourteen 2026.11.1 location packs, raw, 1.66× the packs' published 382.5 MB (`can` alone
   44.6 MB to 200.8 MB, beyond UC2's 150 MB regional install). So published packs leave them out
   (`pack3 prebuilt` writes the layers' trees only), and the store adds them when it inflates a pack
-  ([the storage policy](#installed-form-and-the-storage-policy)): computed from the pack's own
+  ([the storage policy](#the-storage-policy)): computed from the pack's own
   vertices, appended raw after its sections (`Pw::inflate_with`, `prebuilt::Which::MISSING`), each
   hashed in the directory. An inflated install of every pack grows from 847 MB to 1,480 MB and
   takes about 17 s to inflate them all. `pack3 prebuilt --per-feature` writes them at build time, for

@@ -3,7 +3,7 @@
 //!
 //! A release lists each file's SHA-256 three times: in its index (`sha256` per pack), in
 //! `SHA256SUMS`, and in `build-manifest.json` (`outputs`), which is what its Sigstore attestation
-//! covers (docs/determinism.md, "Checking a release"). [`Index::digests`] gives the index's;
+//! covers (docs/determinism.md, "build-manifest.json"). [`Index::digests`] gives the index's;
 //! [`Store::published_sha256`] the one an installed pack was installed as, whether it is kept
 //! compressed (the file itself) or inflated (the published file's hash, recorded inside it at
 //! install); [`Pins`] reads `SHA256SUMS` or `build-manifest.json`, for example compiled in with

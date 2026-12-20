@@ -32,7 +32,7 @@ use crate::source::ByteSource;
 pub const DEFAULT_FRAME_CACHE: usize = 32 << 20;
 /// The bound for an installed pack read from a memory map: 8 MiB. Its frames are a page fault
 /// and a decode away, and a layer keeps what it has decoded of each feature it tests, so frames
-/// are only passed through (docs/pack-format.md, "Installed form and the storage policy").
+/// are only passed through (docs/pack-format.md, "Installed form").
 pub const INSTALLED_FRAME_CACHE: usize = 8 << 20;
 /// What a reader without the index's `head_bytes` reads first.
 pub const DEFAULT_HEAD_GUESS: u64 = 64 << 10;

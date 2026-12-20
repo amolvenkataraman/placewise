@@ -173,7 +173,7 @@ The maintainer's answers to the draft's open questions, in #10:
 2. **Compressed or inflated on install** is a setting owned by one storage policy in the store,
    global or per pack. It is not the resolver's choice and not a fixed list of use cases. The
    defaults stay open until the measurements under
-   [Installed form and the storage policy](pack-format.md#installed-form-and-the-storage-policy) exist.
+   [Installed form](pack-format.md#installed-form) exist.
 3. **Overview geometry** is an optional per-layer section in zoom bands, with topology kept
    between neighbours ([Overview geometry](pack-format.md#overview-geometry)). The Sandbox's MVT, `world-admin`
    and `outline(simplify_m=)` all use it.
