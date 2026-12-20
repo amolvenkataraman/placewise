@@ -19,8 +19,8 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - **Local names.** `Place.name` is the name people there use, `Place.name_en` the English one,
   `Place.names` every name known. `languages=` on every lookup and search, or `names.languages` in
   the settings, asks for others ([docs/naming.md](docs/naming.md#names-in-local-languages)).
-- **Counties and districts worldwide.** `Result.admin2` answers for 168 more countries, beside the
-  US, Canada and India, from packs by region.
+- **Counties and districts worldwide.** `Result.admin2` answers for about 170 more countries, beside
+  the US, Canada and India, from packs by region.
 - `Place.type`, such as "county" or "census division".
 - `Result.admin3`, with OpenStreetMap's share-alike packs, which are off until you opt in
   ([docs/share-alike.md](docs/share-alike.md)).

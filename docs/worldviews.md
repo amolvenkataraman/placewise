@@ -8,14 +8,16 @@ another view. Nothing here is an official determination of any territory's statu
 ```python
 import placewise
 
-r = placewise.lookup(35.9208, 74.3089, worldview="IN")   # Gilgit, in India's view
+english = placewise.load_settings(names_languages=["en"])
+geo = placewise.Geocoder(settings=english)
+r = geo.lookup(35.9208, 74.3089, worldview="IN")          # Gilgit, in India's view
 r.label                                                   # "Gilgit, Ladakh, India"
 r.disputed.name, r.disputed.applied_view                  # "Gilgit-Baltistan", "IN"
 r.disputed.decision, r.sources["worldview"]               # "0008", "world/worldview:0008"
 
-placewise.lookup(22.2793, 114.1628).country.name          # "Hong Kong"
-r = placewise.lookup(22.2793, 114.1628, worldview="CN")
-r.label, r.admin1.id, r.admin2.name                       # "Hong Kong, China", "iso:CN-HK", "Central and Western"
+geo.lookup(22.2793, 114.1628).country.name                # "Hong Kong"
+r = geo.lookup(22.2793, 114.1628, worldview="CN")
+r.label, r.admin1.id, r.admin2.name                       # "Hong Kong, China", "iso:CN-HK", "Central and Western District"
 ```
 
 ## Orders
@@ -283,7 +285,8 @@ Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`,
 - **Maritime areas.** The dataset's 29 sea and island disputes with their Marine Regions EEZ
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
   country.
-- **Search.** The names of a view are labels; search doesn't find a place by them alone.
+- **Search.** The names only a view uses are labels: search for "Nansha Islands" doesn't find the
+  Spratly Islands.
 - **The city of a Hong Kong or Macao point under CN.** Near Shenzhen a Hong Kong point is labelled
   "Shenzhen, Hong Kong, China" under CN. Decision 0055 says it should keep a Hong Kong place
   (Fanling); that is not built yet.

@@ -10,8 +10,8 @@ placewise.lookup(43.6, -77.9, altitude_m=10_000).label  # "Over Lake Ontario"
 placewise.lookup(39.0968, -120.0324).label              # "On Lake Tahoe"
 placewise.lookup(50.0, -30.0).label                     # "On the North Atlantic Ocean"
 r = placewise.lookup(50.0, -30.0)
-r.water                                        # Nearby(North Atlantic Ocean, on, 1,180 km to shore)
-placewise.lookup(25.3069, 83.0107).near        # (..., Nearby(Ganges, near, 0.9 km), ...)
+r.water                                        # Nearby(North Atlantic Ocean, on, 1,146 km to shore)
+placewise.lookup(25.3069, 83.0107).near        # (..., Nearby(Ganges, near, 1.0 km), ...)
 ```
 
 The pack is optional (`placewise data install world-water`); without it, lookups name no water.

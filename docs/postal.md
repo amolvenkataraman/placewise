@@ -13,7 +13,7 @@ r.postal.name                               # "8001"
 r.postal.codes                              # {"place": "Zürich", "country": "CH"}
 r.matches["postal"]                         # Match(near, 0.66 km)
 r.sources["postal"]                         # "world-postal/postal:nearest"
-placewise.find("75007", country="FR")[0]    # Paris 7e's code
+placewise.find("75007", country="FR")        # the 7th arrondissement of Paris, then the postcode
 placewise.find("SW1A 1AA")[0].place.name    # "SW1A": the UK file has outward codes only
 ```
 
