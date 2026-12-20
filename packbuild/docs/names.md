@@ -117,6 +117,11 @@ populated place is another, and none of its names are taken. Natural Earth gives
 "Lalitpur", for example. A name GeoNames lists for the place itself counts as its own: Tongshan
 keeps "Xuzhou", which GeoNames gives it as an alternate name.
 
+The same holds for a linked item whose English label resembles none of the feature's display names
+when, of three or more languages in which another source names the feature too, fewer than a quarter
+agree (`packbuild.localnames.checks.other_labels`): GeoNames links Kolkata to its neighbourhood
+Sealdah, Trento to the Roman Tridentum and Santos to its metropolitan region.
+
 GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
 Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same
 GeoNames id to another item, Natural Earth's wins when all of these hold:

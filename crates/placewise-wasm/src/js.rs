@@ -224,7 +224,7 @@ impl ByteSource for PwBytes {
 /// A pack as the browser hands it over.
 pub type JsPack = AnyPack<JsFiles, PwBytes>;
 
-/// The packs an engine will read, added in order (the world pack first).
+/// The packs an engine will read, added in any order (the world pack is read first).
 #[wasm_bindgen]
 #[derive(Default)]
 pub struct PackSet {
@@ -416,6 +416,25 @@ fn entity_options(json: &str) -> Result<EntityOptions, JsError> {
 
 #[wasm_bindgen]
 impl Engine {
+    /// An engine over the packs named in `order`, kept from this one or given in `added`. Kept packs
+    /// aren't opened or read again; the caller frees this engine.
+    #[wasm_bindgen(js_name = withPacks)]
+    pub fn with_packs(
+        &self,
+        added: PackSet,
+        order: Vec<String>,
+        country_names: Vec<String>,
+    ) -> Result<Engine, JsError> {
+        let session = self
+            .session
+            .with_packs(added.packs, &order, country_names)
+            .map_err(|e| JsError::new(&e.to_string()))?;
+        Ok(Engine {
+            session,
+            tiles: crate::tiles::TileState::default(),
+        })
+    }
+
     /// The packs, as JSON: `[{"name", "version", "layers"}]`.
     pub fn packs(&self) -> String {
         self.session.packs().to_string()
@@ -579,16 +598,8 @@ impl Engine {
     /// GeoJSON areas the rules name ("" for none).
     #[wasm_bindgen(js_name = setOverrides)]
     pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), JsError> {
-        let parse = |t: &str, what: &str| -> Result<serde_json::Value, JsError> {
-            if t.is_empty() {
-                return Ok(serde_json::Value::Null);
-            }
-            serde_json::from_str(t).map_err(|e| JsError::new(&format!("{what}: {e}")))
-        };
-        let docs = parse(documents, "overrides")?;
-        let shapes = parse(geojson, "geojson")?;
         self.session
-            .set_overrides(&docs, &shapes)
+            .set_overrides(documents, geojson)
             .map_err(|e| JsError::new(&e.to_string()))
     }
 

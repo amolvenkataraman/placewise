@@ -24,7 +24,7 @@
         "name": "Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0",
         "url": "https://cldr.unicode.org",
         "licence": "Unicode-3.0",
-        "credit": "Unicode Common Locale Data Repository (CLDR), Copyright © 2015-2024 Unicode, Inc., Unicode License v3",
+        "credit": "Unicode Common Locale Data Repository (CLDR), Copyright © 2001-2026 Unicode, Inc., Unicode License v3",
         "used_in": [
           "world/country_facts",
           "package: constants/countries/currency_codes.py (generated)"

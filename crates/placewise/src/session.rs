@@ -11,11 +11,11 @@
 use std::collections::BTreeSet;
 use std::sync::Arc;
 
-use placewise_engine::Engine;
 use placewise_engine::consts::CITIES;
 use placewise_engine::naming::Tables;
 use placewise_engine::results::Settings;
 use placewise_engine::worldview::{Order, order_entries};
+use placewise_engine::{Engine, world_first};
 use placewise_pack::{Container, DirContainer, Pack, PackFiles};
 use placewise_search::entities::Contexts;
 use placewise_search::{CitiesLayer, SearchData};
@@ -26,8 +26,8 @@ use crate::options::default_settings;
 
 type Packs<C> = Vec<Arc<Pack<C>>>;
 
-/// The engine and search over a set of packs, in the order given (the world pack first, as the
-/// Geocoder reads them).
+/// The engine and search over a set of packs: the world pack first, wherever it was given
+/// ([`world_first`]), the others in the order given.
 pub struct Session<C: Container> {
     pub(crate) packs: Packs<C>,
     pub(crate) engine: Engine<C>,
@@ -40,8 +40,15 @@ pub struct Session<C: Container> {
     /// Whether the rules start with the repo layer the core embeds (as the Python package's
     /// `repo_dir`); on unless [`Session::set_repo_layer`] turns it off.
     pub(crate) repo_layer: bool,
-    /// The documents and GeoJSON areas last given to [`Session::set_overrides`].
-    pub(crate) given: (Value, Value),
+    /// The documents and GeoJSON areas (JSON) last given to [`Session::set_overrides`].
+    pub(crate) given: (String, String),
+}
+
+fn open_all<C: Container>(packs: Vec<C>) -> Result<Packs<C>, Error> {
+    Ok(packs
+        .into_iter()
+        .map(|c| Ok(Arc::new(Pack::open(c)?)))
+        .collect::<Result<_, placewise_pack::Error>>()?)
 }
 
 impl<F: PackFiles> Session<DirContainer<F>> {
@@ -60,13 +67,38 @@ impl<C: Container> Session<C> {
     /// engine's own (the ISO short names, as the Python package has them). The repo layer's
     /// override rules apply from the start ([`Session::set_repo_layer`]).
     pub fn open(packs: Vec<C>, country_names: Vec<String>) -> Result<Self, Error> {
+        Self::over(open_all(packs)?, country_names)
+    }
+
+    /// A session over the packs named in `order`: this one's, with what they have read and decoded,
+    /// and `added` ones, which replace any of the same name. The engine over them is built anew, so
+    /// the answers are those of [`Session::open`] over the same packs. Override rules given to this
+    /// session aren't carried over ([`Session::set_overrides`]).
+    pub fn with_packs(
+        &self,
+        added: Vec<C>,
+        order: &[String],
+        country_names: Vec<String>,
+    ) -> Result<Self, Error> {
+        let added = open_all(added)?;
+        let packs = order
+            .iter()
+            .map(|name| {
+                let named = |p: &&Arc<Pack<C>>| p.manifest().name == *name;
+                let found = added.iter().find(named).or_else(|| self.packs.iter().find(named));
+                found
+                    .cloned()
+                    .ok_or_else(|| format!("no pack {name:?} is open or added").into())
+            })
+            .collect::<Result<_, Error>>()?;
+        Self::over(packs, country_names)
+    }
+
+    fn over(packs: Packs<C>, country_names: Vec<String>) -> Result<Self, Error> {
         if packs.is_empty() {
             return Err("a session needs at least one pack".into());
         }
-        let packs: Packs<C> = packs
-            .into_iter()
-            .map(|c| Ok(Arc::new(Pack::open(c)?)))
-            .collect::<Result<_, placewise_pack::Error>>()?;
+        let packs = world_first(packs);
         let mut engine = Engine::new(packs.clone(), Tables::default())?;
         engine.country_names = country_names;
         let cities = packs
@@ -85,7 +117,7 @@ impl<C: Container> Session<C> {
             overrides: None,
             contexts: Contexts::default(),
             repo_layer: true,
-            given: (Value::Null, Value::Null),
+            given: (String::new(), String::new()),
         };
         session.apply_overrides()?;
         Ok(session)

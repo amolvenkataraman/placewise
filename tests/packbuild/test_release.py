@@ -11,6 +11,8 @@ import numpy as np
 import pytest
 
 from packbuild import build_manifest, frozen, lockfile, release
+from placewise import attribution
+from placewise.constants.licences import LICENCES
 from placewise.packs import LayerData, PackIntegrityError, open_pack, write_pack
 from placewise.store import Store
 
@@ -196,6 +198,19 @@ def test_index_v3_lists_each_pw_with_a_relative_url_and_its_hash(tmp_path, built
     assert doc["assets"] == {"count": len(plan.assets), "budget": release.ASSET_BUDGET}
 
 
+def test_index_v3_credits_exactly_the_sources_its_packs_name(tmp_path, built):
+    doc = json.loads(_release(built, tmp_path / "release").index_v3.read_text())
+    used = {s for p in doc["packs"].values() for s in p["sources"]}
+    assert list(doc["sources"]) == sorted(used)
+    geonames, known = doc["sources"]["geonames"], attribution.source("geonames")
+    assert geonames["credit"] == known.credit and geonames["licence"] == "CC-BY-4.0"
+    assert geonames["licence_url"].startswith("https://creativecommons.org/")
+    assert geonames["notice"] == LICENCES["CC-BY-4.0"].notice
+    assert "licence_url" not in doc["sources"]["naturalearth"]  # public domain: no text to link
+    with pytest.raises(KeyError, match="nowhere"):
+        attribution.source_records(["geonames", "nowhere"])
+
+
 def test_sha256sums_covers_every_asset_in_sha256sum_format(tmp_path, built):
     plan = _release(built, tmp_path / "release")
     lines = plan.sums.read_text().splitlines()
@@ -299,8 +314,8 @@ def test_refuses_a_directory_not_named_after_its_pack(tmp_path, built):
 
 
 def test_refuses_a_release_over_the_asset_budget(tmp_path, built):
-    # two packs and six other files (without a plan, no plan.json): eight
-    with pytest.raises(ValueError, match="8 release assets over the budget of 6"):
+    # two packs and seven other files (without a plan, no plan.json): nine
+    with pytest.raises(ValueError, match="9 release assets over the budget of 6"):
         _release(built, tmp_path / "release", budget=6)
     assert not (tmp_path / "release").exists()
     assert release.ASSET_BUDGET == 800

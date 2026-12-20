@@ -2,6 +2,7 @@
 in the data directory for offline use. Parsing and validation are placewise-store's
 (crates/placewise-store, index.rs); fetching is urllib's (net.py)."""
 
+import dataclasses
 import json
 from dataclasses import dataclass, field
 
@@ -20,6 +21,7 @@ class _Index:
     urls: dict = field(default_factory=dict)  # name -> absolute archive URL
     source: str = ""  # where the index came from
     coverage: dict = field(default_factory=dict)  # name -> Coverage
+    data: bytes = b""  # the document as published (empty when read from the cache)
     core: object = None  # the parsed index (placewise._core.StoreIndex) installs and plans from
 
 
@@ -101,7 +103,7 @@ class IndexMixin:
 
 def parse_index(data, source):
     """An _Index from index.json bytes; relative URLs resolve against `source`."""
-    return _from_core(_core.StoreIndex.parse(data, source))
+    return dataclasses.replace(_from_core(_core.StoreIndex.parse(data, source)), data=data)
 
 
 def read_index(path):
@@ -119,4 +121,4 @@ def _from_core(core):
         )
         urls[name] = url
         coverage[name] = Coverage(kind, tuple(covers), tuple(requires), installed)
-    return _Index(packs, urls, core.source, coverage, core)
+    return _Index(packs, urls, core.source, coverage, core=core)

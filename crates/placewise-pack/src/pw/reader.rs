@@ -23,6 +23,7 @@ use crate::array::{ArrayInfo, Dtype};
 use crate::container::{Container, Frames, RawArray};
 use crate::error::Error;
 use crate::layer::StringTable;
+use crate::ordered::Ordered;
 use crate::pw::codec::{Decoders, undelta_planes};
 use crate::pw::format::{self, Codec, Directory, FLAG_INFLATED, HEADER_BYTES, Section, SectionType};
 use crate::source::ByteSource;
@@ -169,7 +170,8 @@ impl<S: ByteSource> Pw<S> {
                 "manifest: sha256 mismatch (corrupt or modified)".into(),
             ));
         }
-        let manifest: Value = serde_json::from_slice(&raw).map_err(|e| json_err("manifest", e))?;
+        let ordered = Ordered::parse(&raw).map_err(|e| json_err("manifest", e))?;
+        let manifest = ordered.to_value();
         drop(raw);
         if manifest.get("schema").and_then(Value::as_u64) != Some(3) {
             return Err(Error::Format("manifest: schema is not 3".into()));
@@ -178,12 +180,20 @@ impl<S: ByteSource> Pw<S> {
             .get("layers")
             .and_then(Value::as_object)
             .ok_or_else(|| Error::Format("manifest: 'layers' must be an object".into()))?;
+        // the pack's layers in the manifest's order, which answers depend on
+        let in_order = ordered
+            .get("layers")
+            .and_then(Ordered::as_object)
+            .unwrap_or_default();
+        let mut names: Vec<&str> = Vec::with_capacity(in_order.len());
+        for (k, _) in in_order {
+            if !names.contains(&k.as_str()) {
+                names.push(k);
+            }
+        }
         let mut pack_json = manifest.clone();
         if let Some(obj) = pack_json.as_object_mut() {
-            obj.insert(
-                "layers".into(),
-                Value::Array(layers.keys().map(|k| Value::String(k.clone())).collect()),
-            );
+            obj.insert("layers".into(), Value::from(names));
             obj.remove("search");
         }
         let by_name: BTreeMap<String, usize> = dir

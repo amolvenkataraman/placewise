@@ -159,24 +159,27 @@ def _areas():
     return LayerData("worldviews", "polygon", columns, ("synthetic",), features=features, types=types)
 
 
-def _cities():
+def _cities(more=()):
+    """CITIES, of 100,000 people each, and `more`, each with its population last."""
+    cities = [*((*c, 100_000) for c in CITIES), *more]
     columns = {
-        "id": [c[0] for c in CITIES],
-        "name": [c[1] for c in CITIES],
-        "country": [c[4] for c in CITIES],
-        "admin1": [""] * len(CITIES),
-        "feature_code": ["PPLA"] * len(CITIES),
-        "population": np.full(len(CITIES), 100_000, dtype=np.int64),
-        "timezone": ["Pacific/Test"] * len(CITIES),
+        "id": [c[0] for c in cities],
+        "name": [c[1] for c in cities],
+        "country": [c[4] for c in cities],
+        "admin1": [""] * len(cities),
+        "feature_code": ["PPLA"] * len(cities),
+        "population": np.array([c[5] for c in cities], dtype=np.int64),
+        "timezone": ["Pacific/Test"] * len(cities),
     }
-    lat = np.array([c[2] for c in CITIES])
-    lon = np.array([c[3] for c in CITIES])
+    lat = np.array([c[2] for c in cities])
+    lon = np.array([c[3] for c in cities])
     return LayerData("cities", "point", columns, ("synthetic",), lat=lat, lon=lon)
 
 
-def write_world(out_dir, dataset=None):
-    """The world pack as a `.pw` carrying the worldview tables of `dataset` (default DATASET)."""
-    layers = [_countries(), _admin1(), _areas(), _cities()]
+def write_world(out_dir, dataset=None, cities=()):
+    """The world pack as a `.pw` carrying the worldview tables of `dataset` (default DATASET), with
+    `cities` (id, name, lat, lon, country, population) beside CITIES."""
+    layers = [_countries(), _admin1(), _areas(), _cities(cities)]
     src = write_pack(out_dir / "s2", "world", "2026.11", layers, created=CREATED)
     out = out_dir / "world-2026.11.pw"
     convert(src, out, level=3, worldviews=compile_tables(dataset or DATASET))

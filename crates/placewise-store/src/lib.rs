@@ -26,6 +26,8 @@
 //! placewise crate it depends on.
 //!
 //! ```no_run
+//! # #[cfg(feature = "install")]
+//! # mod example {
 //! use placewise_store::{Fetcher, FetchError, Index, InstallOptions, Store};
 //! use std::io::Read;
 //!
@@ -36,16 +38,18 @@
 //!     }
 //! }
 //!
-//! # fn main() -> Result<(), placewise_store::Error> {
+//! # pub fn main() -> Result<(), placewise_store::Error> {
 //! let index = Index::parse(br#"{"schema": 1, "packs": {}}"#, "https://example.org/index.json")?;
 //! let store = Store::new("/data/placewise");
 //! store.install(&index, "world", None, &MyHttp, &mut InstallOptions::default())?;
 //! # Ok(())
 //! # }
+//! # }
+//! # fn main() {}
 //! ```
 
-//! Without the default `install` feature the crate is [`resolver`] alone: pure, no files, which is
-//! what the wasm build takes.
+//! Without the default `install` feature the crate is [`resolver`] and [`Sources`] (what to credit)
+//! alone: pure, no files, which is what the wasm build takes.
 
 #![forbid(unsafe_code)]
 
@@ -78,6 +82,7 @@ mod pwfile;
 #[cfg(feature = "install")]
 pub mod resolve;
 pub mod resolver;
+mod sources;
 #[cfg(feature = "install")]
 mod store;
 #[cfg(feature = "install")]
@@ -105,6 +110,7 @@ pub use lock::{DirLock, LockOptions};
 pub use names::{check_name, check_version, parse_pack_dir, version_key};
 #[cfg(feature = "install")]
 pub use pwfile::{Form, StoragePolicy};
+pub use sources::{SourceRecord, Sources, SourcesError};
 #[cfg(feature = "install")]
 pub use store::{InstallOptions, Layout, Store};
 #[cfg(feature = "install")]

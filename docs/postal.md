@@ -13,7 +13,7 @@ r.postal.name                               # "8001"
 r.postal.codes                              # {"place": "Zürich", "country": "CH"}
 r.matches["postal"]                         # Match(near, 0.66 km)
 r.sources["postal"]                         # "world-postal/postal:nearest"
-placewise.find("75007", country="FR")        # the 7th arrondissement of Paris, then the postcode
+placewise.find("75007", country="FR")       # the postcode, then the 7th arrondissement of Paris
 placewise.find("SW1A 1AA")[0].place.name    # "SW1A": the UK file has outward codes only
 ```
 
@@ -71,9 +71,10 @@ The bare id's point is the code's primary row, the one `find` answers for the co
 
 The name index holds each code once (on its first point), as written and without its spaces or
 hyphens: "75007", "10117", "100 00" or "10000" (Czechia), "100-0005" or "1000005" (Japan). A
-postcode typed with a space whose whole form matches nothing falls back to its first part, so
-"SW1A 1AA" finds the district SW1A and "M5V 3L9" Canada's FSA M5V. Codes repeat across countries
-(75007 is also a ZIP Code in Texas): give `country=` to choose.
+postcode typed with a space whose whole form matches nothing falls back to its first part, so "SW1A
+1AA" finds the district SW1A and "M5V 3L9" Canada's FSA M5V. Codes repeat across countries (75007 is
+also a ZIP Code in Texas): give `country=`, or write "75007, France", to choose. A number is read as
+a postcode before anything else of that name.
 
 ## Data
 

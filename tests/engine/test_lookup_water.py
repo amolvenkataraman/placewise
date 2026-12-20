@@ -10,6 +10,7 @@ from placewise import _core
 from placewise.constants import water as const
 from placewise.engine import Geocoder
 from placewise.model import PlaceKind, Relation
+from placewise.overrides import OverrideEngine
 
 KM_PER_DEG = 111.195  # on the mean sphere
 
@@ -49,6 +50,20 @@ def test_on_a_lake_names_it_with_the_distance_to_shore(geo, land):
     # the land answer around it stays
     base = land.lookup(0.35, -139.85)
     assert (r.country.id, r.admin1.id, r.city.id) == (base.country.id, base.admin1.id, base.city.id)
+
+
+def test_a_rename_leaves_a_label_on_the_water_it_names(packs):
+    lake, at = (0.315, -139.885, 0.325, -139.875), (0.32, -139.88)
+    country = {"rename": [{"id": "iso:XA", "name": "Newland"}]}
+    renamed = (("hydrolakes:1", "The Mere"), ("wikidata:Q90001", "Wide Sea"))
+    water = {"rename": [{"id": i, "name": n} for i, n in renamed]}
+    for rules, want, sea in (
+        (country, "On Lake Alpha", "On the Test Ocean"),
+        (water, "On The Mere", "On the Wide Sea"),
+    ):
+        geo = Geocoder(packs=packs, overrides=OverrideEngine.from_documents([("app", rules, "app", None)]))
+        assert geo.lookup(*at).label == geo.lookup_area(*lake).result.label == want
+        assert geo.lookup(0.5, -137.0).label.split(",")[0] == sea
 
 
 def test_by_the_lake_shore_the_land_answer_stays_and_the_lake_is_near(geo, land):

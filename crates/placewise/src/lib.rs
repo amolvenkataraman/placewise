@@ -43,7 +43,13 @@
 pub use placewise_engine as engine;
 pub use placewise_engine::area::Area;
 pub use placewise_engine::reference as world;
+pub use placewise_engine::results::label::{Label, Template};
+#[cfg(feature = "files")]
+pub use placewise_files as files;
 pub use placewise_pack as pack;
+
+/// This crate's version.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
 
 mod area;
 mod error;

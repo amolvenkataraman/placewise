@@ -32,12 +32,13 @@ is the quickest way to see a change. With [mise](https://mise.jdx.dev) and rustu
 
 ```
 mise trust                                    # once per checkout
-mise run sandbox --packs path/to/packs        # then open http://127.0.0.1:8771
+mise run sandbox                              # then open the address it prints
 ```
 
-This builds the engine and the page from your checkout; the first build takes a few minutes.
-`--packs` takes any folder of `.pw` packs. Without it you get the packs `placewise data install` put
-in place.
+This builds the engine and the page from your checkout; the first build takes a few minutes. The
+page says what it will download and fetches nothing until you agree. To use your own packs, an
+unreleased build's included, pass `--packs path/to/packs`; a relative path starts at the checkout's
+root.
 
 The npm package and its tests: [docs/wasm.md](docs/wasm.md#build).
 
@@ -93,6 +94,19 @@ Maintainers only. One tag releases every package at one version.
    unapproved answers, versions that differ, dependencies on a git commit.
 3. Push the tag. Workflows build and publish the packages. npm stages the release until a maintainer
    approves it ([docs/wasm.md](docs/wasm.md#releasing)).
+
+A prerelease tag (`v0.3.0-rc.1`) goes to a GitHub release, npm's `next` tag and crates.io, and not
+to PyPI.
+
+| Workflow | What it publishes |
+|---|---|
+| `wheels.yml` | the wheels and sdist: a GitHub release, and PyPI for a final version |
+| `npm.yml` | the npm package, staged |
+| `crates.yml` | the Rust crates, and `placewise-world-admin` when its data version is new |
+
+`placewise-world-admin` has the data's version. After a data release, `python -m
+packbuild.world_admin_crate update <world-admin .pw>` points it at the new pack; commit what it
+writes.
 
 Data releases are separate: [packbuild/docs/release.md](packbuild/docs/release.md).
 

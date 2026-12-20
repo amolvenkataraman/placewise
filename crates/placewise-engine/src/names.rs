@@ -12,6 +12,9 @@
 //! build's romanisation) is never a display name and never `name_en`; it answers an English tag
 //! of the list only when no tag of the list has a display name, before the local languages again.
 //!
+//! Chinese is written in two scripts: an explicit `zh-Hant` (or `zh-Hans`) with no name in any
+//! listed language takes the other script's name before a local language the reader did not ask for.
+//!
 //! A point's languages (docs/naming.md): a lookup resolves the order once, for the region of the
 //! point's admin 1 (else country), and names every Place of its answer along it first, then
 //! along the Place's own order ([`resolve_at`]), so Bengaluru's India is ಭಾರತ, not भारत.
@@ -258,6 +261,16 @@ pub fn best(cands: &[Cand<'_>], want: &str) -> Option<usize> {
     found.map(|(_, i)| i)
 }
 
+/// The display name in the other Chinese script than one the caller asked for by its tag (`zh-Hant`
+/// asked, `zh-Hans` there). Not for `local`: a place's own languages are as the policy writes them.
+fn other_script(cands: &[Cand<'_>], prefs: &Prefs) -> Option<usize> {
+    prefs.languages.iter().find_map(|t| match t {
+        Token::Tag(t) if match_level("zh-Hant", t).is_some_and(|l| l < 2) => best(cands, "zh-Hans"),
+        Token::Tag(t) if match_level("zh-Hans", t).is_some_and(|l| l < 2) => best(cands, "zh-Hant"),
+        _ => None,
+    })
+}
+
 /// The resolved name's index in `cands` (None: the stored name).
 pub fn resolve(
     cands: &[Cand<'_>],
@@ -269,6 +282,7 @@ pub fn resolve(
     list.iter()
         .find_map(|w| best(cands, w))
         .or_else(|| list.iter().find_map(|w| fallback(cands, w)))
+        .or_else(|| other_script(cands, prefs))
         .or_else(|| local.iter().find_map(|w| best(cands, w)))
 }
 

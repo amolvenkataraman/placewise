@@ -185,6 +185,14 @@ distance: True when its country and admin1 hold the point.
   only by its airport's code doesn't count ("YYZ" still gives Toronto, then the airport). While
   typing, facilities also score x0.85 (Toronto before Toron, a castle, for "Toro"), and a code that
   is a postal code comes before other codes ("10001": the ZIP Code, not a railway station's code).
+- **numbers are postal codes first**: a place or facility another name of which is the number typed
+  comes after the postal code of that number: GeoNames lists "75007" among the names of Paris's 7th
+  arrondissement. Its score is x0.7, or less where that still beats the best postal code, how near
+  each is left aside, so near Paris "75007" is France's code, not Texas's. A place whose own name is
+  a number keeps its score. A code may carry a context: "75007, France".
+- **cities before states**: a state or province found only by an alias or a former name scores x0.7
+  when a city of rank 0.5 or more has that name, current or former: "Mysore" is Mysuru before
+  Karnataka, once Mysore State. One called so itself (New York, Québec) is not touched.
 - **languages**: a place matched only by a *foreign* name, a names pack's name in a language outside
   the query's (the per-query `languages`, else the setting `names.languages`, else `local`), scores
   x0.7 (`TRANSLATION_FACTOR`), names no place for namesakes, and ranks after every other match that

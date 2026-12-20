@@ -94,6 +94,42 @@ def test_an_entry_without_admin1_keeps_the_admin1_under_the_point(geo):
     assert r.admin1.id == "iso:XA-S"  # the entry names none: the data's admin1 for that ground
 
 
+METROPOLIS = ("geonames:6", "Delta Metropolis", 10.3, -147.99, "XD", 20_000_000)
+
+
+@pytest.fixture(scope="module")
+def big_neighbour(tmp_path_factory):
+    """Betaland with a city of 20 million just across the border, in Deltaland."""
+    return Geocoder(packs=[write_world(tmp_path_factory.mktemp("merged"), cities=[METROPOLIS])])
+
+
+def test_a_view_that_merges_a_country_keeps_its_places(big_neighbour):
+    """Decision 0055: under XD, which claims all of Betaland, Deltaland's metropolis next door is
+    not the city of a Betaland point; the view moves the country and admin1 only."""
+    near = (10.3, -148.25)  # 28 km from the metropolis, 30 km from Beta Town
+    assert big_neighbour.lookup(10.3, -147.9).city.name == "Delta Metropolis"
+    ours = big_neighbour.lookup(*near)
+    theirs = big_neighbour.lookup(*near, worldview="XD")
+    assert (ours.country.id, theirs.country.id) == ("iso:XB", "iso:XD")
+    assert ours.city.name == theirs.city.name == "Beta Town"
+    # an area one side holds of the other is no merged country: the view's cities still count
+    assert big_neighbour.lookup(*NORTH_STRIP, worldview="XD").country.id == "iso:XD"
+
+
+def test_a_merged_countrys_area_proves_the_city_its_points_have(big_neighbour):
+    """`lookup_area` in Betaland, towards the metropolis, agrees with its points under XD."""
+    lat = 10.3
+    for lon in (-148.5, -148.4, -148.3):
+        area = big_neighbour.lookup_area(lat - 0.005, lon - 0.005, lat + 0.005, lon + 0.005, worldview="XD")
+        points = [
+            big_neighbour.lookup(lat + a, lon + b, worldview="XD").city
+            for a in (-0.005, 0, 0.005)
+            for b in (-0.005, 0, 0.005)
+        ]
+        assert len({p and p.id for p in points}) == 1
+        assert "city" not in area.straddles and area.result.city == points[0], (lon, area.straddles)
+
+
 def test_a_view_merges_a_unit_as_a_view_only_admin1_and_demotes_its_own(geo):
     r = geo.lookup(*GAMMALAND)
     assert r.country.id == "iso:XC" and r.admin1.id == "iso:XC-01" and r.admin2 is None

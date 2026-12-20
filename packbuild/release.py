@@ -75,7 +75,7 @@ from placewise.constants import packs as consts
 from placewise.constants.store import PACK_FILE_SUFFIX, PACK_VERSION_PATTERN
 from placewise.packs import open_pack
 
-from . import build_manifest, decisions, frozen, lockfile
+from . import build_manifest, decisions, frozen, lockfile, release_coverage
 from .pack3 import index as pack3_index
 from .planner.units import EXTRA_ASSETS, Policy
 from .release_checks import check_plan, check_share_alike
@@ -90,8 +90,9 @@ _REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
 PLAN_FILE = "plan.json"  # the planner's plan-<version>.json the packs were built to
 # the other assets: index-v3.json, index.json (the frozen pointer), ATTRIBUTION.md, DISCLAIMER.md,
-# build-manifest.json, SHA256SUMS and plan.json (packbuild.planner.units.EXTRA_ASSETS, the count the
-# plan holds to budget); the attestations live in GitHub's attestations API, not in the release
+# build-manifest.json, SHA256SUMS, plan.json and coverage-<version>.json (packbuild.planner.units
+# EXTRA_ASSETS, the count the plan holds to budget); the attestations live in GitHub's attestations
+# API, not in the release
 _OTHER_ASSETS = len(EXTRA_ASSETS)
 
 
@@ -111,13 +112,14 @@ class ReleasePlan:
     sums: Path
     notes: Path  # the release description, not uploaded
     plan: Path | None = None  # plan.json, when the release was given its plan
+    coverage: Path | None = None  # coverage-<version>.json, when placewise-data has that report
 
     @property
     def assets(self) -> tuple[Path, ...]:
         """The files a release uploads, the index first."""
-        plan = (self.plan,) if self.plan else ()
+        given = [p for p in (self.plan, self.coverage) if p]
         return (
-            self.index_v3, self.index, self.attribution, self.disclaimer, self.manifest, self.sums, *plan,
+            self.index_v3, self.index, self.attribution, self.disclaimer, self.manifest, self.sums, *given,
             *self.pw,
         )  # fmt: skip
 
@@ -135,7 +137,9 @@ def prepare_release(
     git, packbuild.build_manifest.provenance). `plan`: the planner's plan-<version>.json the packs
     were built to, released as plan.json; the packs and the asset count must be the plan's.
     `mirrors`: base URLs of copies of the release, in order, listed in index-v3.json
-    (release_mirrors)."""
+    (release_mirrors). placewise-data's computed coverage report of the version, beside `lock`, is
+    released in short form as coverage-<version>.json (packbuild.release_coverage), listed in
+    index-v3.json's `files`; a release with a plan must have one."""
     pack_dirs = [Path(p) for p in pack_dirs]
     pw = [Path(p) for p in pw]
     out_dir = Path(out_dir)
@@ -219,9 +223,15 @@ def prepare_release(
             f"a release is one version (lockstep); these packs are at {', '.join(sorted(versions))}"
         )
     version = versions.pop()
+    computed = release_coverage.computed_path(lock.parent, version)
+    if not computed.is_file():
+        assets -= 1
+        if plan is not None:
+            raise ValueError(f"no coverage report at {computed}: run python -m packbuild.coverage first")
     planned = check_plan(plan, version, given, assets) if plan is not None else None
     other = (pack3_index.INDEX_V3_JSON, frozen.FROZEN_INDEX, ATTRIBUTION_FILE, DISCLAIMER_FILE)
     other += (build_manifest.NAME, SUMS_FILE, *((PLAN_FILE,) if planned else ()))
+    other += (release_coverage.file_name(version),) if computed.is_file() else ()
     blocked = frozen.asset_problems(version, [*other, *given])
     blocked += [p for path in pack_dirs for p in lockfile.release_problems(path, entries)]
     blocked += decisions.check_release(pack_dirs, entries, pw=pw)
@@ -229,6 +239,10 @@ def prepare_release(
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
     index_doc = pack3_index.build(pw, budget=budget, assets=assets, mirrors=mirrors)  # urls: the file names
+    # the credits of exactly the sources its packs name; an unregistered one is a KeyError
+    cited = {s for e in index_doc["packs"].values() for s in e["sources"]}
+    index_doc["sources"] = attribution.source_records(cited)
+    report = release_coverage.add_to(index_doc, lock.parent, lock)  # (file name, bytes), or None
     input_rows = build_manifest.inputs(pack_dirs, entries)
     prov = provenance if provenance is not None else build_manifest.provenance(lock)
 
@@ -242,21 +256,22 @@ def prepare_release(
     attr.write_text(attribution.render_markdown(only=used), encoding="utf-8")
     disclaimer = out_dir / DISCLAIMER_FILE
     shutil.copyfile(DISCLAIMER, disclaimer)
-    plan_out = out_dir / PLAN_FILE if planned else None
-    if plan_out:
+    if plan_out := out_dir / PLAN_FILE if planned else None:
         plan_out.write_bytes(planned)
-    written = (index_v3, index, attr, disclaimer, *((plan_out,) if plan_out else ()))
+    if coverage := out_dir / report[0] if report else None:
+        coverage.write_bytes(report[1])
+    written = (index_v3, index, attr, disclaimer, *(p for p in (plan_out, coverage) if p))
     outputs = build_manifest.outputs((*written, *pw_out))
     manifest = build_manifest.write(out_dir, build_manifest.build(version, prov, input_rows, outputs))
     sums = out_dir / SUMS_FILE
     listed = sorted((*written, manifest, *pw_out), key=lambda p: p.name)
     sums.write_text("".join(f"{build_manifest.sha256(p)}  {p.name}\n" for p in listed), encoding="utf-8")
     notes = out_dir / NOTES_FILE
-    english = english_notes(lock.parent / "coverage" / "computed" / f"{version}.json")
-    notes.write_text(notes_markdown(names, version, index_doc["packs"]) + english, encoding="utf-8")
+    text = notes_markdown(names, version, index_doc["packs"]) + english_notes(computed)
+    notes.write_text(text, encoding="utf-8")
     return ReleasePlan(
         out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes,
-        plan_out,
+        plan_out, coverage,
     )  # fmt: skip
 
 
@@ -336,8 +351,6 @@ def _copy_into(path, out_dir):
     return target
 
 
-# what every -sa pack's manifest must carry (ODbL 4.2: the licence and the copyright notice in the
-# database; packbuild.osm.sa.ABOUT)
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m packbuild.release", description=__doc__.split("\n")[0])
     parser.add_argument(

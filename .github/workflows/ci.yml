@@ -44,6 +44,29 @@ jobs:
       - run: cargo fmt --all --check
       - run: cargo clippy --workspace --all-targets --all-features -- -D warnings
       - run: cargo test --workspace --all-features
+      # each library crate on its own: the workspace build unifies features, so what depends on one
+      # another crate turns on would pass there and fail for an application
+      - name: Each library crate alone
+        run: |
+          for crate in placewise-pack placewise-files placewise-engine placewise-search placewise-store placewise; do
+            cargo test -p "$crate"
+          done
+          # what the wasm build and an application that only resolves and credits packs take
+          cargo test -p placewise-store --no-default-features
+      # they go to crates.io (crates.yml): what is packed must build by itself
+      - name: The library crates package
+        run: >-
+          cargo package --all-features -p placewise-pack -p placewise-files -p placewise-engine
+          -p placewise-search -p placewise-store -p placewise
+      # preserve_order changes the JSON maps of every crate of an application that depends on
+      # placewise; only the leaf crates (Python, wasm, the pack writer) may turn it on
+      - name: The library crates leave serde_json's maps alone
+        run: |
+          cargo tree -p placewise -p placewise-store --all-features -e normal,features > "$RUNNER_TEMP/features.txt"
+          grep -F serde_json "$RUNNER_TEMP/features.txt" > /dev/null # the tree is what it should be
+          if grep -F preserve_order "$RUNNER_TEMP/features.txt"; then
+            echo "::error::a library crate turns on serde_json's preserve_order"; exit 1
+          fi
       # the platform rules must keep biting: a deliberate f64::sin in a core crate fails clippy
       - name: Clippy refuses f64::sin
         run: |
@@ -373,8 +396,8 @@ jobs:
           "$RUNNER_TEMP"/pw/can-*.pw --enforce world_admin_mb,install_mb
 
   # The Sandbox: the web workspace typechecks and builds (with the wasm job's module), then the
-  # decision-review smoke test runs in Chromium against `placewise sandbox` over a synthetic pack
-  # and the test register, the page's wasm engine answering. Locally, SANDBOX_URL runs it against
+  # browser tests run in Chromium against `placewise sandbox` over synthetic packs, a synthetic
+  # release and the test register, the page's wasm engine answering. Locally, SANDBOX_URL runs it against
   # real data instead.
   web:
     needs: wasm
@@ -400,7 +423,7 @@ jobs:
         run: pnpm install --frozen-lockfile
       - working-directory: web
         run: pnpm build
-      - name: The coverage overlay's grades against grade.py's (web/sandbox/test)
+      - name: The page's unit tests (web/sandbox/test)
         working-directory: web/sandbox
         run: pnpm test
       - working-directory: web/sandbox

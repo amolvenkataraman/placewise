@@ -463,8 +463,8 @@ Lookups never read it, because first match always uses the full geometry. It is 
 drawing and for coarse outlines. `world-admin` carries bands 0 and 1
 (`packbuild.pack3.overview`); the converter from schema 2 writes none.
 
-- the Sandbox's engine-emitted vector tiles ([sandbox-rendering.md](sandbox-rendering.md)).
-  Without overviews, world zoom would read every vertex;
+- the Sandbox's engine-emitted vector tiles ([sandbox.md](sandbox.md#how-it-works)). Without
+  overviews, world zoom would read every vertex;
 - `world-admin`: an app bundling it draws small maps from the overview and never touches the full
   geometry;
 - `outline(simplify_m=)`: it answers from the coarsest band whose tolerance is at most
@@ -507,8 +507,7 @@ shared boundaries once:
    unsimplified. A ring with fewer than four vertices or less than one square pixel of area is
    dropped. A feature with no rings left is dropped from the band. A feature is never kept at
    full detail to stand in for one that vanished: that rule is right for `outline`, which falls
-   back to a finer band, but wrong for a map ([sandbox-rendering.md](sandbox-rendering.md),
-   known gaps).
+   back to a finer band, but wrong for a map.
 
 The writer checks crossings within each layer only: `countries` and `admin1` come from sources
 that cross each other at full detail. An edge that still crosses at half the tolerance gets its
@@ -522,24 +521,33 @@ how many such edges lie within one tolerance of each other.
 
 `world-admin` is the base an app bundles (UC2, UC4): the `world` pack's `countries`, `admin1`,
 `worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview answers as
-there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`. To fit 8 MB
-(UC2's budget), `countries` and `admin1` are simplified together (shared arcs, as above) to 25 m in
-e7 degrees and snapped to multiples of 1,024 e7 units (11 m); a ring smaller than that becomes a
-triangle of its own corners, so small islands keep their territorial sea. The engine reads an edge
-as a great-circle arc, which near the poles strays from the latitude/longitude segment the tolerance
-is measured on, so a kept edge whose arc strays more than a quarter of the tolerance keeps original
-vertices until it doesn't (`topology.refine_great_circle`; without it, simplified Antarctic coasts
-moved the 12 nmi line by up to 720 m). Grid and bboxes are the world pack's. Each simplified layer's
-manifest entry records `"outline": {"from": "world-<version>", "tolerance_e7": T}`, T the tolerance
-and a quarter plus three quarters of the snap (39.9 m): its outlines lie within T of the world
-pack's. So a point farther than T from every outline (and from the 12 nmi territorial-sea line, and
-not at sea between two units about equally near) gets exactly the world pack's country and admin1;
-nearer, it may get the neighbour. `--check` asks the golden corpus through both packs and counts any
-other difference as a fault, and fails on one: that is the acceptance bound CI's `uc2-packs` job
-runs.
+there, built by `python -m packbuild.world_admin <world pack> --names TABLE --out DIR [--check]`.
+
+With `--names` (the table `packbuild.localnames tables` writes), countries and admin 1 carry names
+tables: one display name per place and tag, in English, Chinese (both scripts), Japanese, Korean,
+French, German, Spanish, Portuguese, Italian, Russian, Hindi and Arabic and in the place's local
+languages. Aliases stay in `world` and the names packs, since `world-admin` has no search index. A
+language it lacks falls back as [naming.md](naming.md#resolution-order) says: to the local
+languages.
+
+To fit 8 MB (UC2's budget), `countries` and `admin1` are simplified together (shared arcs, as above)
+to 25 m in e7 degrees and snapped to multiples of 1,024 e7 units (11 m); a ring smaller than that
+becomes a triangle of its own corners, so small islands keep their territorial sea. The engine reads
+an edge as a great-circle arc, which near the poles strays from the latitude/longitude segment the
+tolerance is measured on, so a kept edge whose arc strays more than a quarter of the tolerance keeps
+original vertices until it doesn't (`topology.refine_great_circle`; without it, simplified Antarctic
+coasts moved the 12 nmi line by up to 720 m). Grid and bboxes are the world pack's. Each simplified
+layer's manifest entry records `"outline": {"from": "world-<version>", "tolerance_e7": T}`, T the
+tolerance and a quarter plus three quarters of the snap (39.9 m): its outlines lie within T of the
+world pack's. So a point farther than T from every outline (and from the 12 nmi territorial-sea
+line, and not at sea between two units about equally near) gets exactly the world pack's country and
+admin1; nearer, it may get the neighbour. `--check` asks the golden corpus through both packs and
+counts any other difference as a fault, and fails on one: that is the acceptance bound CI's
+`uc2-packs` job runs.
 
 At 25 m the 2026.11.1 pack is 7.29 MB and the golden corpus finds no fault
-([benchmarks.md](benchmarks.md#world-admin)).
+([benchmarks.md](benchmarks.md#world-admin)). The names add 0.46 MB. The build fails past 8,000,000
+bytes.
 
 **Adaptive simplification** (`--populated-tolerance-m M`, off by default): the stretches of a
 border passing through or beside a GHS-POP cell (1/30°) of at least `--population-threshold`
@@ -836,6 +844,16 @@ them, and `packbuild.release` refuses any other `index.json`, a `.tar.xz`, or th
       "languages": {"zh-Hans": 41000, "zh-Hant-HK": 3900},
       "requires": ["world"], "targets": {"cities": "world"}
     }
+  },
+  "files": {
+    "coverage-2027.01.json": {"url": "coverage-2027.01.json", "sha256": "…", "size_bytes": 150000}
+  },
+  "sources": {
+    "geonames": {
+      "title": "GeoNames", "url": "https://www.geonames.org", "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "GeoNames (geonames.org), CC BY 4.0.", "notice": "Changes: …"
+    }
   }
 }
 ```
@@ -863,11 +881,21 @@ At the top level:
   then these, in order ([below](#mirrors-and-the-order-copies-are-tried)); integrity comes from the
   hashes, never the host. `packbuild.release` lists the release's own GitHub page first, then each
   `--mirror`, so the index alone is enough to install from.
+- `files` (optional): the release's files that aren't packs but are read by a program, by name, each
+  with `url`, `sha256` and `size_bytes`. One so far: `coverage-<version>.json`, the report behind
+  the Sandbox's data views (per country: admin depth, names, known gaps; each source's date), which
+  `packbuild.release_coverage` describes and makes. No lookup needs it.
+- `sources` (since data 2026.12): what to credit, by source id: exactly the ids the packs' `sources`
+  lists use. Each has a `title`, `url`, `licence` (placewise's id: SPDX's, or `LicenseRef-…`) and
+  `credit` (the line to show), a `licence_url` where the licence has a text online, and a `notice`
+  where it requires more than the credit. `packbuild.release` refuses a source the registry lacks.
+  `placewise_store::Sources` reads it ([rust-api.md](rust-api.md#credits)).
 - `assets`: the **release asset budget hook**. `count` is every asset of the release
-  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION and
-  DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack
+  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION, DISCLAIMER,
+  `plan.json`, the coverage report and the frozen `index.json` pointer); `budget` is 800. The pack
   planner groups small countries and thin languages so `count ≤ budget`, and the release
   tooling fails when it isn't.
+- Readers ignore a key they don't know.
 - `schema` is the layout of this index (3, matching the packs it lists: index and pack schemas
   move together).
 

@@ -310,3 +310,23 @@ def refine_great_circle(arcs, kept, max_km):
             mask[(a[bad] + b[bad]) // 2] = True
         out.append(line[mask])
     return out
+
+
+def distinct(la, lo):
+    """How many different corners a ring has."""
+    return len(np.unique((np.asarray(la, np.int64) << 32) | (np.asarray(lo, np.int64) & 0xFFFFFFFF)))
+
+
+def triangle(lat, lon):
+    """Three of a ring's corners spanning it (the first, the farthest from it, the farthest from
+    the line through those), unsnapped; (None, None) if it has fewer than three distinct."""
+    if distinct(lat, lon) < 3:
+        return None, None
+    y, x = np.asarray(lat, np.float64), np.asarray(lon, np.float64)
+    a = 0
+    b = int(np.argmax(np.hypot(x - x[a], y - y[a])))
+    c = int(np.argmax(np.abs((x[b] - x[a]) * (y - y[a]) - (y[b] - y[a]) * (x - x[a]))))
+    if len({a, b, c}) < 3:
+        return None, None
+    order = sorted((a, b, c))  # in the ring's own order, so its orientation is kept
+    return np.asarray(lat)[order].astype(np.int64), np.asarray(lon)[order].astype(np.int64)

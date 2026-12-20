@@ -44,15 +44,18 @@ uv run python benchmarks/budgets.py uc2 --packs world-admin-V.pw can-V.pw --cap 
 
 ## Browser
 
-Measured on 2026-12-16 and 17 in headless Chromium, in the [Sandbox](sandbox.md) over
-`world-admin`, read by HTTP ranges from a local server.
+Measured in headless Chromium, in the [Sandbox](sandbox.md) over `world-admin`, read by HTTP ranges
+from a local server. The first lookup is from 2026-12-16 and 17, on the page before its full-window
+map. The data and the memory are from 2026-12-20, over data 2026.12's dry run on a busy machine.
 
 | | Budget (UC4) | Measured |
 |---|---|---|
 | wasm module | ≤ 1.5 MB gzip | 780 KB gzip, 2.39 MB raw |
-| first lookup, once the map is up | ≤ 300 ms | 94–125 ms |
-| data before the first paint | ≤ 10 MB | 5.9 MB: 1.8 MB of the pack, the rest the page, the map library and the module |
-| memory of the tab | ≤ 250 MB | 207–209 MB, the map included |
+| first lookup, once the map is up | ≤ 300 ms | 94–125 ms; not measured again on a quiet machine |
+| data before the first paint | ≤ 10 MB | 8.2 MB: 3.1 MB of the pack, the rest the page, the map library and the module |
+| memory of the tab | ≤ 250 MB | **265–297 MB**, the map included; about 350 MB with `world` and `world-water`, more after many countries |
+
+The tab misses its budget since the map fills the window and draws twice the tiles.
 
 With all 14 packs read by range, the first lookup takes about 14 s in Node, because it builds every
 layer's indexes.

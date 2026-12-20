@@ -68,7 +68,7 @@ Data 2026.12, size to download. `placewise data list` shows the current ones.
 | `world-notable` | 36 MB | 177,000 landmarks, stations, universities, stadiums |
 | `world-towns` | 6 MB | town outlines outside the US, Canada and India |
 | names packs: `world-names-de`, `usa-names-es`, ... | mostly under 1 MB each | names in other languages ([naming.md](naming.md#names-in-local-languages)) |
-| `world-admin` | 7 MB | countries and states only, to bundle in an app ([pack-format.md](pack-format.md#world-admin)) |
+| `world-admin` | 7 MB | countries and states only, to bundle in an app ([pack-format.md](pack-format.md#world-admin)); in Rust, the [`placewise-world-admin`](rust-api.md) crate |
 
 **European park outlines** (`eur-parks`) are in data 2026.11.1 and not in 2026.12: the European
 Environment Agency's service was down when it was built.
@@ -95,7 +95,8 @@ Packs live in `~/.placewise/`. Change it with `--data-dir`, `PLACEWISE_DATA_DIR`
 
 Packs are published as releases of
 [placewise-data](https://github.com/amolvenkataraman/placewise-data/releases), and placewise reads
-the latest one's index. Every download is checked against the SHA-256 in that index, whichever host
+the latest one's index. The release candidates of 0.3.0 read data 2026.12 at its own address, since
+it is a prerelease too. Every download is checked against the SHA-256 in that index, whichever host
 sent it.
 
 - **Another address**: `data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`) takes one release's

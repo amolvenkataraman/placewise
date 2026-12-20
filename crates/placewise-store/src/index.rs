@@ -14,7 +14,7 @@ use serde_json::{Map, Value, json};
 use crate::consts::{INDEX_SCHEMA, INDEX_V3_SCHEMA, PACK_FILE_SCHEMA};
 use crate::coverage::{Coverage, strings};
 use crate::url::{as_directory, location, resolve};
-use crate::{Error, check_name, check_version};
+use crate::{Error, Sources, check_name, check_version};
 
 /// One pack the index offers.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -56,6 +56,8 @@ pub struct Index {
     pub fetched_from: Option<String>,
     /// Base URLs of copies of the release, tried in order after the pack's own URL (#18).
     pub mirrors: Vec<String>,
+    /// What to credit, by source id (schema 3, since data 2026.12; empty before).
+    pub sources: Sources,
     packs: Vec<Entry>,
     by_name: BTreeMap<String, usize>,
 }
@@ -104,7 +106,7 @@ impl Index {
         };
         let mut packs = Vec::with_capacity(entries.len());
         let mut by_name = BTreeMap::new();
-        for (name, entry) in entries {
+        for (name, entry) in entries.iter().collect::<BTreeMap<_, _>>() {
             let parsed = parse_entry(name, entry, source, version.as_deref())
                 .map_err(|e| index_error(format!("index entry '{name}' is invalid: {e}")))?;
             by_name.insert(name.clone(), packs.len());
@@ -116,12 +118,13 @@ impl Index {
             source: source.to_owned(),
             fetched_from: doc.get("source").and_then(Value::as_str).map(str::to_owned),
             mirrors,
+            sources: Sources::of_index(&doc).map_err(|e| index_error(format!("index: {e}")))?,
             packs,
             by_name,
         })
     }
 
-    /// The entries, in the index's order.
+    /// The entries, by name.
     pub fn entries(&self) -> &[Entry] {
         &self.packs
     }
@@ -219,6 +222,9 @@ impl Index {
         doc.insert("packs".into(), Value::Object(packs));
         doc.insert("schema".into(), json!(self.schema));
         doc.insert("source".into(), json!(self.source));
+        if !self.sources.is_empty() {
+            doc.insert("sources".into(), self.sources.to_json());
+        }
         if let Some(v) = &self.version {
             doc.insert("version".into(), json!(v));
         }

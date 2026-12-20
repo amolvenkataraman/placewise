@@ -1,3 +1,4 @@
+import json
 import zipfile
 from pathlib import Path
 
@@ -187,6 +188,31 @@ def test_every_source_licence_is_a_known_id():
     for s in SOURCES.values():
         if s.licence in licences.SHARE_ALIKE:
             assert all(use.split("/")[0].endswith("-sa") for use in s.used_in), s.id
+
+
+def test_curated_country_names_replace_natural_earths(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from packbuild import datasets, world
+
+    rows = [
+        {"id": "ne:PGA", "lang": "en", "name": "Spratly Islands", "replaces": "Wake Island", "rule": "2c"},
+        {"id": "ne:CYN", "lang": "en", "name": "Northern Cyprus", "replaces": "TRNC", "rule": "2b"},
+        {"id": "iso:HK", "lang": "en", "name": "Hong Kong", "replaces": "Hong Kong SAR", "rule": "2a"},
+    ]
+    for row in rows:
+        row["source"] = "cldr" if row["id"] == "iso:HK" else "naturalearth-countries"
+    path = tmp_path / "overrides.json"
+    path.write_text(json.dumps({"overrides": rows}), encoding="utf-8")
+    monkeypatch.setattr(datasets, "path", lambda *_: path)
+    columns = {
+        "id": ["ne:PGA", "ne:CYN", "iso:HK", "iso:FR"],
+        "name": ["Wake Island", "TRNC", "Hong Kong SAR", "France"],
+        "aliases": ["", "North Cyprus", "", ""],
+    }
+    world.country_overrides(SimpleNamespace(columns=columns))
+    assert columns["name"] == ["Spratly Islands", "Northern Cyprus", "Hong Kong SAR", "France"]
+    assert columns["aliases"] == ["", "TRNC|North Cyprus", "", ""]  # an error is no alias
 
 
 def test_curated_admin1_english_names():

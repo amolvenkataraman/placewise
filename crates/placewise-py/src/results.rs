@@ -382,7 +382,7 @@ type ParkArg = (String, Option<i64>, Option<String>, Option<(f64, f64, f64, f64)
 /// sublocality, borough, postal) None or (name, point or None); `within`: per park (name, tier,
 /// designation, bbox), most significant first.
 #[pyfunction]
-#[pyo3(signature = (style, template, parks, places, region, within, airport, water))]
+#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None))]
 #[allow(clippy::too_many_arguments)]
 pub fn compose_label(
     style: &str,
@@ -393,6 +393,7 @@ pub fn compose_label(
     within: Vec<ParkArg>,
     airport: Option<String>,
     water: Option<String>,
+    country_en: Option<String>,
 ) -> PyResult<String> {
     if places.len() != PLACE_FIELDS.len() {
         return Err(PyValueError::new_err(format!(
@@ -403,6 +404,7 @@ pub fn compose_label(
     }
     let settings = label_settings(style, template, parks)?;
     let mut f = Fields {
+        country_en: country_en.as_deref(),
         region: region.as_deref(),
         airport: airport.as_deref(),
         water: water.as_deref(),
@@ -421,6 +423,13 @@ pub fn compose_label(
         f.places[k] = p.as_ref().map(|(name, point)| Named { name, point: *point });
     }
     Ok(label::compose(&settings, &f))
+}
+
+/// A water label after override rules renamed something: it names the water by its name now, or
+/// None when `label` isn't one naming it (`name`, or the old name among `aliases`).
+#[pyfunction]
+pub fn water_rephrase(label: &str, name: &str, aliases: Vec<String>) -> Option<String> {
+    label::rephrase(label, name, &aliases)
 }
 
 /// The tzdb name of the nautical zone of a longitude ("Etc/GMT+10" at 150 W).
@@ -458,5 +467,6 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(nautical_zone, m)?)?;
     m.add_function(wrap_pyfunction!(water_relation, m)?)?;
     m.add_function(wrap_pyfunction!(water_phrase, m)?)?;
+    m.add_function(wrap_pyfunction!(water_rephrase, m)?)?;
     Ok(())
 }

@@ -46,8 +46,10 @@ def indexes():
     }
     no_bbox = index()
     del no_bbox["packs"]["usa"]["bbox"]
+    # the credits an index-v3.json carries since data 2026.12: the resolver passes over them
+    record = {"title": "T", "url": "https://t.example", "licence": "CC-BY-4.0", "credit": "T, CC BY 4.0"}
     return {
-        "kit": index(**sa),
+        "kit": {**index(**sa), "sources": {"t": {**record, "notice": "Changes: some"}}},
         "no-bbox": no_bbox,
         "mixed": index(odd={**pack("country", ["FR"], 1), "version": "2026.11.1"}),
         "cycle": index(

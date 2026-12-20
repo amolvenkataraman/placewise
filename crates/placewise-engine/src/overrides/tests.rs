@@ -1,5 +1,6 @@
 //! The override engine on hand-built answers (tests/overrides' kit, as `Result.to_dict()`).
 
+use placewise_pack::Ordered;
 use serde_json::{Value, json};
 
 use super::rules::Layer;
@@ -26,13 +27,18 @@ fn mississauga() -> Value {
     })
 }
 
+/// A document of these tests: rules of one table, or whose order between tables doesn't matter.
+fn ordered(doc: &Value) -> Ordered {
+    Ordered::parse(doc.to_string().as_bytes()).unwrap()
+}
+
 fn engine(layers: &[(&str, Value)]) -> Overrides {
     let docs: Vec<_> = layers
         .iter()
         .map(|(l, d)| {
             (
                 Layer::parse(l).unwrap(),
-                d.clone(),
+                ordered(d),
                 Some(format!("{l}:{l}.toml")),
                 None,
             )
@@ -102,13 +108,21 @@ fn city_rules_replace_the_place_and_its_match() {
 
 #[test]
 fn labels_regions_hide_and_add() {
-    let doc = json!({
+    // not in alphabetical order: each rule is cited by its place in the document
+    let doc = r#"{
         "label": [{"within": {"country": "CA"}, "fields": {"label": "Sauga!", "sublocality": "Cooksville", "region": "GTA"}}],
         "region": [{"id": "region:gta", "label": "Greater Toronto", "members": {"ca_cd": ["3521"]}}],
         "hide": [{"id": "osm:way/kariya-park"}, {"id": "wikidata:Q29415"}],
-        "add": [{"kind": "park", "name": "Civic Square", "point": {"lat": 43.589, "lon": -79.6441}, "id": "x:civic"}],
-    });
-    let applied = engine(&[("local", doc)])
+        "add": [{"kind": "park", "name": "Civic Square", "point": {"lat": 43.589, "lon": -79.6441}, "id": "x:civic"}]
+    }"#;
+    let docs = [(
+        Layer::Local,
+        Ordered::parse(doc.as_bytes()).unwrap(),
+        Some("local:local.toml".to_string()),
+        None,
+    )];
+    let applied = Overrides::from_documents(&docs, Shapes::new())
+        .unwrap()
         .apply(&mississauga(), MISSISSAUGA.0, MISSISSAUGA.1)
         .unwrap();
     let out = applied.result;
@@ -176,7 +190,7 @@ fn geojson_areas_read_or_fail_where_they_apply() {
     let doc = json!({"label": [{"within": {"geojson": "a.geojson"}, "fields": {"city": "In"}}]});
     let docs = [(
         Layer::Local,
-        doc,
+        ordered(&doc),
         Some("local:l.toml".to_string()),
         Some("/d".to_string()),
     )];

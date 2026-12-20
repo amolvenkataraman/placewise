@@ -12,7 +12,7 @@ API](python-api.md) on one page and [getting data](data.md).
 - [wasm.md](wasm.md): the npm package, in the browser and Node
 - [data.md](data.md): packs, modes, mirrors, storage and settings
 - [self-hosting.md](self-hosting.md): the HTTP server: keys, TLS, mirrors
-- [sandbox.md](sandbox.md): the local map of your packs and what they answer
+- [sandbox.md](sandbox.md): a local map of the data and what it answers
 
 **What it answers**
 

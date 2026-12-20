@@ -17,6 +17,8 @@ fails.
 |---|---|---|
 | English or mixed names | the local name, with English in `name_en`, where the packs carry names | [Names in local languages](#names-in-local-languages) |
 | `disputed` only for some areas | every disputed area is flagged, and the answer names its decision | [Worldview 2.0](#worldview-20) |
+| Shenzhen as the city of a Hong Kong point under `CN` | a Hong Kong place | [Worldview 2.0](#worldview-20) |
+| Karnataka for "Mysore", a place for "75007" | Mysuru, the postcode | [Search order](#search-order) |
 | a country for Scarborough Shoal, Abyei, the Spratly Islands and Bir Tawil | no country | [Worldview 2.0](#worldview-20) |
 | water beside the point with `near=False` | nothing in `near` | [`near=False`](#nearfalse-drops-the-water-beside-a-point) |
 | no postcode or city for some borders and territories | one | [Postcodes near borders](#postcodes-near-borders) and the two after it |
@@ -54,6 +56,7 @@ decision in `sources["worldview"]` ([worldviews.md](worldviews.md)).
 | No country by default | Scarborough Shoal, the Spratly Islands, Abyei, Bir Tawil, the Southern Patagonian Ice Field: nobody holds the land, or its status was left open | 0032, 0027, 0026, 0049, 0043 |
 | Areas Natural Earth gives a code of their own | the country holding the ground: Guantánamo Bay the United States, Baikonur Kazakhstan, Bajo Nuevo and Serranilla Colombia | 0049 |
 | `admin1` under a view | that view's own: Hong Kong, Macau and Taiwan under `CN`, Fujian for Kinmen; none where a view gives a claimant no subdivision | 0002, 0004 to 0019 |
+| City under a view that merges a territory | the territory's own: Sheung Shui under `CN` is "Fanling, Hong Kong, China", not Shenzhen's | 0055 |
 | Western Sahara under `US` | Morocco | 0017 |
 | Seas with two names | both by default: Sea of Japan (East Sea), Persian Gulf (Arabian Gulf); one under some views | 0033, 0034 |
 | Gulf of Mexico, Lake Ontario | unchanged; Gulf of America and Lake America under `US` | 0035, 0036 |
@@ -86,6 +89,18 @@ gives Česko).
 
 A place found only by a name in a language you didn't ask for comes after every other match
 ([search.md](search.md#ranking)). Typing "Poo" gives Pune, not the United States by its name in Vai.
+
+## Search order
+
+- A number is a postal code first: "75007" gives the codes before Paris's 7th arrondissement, and
+  "75007, France" finds the code. It found nothing.
+- A state found only by a former name or an alias comes after a city of that name: "Mysore" is
+  Mysuru, not Karnataka, and "Queens" is not County Laois.
+- "Taiwan, Province of China" and "Falkland Islands (Malvinas)" find the place and are no longer in
+  `aliases` (decision 0066). A country's name with a comma, "Korea, Republic of", is read as one
+  name.
+
+The rules are in [search.md](search.md#ranking).
 
 ## English names in 0.3.0
 

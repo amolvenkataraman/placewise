@@ -1,7 +1,8 @@
 """world-admin: the small base pack an app bundles to name any point by country and first-level
 region with no download (#16; docs/pack-format.md, "world-admin").
 
-    python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--tolerance-m 25] [--quantum-e7 1024] [--check]
+    python -m packbuild.world_admin WORLD_PACK_DIR --out DIR [--names FILE] [--tolerance-m 25]
+        [--quantum-e7 1024]
         [--populated-tolerance-m M [--population-threshold 10]] [--check [--weighted]]
 
 It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw`:
@@ -12,6 +13,8 @@ It is made from a built `world` pack (schema 2) and written as one schema-3 `.pw
   (`packbuild.pack3.topology`), to `--tolerance-m` in e7 degrees (metres at the equator), then
   snapped to multiples of `--quantum-e7` e7 units. Their bboxes and grid index stay the world
   pack's, so a grid cell inside a feature answers exactly as there. `worldviews` is kept whole;
+- names tables of `countries` and `admin1` (`--names`, the file `packbuild.localnames tables`
+  writes; packbuild.world_admin_names);
 - overview bands 0 and 1 of all three layers (docs/pack-format.md, "Overview geometry"), made
   from the world pack's full outlines.
 
@@ -34,11 +37,13 @@ import numpy as np
 from . import popgrid
 from .pack3 import overview, topology
 from .pack3.convert import Converter, Source, section_list
+from .world_admin_names import names_for
 
 NAME = "world-admin"
 LAYERS = ("countries", "admin1", "worldviews", "country_facts")
 SIMPLIFIED = ("countries", "admin1")
 OVERVIEW = ("countries", "admin1", "worldviews")
+MAX_BYTES = 8_000_000  # docs/pack-format.md, "world-admin": UC2's budget; crates.io takes 10 MB
 E7_PER_METRE = 1e7 / 111_320.0  # at the equator
 # bands 0 and 1 (to z3): band 2 would take 2.4 MB of the 8 MB budget
 OVERVIEW_BANDS = 2
@@ -102,8 +107,8 @@ def _rebuild(src, name, rings, vlat, vlon):
         if len(v):
             same = (la == np.roll(la, 1)) & (lo == np.roll(lo, 1))
             la, lo = la[~same], lo[~same]
-        if _distinct(la, lo) < 3:
-            la, lo = _triangle(lat0[ring0[r] : ring0[r + 1]], lon0[ring0[r] : ring0[r + 1]])
+        if topology.distinct(la, lo) < 3:
+            la, lo = topology.triangle(lat0[ring0[r] : ring0[r + 1]], lon0[ring0[r] : ring0[r + 1]])
             if la is None:
                 keep[r] = False
                 continue
@@ -118,31 +123,13 @@ def _rebuild(src, name, rings, vlat, vlon):
     src.files[g + "ring"] = np.concatenate([[0], np.cumsum(ring_lens)]).astype("<i8")
 
 
-def _distinct(la, lo):
-    return len(np.unique((np.asarray(la, np.int64) << 32) | (np.asarray(lo, np.int64) & 0xFFFFFFFF)))
-
-
-def _triangle(lat, lon):
-    """Three of a ring's corners spanning it (the first, the farthest from it, the farthest from
-    the line through those), unsnapped; (None, None) if it has fewer than three distinct."""
-    if _distinct(lat, lon) < 3:
-        return None, None
-    y, x = np.asarray(lat, np.float64), np.asarray(lon, np.float64)
-    a = 0
-    b = int(np.argmax(np.hypot(x - x[a], y - y[a])))
-    c = int(np.argmax(np.abs((x[b] - x[a]) * (y - y[a]) - (y[b] - y[a]) * (x - x[a]))))
-    if len({a, b, c}) < 3:
-        return None, None
-    order = sorted((a, b, c))  # in the ring's own order, so its orientation is kept
-    return np.asarray(lat)[order].astype(np.int64), np.asarray(lon)[order].astype(np.int64)
-
-
 def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEFAULT_QUANTUM_E7, level=19,
-          threads=1, worldviews=None, adaptive=None):  # fmt: skip
+          threads=1, worldviews=None, adaptive=None, names=None):  # fmt: skip
     """Write `world-admin-<version>.pw` from the world pack at `world_dir` into `out_dir`; returns
     (path, the writer's report, overview coordinate bytes per band). `worldviews`: the worldview
     tables (packbuild.worldviews.tables.Tables) the world pack's conversion gets, so every view
-    answers as there. `adaptive` (a popgrid.Adaptive): tighter where people live (see simplify)."""
+    answers as there. `names`: `names_for`'s, or None for no names tables.
+    `adaptive` (a popgrid.Adaptive): tighter where people live (see simplify)."""
     from placewise import _core
 
     src = _subset(Source(world_dir))
@@ -151,7 +138,7 @@ def build(world_dir, out_dir, *, tolerance_m=DEFAULT_TOLERANCE_M, quantum_e7=DEF
     full = {n: tuple(src.files[f"{n}/geom/{k}"] for k in geom) for n in OVERVIEW}
     tol = simplify(src, tolerance_m, quantum_e7, adaptive)
     src.pack.update(name=NAME, kind="admin", covers=["*"], requires=[], fallback=[])
-    converter = Converter(src, worldviews)
+    converter = Converter(src, worldviews, names)
     manifest, sections = converter.convert()
     for name in SIMPLIFIED:
         manifest["layers"][name]["outline"] = {"from": world, "tolerance_e7": round(tol, 1)}
@@ -319,6 +306,7 @@ def main(argv=None):
     )
     parser.add_argument("world", type=Path, help="a built world pack (schema-2 directory)")
     parser.add_argument("--out", type=Path, required=True)
+    parser.add_argument("--names", type=Path, help="a names table file (packbuild.localnames tables)")
     parser.add_argument("--tolerance-m", type=float, default=DEFAULT_TOLERANCE_M)
     parser.add_argument("--quantum-e7", type=int, default=DEFAULT_QUANTUM_E7)
     parser.add_argument("--level", type=int, default=19)
@@ -371,14 +359,18 @@ def main(argv=None):
     adaptive = None
     if args.populated_tolerance_m is not None:
         adaptive = popgrid.Adaptive(population, args.populated_tolerance_m, args.population_threshold)
+    names = names_for(args.names) if args.names else None
     out, report, bands = build(args.world, args.out, tolerance_m=args.tolerance_m, quantum_e7=args.quantum_e7,
                                level=args.level, threads=args.threads, worldviews=tables,
-                               adaptive=adaptive)  # fmt: skip
+                               adaptive=adaptive, names=names)  # fmt: skip
     digest = hashlib.sha256(out.read_bytes()).hexdigest()
     summary = {"file": str(out), "bytes": report["file_bytes"], "sha256": digest,
                "overview_coords_bytes": bands, "seconds": round(time.monotonic() - started, 1)}  # fmt: skip
     print(json.dumps(summary))
     (out.with_suffix(".report.json")).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
+    if report["file_bytes"] > MAX_BYTES:
+        print(f"{out}: {report['file_bytes']:,} bytes, past world-admin's {MAX_BYTES:,}", file=sys.stderr)
+        return 1
     if args.check:
         weight = population.density if args.weighted else None
         result = check(args.world, out, uniform=args.uniform, reference=args.reference, weight=weight)

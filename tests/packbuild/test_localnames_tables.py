@@ -109,6 +109,23 @@ def test_overrides_come_first_and_the_replaced_name_stays_as_an_alias():
     assert b.cited == {"world": {"0005": "proposed"}}
 
 
+def test_a_citys_former_name_is_not_the_one_shown():
+    """aliases.json: "Mysore" is Mysuru's former name (Wikidata's English label still), "Sealdah" no
+    name of Kolkata. Other languages keep their own ("Mysore" in French)."""
+    curated = Curated(aliases=[
+        {"text": "Mysore", "kind": "former", "city": "Mysuru", "geonames": 1},
+        {"text": "Sealdah", "kind": "suppress", "city": "Kolkata", "geonames": 2},
+    ])  # fmt: skip
+    rows = [("en", "Mysore", "local", "wikidata"), ("fr", "Mysore", "local", "wikidata"),
+            ("en", "Mysuru", "local", "geonames")]  # fmt: skip
+    _, entries = _builder(curated).entries("geonames:1", "city", "IN", "", rows)
+    assert _tags(entries, "en") == [("Mysuru", "local", "geonames"), ("Mysore", "former", "wikidata")]
+    assert _tags(entries, "fr") == [("Mysore", "local", "wikidata")]
+    rows = [("en", "Sealdah", "local", "wikidata"), ("en", "Kolkata", "local", "geonames")]
+    _, entries = _builder(curated).entries("geonames:2", "city", "IN", "", rows)
+    assert _tags(entries, "en") == [("Kolkata", "local", "geonames")]
+
+
 def test_admin1_names_are_english_overrides_citing_nothing():
     b = _builder(Curated(admin1=[{"id": "iso:MX-DIF", "name": "Mexico City", "ne_name_en": "Mexico"}]))
     _, entries = b.entries("iso:MX-DIF", "admin1", "MX", "MX-DIF", [("en", "Mexico", "local", "pack:world")])

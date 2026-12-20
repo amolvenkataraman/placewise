@@ -496,7 +496,7 @@
       "op": "find",
       "set": "search",
       "text": "Scarb",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -504,7 +504,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Sc",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -512,7 +512,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Sca",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -520,7 +520,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scar",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -528,7 +528,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarb",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -536,7 +536,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarbo",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -544,7 +544,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarbor",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -552,7 +552,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarboro",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -560,7 +560,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarborou",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -568,7 +568,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarboroug",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -576,7 +576,7 @@
       "op": "suggest",
       "set": "search",
       "text": "Scarborough",
-      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit, is answered as the country holding it (0032), so its search results carry that country.",
+      "reason": "Worldview 2.0 (#20): Scarborough Shoal, a Natural Earth pseudo-unit with a country id of its own before, is in no country and flagged as disputed (0032), so its search results carry no country.",
       "issue": "#20"
     },
     {
@@ -4730,6 +4730,20 @@
       "added": true,
       "issue": "#45",
       "reason": "A territory with postcodes under its own ISO country code (GF, GP, MQ, RE, YT, SJ, CX, CC) takes them, though its country answers it as a region; it got none (docs/deviations.md, \"Postcodes of territories\")."
-    }
+    },
+    {"field": "*", "points": [[9.6, 28.43], [10.1590528, 28.9535202]], "reason": "Abyei is in no country and flagged as disputed, as decision 0027 was approved (2026-12-20); Sudan under RU and CN. It was answered as the country Natural Earth's outline gave it (docs/worldviews.md).", "issue": "#48"},
+    {"field": "city.*", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "locality.*", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "matches.city.*", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "matches.locality.*", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "near[]*", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "sources.city", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "sources.locality", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "label", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "sources.near", "points": [[22.156, 113.556], [22.1937, 113.5399], [22.1987, 113.5439], [22.2793, 114.1628], [22.2819, 114.1582], [22.3193, 114.1694], [22.501, 114.128], [22.529, 114.113], [24.43, 118.32], [25.033, 121.5654], [25.034, 121.5645], [29.5438536, 34.9512883], [29.5444391, 34.9504776], [29.5450245, 34.9496669], [31.778, 35.235], [42.6629, 21.1655]], "views": ["BD", "CN", "EG", "ID", "MA", "NP", "PK", "RU", "SA"], "reason": "Decision 0055: where a view answers a territory as part of another country (Hong Kong, Macao and Taiwan under CN; Israel under SA), the city is the territory's own: its towns' outlines and cities count, and the neighbour's city across the old boundary (Shenzhen for the New Territories) doesn't.", "issue": "#48"},
+    {"field": "*", "set": "search", "text": "Mysore", "reason": "A state found only by an alias or a former name comes after a city of that name (docs/search.md, \"cities before states\"): Karnataka, once Mysore State, scores x0.7; the order is as before.", "issue": "#48"},
+    {"field": "*", "set": "search", "text": "Queens", "reason": "A state found only by an alias or a former name comes after a city of that name (docs/search.md, \"cities before states\"): County Laois, once Queens, in Ireland.", "issue": "#48"},
+    {"field": "*", "set": "search", "text": "Man", "reason": "A state found only by an alias or a former name comes after a city of that name (docs/search.md, \"cities before states\"): Manitoba by its abbreviation goes from fifth to seventh, after Man in Ivory Coast as before.", "issue": "#48"},
+    {"field": "*", "op": "suggest", "set": "search", "text": "Mysore ", "reason": "As \"Mysore\".", "issue": "#48"}
   ]
 }

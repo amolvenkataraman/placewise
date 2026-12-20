@@ -19,7 +19,7 @@ pub struct Geocoder<C: Container> {
 }
 
 impl<C: Container> Geocoder<C> {
-    /// Over `packs`, the world pack first.
+    /// Over `packs`, in any order (the world pack is read first).
     pub fn new(packs: impl IntoIterator<Item = C>) -> Result<Self, Error> {
         let session = Session::open(packs.into_iter().collect(), Vec::new())?;
         Ok(Self { session })
@@ -77,9 +77,10 @@ impl<C: Container> Geocoder<C> {
         Ok(found.into_iter().next())
     }
 
-    /// Apply override rules from now on (docs/overrides.md): `documents` one document, or a list
-    /// of `{"layer", "rules"}`; `geojson` the shapes its rules name, by path (or null).
-    pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Error> {
+    /// Apply override rules from now on (docs/overrides.md): JSON, `documents` one document or a
+    /// list of `{"layer", "rules"}`; `geojson` the shapes its rules name, by path (or ""). JSON text,
+    /// not a `serde_json::Value`: a document's rules apply in the order it is written in.
+    pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), Error> {
         self.session.set_overrides(documents, geojson)
     }
 
@@ -109,7 +110,7 @@ impl<C: Container> Geocoder<C> {
 
 #[cfg(feature = "files")]
 impl Geocoder<crate::DiskPack> {
-    /// Over packs on disk, memory-mapped: pack directories or `.pw` files, the world pack first.
+    /// Over packs on disk, memory-mapped: pack directories or `.pw` files, in any order.
     pub fn open<P: AsRef<std::path::Path>>(paths: impl IntoIterator<Item = P>) -> Result<Self, Error> {
         let packs = paths
             .into_iter()

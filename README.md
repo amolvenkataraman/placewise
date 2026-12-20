@@ -94,7 +94,7 @@ placewise lookup 43.6426 -79.3871             # the same card; --json for the da
 placewise lookup --csv points.csv --out named.csv
 placewise find "Lake Tahoe"
 placewise serve                               # an HTTP API; placewise.Client speaks it
-placewise sandbox                             # a map of your packs and what they answer
+placewise sandbox                             # a map of the data and what it answers
 ```
 
 ## What it does

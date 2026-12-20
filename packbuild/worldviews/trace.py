@@ -201,8 +201,8 @@ def _rules(rules, places, strings):
 
 def country_table():
     """placewise's own country table (placewise.constants.countries.countries, the names and
-    aliases `placewise.world.country` answers): [(pack id, name, aliases, {string: decision})],
-    the decisions its `DECISIONS` cites."""
+    aliases `placewise.world.country` answers, and the forms it only matches): [(pack id, name,
+    aliases, {string: decision})], the decisions its `DECISIONS` cites."""
     from placewise.constants.countries import countries as table
 
     cited = {}
@@ -214,8 +214,8 @@ def country_table():
         (
             f"iso:{c.alpha2}",
             c.name,
-            tuple(c.aliases),
-            {t: cited[(c.alpha2, t)] for t in (c.name, *c.aliases) if (c.alpha2, t) in cited},
+            (*c.aliases, *c.matched),
+            {t: cited[(c.alpha2, t)] for t in (c.name, *c.aliases, *c.matched) if (c.alpha2, t) in cited},
         )
         for c in table.COUNTRIES
     ]

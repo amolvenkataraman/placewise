@@ -72,9 +72,9 @@ test("#decision=0014 opens the entry and its per-view table", async ({ page }) =
   await page.locator("#to-list").click();
   await expect(page).toHaveURL(/#lat=.*&lon=.*&z=.*&wv=RU$/);
   await expect(page.locator("#decisions")).toBeVisible();
-  await expect(page.locator('#decision-list li[data-id="0014"].closer')).toBeVisible();
-  await expect(page.locator('#decision-list li[data-id="0014"] .badge.closer')).toHaveText("Needs a closer look");
+  await expect(page.locator('#decision-list li[data-id="0014"]')).toBeVisible();
   if (!live) {
+    await expect(page.locator('#decision-list li[data-id="0014"].closer .badge.closer')).toHaveText("Needs a closer look");
     await expect(page.locator('#decision-list li[data-id="0014"] .badge.status-expired')).toHaveText("expired");
     await expect(page.locator('#decision-list li[data-id="0001"] .badge.status-approved')).toHaveText("approved");
   }
@@ -96,7 +96,7 @@ test("#lat=..&lon=..&z=.. moves the map", async ({ page }) => {
   expect(center.z).toBeCloseTo(6, 1);
 });
 
-test("the map is drawn from the engine's tiles, and a click inspects every view", async ({ page }) => {
+test("the map is drawn from the engine's tiles, and Enter resolves the middle under every view", async ({ page }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(String(error)));
   await page.goto("/#lat=45.2&lon=34.2&z=6");
@@ -134,6 +134,6 @@ test("search suggests as you type and flies to the place", async ({ page }) => {
   await expect(page.locator("#search")).toHaveAttribute("aria-expanded", "true");
   await page.locator("#search").press("ArrowDown");
   await page.locator("#search").press("Enter");
-  await expect(page.locator("#inspect-title")).toContainText("Ukraine");
+  await expect(page.locator("#inspect-title")).toContainText(/Ukraine|Україна/);
   await expect(page.locator("#inspector")).toHaveAttribute("data-state", "done", { timeout: 30_000 });
 });

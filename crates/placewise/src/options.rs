@@ -47,6 +47,9 @@ pub struct LookupOptions {
     /// the operator's per-region overrides, resolved by the engine.
     pub languages: Vec<String>,
     pub regions: Vec<(String, Vec<String>)>,
+    /// How labels are composed: the locality or the city first, whether a park names them, or a
+    /// template; None: as [`default_settings`] has it (the locality, parks).
+    pub label: Option<Label>,
 }
 
 impl Default for LookupOptions {
@@ -57,6 +60,7 @@ impl Default for LookupOptions {
             altitude_m: None,
             languages: Vec::new(),
             regions: Vec::new(),
+            label: None,
         }
     }
 }
@@ -99,6 +103,14 @@ impl LookupOptions {
     #[must_use]
     pub fn languages<S: Into<String>>(mut self, order: impl IntoIterator<Item = S>) -> Self {
         self.languages = owned(order);
+        self
+    }
+
+    /// How labels are composed: `Label { by_locality: false, ..Label::default() }` for the city
+    /// first, `Label { parks: false, .. }` for none named by a park.
+    #[must_use]
+    pub fn label(mut self, label: Label) -> Self {
+        self.label = Some(label);
         self
     }
 }

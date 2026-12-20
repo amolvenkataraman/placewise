@@ -228,7 +228,7 @@ impl StoreIndex {
     }
 
     /// (name, version, schema, sha256, size_bytes, sources, url, (kind, covers, requires,
-    /// installed_bytes)) per pack, in the index's order.
+    /// installed_bytes)) per pack, by name.
     fn entries(&self) -> Vec<EntryTuple> {
         self.inner
             .entries()

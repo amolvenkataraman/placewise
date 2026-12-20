@@ -24,7 +24,8 @@ pub type Reading = (String, Option<String>);
 /// `fallback_keys` the name without generic words ("Peel Region" -> peel); `water_keys` the name
 /// without a water word ("Mississippi River" -> mississippi); `trailing` the query read with its
 /// last word as context ("Paris TX"). A postcode with a space ("SW1A 1AA") has `code` without it
-/// and `code_head`, its first part, to try when the whole code matches nothing.
+/// and `code_head`, its first part, to try when the whole code matches nothing. A code with digits
+/// beside a context ("75007, France") is `code` too, and `code_in_context`.
 #[derive(Debug, Clone, PartialEq, Default)]
 pub struct Query {
     pub raw: String,
@@ -37,16 +38,28 @@ pub struct Query {
     pub code_like: bool,
     pub aliases: Vec<(String, Reading)>,
     pub region_ids: Vec<String>,
+    /// The country (alpha-2) the whole text is a name of in the reference tables, which know names
+    /// the packs don't carry ("Taiwan, Province of China").
+    pub country: Option<String>,
     pub fallback_keys: Vec<String>,
     pub water_keys: Vec<String>,
     pub trailing: Option<Box<Query>>,
     pub code: Option<String>,
     pub code_head: Option<String>,
+    pub code_in_context: bool,
     pub airport: bool,
 }
 
 fn city_key(text: &str) -> String {
     KeyForm::default().city_key(text)
+}
+
+/// The country `raw` is a name or alias of; codes and short forms are the index's to match.
+fn whole_country(raw: &str) -> Option<String> {
+    let t = placewise_engine::reference::Reference::get();
+    let key = placewise_engine::text::key(raw);
+    let code = t.country_by_name.get(&key)?;
+    (key.chars().count() > 3).then(|| code.clone())
 }
 
 impl Query {
@@ -81,22 +94,40 @@ impl Query {
             context = Vec::new();
             place = None;
         }
+        let country = whole_country(&raw);
+        if country.is_some() && raw.contains(',') {
+            // "Korea, Republic of": the comma is the name's own
+            name = raw.clone();
+            context = Vec::new();
+            place = None;
+        }
         let key = city_key(&name);
         let (mut code, airport) = code_of(&raw);
         let mut head = None;
         if code.is_none() {
             (code, head) = spaced_code(&raw);
         }
+        let mut code_in_context = false;
+        if code.is_none() && !(context.is_empty() && place.is_none()) && name.chars().any(is_digit) {
+            (code, head) = if code_like(&name) {
+                (Some(name.clone()), None)
+            } else {
+                spaced_code(&name)
+            };
+            code_in_context = code.is_some();
+        }
         let trailing = trailing(&raw, &name, &context, place.as_deref(), host)?;
         Ok(Self {
             code_like: code_like(&raw),
             aliases: aliases(&name, &key, host)?,
+            country,
             region_ids: host.region_id(&name)?.into_iter().collect(),
             fallback_keys: fallback_keys(&key),
             water_keys: water_keys(&key),
             trailing,
             code,
             code_head: head,
+            code_in_context,
             airport,
             raw,
             name,

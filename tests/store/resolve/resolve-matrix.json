@@ -422,6 +422,15 @@
      "head_bytes": 30,
      "share_alike": true
     }
+   },
+   "sources": {
+    "t": {
+     "title": "T",
+     "url": "https://t.example",
+     "licence": "CC-BY-4.0",
+     "credit": "T, CC BY 4.0",
+     "notice": "Changes: some"
+    }
    }
   },
   "no-bbox": {

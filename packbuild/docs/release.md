@@ -55,7 +55,7 @@ uv run python -m packbuild.osm.sa assemble --work $B/sa --plan $PLAN --out $B/sa
 uv run python -m packbuild.localnames packs --names $T --plan $PLAN --index $B/loc/index-v3.json \
     --search-from $B/aug --out $B/npk
 uv run python -m packbuild.postal --version $V --out $B/postal --plan $PLAN --previous $PREV
-uv run python -m packbuild.world_admin $OUT/world-$V --out $B/wa --check
+uv run python -m packbuild.world_admin $OUT/world-$V --names $T --out $B/wa --check
 
 # 6. prepare: verify, index, manifest. Nothing is uploaded; it prints the gh command it would run
 uv run python -m packbuild.release --packs <every pack directory> --pw <every .pw> \
@@ -83,8 +83,9 @@ out](../../docs/self-hosting.md#trying-a-release-before-it-is-out)). Publishing 
 placewise-data's attest workflow; if it didn't, run `gh workflow run attest.yml --repo
 amolvenkataraman/placewise-data -f tag=$V`.
 
-After a release, its coverage is measured and placewise-data's README map redrawn
-([coverage.md](coverage.md)).
+Measure the release's coverage before step 6, over the packs of step 5: `packbuild.release` puts the
+report in the release, and refuses to prepare one without it. Afterwards, redraw placewise-data's
+README map ([coverage.md](coverage.md)).
 
 ## What a release refuses
 
@@ -98,6 +99,7 @@ Everything is checked before anything is written. `packbuild.release` refuses:
   a [release block](sources.md#raw-archive-and-lockfile);
 - a pack the [decision register](sources.md#decision-gate) holds back;
 - packs that aren't exactly the plan's, or more than 800 assets;
+- a version without its coverage report in placewise-data (`coverage/computed/<version>.json`);
 - anything touching the frozen release below.
 
 Publishing needs both `--publish` and `PLACEWISE_ALLOW_PUBLISH=1`. It also refuses a code or
@@ -108,10 +110,11 @@ placewise-data checkout that wasn't a clean git commit.
 | File | |
 |---|---|
 | `<name>-<version>.pw` | the packs |
-| `index-v3.json` | every pack with its size, SHA-256, coverage and mirrors. URLs are relative, so a copy of the directory is a complete mirror |
+| `index-v3.json` | every pack with its size, SHA-256, coverage and mirrors, and the credits of every source. URLs are relative, so a copy of the directory is a complete mirror |
 | `index.json` | the pointer to data 2026.11.1 for older clients, the same bytes every time |
 | `ATTRIBUTION.md`, `DISCLAIMER.md` | credits for the sources these packs use |
 | `build-manifest.json` | code and lockfile commits, SHA-256 and size of every input and output |
+| `coverage-<version>.json` | the compact coverage report the Sandbox's data views read, made by `packbuild.release_coverage` from placewise-data's `coverage/computed/<version>.json` and newest names report; listed in the index's `files` |
 | `plan.json` | the plan the packs were built to |
 | `SHA256SUMS` | for `sha256sum -c` |
 

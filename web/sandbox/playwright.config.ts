@@ -1,8 +1,9 @@
 import { defineConfig } from "@playwright/test";
 
-// The Sandbox's smoke test. With SANDBOX_URL (e.g. http://127.0.0.1:8771, a `placewise sandbox`
+// The Sandbox's browser tests. With SANDBOX_URL (e.g. http://127.0.0.1:8771, a `placewise sandbox`
 // over real packs and placewise-data's register) it runs against that server as it is. Without it,
-// it starts e2e/serve.py: a synthetic pack and the test register, which the page's wasm engine reads.
+// it starts e2e/serve.py: a synthetic pack and the test register, which the page's wasm engine
+// reads. start.spec.ts and map.spec.ts start their own over a synthetic release (e2e/release.ts).
 const external = process.env.SANDBOX_URL;
 const port = 8772;
 

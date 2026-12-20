@@ -2,7 +2,9 @@ name: Wheels
 
 # abi3 wheels (one per platform, every CPython 3.10+) and the sdist, each installed in a clean venv
 # and run against the whole test suite. Publishing to PyPI happens only for a release tag (v*),
-# by trusted publishing (no API token); nothing else in this workflow publishes.
+# of a final version, by trusted publishing (no API token). Every release tag gets a GitHub release
+# with the wheels, the sdist and the npm package; a prerelease's (v0.3.0-rc.1) is marked as one, and
+# is where its wheels are.
 on:
   push:
     tags: ["v*"]
@@ -50,6 +52,14 @@ jobs:
         with:
           name: sandbox-web
           path: src/placewise/service/sandbox/web/
+          if-no-files-found: error
+      # the npm package as npm.yml publishes it, for the GitHub release
+      - working-directory: web/core
+        run: mkdir "$RUNNER_TEMP/npm" && npm pack --pack-destination "$RUNNER_TEMP/npm"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: npm-tarball
+          path: ${{ runner.temp }}/npm/*.tgz
           if-no-files-found: error
 
   wheel:
@@ -177,10 +187,35 @@ jobs:
       - run: uv sync
       - run: uv run python -m placewise.tools.release --tag "$GITHUB_REF_NAME"
 
-  # Runs only for a v* tag pushed to this repository. Needs the `pypi` environment and a trusted
-  # publisher configured on PyPI for this workflow.
-  publish:
+  # The release on GitHub, with every file a person may install: the only place a prerelease's
+  # wheels are.
+  github-release:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
+    needs: [web, wheel, sdist, worldviews-gate, release-gate]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: "{wheel-*,sdist,npm-tarball}"
+          path: dist
+          merge-multiple: true
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          args=(--verify-tag --title "placewise ${GITHUB_REF_NAME#v}")
+          case "$GITHUB_REF_NAME" in *-*) args+=(--prerelease) ;; esac
+          notes="What changed: https://github.com/$GITHUB_REPOSITORY/blob/$GITHUB_REF_NAME/CHANGELOG.md"
+          gh release create "$GITHUB_REF_NAME" "${args[@]}" --notes "$notes" dist/*
+
+  # Runs only for a final version's v* tag pushed to this repository (a SemVer prerelease has a "-"):
+  # PyPI gets no release candidates. Needs the `pypi` environment and a trusted publisher configured
+  # on PyPI for this workflow.
+  publish:
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, '-')
     needs: [wheel, sdist, worldviews-gate, release-gate]
     runs-on: ubuntu-latest
     environment: pypi

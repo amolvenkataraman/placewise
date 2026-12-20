@@ -176,7 +176,8 @@ ground. A point in Beijing under TW is China / Beijing, not flagged, as by defau
 ## What to expect where
 
 - **Nobody de facto**: the Spratly Islands, Scarborough Shoal (0032), Abyei and Bir Tawil answer no
-  country. The views that claim one name it.
+  country. The views that claim one name it: the shoal is in Hainan, China under CN, and Abyei is
+  Sudan's under RU and CN.
 - **Natural Earth's pseudo-units** answer as who holds the ground (0049): Guantánamo the United
   States, Baikonur Kazakhstan, Serranilla and Bajo Nuevo Colombia.
 - **Crimea** is Russia de facto, flagged (0014). The occupied oblasts stay Ukraine, flagged.
@@ -184,6 +185,10 @@ ground. A point in Beijing under TW is China / Beijing, not flagged, as by defau
   Pradesh, Siachen Glacier, Demchok and others.
 - **Under CN**, Hong Kong and Macao are China's admin-1 units, Hong Kong's district the admin-2
   (0005, 0006); Taiwan is `iso:CN-TW`, Kinmen and Matsu are in Fujian (0004).
+- **A view that merges a whole country or territory into another** moves its country and admin-1
+  only (0055). The city and the locality stay what the default view answers: Sheung Shui under CN is
+  "Fanling, Hong Kong, China", and so it is for Kosovo under the views giving it to Serbia. Postal
+  codes follow the country reported ([postal.md](postal.md)).
 - **Views that differ from Natural Earth's**: Western Sahara is Morocco under US (0017), Somaliland
   its own country under IL (0021), Kosovo its own under GB (0015).
 
@@ -249,11 +254,11 @@ Sandbox's quick-link spec (CI's `sandbox-quicklinks` job) check it. Per point:
   is in the register;
 - `names`: the names shown in the languages of the view's government and of the answering country
   (`datasets/languages/world.json`), for de facto and the views that differ. They need the names
-  packs, which data 2026.11.1 lacks, so they are checked only with `E2E_NAMES_PACKS_DIR`, not
-  in CI.
+  packs (data 2026.12), so they are checked only with `E2E_NAMES_PACKS_DIR`, not in CI.
 
-Matsu has an entry per kind of world pack: with Lienchiang (data 2026.12) and without it (2026.11,
-which CI's e2e job uses).
+A point two kinds of world pack answer differently has an entry for each: data 2026.12's under its
+name, an older one's beside it ("... (world without iso:TW-LIE)", "... (world without names
+tables)").
 
 ### Traceability of contested strings
 
@@ -275,7 +280,8 @@ pack with names tables); Aksai Chin and Shaksgam answer China under TW, flagged 
 claims TW keeps (0051) answer Taiwan under TW: Woody Island (Paracels) and Taiping Island
 (Spratlys) Taiwan / Kaohsiung, named Xisha and Nansha Islands (0032), and Uotsuri Taiwan / Yilan,
 named the Diaoyutai Islands (0029); not Taiwan by default or under CN. Under CN, Taiwan's, Hong
-Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`).
+Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`), and a point
+there keeps the default view's city and locality (0055).
 
 ## Known gaps
 
@@ -287,6 +293,3 @@ Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`,
   country.
 - **Search.** The names only a view uses are labels: search for "Nansha Islands" doesn't find the
   Spratly Islands.
-- **The city of a Hong Kong or Macao point under CN.** Near Shenzhen a Hong Kong point is labelled
-  "Shenzhen, Hong Kong, China" under CN. Decision 0055 says it should keep a Hong Kong place
-  (Fanling); that is not built yet.

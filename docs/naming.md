@@ -60,8 +60,11 @@ The name of a place is the first display name found along one list of languages:
    local-use list from the language policy (placewise-data `datasets/languages`, carried in each
    pack's manifest), again subdivision first. `local` inside an operator override means the
    policy's list;
-4. after the list, the local languages again (as if `local` ended every list), then
-5. the stored name.
+4. after the list, for a list that names Chinese in one script (`zh-Hant`, `zh-Hans-SG`), the name
+   in the other script: a reader of Traditional Chinese gets Delhi as 德里, the `zh-Hans` name, not
+   the Hindi one (`local` never does this: it keeps the policy's script);
+5. then the local languages again (as if `local` ended every list), then
+6. the stored name.
 
 The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and `regions =
 {"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
@@ -138,7 +141,10 @@ pack's own names. Per feature and language it picks the display name in this ord
    national packs' own names > Wikidata label > GeoNames > Natural Earth.
 
 Wikidata's formal names (P1448) and every name not picked are kept as aliases and searched, but for
-characterising epithets such as "Red China", which are dropped (decision 0054).
+characterising epithets such as "Red China", which are dropped (decision 0054). A city's former
+English name in placewise-data's `datasets/names/aliases.json` ("Mysore", "Gurgaon", "Pondicherry")
+is searched, as kind `former`, and never shown, whichever source still labels the city with it. A
+name that file suppresses ("Sealdah" for Kolkata) is dropped.
 
 Canada's official names state no language. Where English or French has no form of its own the
 official name stands for both: Montréal and Trois-Rivières in French, Toronto in both. Where English
@@ -434,7 +440,9 @@ GB for all of them), which no batch size changes; `near=False` skips most of the
 
 `label.style = "locality"` (the default) gives "<locality>, <admin1>, <country>", falling back to
 the city ("San Francisco, California, United States" at SFO); `"city"` leads with the city.
-Consecutive repeats drop ("New York, United States"). `label.template` can use `{sublocality}`,
+Consecutive repeats drop ("New York, United States"), and so does an admin 1 named as the country is
+in English: one that is the whole country (Antarctica's) may have no name in the label's language
+where the country has ("南极洲", not "Antarctica, 南极洲"). `label.template` can use `{sublocality}`,
 `{locality}`, `{city}`, `{borough}`, `{admin2}`, `{admin3}`, `{postal}`, `{region}`, `{admin1}`,
 `{country}`, `{within}`, `{airport}` and `{water}`; `{{` and `}}` write braces, and a name no field
 has writes nothing. Only these placeholders: Python's format conversions, specs, attributes and
@@ -468,6 +476,16 @@ Rules on top of that, in order:
   Earth's English names (North Holland, North Rhine-Westphalia, Basra) with a curated list of
   corrections (placewise-data `datasets/names/admin1.json`), keeping the local name
   (`name_local`) for search.
+- **The words of a label are English** in every language: "On ...", "Over ...", "Offshore, 15 km S
+  of ...", "15 km NW of ..." and the compass points. Only the places' names follow `languages` ("On
+  the Sea of Japan (East Sea), 330 km NW of 日本"). An application that needs the phrase in another
+  language builds it from `Result.water` and `Result.near`.
+- A label repeats a place that two levels name differently: "Macau, Macao" (the city by its sources'
+  English name, the territory as decision 0006 has it), "Taipei, Taipei City, Taiwan" and "Hong
+  Kong, Central and Western District, Hong Kong". Repeats drop only by equal names: "City" or
+  "Province" can't be dropped by rule (Jilin City is not Jilin).
+- "London, Westminster, United Kingdom": the UK's admin 1 is the borough or county (the first
+  point), so a London label names the borough and not England.
 - US postal cities are ZIP Code Business Patterns' and GeoNames' names, not USPS's own file
   (copyrighted and sold per copy), and a ZCTA is only an approximation of a ZIP Code. A postal
   name that is no census place (Universal City, Yosemite National Park, Brooklyn) is never a

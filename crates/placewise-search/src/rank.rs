@@ -12,7 +12,9 @@
 //!               every other match (foreign_last)
 //! named after   SHADOW_FACTOR for what is named after a place the query also names
 //! typing        TYPING_FACILITY_FACTOR for facilities matched by a prefix
-//! postal codes  other code matches score just below the best postal code match
+//! postal codes  other code matches score just below the best postal code match, and a place or
+//!               facility another name of which is that number below it (SHADOW_FACTOR at most)
+//! states        SHADOW_FACTOR for a state by another name that a city has too
 //! ```
 //!
 //! Every order is total: equal scores fall back to the prior, then to the pool position, which
@@ -169,6 +171,8 @@ pub fn namesakes_after(
         return;
     }
     postal_codes_first(scores, pool);
+    numbers_are_postal(scores, pool, &key_of);
+    cities_before_states(scores, pool, &key_of);
     for (s, c) in scores.iter_mut().zip(pool) {
         if c.prefix && FACILITY_KINDS.contains(&c.kind) {
             *s *= TYPING_FACILITY_FACTOR;
@@ -258,6 +262,67 @@ fn postal_codes_first(scores: &mut [f64], pool: &[Cand]) {
     for (s, c) in scores.iter_mut().zip(pool) {
         if c.name_kind == CODE && c.kind != POSTAL {
             *s = s.min(cap);
+        }
+    }
+}
+
+/// What another name of is the postal code asked for comes after it: GeoNames lists "75007" among
+/// the names of Paris's 7th arrondissement, whose postal code it is. Compared without how near
+/// each is, so the nearest still comes first among codes; SHADOW_FACTOR at most, so near the place
+/// its own postal code wins. A place whose own name is a number ("1770", Queensland) keeps its
+/// score.
+fn numbers_are_postal(scores: &mut [f64], pool: &[Cand], key_of: &impl Fn(usize) -> String) {
+    let best = pool
+        .iter()
+        .zip(scores.iter())
+        .filter(|&(c, &s)| c.name_kind == CODE && c.kind == POSTAL && s > 0.0)
+        .map(|(c, _)| base_score(c))
+        .fold(0.0, f64::max);
+    if best == 0.0 {
+        return;
+    }
+    for (i, c) in pool.iter().enumerate() {
+        let named = !matches!(c.name_kind, CODE | OFFICIAL) && !c.fuzzy && !c.prefix;
+        if named && scores[i] > 0.0 && key_of(i).chars().any(|ch| ch.is_ascii_digit()) {
+            scores[i] *= (best / base_score(c) * CODE_AFTER_POSTAL).min(SHADOW_FACTOR);
+        }
+    }
+}
+
+/// A state (admin 1) found only by an alias or a former name comes after a city with that name:
+/// "Mysore" is Mysuru, though Karnataka was Mysore State. The city has a rank of
+/// CITY_BEFORE_STATE_RANK or more, so a village doesn't take a state's old name.
+fn cities_before_states(scores: &mut [f64], pool: &[Cand], key_of: &impl Fn(usize) -> String) {
+    let exact = |c: &Cand| c.name_kind != CODE && !c.fuzzy && !c.prefix && !c.foreign;
+    let feature = |c: &Cand| (c.pack, c.layer, c.row);
+    // a city's other matches score 0 beside its best ([`best_per_feature`]), and still name it
+    let found: BTreeSet<_> = (0..pool.len())
+        .filter(|&i| pool[i].kind == LOCALITY && scores[i] > 0.0)
+        .map(|i| feature(&pool[i]))
+        .collect();
+    let cities: BTreeSet<String> = (0..pool.len())
+        .filter(|&i| {
+            let c = &pool[i];
+            c.kind == LOCALITY
+                && exact(c)
+                && found.contains(&feature(c))
+                && f64::from(c.rank) >= CITY_BEFORE_STATE_RANK
+        })
+        .map(key_of)
+        .collect();
+    if cities.is_empty() {
+        return;
+    }
+    // a state that is also called so itself (Quebec, New York) keeps its place
+    let own: BTreeSet<_> = pool
+        .iter()
+        .filter(|c| c.kind == ADMIN1 && c.name_kind == OFFICIAL && !c.fuzzy && !c.prefix)
+        .map(feature)
+        .collect();
+    for (i, c) in pool.iter().enumerate() {
+        let other = c.kind == ADMIN1 && exact(c) && matches!(c.name_kind, ALIAS | FORMER);
+        if other && !own.contains(&feature(c)) && cities.contains(&key_of(i)) {
+            scores[i] *= SHADOW_FACTOR;
         }
     }
 }
@@ -586,6 +651,59 @@ mod tests {
         let mut s = [1.0, 1.0, 1.0];
         namesakes_after(&mut s, &typed, |i| format!("k{i}"), true);
         assert_eq!(s, [1.0, TYPING_FACILITY_FACTOR, 1.0]);
+    }
+
+    #[test]
+    fn a_number_is_a_postal_code_first() {
+        // "75007": France's postal code before the Paris arrondissement GeoNames lists it for
+        let pool = [
+            cand("postal_code", CODE, 0.2, 1.0),
+            cand("locality", ALIAS, 0.8, 1.0),
+            cand("locality", OFFICIAL, 0.3, 1.0), // a place called 1770 is not its postal code
+        ];
+        let before: Vec<f64> = pool.iter().map(base_score).collect();
+        let mut s = before.clone();
+        numbers_are_postal(&mut s, &pool, &|_| "75007".into());
+        assert_eq!((s[0], s[2]), (before[0], before[2]));
+        assert!(s[1] < s[0]);
+        // a word that is a code ("ALEX") is no number, and a code out of context (0) doesn't count
+        let mut word = before.clone();
+        numbers_are_postal(&mut word, &pool, &|_| "alex".into());
+        assert_eq!(word, before);
+        let mut out = [0.0, before[1], before[2]];
+        numbers_are_postal(&mut out, &pool, &|_| "75007".into());
+        assert_eq!(out, [0.0, before[1], before[2]]);
+    }
+
+    #[test]
+    fn a_citys_former_name_comes_before_a_states() {
+        let mut pool = [
+            cand("admin1", ALIAS, 0.74, 1.0),    // Karnataka, Mysore State until 1973
+            cand("locality", FORMER, 0.71, 1.0), // Mysuru
+        ];
+        let before: Vec<f64> = pool.iter().map(base_score).collect();
+        assert!(before[0] > before[1]);
+        let run = |pool: &[Cand]| {
+            let mut s: Vec<f64> = pool.iter().map(base_score).collect();
+            cities_before_states(&mut s, pool, &|_| "mysore".into());
+            s
+        };
+        let s = run(&pool);
+        assert!(s[0] < s[1] && s[1] == before[1]);
+        // also where the city's best match is another name of it (Mysuru, by the alias table)
+        let (mut by_alias, mut city) = (pool.to_vec(), pool[1]);
+        city.name_kind = OFFICIAL;
+        by_alias[1].row = 7;
+        by_alias.push(Cand { row: 7, ..city });
+        let mut s = [before[0], 0.0, before[1]];
+        cities_before_states(&mut s, &by_alias, &|i| ["mysore", "mysore", "mysuru"][i].into());
+        assert!(s[0] < s[2]);
+        // a state called so itself keeps its score, and a village doesn't take a state's old name
+        pool[1].rank = 0.3;
+        assert_eq!(run(&pool)[0], before[0]);
+        pool[1].rank = 0.71;
+        pool[0].name_kind = OFFICIAL;
+        assert_eq!(run(&pool)[0], base_score(&pool[0]));
     }
 
     #[test]

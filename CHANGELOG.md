@@ -4,6 +4,9 @@
 
 ## 0.3.0 (unreleased)
 
+Release candidates are on GitHub (wheels, sdist, npm package), on npm under the `next` tag, and on
+crates.io. PyPI gets final versions only.
+
 The engine is now compiled Rust, shared by Python, Rust and the browser. Names come in local
 languages, contested places answer by a reviewed register, and data downloads by region. Lookups
 with every pack are about ten times faster than in 0.1.0a2 and take a quarter of the memory
@@ -30,12 +33,14 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   `sources["worldview"]`. `Disputed` gains `decision` and `names`
   ([docs/worldviews.md](docs/worldviews.md)).
 - The nautical time zone at sea.
+- `zh-Hant` and `zh-Hans` fall back to each other before a local language.
 
 **Search**
 
 - A place is found by any of its names, in any language of the installed packs.
 - `placewise.outline`, `Entity.geojson` and `placewise.io.to_geojson` give outlines as GeoJSON.
 - `Geocoder.suggest` and `Geocoder.parse`.
+- A number is a postal code first, and takes a context: "75007, France".
 
 **Data**
 
@@ -49,6 +54,10 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - **One address for a release.** `data.index_url` takes a release's URL, a local directory, or an
   `index-v3.json` alone
   ([docs/self-hosting.md](docs/self-hosting.md#one-address-for-a-whole-release)).
+- **Coverage report.** Each release carries `coverage-<version>.json`: how deep each country goes,
+  the names it has and what is known to be missing.
+- **Credits in the index.** `index-v3.json` has the title, licence, credit line and notice of every
+  source ([docs/pack-format.md](docs/pack-format.md#index-v3json)).
 - **Mirrors.** `data.mirrors` and `--mirror` name copies to try first. Each copy is checked against
   the index's SHA-256.
 - **Provenance.** `placewise data verify --provenance` checks installed packs against their
@@ -57,9 +66,15 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 **Clients**
 
 - **npm.** `placewise` runs the same engine in the browser and Node ([docs/wasm.md](docs/wasm.md)).
-- **Rust.** The `placewise` crate has a typed `Geocoder` ([docs/rust-api.md](docs/rust-api.md)).
-- **Sandbox.** `placewise sandbox` shows the installed packs on a local map
-  ([docs/sandbox.md](docs/sandbox.md)).
+  `engine.setPacks()` changes the packs of a running engine.
+- **Rust.** The `placewise` crate, on crates.io, has a typed `Geocoder`.
+  `placewise-world-admin` is an 8 MB pack of countries and states to compile into an application,
+  and `placewise_store::Sources` gives the credits to show
+  ([docs/rust-api.md](docs/rust-api.md)).
+- **Sandbox.** `placewise sandbox` is a local map of a whole data release. Click down from a country
+  to a district, double-click to see what placewise answers at a point, compare two worldviews side
+  by side, and see what the data covers in each country. It asks before it downloads, and fetches a
+  country's detail as you zoom in ([docs/sandbox.md](docs/sandbox.md)).
 - **HTTP.** `Client` has every method a `Geocoder` has; the server gains `/v1/lookup_area` and
   `/v1/parse`, and `near`, `altitude_m` and `languages` on lookups.
 - The same answers, bit for bit, on every platform ([docs/determinism.md](docs/determinism.md)).
@@ -109,6 +124,13 @@ city outlines for now.
   ([docs/deviations.md](docs/deviations.md#worldview-20)).
 - **English names** of 24,089 features changed, mostly from local spellings to English ones
   ([docs/deviations.md](docs/deviations.md#english-names-in-030)).
+- **Hong Kong, Macao and Taiwan under `CN`** keep their own cities: Sheung Shui is "Fanling, Hong
+  Kong, China", not Shenzhen's.
+- **Search**: a city's former name comes before a state's, so "Mysore" is Mysuru, not Karnataka.
+- **Country aliases**: "Taiwan, Province of China" and "Falkland Islands (Malvinas)" still find the
+  place, and are no longer listed in `aliases`.
+- **Labels** no longer name an admin 1 that is the whole country in English beside the country in
+  another language: "南极洲", not "Antarctica, 南极洲".
 - **Airports**: "at" reaches 2.5, 1 or 0.5 km by the airport's size; it was 2 km for all.
 - **Mirrors** you choose are tried before the index's own address.
 - **`placewise data update` and `install`** replace a pack built again under the same version.
@@ -126,6 +148,8 @@ city outlines for now.
 - French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Svalbard, Christmas Island and the Cocos
   Islands have their postcodes (#45).
 - Small islands beyond every state's waters (the Aleutians, Maine, Nunavut) raised `KeyError` (#29).
+- `Geocoder(packs=[...])` takes the packs in any order.
+- "75007, France" finds the postcode. It found nothing.
 - A point exactly on a shared border belongs to one side, the same on every platform.
 - In auto mode without a network, a lookup that needs a missing pack answers with what is installed.
   It raised `DownloadError`.

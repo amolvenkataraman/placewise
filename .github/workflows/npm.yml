@@ -2,17 +2,16 @@ name: npm
 
 # The `placewise` npm package (web/core: the Rust core built for wasm32 and its TypeScript
 # wrapper), built and tested, then published by npm trusted publishing (OIDC; no token). A v* tag
-# publishes; workflow_dispatch is a dry run (`npm publish --dry-run`) unless its `publish` input is
-# true. npm staged publishing is on for the package: a publish from here creates a staged release
-# that a maintainer approves on npmjs.com before it is installable (docs/wasm.md, "Releasing"), so
-# nothing here waits for the registry to serve it.
+# stages a release (`npm stage publish`); workflow_dispatch is a dry run unless its `publish` input is
+# true. A staged release is installable only once a maintainer approves it (`npm stage approve`, or on
+# npmjs.com; docs/wasm.md, "Releasing"), so nothing here waits for the registry to serve it.
 on:
   push:
     tags: ["v*"]
   workflow_dispatch:
     inputs:
       publish:
-        description: "Publish for real (default: npm publish --dry-run)"
+        description: "Stage a release for real (default: npm stage publish --dry-run)"
         type: boolean
         default: false
 
@@ -112,13 +111,13 @@ jobs:
         with:
           node-version-file: .node-version
           registry-url: https://registry.npmjs.org
-      - name: npm ≥ 11.5.1 (trusted publishing)
-        run: npm install -g "npm@>=11.5.1" && npm --version
+      - name: npm ≥ 11.15 (npm stage, by trusted publishing; it needs Node ≥ 22.14)
+        run: npm install -g "npm@>=11.15" && npm --version
       - uses: actions/download-artifact@v8
         with:
           name: npm-package
           path: web/core/dist
-      - name: Publish (a v* tag, or a dispatch with publish=true)
+      - name: Stage the release (a v* tag, or a dispatch with publish=true)
         if: github.event_name == 'push' || inputs.publish
         working-directory: web/core
         run: |
@@ -126,8 +125,8 @@ jobs:
           [ "$version" != 0.0.0 ] || { echo "::error::package.json's version is the 0.0.0 placeholder"; exit 1; }
           # npm refuses a prerelease without a dist-tag, and it must not become "latest"
           case "$version" in *-*) tag=next ;; *) tag=latest ;; esac
-          npm publish --provenance --access public --tag "$tag"
+          npm stage publish --provenance --access public --tag "$tag"
       - name: Dry run
         if: github.event_name != 'push' && !inputs.publish
         working-directory: web/core
-        run: npm publish --provenance --access public --tag dry-run --dry-run
+        run: npm stage publish --provenance --access public --tag dry-run --dry-run

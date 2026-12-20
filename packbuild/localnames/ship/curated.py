@@ -7,6 +7,7 @@ from pathlib import Path
 from .. import tags
 from ..candidates import ALIAS, LOCAL, OFFICIAL
 
+FORMER = "former"
 DISPLAY = frozenset({OFFICIAL, LOCAL})
 
 # decision 0001 rule 2a in every language: CLDR's default name of Hong Kong and Macao carries the
@@ -17,10 +18,11 @@ STATUS_SHORT = {"iso:HK": "0005", "iso:MO": "0006"}
 
 
 class Curated:
-    """placewise-data datasets/names: overrides, excluded and replaced aliases, admin-1 names; and
-    the status of every decision (decisions/index.json, recomputed when the lockfile is there)."""
+    """placewise-data datasets/names: overrides, excluded and replaced aliases, admin-1 names, the
+    cities' former and suppressed names (aliases.json); and the status of every decision
+    (decisions/index.json, recomputed when the lockfile is there)."""
 
-    def __init__(self, overrides=(), excluded=(), admin1=(), statuses=None):
+    def __init__(self, overrides=(), excluded=(), admin1=(), statuses=None, aliases=()):
         self.overrides = defaultdict(list)  # id -> [(tag, name, replaces, decision)]
         for o in overrides:
             self.overrides[o["id"]].append((o["lang"], o["name"], o.get("replaces"), o.get("decision")))
@@ -30,6 +32,11 @@ class Curated:
             self.excluded[e["id"]].append((e["lang"], e["name"], repl, e.get("decision")))
         for a in admin1:
             self.overrides[a["id"]].append(("en", a["name"], a.get("ne_name_en"), a.get("decision")))
+        self.former, self.suppressed = defaultdict(set), defaultdict(set)  # id -> {text}
+        for a in aliases:
+            if a.get("geonames") and a["kind"] in ("former", "suppress"):
+                table = self.former if a["kind"] == "former" else self.suppressed
+                table[f"geonames:{a['geonames']}"].add(a["text"].casefold())
         self.statuses = statuses or {}
 
     @classmethod
@@ -39,7 +46,26 @@ class Curated:
         names = data_root / "datasets" / "names"
         doc = _json(names / "overrides.json") or {}
         admin1 = (_json(names / "admin1.json") or {}).get("names", [])
-        return cls(doc.get("overrides", []), doc.get("excluded_aliases", []), admin1, _statuses(data_root))
+        aliases = (_json(names / "aliases.json") or {}).get("aliases", [])
+        excluded = doc.get("excluded_aliases", [])
+        return cls(doc.get("overrides", []), excluded, admin1, _statuses(data_root), aliases)
+
+    def city_names(self, ident, cands):
+        """`cands` ([tag, name, kind, source, mul]) by what aliases.json says of a city's names: in
+        English a former name ("Mysore" of Mysuru) is kind `former`, so never the one shown, and a
+        name the dataset suppresses ("Sealdah" of Kolkata) is dropped."""
+        former, suppressed = self.former.get(ident, ()), self.suppressed.get(ident, ())
+        if not former and not suppressed:
+            return cands
+        out = []
+        for c in cands:
+            if tags.language(c[0]) in ("en", tags.UND):
+                if c[1].casefold() in suppressed:
+                    continue
+                if c[1].casefold() in former:
+                    c[2] = FORMER
+            out.append(c)
+        return out
 
 
 def _json(path):
