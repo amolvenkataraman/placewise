@@ -1,0 +1,24 @@
+# Not a workspace member (the root Cargo.toml excludes it): its version is the data's, and it
+# builds only once the pack is fetched:
+#     uv run python -m packbuild.world_admin_crate fetch
+[package]
+name = "placewise-world-admin"
+description = "placewise's world-admin pack to compile in: the world's countries and admin-1 units, named in 20 languages"
+# the data release's version (2026.12 is 2026.12.0), not placewise's
+version = "2026.12.0-rc.1"
+edition = "2024"
+rust-version = "1.87"
+# the code, and each of the pack's sources but the public-domain ones (data/sources.json)
+license = "(Apache-2.0 OR MIT) AND CC-BY-4.0 AND CC0-1.0 AND OGDL-Taiwan-1.0 AND Unicode-3.0"
+authors = ["Amol Venkataraman"]
+repository = "https://github.com/amolvenkataraman/placewise"
+documentation = "https://docs.rs/placewise-world-admin"
+readme = "README.md"
+keywords = ["geocoding", "offline", "geography", "countries"]
+categories = ["science::geospatial"]
+# the pack is ignored by git, so named here
+include = ["src/**", "data/world-admin.pw", "data/*.md", "data/*.json", "data/VERSION", "data/SHA256", "README.md", "LICENSE-*"]
+
+[lib]
+# the pack needs placewise to read it
+doctest = false
