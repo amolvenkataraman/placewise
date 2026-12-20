@@ -36,30 +36,25 @@ The views are Natural Earth's 31 points of view (AR BD BR CN DE EG ES FR GB GR I
 NL NP PK PL PS PT RU SA SE TR TW UA US VN), the view codes of placewise-data's decision register.
 
 **No UN or World Bank view.** Natural Earth also has `UN` and `WB` columns, but they are empty:
-every row is its own country, so a "UN view" would only repeat de facto under another name and
-claim a position the UN never took. They are dropped from 0.3.0 for good (the maintainer's
-decision; revisit if asked): the decision register has no such views, the worldview tables carry
-none, so `Worldviews.available`, the warning listing the views a pack has and the Sandbox's view
-switcher never list them; settings and server requests asking for `UN` or `WB` are refused
-(`ValueError`, HTTP 400) rather than silently answered de facto
-(`placewise.constants.worldviews.DROPPED_VIEWS`); and the golden corpus no longer asks them.
+every row is its own country, so a "UN view" would only repeat de facto under another name and claim
+a position the UN never took. Since 0.3.0 they are not views: settings and server requests asking
+for `UN` or `WB` are refused (`ValueError`, HTTP 400) rather than silently answered de facto.
 
 ## Where the answers come from: the worldview tables
 
 What each view answers is data, not code: placewise-data's **worldview dataset**
-(`datasets/worldviews`, CC BY 4.0, placewise-data#8), compiled into **worldview tables**
-(docs/pack-format.md, "Worldview tables"). Every entry names the record of placewise-data's
-decision register (`decisions/`) that governs it.
+(`datasets/worldviews`, CC BY 4.0), compiled into **worldview tables** (docs/pack-format.md,
+"Worldview tables"). Every entry names the record of placewise-data's decision register
+(`decisions/`) that governs it.
 
 - A schema-3 world pack carries the tables about its own features (`packbuild.pack3 convert`
   compiles them from the dataset; `--no-worldviews` leaves them out).
 - The engine carries a copy compiled into it (`crates/placewise-engine/data/worldviews.pw`, 31 KB;
   `python -m packbuild.worldviews builtin` regenerates it, and an e2e test checks it is the
   dataset's, byte for byte). It answers for packs without tables (schema 2, the Sandbox's). The two
-  give the same answers: over the golden corpus (1,326,979 queries), schema-2 packs with the
-  built-in tables and `.pw` packs with their own differ in no record.
+  give the same answers.
 - A world the built-in tables know nothing of (a synthetic or custom world pack) answers from its
-  own Natural Earth columns (`adm0_a3_<view>`), as before, untraced.
+  own Natural Earth columns (`adm0_a3_<view>`), untraced.
 
 The tables say, per feature (a countries row, one of Natural Earth's 99 disputed areas, an admin-1
 row) and per view:
@@ -67,7 +62,7 @@ row) and per view:
 | Role | Meaning |
 |---|---|
 | `country` | the country (a countries row) |
-| `suppress` | no country (Bir Tawil; the Southern Patagonian Ice Field) |
+| `suppress` | no country (Bir Tawil, Abyei, Scarborough Shoal, the Spratly Islands, the Southern Patagonian Ice Field) |
 | `admin1` | the admin-1: an admin-1 row, a unit only the view has (`iso:CN-HK` Hong Kong, `iso:CN-MO`, `iso:CN-TW`, `iso:RS-KM`, `iso:NP-P7`), or none. A unit named as a country (Taiwan, Hong Kong, Macao under CN) has that country's names in every language, with names tables (台灣, 香港, 澳門 in `zh-Hant`); the others are named in English |
 | `demote` | the admin-1 polygon becomes the admin-2 (Kinmen under the views giving China: Fujian / Kinmen) |
 | `disputed` | whether the feature is flagged (`Result.disputed`) |
@@ -100,18 +95,17 @@ apply is the first of the order the tables know (`de_facto` first: the defaults)
 
 **A view's names in its own languages.** Where the view's government names the place in its own
 language (its first, `datasets/languages/world.json`), the tables carry that name too, citing the
-decision of the English one (placewise-data `datasets/worldviews/names.json`, `languages`):
-동해 under KO (0033), 日本海 under JP, الخليج العربي under SA, PS, EG and MA (0034), 藏南 under
-CN (0012), 钓鱼岛 under CN and 釣魚臺列嶼 under TW (0029), 竹島 (0030) and 北方領土 (0031) under JP,
-the Spratly and Paracel Islands under CN, TW and VN and 黄岩岛 under CN (0032), Islas Malvinas
-under AR (0024). Each cites its government's own page. The water body's Place and the disputed
-area's name (`Disputed.name`) follow the query's languages over them like any other name
-(docs/naming.md): 동해 under KO with `languages=["ko"]`, 藏南 under CN with `["zh-Hans"]` or the
-default `local` there, the view's English name for any other language ("East Sea" under KO with
-`["ja"]`). Only the languages asked for match, not the local languages again: a view's name
-written for its government is not the place's local name. Views whose government has no other
-name keep the English one in every language ("Gulf of America" under US with `["es"]`, as the US
-government's Spanish pages are not cited).
+decision of the English one (placewise-data `datasets/worldviews/names.json`, `languages`): 동해 under
+KO (0033), 日本海 under JP, الخليج العربي under SA, PS, EG and MA (0034), 藏南 under CN (0012), 钓鱼岛 under
+CN and 釣魚臺列嶼 under TW (0029), 竹島 (0030) and 北方領土 (0031) under JP, the Spratly and Paracel Islands
+under CN, TW and VN and 黄岩岛 under CN (0032), Islas Malvinas under AR (0024). Each cites its
+government's own page. The water body's Place and the disputed area's name (`Disputed.name`) follow
+the query's languages over them like any other name (docs/naming.md): 동해 under KO with
+`languages=["ko"]`, 藏南 under CN with `["zh-Hans"]` or the default `local` there, the view's English
+name for any other language ("East Sea" under KO with `["ja"]`). Only the languages asked for match,
+not the local languages again: a view's name written for its government is not the place's local
+name. Views whose government has no other name keep the English one in every language ("Gulf of
+America" under US with `["es"]`, as the US government's Spanish pages are not cited).
 
 **Tracing.** `Result.sources["worldview"]` is `"<pack>/worldview:<decision>"` whenever the tables
 decided anything about the answer (the feature deciding the country and admin-1, or the water body
@@ -121,18 +115,16 @@ whose decisions are not approved.
 
 ## The TW view
 
-Revised at the maintainer's direction on 2026-12-16 (placewise-data decision 0051, proposed):
-**the TW view is de facto outside Taiwan.** Natural Earth's TW column reads the Republic of China's
-constitutional claim and so put all of mainland China, Aksai Chin and the areas China claims from
-India and Bhutan in Taiwan; placewise answers them as who holds the ground. A point in Beijing under
-TW is China / Beijing, not flagged, as by default.
+**The TW view is de facto outside Taiwan** (placewise-data decision 0051). Natural Earth's TW column
+reads the Republic of China's constitutional claim and so put all of mainland China, Aksai Chin and
+the areas China claims from India and Bhutan in Taiwan; placewise answers them as who holds the
+ground. A point in Beijing under TW is China / Beijing, not flagged, as by default.
 
-- **Kept as Taiwan's** (the places the ROC holds or presses its claim to in practice, as the dataset
-  had them; the maintainer endorsed keeping the ROC's claims on 2026-12-17, 0051 still formally
-  proposed until the freeze): Taiwan itself with Penghu, Kinmen (`iso:TW-KIN`), Matsu (`iso:TW-LIE`) and Pratas; the
-  Spratly Islands and the Paracel Islands, Taiwan / Kaohsiung, named Nansha and Xisha Islands
-  (0032); the Diaoyutai Islands, Taiwan / Yilan (0029); and their waters (0052: the South China
-  Sea's overlapping claims, the Senkaku waters).
+- **Kept as Taiwan's** (the places the ROC holds or presses its claim to in practice): Taiwan itself
+  with Penghu, Kinmen (`iso:TW-KIN`), Matsu (`iso:TW-LIE`) and Pratas; the Spratly Islands and the
+  Paracel Islands, Taiwan / Kaohsiung, named Nansha and Xisha Islands (0032); the Diaoyutai Islands,
+  Taiwan / Yilan (0029); and their waters (0052: the South China Sea's overlapping claims, the
+  Senkaku waters).
 - **Now de facto under TW** (each recorded with Natural Earth's code, `ne`, and decision 0051):
   mainland China (was Taiwan); Aksai Chin and the Shaksgam Valley (China, were Taiwan); Arunachal
   Pradesh, Demchok and the Samdu, Tirpani and Bara Hotii valleys (India, were Taiwan); Bhutan's
@@ -141,8 +133,7 @@ TW is China / Beijing, not flagged, as by default.
   (Russia, were Ukraine), the Golan Heights and Shebaa Farms (Israel, were Syria and Lebanon), the
   part of Western Sahara west of the berm (Morocco, was the SADR), Northern Cyprus (itself, was
   Cyprus), the Ilemi Triangle (Kenya, was South Sudan) and the southern Kuril Islands (Russia, were
-  Japan). 0051 asks the maintainer whether those third-party disputes should keep Natural Earth's
-  column instead.
+  Japan).
 - **China's name.** Under TW the country is named by its official long form, "People's Republic
   of China", not "China", in every language a citable official form exists for: the forms the PRC
   registered with the UN (UNGEGN's dashboard, "UN terms") and Wikidata's official name (P1448,
@@ -176,31 +167,25 @@ TW is China / Beijing, not flagged, as by default.
   ```
 
   The other languages placewise names China in (440 tags, `de`, `ja` and `ko` among them) have no
-  cited official form and keep their usual name; 0051 asks the maintainer whether to add another
-  source. Without names tables (schema-2 packs) the country is named in English. The view whose
-  names apply is the first of the order the tables know, as for water bodies.
+  cited official form and keep their usual name. Without names tables (schema-2 packs) the country
+  is named in English. The view whose names apply is the first of the order the tables know, as for
+  water bodies.
 
-## What the tables change from 0.2
+## What to expect where
 
-The register's proposed calls, applied (golden diff: [deviations.md](deviations.md#worldview-20-20)):
+- **Nobody de facto**: the Spratly Islands, Scarborough Shoal (0032), Abyei and Bir Tawil answer no
+  country. The views that claim one name it.
+- **Natural Earth's pseudo-units** answer as who holds the ground (0049): Guantánamo the United
+  States, Baikonur Kazakhstan, Serranilla and Bajo Nuevo Colombia.
+- **Crimea** is Russia de facto, flagged (0014). The occupied oblasts stay Ukraine, flagged.
+- **India's disputed areas** are flagged like everyone's (0003): Jammu and Kashmir, Arunachal
+  Pradesh, Siachen Glacier, Demchok and others.
+- **Under CN**, Hong Kong and Macao are China's admin-1 units, Hong Kong's district the admin-2
+  (0005, 0006); Taiwan is `iso:CN-TW`, Kinmen and Matsu are in Fujian (0004).
+- **Views that differ from Natural Earth's**: Western Sahara is Morocco under US (0017), Somaliland
+  its own country under IL (0021), Kosovo its own under GB (0015).
 
-- India's disputed areas are flagged like everyone's (0003): Jammu and Kashmir, Arunachal
-  Pradesh, Siachen Glacier, Demchok, Kalapani, Junagadh ...; the IN view has no
-  "Pakistan-occupied Kashmir" (0009: a characterising term, 0001 rule 7).
-- Hong Kong and Macau under CN are China's admin-1 units Hong Kong and Macau (0005, 0006), Hong
-  Kong's district the admin-2; Taiwan under the views giving China is `iso:CN-TW`, Kinmen Fujian
-  with Kinmen as the admin-2 (0004).
-- Crimea stays Russia de facto, flagged (0014); the occupied oblasts stay Ukraine, flagged, and
-  Russia's under RU with no admin-1.
-- Natural Earth's abbreviations give way to the dataset's names (Falkland Islands, Spratly Islands,
-  Southern Kuril Islands, Senkaku Islands; per view: Malvinas Islands under AR, Diaoyu Islands
-  under CN, Takeshima under JP, Nansha and Truong Sa Islands).
-- Natural Earth's pseudo-units answer as who holds the ground (0049): Guantánamo the United States,
-  Baikonur Kazakhstan, Serranilla and Bajo Nuevo Colombia, Scarborough Shoal China, the Spratly
-  Islands nobody de facto.
-- Views the register gives otherwise than Natural Earth: US: Western Sahara Morocco (0017); IL:
-  Somaliland its own country (0021); GB: Kosovo (0015); the views giving a disputed area to a
-  claimant give it no admin-1 unless the dataset names one.
+What changed since 0.1 is in [deviations.md](deviations.md#worldview-20).
 
 ## India's view with the India pack
 
@@ -234,8 +219,7 @@ A release refuses worldview tables applying a decision that is not approved (or 
 to the register), and tables compiled from other dataset files than the register's checkout
 (`packbuild.decisions.table_problems`): a schema-3 pack's in a pack release (`packbuild.release
 --pw`), and the built-in tables in a package release (`python -m packbuild.worldviews gate`, a job
-the wheels workflow's `publish` needs). Every decision the tables apply is proposed today, so both
-refuse until they are approved.
+the wheels workflow's `publish` needs).
 
 ## Matsu and Kinmen
 
@@ -259,11 +243,11 @@ Sandbox's quick-link spec (CI's `sandbox-quicklinks` job) check it. Per point:
   differs); every contested answer names a decision;
 - `decisions`: per view, every decision of placewise-data's register the answer rests on (the
   worldview rule, the disputed area's, and the records of the names it shows), so each expectation
-  that depends on a proposed decision is tied to its id; the e2e job checks them against
-  placewise-data's main and that each is in the register;
+  is tied to its decision's id; the e2e job checks them against placewise-data's main and that each
+  is in the register;
 - `names`: the names shown in the languages of the view's government and of the answering country
   (`datasets/languages/world.json`), for de facto and the views that differ. They need the names
-  packs, which no release carries yet, so they are checked only with `E2E_NAMES_PACKS_DIR`, not
+  packs, which data 2026.11.1 lacks, so they are checked only with `E2E_NAMES_PACKS_DIR`, not
   in CI.
 
 Matsu has an entry per kind of world pack: with Lienchiang (data 2026.12) and without it (2026.11,
@@ -278,9 +262,9 @@ overrides and the names and aliases of contested places in the other name files,
 override rules and its country table, each with the decision it cites, and fails on any citing
 none or an id the register lacks (`--list` prints them all; `packbuild/worldviews/trace.py` says
 what counts as contested). It never invents a decision: an untraced string is for the maintainer,
-with a proposed record drafted where one is plainly missing (0066, the country table's aliases).
+with a proposed record drafted where one is plainly missing.
 
-`tests/e2e/test_e2e_china_family.py` holds the China family's boundaries (#24): points on both
+`tests/e2e/test_e2e_china_family.py` holds the China family's boundaries: points on both
 sides of Shenzhen-Hong Kong and Zhuhai-Macao, Xiamen and Kinmen, Fuzhou and Matsu, Taipei and
 Beijing, each with its default and CN answer (country, admin-1, label), over the world pack alone
 and with the `chn`, `hkg` and `twn` packs. Under TW each answers as the default view does, with
@@ -289,19 +273,17 @@ pack with names tables); Aksai Chin and Shaksgam answer China under TW, flagged 
 claims TW keeps (0051) answer Taiwan under TW: Woody Island (Paracels) and Taiping Island
 (Spratlys) Taiwan / Kaohsiung, named Xisha and Nansha Islands (0032), and Uotsuri Taiwan / Yilan,
 named the Diaoyutai Islands (0029); not Taiwan by default or under CN. Under CN, Taiwan's, Hong
-Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`). Left
-unasserted until the maintainer decides: the city of a Hong Kong point under CN (0055: Sheung Shui
-is "Shenzhen, Hong Kong, China" today).
+Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`).
 
 ## Known gaps
 
 - **Matsu before data 2026.12.** Natural Earth 1:10m draws no Matsu islands (Lienchiang County),
   so over the 2026.11 world pack they answer China from the mainland's territorial waters. From
-  data 2026.12 the world pack draws them (below), and they answer as 0004 decides.
+  data 2026.12 the world pack draws them (above), and they answer as 0004 decides.
 - **Maritime areas.** The dataset's 29 sea and island disputes with their Marine Regions EEZ
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
-  country, as before.
-- **Search.** The names of a view are labels; search by them (aliases per view) is #14's.
-- **The city under CN in Hong Kong** (0055, proposed). Near the Shenzhen boundary a Hong Kong point
-  takes Shenzhen as its city under CN, and Kowloon takes GeoNames' "Hong Kong" rather than the
-  `hkg` pack's locality.
+  country.
+- **Search.** The names of a view are labels; search doesn't find a place by them alone.
+- **The city of a Hong Kong or Macao point under CN.** Near Shenzhen a Hong Kong point is labelled
+  "Shenzhen, Hong Kong, China" under CN. Decision 0055 says it should keep a Hong Kong place
+  (Fanling); that is not built yet.

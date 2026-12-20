@@ -26,11 +26,11 @@ Fast to open, small, simple, verifiable and attributable, in that order, as in s
   lookup with a few more, fetching only the bytes it needs (UC2, UC4);
 - **zero-copy where it matters**: an installed pack can be memory-mapped and its arrays read in
   place (UC1, UC3);
-- **open from memory**: a pack compiled into an app (`&'static [u8]`, #16) or held in a buffer
-  (wasm, no `mmap`, #17) is read the same way as a file;
+- **open from memory**: a pack compiled into an app (`&'static [u8]`) or held in a buffer
+  (wasm, no `mmap`) is read the same way as a file;
 - **packs that reference each other**: names packs and worldview packs point at features of
   location packs by stable id, and a pack declares what it needs (`requires`) and what may answer
-  when it can't (`fallback`), so the resolver (#21) computes a minimal pack set.
+  when it can't (`fallback`), so the resolver computes a minimal pack set.
 
 The arrays are schema 2's, with the same dtypes and meanings. What differs is where the bytes
 live, their order, and the tables added for names and worldviews.
@@ -167,7 +167,7 @@ sections.
   (raw bytes) and each frame's truncated SHA-256 (compressed bytes).
 - So a range reader that trusts the index checks the directory it fetched against
   `dir_sha256`, and every frame it fetches against the directory, without ever downloading the
-  whole file: integrity never depends on which mirror served the bytes (#18).
+  whole file: integrity never depends on which mirror served the bytes.
 - An installer checks the whole file's SHA-256, then may re-check each section's raw SHA-256
   (`placewise verify`), which is the same in the compressed and inflated forms.
 - Frame hashes are truncated to 16 bytes (128 bits), which is plenty against corruption and
@@ -233,8 +233,8 @@ crates). Four sources, one code path:
 | Source | Raw sections | zstd sections | Use |
 |---|---|---|---|
 | file, `mmap` | borrowed from the map, zero-copy | frames decoded on first touch, cached | UC1, UC3, desktop UC2 |
-| `&'static [u8]` | borrowed, zero-copy | decoded on first touch, cached | a bundled `world-admin` (#16) |
-| owned buffer (`Vec<u8>`, `Bytes`, a JS `ArrayBuffer`) | borrowed from the buffer | decoded on first touch, cached | wasm with a whole pack fetched (#17) |
+| `&'static [u8]` | borrowed, zero-copy | decoded on first touch, cached | a bundled `world-admin` |
+| owned buffer (`Vec<u8>`, `Bytes`, a JS `ArrayBuffer`) | borrowed from the buffer | decoded on first touch, cached | wasm with a whole pack fetched |
 | range reader (`read_at(offset, len)`; HTTP Range, a mobile app's own fetcher) | fetched per frame-sized block, cached | fetched per frame, cached | wasm and mobile without install (UC2, UC4) |
 
 - **Opening** reads `head_bytes` from offset 0 (the index gives it; a reader without the index reads
@@ -286,8 +286,8 @@ New sections:
 | `<layer>/kd/...`, `<layer>/edges/...` | | optional: the prebuilt k-d tree of a point layer, the border tree of a polygon layer ([Prebuilt indexes](#prebuilt-indexes)) |
 | `<layer>/ftree/...`, `<layer>/pip/...` | | optional, polygon layers: every feature's own border tree and its point-in-polygon bands ([Per-feature indexes](#per-feature-indexes)) |
 | `dict/<kind>` | bytes | a zstd dictionary for codecs 3 and 4 |
-| `<layer>/names/...` | | names tables (#14), below |
-| `worldview/...` | | worldview tables (#20), below |
+| `<layer>/names/...` | | names tables, below |
+| `worldview/...` | | worldview tables, below |
 
 #### Order in the file
 
@@ -465,8 +465,8 @@ drawing and for coarse outlines. `world-admin` carries bands 0 and 1
 
 - the Sandbox's engine-emitted vector tiles ([sandbox-rendering.md](sandbox-rendering.md)).
   Without overviews, world zoom would read every vertex;
-- `world-admin` (#16): an app bundling it draws small maps from the overview and never touches
-  the full geometry;
+- `world-admin`: an app bundling it draws small maps from the overview and never touches the full
+  geometry;
 - `outline(simplify_m=)`: it answers from the coarsest band whose tolerance is at most
   `simplify_m`. If the feature was dropped from that band, it uses the next finer band, then the
   full geometry, so an outline is never empty.
@@ -520,24 +520,23 @@ how many such edges lie within one tolerance of each other.
 
 ### world-admin
 
-`world-admin` (#16) is the base an app bundles (UC2, UC4): the `world` pack's `countries`,
-`admin1`, `worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview
-answers as there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`.
-To fit 8 MB (UC2's budget, raised from 5 MB at the maintainer's choice on #16), `countries` and
-`admin1` are simplified together (shared arcs, as above) to 25 m in e7 degrees and snapped to
-multiples of 1,024 e7 units (11 m); a ring smaller than that becomes a triangle of its own
-corners, so small islands keep their territorial sea. The engine reads an edge as a great-circle
-arc, which near the poles strays from the latitude/longitude segment the tolerance is measured
-on, so a kept edge whose arc strays more than a quarter of the tolerance keeps original vertices
-until it doesn't (`topology.refine_great_circle`; without it, simplified Antarctic coasts moved
-the 12 nmi line by up to 720 m). Grid and bboxes are the world pack's. Each simplified layer's
-manifest entry records `"outline": {"from": "world-<version>", "tolerance_e7": T}`, T the
-tolerance and a quarter plus three quarters of the snap (39.9 m): its outlines lie within T of
-the world pack's. So a point farther than T from every outline (and from the 12 nmi
-territorial-sea line, and not at sea between two units about equally near) gets exactly the world
-pack's country and admin1; nearer, it may get the neighbour. `--check` asks the golden corpus
-through both packs and counts any other difference as a fault, and fails on one: that is the
-acceptance bound CI's `uc2-packs` job runs.
+`world-admin` is the base an app bundles (UC2, UC4): the `world` pack's `countries`, `admin1`,
+`worldviews` and `country_facts` layers, rows and fields unchanged, so every worldview answers as
+there, built by `python -m packbuild.world_admin <world pack> --out DIR [--check]`. To fit 8 MB
+(UC2's budget), `countries` and `admin1` are simplified together (shared arcs, as above) to 25 m in
+e7 degrees and snapped to multiples of 1,024 e7 units (11 m); a ring smaller than that becomes a
+triangle of its own corners, so small islands keep their territorial sea. The engine reads an edge
+as a great-circle arc, which near the poles strays from the latitude/longitude segment the tolerance
+is measured on, so a kept edge whose arc strays more than a quarter of the tolerance keeps original
+vertices until it doesn't (`topology.refine_great_circle`; without it, simplified Antarctic coasts
+moved the 12 nmi line by up to 720 m). Grid and bboxes are the world pack's. Each simplified layer's
+manifest entry records `"outline": {"from": "world-<version>", "tolerance_e7": T}`, T the tolerance
+and a quarter plus three quarters of the snap (39.9 m): its outlines lie within T of the world
+pack's. So a point farther than T from every outline (and from the 12 nmi territorial-sea line, and
+not at sea between two units about equally near) gets exactly the world pack's country and admin1;
+nearer, it may get the neighbour. `--check` asks the golden corpus through both packs and counts any
+other difference as a fault, and fails on one: that is the acceptance bound CI's `uc2-packs` job
+runs.
 
 At 25 m the 2026.11.1 pack is 7.29 MB and the golden corpus finds no fault
 ([benchmarks.md](benchmarks.md#world-admin)).
@@ -586,7 +585,7 @@ forms.)
 
 ### Names tables
 
-A layer may carry a names table (#14): every name of each feature with its language, kind and
+A layer may carry a names table: every name of each feature with its language, kind and
 source. A location pack's own layers carry the local names (the languages of the feature's region in
 the language policy, placewise-data `datasets/languages`) and English; **names packs** carry
 translations and alternate names for another pack's layers.
@@ -720,7 +719,7 @@ names tables shows. The names table is additional.
 
 ### Worldview tables
 
-The worldview dataset (placewise-data `datasets/worldviews`, #20) compiled
+The worldview dataset (placewise-data `datasets/worldviews`) compiled
 (`packbuild.worldviews.tables`). Worldview data is sparse: per view, a few hundred features answer
 differently. Schema 3 stores the differences, not a copy per view, so a per-request worldview costs
 a lookup in a small sorted table and no memory per view (UC3). The `world` pack carries the entries
@@ -797,7 +796,7 @@ The `manifest` section (dtype json, raw) holds what schema 2 kept in `pack.json`
 ```
 
 `files` is gone (the directory replaces it). `build` carries the code and lockfile commits of the
-reproducible build (#15); a converted pack carries `converted_from` (`{"schema": 2}`) instead.
+reproducible build; a converted pack carries `converted_from` (`{"schema": 2}`) instead.
 `caveats` (optional, also in a schema-2 `pack.json`) maps a source id of `sources` to a caveat users
 must see about the data this pack holds from it, the registry source's `caveat` that ATTRIBUTION.md
 prints too: COD-AB's packs holding China, Cuba, Morocco or Tajikistan carry `{"ocha-cod-ab": "CHN,
@@ -841,7 +840,7 @@ them, and `packbuild.release` refuses any other `index.json`, a `.tar.xz`, or th
 }
 ```
 
-Per pack, what the resolver (#21) needs without opening anything:
+Per pack, what the resolver needs without opening anything:
 
 - `kind`: [schema 2's kinds](pack-format-schema2.md#index), plus `names` (a names pack), `worldview`
   (official-boundary views) and `admin` (`world-admin`);
@@ -858,7 +857,7 @@ At the top level:
 
 - `version`: the release's CalVer; every pack in the index has it (lockstep), so entries carry no
   version of their own.
-- `mirrors` (optional, #18): an ordered list of base URLs. A pack's location on a mirror is the base
+- `mirrors` (optional): an ordered list of base URLs. A pack's location on a mirror is the base
   URL joined with its `url`, so any static copy of the release's files, `file://` included, is a
   mirror. Clients try the mirrors the caller or settings add first, then the index's own location,
   then these, in order ([below](#mirrors-and-the-order-copies-are-tried)); integrity comes from the
@@ -867,7 +866,7 @@ At the top level:
 - `assets`: the **release asset budget hook**. `count` is every asset of the release
   (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION and
   DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack
-  planner (#21) groups small countries and thin languages so `count ≤ budget`, and the release
+  planner groups small countries and thin languages so `count ≤ budget`, and the release
   tooling fails when it isn't.
 - `schema` is the layout of this index (3, matching the packs it lists: index and pack schemas
   move together).

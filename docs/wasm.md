@@ -1,16 +1,8 @@
-# placewise in the browser: the wasm build and the `placewise` npm package
+# placewise in the browser and Node
 
-The Rust core runs in a browser or in Node (#17). Lookups and searches run on the page, against
-packs handed over as bytes or read with HTTP Range requests. The same engine and search answer
-for the Python package.
-
-- `crates/placewise`: the engine (`placewise-engine`) and search (`placewise-search`) behind one
-  `Session`, answering in JSON: the API every binding answers through.
-- `crates/placewise-wasm`: its wasm-bindgen bindings (`js.rs`, wasm32-unknown-unknown only) and the
-  canonical corpus (`canon.rs`, docs/determinism.md).
-- `web/core`: the npm package `placewise`, a TypeScript wrapper over the bindings
-  (`src/index.ts`). `web/core` keeps its directory name; `package.json` is the only file that
-  names the package.
+The npm package `placewise` is the Rust core compiled to WebAssembly. Lookups and searches run on
+the page, against packs handed over as bytes or read with HTTP Range requests, and give the Python
+package's answers.
 
 ## Use
 
@@ -103,19 +95,16 @@ including the places a naming rule makes: an India Post office area's id is
 "United States of America" kept as an alias) from the engine's reference tables. Parks are answered
 too, by the engine's rules.
 
-These differ from the Python package:
-
-- **Search** reads text as the Python package does: country and region readings ("CA" as
+**Search** reads text as the Python package does: country and region readings ("CA" as
   California), city aliases (Bombay), curated regions (GTA) and coordinates (text and map URLs)
   come from the core's reference tables, and `find`'s `countries`, `admin1` / `state`, `kinds`,
   `near`, `radius_km`, `bbox` and `within` are the Python keywords, read by the same code. Override
   rules apply to search as to lookups. Entities are `Entity.to_dict()`, built by the core as the
   Python package builds them (`placewise_search::entities`; see "Search's Entities" below).
 
-The `wasm-golden` CI job checks these differences stay the only ones. It asks the Python golden
-corpus's lookups (at least 10,000; 41,912 on data 2026.11.1) and its 2,930 searches (every
-search-quality case, and every prefix as a suggest) through the wasm build under Node, reading
-the packs through the range callback.
+The `wasm-golden` CI job checks this. It asks the Python golden corpus's lookups (at least 10,000;
+41,912 on data 2026.11.1) and its 2,930 searches (every search-quality case, and every prefix as a
+suggest) through the wasm build under Node, reading the packs through the range callback.
 
 - **wasm against native.** The answers equal native `placewise-canon answer`, compared with
   `deepStrictEqual`. Doubles compare as bits.
@@ -138,17 +127,6 @@ radius and (`geometry: true`) outline, its city, region and country with `contex
 options' `worldview` and named in their `languages` / `regions`, with the session's override rules
 applied, as in Python.
 
-Migrating from the answers before 0.3.0 (`{id, name, kind, layer, row, point, radius_km, score}`):
-
-| Before | Now |
-|---|---|
-| `id`, `name`, `kind` | `place.id`, `place.name`, `place.kind` (with the place's `codes`, `aliases`, `source`, `tier`, `names`) |
-| `point`, `radius_km` | `point`, `radius_km` |
-| `score` | `score`, rounded to 6 decimals |
-| `layer`, `row` | gone; `place.source` names the dataset |
-| coordinates: `{id: "geo:<lat>,<lon>", kind: "point", point}` | `place: {id: "geo:<lat>,<lon>"` (6 decimals), `name`: the point's label, `kind: "custom"}` |
-| (none) | `bbox`, `city`, `region`, `country`, `context_matches`, `context_certain`, `alternates`; `outline` with `geometry: true` |
-
 ```ts
 const [top] = await engine.find("Paris", { limit: 5, worldview: ["IN"], languages: ["fr"] });
 console.log(top.place.id, top.place.name, top.country, top.context_certain);
@@ -157,8 +135,8 @@ const one = await engine.get("iso:FR", { geometry: true }); // its outline too
 
 ## Choosing packs
 
-`resolvePacks(index, preferences, installed, { allowReplace })` is the pack resolver (#21,
-[pack-planning.md](pack-planning.md#resolver)), the Rust code `placewise data plan` runs: from an
+`resolvePacks(index, preferences, installed, { allowReplace })` is the pack resolver
+([pack-planning.md](pack-planning.md#resolver)), the Rust code `placewise data plan` runs: from an
 `index-v3.json` document and a caller's `languages`, `regions` (codes or `[s, w, n, e]` boxes),
 `worldviews`, `kinds`, `region_languages` and `share_alike`, the packs to fetch in order, with
 sizes, actions and reasons, optional fallbacks and gaps. It needs `init()` first and fetches
@@ -210,6 +188,12 @@ regions, nearby entries, sources and matches, and searches for added, renamed an
 give its ids.
 
 ## Build
+
+- `crates/placewise`: the engine and search behind one `Session`, answering in JSON, which every
+  binding answers through.
+- `crates/placewise-wasm`: its wasm-bindgen bindings and the canonical corpus
+  ([determinism.md](determinism.md)).
+- `web/core`: the npm package, a TypeScript wrapper (`src/index.ts`).
 
 ```sh
 rustup target add wasm32-unknown-unknown

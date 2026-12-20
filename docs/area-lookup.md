@@ -1,6 +1,6 @@
 # Area lookup
 
-Area lookup (#12) answers for a whole box or polygon. Each field gets the answer it has at every
+Area lookup answers for a whole box or polygon. Each field gets the answer it has at every
 point of the area, or is reported as straddling it. The answer is proven, not sampled. A field
 reported uniform has that answer everywhere in the area. A field that might differ somewhere in
 the area, or that the engine can't prove is the same, straddles. The engine never claims a field is

@@ -8,8 +8,8 @@ as ISO alpha-2) and how sure that is (`context_matches`, `context_certain`; see 
 context is](#how-sure-the-context-is)), a score, and `alternates`: the same place as other packs
 hold it. Code: `crates/placewise-search` (Rust: reading the query, matching, ranking, merging) under
 `placewise.search` (Python: the context arguments, the Entities); constants:
-`placewise.constants.search`, mirrored in the crate's `consts.rs`; index: the packs' `names/`
-directory (`docs/pack-format.md`).
+`placewise.constants.search`, mirrored in the crate's `consts.rs`; index: the packs' name
+indexes (`docs/pack-format.md`).
 
 ```python
 import placewise
@@ -245,7 +245,7 @@ by name and by `get`. See `docs/overrides.md`.
 Names are compared by key: `St. Paul`, `Saint Paul` and `ST PAUL` are all `saint paul`. The keys
 a pack's name index holds are the ones it was written with, so search keys a query with each
 pack's own form (`KeyForm` in `crates/placewise-search/src/keys.rs`; `names.json` may name it,
-`docs/pack-format.md`), never with one global rule. Every pack before #14 uses the first form,
+`docs/pack-format.md`), never with one global rule. Packs without names tables use the first form,
 `placewise.constants._keys.key` and `city_key`:
 
 1. compatibility decomposition (NFKD) with combining marks dropped: accents and width fold
@@ -256,7 +256,7 @@ pack's own form (`KeyForm` in `crates/placewise-search/src/keys.rs`; `names.json
 4. for names, St / Ft / Mt spelled out.
 
 That form suits Latin script and breaks others (dropping marks loses vowels in Indic scripts and
-tones in Vietnamese). Packs with names tables (#14) are indexed with the multilingual form,
+tones in Vietnamese). Packs with names tables are indexed with the multilingual form,
 `"keys": "nfkc1"` in `names.json` (`KeyForm::Multi`):
 
 1. compatibility composition (NFKC): width folds ("Ｑｕéｂｅｃ": `québec`, half-width katakana to
@@ -272,16 +272,14 @@ tones in Vietnamese). Packs with names tables (#14) are indexed with the multili
    are not folded: no archived source gives them yet;
 4. and 5. as above: punctuation, then St / Ft / Mt.
 
-Queries arrive keyed with the first form (a query's aliases, fallbacks and water words are read
-from that key). So an `nfkc1` index stores every name under two keys, its own and the `nfkc1` key
-of its first-form key (`KeyForm::index_keys`, `placewise._core.search_keys`): "Hà Nội" is under
-`hà nội` and `ha noi`, "Straße" under `strasse`. A lookup keys its text with `nfkc1` (the form is
-idempotent), so a query in either form finds it, and packs written before keep matching as they
-do: their `names.json` names no form. The Python writer never re-implements a form: `NameData(...,
-keys="nfkc1")` asks the compiled `search_keys` for each text's keys. Character classes follow
-Python's (`str.isspace`, `\w`), so the Rust and Python keys of the first form are the same:
-`tests/search/test_search_host.py` checks samples, and all 1.1 million names and aliases of the
-2026.11 packs were compared when search moved to Rust.
+Queries arrive keyed with the first form (a query's aliases, fallbacks and water words are read from
+that key). So an `nfkc1` index stores every name under two keys, its own and the `nfkc1` key of its
+first-form key (`KeyForm::index_keys`, `placewise._core.search_keys`): "Hà Nội" is under `hà nội`
+and `ha noi`, "Straße" under `strasse`. A lookup keys its text with `nfkc1` (the form is
+idempotent), so a query in either form finds it. The Python writer never re-implements a form:
+`NameData(..., keys="nfkc1")` asks the compiled `search_keys` for each text's keys. Character
+classes follow Python's (`str.isspace`, `\w`), so the Rust and Python keys of the first form are the
+same: `tests/search/test_search_host.py` checks samples.
 
 ### Every name
 

@@ -292,7 +292,7 @@ arrays and any xz decoder reads) and one `index.json` for all packs:
 ```
 
 Relative `url`s resolve against the index's own URL, so a mirror is a copy of the directory. An
-optional top-level `mirrors` list names base URLs of such copies (#18). For each pack the store
+optional top-level `mirrors` list names base URLs of such copies. For each pack the store
 tries, in order, the same relative `url` on each mirror the caller adds, then its own `url`, then
 the same relative `url` on each index mirror, and installs from the first that sends the bytes the
 index names; a copy that fails or sends other bytes is passed over

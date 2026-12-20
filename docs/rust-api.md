@@ -1,8 +1,8 @@
 # The Rust API
 
-The `placewise` crate does what the Python package does (docs/python-api.md), with the same answers:
-both bind one core, and `tests/search/test_rust_fixture.py` checks the two against one set of
-answers. It is not on crates.io yet (#44).
+The `placewise` crate does what the Python package does ([python-api.md](python-api.md)), with the
+same answers: both bind one core, and a test checks the two against one set of answers. Turn on the
+`files` feature to open packs from disk.
 
 ```rust
 use placewise::{Area, FindOptions, Geocoder, LookupOptions};
