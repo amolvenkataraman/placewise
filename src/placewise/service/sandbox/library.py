@@ -248,7 +248,7 @@ class CacheLibrary:
                     self.store.remove(name, version)
         with self._cond:
             self._release, self._catalog, self._note = doc, catalog, note
-        self.want(())
+            self.want(())  # in the same step: what the page asks for next must not be dropped by it
         if self._report is not None:
             try:
                 path = fetch_report(doc, source, self.folder, self.store.mirrors, self.settings.locked)

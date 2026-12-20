@@ -38,10 +38,10 @@ def start(web, tmp_path):
     """start(host, **data settings): a running Sandbox over the host's release, in one cache folder."""
     runs = []
 
-    def start(host, **data):
+    def start(host, port=0, **data):
         data = DataSettings(index_url=getattr(host, "url", host), **data)
         settings = dataclasses.replace(Settings(), data=data)
-        server = make_sandbox_server(None, settings, web=web, cache=cache_folder(tmp_path), port=0)
+        server = make_sandbox_server(None, settings, web=web, cache=cache_folder(tmp_path), port=port)
         run = running(server)
         runs.append(run)
         return run.__enter__()
@@ -70,6 +70,31 @@ def test_nothing_is_fetched_before_the_user_starts_it(start, host):
     now = state(server)
     assert (now["mode"], now["started"], now["packs"]) == ("cache", False, {})
     assert host.asked == []
+
+
+def test_a_sandbox_moved_off_a_taken_port_still_fetches(start, host):
+    taken = start(host).server_port
+    server = start(host, port=taken)
+    assert server.server_port > taken
+    post(server, "/sandbox/start")
+    wait_for(server, *BASE)
+
+
+def test_a_pack_asked_for_as_the_index_arrives_is_not_dropped(start, host, monkeypatch):
+    server = start(host)
+    library = server.library
+    plain, page = library.want, []
+
+    def want(names, retry=False):  # the page's request comes just before the base packs are queued
+        if not page:
+            page.append(threading.Thread(target=plain, args=(["usa"],)))
+            page[0].start()
+            time.sleep(0.2)
+        plain(names, retry)
+
+    monkeypatch.setattr(library, "want", want)
+    post(server, "/sandbox/start")
+    wait_for(server, *BASE, "usa")
 
 
 def test_the_start_screen_says_about_how_much_until_an_index_was_read(start, host):

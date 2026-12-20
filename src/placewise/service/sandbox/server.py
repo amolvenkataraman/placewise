@@ -137,14 +137,16 @@ class SandboxServer(PlacewiseHTTPServer):
         check_loopback(address[0])
         self.web = Path(web)
         self.packs = packs
-        self.library = library
+        self.library = None
         self.decisions = None if decisions is None else Path(decisions)
         self.coverage = coverage
         super().__init__(address, **app)
+        self.library = library
 
     def server_close(self):
         super().server_close()
-        self.library.close()
+        if self.library is not None:  # None: the port was taken, and the next try takes the library
+            self.library.close()
 
     def handle_error(self, request, client_address):
         # a browser closing a tab drops its keep-alive connections mid-read: not worth a traceback
