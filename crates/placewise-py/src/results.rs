@@ -207,7 +207,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
             d.set_item(s.get(k), s.get(v))?;
         }
         sources.append(d)?;
-        labels.append(p.label)?;
+        labels.append((p.label.text, p.label.parts))?;
         let m = p
             .matches
             .iter()
@@ -377,7 +377,7 @@ pub fn results_area<'py>(
 type PlaceArg<'a> = Option<(String, Option<(f64, f64)>, Option<f64>)>;
 type ParkArg = (String, Option<i64>, Option<String>, Option<(f64, f64, f64, f64)>);
 
-/// The label of a Result's fields by the label settings (crates/placewise-engine,
+/// The label of a Result's fields, and the (field, name) parts it is made of, by the label settings (crates/placewise-engine,
 /// results/label.rs). `places`: per place field (country, admin1, admin2, city, locality,
 /// sublocality, borough, postal, admin3) None or (name, point or None, km from the point or None:
 /// `Result.matches`); `within`: per park (name, tier,
@@ -395,7 +395,7 @@ pub fn compose_label(
     airport: Option<String>,
     water: Option<String>,
     country_en: Option<String>,
-) -> PyResult<String> {
+) -> PyResult<(String, Vec<(&'static str, String)>)> {
     if places.len() != PLACE_FIELDS.len() {
         return Err(PyValueError::new_err(format!(
             "{} place fields, not {}",
@@ -427,7 +427,8 @@ pub fn compose_label(
             km: *km,
         });
     }
-    Ok(label::compose(&settings, &f))
+    let label = label::compose(&settings, &f);
+    Ok((label.text, label.parts))
 }
 
 /// A water label after override rules renamed something: it names the water by its name now, or

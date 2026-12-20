@@ -573,14 +573,10 @@ impl Names {
             .collect();
         let english = over.iter().find(|(t, _)| *t == "en").map(|(_, s)| s.to_string());
         let Some(l) = self.layer(cat, id)? else {
-            let names = over
-                .iter()
-                .map(|&(tag, text)| (text.into(), tag.into(), OVER_KIND.into(), OVER_SOURCE.into()))
-                .collect();
             return Ok(PlaceNames {
                 name: english.clone(),
                 name_en: english,
-                names,
+                names: over_names(over),
             });
         };
         let mut table = Vec::new();
@@ -647,6 +643,13 @@ pub fn over_pick<'o>(
 /// The kind and source of a name a worldview gives ([`Names::place_over`]).
 pub const OVER_KIND: &str = "official";
 pub const OVER_SOURCE: &str = "worldview";
+
+/// A worldview's names of one thing, (tag, text) pairs, as [`PlaceNames::names`] lists them.
+pub fn over_names(over: &[(&str, &str)]) -> Vec<(String, String, String, String)> {
+    over.iter()
+        .map(|&(tag, text)| (text.into(), tag.into(), OVER_KIND.into(), OVER_SOURCE.into()))
+        .collect()
+}
 
 /// Whether a worldview's name tagged `over` replaces a table's display name tagged `have`: the
 /// same tag, or `have` adds a region or variant to it (`zh-Hant-TW`, `zh-Hant`), not a script

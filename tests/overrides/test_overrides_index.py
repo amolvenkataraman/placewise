@@ -137,7 +137,7 @@ def test_indexed_apply_matches_running_every_rule(tmp_path, seed):
     folder = tmp_path / str(seed)
     folder.mkdir()
     engine = _engine(rng, folder)
-    relabel = lambda r: f"{r.city.name if r.city else '?'} / {len(r.regions)}"  # noqa: E731
+    relabel = lambda r: (f"{r.city.name if r.city else '?'} / {len(r.regions)}", ())  # noqa: E731
     results = _results(rng, 60)
     changed = 0
     for result in results:

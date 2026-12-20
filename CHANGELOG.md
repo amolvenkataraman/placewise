@@ -24,6 +24,8 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   the settings, asks for others ([docs/naming.md](docs/naming.md#names-in-local-languages)).
 - **Counties and districts worldwide.** `Result.admin2` answers for about 170 more countries, beside
   the US, Canada and India, from packs by region.
+- **`Result.label_parts`**: the names a label is made of, smallest place first, each with its field,
+  for a layout of your own ([docs/naming.md](docs/naming.md#the-parts-of-a-label)).
 - `Place.type`, such as "county" or "census division".
 - `Result.admin3`, with OpenStreetMap's share-alike packs, which are off until you opt in
   ([docs/share-alike.md](docs/share-alike.md)).
@@ -119,6 +121,13 @@ city outlines for now.
 ### Changed
 
 - **Contested places** follow the register: every disputed area is flagged, Scarborough Shoal,
+- **Labels in Chinese and Japanese** are written as their addresses are, largest place first with
+  nothing between: 日本東京都, not "東京都, 日本". On water, a name in another language than English
+  stands alone ("北冰洋", not "On the 北冰洋"). Ground that only a disputed area names has its name as
+  the label ("Scarborough Shoal").
+- **Errors carry no coordinates.** A bad point is named by its position in the call, so a log of
+  errors holds no one's location.
+- A pack given twice is refused; it answered twice in `near` and in search.
   Abyei, the Spratly Islands and Bir Tawil answer no country, and disputed seas have both names by
   default. The `TW` view answers as by default outside Taiwan
   ([docs/deviations.md](docs/deviations.md#worldview-20)).

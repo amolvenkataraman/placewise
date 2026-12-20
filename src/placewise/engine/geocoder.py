@@ -42,7 +42,7 @@ from placewise.constants import lookup as const
 from placewise.constants import parks as parks_const
 from placewise.constants import water as water_const
 from placewise.constants.overrides import SOURCE_PREFIX
-from placewise.model import CityRule, PlaceKind, Relation
+from placewise.model import CityRule, LabelPart, PlaceKind, Relation
 from placewise.model.geometry import box_or_polygon
 from placewise.packs import Pack, once, open_pack
 from placewise.store.resolve.share_alike import check_packs
@@ -306,14 +306,17 @@ class Geocoder:
         return None if tuning is None else tuning(kind=kind).get("near_km")
 
     def _relabel(self, result):
-        """The label recomposed from a Result's fields, for the override engine after a rename."""
+        """(label, label_parts) recomposed from a Result's fields, for the override engine after a rename."""
         if result.water is not None:  # on water: the label names it, whatever else was renamed
             water = result.water.place
             text = _core.water_rephrase(result.label, water.name, list(water.aliases))
             if text is not None:
-                return text
+                return text, (LabelPart("water", water.name),)
         if result.country is None and result.admin1 is None:
-            return result.label  # offshore labels name a reference place, not the result's fields
+            return (
+                result.label,
+                result.label_parts,
+            )  # offshore labels name a reference place, not the result's fields
         return compose(self.settings.label, result)
 
 

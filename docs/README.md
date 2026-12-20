@@ -26,6 +26,7 @@ API](python-api.md) on one page and [getting data](data.md).
 - [overrides.md](overrides.md): your own names and places
 - [share-alike.md](share-alike.md): the opt-in OpenStreetMap packs and what they ask of you
 - [deviations.md](deviations.md): changed answers since 0.1
+- [limits.md](limits.md): what it knowingly doesn't do, and why
 
 ## Internals
 

@@ -31,6 +31,7 @@ use self::area::Outline;
 use self::index::{Mentioned, RuleIndex};
 use self::rules::{Layer, Rule};
 use self::state::{State, tag};
+use crate::results::label::Composed;
 
 /// One rule with where it came from.
 #[derive(Debug, Clone, PartialEq)]
@@ -71,8 +72,8 @@ pub struct Applied {
 
 impl Applied {
     /// Recompose the label after a rule renamed something it shows (unless a label rule set the
-    /// label): `compose(result)` gives the label; a changed label is cited to the renaming rule.
-    pub fn relabel(&mut self, compose: impl FnOnce(&Value) -> String) {
+    /// label): `compose(result)` gives the label and its parts; a changed label is cited to the renaming rule.
+    pub fn relabel(&mut self, compose: impl FnOnce(&Value) -> Composed) {
         let Some(origin) = self.names_changed.as_deref() else {
             return;
         };
@@ -80,10 +81,12 @@ impl Applied {
             return;
         }
         let label = compose(&self.result);
-        if self.result.get("label").and_then(Value::as_str) != Some(label.as_str())
+        if self.result.get("label").and_then(Value::as_str) != Some(label.text.as_str())
             && let Some(m) = self.result.as_object_mut()
         {
-            m.insert("label".into(), json!(label));
+            m.insert("label".into(), json!(label.text));
+            let parts = crate::results::json::label_parts_json(&label);
+            m.insert("label_parts".into(), parts);
             let sources = m.entry("sources").or_insert_with(|| json!({}));
             if let Some(s) = sources.as_object_mut() {
                 s.insert("label".into(), json!(tag(Some(origin))));

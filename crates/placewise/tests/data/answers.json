@@ -10,6 +10,16 @@
     "lat": 0.75,
     "lon": -138.25,
     "label": "Zed Peninsula, Betaland",
+    "label_parts": [
+     {
+      "field": "admin1",
+      "name": "Zed Peninsula"
+     },
+     {
+      "field": "country",
+      "name": "Betaland"
+     }
+    ],
     "country": {
      "id": "iso:XB",
      "name": "Betaland",
@@ -84,6 +94,16 @@
     "lat": 0.75,
     "lon": -138.25,
     "label": "Zed Peninsula, Betaland",
+    "label_parts": [
+     {
+      "field": "admin1",
+      "name": "Zed Peninsula"
+     },
+     {
+      "field": "country",
+      "name": "Betaland"
+     }
+    ],
     "country": {
      "id": "iso:XB",
      "name": "Betaland",
@@ -158,6 +178,20 @@
     "lat": 0.2,
     "lon": -138.9,
     "label": "Beta Town, West Region, Betaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Beta Town"
+     },
+     {
+      "field": "admin1",
+      "name": "West Region"
+     },
+     {
+      "field": "country",
+      "name": "Betaland"
+     }
+    ],
     "country": {
      "id": "iso:XB",
      "name": "Betaland",
@@ -255,6 +289,20 @@
     "lat": 0.2,
     "lon": -138.9,
     "label": "Beta Town, West Region, Betaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Beta Town"
+     },
+     {
+      "field": "admin1",
+      "name": "West Region"
+     },
+     {
+      "field": "country",
+      "name": "Betaland"
+     }
+    ],
     "country": {
      "id": "iso:XB",
      "name": "Betaland",
@@ -352,6 +400,20 @@
     "lat": 0.5,
     "lon": -139.0,
     "label": "Beta Town, West Region, Betaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Beta Town"
+     },
+     {
+      "field": "admin1",
+      "name": "West Region"
+     },
+     {
+      "field": "country",
+      "name": "Betaland"
+     }
+    ],
     "country": {
      "id": "iso:XB",
      "name": "Betaland",
@@ -449,6 +511,20 @@
     "lat": 0.5,
     "lon": -139.0,
     "label": "Beta Town, West Region, Betaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Beta Town"
+     },
+     {
+      "field": "admin1",
+      "name": "West Region"
+     },
+     {
+      "field": "country",
+      "name": "Betaland"
+     }
+    ],
     "country": {
      "id": "iso:XB",
      "name": "Betaland",
@@ -732,6 +808,16 @@
      "lat": 0.75,
      "lon": -138.25,
      "label": "Zed Peninsula, Betaland",
+     "label_parts": [
+      {
+       "field": "admin1",
+       "name": "Zed Peninsula"
+      },
+      {
+       "field": "country",
+       "name": "Betaland"
+      }
+     ],
      "country": {
       "id": "iso:XB",
       "name": "Betaland",
@@ -832,6 +918,16 @@
      "lat": 0.75015,
      "lon": -138.25005,
      "label": "Zed Peninsula, Betaland",
+     "label_parts": [
+      {
+       "field": "admin1",
+       "name": "Zed Peninsula"
+      },
+      {
+       "field": "country",
+       "name": "Betaland"
+      }
+     ],
      "country": {
       "id": "iso:XB",
       "name": "Betaland",
@@ -1322,7 +1418,20 @@
        "distance_km": 0.0
       }
      },
-     "context_certain": true
+     "context_certain": true,
+     "disputed": {
+      "name": "Zed Peninsula",
+      "claimants": [
+       "XA",
+       "XB"
+      ],
+      "administered_by": "XB",
+      "applied_view": "de_facto",
+      "views": {
+       "de_facto": "XB"
+      },
+      "locked": false
+     }
     }
    ]
   },

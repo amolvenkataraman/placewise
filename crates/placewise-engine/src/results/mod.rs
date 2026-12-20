@@ -160,7 +160,7 @@ pub struct Point {
     /// on land or in territorial waters: what Disputed reads
     pub disputed: Option<Dispute>,
     pub sources: Sources,
-    pub label: String,
+    pub label: label::Composed,
     pub matches: Vec<matches::Match>,
     /// what the answer rests on, for an area lookup ([`crate::area`])
     pub basis: crate::area::Basis,
@@ -675,11 +675,11 @@ impl<C: Container> Engine<C> {
                     let r = c.city[i] as usize;
                     let back = initial_bearing(co.lat[r], co.lon[r], lat[i], lon[i]);
                     let name = facts.name(PlaceRef::own(cl, r))?;
-                    format!(
+                    label::Composed::text(format!(
                         "{OFFSHORE_LABEL}, {} {} of {name}",
                         label::km_text(c.city_km[i]),
                         compass(back)
-                    )
+                    ))
                 } else {
                     offshore_label(&mut facts, &water_near)?
                 }
@@ -742,14 +742,13 @@ impl<C: Container> Engine<C> {
                             Rule::Polygon
                         };
                         p.sources.set("water", source(key(layer), rule));
-                        let name = facts.name(place)?;
-                        let mut text = label::phrase(how, &name, &facts.water_type(place)?);
-                        if !land {
-                            if let Some(rest) = p.label.strip_prefix(OFFSHORE_LABEL) {
-                                text.push_str(rest);
+                        let mut on = facts.on_water_label(how, place)?;
+                        if !land && on.text != on.parts[0].1 {
+                            if let Some(rest) = p.label.text.strip_prefix(OFFSHORE_LABEL) {
+                                on.text.push_str(rest);
                             }
                         }
-                        p.label = text;
+                        p.label = on;
                     }
                     kinds.push(p.near.len());
                     p.near.extend(extra);
@@ -809,7 +808,7 @@ impl<C: Container> Engine<C> {
         facts: &mut Facts<'_, C>,
         settings: &label::Label,
         p: &Point,
-    ) -> Result<String, Error> {
+    ) -> Result<label::Composed, Error> {
         let mut names = Vec::with_capacity(8);
         for f in &p.fields {
             names.push(f.map(|r| facts.name(r)).transpose()?);
@@ -838,7 +837,14 @@ impl<C: Container> Engine<C> {
             Some(r) => facts.country_en(r)?,
             None => None,
         };
+        let nameless = p.fields.iter().all(Option::is_none);
+        let disputed = if nameless {
+            self.dispute_of(facts, p)?.map(|d| d.name)
+        } else {
+            None
+        };
         let mut fields = Fields {
+            disputed: disputed.as_deref(),
             country_en: country_en.as_deref(),
             region: region.as_deref(),
             airport: airport.as_deref(),
@@ -870,16 +876,19 @@ impl<C: Container> Engine<C> {
 }
 
 /// "Offshore, 20 km N of <country>" from the nearest country's border, else "Offshore".
-fn offshore_label<C: Container>(facts: &mut Facts<'_, C>, water: &Option<Nearby>) -> Result<String, Error> {
+fn offshore_label<C: Container>(
+    facts: &mut Facts<'_, C>,
+    water: &Option<Nearby>,
+) -> Result<label::Composed, Error> {
     let Some(w) = water else {
-        return Ok(OFFSHORE_LABEL.to_string());
+        return Ok(label::Composed::text(OFFSHORE_LABEL.to_string()));
     };
     let word = label::opposite(w.compass.unwrap_or(""));
     let name = facts.name(w.place)?;
-    Ok(format!(
+    Ok(label::Composed::text(format!(
         "{OFFSHORE_LABEL}, {} {word} of {name}",
         label::km_text(w.km)
-    ))
+    )))
 }
 
 /// The time zone of point i's nearest city ("" and unknown: None).

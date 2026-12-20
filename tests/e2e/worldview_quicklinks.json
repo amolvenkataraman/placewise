@@ -1711,7 +1711,7 @@
      ],
      "water": null,
      "decision": "0032",
-     "label": ""
+     "label": "Spratly Islands"
     },
     "CN": {
      "country": "iso:CN",
@@ -1912,7 +1912,7 @@
      ],
      "water": null,
      "decision": "0032",
-     "label": ""
+     "label": "Scarborough Shoal"
     },
     "CN": {
      "country": "iso:CN",
@@ -5808,7 +5808,7 @@
      ],
      "water": null,
      "decision": "0026",
-     "label": ""
+     "label": "Bir Tawil"
     }
    },
    "decisions": {
@@ -5979,7 +5979,7 @@
      "disputed": null,
      "water": "Persian Gulf (Arabian Gulf)",
      "decision": "0034",
-     "label": "On Persian Gulf (Arabian Gulf), 100 km N of Ar Ru'ays"
+     "label": "On the Persian Gulf (Arabian Gulf), 100 km N of Ar Ru'ays"
     },
     "EG": {
      "water": "Arabian Gulf",
@@ -6036,7 +6036,7 @@
      "disputed": null,
      "water": "Persian Gulf (Arabian Gulf)",
      "decision": "0034",
-     "label": "On Persian Gulf (Arabian Gulf), 100 km N of Ar Ruways"
+     "label": "On the Persian Gulf (Arabian Gulf), 100 km N of Ar Ruways"
     },
     "EG": {
      "water": "Arabian Gulf",

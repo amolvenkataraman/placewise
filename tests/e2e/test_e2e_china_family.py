@@ -264,7 +264,7 @@ def test_tw_names_china_the_prc_in_traditional_chinese(languages):
         if default[0] != "CN":
             continue
         r = geo.lookup(*point, worldview="TW", languages=languages)
-        assert r.country.name == PRC_HANT and r.label.endswith(PRC_HANT), r.label
+        assert r.country.name == PRC_HANT and r.label.startswith(PRC_HANT), r.label
         assert geo.lookup(*point, languages=languages).country.name != PRC_HANT
 
 

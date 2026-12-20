@@ -5,6 +5,7 @@ use serde_json::{Value, json};
 
 use super::rules::Layer;
 use super::{Overrides, Shapes};
+use crate::results::label::Composed;
 
 const MISSISSAUGA: (f64, f64) = (43.5890, -79.6441);
 
@@ -101,8 +102,15 @@ fn city_rules_replace_the_place_and_its_match() {
     assert!(out["matches"].get("city").is_none() && out["matches"].get("locality").is_some());
     assert_eq!(applied.names_changed.as_deref(), Some("repo:repo.toml#1"));
     let mut a = applied.clone();
-    a.relabel(|r| format!("{}, x", r["city"]["name"].as_str().unwrap()));
+    a.relabel(|r| Composed {
+        text: format!("{}, x", r["city"]["name"].as_str().unwrap()),
+        ..Composed::one("city", "Toronto")
+    });
     assert_eq!(a.result["label"], "Toronto, x");
+    assert_eq!(
+        a.result["label_parts"],
+        json!([{"field": "city", "name": "Toronto"}])
+    );
     assert_eq!(a.result["sources"]["label"], "override:repo:repo.toml#1");
 }
 

@@ -169,22 +169,9 @@ impl<'e, C: Container> Facts<'e, C> {
                     .into(),
             },
             Make::Named(k) => match self.view_names(p, k)? {
-                Some(n) => n.name.unwrap_or_default().into(),
-                None => match self.views.and_then(|v| v.names.get(k as usize).map(|n| (v, n))) {
-                    Some((v, n)) => {
-                        // a water body the view names in other languages too ("동해" under KO)
-                        let over = v.names_in_languages(k as usize);
-                        let other = over.iter().any(|(t, _)| *t != crate::viewtables::EN);
-                        match other
-                            .then(|| self.over_name(self.at.or(Some((p.layer, p.row))), &over))
-                            .transpose()?
-                        {
-                            Some(Some(local)) => local.into(),
-                            _ => n.text.as_str().into(),
-                        }
-                    }
-                    None => self.name(PlaceRef::own(p.layer, p.row))?,
-                },
+                // no display name in a language asked for, nor in the place's own: the English one
+                Some(n) => n.name.or(n.name_en).unwrap_or_default().into(),
+                None => self.name(PlaceRef::own(p.layer, p.row))?,
             },
             Make::Own | Make::Sublocality | Make::Admin2 => {
                 if let Some(n) = self.resolved(p)? {
@@ -253,35 +240,39 @@ impl<'e, C: Container> Facts<'e, C> {
         }
     }
 
-    /// A country a worldview names (China under TW, `Make::Named` on the countries layer): its
-    /// names with the view's in every language it has, resolved with the query's languages.
-    /// None for other Places (a water body keeps the view's English name).
+    /// The names of a Place the worldview tables name (entry `k`), resolved with the query's
+    /// languages. None without the tables.
+    ///
+    /// - A country a view names (China under TW), and a water body under its default name (Sea of
+    ///   Japan (East Sea)): the entry's names, then the names tables' in every other language
+    ///   (日本海, 동해).
+    /// - A water body a view names itself (Gulf of America under US): the entry's names alone, else
+    ///   its English one. A table's name in another language would be another view's (the Spanish
+    ///   "golfo de México").
     pub(super) fn view_names(&self, p: PlaceRef, k: u32) -> Result<Option<crate::names::PlaceNames>, Error> {
-        let Some(v) = self.views.filter(|_| Some(p.layer) == self.countries) else {
+        let Some(v) = self.views else {
+            return Ok(None);
+        };
+        let Some(entry) = v.names.get(k as usize) else {
             return Ok(None);
         };
         let over = v.names_in_languages(k as usize);
-        if over.is_empty() {
-            return Ok(None);
-        }
-        let default = crate::names::Prefs::default();
-        let (names, prefs) = match self.resolve {
-            Some((names, prefs)) => (Some(names), prefs),
-            None => (None, &default),
+        let en = || {
+            over.iter()
+                .find(|(t, _)| *t == crate::viewtables::EN)
+                .map(|(_, s)| s.to_string())
         };
-        Ok(Some(match names {
-            Some(names) => names.place_over(self.cat, p.layer, p.row, prefs, &over, self.at)?,
-            None => {
-                let en = over
-                    .iter()
-                    .find(|(t, _)| *t == crate::viewtables::EN)
-                    .map(|(_, s)| s.to_string());
-                crate::names::PlaceNames {
-                    name: en.clone(),
-                    name_en: en,
-                    names: Vec::new(),
-                }
-            }
+        let with_tables = Some(p.layer) == self.countries || Some(entry.view) == v.de_facto();
+        if let Some((names, prefs)) = self.resolve.filter(|_| with_tables) {
+            return names
+                .place_over(self.cat, p.layer, p.row, prefs, &over, self.at)
+                .map(Some);
+        }
+        let name = self.over_name(self.at.or(Some((p.layer, p.row))), &over)?;
+        Ok(Some(crate::names::PlaceNames {
+            name: name.or_else(en),
+            name_en: en(),
+            names: crate::names::over_names(&over),
         }))
     }
 
@@ -348,6 +339,26 @@ impl<'e, C: Container> Facts<'e, C> {
         let d = self.column(p.layer, "designation")?;
         let d = d.get(p.row);
         Ok((tier, (!d.is_empty()).then(|| d.into())))
+    }
+
+    /// The label of a point on water `p` ([`super::label::on_water_label`]).
+    pub fn on_water_label(
+        &mut self,
+        how: super::label::OnWater,
+        p: PlaceRef,
+    ) -> Result<super::label::Composed, Error> {
+        let name_en = match p.make {
+            Make::Named(k) => self.view_names(p, k)?,
+            _ => self.place_names(p)?,
+        }
+        .and_then(|n| n.name_en);
+        let (name, kind) = (self.name(p)?, self.water_type(p)?);
+        Ok(super::label::on_water_label(
+            how,
+            &name,
+            name_en.as_deref(),
+            &kind,
+        ))
     }
 
     /// A water body's `type` ("ocean", "lake"; "" unknown).

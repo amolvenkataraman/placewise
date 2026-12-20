@@ -93,7 +93,10 @@ Uruguay, is Barbados and not flagged, 0051), though the answer is still traced
 **Water names.** Contested water bodies are dual-named by default ("Sea of Japan (East Sea)",
 "Persian Gulf (Arabian Gulf)", 0033, 0034); under a view with its own name, that name, the others
 kept as aliases ("East Sea" under KO, "Gulf of America" under US, 0035). The view whose names
-apply is the first of the order the tables know (`de_facto` first: the defaults).
+apply is the first of the order the tables know (`de_facto` first: the defaults). The dual names are
+English; asked for in another language, the default is that language's own name for the water, as the
+names packs have it: 日本海 in Japanese and 동해 in Korean, الخليج العربي in Arabic and خلیج فارس in
+Persian, "lac Ontario" in French.
 
 **A view's names in its own languages.** Where the view's government names the place in its own
 language (its first, `datasets/languages/world.json`), the tables carry that name too, citing the
@@ -291,5 +294,7 @@ there keeps the default view's city and locality (0055).
 - **Maritime areas.** The dataset's 29 sea and island disputes with their Marine Regions EEZ
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
   country.
+- **A disputed area's default name** (`Disputed.name`) is English in every language; only a view's
+  own name has others.
 - **Search.** The names only a view uses are labels: search for "Nansha Islands" doesn't find the
   Spratly Islands.

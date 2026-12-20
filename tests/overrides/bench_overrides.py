@@ -151,7 +151,7 @@ def main():
         engine = rules(n_rules, Path(tmp))
         print(f"{len(engine):,} rules loaded              {time.process_time() - t:8.3f} s")
         answers = results(n_results)
-        relabel = lambda r: f"{r.city.name if r.city else '?'}, {r.admin1.name if r.admin1 else '?'}"  # noqa: E731
+        relabel = lambda r: (f"{r.city.name if r.city else '?'}, {r.admin1.name if r.admin1 else '?'}", ())  # noqa: E731
         engine.apply(answers[0], answers[0].lat, answers[0].lon, relabel=relabel)  # loads the GeoJSON
         t = time.process_time()
         out = [engine.apply(r, r.lat, r.lon, relabel=relabel) for r in answers]

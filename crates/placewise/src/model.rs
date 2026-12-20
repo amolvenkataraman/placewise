@@ -167,15 +167,29 @@ pub struct Disputed {
     pub decision: Option<String>,
 }
 
+/// One name a label is made of, and the [`Answer`] field it is the name of.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[non_exhaustive]
+pub struct LabelPart {
+    /// "city", "admin1", "country", "within", "water", "disputed" ...
+    pub field: String,
+    pub name: String,
+}
+
 /// The place names of a point (Python's `Result`).
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct Answer {
     pub lat: f64,
     pub lon: f64,
-    /// "Toronto, Ontario, Canada".
+    /// "Toronto, Ontario, Canada": one line to show, written as its language writes it
+    /// ("加拿大安大略省多伦多"). Read [`Answer::label_parts`] instead of splitting it.
     #[serde(default)]
     pub label: String,
+    /// The names the label is made of, smallest place first; empty where no field names it
+    /// (far offshore, or a text an override rule sets).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub label_parts: Vec<LabelPart>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub country: Option<Place>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -264,7 +278,8 @@ impl Answer {
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 #[non_exhaustive]
 pub struct AreaAnswer {
-    /// The fields that are the same all over the area; the rest are empty.
+    /// The fields that are the same all over the area; the rest are empty. Its `lat` and `lon` are
+    /// the point the engine looked up, in the area's first part, not its centre.
     #[serde(rename = "result")]
     pub answer: Answer,
     /// The fields that may differ inside the area.

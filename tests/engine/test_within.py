@@ -28,6 +28,10 @@ def parks_near(r):
     return [(n.place.name, round(n.distance_km, 1)) for n in r.near if n.place.kind == PlaceKind.PARK]
 
 
+def label_text(settings, result):
+    return _results.compose(settings, result)[0]
+
+
 def test_within_lists_every_park_most_significant_first(geo):
     r = geo.lookup(0.75, -139.75)  # in the preserve, the national park and the forest
     assert [p.name for p in r.within] == ["Alpha Preserve", "Alpha National Park", "North Forest"]
@@ -124,9 +128,9 @@ def test_label_names_a_national_or_state_park_instead_of_state_and_country(geo, 
     assert off.lookup(0.75, -139.75).label == plain.label  # label.parks = false: the plain rule
     # in or beside the locality (within 5 km): "<locality>, <park>"
     inside = dataclasses.replace(r, matches={**r.matches, "locality": Match(Relation.WITHIN, 0.0)})
-    assert _results.compose(geo.settings.label, inside) == "Alpha City, Alpha Preserve"
-    assert _results.compose(geo.settings.label, near(r, 4.9, "locality")) == "Alpha City, Alpha Preserve"
-    assert _results.compose(geo.settings.label, near(r, 5.1, "locality", "city")) == "Alpha Preserve"
+    assert label_text(geo.settings.label, inside) == "Alpha City, Alpha Preserve"
+    assert label_text(geo.settings.label, near(r, 4.9, "locality")) == "Alpha City, Alpha Preserve"
+    assert label_text(geo.settings.label, near(r, 5.1, "locality", "city")) == "Alpha Preserve"
 
 
 def test_label_park_rule_skips_local_and_regional_parks(geo, packs):
@@ -144,7 +148,7 @@ def test_label_names_a_national_forest_outside_towns(geo, packs):
     plain = Geocoder(packs=[packs[0]]).lookup(0.57, -139.75).label
     assert plain == "Northam, North Province, Alphaland"
     for km in (0.0, 4.9):
-        assert _results.compose(geo.settings.label, near(r, km, "locality", "city")) == plain
+        assert label_text(geo.settings.label, near(r, km, "locality", "city")) == plain
     off = Geocoder(packs=list(packs), settings=Settings(label=LabelSettings(parks=False)))
     assert off.lookup(0.57, -139.75).label == plain
 
@@ -152,25 +156,25 @@ def test_label_names_a_national_forest_outside_towns(geo, packs):
 def test_label_park_alone_without_a_locality(geo):
     r = geo.lookup(0.75, -139.75)
     bare = dataclasses.replace(r, locality=None, city=None)
-    assert _results.compose(geo.settings.label, bare) == "Alpha Preserve"
+    assert label_text(geo.settings.label, bare) == "Alpha Preserve"
     # no locality: the city leads only when the point is in or beside it and its point lies in the
     # park's box, else it would name a town outside the park (Alpha City's point is 22 km east of
     # the preserve)
     far = dataclasses.replace(r, locality=None)
-    assert _results.compose(geo.settings.label, far) == "Alpha Preserve"
-    assert _results.compose(geo.settings.label, near(far, 1.0, "city")) == "Alpha Preserve"  # its box
+    assert label_text(geo.settings.label, far) == "Alpha Preserve"
+    assert label_text(geo.settings.label, near(far, 1.0, "city")) == "Alpha Preserve"  # its box
     inside = dataclasses.replace(r.city, name="Preserve Village", point=Point(0.75, -139.75))
     village = near(dataclasses.replace(far, city=inside), 0.0, "city")
-    assert _results.compose(geo.settings.label, village) == "Preserve Village, Alpha Preserve"
-    assert _results.compose(geo.settings.label, dataclasses.replace(village, matches=r.matches)) == (
+    assert label_text(geo.settings.label, village) == "Preserve Village, Alpha Preserve"
+    assert label_text(geo.settings.label, dataclasses.replace(village, matches=r.matches)) == (
         "Alpha Preserve"  # 27.8 km from the point
     )
     city_style = LabelSettings(style="city")
-    assert _results.compose(city_style, dataclasses.replace(r, locality=None)) == "Alpha Preserve"
+    assert label_text(city_style, dataclasses.replace(r, locality=None)) == "Alpha Preserve"
     beside = near(dataclasses.replace(r, locality=None), 1.0, "city")
-    assert _results.compose(city_style, beside) == "Alpha City, Alpha Preserve"
+    assert label_text(city_style, beside) == "Alpha City, Alpha Preserve"
     same = dataclasses.replace(r, locality=dataclasses.replace(r.locality, name="Alpha Preserve"))
-    assert _results.compose(geo.settings.label, same) == "Alpha Preserve"  # no "X, X"
+    assert label_text(geo.settings.label, same) == "Alpha Preserve"  # no "X, X"
 
 
 def test_without_park_packs_nothing_changes(packs, geo):

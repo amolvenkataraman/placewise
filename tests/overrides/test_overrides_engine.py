@@ -48,7 +48,7 @@ def test_apply_returns_a_new_result_and_leaves_the_input_alone():
 def test_relabel_hook_recomposes_the_label_after_name_changes():
     eng = engine(repo={"rename": [{"id": MISSISSAUGA.id, "name": "Sauga"}]})
     out = eng.apply(
-        mississauga_result(), *MISSISSAUGA_PT, relabel=lambda r: f"{r.locality.name}, {r.admin1.name}"
+        mississauga_result(), *MISSISSAUGA_PT, relabel=lambda r: (f"{r.locality.name}, {r.admin1.name}", ())
     )
     assert out.label == "Sauga, Ontario"
     assert out.sources["label"] == "override:repo:repo.toml#1"

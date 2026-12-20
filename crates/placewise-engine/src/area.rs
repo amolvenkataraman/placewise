@@ -610,7 +610,7 @@ impl<C: Container> Engine<C> {
         straddles: &mut Vec<&'static str>,
         towns: [Option<[f64; 2]>; 2],
         land: bool,
-    ) -> Result<String, Error> {
+    ) -> Result<label::Composed, Error> {
         let on_land = land && point.basis.land;
         let mut labels = Vec::with_capacity(4);
         for city in towns[0].map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]) {
@@ -646,7 +646,7 @@ impl<C: Container> Engine<C> {
         p: &Point,
         land: bool,
         decided: bool,
-    ) -> Result<String, Error> {
+    ) -> Result<label::Composed, Error> {
         let views = self.admin.worldviews.as_ref().map(|w| &w.tables);
         let mut facts = Facts::new(
             &self.catalog,
@@ -660,15 +660,13 @@ impl<C: Container> Engine<C> {
         facts.set_at(self.point_at(p));
         if let Some(w) = &p.water {
             if matches!(w.relation, Relation::On | Relation::Over) {
-                let name = facts.name(w.place)?;
-                let kind = facts.water_type(w.place)?;
-                return Ok(label::phrase(label::OnWater::On, &name, &kind));
+                return facts.on_water_label(label::OnWater::On, w.place);
             }
         }
         if land || !decided {
             return self.compose(&mut facts, &s.label, p);
         }
-        Ok(crate::consts::OFFSHORE_LABEL.to_string())
+        Ok(label::Composed::text(crate::consts::OFFSHORE_LABEL.to_string()))
     }
 }
 

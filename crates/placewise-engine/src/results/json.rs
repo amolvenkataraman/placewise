@@ -25,7 +25,8 @@ impl<C: Container> Engine<C> {
         let mut r = Map::new();
         r.insert("lat".into(), json!(lat));
         r.insert("lon".into(), json!(lon));
-        r.insert("label".into(), json!(p.label));
+        r.insert("label".into(), json!(p.label.text));
+        r.insert("label_parts".into(), label_parts_json(&p.label));
         for (k, field) in PLACE_FIELDS.iter().enumerate() {
             let v = match p.fields[k] {
                 Some(pr) => self.place_json(facts, pr)?,
@@ -102,16 +103,74 @@ impl<C: Container> Engine<C> {
     }
 
     fn disputed_json(&self, facts: &mut Facts<'_, C>, p: &Point) -> Result<Value, Error> {
-        let Some(d) = &p.disputed else {
+        let Some(x) = self.dispute_of(facts, p)? else {
             return Ok(Value::Null);
         };
-        let admin1 = self.admin.admin1;
+        let applied = p.disputed.as_ref().map_or("", |d| d.applied.as_str());
+        let mut views = Map::new();
+        for (k, v) in x.views {
+            views.insert(k, json!(v));
+        }
+        let mut names = Map::new();
+        for (k, v) in x.names {
+            names.insert(k, json!(v));
+        }
+        let by = (!x.administered_by.is_empty()).then_some(x.administered_by);
+        Ok(json!({
+            "administered_by": by,
+            "applied_view": applied,
+            "claimants": x.claimants.into_iter().collect::<Vec<_>>(),
+            "decision": x.decision,
+            "locked": false,
+            "name": x.name,
+            "names": names,
+            "views": views,
+        }))
+    }
+
+    /// `Result.disputed` of point `i` of an admin answer under `order`, named as `facts` names
+    /// places (null where nothing is flagged, or off land): what search says of its Entities.
+    pub fn disputed_of_answer(
+        &self,
+        facts: &mut Facts<'_, C>,
+        a: &crate::answer::Admin,
+        order: &crate::worldview::Order,
+        i: usize,
+    ) -> Result<Value, Error> {
+        if a.cidx[i] < 0 {
+            return Ok(Value::Null);
+        }
+        let mut p = Point {
+            disputed: Some(super::dispute(a, order, i)),
+            ..Point::default()
+        };
+        for (k, layer, row) in [
+            (super::label::COUNTRY, self.admin.countries, a.cidx[i]),
+            (super::label::ADMIN1, self.admin.admin1, a.aidx[i]),
+        ] {
+            if let (Some(layer), Ok(row)) = (layer, usize::try_from(row)) {
+                p.fields[k] = Some(PlaceRef::own(layer, row));
+            }
+        }
+        self.disputed_json(facts, &p)
+    }
+
+    /// What `Result.disputed` says of a point, named in the query's languages; None where nothing
+    /// is flagged.
+    pub(crate) fn dispute_of(
+        &self,
+        facts: &Facts<'_, C>,
+        p: &Point,
+    ) -> Result<Option<crate::worldview::Dispute>, Error> {
+        let Some(d) = &p.disputed else {
+            return Ok(None);
+        };
         let mut admin1_name = String::new();
         if d.sub >= 0 || d.foreign >= 0 {
             let row = if d.sub >= 0 { d.sub } else { d.aidx };
             // the admin1's stored name, as the Python engine names a disputed area after it (not
             // the name the names tables resolve for the query's languages)
-            if let (Some(layer), Ok(row)) = (admin1, usize::try_from(row)) {
+            if let (Some(layer), Ok(row)) = (self.admin.admin1, usize::try_from(row)) {
                 let cat = facts.cat();
                 admin1_name = match cat.strs_or_empty(layer, "name")?.get(row) {
                     "" => cat.strs_or_empty(layer, "id")?.get(row).to_string(),
@@ -122,41 +181,26 @@ impl<C: Container> Engine<C> {
         let found = self
             .admin
             .disputed(d.cidx, d.area, d.sub, d.foreign, &d.applied, || admin1_name);
-        Ok(match found {
-            Some(mut x) => {
-                // the view's name in the query's languages, where the tables have one
-                if !x.languages.is_empty() {
-                    let anchor = p.at();
-                    let over: Vec<(&str, &str)> = x
-                        .languages
-                        .iter()
-                        .map(|(t, s)| (t.as_str(), s.as_str()))
-                        .collect();
-                    if let Some(n) = facts.over_name(anchor, &over)? {
-                        x.name = n;
-                    }
-                }
-                let mut views = Map::new();
-                for (k, v) in x.views {
-                    views.insert(k, json!(v));
-                }
-                let mut names = Map::new();
-                for (k, v) in x.names {
-                    names.insert(k, json!(v));
-                }
-                let by = (!x.administered_by.is_empty()).then_some(x.administered_by);
-                json!({
-                    "administered_by": by,
-                    "applied_view": d.applied,
-                    "claimants": x.claimants.into_iter().collect::<Vec<_>>(),
-                    "decision": x.decision,
-                    "locked": false,
-                    "name": x.name,
-                    "names": names,
-                    "views": views,
-                })
+        let Some(mut x) = found else {
+            return Ok(None);
+        };
+        // the view's name in the query's languages, where the tables have one
+        if !x.languages.is_empty() {
+            let over: Vec<(&str, &str)> = x
+                .languages
+                .iter()
+                .map(|(t, s)| (t.as_str(), s.as_str()))
+                .collect();
+            if let Some(n) = facts.over_name(p.at(), &over)? {
+                x.name = n;
             }
-            None => Value::Null,
-        })
+        }
+        Ok(Some(x))
     }
+}
+
+/// `Result.label_parts`: the names a label is made of, each with the field it names.
+pub(crate) fn label_parts_json(label: &super::label::Composed) -> Value {
+    let part = |(field, name): &(&str, String)| json!({"field": field, "name": name});
+    Value::Array(label.parts.iter().map(part).collect())
 }

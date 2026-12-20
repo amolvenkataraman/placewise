@@ -22,7 +22,7 @@ use placewise_engine::naming::rules::office_area_name;
 use placewise_engine::overrides::Overrides;
 use placewise_engine::overrides::rules::Rule as OverrideRule;
 use placewise_engine::overrides::state::compose_label;
-use placewise_engine::results::label::{ADMIN1, COUNTRY, PLACE_FIELDS};
+use placewise_engine::results::label::{ADMIN1, COUNTRY, Composed, PLACE_FIELDS};
 use placewise_engine::results::place::{Match, Place, bbox_json, point_json};
 use placewise_engine::results::places::PlaceRef;
 use placewise_engine::results::{Relation, Settings, Sources, matches};
@@ -271,7 +271,7 @@ impl<C: Container> Lookups for EngineLookups<'_, C> {
                 applied.relabel(|r| {
                     // offshore labels name a reference place, not the answer's fields
                     if r["country"].is_null() && r["admin1"].is_null() {
-                        r["label"].as_str().unwrap_or_default().to_string()
+                        Composed::text(r["label"].as_str().unwrap_or_default().to_string())
                     } else {
                         compose_label(&s.label, r)
                     }

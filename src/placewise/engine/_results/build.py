@@ -2,18 +2,21 @@
 per point, its fields as layer rows, its nearby entries, time zone, sources, label and matches;
 this asks the engine for the Places (each once) and makes the Result objects.
 
-The label is "<name>, <admin1>, <country>", consecutive repeats dropped ("New York, United States"),
+`label_parts` has the names a label is made of, smallest first, and `label` their text: Chinese and
+Japanese names largest first with nothing between them, any others smallest first with commas. It is
+"<name>, <admin1>, <country>", consecutive repeats dropped ("New York, United States"),
 where <name> is the locality (label.style "locality", the default) or the city (style "city"),
 each falling back to the other; in a national or state park it is "<name>, <park>", or the park
 alone without one (label.parks, on by default); label.template formats any field instead (only
 `{field}` placeholders and `{{`, `}}`). Far offshore, the label names a reference place:
 "Offshore, 15 km S of Toronto", and the time zone is the nautical zone of the longitude
 (Etc/GMT+10 at 150 W; source "nautical:longitude"). On a sea or lake, the label names it ("On
-Lake Ontario"). `compose` is the same rule for a Result's fields, for the overrides' relabel.
+Lake Ontario"; its name alone in another language). `compose` is the same rule for a Result's
+fields, for the overrides' relabel.
 """
 
 from placewise import _core
-from placewise.model import Match, Nearby, Relation, Result
+from placewise.model import LabelPart, Match, Nearby, Relation, Result
 
 # the place fields, as crates/placewise-engine results/label.rs PLACE_FIELDS
 FIELDS = ("country", "admin1", "admin2", "city", "locality", "sublocality", "borough", "postal", "admin3")
@@ -43,7 +46,9 @@ def build(geo, lat, lon, found, locked, prefs=None):
         d = disputed[i]
         results.append(
             Result(
-                lat=la, lon=lo, label=labels[i], country=places[f[0]], admin1=places[f[1]],
+                lat=la, lon=lo, label=labels[i][0],
+                label_parts=tuple(LabelPart(*p) for p in labels[i][1]),
+                country=places[f[0]], admin1=places[f[1]],
                 admin2=places[f[2]], city=places[f[3]], locality=places[f[4]], sublocality=places[f[5]],
                 borough=places[f[6]], postal=places[f[7]], admin3=places[f[8]], tz=tz[i],
                 regions=tuple(places[k] for k in regions[i]), within=tuple(places[k] for k in within[i]),
@@ -68,8 +73,8 @@ def _places(geo, spec, prefs):
 
 
 def compose(label_settings, fields):
-    """The label from a Result's fields (a dict of them, or the Result itself), by the compiled
-    engine's rule (crates/placewise-engine, results/label.rs)."""
+    """(label, label_parts) from a Result's fields (a dict of them, or the Result itself), by the
+    compiled engine's rule (crates/placewise-engine, results/label.rs)."""
     get = fields.get if isinstance(fields, dict) else lambda k: getattr(fields, k)
     matches = get("matches") or {}
     places = []
@@ -90,8 +95,9 @@ def compose(label_settings, fields):
         for p in within
     ]
     airport, water, country = get("airport"), get("water"), get("country")
-    return _core.compose_label(
+    label, made_of = _core.compose_label(
         label_settings.style, label_settings.template, bool(label_settings.parks), places,
         regions[0].name if regions else None, parks, airport.place.name if airport else None,
         water.place.name if water else None, country.name_en if country else None,
     )  # fmt: skip
+    return label, tuple(LabelPart(*p) for p in made_of)

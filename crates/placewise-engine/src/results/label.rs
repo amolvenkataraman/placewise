@@ -1,4 +1,5 @@
-//! Labels (docs/naming.md, "Labels"): "<name>, <admin1>, <country>" with consecutive repeats
+//! Labels (docs/naming.md, "Labels"): the parts a label is made of ([`Composed::parts`]) and their
+//! text, written as their script does ([`written`]): "<name>, <admin1>, <country>" with repeats
 //! dropped, where <name> is the locality (style "locality") or the city (style "city"), each
 //! falling back to the other; in a national or state park "<name>, <park>" when the point is in
 //! or beside <name>, else the park alone; in a national forest (or another park that takes in
@@ -38,6 +39,8 @@ const REGION: &str = "region";
 const WITHIN: &str = "within";
 const AIRPORT: &str = "airport";
 const WATER: &str = "water";
+/// A disputed area's name, on ground that no country and no place names.
+const DISPUTED: &str = "disputed";
 
 /// A place field's name, point and distance (a park label leads with a place only where the point
 /// is in or beside it, and with a city only where its point is in the park).
@@ -79,6 +82,8 @@ pub struct Fields<'a> {
     pub within: Vec<Park<'a>>,
     pub airport: Option<&'a str>,
     pub water: Option<&'a str>,
+    /// the disputed area's name, for ground nothing else names (Scarborough Shoal)
+    pub disputed: Option<&'a str>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -148,6 +153,68 @@ impl Template {
     }
 }
 
+/// A label: the text to show, and the names it is made of, each with the Result's field it is the
+/// name of, smallest place first. An application that lays names out its own way reads the parts
+/// and never takes the text apart.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub struct Composed {
+    pub text: String,
+    /// (a field of [`PLACE_FIELDS`], "within", "region", "airport", "water" or "disputed", name).
+    /// Empty for a text no field names: offshore, or one an override rule gives.
+    pub parts: Vec<(&'static str, String)>,
+}
+
+impl Composed {
+    /// A text that names none of the Result's fields.
+    pub fn text(text: String) -> Self {
+        Self {
+            text,
+            parts: Vec::new(),
+        }
+    }
+
+    /// One field's name alone.
+    pub fn one(field: &'static str, name: &str) -> Self {
+        Self::of(vec![(field, name.to_string())])
+    }
+
+    fn of(parts: Vec<(&'static str, String)>) -> Self {
+        let names: Vec<&str> = parts.iter().map(|(_, n)| n.as_str()).collect();
+        Self {
+            text: written(&names),
+            parts,
+        }
+    }
+}
+
+/// Names, smallest place first, as one line of text. Names all in Chinese characters or kana are
+/// written as addresses are in China, Taiwan, Hong Kong, Macao and Japan: the largest first,
+/// nothing between them ("加拿大安大略省多伦多"; libaddressinput's `fmt` of CN, TW, HK and JP, and
+/// the UPU's addressing guides). Any others: smallest first, with ", ". One name in another script
+/// ("Toronto") makes the whole line the latter, since unseparated scripts run together.
+pub fn written(names: &[&str]) -> String {
+    if names.len() > 1 && names.iter().all(|n| is_han_kana(n)) {
+        return names.iter().rev().copied().collect();
+    }
+    names.join(", ")
+}
+
+/// Whether every letter of `name` is a Chinese character or kana, and one is.
+fn is_han_kana(name: &str) -> bool {
+    let han_kana = |c: char| {
+        matches!(u32::from(c),
+            0x3005..=0x3007 | 0x3040..=0x30FF | 0x31F0..=0x31FF | 0x3400..=0x4DBF | 0x4E00..=0x9FFF
+            | 0xF900..=0xFAFF | 0x2_0000..=0x3_FFFF)
+    };
+    name.chars().any(han_kana) && name.chars().all(|c| han_kana(c) || !c.is_alphabetic())
+}
+
+/// Whether every letter of `name` is a Latin one.
+fn is_latin(name: &str) -> bool {
+    name.chars()
+        .all(|c| !c.is_alphabetic() || matches!(u32::from(c), 0..=0x24F | 0x1E00..=0x1EFF))
+}
+
 /// How labels are composed (LabelSettings).
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct Label {
@@ -169,8 +236,11 @@ impl Default for Label {
 }
 
 /// The label of a point on land (or in territorial waters).
-pub fn compose(settings: &Label, f: &Fields<'_>) -> String {
-    let (city, locality) = (f.places[CITY], f.places[LOCALITY]);
+pub fn compose(settings: &Label, f: &Fields<'_>) -> Composed {
+    let (city, locality) = (
+        f.places[CITY].map(|p| (PLACE_FIELDS[CITY], p)),
+        f.places[LOCALITY].map(|p| (PLACE_FIELDS[LOCALITY], p)),
+    );
     let first = if settings.by_locality {
         (locality, city)
     } else {
@@ -183,10 +253,10 @@ pub fn compose(settings: &Label, f: &Fields<'_>) -> String {
         if !lived_in {
             // "Yosemite Valley, Yosemite National Park"
             return match park_local(first, &park) {
-                Some(local) if !same_name(local.name, park.name) => {
-                    format!("{}, {}", local.name, park.name)
+                Some((field, local)) if !same_name(local.name, park.name) => {
+                    Composed::of(vec![(field, local.name.into()), (WITHIN, park.name.into())])
                 }
-                _ => park.name.to_string(),
+                _ => Composed::one(WITHIN, park.name),
             };
         }
         // in a national forest: the town the point is in or beside, else the forest
@@ -194,53 +264,77 @@ pub fn compose(settings: &Label, f: &Fields<'_>) -> String {
         let town = [first.0, first.1]
             .into_iter()
             .flatten()
-            .find(|p| !p.name.is_empty() && p.local());
+            .find(|(_, p)| !p.name.is_empty() && p.local());
         let forest = Named {
             name: park.name,
             ..Named::default()
         };
-        return plain(Some(town.unwrap_or(forest)), f);
+        return plain(Some(town.unwrap_or((WITHIN, forest))), f);
     }
-    plain(first.0.or(first.1), f)
+    let label = plain(first.0.or(first.1), f);
+    match f.disputed {
+        Some(name) if label.parts.is_empty() && !name.is_empty() => Composed::one(DISPUTED, name),
+        _ => label,
+    }
 }
 
-/// "<name>, <admin1>, <country>", consecutive repeats dropped.
-fn plain(name: Option<Named<'_>>, f: &Fields<'_>) -> String {
-    let mut parts: Vec<&str> = Vec::with_capacity(3);
+/// The name, admin 1 and country, consecutive repeats dropped.
+fn plain(name: Option<(&'static str, Named<'_>)>, f: &Fields<'_>) -> Composed {
+    let mut parts: Vec<(&'static str, String)> = Vec::with_capacity(3);
     let country = f.places[COUNTRY];
     // an admin 1 that is the whole country (Natural Earth's Antarctica, Gibraltar, Monaco) often has
     // only the English name where the country has the label's language: still a repeat
     let admin1 = f.places[ADMIN1].filter(|a| country.is_none() || Some(a.name) != f.country_en);
-    for p in [name, admin1, country].into_iter().flatten() {
-        if !p.name.is_empty() && parts.last() != Some(&p.name) {
-            parts.push(p.name);
+    let of = |k: usize, p: Option<Named<'_>>| p.map(|p| (PLACE_FIELDS[k], p.name.to_string()));
+    let name = name.map(|(field, p)| (field, p.name.to_string()));
+    for p in [name, of(ADMIN1, admin1), of(COUNTRY, country)]
+        .into_iter()
+        .flatten()
+    {
+        if !p.1.is_empty() && parts.last().is_none_or(|last| last.1 != p.1) {
+            parts.push(p);
         }
     }
-    parts.join(", ")
+    Composed::of(parts)
 }
 
-fn format(template: &Template, f: &Fields<'_>) -> String {
+/// A template's text, and the fields it named that have a name, in its order.
+fn format(template: &Template, f: &Fields<'_>) -> Composed {
     let name = |i: usize| f.places[i].map_or("", |p| p.name);
-    let value = |field: &str| -> &str {
+    let place = |k: usize| (PLACE_FIELDS[k], name(k));
+    let value = |field: &str| -> (&'static str, &str) {
         match field {
-            "locality" if name(LOCALITY).is_empty() => name(CITY),
-            "city" if name(CITY).is_empty() => name(LOCALITY),
-            REGION => f.region.unwrap_or(""),
-            WITHIN => f.within.first().map_or("", |p| p.name),
-            AIRPORT => f.airport.unwrap_or(""),
-            WATER => f.water.unwrap_or(""),
-            _ => PLACE_FIELDS.iter().position(|&k| k == field).map_or("", name),
+            "locality" if name(LOCALITY).is_empty() => place(CITY),
+            "city" if name(CITY).is_empty() => place(LOCALITY),
+            REGION => (REGION, f.region.unwrap_or("")),
+            WITHIN => (WITHIN, f.within.first().map_or("", |p| p.name)),
+            AIRPORT => (AIRPORT, f.airport.unwrap_or("")),
+            WATER => (WATER, f.water.unwrap_or("")),
+            _ => PLACE_FIELDS
+                .iter()
+                .position(|&k| k == field)
+                .map_or(("", ""), place),
         }
     };
     let mut text = String::new();
+    let mut parts = Vec::new();
     for piece in &template.0 {
         match piece {
             Piece::Text(t) => text.push_str(t),
-            Piece::Field(k) => text.push_str(value(k)),
+            Piece::Field(k) => {
+                let (field, name) = value(k);
+                text.push_str(name);
+                if !name.is_empty() {
+                    parts.push((field, name.to_string()));
+                }
+            }
         }
     }
-    let parts: Vec<&str> = text.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
-    parts.join(", ")
+    let kept: Vec<&str> = text.split(',').map(str::trim).filter(|p| !p.is_empty()).collect();
+    Composed {
+        text: kept.join(", "),
+        parts,
+    }
 }
 
 /// The park a label names, and whether it takes in whole towns: the most significant national or
@@ -265,17 +359,20 @@ pub fn label_park<'a>(within: &[Park<'a>]) -> Option<(Park<'a>, bool)> {
     lived_in.map(|park| (park, true))
 }
 
+/// A city or locality, and which of the two fields it is.
+type Town<'a> = (&'static str, Named<'a>);
+
 /// The place a park label leads with: the style's own field, else the other one, each only where
 /// the point is in or beside it ([`Named::local`]), and the other one only when its point lies in
 /// the park's box (a town far outside the park would mislead); None: the park alone.
-fn park_local<'a>(names: (Option<Named<'a>>, Option<Named<'a>>), park: &Park<'_>) -> Option<Named<'a>> {
-    if let Some(first) = names.0.filter(|p| !p.name.is_empty() && p.local()) {
+fn park_local<'a>(names: (Option<Town<'a>>, Option<Town<'a>>), park: &Park<'_>) -> Option<Town<'a>> {
+    if let Some(first) = names.0.filter(|(_, p)| !p.name.is_empty() && p.local()) {
         return Some(first);
     }
-    let second = names.1.filter(|p| !p.name.is_empty() && p.local())?;
-    match (second.point, park.bbox) {
+    let second = names.1.filter(|(_, p)| !p.name.is_empty() && p.local())?;
+    match (second.1.point, park.bbox) {
         (Some((lat, lon)), Some(bbox)) => bbox_contains(bbox, lat, lon).then_some(second),
-        _ => second.km.is_some().then_some(second), // measured near, the box unknown
+        _ => second.1.km.is_some().then_some(second), // measured near, the box unknown
     }
 }
 
@@ -335,6 +432,17 @@ pub fn on_water(altitude_m: f64, surface_m: f64) -> OnWater {
     if over { OnWater::Over } else { OnWater::On }
 }
 
+/// The label of a point on water: [`phrase`] for an English name, any other language's name alone
+/// ("北冰洋"), which no English words may lead. `name_en`: the water's English name, None where no
+/// names table says (a stored name in Latin letters is taken as English).
+pub fn on_water_label(how: OnWater, name: &str, name_en: Option<&str>, kind: &str) -> Composed {
+    let mut out = Composed::one(WATER, name);
+    if name_en.map_or_else(|| is_latin(name), |en| en == name) {
+        out.text = phrase(how, name, kind);
+    }
+    out
+}
+
 /// "On Lake Tahoe", "On the North Atlantic Ocean", "Over Lake Ontario". `kind`: the water's
 /// `type` ("ocean", "lake"; "" unknown).
 pub fn phrase(how: OnWater, name: &str, kind: &str) -> String {
@@ -349,6 +457,9 @@ pub fn phrase(how: OnWater, name: &str, kind: &str) -> String {
 /// when `label` isn't one naming the water (`name` now, or one of its `aliases`, where a rename
 /// puts the old name). It still names the water, by its new name, whatever else was renamed.
 pub fn rephrase(label: &str, name: &str, aliases: &[String]) -> Option<String> {
+    if label == name || aliases.iter().any(|a| !a.is_empty() && a == label) {
+        return Some(name.to_string()); // a name alone, in another language than English
+    }
     let (word, rest) = label.split_once(' ')?;
     if word != WATER_ON_WORD && word != WATER_OVER_WORD {
         return None;
@@ -376,6 +487,8 @@ fn article(name: &str, kind: &str) -> String {
     if name.to_lowercase().starts_with(&format!("{WATER_THE} ")) {
         return String::new();
     }
+    // a second name in parentheses takes no article ("the Persian Gulf (Arabian Gulf)")
+    let name = name.split_once(" (").map_or(name, |(first, _)| first);
     if WATER_THE_TYPES.contains(&kind)
         || WATER_THE_SUFFIXES.iter().any(|s| name.ends_with(s))
         || WATER_THE_PREFIXES.iter().any(|s| name.starts_with(s))
@@ -448,33 +561,33 @@ mod tests {
     fn plain_labels_drop_repeats_and_fall_back() {
         let s = Label::default();
         assert_eq!(
-            compose(&s, &fields(named("New York"), None)),
+            compose(&s, &fields(named("New York"), None)).text,
             "New York, United States"
         );
         assert_eq!(
-            compose(&s, &fields(None, named("Brooklyn"))),
+            compose(&s, &fields(None, named("Brooklyn"))).text,
             "Brooklyn, New York, United States"
         );
         // an empty name leads to nothing (the first field that is set decides)
         assert_eq!(
-            compose(&s, &fields(named(""), named("Brooklyn"))),
+            compose(&s, &fields(named(""), named("Brooklyn"))).text,
             "New York, United States"
         );
         // an admin 1 under the country's English name repeats it in any language
         let mut f = Fields::default();
         f.places[COUNTRY] = named("南极洲");
         f.places[ADMIN1] = named("Antarctica");
-        assert_eq!(compose(&s, &f), "Antarctica, 南极洲");
+        assert_eq!(compose(&s, &f).text, "Antarctica, 南极洲");
         f.country_en = Some("Antarctica");
-        assert_eq!(compose(&s, &f), "南极洲");
+        assert_eq!(compose(&s, &f).text, "南极洲");
         f.places[COUNTRY] = None;
-        assert_eq!(compose(&s, &f), "Antarctica");
+        assert_eq!(compose(&s, &f).text, "Antarctica");
         let city = Label {
             by_locality: false,
             ..Label::default()
         };
         assert_eq!(
-            compose(&city, &fields(named("Queens"), named("New York City"))),
+            compose(&city, &fields(named("Queens"), named("New York City"))).text,
             "New York City, New York, United States"
         );
     }
@@ -490,23 +603,23 @@ mod tests {
         };
         f.within = vec![park];
         let s = Label::default();
-        assert_eq!(compose(&s, &f), "Yosemite Valley, Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite Valley, Yosemite National Park");
         f.places[LOCALITY] = None;
-        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite National Park");
         f.places[CITY] = Some(Named {
             name: "Wawona",
             point: Some((37.5, -119.6)),
             km: None,
         });
-        assert_eq!(compose(&s, &f), "Wawona, Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Wawona, Yosemite National Park");
         f.places[CITY] = named("Yosemite national park");
-        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite National Park");
         let plain = "Yosemite national park, New York, United States";
         f.within[0].designation = Some("National Forest");
-        assert_eq!(compose(&s, &f), plain);
+        assert_eq!(compose(&s, &f).text, plain);
         f.within[0].designation = None;
         f.within[0].tier = Some(3);
-        assert_eq!(compose(&s, &f), plain);
+        assert_eq!(compose(&s, &f).text, plain);
     }
 
     #[test]
@@ -515,20 +628,20 @@ mod tests {
         // Yosemite's backcountry: Yosemite Valley is 24 km away, so the park stands alone
         let mut f = fields(None, at_km("Yosemite Valley", 23.6));
         f.within = vec![park("Yosemite National Park", 1, None)];
-        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite National Park");
         f.places[LOCALITY] = at_km("Tuolumne Meadows", 12.0);
-        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite National Park");
         // within PARK_LABEL_LOCAL_KM of a place known by its point, or inside one
         f.places[LOCALITY] = at_km("Tuolumne Meadows", 4.9);
-        assert_eq!(compose(&s, &f), "Tuolumne Meadows, Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Tuolumne Meadows, Yosemite National Park");
         f.places[LOCALITY] = at_km("Tuolumne Meadows", 5.1);
-        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite National Park");
         f.places[LOCALITY] = at_km("Wawona", 0.0);
-        assert_eq!(compose(&s, &f), "Wawona, Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Wawona, Yosemite National Park");
         // the city leads when the locality is far and the city near
         f.places[LOCALITY] = at_km("Tuolumne Meadows", 12.0);
         f.places[CITY] = at_km("Yosemite Valley", 1.0);
-        assert_eq!(compose(&s, &f), "Yosemite Valley, Yosemite National Park");
+        assert_eq!(compose(&s, &f).text, "Yosemite Valley, Yosemite National Park");
     }
 
     #[test]
@@ -541,7 +654,7 @@ mod tests {
         f.places[ADMIN1] = named("California");
         f.within = vec![forest];
         assert_eq!(
-            compose(&s, &f),
+            compose(&s, &f).text,
             "Eldorado National Forest, California, United States"
         );
         let city = Label {
@@ -549,7 +662,7 @@ mod tests {
             ..Label::default()
         };
         assert_eq!(
-            compose(&city, &f),
+            compose(&city, &f).text,
             "Eldorado National Forest, California, United States"
         );
         // in a town inside the forest, or beside one: the town, as anywhere else
@@ -557,35 +670,38 @@ mod tests {
         for km in [0.0, 4.9] {
             f.places[LOCALITY] = pollock(km);
             f.places[CITY] = pollock(km);
-            assert_eq!(compose(&s, &f), plain);
+            assert_eq!(compose(&s, &f).text, plain);
         }
         // unknown distances keep the town
         f.places[LOCALITY] = named("Pollock Pines");
         f.places[CITY] = named("Pollock Pines");
-        assert_eq!(compose(&s, &f), plain);
+        assert_eq!(compose(&s, &f).text, plain);
         f.places[LOCALITY] = pollock(17.8);
         f.places[CITY] = pollock(17.8);
         // a national or state park inside the forest names the label first
         f.within = vec![park("Sly Park", 2, Some("State Park")), forest];
-        assert_eq!(compose(&s, &f), "Sly Park");
+        assert_eq!(compose(&s, &f).text, "Sly Park");
         // a regional park inside it (listed after the forest, most significant first): the forest
         f.within = vec![forest, park("Jenkinson Lake", 3, Some("Recreation Area"))];
         assert_eq!(
-            compose(&s, &f),
+            compose(&s, &f).text,
             "Eldorado National Forest, California, United States"
         );
         // other lived-in designations alike; a forest of tier 3 names nothing
         f.within = vec![park("Naturpark Altmühltal", 2, Some("Nature Park"))];
-        assert_eq!(compose(&s, &f), "Naturpark Altmühltal, California, United States");
+        assert_eq!(
+            compose(&s, &f).text,
+            "Naturpark Altmühltal, California, United States"
+        );
         f.within = vec![park("Eldorado National Forest", 3, Some("National Forest"))];
-        assert_eq!(compose(&s, &f), "Pollock Pines, California, United States");
+        assert_eq!(compose(&s, &f).text, "Pollock Pines, California, United States");
         // label.parks = false: the plain rule
         f.within = vec![forest];
         let off = Label {
             parks: false,
             ..Label::default()
         };
-        assert_eq!(compose(&off, &f), "Pollock Pines, California, United States");
+        assert_eq!(compose(&off, &f).text, "Pollock Pines, California, United States");
     }
 
     #[test]
@@ -602,13 +718,16 @@ mod tests {
         };
         assert_eq!(
             compose(&s(t("{locality} ({country})")), &f),
-            "Toronto (United States)"
+            Composed {
+                text: "Toronto (United States)".into(),
+                parts: vec![("city", "Toronto".into()), ("country", "United States".into())],
+            }
         );
         assert_eq!(
-            compose(&s(t("{within}, {borough}, , {nothing}, {admin1}")), &f),
+            compose(&s(t("{within}, {borough}, , {nothing}, {admin1}")), &f).text,
             "High Park, New York"
         );
-        assert_eq!(compose(&s(t("{{{city}}}")), &f), "{Toronto}");
+        assert_eq!(compose(&s(t("{{{city}}}")), &f).text, "{Toronto}");
         for bad in [
             "{city!r}",
             "{city:>9}",
@@ -621,6 +740,71 @@ mod tests {
         ] {
             assert!(Template::parse(bad).is_err(), "{bad}");
         }
+    }
+
+    #[test]
+    fn chinese_and_japanese_names_are_written_largest_first() {
+        assert_eq!(written(&["多伦多", "安大略省", "加拿大"]), "加拿大安大略省多伦多");
+        assert_eq!(
+            written(&["トロント", "オンタリオ州", "カナダ"]),
+            "カナダオンタリオ州トロント"
+        );
+        // one name in another script, or any other script: as in English
+        assert_eq!(
+            written(&["Toronto", "安大略省", "加拿大"]),
+            "Toronto, 安大略省, 加拿大"
+        );
+        assert_eq!(written(&["서울특별시", "대한민국"]), "서울특별시, 대한민국");
+        assert_eq!(written(&["多伦多"]), "多伦多");
+        assert_eq!(written(&[]), "");
+        let mut f = Fields::default();
+        f.places[CITY] = named("多伦多");
+        f.places[ADMIN1] = named("安大略省");
+        f.places[COUNTRY] = named("加拿大");
+        let label = compose(&Label::default(), &f);
+        assert_eq!(label.text, "加拿大安大略省多伦多");
+        // the parts stay smallest first, whatever the text does
+        let parts = [("city", "多伦多"), ("admin1", "安大略省"), ("country", "加拿大")];
+        assert_eq!(label.parts, parts.map(|(k, n)| (k, n.to_string())));
+    }
+
+    #[test]
+    fn a_disputed_area_names_ground_nothing_else_names() {
+        let mut f = Fields {
+            disputed: Some("Scarborough Shoal"),
+            ..Fields::default()
+        };
+        let s = Label::default();
+        assert_eq!(compose(&s, &f), Composed::one("disputed", "Scarborough Shoal"));
+        f.places[COUNTRY] = named("Philippines");
+        assert_eq!(compose(&s, &f), Composed::one("country", "Philippines"));
+    }
+
+    #[test]
+    fn a_water_label_is_english_only_for_an_english_name() {
+        let on = |name, en, kind| on_water_label(OnWater::On, name, en, kind);
+        assert_eq!(
+            on("Arctic Ocean", Some("Arctic Ocean"), "ocean").text,
+            "On the Arctic Ocean"
+        );
+        assert_eq!(
+            on("北冰洋", Some("Arctic Ocean"), "ocean"),
+            Composed::one("water", "北冰洋")
+        );
+        assert_eq!(
+            on("lac Ontario", Some("Lake Ontario"), "lake").text,
+            "lac Ontario"
+        );
+        assert_eq!(on("Lake Ontario", None, "lake").text, "On Lake Ontario");
+        assert_eq!(on("日本海", None, "sea").text, "日本海");
+        assert_eq!(
+            phrase(OnWater::On, "Persian Gulf (Arabian Gulf)", "gulf"),
+            "On the Persian Gulf (Arabian Gulf)"
+        );
+        assert_eq!(
+            rephrase("北冰洋", "新名", &["北冰洋".into()]).as_deref(),
+            Some("新名")
+        );
     }
 
     #[test]

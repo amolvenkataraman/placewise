@@ -37,7 +37,7 @@ def test_label_sets_fields_inside_its_area_only():
     }
     eng = engine(repo={"label": [rule]})
     port_credit = dataclasses.replace(mississauga_result(), lat=43.5503, lon=-79.5868)
-    out = eng.apply(port_credit, 43.5503, -79.5868, relabel=lambda r: "should not be used")
+    out = eng.apply(port_credit, 43.5503, -79.5868, relabel=lambda r: ("should not be used", ()))
     assert out.sublocality.name == "Port Credit" and out.sublocality.kind.value == "sublocality"
     assert out.label == "Port Credit, Mississauga"
     assert out.sources["label"] == out.sources["sublocality"] == "override:repo:repo.toml#1"

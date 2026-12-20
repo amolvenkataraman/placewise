@@ -6,6 +6,8 @@ use std::collections::BTreeSet;
 
 use serde_json::{Map, Value, json};
 
+use crate::results::label::Composed;
+
 /// The admin chain fields.
 pub const PLACE_FIELDS: [&str; 8] = [
     "country",
@@ -52,7 +54,7 @@ impl State {
         for k in PLACE_FIELDS.iter().chain(&NEARBY_FIELDS) {
             fields.insert((*k).into(), get(k));
         }
-        for k in LIST_FIELDS.iter().chain(&["near"]) {
+        for k in LIST_FIELDS.iter().chain(&["near", "label_parts"]) {
             let v = get(k);
             fields.insert((*k).into(), if v.is_array() { v } else { json!([]) });
         }
@@ -287,23 +289,28 @@ pub fn with(place: &Value, key: &str, value: Value) -> Value {
 /// The label of an answer in `Result.to_dict()` form after a rule renamed something in it: a label
 /// naming the water the point is on still does; an offshore label names a reference place, not the
 /// answer's fields, and stays; any other is composed anew ([`compose_label`]).
-pub fn relabelled(settings: &crate::results::label::Label, result: &Value) -> String {
+pub fn relabelled(settings: &crate::results::label::Label, result: &Value) -> Composed {
     let label = result.get("label").and_then(Value::as_str).unwrap_or_default();
+    let on_water = |name: &str, text: String| Composed {
+        text,
+        ..Composed::one("water", name)
+    };
     let water = result.get("water").and_then(|w| w.get("place"));
-    if let Some(text) = water.and_then(|w| crate::results::label::rephrase(label, name_of(w), &aliases_of(w)))
+    if let Some(w) = water
+        && let Some(text) = crate::results::label::rephrase(label, name_of(w), &aliases_of(w))
     {
-        return text;
+        return on_water(name_of(w), text);
     }
     let none = |k: &str| result.get(k).is_none_or(Value::is_null);
     if none("country") && none("admin1") {
-        return label.to_string();
+        return Composed::text(label.to_string());
     }
     compose_label(settings, result)
 }
 
 /// The label of an answer in `Result.to_dict()` form, by the engine's rule
 /// ([`crate::results::label::compose`]): what a rename recomposes it from.
-pub fn compose_label(settings: &crate::results::label::Label, result: &Value) -> String {
+pub fn compose_label(settings: &crate::results::label::Label, result: &Value) -> Composed {
     use crate::results::label::{Fields, Named, PLACE_FIELDS as LABEL_FIELDS, Park, compose};
     let point = |p: &Value| {
         let pt = p.get("point")?;

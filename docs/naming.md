@@ -78,7 +78,7 @@ names are never matched by a tag. A place's own region is the one the build gave
 country or subdivision it lies in, `names/region`).
 
 The same resolution names the Places of a `Result` and its label: with default settings a point in
-Tokyo (35.69, 139.70) is labelled "東京都, 日本", with `languages=["en"]` "Tokyo, Japan". It runs in
+Tokyo (35.69, 139.70) is labelled "日本東京都", with `languages=["en"]` "Tokyo, Japan". It runs in
 the Rust engine (`placewise_engine::names`); Python, the server and wasm pass the settings through.
 
 ### A point's languages
@@ -108,16 +108,16 @@ The label at one point of each region, over data 2026.12 with every names pack i
 
 | Region | Local languages (policy) | Label by default | With `languages=["en"]` |
 |---|---|---|---|
-| CN | zh-Hans | 北京市, 中国 | Beijing, China |
+| CN | zh-Hans | 中国北京市 | Beijing, China |
 | CN-XZ | bo, zh-Hans | ལྷ་ས།, བོད་རང་སྐྱོང་ལྗོངས།, རྒྱ་ནག | Lhasa, Tibet, China |
 | HK | zh-Hant-HK, en | Victoria, 中西區, 香港 | Victoria, Central and Western District, Hong Kong |
 | MO | zh-Hant-MO, pt | 澳門 | Macau, Macao |
-| TW | zh-Hant-TW | 臺北, 臺北市, 台灣 | Taipei, Taipei City, Taiwan |
+| TW | zh-Hant-TW | 台灣臺北市臺北 | Taipei, Taipei City, Taiwan |
 | BE-VAN / BE-WNA / BE-BRU | nl / fr / fr, nl | Antwerpen, België / Namur, Belgique / Bruxelles, Région de Bruxelles-Capitale, Belgique | Antwerp, Belgium / Namur, Belgium / Brussels, Belgium |
 | CH-TI / CH-GR / CH-GE | it / de, rm, it / fr | Lugano, Canton Ticino, Svizzera / Chur, Kanton Graubünden, Schweiz / Genève, canton de Genève, Suisse | Lugano, Ticino / Chur, Graubünden / Geneva; Switzerland |
 | CA-QC | fr | Montréal, Québec, Canada | Montreal, Quebec, Canada |
 | IN-TN / IN-KA / IN-MH | ta, en / kn, en / mr, en | சென்னை, தமிழ்நாடு, இந்தியா / ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ / मुंबई, महाराष्ट्र, भारत | Chennai, Tamil Nadu / Bengaluru, Karnataka / Mumbai, Maharashtra; India |
-| JP / KR / RU | ja / ko / ru | 東京都, 日本 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Moscow Province, Russia |
+| JP / KR / RU | ja / ko / ru | 日本東京都 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Moscow Province, Russia |
 | SA / EG / MA | ar | الرياض, منطقة الرياض, المملكة العربية السعودية / القاهرة, محافظة القاهرة, مصر / الدار البيضاء, جهة الدار البيضاء الكبرى, المغرب | Riyadh, Saudi Arabia / Cairo, Egypt / Casablanca, Grand Casablanca, Morocco |
 
 Where a source has no name in the local language the stored one stays. India's name in its own
@@ -468,9 +468,39 @@ Rules on top of that, in order:
    from Pollock Pines). A national or state park inside the forest comes first. Turn the rule off
    with `label.parks = false`; a template ignores it.
 2. **Water.** On a sea or lake the label names the water ("On Lake Tahoe"; "Over Lake Ontario" given
-   an altitude, docs/water.md), park or not.
+   an altitude, docs/water.md), park or not. Where the water's name is not its English one the label
+   is the name alone ("北冰洋", "lac Ontario"): "On the 北冰洋" would be neither language.
+   `Result.water.relation` still says on or over.
 3. **Offshore.** Far from land: "Offshore, 15 km S of Toronto". Country names are the ISO short
    names ("United States"); Natural Earth's longer form stays in `country.aliases`.
+
+4. **Disputed ground that no country and no place names.** The label is the area's name
+   ("Scarborough Shoal"), and `country` stays empty.
+
+### The parts of a label
+
+`Result.label` is one line to show. `Result.label_parts` has the names it is made of, smallest place
+first, each with the field it names:
+
+```python
+r.label        # "加拿大安大略省多伦多"
+r.label_parts  # (LabelPart("locality", "多伦多"), LabelPart("admin1", "安大略省"), LabelPart("country", "加拿大"))
+```
+
+An application with its own order or separator reads the parts and never splits the label: no
+separator is safe to split on. Packs hold names only, never a joined label. The parts are empty
+where no field names the label: "Offshore, 15 km S of Toronto", and a text an override rule sets.
+
+How the line is written depends on the script of its names:
+
+| Names | Order | Between them | Example |
+|---|---|---|---|
+| All in Chinese characters or kana | largest first | nothing | 日本東京都, 台灣臺北市臺北 |
+| Any others, or mixed | smallest first | ", " | Toronto, Ontario, Canada; Victoria, 中西區, 香港 |
+
+That is how addresses are written in China, Taiwan, Hong Kong and Japan (the `fmt` lines of Google's
+libaddressinput; the Universal Postal Union's addressing guides). Park labels follow the same rule;
+a `label.template` is written as it says.
 
 ## Known gaps
 
@@ -483,10 +513,10 @@ Rules on top of that, in order:
   Earth's English names (North Holland, North Rhine-Westphalia, Basra) with a curated list of
   corrections (placewise-data `datasets/names/admin1.json`), keeping the local name
   (`name_local`) for search.
-- **The words of a label are English** in every language: "On ...", "Over ...", "Offshore, 15 km S
-  of ...", "15 km NW of ..." and the compass points. Only the places' names follow `languages` ("On
-  the Sea of Japan (East Sea), 330 km NW of 日本"). An application that needs the phrase in another
-  language builds it from `Result.water` and `Result.near`.
+- **The words of a label are English** in every language: "Offshore, 15 km S of ..." and the compass
+  points. Only the places' names follow `languages`; on water with a name in another language the
+  label is that name alone. An application that needs the phrase in another language builds it from
+  `Result.water` and `Result.near`.
 - A label repeats a place that two levels name differently: "Macau, Macao" (the city by its sources'
   English name, the territory as decision 0006 has it), "Taipei, Taipei City, Taiwan" and "Hong
   Kong, Central and Western District, Hong Kong". Repeats drop only by equal names: "City" or

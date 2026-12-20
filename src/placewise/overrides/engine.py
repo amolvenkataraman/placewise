@@ -75,8 +75,9 @@ class OverrideEngine:
     # --- reverse lookups ------------------------------------------------------------------------
 
     def apply(self, result, lat, lon, relabel=None):
-        """A new Result with every rule applied. `relabel(result) -> str`, if given, recomposes the
-        label after a rule renamed something it shows (unless a label rule set the label text)."""
+        """A new Result with every rule applied. `relabel(result)`, if given, recomposes
+        (label, label_parts) after a rule renamed something it shows (unless a label rule set the
+        label text)."""
         return self._apply(result, lat, lon, relabel, every=False)
 
     def _apply(self, result, lat, lon, relabel, every):
@@ -93,10 +94,10 @@ class OverrideEngine:
             found, names_changed, label_set = core.apply(answer, lat, lon, every)
         out = Result.from_dict(found)
         if relabel is not None and names_changed is not None and not label_set:
-            label = relabel(out)
+            label, parts = relabel(out)
             if label != out.label:
                 sources = {**out.sources, "label": tag(names_changed)}
-                out = dataclasses.replace(out, label=label, sources=sources)
+                out = dataclasses.replace(out, label=label, label_parts=parts, sources=sources)
         return out
 
     def apply_area(self, result, area, straddles, distances, relabel=None):
@@ -116,10 +117,10 @@ class OverrideEngine:
             found, names_changed, label_set, straddles, distances = core.apply_area(*args)
         out = Result.from_dict(found)
         if relabel is not None and names_changed is not None and not label_set:
-            label = relabel(out)
+            label, parts = relabel(out)
             if label != out.label:
                 sources = {**out.sources, "label": tag(names_changed)}
-                out = dataclasses.replace(out, label=label, sources=sources)
+                out = dataclasses.replace(out, label=label, label_parts=parts, sources=sources)
         return out, tuple(straddles), dict(distances)
 
     def tuning(self, place=None, *, id=None, kind=None):

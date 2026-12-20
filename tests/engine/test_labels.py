@@ -6,6 +6,7 @@ from lookup_kit import CREATED, box_feature, write_world
 
 from placewise.engine import Geocoder
 from placewise.model import LabelSettings, Settings
+from placewise.overrides import OverrideEngine
 
 
 @pytest.fixture(scope="module")
@@ -49,3 +50,38 @@ def test_an_admin1_under_the_countrys_stored_name_stays_beside_its_iso_name(tmp_
     admin1 = layer("admin1", {"id": ["iso:MO-M"], "name": ["Macau"], "iso": ["MO-M"], "country": ["MO"]})
     geo = Geocoder(packs=[write_pack(tmp_path, "world", "2026.11", [countries, admin1], created=CREATED)])
     assert geo.lookup(0.5, -139.5).label == "Macau, Macao"
+
+
+def test_label_parts_name_the_fields_a_label_is_made_of(world):
+    r = Geocoder(packs=[world]).lookup(0.75, -139.45)
+    assert r.label == ", ".join(p.name for p in r.label_parts)
+    for part in r.label_parts:
+        assert getattr(r, part.field).name == part.name
+    template = Settings(label=LabelSettings(template="{city} ({country})"))
+    r = Geocoder(packs=[world], settings=template).lookup(0.75, -139.45)
+    assert [(p.field, p.name) for p in r.label_parts] == [("city", "Alpha City"), ("country", "Alphaland")]
+    assert type(r).from_dict(r.to_dict()) == r
+
+
+def test_a_label_an_override_rule_sets_has_no_parts(world):
+    rules = OverrideEngine.from_documents(
+        [("local", {"label": [{"within": {"country": "XA"}, "fields": {"label": "Here!"}}]}, "test", None)]
+    )
+    r = Geocoder(packs=[world], overrides=rules).lookup(0.75, -139.45)
+    assert (r.label, r.label_parts) == ("Here!", ())
+    rename = OverrideEngine.from_documents(
+        [("local", {"rename": [{"id": "iso:XA", "name": "Newland"}]}, "test", None)]
+    )
+    r = Geocoder(packs=[world], overrides=rename).lookup(0.75, -139.45)
+    assert r.label_parts[-1].name == "Newland" and r.label.endswith(", Newland")
+
+
+def test_a_pack_given_twice_is_refused(world):
+    with pytest.raises(ValueError, match='"world" is given twice'):
+        Geocoder(packs=[world, world])
+
+
+def test_a_bad_point_is_named_by_its_position_only(world):
+    with pytest.raises(ValueError, match="point 1 is not a valid") as e:
+        Geocoder(packs=[world]).lookup_many([0.5, 91.25], [0.5, 12.75])
+    assert "91" not in str(e.value) and "12.75" not in str(e.value)

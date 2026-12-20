@@ -44,6 +44,14 @@ fails.
 - **Typed prefixes** whose close spellings tie are settled the same way on every platform, so a few
   suggestions changed ([search.md](search.md#ranking)).
 
+- **Chinese and Japanese labels** run from the largest place to the smallest with nothing between
+  them, as addresses there do: 日本東京都, 中国北京市, 台灣臺北市臺北. A label with a name in any other
+  script keeps commas ([naming.md](naming.md#the-parts-of-a-label)).
+- **On water**, a label in another language is the water's name alone: 北冰洋, "lac Ontario".
+- **"On the Persian Gulf (Arabian Gulf)"** has its "the".
+- **Scarborough Shoal, the Spratly Islands and Bir Tawil** are labelled with their names. No country
+  holds them, and the label was empty.
+
 ## Worldview 2.0
 
 0.3.0 answers contested places from a table compiled from placewise-data's worldview dataset, where

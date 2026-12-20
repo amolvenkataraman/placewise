@@ -271,11 +271,25 @@ class Entity(_Card, Model):
 class Result(_Card, Model):
     """What `lookup` returns for a point. `sources` maps each field to the layer or rule that set it;
     `matches` says for each place field whether the point is inside that place or it was the
+@dataclass(frozen=True, slots=True)
+class LabelPart(Model):
+    """One name a label is made of, and the Result field it is the name of ("city", "admin1",
+    "country", "within", "region", "airport", "water", "disputed" ...)."""
+
+    field: str
+    name: str
+
+
     nearest fallback, and how far (Match).
 
     Three names per point (docs/naming.md): `sublocality` (what a local adds: Mission District),
     `locality` (the municipality, corrected for how people talk) and `city` (what you'd tell someone
-    far away). The worldview applied shows in `disputed` where it matters, not on every answer."""
+    far away). The worldview applied shows in `disputed` where it matters, not on every answer.
+
+    `label` is one line to show, written as its language writes it ("Toronto, Ontario, Canada",
+    "加拿大安大略省多伦多"). `label_parts` has the names it is made of, smallest place first, for
+    a layout of your own: never split `label`. It is empty where no field names the label: far
+    offshore, or a text an override rule sets."""
 
     lat: float
     lon: float
@@ -284,6 +298,7 @@ class Result(_Card, Model):
     admin1: Place | None = None
     admin2: Place | None = None
     admin3: Place | None = None  # from the share-alike packs only (data.share_alike)
+    label_parts: tuple[LabelPart, ...] = ()
     city: Place | None = None
     locality: Place | None = None
     sublocality: Place | None = None

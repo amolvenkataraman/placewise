@@ -276,6 +276,7 @@ fn field_kind(field: &str) -> &'static str {
 fn label_field(state: &mut State, origin: Option<&str>, name: &str, value: &str) {
     if name == "label" {
         state.fields["label"] = json!(value);
+        state.fields["label_parts"] = json!([]); // the rule's own text, made of no names
         state.label_set = true;
         state.mark("label", origin);
         return;

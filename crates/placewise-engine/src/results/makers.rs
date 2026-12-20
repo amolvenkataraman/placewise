@@ -314,7 +314,7 @@ impl<C: Container> Facts<'_, C> {
                 aliases.append(&mut base.aliases);
                 aliases.retain(|a| *a != name);
                 if let Some(names) = self.view_names(p, k)? {
-                    // a country a view names (China under TW): its names in every language
+                    // its names in every language
                     base.name_en = names.name_en;
                     base.names = names
                         .names
