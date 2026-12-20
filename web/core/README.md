@@ -13,7 +13,7 @@ import { fileRangeReader, openPacks } from "placewise";
 
 // a pack you host: only the parts a lookup needs are fetched, with HTTP Range requests
 const url = "https://example.org/packs/world-2026.12.pw";
-const pwSize = 37_554_368; // size_bytes in the release's index-v3.json
+const pwSize = 37_545_600; // size_bytes in the release's index-v3.json
 const engine = await openPacks([{ pwSize, readPw: fileRangeReader(url) }]);
 
 const here = await engine.lookup(43.6426, -79.3871, { languages: ["en"] });
