@@ -46,7 +46,7 @@ _NUMBER = re.compile(r"^-?\d+(\.\d+)?$")
 INDIA_EXTENT = (6.0, 68.0, 38.0, 98.0)  # south, west, north, east
 # an office keeps its coordinates only inside its own PIN area or this close to it (km): PIN areas
 # are generalised delivery zones and offices often sit on a boundary road, while an office farther
-# out is in another area, so a lookup would name the wrong one (packbuild/README.md, India pack)
+# out is in another area, so a lookup would name the wrong one (packbuild/docs/packs.md, "India pack")
 OFFICE_BUFFER_KM = 2.0
 # office_placement measures an office's distance to its own PIN area only when it lies within this
 # many degrees (plus the buffer) of the area's bbox

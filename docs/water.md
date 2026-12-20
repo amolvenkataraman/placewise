@@ -14,9 +14,9 @@ r.water                                        # Nearby(North Atlantic Ocean, on
 placewise.lookup(25.3069, 83.0107).near        # (..., Nearby(Ganges, near, 0.9 km), ...)
 ```
 
-The pack is optional (`placewise data install world-water`); without it lookups answer exactly
-as before. Rules: `crates/placewise-engine` (`water.rs`; the relation and label in `results/`); constants: `placewise.constants.water`; build:
-`packbuild.water` (see `packbuild/README.md`, "Water pack").
+The pack is optional (`placewise data install world-water`); without it, lookups name no water.
+Rules: `crates/placewise-engine` (`water.rs`; the relation and label in `results/`); constants:
+`placewise.constants.water`; build: `packbuild.water` (see `packbuild/docs/packs.md`, "Water pack").
 
 ## On water
 
@@ -44,11 +44,9 @@ Where the surface is unknown, a point is `over` only from 9,000 m (`AIRBORNE_M`:
 highest water on Earth, ~6,000 m, by a wide margin), so a boat on a high lake is never "Over". The
 altitude changes nothing else in the Result.
 
-- On a lake, country, admin1, city and the other fields stay as on land: only the label and
-  `water` change. Within 12 nmi of a coast the country stays too (as before); the label then names
-  the sea alone.
-- Far offshore, `water` used to hold the nearest country (`offshore`); when a marine polygon
-  answers, that entry moves to `near`, so nothing is lost.
+- On a lake, country, admin1, city and the other fields stay as on land: only the label and `water`
+  change. Within 12 nmi of a coast the country stays too; the label then names the sea alone.
+- Far offshore, the nearest country is in `near` (relation `offshore`).
 - Closer to the shore than the margin, a point counts as on land (a pier, a harbour, a beach: the
   1:10m coast is off by hundreds of metres in places), and the water is `near` instead.
 - **Ocean names** follow IHO S-23, *Limits of Oceans and Seas* (3rd ed., 1953): "The boundary line
@@ -67,7 +65,7 @@ altitude changes nothing else in the Result.
 
 For points on land, `Result.near` gains up to three `near` entries (with `place.kind` "water"),
 merged with the notable cities by distance. The distance is to the feature's nearest edge; there
-is no bearing. Only with `near` (the default): `near=False` searches for none (#11).
+is no bearing. Only with `near` (the default): `near=False` searches for none.
 
 | | Near within |
 |---|---|
@@ -93,7 +91,8 @@ Wikidata id is unique, else the source's (`ne:<ne_id>`, `hydrolakes:<Hylak_id>`)
 
 - **Lake country.** HydroLAKES' `Country` field is the country of the lake's outflow (Lake Ontario
   is "United States of America"), so it is not used: a lake's country is the world pack's, with
-  the worldview applied. Water names themselves don't change with the worldview yet.
+  the worldview applied. Contested sea names follow the worldview
+  ([worldviews.md](worldviews.md#where-the-answers-come-from-the-worldview-tables)).
 - **Rivers** are stored as zero-area polygons (each line traced out and back), so a polygon
   layer's boundary distances measure the distance to the line; this stands in for line layers.
 - **Unnamed lakes** are left out: there is nothing to call them. About 90% of HydroLAKES' lakes of
@@ -104,13 +103,6 @@ Wikidata id is unique, else the source's (`ne:<ne_id>`, `hydrolakes:<Hylak_id>`)
   lake behind a lake-control dam (Lake Tahoe) stays a lake, and a reservoir a named lake already
   covers (half its area or more) is left out, so a water body answers once.
 
-### Rejected
-
-| Dataset | Why |
-|---|---|
-| Marine Regions IHO Sea Areas v3 | CC BY-NC-SA 4.0 (the download form says so; it was once listed here as CC BY): non-commercial and share-alike. Natural Earth's public-domain marine polygons cover the same need. Registry id `marineregions-iho` is on the deny list. |
-| HydroRIVERS | The HydroSHEDS v1 licence forbids stand-alone redistribution and needs a pass-through end-user licence and an indemnity; it also has no river names. Registry id `hydrorivers` is on the deny list. |
-
-Not yet: Marine Regions EEZs ("in Indian waters"), per-worldview
-sea names (Persian Gulf / Arabian Gulf, Sea of Japan / East Sea; Natural Earth's alternatives are
-kept as `aliases`), named coasts, and OpenStreetMap water in a share-alike pack.
+Marine Regions' sea areas and HydroRIVERS are not used: their licences forbid it
+([packbuild/docs/sources.md](../packbuild/docs/sources.md#licence-gate)). Exclusive economic zones
+and named coasts are not answered.

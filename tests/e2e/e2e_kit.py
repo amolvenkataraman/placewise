@@ -75,7 +75,7 @@ def require_naming_data(*names):
 def ind_has_cities():
     """Whether the built ind pack has LGD's `cities` and `neighbourhoods` (packs before 2026.12):
     without them India's locality and city come from the world rules (GeoNames' city score) and
-    a sublocality from the PIN area's post office (packbuild/README.md, India pack)."""
+    a sublocality from the PIN area's post office (packbuild/docs/packs.md, "India pack")."""
     from placewise.packs import open_pack
 
     return "cities" in open_pack(require_packs("ind")[0])

@@ -1,18 +1,14 @@
 # Pack planning and resolution
 
-Status: **built (#21)**. The planner is `packbuild/planner/`. The resolver is Rust,
-`placewise-store`'s `resolver` module, ported from the Python reference that preceded it and held
-to the same tests; `placewise.store.resolve`, `placewise data plan` and npm's `resolvePacks` all
-run it. The pack format, `requires`/`fallback`, lockstep versions,
-`index-v3.json` and the storage policy are specified in [pack-format.md](pack-format.md#schema-3).
-This page decides **which data goes in which pack** (build side) and **which packs a caller needs**
-(store side).
+This page is about **which data goes in which pack** (build side) and **which packs a caller needs**
+(store side). The pack format, `requires` and `fallback`, `index-v3.json` and the storage policy are
+in [pack-format.md](pack-format.md#schema-3).
 
 Three components, each with one job:
 
 | Component | Decides | Never decides |
 |---|---|---|
-| **Planner** (`packbuild.planner`) | pack boundaries, names, `requires`/`fallback`, the asset count | what a user installs |
+| **Planner** (`packbuild/planner/`) | pack boundaries, names, `requires`/`fallback`, the asset count | what a user installs |
 | **Resolver** (`placewise-store`'s `resolver`; `placewise.store.resolve`, npm `resolvePacks`) | the ordered pack set for a caller's preferences | how a pack is kept on disk |
 | **Storage policy** (the store, pack-format.md "Installed form") | compressed or inflated, per pack | which packs |
 
@@ -45,9 +41,9 @@ worldview units.
 
 ### Input: the measurements
 
-The input is `measurements.json`, schema 1. Builders, or the schema-3 writer's dry run, produce it.
-Until schema 3 is written, `python -m packbuild.planner estimate` derives it (see
-[The 2026.11.1 plan](#the-2026111-plan)).
+The input is `measurements.json`, schema 1. `python -m packbuild.planner estimate` makes it from
+built packs and the units other builders measured
+([packbuild/docs/release.md](../packbuild/docs/release.md#the-steps)).
 
 ```json
 {
@@ -93,7 +89,7 @@ Two thresholds per class, plus the budget:
 
 - **`own`**: a unit at least this big gets a pack of its own. Smaller units are pooled. It sits well
   above a pack's fixed costs: one release asset, and a `head_bytes` read of about 80–160 KB for a
-  range reader (spike). Pooling smaller units keeps that overhead below about 10%.
+  range reader. Pooling smaller units keeps that overhead below about 10%.
 - **`pool`**: the most a pooled pack holds. It bounds the waste, meaning how much a caller who
   wants one small unit downloads for its pool-mates. For location data that is a fifth of UC2's
   150 MB regional install. For names it is small, because names packs come in addition to a
@@ -101,12 +97,10 @@ Two thresholds per class, plus the budget:
 - **`budget`**: 800 release assets. Everything published counts: each schema-3 pack,
   `index-v3.json`, the frozen `index.json` pointer, `SHA256SUMS`, the build manifest,
   `ATTRIBUTION.md`, `DISCLAIMER.md` and the plan file (`extra_assets`). `packbuild.release --plan`
-  writes all of them, and refuses packs or an asset count that aren't its plan's. The
-  attestations are not assets: placewise-data's attest workflow stores them in GitHub's
-  attestations API (the plan file says so, `assets.attestations`). No
-  schema-2 archive: `index.json` is frozen at data 2026.11.1 and every release carries the same
-  pointer to it (`packbuild.frozen`), so a measurements policy that still asks for
-  `legacy_assets` is refused.
+  writes all of them, and refuses packs or an asset count that aren't its plan's. The attestations
+  are not assets: placewise-data's attest workflow stores them in GitHub's attestations API (the
+  plan file says so, `assets.attestations`). There are no schema-2 archives: `index.json` is frozen
+  at data 2026.11.1 and every release carries the same pointer to it (`packbuild.frozen`).
 - **`max_asset_bytes`**: GitHub's 2 GiB per asset. A unit past it fails the plan.
 
 The thresholds are build settings. A data release may override them in `policy`. They are tuned
@@ -120,11 +114,11 @@ Small units are pooled along a **region tree**:
 world (*) → UN M49 region → smallest M49 subregion → country → ISO 3166-2 subdivision
 ```
 
-It is built from `placewise.constants.countries.groups` (M49 membership): for example
-`world → europe → western-europe → LU`, and `world → americas → caribbean → JM`. Codes that no M49
-group lists (`AQ`, `XK`) hang directly off the world. A subdivision hangs off its country. Grouping
-by M49 subregion keeps a pool's members near each other on the ground. That way a pool is what a
-traveller or a regional app is likely to want anyway.
+It is built from `placewise.constants.countries.groups` (M49 membership): for example `world →
+europe → western-europe → LU`, and `world → americas → caribbean → JM`. Codes that no M49 group
+lists (`AQ`, `XK`) hang directly off the world. A subdivision hangs off its country. Grouping by M49
+subregion keeps a pool's members near each other on the ground. That way a pool is what a traveller
+or a regional app is likely to want anyway.
 
 ### Boundaries
 
@@ -194,12 +188,12 @@ Per family:
 
 ### Budget
 
-The asset count is packs + `extra_assets`. Over `budget`, the plan **fails**
-(`BudgetError`, and `python -m packbuild.planner plan` exits 1). It never trims data to fit. The
-message names the families with the most packs and the smallest threshold scaling (2×, 4×, … 64×)
-that would fit. Raising the thresholds is a reviewed policy change in the measurements, never
-automatic. `packbuild.release` applies the same 800 to what it publishes, and refuses a release
-over it before writing anything.
+The asset count is packs + `extra_assets`. Over `budget`, the plan **fails** (`BudgetError`, and
+`python -m packbuild.planner plan` exits 1). It never trims data to fit. The message names the
+families with the most packs and the smallest threshold scaling (2×, 4×, … 64×) that would fit.
+Raising the thresholds is a reviewed policy change in the measurements, never automatic.
+`packbuild.release` applies the same 800 to what it publishes, and refuses a release over it before
+writing anything.
 
 ### Output: the plan file
 
@@ -210,8 +204,7 @@ review. Per pack it gives:
 - what `index-v3.json` republishes: `kind`, `covers`, `bbox`, `languages`, `worldviews`,
   `requires`, `fallback`, `targets`, `size_bytes`, `installed_bytes`;
 - `provenance`, the bytes per provenance;
-- the totals under `assets`: `count`, `budget`, `packs`, the other assets and the schema-2
-  archives.
+- the totals under `assets`: `count`, `budget`, `packs` and the other assets.
 
 The writer builds one `.pw` per planned pack from its units. Its measured sizes replace the
 planned ones in the index. `python -m packbuild.planner compare plan-<version>.json DIR [--class
@@ -219,155 +212,18 @@ names] [--tolerance 0.05]` checks the plan against the packs written in `DIR`: p
 planned and written totals and the largest error, then every pack whose written size is more than
 the tolerance from its planned size. It exits 1 if any is.
 
-```
-uv run python -m packbuild.planner estimate --index …/2026.11.1/index.json \
-    --coverage ../placewise-data/coverage/computed/2026.11.1.json --out measurements.json
-uv run python -m packbuild.planner plan measurements.json --out out/
-```
+### The 2026.12 plan
 
-### The 2026.11.1 plan
+286 of 800 release assets: 279 packs and 7 other files, 729 MB to download in all.
 
-The 2026.11.1 measurements combine three inputs:
-
-- **The 14 schema-2 packs, derived.** Each `.tar.xz` size is multiplied by 1.41, the spike's
-  `.pw`/`.tar.xz` ratio. A pack that covers a list of countries (`eur-parks`, `world-postal`) is
-  split into one unit per country, in proportion to the coverage report's feature counts.
-  Worldwide packs stay whole.
-- **The planned location packs, as placeholders.** `world-admin` (4.5 MB, inside UC2's 5 MB), the
-  China family (`chn` 14 MB, `twn` 4 MB, `hkg` 0.8 MB, `mac` 0.15 MB), and admin2 for every country
-  that has no country pack (#25). Admin2 is estimated at 10 units per admin1 and 6 KB a unit.
-- **Names, as placeholders** in this run. Without `--names` the stand-in assumes 10 major
-  languages name 50% of `world`'s countries, admin1, cities and airports, 20 more name 15%, and 54
-  name 2%; country packs are named in the major languages at 20%, plus their own languages. An
-  entry is estimated at 14 bytes. The measured names below replace all of it.
-
-Result, when the 14 schema-2 archives were still to be published (the freeze dropped them, and
-`index.json` from the other files):
-
-| | |
-|---|---|
-| **Release assets** | **195 of 800**: 173 packs, 8 other files, 14 schema-2 archives (181 once they go) |
-| Download, all packs | 666 MB (inflated 1,420 MB); 336 MB derived from measured packs, 331 MB placeholder |
-
-| Class | Kind | Packs | Total MB | Smallest | Median | Largest |
-|---|---|---:|---:|---:|---:|---:|
-| location | admin | 1 | 4.5 | 4.50 | 4.50 | 4.50 |
-| location | base | 1 | 20.2 | 20.19 | 20.19 | 20.19 |
-| location | country | 49 | 383.2 | 2.22 | 5.52 | 41.23 |
-| location | notable | 1 | 18.3 | 18.27 | 18.27 | 18.27 |
-| location | parks | 12 | 103.8 | 0.49 | 3.57 | 40.57 |
-| location | postal | 6 | 50.2 | 2.27 | 2.89 | 36.38 |
-| location | towns | 1 | 3.5 | 3.52 | 3.52 | 3.52 |
-| location | water | 1 | 40.6 | 40.56 | 40.56 | 40.56 |
-| names | names | 101 | 42.0 | 0.03 | 0.36 | 2.76 |
-
-What the planner did with it:
-
-- The big packs stand alone: `usa`, `can`, `ind`, `usa-parks`, `usa-zip`, `world-water`.
-- `eur-parks` splits into its larger countries (`deu-parks`, `swe-parks`, …) and subregional pools.
-- `world-postal` becomes `jpn-postal`, `europe-postal`, `eastern-europe-postal`, `americas-postal`
-  and a world pool.
-- The admin2 placeholders pool into 21 subregional country packs and a `world-country` pool.
-- Names produce one pack per major language over `world` (1.3 MB each), one per mid-sized
-  language, and a `world-names-misc` pool of the thin ones. Each country pack gets its own names
-  packs.
-
-The budget has room for roughly 4× as many packs. The real names data will use some of it.
-
-**With admin 2 and the China family built (#24, #25).** In this plan the admin 2 and China
-placeholders are replaced by measured `.pw` sizes (`estimate --measured`), and `mac` is dropped
-(`--drop mac`) because it has no source but OpenStreetMap. The other inputs are unchanged.
-
-- Admin 2 becomes 21 country packs of 2.3 to 6.4 MB: 9 countries alone, 11 subregional pools and
-  a `world-country` pool of 35 small countries. `twn` stands alone at 2.9 MB, and `chn` and `hkg`
-  pool into `asia`.
-- The plan has **133 release assets of 800**: 125 packs and 8 other files, the frozen `index.json`
-  pointer among them (147 before the freeze dropped the 14 schema-2 archives).
-- Downloading every pack takes 427.7 MB (932 MB inflated), of which 387.4 MB is measured.
-- With COD-AB's publish-blocked CHN, CUB, MAR and TJK, the packs grow by 1.3 MB (since signed off).
-
-**With the OpenStreetMap share-alike packs** (data#10, decided 2026-12-16; [share-alike.md](share-alike.md)).
-`python -m packbuild.osm.sa measure` gives a unit `sa/<ISO2>` per country (`share_alike`, requires
-`world`), planned with everything above and the 142 measured names packs: share-alike units pool
-only with each other, so `chn-sa` (10.6 MB), `ind-sa` (13.1), `rus-sa` (8.3) and `dza-sa` (2.4) stand
-alone and the nine small countries share `world-country-sa` (3.4 MB; their pools never reach 2 MiB
-below the world). **202 release assets of 800** (195 packs and 7 other files), against 197 without
-them; 37.9 MB more to download. The resolver adds them only when `share_alike` is set.
-
-### Names, measured (2026.11.1)
-
-`python -m packbuild.localnames units --search-from DIR` measures the names units from the names
-tables of `python -m packbuild.localnames tables` (175,955 units in 3,228 families: a target pack's
-names in one language). A unit is too small to measure alone: written as a pack of its own, a
-few names pay for their sections' framing and compress worse than among their language's other
-names, and its share of the search index isn't written at all. So
-(`packbuild.localnames.ship.measure`):
-
-1. **Each family is written once** as a names pack, with the search index over its names that
-   `localnames packs --search-from` will write (`search/*`, keyed `nfkc1`, [search.md](search.md)),
-   and its sections' stored and raw bytes are shared out among its units: the names sections by
-   the raw bytes of each unit's entries (17 a name plus its UTF-8), the search sections by the raw
-   index bytes its names give (24 an entry, plus 2 or 4 for its row in the published target when
-   the measure is given it, `search/row`, plus the key; a key several languages give is shared
-   among them, so a country named alike in 500 languages isn't charged 500 times).
-2. **Thin families** (under `names.own`, which the planner pools) are written again, every thin
-   family of a target in one pool, and shared out from it, each family's units at its own
-   compression ratios (Thai compresses to a quarter of its raw bytes, a pool to a third).
-3. **With `--plan`**, the units are measured again in the names packs a plan made from them, each
-   pack written as planned. Planned again, every pack whose units stay together is planned at its
-   written size. Only the boundary between a target's pools (`world-names-misc-1` and `-2`, the
-   planner's `pool` bins) moves a little from one plan to the next; after three rounds,
-   every pack is within 1.5% of its written size.
-4. **The pools settle.** Names and worldview pools are binned **in key order** (language or view,
-   unit id), not by size. Each new bin is filled to 98% of `pool` (`place.SLACK`), unless that
-   would take another bin. `planner plan --previous PLAN` (the plan the units were measured
-   against) keeps every pool of that plan whose members are all still there and measure at most
-   110% of `pool` (`place.KEEP_OVER`), unless keeping them would take more packs than binning
-   afresh; and a language that plan split stays split. A pool's measured size moves with its
-   members, because a search key that several languages give is charged once among them: up to
-   7% between rounds of the 2026.12 dry run. A language measured as parts (3.94 MB of French
-   notable names) also came to less than the whole it would make (over the 4 MiB pool), so it
-   went whole and split by turns. Once a plan repeats its pools they measure the same, and the
-   next plan is the same. So a names or worldview pool can be up to 10% over `pool`. Before this, the pools
-   were binned first-fit decreasing and filled to the brim. A size that moved by a few hundred
-   bytes then traded languages between `world-names-misc-1`, `-2` and `-3` on every round, and the
-   2026.12 dry run stopped after three rounds unsettled. Replanned from those rounds'
-   measurements, the names packs are the same from the second round on, at the same 281 assets.
-
-A names pack's own bytes (header, directory, manifest: 5–27 KB, 11.5 KB on average) are no
-unit's: the planner adds `NAMES_PACK_BYTES` (8 KiB) once per measured names pack.
-
-Over the 2026.11.1 schema-3 packs (`estimate --names units.json`), with the names table that
-links the national packs' places to their world cities (`tables5`, CHANGELOG 0.3.0, "Names reach
-the national packs' places"), the plan gives **217 names packs, 220.5 MB**; written, they come to
-**220.9 MB** (+0.2%), every pack within 1.6% of its plan (`planner compare --class names`;
-smallest 0.27 MB, median 0.64, largest 4.27, `world-towns-names-misc-2`), after a first pass and
-three `--plan` rounds (211 of 217 packs keep their units between the last two; the `misc-1` and
-`misc-2` pools of a target trade units at their boundary). 205 are one language's own pack
-(`world-names-de` 3.06 MB, `world-names-ja` 2.28, `world-names-zh-hans` 2.16); 12 are pools
-(`world-names-misc-1`, `-2`, `usa-names-misc-1`, `can-names-misc`, `ind-names-misc`, …). The plan
-has 297 release assets of 800 (289 packs and 8 other files). With the #14 names table it gave 179
-names packs, 201.6 MB planned and 202.1 MB written.
-Before the search index was measured, the plan gave 142 names packs and 123.8 MB of names
-sections alone, and the packs written from it came to 194.6 MB: 57% more, 133 of 142 packs more
-than 5% off (up to +145%, `world-notable-names-fr`). Measuring takes about 3 minutes and 4.6 GB
-per pass on 4 threads. These figures predate `search/row` (0.3.0,
-[pack-format.md](pack-format.md#the-targets-row-in-the-names-pack)): written with it, the same 217
-names packs come to 237.0 MB (+16.1 MB, +7.3%).
-
-Names in the location packs (their names tables of local and English names, and the search index
-over every one of them) add 31.1 MB to the 14 converted packs (307.7 MB to 338.8 MB): `world`
-+12.6 MB, `world-notable` +14.2, `world-towns` +1.1, the rest under 1 MB each (`world-postal`,
-whose features have no names, is unchanged).
-
-Resolving against this plan, as examples:
-
-| Preferences | Packs | MB |
-|---|---|---:|
-| `local` + `zh-Hans`, HK | world, eastern-asia, eastern-asia-names-misc, world-names-zh-hans | 25.6 |
-| `local` + `ta`, IN-TN, IN view | world, ind, ind-names-ta, world-names-misc | 48.7 |
-| kinds `admin` only | world-admin | 4.5 |
-| `de`, LU | world, western-europe, western-europe-names-misc, world-names-de | 27.1 |
+- The big packs stand alone: `usa`, `can`, `ind`, `usa-parks`, `usa-zip`, `world-water`,
+  `world-notable`.
+- Counties or districts of the other countries make 22 packs of 2.3 to 6.4 MB: ten countries alone,
+  eleven regional pools, and a `world-country` pool of 37 small countries.
+- Postcodes split the same way into `jpn-postal`, `western-europe-postal`, ... and `world-postal`.
+- 229 are names packs (236 MB): one per major language over `world`, pools of the thin ones
+  (`world-names-misc-1`), and the same for the other location packs. How their units are measured is
+  in [packbuild/docs/names.md](../packbuild/docs/names.md#measuring-names-packs).
 
 ## Resolver
 
@@ -392,7 +248,7 @@ acceptance suite, run through the Python binding.
 | `regions` | `*`, ISO 3166-1 alpha-2, ISO 3166-2, or a bbox (south, west, north, east; west > east crosses 180°) | default none: world-wide packs only |
 | `worldviews` | view codes | default `["de_facto"]` |
 | `kinds` | location kinds (`base`, `admin`, `country`, `postal`, `parks`, `water`, `notable`, `towns`) | default `["base", "country"]`. `names` and `worldview` are refused: they follow from languages and worldviews |
-| `region_languages` | the operator's per-region overrides (`IN-TN → ta, en`, #14) | their names are needed too |
+| `region_languages` | the operator's per-region overrides (`IN-TN → ta, en`) | their names are needed too |
 | `share_alike` | opt in to share-alike (`-sa`, ODbL) packs (`data.share_alike`) | default false: no `-sa` pack is chosen, required or listed as optional, as if the index lacked them |
 | `installed` | pack name → version on disk | |
 | `allow_replace` | false for a store that may not download (locked mode) | |
@@ -539,37 +395,3 @@ included, under four kind lists, with worldviews, operator overrides, share-alik
 and `allow_replace` turning over) and 9 refusals. The Python test rewrites it and compares, the
 Rust test (`resolver/tests.rs`) and npm's (`web/core/test/resolve.test.mjs`) check every case
 against it, so all three agree case by case.
-
-### Differences from the Python reference
-
-The port was checked against the Python reference over 46,341 cases: the matrix, and every
-combination of 8 language lists, 10 region lists, 3 view lists, 4 kind lists, overrides,
-share-alike, two installed sets and `allow_replace` over three real indexes (2026.11.1's 156-pack
-`index-v3.json` and two planner outputs of 195 and 222 packs). Every resolution (25,062) and every
-refusal (21,279: mostly bbox regions over planner packs without a bbox, and mixed installed sets
-with `allow_replace` off) is the same, message included. Where the reference crashed or accepted what it shouldn't,
-the port refuses with a `ResolveError` instead:
-
-| Input | Python reference | Rust |
-|---|---|---|
-| an index entry that isn't an object | `AttributeError` | `pack '<name>' must be an object` |
-| bbox values that aren't numbers | `float()` took numeric strings (`"1.5"`) and booleans; others raised `ValueError` | refused: bboxes are JSON numbers, in the index and in preferences |
-| a pack that `requires` a share-alike pack, without `share_alike` | `KeyError` | `pack '<name>' requires '<sa>', a share-alike pack: set data.share_alike to use it` |
-| a `fallback` to a share-alike pack, without `share_alike` | `KeyError` | that fallback is dropped, like the pack |
-| installed versions that aren't strings | compared as given (always `replace`) | refused |
-| two bboxes that print alike (`1.0000001` and `1.0000002` both write `1`) for one language | their wishes' order followed Python's set iteration | ordered by their numbers |
-
-`region_languages` crosses the boundary as `{scope: [tags]}` or `[[scope, [tags]], ...]`.
-`Preferences.to_json` writes the second, which keeps a scope given twice in two spellings
-(`in-tn`, `IN-TN`) as the reference did. `placewise.store.resolve.index` (the reference's
-`parse_index`) is gone; the index is parsed in Rust.
-
-### Acceptance (#21)
-
-| Case | Preferences | Expected (test) |
-|---|---|---|
-| HK with `zh-Hans` | languages `local, zh-Hans`, regions `HK` | `world`, `hkg`, `hkg-names-zh-hans`, `world-names-zh-hans-eastern-asia` (`test_hong_kong_with_simplified_chinese_names`) |
-| IN view, `ta` for Tamil Nadu | `local, ta`, `IN-TN`, view `IN` | `world`, `ind`, `world-view-in`, `world-names-ta`, `ind-names-ta` |
-| world-admin only | kinds `admin` | `world-admin` |
-| mixed versions | `installed` of another release, `allow_replace = false` | `MixedVersionError` |
-| budget | over 800 assets | `BudgetError`; `packbuild.release` refuses too |

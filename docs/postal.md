@@ -18,15 +18,14 @@ placewise.find("SW1A 1AA")[0].place.name    # "SW1A": the UK file has outward co
 ```
 
 Install it with `placewise data install world-postal`, or let auto mode fetch it (add `postal` to
-`data.auto_packs`): its `pack.json` lists the countries it covers, so it comes only for those.
-From data 2026.12 the release planner splits it by whole countries ([pack-planning.md](pack-planning.md)):
-`jpn-postal`, `asia-postal`, `western-europe-postal` ... and a `world-postal` pool of the rest
-(`python -m packbuild.postal --plan plan-<version>.json`). Every point keeps its id, and the engine
-answers each country from the pack that holds it, which is the one auto mode fetches for a point
-there: `r.sources["postal"]` names that pack
-(`"western-europe-postal/postal:nearest"`).
-Without it lookups answer exactly as before. Rules: `crates/placewise-engine` (`postal.rs`); constants:
-`placewise.constants.postal`; build: `packbuild.postal` (see `packbuild/README.md`).
+`data.auto_packs`): its `pack.json` lists the countries it covers, so it comes only for those. From
+data 2026.12 it is split by whole countries ([pack-planning.md](pack-planning.md)): `jpn-postal`,
+`asia-postal`, `western-europe-postal` ... and a `world-postal` pool of the rest. Every point keeps
+its id, and the engine answers each country from the pack that holds it, which is the one auto mode
+fetches for a point there: `r.sources["postal"]` names that pack
+(`"western-europe-postal/postal:nearest"`). Without it, points outside the US, Canada and India have
+no postal code. Rules: `crates/placewise-engine` (`postal.rs`); constants:
+`placewise.constants.postal`; build: `packbuild.postal` (see `packbuild/docs/packs.md`).
 
 ## The rule
 
@@ -57,14 +56,10 @@ for its other points. GeoNames reorders a code's places between dumps, so the nu
 the file: a point's identity is its place name (case and spacing folded) and its point rounded to
 0.01°, and its number follows that.
 
-- **Across releases.** The build reads the previous release's postal packs
-  (`python -m packbuild.postal --previous ...`) and each point keeps its id there: matched on place
-  and rounded point, else on the place alone, else on the very point (to 0.0001°: a place GeoNames
-  renamed), each only where one point on either side has it. Against 2026.11.1, the GeoNames dump
-  of 2026-12-15 keeps the id of every point but 55 of the 851,644 it has again. The 2026.12 dry
-  run, numbered in file order, gave 279,999 of the 866,926 ids the two releases share to another
-  point; 17,615 of the 17,620 golden lookups that answered the same code under another suffix
-  answer 2026.11.1's id again.
+- **Across releases.** The build reads the previous release's postal packs (`python -m
+  packbuild.postal --previous ...`) and each point keeps its id there: matched on place and rounded
+  point, else on the place alone, else on the very point (to 0.0001°: a place GeoNames renamed),
+  each only where one point on either side has it.
 - **New points.** A code's new points take the numbers after its highest, in (place, point)
   order, never a gone point's number. A new code's first point in file order has the bare id.
 - **The bare id** stays with its point while that point is in the source. When it goes, the
@@ -82,7 +77,7 @@ postcode typed with a space whose whole form matches nothing falls back to its f
 
 ## Data
 
-GeoNames' postal codes (`allCountries.zip`, CC BY 4.0, rebuilt daily), about 110 countries after
+GeoNames' postal codes (`allCountries.zip`, CC BY 4.0, rebuilt daily), 118 countries after
 these are left out:
 
 | Left out | Why |

@@ -1,0 +1,144 @@
+# Building and publishing a data release
+
+A release is one version of every pack, published as the assets of one GitHub release of
+[placewise-data](https://github.com/amolvenkataraman/placewise-data). Clients read the latest
+release's `index-v3.json`, so **every release must list every pack**; an unchanged pack is released
+again under the new version.
+
+## The steps
+
+Each step runs from the locked raw archive ([sources.md](sources.md)) and prints where it wrote. The
+whole build takes about 45 minutes on a 16-core machine (2026.12 dry run).
+
+```
+export PACKBUILD_ARCHIVE=~/placewise-raw
+V=2026.12; B=~/build-$V; OUT=$B/out; PREV=~/packs/world-postal-2026.11.1
+
+# 1. the location packs. twn first: the world pack takes Matsu's outline from it
+uv run --group osm python -m packbuild.china twn --version $V --out $B/china --pw
+uv run python -m packbuild.world --version $V --out $OUT --twn-pack $B/china/pw/twn-$V.pw
+for p in us ca india us_zip water notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
+uv run python -m packbuild.towns --version $V --out $OUT --world $OUT/world-$V
+uv run python -m packbuild.parks usa usa-local can world --version $V --out $OUT
+uv run python -m packbuild.postal --version $V --out $OUT --previous $PREV
+
+# 2. sizes of the packs whose boundaries the planner decides
+uv run python -m packbuild.admin2.packs prepare --work $B/admin2
+uv run python -m packbuild.admin2.packs measure --work $B/admin2
+uv run --group osm python -m packbuild.china twn hkg chn --version $V --out $B/china --pw
+uv run --group osm python -m packbuild.osm.sa prepare --work $B/sa --world $OUT/world-$V
+uv run python -m packbuild.osm.sa measure --work $B/sa
+
+# 3. names: candidates, then the tables every pack takes its names from
+uv run python -m packbuild.localnames build $OUT/*-$V --out $B/names
+uv run python -m packbuild.localnames tables $OUT/*-$V --candidates $B/names/candidates.tsv.gz \
+    --out $B/names --data ../placewise-data
+T=$B/names/names-$V.tsv.gz
+for d in $OUT/*-$V; do uv run python -m packbuild.searchnames augment $d --names $T --out $B/aug; done
+uv run python -m packbuild.pack3 convert $B/aug/*-$V --out $B/loc --names $T --prebuilt
+uv run python -c "import sys; from pathlib import Path; from packbuild.pack3 import index
+d = Path(sys.argv[1]); p = sorted(d.glob('*.pw')); index.write(d, p, budget=800, assets=len(p))" $B/loc
+
+# 4. the plan; repeat with --plan and --previous (the last plan) until its names packs stay the same
+uv run python -m packbuild.localnames units --names $T --index $B/loc/index-v3.json \
+    --search-from $B/aug --out $B/units.json
+uv run python -m packbuild.planner estimate --index $B/loc/index-v3.json --names $B/units.json \
+    --coverage ../placewise-data/coverage/computed/<newest>.json --drop mac --out $B/measurements.json \
+    --measured $B/admin2/measurements-admin2.json $B/china/measurements-china.json \
+               $B/sa/measurements-sa.json
+uv run python -m packbuild.planner plan $B/measurements.json --out $B/plan
+PLAN=$B/plan/plan-$V.json
+
+# 5. the planned packs
+uv run python -m packbuild.admin2.packs assemble --work $B/admin2 --plan $PLAN --out $B/a2
+uv run python -m packbuild.osm.sa assemble --work $B/sa --plan $PLAN --out $B/sapk --version $V
+uv run python -m packbuild.localnames packs --names $T --plan $PLAN --index $B/loc/index-v3.json \
+    --search-from $B/aug --out $B/npk
+uv run python -m packbuild.postal --version $V --out $B/postal --plan $PLAN --previous $PREV
+uv run python -m packbuild.world_admin $OUT/world-$V --out $B/wa --check
+
+# 6. prepare: verify, index, manifest. Nothing is uploaded; it prints the gh command it would run
+uv run python -m packbuild.release --packs <every pack directory> --pw <every .pw> \
+    --plan $PLAN --out $B/release
+```
+
+The postal packs of step 5 go through step 3's `augment` and `convert` like the rest, and the admin
+2 and `-sa` packs through `packbuild.pack3 prebuilt`, which adds the indexes a first lookup would
+otherwise build. The coverage report of step 4 is the newest one placewise-data has
+([coverage.md](coverage.md)).
+
+Then try the directory as a user would, and publish:
+
+```
+uv run placewise --data-dir /tmp/try --index-url $B/release data install world
+uv run placewise --data-dir /tmp/try --index-url $B/release data verify
+
+PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish --prerelease
+gh release edit $V --prerelease=false --latest      # when it should become everyone's data
+uv run python -m packbuild.frozen check             # 0.1.x clients still get data 2026.11.1
+```
+
+A prerelease is invisible to clients until it is promoted ([trying a release before it is
+out](../../docs/self-hosting.md#trying-a-release-before-it-is-out)). Publishing runs
+placewise-data's attest workflow; if it didn't, run `gh workflow run attest.yml --repo
+amolvenkataraman/placewise-data -f tag=$V`.
+
+After a release, its coverage is measured and placewise-data's README map redrawn
+([coverage.md](coverage.md)).
+
+## What a release refuses
+
+Everything is checked before anything is written. `packbuild.release` refuses:
+
+- a pack name given twice, packs of more than one version, a directory not named `<name>-<version>`,
+  a pack without its `.pw` or a `.pw` without its pack;
+- a source missing from the registry, or a share-alike source in a pack whose name doesn't end in
+  `-sa`;
+- a pack without its inputs record, built from bytes `sources.lock.json` doesn't accept, or meeting
+  a [release block](sources.md#raw-archive-and-lockfile);
+- a pack the [decision register](sources.md#decision-gate) holds back;
+- packs that aren't exactly the plan's, or more than 800 assets;
+- anything touching the frozen release below.
+
+Publishing needs both `--publish` and `PLACEWISE_ALLOW_PUBLISH=1`. It also refuses a code or
+placewise-data checkout that wasn't a clean git commit.
+
+## What a release holds
+
+| File | |
+|---|---|
+| `<name>-<version>.pw` | the packs |
+| `index-v3.json` | every pack with its size, SHA-256, coverage and mirrors. URLs are relative, so a copy of the directory is a complete mirror |
+| `index.json` | the pointer to data 2026.11.1 for older clients, the same bytes every time |
+| `ATTRIBUTION.md`, `DISCLAIMER.md` | credits for the sources these packs use |
+| `build-manifest.json` | code and lockfile commits, SHA-256 and size of every input and output |
+| `plan.json` | the plan the packs were built to |
+| `SHA256SUMS` | for `sha256sum -c` |
+
+`release-notes.md` becomes the release's description and is no asset. Nor are the attestations,
+which GitHub's attestations API keeps. Every file is byte-for-byte reproducible from the same packs,
+and the packs from the same lockfile and raw archive
+([docs/determinism.md](../../docs/determinism.md#reproducible-releases)).
+
+GitHub caps an asset at 2 GiB, and the repository must be public for anonymous downloads.
+
+## index.json is frozen at 2026.11.1
+
+placewise 0.1.x reads `releases/latest/download/index.json` and only understands schema-2 packs, so
+it stays on data 2026.11.1, whose release never changes. Every release uploads
+`packbuild/frozen-index.json` as its `index.json`: 2026.11.1's index with absolute URLs. No release
+writes a `.tar.xz`. `packbuild/frozen.py` pins the pointer's SHA-256 and the 18 assets of 2026.11.1,
+and publishing stops if the live release no longer matches them.
+
+## The planner
+
+`packbuild/planner/` decides which data goes in which pack: large units get their own, small
+countries and thin languages are pooled by region, and a plan over 800 assets fails
+([docs/pack-planning.md](../../docs/pack-planning.md)).
+
+- `estimate` makes `measurements.json` from built packs. `--measured` takes the units other builders
+  measured, `--drop` removes a placeholder nothing will build (`mac`).
+- `plan --previous PLAN` keeps the names and worldview pools of the plan the names units were
+  measured against while they still fit, so repeating the two settles
+  ([names.md](names.md#measuring-names-packs)).
+- `compare` checks the plan against the packs as written.

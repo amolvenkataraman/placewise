@@ -68,7 +68,7 @@ def test_a_wanted_language_counts_as_the_places_own():
 
 
 # the 18 type-ahead answers the admin 2 packs of #25 changed, and "Gan": the first answer as before
-# them (the first 13), or as decided (docs/deviations.md, "Names in local languages (#14)")
+# them (the first 13), or as decided (docs/search.md, "Ranking")
 ADMIN2_PREFIXES = [
     ("Vis", {}, "wikidata:Q203767"),
     ("Sant", {}, "geonames:3836873"),

@@ -1,6 +1,6 @@
 """The admin 2 and China-family pack builders' pure parts (packbuild.admin2.packs, .units,
 packbuild.china, the planner's measured units, the coverage specs); the builds themselves read the
-archive and are checked by hand (packbuild/README.md)."""
+archive and are checked by hand (packbuild/docs/packs.md)."""
 
 import numpy as np
 import pytest

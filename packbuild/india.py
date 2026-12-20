@@ -13,7 +13,7 @@ so by default the registry's mirror copies are fetched; a file downloaded by han
 replaces its mirror. State and district boundaries (--states, --districts) are read only once
 their source has a registry file, which needs its licence cleared first (packbuild/sources/ind/nwdp.py).
 
-How the derived layers are drawn (packbuild/README.md, India pack):
+How the derived layers are drawn (packbuild/docs/packs.md, "India pack"):
 
 1. every PIN area gets the state and district the directory files most of its offices under,
    with the curated district names (packbuild.ind.districts);

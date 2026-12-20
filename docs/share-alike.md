@@ -7,10 +7,11 @@ has a country's admin 2 or admin 3, **OpenStreetMap** usually does. Its data is 
 share-alike, so placewise ships it **in separate `-sa` packs that are used only when you opt in**.
 Nothing is ODbL by default.
 
-Decided by the maintainer on 2026-12-16 (placewise-data#10). The analysis behind every line here is
-placewise-data's [`research/osm-sa-study.md`](https://github.com/amolvenkataraman/placewise-data/blob/main/research/osm-sa-study.md)
-(what OSM adds, and the rule) and [`research/licences/ODbL-1.0.md`](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/ODbL-1.0.md)
-("How ODbL applies to placewise"). It is not legal advice.
+The analysis is in placewise-data: [what OSM adds, and the
+rule](https://github.com/amolvenkataraman/placewise-data/blob/main/research/osm-sa-study.md), and
+[how the ODbL applies to
+placewise](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/ODbL-1.0.md).
+It is not legal advice.
 
 ## Opting in
 
@@ -32,11 +33,10 @@ need, and `placewise data install chn-sa` works.
 
 ## What they add
 
-The rule (moderate): OpenStreetMap at admin level L in country C when no attribution-only source has
-or is planned to have L for C, OSM adds at least 50% of C's people and at least 250,000 people at L,
-and its units agree with a national reference for at least 90% of people (or, with no reference,
-cover at least 90% of C's people themselves). Applied on 2026-12-16 to the 28 countries the study
-measured, with COD-AB's CHN, CUB, MAR and TJK signed off:
+A country's level comes from OpenStreetMap when no attribution-only source has it, OSM adds an
+answer for at least half of the country's people and at least 250,000 of them, and its units agree
+with a national reference for 90% of people (or cover 90% of the country's people where there is no
+reference):
 
 | Country | OpenStreetMap level | Result field |
 |---|---|---|
@@ -56,11 +56,11 @@ have no LGD, state or other official codes, only OpenStreetMap's relation id (`o
 
 **India.** The attribution-only `ind` pack's districts are India Post's directory (May 2024), which
 files the 56 districts created since under the district they were carved from: a point in one
-answers its parent district (46.6 million people, a documented gap,
-placewise-data `research/ind-new-districts-profile.md`). `ind-sa` carries OpenStreetMap's whole
-current set of Indian districts (never only the 56: a layer that fills only another layer's gaps
-would arguably make that layer share-alike too), so with the setting on, every Indian point's
-`admin2` is OpenStreetMap's. Without it nothing changes.
+answers its parent district (46.6 million people, a documented gap, placewise-data
+`research/ind-new-districts-profile.md`). `ind-sa` carries OpenStreetMap's whole current set of
+Indian districts (never only the 56: a layer that fills only another layer's gaps would arguably
+make that layer share-alike too), so with the setting on, every Indian point's `admin2` is
+OpenStreetMap's. Without it nothing changes.
 
 **Worldviews.** Answers from `-sa` packs go through the worldview tables like any other: each unit
 belongs to the country placewise answers de facto where it lies, and in a disputed area it answers
@@ -68,9 +68,9 @@ only while the view reports that country (Crimea's Russian municipal units answe
 not under the UA view; OpenStreetMap's units claimed by another country, such as Crimea's Ukrainian
 raions in Russia's extract, are left out of the packs).
 
-**In a Result.** `admin3` is a new field (`None` without a `-sa` pack). A field answered from a `-sa`
-pack names its layer in `sources` as every field does (`"admin2": "rus-sa/admin2:polygon"`), its
-Place's `source` is `openstreetmap`, and the Result's `sources["licence"]` is `ODbL-1.0`.
+**In a Result.** `admin3` is a new field (`None` without a `-sa` pack). A field answered from a
+`-sa` pack names its layer in `sources` as every field does (`"admin2": "rus-sa/admin2:polygon"`),
+its Place's `source` is `openstreetmap`, and the Result's `sources["licence"]` is `ODbL-1.0`.
 `placewise.attribution.credits(results)` gives the credit lines a set of answers needs, so an app
 can credit OpenStreetMap only when its data was used.
 
@@ -120,4 +120,4 @@ Two cautions:
   the method is `packbuild/osm/sa.py` at the release's code commit with `sources.lock.json`'s
   extract hashes. The raw extracts are OpenStreetMap's own and are not re-hosted.
 
-Built with `python -m packbuild.osm.sa` (packbuild/README.md, "OpenStreetMap -sa packs").
+Built with `python -m packbuild.osm.sa` (packbuild/docs/packs.md, "OpenStreetMap -sa packs").

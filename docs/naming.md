@@ -9,18 +9,17 @@ One "city" field can't serve both "where in town" and "where in the world", so a
 | `locality` | the municipality you are in, corrected for how people talk | Emeryville, Mississauga, Las Vegas (not Paradise) |
 | `city` | what you'd tell someone far away | Toronto for Pickering, San Francisco for SFO |
 
-Beside them: `admin2` (county, census division), `borough` (New York City), `postal` (ZIP Code
-area, from the optional `usa-zip` pack; forward sortation area, PIN code area; elsewhere the
-nearest postcode point of the optional `world-postal` pack, always `near`: `docs/postal.md`) and `regions`
-(smallest first). `Result.sources` names
-the layer and rule behind every field (`"usa/places:metro"`, `"can/csd:nearest"`).
-`Place.type` says what sort of unit a region or admin2 is, so callers needn't read id prefixes:
-a region is `"metro"` or `"micro"` (US core-based statistical areas), `"combined"` (US combined
-statistical areas), `"cma"` or `"ca"` (Canadian census metropolitan areas and agglomerations) or
-`"curated"` (GTA, Bay Area, Delhi NCR); an admin2 is the US county's legal description in lower
-case (`"county"`, `"parish"`, `"borough"`, `"census area"` ...), the Canadian census division's
-type (`"census division"`, `"regional municipality"`, `"county"`, `"regional district"` ...) or
-`"district"` in India.
+Beside them: `admin2` (county, census division), `borough` (New York City), `postal` (ZIP Code area,
+from the optional `usa-zip` pack; forward sortation area, PIN code area; elsewhere the nearest
+postcode point of the optional `world-postal` pack, always `near`: `docs/postal.md`) and `regions`
+(smallest first). `Result.sources` names the layer and rule behind every field
+(`"usa/places:metro"`, `"can/csd:nearest"`). `Place.type` says what sort of unit a region or admin2
+is, so callers needn't read id prefixes: a region is `"metro"` or `"micro"` (US core-based
+statistical areas), `"combined"` (US combined statistical areas), `"cma"` or `"ca"` (Canadian census
+metropolitan areas and agglomerations) or `"curated"` (GTA, Bay Area, Delhi NCR); an admin2 is the
+US county's legal description in lower case (`"county"`, `"parish"`, `"borough"`, `"census area"`
+...), the Canadian census division's type (`"census division"`, `"regional municipality"`,
+`"county"`, `"regional district"` ...) or `"district"` in India.
 
 **Share-alike packs** (`<region>-sa`, OpenStreetMap under the ODbL; installed and read only when
 the user opts in with `data.share_alike`) add `admin3`, the level below admin2 (China's counties,
@@ -35,7 +34,7 @@ pack, `admin3` is absent and nothing else changes.
 
 ## Names in local languages
 
-Every `Place` has three name fields (#14):
+Every `Place` has three name fields:
 
 | Field | Meaning | Tokyo, default settings | Tokyo, `languages=["en"]` |
 |---|---|---|---|
@@ -64,8 +63,8 @@ The name of a place is the first display name found along one list of languages:
 4. after the list, the local languages again (as if `local` ended every list), then
 5. the stored name.
 
-The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and
-`regions = {"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
+The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and `regions =
+{"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
 `PLACEWISE_NAMES_REGIONS="IN-TN=ta,en;IN-KA=kn,en"`. Tags are written canonically (`zh_hant_hk` is
 `zh-Hant-HK`); a list in a query may also be comma-separated text.
 
@@ -82,30 +81,27 @@ the Rust engine (`placewise_engine::names`); Python, the server and wasm pass th
 ### A point's languages
 
 A lookup resolves the list once, at the point, and names every part of its answer in that order
-(placewise-data decision 0068, proposed): `local` stands for the languages of the region of the
-point's admin 1 (else of its country), and each Place (country, admin 1, city, locality, the
-nearby places, the label's parts) takes the first display name along the point's list, the list's
-English fallbacks and the point's local languages. A place with no name in any of them falls back
-as before, along its own region's order, then to its stored name. So a label is in one language
-where the names exist: Bengaluru is "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ", not "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, भारत" (India's
-own first language is Hindi); Chennai's India is "இந்தியா", Lugano's Switzerland "Svizzera",
-Brussels' Belgium "Belgique". A country is therefore named by where it is seen from, and a
-`Result.country.name` agrees with its label. Lookups by area (`lookup_area`) do the same with the
-area's uniform admin 1 or country.
+(placewise-data decision 0068): `local` stands for the languages of the region of the
+point's admin 1 (else of its country), and each Place (country, admin 1, city, locality, the nearby
+places, the label's parts) takes the first display name along the point's list, the list's English
+fallbacks and the point's local languages. A place with no name in any of them falls back
+along its own region's order, then to its stored name. So a label is in one language where the names
+exist: Bengaluru is "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, ಭಾರತ", not "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, भारत" (India's own first
+language is Hindi); Chennai's India is "இந்தியா", Lugano's Switzerland "Svizzera", Brussels' Belgium
+"Belgique". A country is therefore named by where it is seen from, and a `Result.country.name`
+agrees with its label. Lookups by area (`lookup_area`) do the same with the area's uniform admin 1
+or country.
 
-Disputed ground is left out: where `Result.disputed` reports an entry (a disputed area, or an
-admin 1 or country the worldview tables flag), each Place keeps its own region's languages, as
-before. A claimant's admin 1 would otherwise rename places by its language: Stanley would be
-"Puerto Argentino" under AR, and Crimea's places and Ukraine itself Russian ("Украина") under
-every view. A contested name changes only by a decision (decision 0068 records this exception,
-option 3 being the rule without it). `find`, `get` and `suggest`, which have no point, name each
-place in its own region's languages, as do the tiles. An explicit list without `local`
-(`languages=["en"]`) gives the same answer everywhere, as before.
+Disputed ground is left out: where `Result.disputed` reports an entry (a disputed area, or an admin
+1 or country the worldview tables flag), each Place keeps its own region's languages. A claimant's
+admin 1 would otherwise rename places by its language: Stanley would be "Puerto Argentino" under AR,
+and Crimea's places and Ukraine itself Russian ("Украина") under every view. `find`, `get` and
+`suggest`, which have no point, name each place in its own region's languages, as do the tiles. An
+explicit list without `local` (`languages=["en"]`) gives the same answer everywhere.
 
 ### Policy cases
 
-Measured over the 2026.12 dry-run packs (every pack built with names, share-alike packs left out),
-the label at each point:
+The label at one point of each region, over data 2026.12 with every names pack installed:
 
 | Region | Local languages (policy) | Label by default | With `languages=["en"]` |
 |---|---|---|---|
@@ -121,131 +117,44 @@ the label at each point:
 | JP / KR / RU | ja / ko / ru | 東京都, 日本 / 서울특별시, 대한민국 / Москва, Россия | Tokyo, Japan / Seoul, South Korea / Moscow, Moscow Province, Russia |
 | SA / EG / MA | ar | الرياض, منطقة الرياض, المملكة العربية السعودية / القاهرة, محافظة القاهرة, مصر / الدار البيضاء, جهة الدار البيضاء الكبرى, المغرب | Riyadh, Saudi Arabia / Cairo, Egypt / Casablanca, Grand Casablanca, Morocco |
 
-Before 0.3.0 resolved the list at the point, each part took its own region's order, so a label
-could mix scripts: "ಬೆಂಗಳೂರು, ಕರ್ನಾಟಕ, भारत", "Lugano, Canton Ticino, Schweiz", "ལྷ་ས།,
-བོད་རང་སྐྱོང་ལྗོངས།, 中国".
-
 Where a source has no name in the local language the stored one stays. India's name in its own
 region's order is Hindi, the first language of the policy's national list; seen from a state it is
-the state's language where the tables have it.
-`tests/e2e/test_e2e_local_names.py` holds the expected strings for each case, by default and with
-explicit lists, and an operator override (`names.regions`); the exact strings depend on the
-sources' data and are reviewed when a data release changes them.
+the state's language where the tables have it. `tests/e2e/test_e2e_local_names.py` holds the
+expected strings for each case, by default and with explicit lists, and an operator override
+(`names.regions`); the exact strings depend on the sources' data and are reviewed when a data
+release changes them.
 
 ### Where names come from
 
-The build (`python -m packbuild.localnames`) gathers every candidate name of every feature from
-archived, locked inputs only: GeoNames alternateNamesV2, Wikidata labels, aliases and P1448/P1705/
-P1813, Natural Earth's `name_*` columns, Unicode CLDR territory and subdivision names, the
-national gazetteers (Japan's MLIT N03 and Japan Post's romaji, Korea's legal-dong codes, Taiwan's
-MOI romanisations) and each pack's own stored names. Per feature and language it picks the display
-name by the proposed ranking (placewise-data `research/names-coverage.md`, pending approval):
+The build gathers every candidate name of every feature from archived, locked sources: GeoNames,
+Wikidata, Natural Earth, Unicode CLDR, the national gazetteers of Japan, Korea and Taiwan, and each
+pack's own names. Per feature and language it picks the display name in this order
+(placewise-data decision 0001):
 
-1. a curated row of placewise-data `datasets/names` (`overrides.json`, `admin1.json`); a row whose
-   call is contested cites its decision record, and plain fixes cite rule 2c of decision 0001;
+1. a curated row of placewise-data `datasets/names` (below);
 2. a national gazetteer, for administrative units and settlements;
-3. countries and admin-1: CLDR approved > Wikidata label > Natural Earth > GeoNames preferred >
-   CLDR provisional, but in English Natural Earth's name before Wikidata's label (decision 0001
-   rule 3: CLDR, else Natural Earth's `name_en`, as the world pack takes it: not where two units
-   of a country share it, East and West Tobago's "Tobago", nor where it is the country's name);
-   other places: the national packs' own names > Wikidata label > GeoNames > Natural Earth;
-4. NGA GNS (registered, not archived: no names from it yet);
-5. Wikidata's formal names (P1448) are aliases only, never display names.
+3. countries and admin-1: CLDR approved > Wikidata label > Natural Earth > GeoNames preferred > CLDR
+   provisional, but in English Natural Earth's name before Wikidata's label; other places: the
+   national packs' own names > Wikidata label > GeoNames > Natural Earth.
 
-Names from GeoNames and Wikidata reach a feature through its links: the GeoNames id or Wikidata
-item it stores, or one found from its codes (`packbuild.localnames.links`). The national packs'
-municipalities and localities mostly store neither: StatCan's subdivisions, CGNDB's places, India's
-cities and neighbourhoods, and the Census Bureau's places. Such a feature takes the links of the one
-world city or town (`world/cities`, `world-towns/towns`) that has its name, in the same country and
-within 25 km (`qid<-name+near`). A world place that two features of one layer would take, such as
-a parish and a village of one name, goes to neither. Without this step, the place a lookup answers
-had no names but its pack's own: Montréal (`statcan:2466023`) had no English name, and Lucknow and
-Bengaluru (India's cities layer) had no Hindi or Kannada name, although `world/cities` has all
-three. Over 2026.11.1 the step links 18,511 features. In the names tables, 2,191 of StatCan's and
-CGNDB's features gain an English name and 2,011 a French one. 207 Census places gain a local name
-(among them Puerto Rico's Spanish names), and 253 of India's cities and neighbourhoods gain theirs.
-No display name that a feature had before changes. Weighted by population, StatCan's subdivisions
-(admin 3) now name 72.0% of Canadians in a local language and 71.8% in English, up from 0%. The
-world's locality shares stay at 79.8% and 74.7%: they count a cell when any locality layer
-covering it has a name, so `world/cities` already counted Lucknow and Bengaluru.
+Wikidata's formal names (P1448) and every name not picked are kept as aliases and searched, but for
+characterising epithets such as "Red China", which are dropped (decision 0054).
 
-StatCan's and CGNDB's names state no language (`und`). In Canada such an official name is the place's
-name in every language that has no form of its own: Montréal, Trois-Rivières and Saguenay in French
-and in English, Toronto in both. The coverage and names reports count it so
-(`packbuild.languages.ONE_NAME_COUNTRIES`, #33). Where English has its own form, English shows that
-one (Montreal, Quebec City), and French and the default show the official name; both are searchable.
+Canada's official names state no language. Where English or French has no form of its own the
+official name stands for both: Montréal and Trois-Rivières in French, Toronto in both. Where English
+has one, English shows it (Montreal, Quebec City); both are searchable.
 
-A feature's region, which decides its local languages, is the first-level unit its point lies in.
-Where that point finds no unit of the feature's country, the province or state its pack states
-stands in. A box's centre can lie in a river, at sea or across a border: Montréal's subdivision
-had Canada's order (English first) instead of Quebec's, so once it had an English name, that was
-its local name. 755 features of 2026.11.1 change region, mostly Quebec's and New Brunswick's
-coastal places. The stated unit is not used everywhere, because the India pack states some former
-ISO codes (IN-OR for IN-OD).
-
-A Wikidata item a feature reaches through another source (GeoNames' link or P1566, an airport or
-FIPS code, a place found by name) must name it: when none of the item's names, in any language,
-resembles one of the feature's names from its other sources (equal, a word in common, one inside the
-other, or nearly the same spelling), its names are dropped. The check drops 219 features' items in
-the 2026.12 build: GeoNames links Blagoveshchensk (Bashkortostan) to Nizhnekamsk, Raška to a hamlet,
-dozens of Philippine towns to government agencies ("Board of Investments" for Japitan), Hunucmá to a
-person. A feature that is the item (its own stored id) keeps them; an item several features of a
-layer reach, with names of their own that differ, stays only with those it names (the Leeward
-Islands lost the Windward Islands' item, Malabon Caloocan's). In the same way CLDR's names of a
-subdivision code join a unit only if CLDR's English name is, or nearly is, one of the unit's names
-from its other sources: Natural Earth codes Central Darfur SD-DE (East Darfur's) and shifts some 30
-Ugandan districts' codes by one, and CLDR calls UA-26 "Prykarpattia" (35 units); those units keep
-Natural Earth's names. Natural Earth's pseudo-units that carry their sovereign's ISO code
-(Clipperton Island, Baikonur, the Coral Sea Islands ...) are keyed by their own id, so they keep
-Natural Earth's names and not the sovereign's (decision 0001 rule 2b). A Natural Earth populated
-place a city or town reaches (through its GeoNames id, its Wikidata item or its name nearby) gives
-its names only if its English name resembles one of the feature's names from its other sources, as
-written or romanised by the English fallback's schemes (天水 is Tianshui): otherwise the populated
-place is another, and none of its names are taken. In the 2026.12 build that is 31 places (50
-features with their world-towns outlines; `matches.json`, `other_places_ne`): Natural Earth gives
-Gorna Oryahovitsa "Veliko Tarnovo", Kirtipur "Lalitpur", Ha'il "Saudi Arabia", Al Mansurah
-"sharkia", Coquimbo "Atlético Morelia", Kuta "Denpasar". A name GeoNames lists for the place itself
-counts as its own: Tongshan keeps "Xuzhou", which GeoNames gives it as an alternate name.
-deviations.md, "English names in 0.3.0", lists what these change.
-
-GeoNames' own Wikidata link (its `wkdt` name) is sometimes another item: Delhi's is Old Delhi,
-Manchester's its city centre, Arlon's the Roman Orolaunum. Where Natural Earth links the same
-GeoNames id to another item, Natural Earth's wins when all of these hold:
-
-- its place is in the feature's country, within 10 km;
-- its place is named as the feature, accents aside;
-- its item is the feature's place too. The archived Wikidata labels carry no country (P17) or
-  coordinates (P625), so the item is placed by the GeoNames places that name it (their `wkdt`
-  name, or the item's GeoNames id, P1566): one of them must lie in the feature's country within
-  10 km. Where no GeoNames place in `cities1000` locates the item, one of its labels in the
-  feature's local languages must be a name GeoNames gives the feature in that language.
-
-Natural Earth also gives some places a neighbour's GeoNames id (East Providence for Providence,
-Prague, Oklahoma for Prague) or a neighbour's item (Busia, Uganda carries Busia, Kenya's, whose
-GeoNames place is 2 km away across the border), and those checks keep GeoNames' link there. Of
-the 373 world features where the two disagree, 14 change. Delhi's local name is दिल्ली again, not
-पुरानी दिल्ली, for `world/cities` and India's city alike; Busia keeps its own item and names. The
-other 359 keep GeoNames' link, most because Natural Earth's items have no archived labels (a new
-Wikidata fetch, locked in `sources.lock.json`, would let them be judged).
-
-English display names of countries are CLDR `en`'s default, with " & " as " and " and a leading
-"St. " as "Saint " (decision 0001), unless an override replaces them. Excluded aliases
-(decision 0054: characterising epithets such as "Red China") are dropped, as is any alias matching
-the characterising-terms pattern; every other name is kept as an alias and searched.
-
-A location pack keeps the feature's local languages and English; every other language goes to a
-names pack (`<target>-names-<language>[-<scope>]`) that `require`s its location pack. The planner
-(`python -m packbuild.planner`) groups names packs under the release asset budget from the
-measured sizes, and the resolver (`placewise data plan --languages ...`) adds the names packs for
-the languages and regions asked for.
+A location pack keeps the feature's local languages and English; every other language is in a names
+pack (`<target>-names-<language>`) that requires its location pack. How names are linked to features
+and checked is in [packbuild/docs/names.md](../packbuild/docs/names.md).
 
 ### Curated names
 
 Overrides and exclusions live in placewise-data `datasets/names/overrides.json` (each row with the
 rule of decision 0001 it applies, its rationale and its decision) and contested calls in the
-decision register (`decisions/*.pkl`). The build records each cited decision's status in the
-pack's manifest (`names.decisions`). Every decision is still `proposed`: packs built with them are
-local builds, and the release tooling refuses to publish a pack citing an unapproved decision.
+decision register (`decisions/*.pkl`). The build records each cited decision's status in the pack's
+manifest (`names.decisions`). The release tooling refuses to publish a pack citing a decision that
+is not approved.
 
 ### Searching every name
 
@@ -265,7 +174,7 @@ Sansha (CN) is "三沙市" by default and "Sansha" with `languages=["en"]`, and 
 be told from a real English name. A place shown in Latin script (a Brazilian village, a French
 commune) has no fallback: its own name answers.
 
-The fallback is, first found (placewise-data decisions 0056-0065, proposed):
+The fallback is, first found (placewise-data decisions 0056-0065):
 
 1. the place's source romanisation: its GeoNames main name when that is in Latin script (mostly
    the BGN/PCGN or national system), GeoNames' pinyin, a national romanisation (Japan Post's
@@ -278,15 +187,12 @@ The fallback is, first found (placewise-data decisions 0056-0065, proposed):
    Arabic script, Thai, Hebrew, Greek, Indic scripts, Japanese with kanji, Korean in North Korea
    and Chinese in Hong Kong and Macao have no computed scheme: the source's romanisation or none.
 
-Which scheme a region takes is a contested call: each is a proposed record in placewise-data's
-register, and the build cites them in the names tables' decisions like any other. Before the
-fallback, the names build links more places to Wikidata by name and place
+Before the fallback, the names build links more places to Wikidata by name and place
 (`packbuild.localnames.english.nearby`: the item carrying one of the place's names, in its country,
-within 10 km for a city, of a settlement or administrative class, and the only such item), so a
-real English name is found where one exists. Every data release reports the remaining gap
-(placewise-data `coverage/computed/<version>.json`, `english_names`): features and their people
-with an English name, a source romanisation, the build's romanisation, a Latin-script name only,
-or nothing.
+within 10 km for a city, of a settlement or administrative class, and the only such item), so a real
+English name is found where one exists. Every data release reports the remaining gap (placewise-data
+`coverage/computed/<version>.json`, `english_names`): features and their people with an English
+name, a source romanisation, the build's romanisation, a Latin-script name only, or nothing.
 
 ## How each name was found
 
@@ -303,11 +209,11 @@ or nothing.
 `distance_km` is None where it can't be known (a box holding the point but not the outline).
 `r.city_within`, `r.locality_within` and `r.city_km` are shortcuts: at the CN Tower the city is
 Toronto, `within`, 0 km; on the Alberta prairie it is the nearest town, `near`, tens of km away.
-`r.certain` is True when the country and admin1 both hold the point (neither `offshore` nor a
-`near` fallback); forward search's `Entity.context_certain` also flags points near a coarse border
-(`docs/search.md`, "How sure the context is").
-A field an override rule filled with another place has no match; a renamed place keeps its own.
-The card (`print(r)`) adds "· 21 km away, not inside" to such lines.
+`r.certain` is True when the country and admin1 both hold the point (neither `offshore` nor a `near`
+fallback); forward search's `Entity.context_certain` also flags points near a coarse border
+(`docs/search.md`, "How sure the context is"). A field an override rule filled with another place
+has no match; a renamed place keeps its own. The card (`print(r)`) adds "· 21 km away, not inside"
+to such lines.
 
 ## Borders and islands
 
@@ -341,23 +247,23 @@ metro, curated or not. Fort Erie: St. Catharines - Niagara (CMA), Greater Golden
 Pearson: Toronto (CMA), Greater Toronto Area, GTHA, Greater Golden Horseshoe. The roll-up rules
 below always read the CBSA and CMA, whichever region comes first.
 
-The rules live in `crates/placewise-engine`, `naming/` (one module per country, pure rules in `rules.rs`) and
-their thresholds in `placewise.constants.naming`. They are starting points, tuned against the
-public places in `tests/e2e/test_e2e_golden.py` and `tests/e2e/test_e2e_naming.py`.
+The rules live in `crates/placewise-engine`, `naming/` (one module per country, pure rules in
+`rules.rs`) and their thresholds in `placewise.constants.naming`. They are starting points, tuned
+against the public places in `tests/e2e/test_e2e_golden.py` and `tests/e2e/test_e2e_naming.py`.
 
 ## Where the rules apply
 
-A country pack names a point only when the world pack places the point in that country (after
-the worldview order, `docs/worldviews.md`) and its admin1 isn't coded for another country; everywhere else, and with no
-country pack installed, the answer is the world one: `locality` and `city` are both the GeoNames
-city score (`crates/placewise-engine`, `cities.rs`), with no sublocality. So a US county that spills across
-the Niagara River never names a point on the Canadian side.
+A country pack names a point only when the world pack places the point in that country (after the
+worldview order, `docs/worldviews.md`) and its admin1 isn't coded for another country; everywhere
+else, and with no country pack installed, the answer is the world one: `locality` and `city` are
+both the GeoNames city score (`crates/placewise-engine`, `cities.rs`), with no sublocality. So a US
+county that spills across the Niagara River never names a point on the Canadian side.
 
-**Town and city outlines** (the optional `world-towns` pack, `crates/placewise-engine`, `naming/towns.rs`).
-Outside the US, Canada and India (whose packs win, and which the pack leaves out), a point inside
-one of its GHS-SMOD outlines (an urban centre or a town, cut at the borders, named after the most
-populous GeoNames place inside: packbuild/README.md, "World-towns pack") in the outline's own
-country (as the worldview reports it) takes its names from it:
+**Town and city outlines** (the optional `world-towns` pack, `crates/placewise-engine`,
+`naming/towns.rs`). Outside the US, Canada and India (whose packs win, and which the pack leaves
+out), a point inside one of its GHS-SMOD outlines (an urban centre or a town, cut at the borders,
+named after the most populous GeoNames place inside: packbuild/docs/packs.md, "World-towns pack") in
+the outline's own country (as the worldview reports it) takes its names from it:
 
 - `locality`: the city score's place when that place is in the same outline (Puteaux, inside
   Paris' outline), else the outline's place (a village whose own outline the score passed over
@@ -375,10 +281,11 @@ shape but in none (a pier, Horseshoe Falls) takes the nearest one, with rule `ne
 ## United States (Census Bureau pack)
 
 - **admin1**: the county's state (`usa/counties:state`), finer than Natural Earth's line.
-- **locality**: the census place (incorporated place or CDP) containing the point, corrected
-  inside a metropolitan area by the **postal city**: the city USPS addresses the point's ZIP Code
-  to (the ZCTA's `postal_city`, matched to a census place as `postal_place`; see the US pack;
-  the usa pack's `postal_cities` carries it, so this works without `usa-zip`), used only when that place's boundary is within `POSTAL_CITY_KM` (20 km) of the point.
+- **locality**: the census place (incorporated place or CDP) containing the point, corrected inside
+  a metropolitan area by the **postal city**: the city USPS addresses the point's ZIP Code to (the
+  ZCTA's `postal_city`, matched to a census place as `postal_place`; see the US pack; the usa pack's
+  `postal_cities` carries it, so this works without `usa-zip`), used only when that place's boundary
+  is within `POSTAL_CITY_KM` (20 km) of the point.
   - An incorporated place is always itself (Emeryville stays Emeryville, Brooklyn's ZIP Codes
     don't make New York "Brooklyn").
   - A CDP takes its postal city when that is an incorporated place: the Strip and Harry Reid
@@ -411,15 +318,14 @@ shape but in none (a pier, Horseshoe Falls) takes the nearest one, with rule `ne
 ## Canada (StatCan pack)
 
 - **admin1**: the census subdivision's province (`can/csd:state`).
-- **locality**: the census subdivision (CSD), so amalgamated cities come out whole (Rouge Park
-  and Scarborough are in Toronto; Pearson is in Mississauga). Rural CSDs (townships, rural
+- **locality**: the census subdivision (CSD), so amalgamated cities come out whole (Rouge Park and
+  Scarborough are in Toronto; Pearson is in Mississauga). Rural CSDs (townships, rural
   municipalities, parishes: `CSD_RURAL`) and unorganised ones (improvement districts, unorganised
   territory: `CSD_UNORGANIZED`) are named by the nearest CGNDB settlement inside them within
   `CGNDB_LOCALITY_KM` (4 km; hamlets, communities, villages: `CGNDB_LOCALITY_TERMS`), which names
-  Lake Louise (Improvement District No. 9), else by
-  the nearest GeoNames place inside them within `RURAL_PLACE_KM` (8 km); failing both, a rural
-  CSD is named itself and an unorganised one not at all. A CGNDB place has no population, so it is
-  its own city.
+  Lake Louise (Improvement District No. 9), else by the nearest GeoNames place inside them within
+  `RURAL_PLACE_KM` (8 km); failing both, a rural CSD is named itself and an unorganised one not at
+  all. A CGNDB place has no population, so it is its own city.
 - **city**: the locality when it has `CITY_KEEP_POPULATION` (100k) people or is named in its CMA
   (Kitchener, Cambridge, Waterloo); otherwise the CMA's first city in the same province when that
   one is `CITY_ROLL_UP_RATIO` (10) times bigger: Pickering (99k) -> Toronto, Fort Erie stays (St.
@@ -437,10 +343,10 @@ shape but in none (a pier, Horseshoe Falls) takes the nearest one, with rule `ne
 ## India (India pack)
 
 The India pack's `states` and `districts` are unions of PIN code areas as the India Post directory
-files them (packbuild/README.md, India pack). Packs up to 2026.11.1 keyed them, and their `cities`
-and `neighbourhoods`, to the Local Government Directory (LGD), whose licence placewise no longer
-accepts; the rules below still use `cities` and `neighbourhoods` where a pack has them. A pack built
-before the states falls back to the PIN areas alone.
+files them (packbuild/docs/packs.md, "India pack"). Packs up to 2026.11.1 keyed them, and their
+`cities` and `neighbourhoods`, to the Local Government Directory (LGD), whose licence placewise no
+longer accepts; the rules below still use `cities` and `neighbourhoods` where a pack has them. A
+pack built before the states falls back to the PIN areas alone.
 
 - **admin1**: the `states` feature's state (`ind/states:polygon`; ISO 3166-2:IN after 2023, mapped
   to the world pack's older codes such as IN-OR for Odisha). Gurugram is in Haryana even where
@@ -454,10 +360,10 @@ before the states falls back to the PIN areas alone.
   areas (Bengaluru as the former BBMP area, Delhi's reunified corporation, New Delhi's NDMC, Navi
   Mumbai); a point in no city polygon takes the GeoNames score.
 - **sublocality**: in packs that have them, the nearest `neighbourhoods` point of the point's city
-  within 1.5 km, one of its own PIN area first (a post office's name: "Koramangala S.O" -> Koramangala; institutions such
-  as courts and colleges are left out); else the PIN area's post office name before its type word
-  ("Whitefield S.O" -> Whitefield, "Gandhi Bazar SO Amritsar" -> Gandhi Bazar), unless it is the
-  city's own name.
+  within 1.5 km, one of its own PIN area first (a post office's name: "Koramangala S.O" ->
+  Koramangala; institutions such as courts and colleges are left out); else the PIN area's post
+  office name before its type word ("Whitefield S.O" -> Whitefield, "Gandhi Bazar SO Amritsar" ->
+  Gandhi Bazar), unless it is the city's own name.
 - **postal**: the PIN code area.
 - **India Post office names.** India Post names each PIN area and office for the office with its
   type after it, spelled many ways: "Koramangala S.O", "Kotuvalli SO", "Chinchvan B. O.",
@@ -505,65 +411,63 @@ they are a future data item.
 
 ## Time zones
 
-`Result.tz` is the IANA zone of the point: on land and within the territorial sea (12 nmi), from
-the zones the packs give their admin units (`crates/placewise-engine`, `timezones.rs`), else the nearest
+`Result.tz` is the IANA zone of the point: on land and within the territorial sea (12 nmi), from the
+zones the packs give their admin units (`crates/placewise-engine`, `timezones.rs`), else the nearest
 city's. Farther out at sea it is the nautical zone of the longitude, 15-degree bands centred on
 multiples of 15 degrees (UTC-10 from 157.5 W to 142.5 W), named as tzdb's fixed zones with their
 inverted sign (`Etc/GMT+10` for UTC-10, `Etc/GMT` for UTC), and `sources["tz"]` is
-`"nautical:longitude"` so a caller can tell it from a land zone. Ships and aircraft keep other
-times in practice; this is the zone a local date at sea is usually computed in.
+`"nautical:longitude"` so a caller can tell it from a land zone. Ships and aircraft keep other times
+in practice; this is the zone a local date at sea is usually computed in.
 
 ## Batches
 
-`lookup_many` takes any number of points. Exactly repeated points are looked up once; the
-distinct ones run through the steps in passes of at most 10,000 points with `near` (50,000
-without), so the per-point working arrays stay bounded however big the batch
-(`crates/placewise`, `points.rs`). Measured with all 14 packs on
-points near cities, after the indexes were built: a 100,000-point batch with `near` peaked 1.1 GB
-above its starting memory in one pass and 0.16 GB (the Results themselves) in passes, and ran
-faster (2,950 points/s instead of 1,900). What remains is the indexes the parks, water, notable
-and postal packs build on first use, per region a batch touches (about 1.5 GB for all of them),
-which no batch size changes; `near=False` skips most of them.
+`lookup_many` takes any number of points. Exactly repeated points are looked up once; the distinct
+ones run through the steps in passes of at most 10,000 points with `near` (50,000 without), so the
+per-point working arrays stay bounded however big the batch (`crates/placewise`, `points.rs`).
+Measured with all 14 packs on points near cities, after the indexes were built: a 100,000-point
+batch with `near` peaked 1.1 GB above its starting memory in one pass and 0.16 GB (the Results
+themselves) in passes, and ran faster (2,950 points/s instead of 1,900). What remains is the indexes
+the parks, water, notable and postal packs build on first use, per region a batch touches (about 1.5
+GB for all of them), which no batch size changes; `near=False` skips most of them.
 
 ## Labels
 
 `label.style = "locality"` (the default) gives "<locality>, <admin1>, <country>", falling back to
 the city ("San Francisco, California, United States" at SFO); `"city"` leads with the city.
 Consecutive repeats drop ("New York, United States"). `label.template` can use `{sublocality}`,
-`{locality}`, `{city}`, `{borough}`, `{admin2}`, `{admin3}`, `{postal}`, `{region}`, `{admin1}`, `{country}`,
-`{within}`, `{airport}` and `{water}`; `{{` and `}}` write braces, and a name no field has
-writes nothing. Only these placeholders: Python's format conversions, specs, attributes and
-indexes (`{city!r}`, `{city:>20}`, `{city.upper}`, `{region[0]}`) are refused when the settings
-are made (the compiled engine composes the label).
+`{locality}`, `{city}`, `{borough}`, `{admin2}`, `{admin3}`, `{postal}`, `{region}`, `{admin1}`,
+`{country}`, `{within}`, `{airport}` and `{water}`; `{{` and `}}` write braces, and a name no field
+has writes nothing. Only these placeholders: Python's format conversions, specs, attributes and
+indexes (`{city!r}`, `{city:>20}`, `{city.upper}`, `{region[0]}`) are refused when the settings are
+made (the compiled engine composes the label).
 
 Rules on top of that, in order:
 
 1. **Parks.** Inside a national or state-level park (tier 1 or 2, docs/parks.md) the park says more
    than the state and country, so the label is "<locality>, <park>" ("Yosemite Valley, Yosemite
-   National Park", "Lake Louise, Banff National Park"). Without a locality the city leads only
-   when its point lies in the park's box (the GeoNames place "Yosemite Valley"), else the park
-   stands alone ("Yosemite National Park" in the backcountry): a city found 30 km away would name
-   a town outside the park. With `label.style = "city"` the city leads instead. The park is the
-   most significant one the point is in (`within[0]`). National forests and grasslands don't
-   count: their administrative boundaries take in whole towns (South Lake Tahoe lies in the Lake
-   Tahoe Basin Management Unit). Turn the rule off with `label.parks = false`; a template ignores it.
-2. **Water.** On a sea or lake the label names the water ("On Lake Tahoe"; "Over Lake Ontario" given an altitude,
-   docs/water.md), park or not.
-3. **Offshore.** Far from land: "Offshore, 15 km S of Toronto". Country names are the ISO short names ("United States"); Natural
-Earth's longer form stays in `country.aliases`.
+   National Park", "Lake Louise, Banff National Park"). Without a locality the city leads only when
+   its point lies in the park's box (the GeoNames place "Yosemite Valley"), else the park stands
+   alone ("Yosemite National Park" in the backcountry): a city found 30 km away would name a town
+   outside the park. With `label.style = "city"` the city leads instead. The park is the most
+   significant one the point is in (`within[0]`). National forests and grasslands don't count: their
+   administrative boundaries take in whole towns (South Lake Tahoe lies in the Lake Tahoe Basin
+   Management Unit). Turn the rule off with `label.parks = false`; a template ignores it.
+2. **Water.** On a sea or lake the label names the water ("On Lake Tahoe"; "Over Lake Ontario" given
+   an altitude, docs/water.md), park or not.
+3. **Offshore.** Far from land: "Offshore, 15 km S of Toronto". Country names are the ISO short
+   names ("United States"); Natural Earth's longer form stays in `country.aliases`.
 
 ## Known gaps
 
 - Outside the US, Canada and India the admin1 is Natural Earth's unit. Its level isn't always
   ISO 3166-2's first level: France's departments (Seine-et-Marne) and Italy's provinces (Milan)
   stand where the regions (Île-de-France, Lombardy) are the first level, and the UK and Ireland
-  have counties. World packs built after 2026.11.1 carry each unit's `region` and `region_code`
+  have counties. World packs since 2026.12 carry each unit's `region` and `region_code`
   (Natural Earth's; for France and Italy the ISO region, FR-IDF, IT-25), so a later placewise can
   answer the region as admin1 with the department as admin2. Those packs also take Natural
   Earth's English names (North Holland, North Rhine-Westphalia, Basra) with a curated list of
   corrections (placewise-data `datasets/names/admin1.json`), keeping the local name
-  (`name_local`) for search; the 2026.11.1 pack has the local names, and Natural Earth's typo
-  "Seien-et-Marne".
+  (`name_local`) for search.
 - US postal cities are ZIP Code Business Patterns' and GeoNames' names, not USPS's own file
   (copyrighted and sold per copy), and a ZCTA is only an approximation of a ZIP Code. A postal
   name that is no census place (Universal City, Yosemite National Park, Brooklyn) is never a
@@ -576,5 +480,4 @@ Earth's longer form stays in `country.aliases`.
 - No urban-area test for roll-ups: a whole CMA counts, so a rural CSD at a CMA's edge can roll up.
 - India's cities are postal approximations: a big fringe PIN area of a city stays out of it, and
   a satellite city keeps its own name as the city (Salt Lake answers Bidhannagar, not Kolkata).
-- Parks, water and notable places are not named yet. India has curated regions only (no
-  statistical metro areas).
+- India has curated regions only (no statistical metro areas).

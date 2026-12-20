@@ -4,7 +4,7 @@ from . import notable, parks, postal, towns, water
 from .distance import METRES_PER
 from .naming import COUNTRY_PACKS, NAME, STATE
 
-# layers the lookup reads from a pack, by name (docs/pack-format.md, packbuild/README.md)
+# layers the lookup reads from a pack, by name (docs/pack-format.md, packbuild/docs/packs.md)
 COUNTRIES = "countries"
 ADMIN1 = "admin1"
 CITIES = "cities"

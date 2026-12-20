@@ -8,5 +8,5 @@
 - compute: the run over cells, countries and worldviews;
 - report: placewise-data's coverage/computed/<version>.json and .md, and coverage/manual.csv's seed.
 
-`python -m packbuild.coverage PACK_DIR ...` runs it (packbuild/README.md, "Coverage").
+`python -m packbuild.coverage PACK_DIR ...` runs it (packbuild/docs/coverage.md, "Coverage").
 """

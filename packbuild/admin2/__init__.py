@@ -10,7 +10,7 @@ Candidate sources, by class (packbuild.admin2.candidates):
   national agency, an IGO or an NGO;
 - `geoboundaries`: geoBoundaries gbOpen ADM2 files under an accepted licence with a credible upstream;
 - `blocked`: COD-AB countries contributed by FAO with no national source named ("HDX COD-AB
-  (OCHA)"), publish-blocked until the maintainer signs them off;
+  (OCHA)"): CHN, CUB, MAR and TJK, shipped with a caveat;
 - `refused`: COD-AB countries whose upstream is GADM, UN SALB, OpenStreetMap or geoBoundaries, and
   geoBoundaries China's ADM2 "PDDL": measured for comparison only.
 
