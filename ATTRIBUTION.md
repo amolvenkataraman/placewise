@@ -145,7 +145,8 @@ should still read each licence for its own obligations.
 
   COPYRIGHT AND PERMISSION NOTICE
 
-  Copyright © 2015-2024 Unicode, Inc.
+  Copyright © 2001-2026 Unicode, Inc. (CLDR 49)
+  Copyright © 2015-2024 Unicode, Inc. (cldr-json 49.0.0)
 
   NOTICE TO USER: Carefully read the following legal agreement. BY DOWNLOADING, INSTALLING, COPYING
   OR OTHERWISE USING DATA FILES, AND/OR SOFTWARE, YOU UNEQUIVOCALLY ACCEPT, AND AGREE TO BE BOUND
@@ -403,7 +404,7 @@ GeoNames postal codes for the United States (export/zip/US.zip: 41,490 ZIP Codes
 
 ## Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0
 
-- Credit: Unicode Common Locale Data Repository (CLDR), Copyright © 2015-2024 Unicode, Inc., Unicode License v3
+- Credit: Unicode Common Locale Data Repository (CLDR), Copyright © 2001-2026 Unicode, Inc., Unicode License v3
 - Licence: [Unicode License v3](https://www.unicode.org/license.txt) (`Unicode-3.0`)
 - Website: https://cldr.unicode.org
 
