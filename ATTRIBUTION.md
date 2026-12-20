@@ -198,7 +198,7 @@ The de facto country polygons the India pack cuts PIN areas along: PIN areas fol
 
 Mainland China's provinces, autonomous regions and municipalities (and the Paracel Islands unit) for the chn pack: the world pack's admin 1 units with Natural Earth's name_zh.
 
-Hong Kong's 18 districts for the hkg pack: the world pack's admin 1 units; their local names are curated (placewise-names). Nothing finer is licensable: hong Kong's district (18), DCCA and tertiary planning unit boundaries are published by the HKSAR Government on DATA.GOV.HK and the CSDI Portal under terms of use that make indemnifying the Government a condition of the grant and give no express right to adapt: licence analysis LicenseRef-HKSAR-Open-Data-Terms (placewise-data research/licences), family restricted, refused pending the maintainer's decision. No other source has Hong Kong's districts (COD-AB and geoBoundaries have none); OpenStreetMap has them under ODbL (a -sa pack).
+Hong Kong's 18 districts for the hkg pack: the world pack's admin 1 units; their local names are curated (placewise-names). Nothing finer is licensable: Hong Kong's district (18), DCCA and tertiary planning unit boundaries are published by the HKSAR Government on DATA.GOV.HK and the CSDI Portal under terms of use that make indemnifying the Government a condition of the grant and give no express right to adapt: licence analysis LicenseRef-HKSAR-Open-Data-Terms (placewise-data research/licences), family restricted, refused. No other source has Hong Kong's districts (COD-AB and geoBoundaries have none); OpenStreetMap has them under ODbL (a -sa pack).
 
 country_facts uses each country's label point (LABEL_X, LABEL_Y) where GeoNames has no capital.
 

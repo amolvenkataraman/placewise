@@ -284,8 +284,8 @@ COUNTRIES = (
 
 # Names and aliases of contested countries that no worldview dataset entry or decision record
 # already says, with the placewise-data decision that asks about them (`python -m
-# packbuild.worldviews trace` fails on a contested string citing none). 0066 is proposed: the
-# strings stay as they are until the maintainer decides.
+# packbuild.worldviews trace` fails on a contested string citing none). 0066: these
+# forms match when typed and are never shown.
 DECISIONS = {
     "0066": {
         "CN": ("PRC", "Mainland China"),

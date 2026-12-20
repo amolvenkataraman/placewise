@@ -12,7 +12,7 @@ from the boundary.
   Yilan, flagged with their own records (0032, 0029) under the names TW gives them.
 - Under CN, Taiwan, Hong Kong and Macao, China's admin-1 units, carry those places' names in every
   language (臺灣, 香港, 澳門 with zh-Hant), as Fujian and Guangdong do.
-- Not asserted, pending the maintainer: which city labels a Hong Kong point under CN (0055).
+- Not asserted, because it is not built yet: a Hong Kong point keeps a Hong Kong city under CN (0055).
 
 Run over the world pack alone and with the China family's packs (chn, hkg, twn) where built; the
 Traditional Chinese name needs a schema-3 world pack with names tables ($E2E_NAMES_PACKS_DIR, as
