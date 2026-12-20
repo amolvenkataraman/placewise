@@ -953,6 +953,13 @@ size and sha256).
       "languages": {"zh-Hans": 41000, "zh-Hant-HK": 3900},
       "requires": ["world"], "targets": {"cities": "world"}
     }
+  },
+  "sources": {
+    "geonames": {
+      "title": "GeoNames", "url": "https://www.geonames.org", "licence": "CC-BY-4.0",
+      "licence_url": "https://creativecommons.org/licenses/by/4.0/",
+      "credit": "GeoNames (geonames.org), CC BY 4.0.", "notice": "Changes: …"
+    }
   }
 }
 ```
@@ -985,6 +992,14 @@ At the top level:
   DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack
   planner (#21) groups small countries and thin languages so `count ≤ budget`, and the release
   tooling fails when it isn't.
+- `sources` (since data 2026.12): what to credit, by source id: exactly the ids the packs' `sources`
+  lists use, sorted. Each has a `title`, `url`, `licence` (placewise's id: SPDX's, or
+  `LicenseRef-…`) and `credit` (the line to show), a `licence_url` where the licence has a text
+  online, and a `notice` where it requires more than the credit (Unicode's whole licence text).
+  They come from the source registry (`placewise.attribution.source_records`), so a client credits
+  the packs it installed without one; `packbuild.release` refuses a source the registry lacks.
+  Readers that don't know the key ignore it. `placewise_store::Sources` reads it
+  ([rust-api.md](rust-api.md#credits)).
 - `schema` is the layout of this index (3, matching the packs it lists; accepted: index and pack
   schema move together from here on).
 

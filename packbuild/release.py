@@ -229,6 +229,10 @@ def prepare_release(
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
     index_doc = pack3_index.build(pw, budget=budget, assets=assets, mirrors=mirrors)  # urls: the file names
+    # the credits of exactly the sources its packs name; an unregistered one is a KeyError
+    index_doc["sources"] = attribution.source_records(
+        {s for e in index_doc["packs"].values() for s in e["sources"]}
+    )
     input_rows = build_manifest.inputs(pack_dirs, entries)
     prov = provenance if provenance is not None else build_manifest.provenance(lock)
 

@@ -216,6 +216,23 @@ def render_credits(sources=None, only=None):
     return "".join(f"{s.credit}\n" for s in sources.values())
 
 
+def source_records(only, sources=None):
+    """{source id: {"title", "url", "licence", "licence_url", "credit", "notice"}} of the sources
+    `only` (ids), sorted: what an index-v3.json and the placewise-world-admin crate carry, so that an
+    application credits its packs without this registry (docs/pack-format.md, "index-v3.json").
+    `licence` is the registry's id; `licence_url` (its text) and `notice` (what it requires beyond
+    the credit line) only where the licence has one. An unknown id is a KeyError."""
+    known = _known(set(only), load_sources() if sources is None else sources)
+    out = {}
+    for source_id in sorted(known):
+        s = known[source_id]
+        lic = licences.LICENCES[s.licence]
+        record = {"title": s.name, "url": s.url, "licence": s.licence, "licence_url": lic.url}
+        record |= {"credit": s.credit, "notice": lic.notice}
+        out[source_id] = {k: v for k, v in record.items() if v is not None}
+    return out
+
+
 def pack_sources(packs):
     """The source ids a set of packs (anything with `.sources`) carries, in order, each once."""
     return tuple(dict.fromkeys(s for pack in packs for s in pack.sources))
