@@ -108,3 +108,10 @@ def test_the_command_line_writes_the_plan_and_fails_over_budget(tmp_path, capsys
     measurements.write_text(json.dumps(doc))
     assert main(["plan", str(measurements), "--out", str(tmp_path / "out2")]) == 1
     assert "over the budget of 10" in capsys.readouterr().err
+
+
+def test_the_release_planned_names_the_plan_not_the_coverage_report(tmp_path):
+    index_path, coverage_path = _inputs(tmp_path)
+    index = json.loads(index_path.read_text())
+    index_path.write_text(json.dumps({**index, "schema": 3, "version": "2026.12.1"}))
+    assert estimate(index_path, coverage_path)["version"] == "2026.12.1"  # coverage measured 2026.11.1

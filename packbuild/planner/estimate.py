@@ -156,8 +156,8 @@ def estimate(index_path, coverage_path, names_path=None, version=None, measured=
         units += _names(location, counts)
     version = (
         version
-        or coverage.get("data_version")
-        or index.get("version")  # index-v3.json: one version for the release
+        or index.get("version")  # index-v3.json: one version for the release being planned
+        or coverage.get("data_version")  # may measure an earlier release
         or next(iter(index["packs"].values()))["version"]
     )
     parsed = [unit_from_dict(u) for u in units]  # validates every unit
