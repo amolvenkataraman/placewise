@@ -642,8 +642,8 @@ territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for Franc
   answers at each of the ten latitudes tried: at 66.5° N "Offshore, 44 km NW of Эгвекинот" at 180
   and Chukotka at -180; at 52° N the time zones America/Anchorage and America/Adak. The result
   keeps the longitude asked for. No other longitude is touched.
-- **Why.** The packs' outlines end at -180, so a point at 180 was outside all of them. Area lookups
-  already read 180 as -180 (`docs/area-lookup.md`).
+- **Why.** The packs' outlines run from -180 to 180, and a point exactly on their eastern edge was
+  outside them all. Area lookups already read 180 as -180 (`docs/area-lookup.md`).
 - **Decision.** Waiting for the maintainer's.
 
 ## NumPy
