@@ -109,6 +109,17 @@ def test_it_serves_the_web_app_and_range_reads_the_packs(capsys, started, web, p
     assert headers["Content-Range"] == f"bytes 2-11/{len(body)}"
 
 
+def test_a_taken_port_moves_to_the_next_free_one(capsys, started, web, packs):
+    argv = ["sandbox", "--web-dir", str(web), "--packs", str(packs), "--port"]
+    assert main([*argv, "0"]) == 0
+    taken = started[0].server_port
+    capsys.readouterr()
+    assert main([*argv, str(taken)]) == 0
+    out = capsys.readouterr().out
+    assert started[1].server_port > taken
+    assert f"placewise sandbox: {started[1].url}/" in out and f"port {taken} is taken" in out
+
+
 def test_ipv6_loopback(started, web, packs):
     code = main(["sandbox", "--host", "::1", "--port", "0", "--web-dir", str(web), "--packs", str(packs)])
     if code == 1 and not started:

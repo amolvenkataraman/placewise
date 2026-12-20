@@ -210,6 +210,8 @@ class PlacewiseHTTPServer(_App, ThreadingHTTPServer):
     """The API over TCP."""
 
     allow_reuse_port = False  # never let another process bind the same port alongside us
+    # Windows' SO_REUSEADDR lets two servers listen on one port; elsewhere it only skips TIME_WAIT
+    allow_reuse_address = not const.WINDOWS
     handler_class = Handler  # a subclass may answer more than the API (the Sandbox serves files too)
 
     def __init__(self, address, **app):
@@ -218,6 +220,8 @@ class PlacewiseHTTPServer(_App, ThreadingHTTPServer):
         ThreadingHTTPServer.__init__(self, address, self.handler_class)
 
     def server_bind(self):
+        if const.WINDOWS:  # nor may a later server that sets SO_REUSEADDR join us
+            self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
         # HTTPServer.server_bind does a reverse DNS lookup of the host, which can stall start-up
         socketserver.TCPServer.server_bind(self)
         self.server_name, self.server_port = self.server_address[:2]

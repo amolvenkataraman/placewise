@@ -87,7 +87,7 @@ def add_sandbox(commands):
         "--port",
         type=_port,
         default=server_const.SANDBOX_PORT,
-        help=f"TCP port (default {server_const.SANDBOX_PORT}; 0 picks a free one)",
+        help=f"TCP port, or the next free one (default {server_const.SANDBOX_PORT}; 0 picks any)",
     )
     sub.add_argument("--web-dir", metavar="DIR", help="a Vite build of web/sandbox (default: the bundled)")
     sub.add_argument(
@@ -151,6 +151,8 @@ def _cmd_sandbox(args):
         f"placewise sandbox: {server.url}/ ({len(served)} packs; {register}; {report}; Ctrl-C stops)",
         flush=True,
     )
+    if args.port and server.server_port != args.port:
+        print(f"(port {args.port} is taken, so this one is on {server.server_port})", flush=True)
     if args.open:
         import webbrowser
 

@@ -21,11 +21,13 @@ mounts.
 
 import contextlib
 import email.utils
+import errno
 import ipaddress
 import mimetypes
 import os
 import sys
 import time
+from functools import partial
 from pathlib import Path, PurePosixPath
 from urllib.parse import unquote, urlsplit
 
@@ -59,7 +61,7 @@ _TYPES = {
 
 
 class SandboxError(ValueError):
-    """The Sandbox can't start: a non-loopback address, or no built web app."""
+    """The Sandbox can't start: a non-loopback address, no built web app or no free port."""
 
 
 def check_loopback(host):
@@ -193,7 +195,7 @@ class SandboxHandler(Handler):
         self._settle_body()
         self.send_response(200)
         self.send_header("Content-Type", "application/json")
-        if gzip:  # 1.5 MB of JSON, a tenth of it zipped
+        if gzip:
             self.send_header("Content-Encoding", "gzip")
         self.send_header("Vary", "Accept-Encoding")
         self.send_header("Content-Length", str(len(body)))
@@ -235,15 +237,13 @@ class SandboxHandler(Handler):
                 self.send_header("Connection", "close")
             self.end_headers()
             self._headers_sent = True
-            if self.command == "HEAD":
-                return
             f.seek(start)
-            left = stop - start
+            left = 0 if self.command == "HEAD" else stop - start
             while left > 0:
                 chunk = f.read(min(left, const.SANDBOX_FILE_CHUNK))
                 if not chunk:  # the file shrank under us; the client sees a short body
                     self.close_connection = True
-                    return
+                    break
                 self.wfile.write(chunk)
                 left -= len(chunk)
 
@@ -266,8 +266,7 @@ class SandboxServer(PlacewiseHTTPServer):
         self._source_info = None
         super().__init__(address, **app)
 
-    def handle_error(self, request, client_address):
-        # a browser closing a tab drops its keep-alive connections mid-read: not worth a traceback
+    def handle_error(self, request, client_address):  # a closed tab isn't worth a traceback
         if isinstance(sys.exc_info()[1], (ConnectionError, TimeoutError)):
             return
         super().handle_error(request, client_address)
@@ -345,6 +344,22 @@ def check_web(web):
     return web
 
 
+# Windows' WSAEADDRINUSE, and WSAEACCES: a port another server holds exclusively, or a reserved one
+_PORT_TAKEN = {errno.EADDRINUSE, 10048, 10013}
+
+
+def _first_free(host, port, bind):
+    """`bind((host, port))`'s server on the first free port from `port` up (0: the system's pick)."""
+    last = min(65535, port + const.SANDBOX_PORT_TRIES - 1) if port else 0
+    for candidate in range(port, last + 1):
+        try:
+            return bind((host, candidate))
+        except OSError as e:
+            if e.errno not in _PORT_TAKEN:
+                raise
+    raise SandboxError(f"no free port from {port} to {last}; stop what listens there, or pass --port 0")
+
+
 def make_sandbox_server(
     geocoder,
     settings,
@@ -357,14 +372,15 @@ def make_sandbox_server(
     port=const.SANDBOX_PORT,
     clock=None,
 ):
-    """A bound Sandbox server on a loopback address. web: the built Sandbox (a folder holding
+    """A bound Sandbox server on a loopback address, on `port` or the first free one above it (0: any;
+    `server.url` says which). web: the built Sandbox (a folder holding
     index.html). packs: packs to serve (directories, or schema-3 `.pw` files). decisions:
     placewise-data's decisions/ folder (served read-only), or None. coverage: a placewise-data
     coverage report (served read-only), or None."""
     host = check_loopback(host)
     web = check_web(web)
-    return SandboxServer(
-        (host, port),
+    bind = partial(
+        SandboxServer,
         web=web,
         packs=pack_mounts(packs, getattr(getattr(settings, "data", None), "share_alike", False)),
         decisions=decisions,
@@ -380,3 +396,4 @@ def make_sandbox_server(
         max_body=const.MAX_BODY_BYTES,
         max_connections=const.MAX_CONNECTIONS,
     )
+    return _first_free(host, port, bind)

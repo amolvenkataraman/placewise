@@ -1,5 +1,9 @@
 """The HTTP server, local service and client: limits, keys, rate limits and the cache."""
 
+import sys
+
+WINDOWS = sys.platform == "win32"
+
 API_VERSION = "v1"
 API_PREFIX = "/v1"
 
@@ -56,6 +60,7 @@ DEFAULT_FIND_LIMIT = 10
 
 # `placewise sandbox`: the local map, served on loopback only
 SANDBOX_PORT = 8771
+SANDBOX_PORT_TRIES = 100  # ports tried, from the one asked for, until one is free
 SANDBOX_FILE_CHUNK = 1 << 20  # bytes per write when streaming a served file
 ENV_DECISIONS = "PLACEWISE_DECISIONS"  # placewise-data's decisions/ folder, for `placewise sandbox`
 ENV_COVERAGE = "PLACEWISE_COVERAGE"  # a placewise-data coverage report, for `placewise sandbox`
