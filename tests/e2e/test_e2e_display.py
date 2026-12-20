@@ -18,7 +18,8 @@ CA = ("world", "can", "can-parks")
 @pytest.mark.parametrize(
     ("packs", "point", "label"),
     [
-        (US, (37.7284, -119.6115), "Yosemite Valley, Yosemite National Park"),  # 3.3 km from the valley's point
+        # 3.3 km from the valley's point: within 5 km, so the valley leads
+        (US, (37.7284, -119.6115), "Yosemite Valley, Yosemite National Park"),
         (CA, (51.4254, -116.1773), "Lake Louise, Banff National Park"),
         # the backcountry, 24 km from Yosemite Valley: the park alone, not a place it isn't in
         (US, (37.9, -119.4), "Yosemite National Park"),
