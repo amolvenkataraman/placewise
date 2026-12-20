@@ -1,12 +1,34 @@
-// The Layers tab: the groups people think in (parks, postcodes, water), and under them every layer
-// of every open pack. What is on is remembered by the browser.
+// The Layers tab's state: the groups people think in (parks, postcodes, water), and under them every
+// layer of every open pack. What is on is remembered by the browser. LayersPanel.tsx draws it.
 
 import type { TileLayer } from "placewise";
 
 import { LAYER_GROUPS, groupOf, role, shareAlike, shownByDefault } from "@placewise/map";
-import { escapeHtml } from "./markdown";
+import { store } from "./lib/store";
 
 const STORE = "placewise-sandbox-layers-2";
+
+export interface LayerRow {
+  key: string;
+  layer: string;
+  on: boolean;
+  /** its feature count, what it is, and the other packs it is also in */
+  detail: string;
+}
+
+export interface LayersState {
+  groups: { id: string; title: string; note?: string; on: boolean }[];
+  packs: { pack: string; shareAlike: boolean; layers: LayerRow[] }[];
+  note: string;
+}
+
+export const layersState = store<LayersState>({ groups: [], packs: [], note: "" });
+
+/** What the tab's switches do: set by setupLayerPanel. */
+export const layerActions = {
+  setGroup: (_id: string, _on: boolean) => {},
+  setLayer: (_key: string, _on: boolean) => {},
+};
 
 export interface LayerPanel {
   shown(layer: TileLayer): boolean;
@@ -14,7 +36,7 @@ export interface LayerPanel {
   render(layers: TileLayer[], licences: (pack: string) => string[], note: string): void;
 }
 
-export function setupLayerPanel(groups: HTMLElement, list: HTMLElement, onChange: () => void): LayerPanel {
+export function setupLayerPanel(onChange: () => void): LayerPanel {
   let saved: Record<string, boolean> = {};
   try {
     saved = JSON.parse(localStorage.getItem(STORE) ?? "{}") ?? {};
@@ -30,50 +52,51 @@ export function setupLayerPanel(groups: HTMLElement, list: HTMLElement, onChange
     // a layer that is off in a group that is on by default stays off until switched on itself
     return group(g.id) && (shownByDefault(layer) || !g.on);
   };
-  groups.innerHTML = LAYER_GROUPS.map(
-    (g) => `<li><label class="switch"><input type="checkbox" role="switch" data-group="${g.id}" ${group(g.id) ? "checked" : ""}>
-      <span>${escapeHtml(g.title)}${g.note ? ` <small class="muted">${escapeHtml(g.note)}</small>` : ""}</span></label></li>`,
-  ).join("");
   let drawn: TileLayer[] = [];
-  groups.addEventListener("change", (event) => {
-    const box = event.target as HTMLInputElement;
-    const id = box.dataset.group;
-    if (!id) return;
-    saved[`group:${id}`] = box.checked;
+  let licences: (pack: string) => string[] = () => [];
+  let note = "";
+  const publish = () => {
+    const byPack = new Map<string, TileLayer[]>();
+    for (const l of drawn) byPack.set(l.pack, [...(byPack.get(l.pack) ?? []), l]);
+    layersState.set({
+      groups: LAYER_GROUPS.map((g) => ({ id: g.id, title: g.title, note: g.note, on: group(g.id) })),
+      packs: [...byPack].map(([pack, ls]) => ({
+        pack,
+        shareAlike: shareAlike(pack, licences(pack)),
+        layers: ls.map((l) => ({
+          key: l.key,
+          layer: l.layer,
+          on: shown(l),
+          detail: `${l.count.toLocaleString("en")} ${l.kind === "point" ? "points" : "areas"} · ${role(l)}${
+            l.sources.length > 1 ? ` · also in ${l.sources.slice(1).join(", ")}` : ""
+          }`,
+        })),
+      })),
+      note,
+    });
+  };
+  layerActions.setGroup = (id, on) => {
+    saved[`group:${id}`] = on;
     for (const l of drawn) if (groupOf(l).id === id) delete saved[l.key];
     save();
+    publish();
     onChange();
-  });
-  list.addEventListener("change", (event) => {
-    const box = event.target as HTMLInputElement;
-    if (!box.dataset.key) return;
-    saved[box.dataset.key] = box.checked;
+  };
+  layerActions.setLayer = (key, on) => {
+    saved[key] = on;
     save();
+    publish();
     onChange();
-  });
+  };
+  publish();
   return {
     shown,
     group,
-    render(layers, licences, note) {
+    render(layers, licencesOf, text) {
       drawn = layers;
-      const focus = (document.activeElement as HTMLElement | null)?.dataset?.key;
-      const byPack = new Map<string, TileLayer[]>();
-      for (const l of layers) byPack.set(l.pack, [...(byPack.get(l.pack) ?? []), l]);
-      list.innerHTML =
-        [...byPack]
-          .map(([pack, ls]) => {
-            const items = ls
-              .map((l) => {
-                const also = l.sources.length > 1 ? ` · also in ${l.sources.slice(1).join(", ")}` : "";
-                return `<li><label><input type="checkbox" data-key="${escapeHtml(l.key)}" ${shown(l) ? "checked" : ""}> ${escapeHtml(l.layer)}</label>
-                  <span class="muted">${l.count.toLocaleString("en")} ${l.kind === "point" ? "points" : "areas"} · ${escapeHtml(role(l) + also)}</span></li>`;
-              })
-              .join("");
-            const sa = shareAlike(pack, licences(pack));
-            return `<fieldset class="pack"><legend>${escapeHtml(pack)}${sa ? ' <span class="badge odbl" title="Share-alike data (ODbL): what you make from it must be shared under the same licence">ODbL</span>' : ""}</legend><ul>${items}</ul></fieldset>`;
-          })
-          .join("") + (note ? `<p class="muted">${escapeHtml(note)}</p>` : "");
-      if (focus) list.querySelector<HTMLElement>(`[data-key="${CSS.escape(focus)}"]`)?.focus();
+      licences = licencesOf;
+      note = text;
+      publish();
     },
   };
 }

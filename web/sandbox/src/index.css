@@ -1,10 +1,12 @@
 /* Tailwind, the fonts, and the colours: placewise's paper and ink, with its teal (the same tokens
-   as the placewise map app). The Sandbox's own rules are in style.css, loaded after this. */
+   as the placewise map app). The Sandbox's own rules are in style.css. */
 @import "tailwindcss";
 @import "tw-animate-css";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
-@import "maplibre-gl/dist/maplibre-gl.css";
+/* MapLibre's rules and the Sandbox's own: over Tailwind's reset, under the utility classes */
+@import "maplibre-gl/dist/maplibre-gl.css" layer(components);
+@import "./style.css" layer(components);
 
 @custom-variant dark (&:is([data-theme="dark"] *));
 /* Radix's states, as shadcn's components name them */

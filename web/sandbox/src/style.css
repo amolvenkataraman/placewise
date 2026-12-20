@@ -49,14 +49,15 @@ h4 { font-size: 13px; margin: 16px 0 6px; }
 a { color: var(--primary); }
 code { font: 12px/1.4 var(--font-mono); overflow-wrap: anywhere; }
 button, select, input { font: inherit; color: inherit; }
-button { cursor: pointer; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); padding: 5px 12px; }
-button:hover { background: var(--raised); }
+/* the old controls; shadcn's (data-slot) draw themselves */
+:where(button:not([data-slot])) { cursor: pointer; border: 1px solid var(--line-2); border-radius: 9px; background: var(--surface); padding: 5px 12px; }
+:where(button:not([data-slot])):hover { background: var(--raised); }
 button:disabled { opacity: 0.45; cursor: default; }
 button.primary { background: var(--primary); border-color: var(--primary); color: var(--on-accent); font-weight: 600; }
 button.primary:hover { filter: brightness(1.08); }
 button.plain { border: 0; background: none; padding: 0; color: var(--primary); text-align: left; }
 button.plain:hover { text-decoration: underline; }
-select { border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); padding: 5px 8px; max-width: 100%; }
+:where(select:not([data-slot])) { border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); padding: 5px 8px; max-width: 100%; }
 input[type="search"] { border: 1px solid var(--line-2); border-radius: 8px; background: var(--surface); padding: 6px 10px; }
 :focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 .maplibregl-canvas:focus-visible { outline: 3px solid var(--primary); outline-offset: -3px; }
@@ -189,14 +190,6 @@ details.raw pre { white-space: pre-wrap; font-size: 12px; background: var(--rais
 /* layers */
 .field { display: flex; align-items: center; gap: 8px; margin: 10px 0 14px; }
 .field select, .field input { flex: 1; min-width: 0; }
-.switches { list-style: none; margin: 0 0 16px; padding: 0; }
-.switches li { border-top: 1px solid var(--line); }
-.switch { display: flex; align-items: center; gap: 12px; padding: 9px 0; cursor: pointer; }
-.switch small { display: block; font-size: 12px; }
-.switch input { appearance: none; flex: none; width: 36px; height: 21px; margin: 0; border-radius: 11px; background: var(--line-2); position: relative; cursor: pointer; transition: background 0.15s; }
-.switch input::after { content: ""; position: absolute; left: 3px; top: 3px; width: 15px; height: 15px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
-.switch input:checked { background: var(--primary); }
-.switch input:checked::after { transform: translateX(15px); }
 fieldset.pack { border: 0; border-top: 1px solid var(--line); margin: 8px 0 0; padding: 8px 0; }
 fieldset.pack legend { font-weight: 600; padding: 0 8px 0 0; }
 fieldset.pack ul { list-style: none; margin: 0; padding: 0; }

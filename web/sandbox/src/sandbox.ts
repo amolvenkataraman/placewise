@@ -25,14 +25,16 @@ import { pageEngine } from "@placewise/map";
 import { type Box, width } from "@placewise/map";
 import { setupGestures } from "./gestures";
 import { type Context, inspect, inspectArea, viewName } from "./inspector";
-import { setupImageryPanel } from "./imagerypanel";
+import { setupImagery } from "./imagerypanel";
 import { setupLayerPanel } from "./layerpanel";
 import { VIEWS, role, sourceId } from "@placewise/map";
 import { createLibrary } from "./library";
 import { type MapArea, MapView, isLabel, serveTiles } from "@placewise/map";
 import type { TileCache } from "@placewise/map";
 import { escapeHtml } from "./markdown";
+import { flushSync } from "react-dom";
 import { AHEAD_ZOOMS, COUNTRY_ZOOM, isRegional, languageName, packTitle } from "@placewise/map";
+import { drawerActions, drawerState, languageActions, languageState } from "./pagestate";
 import { renderProgress } from "./progress";
 import { ALL as QUICKLINKS, GROUPS, quickHash } from "./quicklinks";
 import { METRICS, type Report, loadReport, underView } from "./report";
@@ -50,7 +52,6 @@ const inspector = $("#inspector");
 const drawer = $("#drawer");
 const viewSelect = $<HTMLSelectElement>("#worldview");
 const rightSelect = $<HTMLSelectElement>("#worldview-right");
-const langSelect = $<HTMLSelectElement>("#language");
 const listSection = $("#decisions");
 const list = $("#decision-list");
 const entrySection = $("#entry");
@@ -94,7 +95,6 @@ const COMMON_LANGUAGES = [
   "en", "ar", "bn", "zh-Hans", "zh-Hant", "nl", "fr", "de", "el", "he", "hi", "id", "it", "ja", "ko", "fa", "pl", "pt", "ru", "es",
   "sv", "ta", "th", "tr", "uk", "ur", "vi",
 ];
-const TABS = ["explore", "layers", "data", "places", "decisions"];
 const phone = matchMedia("(max-width: 720px)");
 
 let toastTimer: ReturnType<typeof setTimeout> | undefined;
@@ -106,45 +106,33 @@ function toast(text: string) {
   toastTimer = setTimeout(() => (el.hidden = true), 8000);
 }
 
-/** The rail's buttons open the drawer on their panel, and close it again. */
+/** The rail's buttons open the drawer on their panel, and close it again (App.tsx draws them). */
 function setupDrawer(onShow: (tab: string | null) => void) {
   const button = (name: string) => $<HTMLButtonElement>(`#tab-${name}`);
-  let open: string | null = null;
   let from: HTMLElement | null = null;
+  const open = () => drawerState.get().tab;
   const show = (name: string | null) => {
-    if (name === open) return;
-    if (!open) from = document.activeElement as HTMLElement | null;
-    open = name;
-    for (const t of TABS) {
-      button(t).setAttribute("aria-expanded", String(t === name));
-      $(`#panel-${t}`).hidden = t !== name;
-    }
-    drawer.hidden = name === null;
+    if (name === open()) return;
+    if (!open()) from = document.activeElement as HTMLElement | null;
+    // drawn now: what called this reads the drawer next
+    flushSync(() => drawerState.set({ tab: name }));
     document.body.classList.toggle("drawer-open", name !== null);
     if (name) drawer.scrollTop = 0;
     onShow(name);
   };
   const close = () => {
     const inside = drawer.contains(document.activeElement);
-    const was = open;
+    const was = open();
     show(null);
     if (inside) (from?.isConnected && from !== document.body ? from : was ? button(was) : null)?.focus();
   };
-  for (const t of TABS) button(t).addEventListener("click", () => show(open === t ? null : t));
-  $("#drawer-close").addEventListener("click", close);
-  $("#rail").addEventListener("keydown", (event) => {
-    const all = [...$("#rail").querySelectorAll<HTMLButtonElement>("button")];
-    const i = all.indexOf(event.target as HTMLButtonElement);
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
-    if (i < 0 || !step) return;
-    event.preventDefault();
-    all[(i + step + all.length) % all.length].focus();
-  });
+  drawerActions.toggle = (name) => show(open() === name ? null : name);
+  drawerActions.close = close;
   return {
     show,
     close,
     get open() {
-      return open;
+      return open();
     },
   };
 }
@@ -153,18 +141,18 @@ async function main() {
   let route = parseHash(location.hash);
   const lang = () => route.lang ?? LOCAL;
   const views: MapView[] = [];
-  const theme = setupTheme($<HTMLButtonElement>("#theme"), (t) => views.forEach((v) => v.setTheme(t)));
+  const theme = setupTheme((t) => views.forEach((v) => v.setTheme(t)));
   const drawerTabs = setupDrawer((tab) => {
     if (tab === "data") data.render();
   });
   const showTab = (name: string) => drawerTabs.show(name);
 
-  const panel = setupLayerPanel($("#layer-groups"), $("#layer-list"), () => {
+  const panel = setupLayerPanel(() => {
     for (const v of views) v.refreshVisibility();
     renderLayers();
     wish();
   });
-  const imagery = setupImageryPanel($("#imagery-control"), (id, key) => views.forEach((v) => v.setImagery(id, key)));
+  const imagery = setupImagery((id, key) => views.forEach((v) => v.setImagery(id, key)));
   const makeMap = (container: HTMLElement, view: string, label: string, at: { center: [number, number]; zoom: number }) => {
     const made = new MapView({ container, ...at, view, lang: lang(), theme: theme(), label, shown: panel.shown });
     views.push(made);
@@ -305,14 +293,14 @@ async function main() {
     for (const t of COMMON_LANGUAGES) tags.delete(t);
     if (route.lang && !COMMON_LANGUAGES.includes(route.lang)) tags.add(route.lang);
     const key = [...tags].join();
-    if (key === languagesFor && langSelect.options.length) return;
+    if (key === languagesFor && languageState.get().common.length) return;
     languagesFor = key;
-    const option = (t: string) => new Option(t === LOCAL ? "each place's own language" : languageName(t), t);
-    const more = document.createElement("optgroup");
-    more.label = "More languages";
-    more.append(...[...tags].map(option).sort((a, b) => a.text.localeCompare(b.text)));
-    langSelect.replaceChildren(option(LOCAL), ...COMMON_LANGUAGES.map(option), ...(tags.size ? [more] : []));
-    langSelect.value = lang();
+    const option = (t: string): [string, string] => [t, t === LOCAL ? "each place's own language" : languageName(t)];
+    languageState.set({
+      common: [option(LOCAL), ...COMMON_LANGUAGES.map(option)],
+      more: [...tags].map(option).sort((a, b) => a[1].localeCompare(b[1])),
+      value: lang(),
+    });
   };
 
   // --- what is open: a card, a point, an area, an entry ---------------------------------------------
@@ -648,7 +636,7 @@ async function main() {
     map.once("idle", () => metrics.switchMs.push(performance.now() - started));
     viewSelect.value = wv;
     viewSelect.title = viewName(ctx.register, wv);
-    langSelect.value = language;
+    languageState.set({ value: language });
     if (langChanged) wish();
     markView(wv);
     renderSides();
@@ -821,7 +809,7 @@ async function main() {
   renderSides();
   window.addEventListener("hashchange", follow);
   viewSelect.addEventListener("change", () => switchTo(viewSelect.value, lang()));
-  langSelect.addEventListener("change", () => switchTo(route.wv, langSelect.value));
+  languageActions.choose = (language) => switchTo(route.wv, language);
   for (const root of [entrySection, inspector]) {
     root.addEventListener("click", (event) => {
       const button = (event.target as HTMLElement).closest<HTMLButtonElement>("button.view");

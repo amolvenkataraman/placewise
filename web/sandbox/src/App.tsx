@@ -1,10 +1,18 @@
 // The Sandbox's page: the map, the rail of tabs and the drawer they open, the search box, the
 // worldview picker. sandbox.ts runs it; the ids here are what it and the browser tests look for.
+//
+// What sandbox.ts still writes itself (the card, the Data tab, the decisions) sits in elements
+// React draws once: their contents are constants, so React never draws them again.
 
-import { BarChart3, Layers, MapPin, Moon, Scale, Star, X } from "lucide-react";
-import type { ReactNode } from "react";
+import { BarChart3, Layers, MapPin, Moon, Scale, Star, Sun, X } from "lucide-react";
+import type { KeyboardEvent, ReactNode } from "react";
 
-const TABS = [
+import { LayersPanel } from "@/components/LayersPanel";
+import { useStore } from "@/lib/store";
+import { drawerActions, drawerState } from "@/pagestate";
+import { themeActions, themeState } from "@/theme";
+
+const TAB_BUTTONS = [
   { id: "explore", title: "Explore", icon: MapPin },
   { id: "layers", title: "Layers", icon: Layers },
   { id: "data", title: "Data", icon: BarChart3 },
@@ -12,20 +20,192 @@ const TABS = [
   { id: "decisions", title: "Decisions", icon: Scale },
 ] as const;
 
-function RailButton({ id, title, children, panel }: { id: string; title: string; children: ReactNode; panel?: string }) {
+/** Arrow keys move between the rail's buttons. */
+function railKeys(event: KeyboardEvent<HTMLElement>) {
+  const all = [...event.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
+  const i = all.indexOf(event.target as HTMLButtonElement);
+  const step = ({ ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 } as Record<string, number>)[event.key];
+  if (i < 0 || !step) return;
+  event.preventDefault();
+  all[(i + step + all.length) % all.length].focus();
+}
+
+function Rail() {
+  const { tab } = useStore(drawerState);
+  const { theme } = useStore(themeState);
+  const next = theme === "dark" ? "light" : "dark";
   return (
-    <button type="button" id={id} aria-controls={panel} aria-expanded={panel ? "false" : undefined}>
-      {children}
-      <span>{title}</span>
-    </button>
+    <nav id="rail" aria-label="Panels" tabIndex={-1} onKeyDown={railKeys}>
+      {TAB_BUTTONS.map(({ id, title, icon: Icon }) => (
+        <button
+          key={id}
+          type="button"
+          id={`tab-${id}`}
+          aria-controls={`panel-${id}`}
+          aria-expanded={tab === id}
+          onClick={() => drawerActions.toggle(id)}
+        >
+          <Icon aria-hidden="true" />
+          <span>{title}</span>
+        </button>
+      ))}
+      <span className="grow" />
+      <button type="button" id="theme" title={`Switch to ${next}`} aria-label={`Switch to ${next} colours`} onClick={() => themeActions.toggle()}>
+        {theme === "dark" ? <Sun aria-hidden="true" /> : <Moon aria-hidden="true" />}
+        <span>Theme</span>
+      </button>
+    </nav>
   );
 }
 
-function Panel({ tab, children }: { tab: string; children: ReactNode }) {
+function Panel({ tab, open, children }: { tab: string; open: string | null; children: ReactNode }) {
   return (
-    <section id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} hidden>
+    <section id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} hidden={open !== tab}>
       {children}
     </section>
+  );
+}
+
+const EXPLORE = (
+  <>
+    <div id="inspector" aria-live="polite">
+      <h1>placewise Sandbox</h1>
+      <p>Every place on this map, and every answer about it, comes from placewise packs on your own machine.</p>
+      <ul className="hints">
+        <li>
+          <strong>Click</strong> an area to zoom to it and open its card.
+        </li>
+        <li>
+          <strong>Double-click</strong> to resolve the exact point: every field, its source, and how each worldview
+          answers.
+        </li>
+        <li>
+          <strong>Zoom in</strong> and the detail of the countries in view loads by itself.
+        </li>
+        <li>
+          Pick a <strong>worldview</strong> at the bottom right, or compare two.
+        </li>
+      </ul>
+    </div>
+    <p>
+      <button type="button" id="tour-start">
+        Take the tour
+      </button>
+    </p>
+    <details className="area-tools-box">
+      <summary>Look up a whole area</summary>
+      <div className="area-tools" role="group" aria-label="Area lookup">
+        <button type="button" id="draw-box" aria-pressed="false" title="Press and drag on the map: the answer for the whole box">
+          Draw box
+        </button>
+        <button
+          type="button"
+          id="draw-polygon"
+          aria-pressed="false"
+          title="Click each vertex; double-click, Enter or the first vertex closes it; Backspace takes one back; Escape stops"
+        >
+          Draw polygon
+        </button>
+        <button type="button" id="area-view" title="The answer for the area the map shows">
+          Area of the view
+        </button>
+        <button type="button" id="area-clear" title="Clear the area">
+          Clear
+        </button>
+        <span id="draw-hint" className="muted" role="status" aria-live="polite" />
+      </div>
+    </details>
+  </>
+);
+
+const DATA = (
+  <>
+    <h1>Data</h1>
+    <div id="data" />
+  </>
+);
+
+const PLACES = (
+  <>
+    <h1>Places</h1>
+    <p className="muted">Contested borders, names and oddities. Each opens its region and compares every view's answer.</p>
+    <div id="quicklinks" />
+  </>
+);
+
+const DECISIONS = (
+  <>
+    <section id="entry" hidden>
+      <nav className="entry-nav" aria-label="Decision navigation">
+        <button type="button" id="prev" title="Previous entry (p)">
+          ← Prev
+        </button>
+        <button type="button" id="to-list">
+          All decisions
+        </button>
+        <span id="position" />
+        <button type="button" id="next" title="Next entry (n)">
+          Next →
+        </button>
+      </nav>
+      <h2 id="entry-title" />
+      <p id="entry-meta" />
+      <div className="scroll">
+        <table id="views-table">
+          <caption>The focus point looked up live under each view</caption>
+          <thead>
+            <tr>
+              <th scope="col">View</th>
+              <th scope="col">Register's label</th>
+              <th scope="col">Label</th>
+              <th scope="col">Country</th>
+              <th scope="col">Admin-1</th>
+              <th scope="col">Disputed</th>
+            </tr>
+          </thead>
+          <tbody />
+        </table>
+      </div>
+      <details id="entry-deps-box" open>
+        <summary>Depends on</summary>
+        <p id="entry-approval" className="muted" />
+        <ul id="entry-deps" />
+      </details>
+      <article id="entry-body" className="markdown" />
+    </section>
+    <section id="decisions">
+      <h1>Decisions</h1>
+      <p id="decisions-count" className="muted" />
+      <ol id="decision-list" />
+    </section>
+  </>
+);
+
+const LAYERS = <LayersPanel />;
+
+function Drawer() {
+  const { tab } = useStore(drawerState);
+  return (
+    <aside id="drawer" aria-label="Sandbox panel" hidden={tab === null}>
+      <button type="button" id="drawer-close" aria-label="Close the panel" title="Close (Escape)" onClick={() => drawerActions.close()}>
+        <X aria-hidden="true" />
+      </button>
+      <Panel tab="explore" open={tab}>
+        {EXPLORE}
+      </Panel>
+      <Panel tab="layers" open={tab}>
+        {LAYERS}
+      </Panel>
+      <Panel tab="data" open={tab}>
+        {DATA}
+      </Panel>
+      <Panel tab="places" open={tab}>
+        {PLACES}
+      </Panel>
+      <Panel tab="decisions" open={tab}>
+        {DECISIONS}
+      </Panel>
+    </aside>
   );
 }
 
@@ -78,143 +258,9 @@ export function App() {
           </div>
         </header>
 
-        <nav id="rail" aria-label="Panels" tabIndex={-1}>
-          {TABS.map(({ id, title, icon: Icon }) => (
-            <RailButton key={id} id={`tab-${id}`} title={title} panel={`panel-${id}`}>
-              <Icon aria-hidden="true" />
-            </RailButton>
-          ))}
-          <span className="grow" />
-          <RailButton id="theme" title="Theme">
-            <Moon aria-hidden="true" />
-          </RailButton>
-        </nav>
+        <Rail />
 
-        <aside id="drawer" aria-label="Sandbox panel" hidden>
-          <button type="button" id="drawer-close" aria-label="Close the panel" title="Close (Escape)">
-            <X aria-hidden="true" />
-          </button>
-
-          <Panel tab="explore">
-            <div id="inspector" aria-live="polite">
-              <h1>placewise Sandbox</h1>
-              <p>Every place on this map, and every answer about it, comes from placewise packs on your own machine.</p>
-              <ul className="hints">
-                <li>
-                  <strong>Click</strong> an area to zoom to it and open its card.
-                </li>
-                <li>
-                  <strong>Double-click</strong> to resolve the exact point: every field, its source, and how each worldview
-                  answers.
-                </li>
-                <li>
-                  <strong>Zoom in</strong> and the detail of the countries in view loads by itself.
-                </li>
-                <li>
-                  Pick a <strong>worldview</strong> at the bottom right, or compare two.
-                </li>
-              </ul>
-            </div>
-            <p>
-              <button type="button" id="tour-start">
-                Take the tour
-              </button>
-            </p>
-            <details className="area-tools-box">
-              <summary>Look up a whole area</summary>
-              <div className="area-tools" role="group" aria-label="Area lookup">
-                <button type="button" id="draw-box" aria-pressed="false" title="Press and drag on the map: the answer for the whole box">
-                  Draw box
-                </button>
-                <button
-                  type="button"
-                  id="draw-polygon"
-                  aria-pressed="false"
-                  title="Click each vertex; double-click, Enter or the first vertex closes it; Backspace takes one back; Escape stops"
-                >
-                  Draw polygon
-                </button>
-                <button type="button" id="area-view" title="The answer for the area the map shows">
-                  Area of the view
-                </button>
-                <button type="button" id="area-clear" title="Clear the area">
-                  Clear
-                </button>
-                <span id="draw-hint" className="muted" role="status" aria-live="polite" />
-              </div>
-            </details>
-          </Panel>
-
-          <Panel tab="layers">
-            <h1>Layers</h1>
-            <label className="field">
-              Names in <select id="language" title="The language labels and answers are named in" />
-            </label>
-            <div id="imagery-control" />
-            <ul id="layer-groups" className="switches" />
-            <details>
-              <summary>Every layer of the open packs</summary>
-              <div id="layer-list" />
-            </details>
-          </Panel>
-
-          <Panel tab="data">
-            <h1>Data</h1>
-            <div id="data" />
-          </Panel>
-
-          <Panel tab="places">
-            <h1>Places</h1>
-            <p className="muted">Contested borders, names and oddities. Each opens its region and compares every view's answer.</p>
-            <div id="quicklinks" />
-          </Panel>
-
-          <Panel tab="decisions">
-            <section id="entry" hidden>
-              <nav className="entry-nav" aria-label="Decision navigation">
-                <button type="button" id="prev" title="Previous entry (p)">
-                  ← Prev
-                </button>
-                <button type="button" id="to-list">
-                  All decisions
-                </button>
-                <span id="position" />
-                <button type="button" id="next" title="Next entry (n)">
-                  Next →
-                </button>
-              </nav>
-              <h2 id="entry-title" />
-              <p id="entry-meta" />
-              <div className="scroll">
-                <table id="views-table">
-                  <caption>The focus point looked up live under each view</caption>
-                  <thead>
-                    <tr>
-                      <th scope="col">View</th>
-                      <th scope="col">Register's label</th>
-                      <th scope="col">Label</th>
-                      <th scope="col">Country</th>
-                      <th scope="col">Admin-1</th>
-                      <th scope="col">Disputed</th>
-                    </tr>
-                  </thead>
-                  <tbody />
-                </table>
-              </div>
-              <details id="entry-deps-box" open>
-                <summary>Depends on</summary>
-                <p id="entry-approval" className="muted" />
-                <ul id="entry-deps" />
-              </details>
-              <article id="entry-body" className="markdown" />
-            </section>
-            <section id="decisions">
-              <h1>Decisions</h1>
-              <p id="decisions-count" className="muted" />
-              <ol id="decision-list" />
-            </section>
-          </Panel>
-        </aside>
+        <Drawer />
 
         <ul id="progress" aria-label="Packs loading" />
         <p id="progress-live" className="sr-only" role="status" aria-live="polite" />
