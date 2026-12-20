@@ -240,6 +240,37 @@ Nothing about a mirror is trusted: every file is checked against the index's siz
 a missing, damaged or altered file is passed over for the next copy. For a machine with no access
 to the official host at all, set `data.index_url` to the mirror as well.
 
+### One address for a whole release
+
+`index-v3.json` is a release's mirror list: each pack's size and SHA-256, and `mirrors`, the base
+URLs that have the files (GitHub's page for that release first). So one setting is enough,
+`data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`, `Store(index_url=...)`), and it takes any of:
+
+| `data.index_url` | Where packs come from |
+|---|---|
+| `https://mirror.example.org/placewise/2027.01/` | beside it, then the index's `mirrors` |
+| `/srv/placewise/2027.01` or `file:///srv/placewise/2027.01/` | the same, from disk |
+| `/etc/placewise/index-v3.json`, the file alone | nothing beside it, so the index's `mirrors` |
+
+Changing it takes effect at once: an index cached from another address isn't planned from, except
+in locked mode, which downloads nothing. To list your own copies in an index, edit its `mirrors`:
+a pack must still match its SHA-256, whoever sent it.
+
+### Trying a release before it is out
+
+A local release folder (`packbuild.release --out DIR`) is such an address: point an app at `DIR`, or
+serve it with any static file server. To try it from GitHub, publish it with `--prerelease`: clients
+read `releases/latest`, which a prerelease never is, so only those pointed at it see it:
+
+```
+PLACEWISE_INDEX_URL=https://github.com/amolvenkataraman/placewise-data/releases/download/2027.01/
+```
+
+`gh release edit 2027.01 --repo amolvenkataraman/placewise-data --prerelease=false --latest` then
+makes the same files the latest release. A release built again under the same version replaces what
+is installed on the next `placewise data update` (or `install`), which compares SHA-256s.
+`packbuild.release --mirror 'https://cdn.example.org/placewise/{version}/'` adds a mirror to the index.
+
 ## What the server does for you
 
 - **Logs:** each request is logged as method, path (without the query string), status and

@@ -2,6 +2,26 @@
 
 ## Unreleased (0.3.0)
 
+### Ready to try before it is out (#48)
+
+- **One address for a release.** `data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`) takes a
+  release's URL, a local directory, or an `index-v3.json` alone, whose `mirrors` (GitHub's page for
+  that release first) say where the packs are. docs/self-hosting.md, "One address for a whole release".
+- **`Geocoder()` and `Store()` read your settings** (behaviour change): placewise.toml and
+  `PLACEWISE_*`, as `placewise.lookup` and the CLI do. They used the shipped defaults, so a
+  `Geocoder()` in locked mode still downloaded. `settings=Settings()` is the old behaviour.
+- **A pack built again under the same version is replaced** by `placewise data update` and
+  `install`, which compare its SHA-256 with the index's. It was taken as up to date.
+- **Longitude 180 answers as -180.** They gave different countries, time zones or seas. The result
+  keeps the longitude asked for.
+- **Fixed:** mirrors, yours and the index's, were forgotten once the index was cached, so auto mode
+  tried one host only.
+- **Fixed:** after changing `data.index_url`, auto mode planned from the old address's cached index
+  for up to a week.
+- **Fixed:** `placewise sandbox` without its web files downloaded the world pack before saying so;
+  wheels now have the web files.
+- Unreleased builds call themselves 0.3.0.dev0.
+
 ### Area lookup proves named points and parks (#42)
 
 - **Small areas in Canada, India and the US keep their city.** Canadian populated places, Indian

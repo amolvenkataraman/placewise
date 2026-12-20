@@ -237,7 +237,7 @@ And the alternatives:
 | Mapbox, HERE, OpenCage, LocationIQ | Cheaper than Google, still metered | Coordinates leave your machine; storage terms vary; rate limits for bulk history |
 | Self-hosted Nominatim / Photon / Pelias | Free | ~1 TB of disk and 64 GB+ of RAM for the planet, hours to import, ops work; "city" follows OSM tagging |
 | reverse_geocoder and similar | Free, tiny | The same nearest-city radius as above |
-| **placewise** | Free; code under 1 MB, data packs of tens of MB per region | No street addresses or house numbers (not a goal) |
+| **placewise** | Free; a few MB of code, data packs of tens of MB per region | No street addresses or house numbers (not a goal) |
 
 placewise works from real boundaries (municipalities, counties, census areas, postal areas, water
 bodies, parks) built from open government and open-data sources, and only falls back to "nearest
@@ -250,6 +250,11 @@ bounds) one step away.
 
 ## Quick start
 
+```
+pip install --pre placewise
+placewise data install usa usa-zip can        # detail beyond the world pack; or: placewise data mode auto
+```
+
 ```python
 import placewise
 
@@ -258,7 +263,7 @@ r.label                                       # "Toronto, Ontario, Canada"
 r.admin1.codes, r.tz, r.airport               # ISO codes, "America/Toronto", Nearby(YTZ, 1.8 km)
 placewise.Geocoder().lookup_many(lats, lons)  # vectorised: 1,400 to 15,000 points/s (By the numbers)
 
-r = placewise.lookup(36.1147, -115.1728)      # fetches the usa pack first (auto mode): the Las Vegas Strip
+r = placewise.lookup(36.1147, -115.1728)      # the Las Vegas Strip; needs the usa pack (and usa-zip for postal)
 r.locality.name, r.sublocality.name           # "Las Vegas", "Paradise" (the census place)
 r.postal.name, r.admin2.name                  # "89109", "Clark County"
 
@@ -360,7 +365,7 @@ tool documents what it does *not* protect against.
 
 ## Data
 
-The base install is just the **world** pack (about 10 MB to download, 50 MB on disk), installed on first
+The base install is just the **world** pack (14 MB to download in data 2026.11.1, about 38 MB from 2026.12), installed on first
 use. Everything else is a pack you add, by hand or on demand:
 
 ```
@@ -446,7 +451,10 @@ release carries the same `index.json` pointing there); any copy
 of a release's files works as a mirror (`--index-url`, `--mirror`, `data.mirrors` or
 `PLACEWISE_DATA_MIRRORS`; a URL or a local directory): a pack is installed from the first copy that
 sends the bytes the index names, trying your mirrors before the official host
-(`docs/self-hosting.md`, "Hosting a mirror").
+(`docs/self-hosting.md`, "Hosting a mirror"). To use one copy for everything, GitHub's or your own,
+give its address once: `PLACEWISE_INDEX_URL`, `data.index_url` or `--index-url` takes a release's
+URL, a directory, or just an `index-v3.json`, which lists every pack's SHA-256 and the mirrors that
+have the packs.
 
 From 0.3.0, a release lists schema-3 packs in `index-v3.json`: one `<name>-<version>.pw` file
 per pack, 1.3× the `.tar.xz` but installed as downloaded (about half a schema-2 directory) and
