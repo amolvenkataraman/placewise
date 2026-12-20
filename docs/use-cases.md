@@ -153,7 +153,7 @@ lighter load.
 | | resident ≤ 1 GB | 619 / 667 MB | 621 / 557 MB (700 / 711 without) | pass |
 | UC4, Sandbox over world-admin, Chromium | first lookup ≤ 300 ms | 55–88 ms | 94–125 ms from the click, the map drawn from engine tiles (engine 13–22 ms; 150–330 ms at a load of 30–44) | pass |
 | | first-paint data ≤ 10 MB | 0.57 MB of pack; 7.2 MB in all | 1.8 MB of pack; 5.9 MB in all, tiles included | pass |
-| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | 207–209 MB, the map included; 265–297 MB since the map fills the window (#48, docs/sandbox.md) | **fail** since #48 |
+| | tab ≤ 250 MB | 114–118 MB engine; 360–390 MB with the interim map | 207–209 MB, the map included; 252–297 MB since the map fills the window (#48, docs/sandbox.md) | **fail** since #48 |
 
 UC1's "before" throughput was measured right after a 1,000-point warm-up, so it still paid for
 building trees; "now" is CPU time over 20,000 points once warm, the measure the load leaves
@@ -180,7 +180,7 @@ usable (`budgets.py`'s wall-clock figures at a load of 40 were 1,500 to 4,400 po
 - UC4's tab: the Sandbox draws the map from vector tiles the engine makes in a worker, from
   world-admin's overview bands (docs/sandbox.md, docs/sandbox-rendering.md); the interim GeoJSON
   map is gone. Page, map, engine worker and two lookups under all 32 views stayed at 207–209 MB; the
-  full-window map of #48 draws twice the tiles and takes 265–297 MB.
+  full-window map of #48 draws twice the tiles and takes 252–297 MB.
 - Compressed is slower than inflated, because sections are decoded on demand, and it holds what
   it decodes on the heap: 621 MB peak for UC3 against 557 MB inflated.
 

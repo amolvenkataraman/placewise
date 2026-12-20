@@ -30,7 +30,7 @@ remembers the answer.
 - **From zoom 5** the packs of the countries in view load by themselves, parks from zoom 7, and
   postcodes once their layer is on. Opening an answer loads its country's pack at any zoom. Chips at
   the bottom show what is loading; a failed one has a Retry button. At most 12 such packs are open
-  at once, the last used ones, so memory stays bounded.
+  at once, and one the map has left closes once more than 6 are.
 - **Share-alike packs** (`-sa`, OpenStreetMap under the ODbL) are skipped unless `data.share_alike`
   is set. The Data tab and the country cards say where only such a pack has more detail.
 
@@ -191,24 +191,40 @@ every entry with its computed status, codes and ids with their full names on hov
 
 UC4's budgets ([use-cases.md](use-cases.md)) for the Sandbox over `world-admin` of the 2026.12 dry
 run, measured with `pnpm uc4` (`web/sandbox/scripts/uc4.mjs`, Playwright, headless Chromium,
-1280×800, Linux) on 2026-12-20. The machine was busy (load 40–46 on 16 cores) and headless Chromium
-draws in software, so the times are a worst case; they have not been measured on a quiet machine yet.
+1280×800, Linux) on 2026-12-20. The machine was busy (load 15 on 16 cores, three runs) and headless
+Chromium draws in software; at a load of 40–46 the same lookups took 438–643 ms.
 
 | Budget | Target | Measured |
 |---|---|---|
-| first lookup after page load | ≤ 300 ms | **438–643 ms** from the double-click to the answer, the engine's own share 15–24 ms |
+| first lookup after page load | ≤ 300 ms | **119 and 245 ms** from the double-click to the answer, 1,317 ms in the first run; the engine's own share 9–49 ms |
 | data before first paint | ≤ 10 MB | **8.2 MB** in all: 3.1 MB of pack, the rest the page, MapLibre and the wasm module |
-| tab memory | ≤ 250 MB | renderer PSS **265–297 MB** after first paint, two lookups under all 32 views and a worldview switch |
+| tab memory | ≤ 250 MB | renderer PSS **252–297 MB** after first paint, two lookups under all 32 views and a worldview switch |
 
 Between the engine's answer and the one you see, the page waits for frames the map is drawing. The
-page before this one, with a map of 800×800 pixels, measured 764–817 ms and 229–231 MB at the same
-load, and 94–125 ms when the machine was quiet. The map now fills the window and draws twice the
-tiles, which is where the extra memory goes. First paint takes 3.8–6.4 s here, a worldview switch
-6–10 s until the map is idle again.
+page before this one, with a map of 800×800 pixels, measured 764–817 ms and 229–231 MB at a
+load of 40–46, and 94–125 ms when the machine was quiet. The map now fills the window and draws twice the
+tiles, which is where the extra memory goes. First paint takes 1.4–3.9 s here, a worldview switch
+1.6–6.5 s until the map is idle again.
 
-Only the packs the map needs are open, so a whole release costs little more than its base packs at
-first: about 350 MB of renderer memory with `world-admin`, `world` and `world-water`, and 500–800 MB
-after visiting six cities around the world at zoom 7, nine regional packs open.
+Over a whole release, a tour of ten cities around the world at zoom 7 with a lookup in each
+(renderer PSS and swap, six seconds after each lookup, 1280×800, 2026-12-20, two runs of each):
+
+| | before | now |
+|---|---|---|
+| after the tenth city | 885–891 MB | **297–344 MB** |
+| the highest moment, New York while its tiles are made | 1,033–1,049 MB | 811–825 MB |
+| the browser's GPU process after the tour | 453–492 MB | 155–181 MB |
+
+At twice the pixel density the tour ends at 356 MB (979 before), in a 2560×1440 window at 397 MB.
+Three things keep it there:
+
+- **The engine's worker is replaced** (`engine.ts`) when it holds over 128 MB and has had nothing to
+  do for three seconds. WebAssembly memory never shrinks, and the engine keeps what it has decoded:
+  New York alone takes it to about 300 MB. The fresh worker opens the same packs and answers once it
+  is ready; what the map or a lookup needs next is decoded again, which about doubled the engine's
+  time on tiles over the tour (8 to 15 s in all).
+- **MapLibre keeps 4 tiles per layer** that are out of view, not its five screens of them.
+- **A country's pack closes** once more than 6 are open and the map has left it.
 
 Reproduce:
 

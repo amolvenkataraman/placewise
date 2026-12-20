@@ -227,7 +227,7 @@ Measured 2026-12-16 on data 2026.11.1, with the module as `pnpm build:wasm` make
 | tab memory | ≤ 250 MB | renderer PSS **207–209 MB**: page, map, engine worker, two lookups under all 32 views and a worldview switch |
 
 The Sandbox met every UC4 budget then. Its full-window map since (#48) draws twice the tiles and
-goes over the tab's memory, 265–297 MB; its lookups have only been timed on a busy machine
+goes over the tab's memory, 252–297 MB; its lookups have only been timed on a busy machine
 ([sandbox.md](sandbox.md#performance-uc4)). With all 14 packs of 2026.11.1 read by range in Node, every
 lookup still matches native and Python (the `wasm-golden` test over `.pw` files). The first
 lookup there takes about 14 s, because it builds every layer's indexes. The UC4 budgets count
