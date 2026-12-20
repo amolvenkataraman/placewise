@@ -625,7 +625,7 @@ territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for Franc
 
 - **What differs.** 622 of 1,326,079 golden queries gain a postcode (Cayenne reads 97300). None
   changes or loses one, and no other field differs.
-- **Decision.** Pending: a maintainer's approval blocks the release.
+- **Decision.** Approved by a maintainer (2026-12-19).
 
 ## Text that is no coordinate (0.3.0, #46)
 
@@ -634,7 +634,7 @@ territory's own ISO code (GF, GP, MQ, RE, YT, SJ, CX, CC), so a lookup for Franc
 
 - **What differs.** Text with a word a coordinate doesn't have raises `ValueError`. Hemisphere letters,
   `lat`, `lon`, `deg` and the like, `geo:` URIs and map links read as before.
-- **Decision.** Pending: a maintainer's approval blocks the release.
+- **Decision.** Approved by a maintainer (2026-12-19).
 
 ## NumPy
 
