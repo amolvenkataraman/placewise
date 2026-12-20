@@ -46,6 +46,11 @@
 - **A city's former name comes before a state's**: "Mysore" is Mysuru, not Karnataka.
 - **A view that merges a territory keeps its cities** (decision 0055): under `worldview="CN"` Sheung
   Shui is "Fanling, Hong Kong, China", not Shenzhen's.
+- **ISO's "Taiwan, Province of China" and "Falkland Islands (Malvinas)" find the place and are never
+  given**: no longer among a country's `aliases` (decision 0066). "Korea, Republic of" and the other
+  names with a comma are read as one name, not as a place in another.
+- **A label no longer names a whole-country admin 1 in English** beside the country in another
+  language: "南极洲", not "Antarctica, 南极洲".
 - `zh-Hant` and `zh-Hans` fall back to each other before a local language: Delhi was in Hindi.
 
 ### Area lookup proves named points and parks (#42)

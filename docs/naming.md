@@ -542,7 +542,9 @@ which no batch size changes; `near=False` skips most of them.
 
 `label.style = "locality"` (the default) gives "<locality>, <admin1>, <country>", falling back to
 the city ("San Francisco, California, United States" at SFO); `"city"` leads with the city.
-Consecutive repeats drop ("New York, United States"). `label.template` can use `{sublocality}`,
+Consecutive repeats drop ("New York, United States"), and so does an admin 1 named as the country is
+in English: one that is the whole country (Antarctica's) may have no name in the label's language
+where the country has ("南极洲", not "Antarctica, 南极洲"). `label.template` can use `{sublocality}`,
 `{locality}`, `{city}`, `{borough}`, `{admin2}`, `{admin3}`, `{postal}`, `{region}`, `{admin1}`, `{country}`,
 `{within}`, `{airport}` and `{water}`; `{{` and `}}` write braces, and a name no field has
 writes nothing. Only these placeholders: Python's format conversions, specs, attributes and
@@ -577,6 +579,16 @@ Earth's longer form stays in `country.aliases`.
   corrections (placewise-data `datasets/names/admin1.json`), keeping the local name
   (`name_local`) for search; the 2026.11.1 pack has the local names, and Natural Earth's typo
   "Seien-et-Marne".
+- **The words of a label are English** in every language: "On ...", "Over ...", "Offshore, 15 km S of
+  ...", "15 km NW of ..." and the compass points. Only the places' names follow `languages`
+  ("On the Sea of Japan (East Sea), 330 km NW of 日本"). An application that needs the phrase in
+  another language builds it from `Result.water` and `Result.near`, not from the label.
+- A label repeats a place that two levels name differently: "Macau, Macao" (the city by its sources'
+  English name, the territory as decision 0006 has it), "Taipei, Taipei City, Taiwan" (the city and
+  the special municipality) and "Hong Kong, Central and Western District, Hong Kong". Repeats drop
+  only by equal names: "City" or "Province" can't be dropped by rule (Jilin City is not Jilin).
+- "London, Westminster, United Kingdom": the UK's admin 1 is the borough or county (the first
+  point), so a London label names the borough and not England.
 - US postal cities are ZIP Code Business Patterns' and GeoNames' names, not USPS's own file
   (copyrighted and sold per copy), and a ZCTA is only an approximation of a ZIP Code. A postal
   name that is no census place (Universal City, Yosemite National Park, Brooklyn) is never a

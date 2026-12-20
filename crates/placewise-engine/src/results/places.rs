@@ -131,6 +131,18 @@ impl<'e, C: Container> Facts<'e, C> {
         Ok(s)
     }
 
+    /// A country's name as stored, English whatever the point's languages; None for another layer's
+    /// Place.
+    pub fn country_en(&mut self, p: PlaceRef) -> Result<Option<Arc<str>>, Error> {
+        if Some(p.layer) != self.countries {
+            return Ok(None);
+        }
+        Ok(Some(match self.country_names.get(p.row) {
+            Some(n) => n.as_str().into(),
+            None => self.column(p.layer, "name")?.get(p.row).into(),
+        }))
+    }
+
     /// The Place's name.
     pub fn name(&mut self, p: PlaceRef) -> Result<Arc<str>, Error> {
         if let Some(n) = self.names.get(&(p, self.at)) {

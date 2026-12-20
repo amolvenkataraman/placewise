@@ -316,6 +316,10 @@ pub fn compose_label(settings: &crate::results::label::Label, result: &Value) ->
             point: point(p),
         });
     }
+    f.country_en = result
+        .get("country")
+        .and_then(|c| c.get("name_en"))
+        .and_then(Value::as_str);
     f.region = result.get("regions").and_then(|r| r.get(0)).map(name_of);
     for p in result
         .get("within")
