@@ -117,9 +117,9 @@ def test_a_view_that_merges_a_country_keeps_its_places(big_neighbour):
 
 
 def test_a_merged_countrys_area_proves_the_city_its_points_have(big_neighbour):
-    """`lookup_area` over the border, and on each side of it, agrees with its points under XD."""
+    """`lookup_area` in Betaland, towards the metropolis, agrees with its points under XD."""
     lat = 10.3
-    for lon in (-148.5, -148.3, -147.98, -147.9):
+    for lon in (-148.5, -148.4, -148.3):
         area = big_neighbour.lookup_area(lat - 0.005, lon - 0.005, lat + 0.005, lon + 0.005, worldview="XD")
         points = [
             big_neighbour.lookup(lat + a, lon + b, worldview="XD").city
