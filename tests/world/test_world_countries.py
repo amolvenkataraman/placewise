@@ -85,3 +85,19 @@ def test_lazy_top_level_names():
 
     assert placewise.country is world.country and placewise.countries is world.countries
     assert placewise.world is world
+
+
+@pytest.mark.parametrize(
+    ("code", "form"), [("TW", "Taiwan, Province of China"), ("FK", "Falkland Islands (Malvinas)")]
+)
+def test_isos_contested_names_match_and_are_never_given(code, form):
+    """Decision 0066, option 3; the other names it lists stay aliases."""
+    found = world.country(form)
+    assert found.alpha2 == code and world.country(form.upper()) == found
+    assert form not in (found.name, found.official_name, *found.aliases)
+    assert all(form not in c.aliases for c in world.countries())
+    with pytest.raises(KeyError) as info:
+        world.country(form[:-2])  # a near miss suggests no contested form
+    assert form not in str(info.value)
+    assert "PRC" in world.country("CN").aliases and "Macau" in world.country("MO").aliases
+    assert "State of Israel" in world.country("IL").aliases

@@ -38,6 +38,9 @@ pub struct Query {
     pub code_like: bool,
     pub aliases: Vec<(String, Reading)>,
     pub region_ids: Vec<String>,
+    /// The country (alpha-2) the whole text is a name of in the reference tables, which know names
+    /// the packs don't carry ("Taiwan, Province of China").
+    pub country: Option<String>,
     pub fallback_keys: Vec<String>,
     pub water_keys: Vec<String>,
     pub trailing: Option<Box<Query>>,
@@ -49,6 +52,14 @@ pub struct Query {
 
 fn city_key(text: &str) -> String {
     KeyForm::default().city_key(text)
+}
+
+/// The country `raw` is a name or alias of; codes and short forms are the index's to match.
+fn whole_country(raw: &str) -> Option<String> {
+    let t = placewise_engine::reference::Reference::get();
+    let key = placewise_engine::text::key(raw);
+    let code = t.country_by_name.get(&key)?;
+    (key.chars().count() > 3).then(|| code.clone())
 }
 
 impl Query {
@@ -83,6 +94,13 @@ impl Query {
             context = Vec::new();
             place = None;
         }
+        let country = whole_country(&raw);
+        if country.is_some() && raw.contains(',') {
+            // "Korea, Republic of": the comma is the name's own
+            name = raw.clone();
+            context = Vec::new();
+            place = None;
+        }
         let key = city_key(&name);
         let (mut code, airport) = code_of(&raw);
         let mut head = None;
@@ -102,6 +120,7 @@ impl Query {
         Ok(Self {
             code_like: code_like(&raw),
             aliases: aliases(&name, &key, host)?,
+            country,
             region_ids: host.region_id(&name)?.into_iter().collect(),
             fallback_keys: fallback_keys(&key),
             water_keys: water_keys(&key),

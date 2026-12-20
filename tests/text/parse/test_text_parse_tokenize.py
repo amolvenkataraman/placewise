@@ -93,3 +93,18 @@ def test_unparsed_leftovers(text, expected, unparsed):
     parsed = parse_location(text)
     assert places(parsed) == expected
     assert parsed.unparsed == unparsed
+
+
+@pytest.mark.parametrize(
+    ("text", "expected"),
+    [
+        ("Korea, Republic of", [(None, "KR")]),
+        ("Seoul, Korea, Republic of", [("Seoul", "KR")]),
+        ("Taipei, Taiwan, Province of China", [("Taipei", "TW")]),
+        ("taiwan province of china", [(None, "TW")]),
+        ("Beijing, China; Taipei, Taiwan, Province of China", [("Beijing", "CN"), ("Taipei", "TW")]),
+        ("Stanley, Falkland Islands (Malvinas)", [("Stanley", "FK")]),
+    ],
+)
+def test_a_countrys_own_comma_is_no_separator(text, expected):
+    assert [(p.city, p.country_iso2) for p in parse_location(text).parts] == expected

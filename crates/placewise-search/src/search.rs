@@ -309,6 +309,11 @@ impl<'a, C: Container> Search<'a, C> {
         for ident in &q.region_ids {
             g.ids(ident, 1.0)?;
         }
+        if let Some(country) = &q.country
+            && !g.pool.iter().any(|c| c.kind == COUNTRY && !c.prefix)
+        {
+            g.ids(&format!("iso:{country}"), 1.0)?;
+        }
         for ident in self.override_ids(q, &ctx)? {
             g.ids(&ident, OVERRIDE_BOOST)?;
         }
