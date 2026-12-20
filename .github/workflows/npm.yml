@@ -82,7 +82,18 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv sync
-      - run: uv run python -m placewise.tools.release
+      - env:
+          TAG: ${{ github.event_name == 'push' && github.ref_name || '' }}
+        run: uv run python -m placewise.tools.release ${TAG:+--tag "$TAG"}
+      # the worldview tables are compiled into the module, as into the wheels (wheels.yml)
+      - uses: actions/checkout@v7
+        with:
+          repository: amolvenkataraman/placewise-data
+          path: .placewise-data
+      - name: Built-in worldview tables
+        env:
+          PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
+        run: uv run python -m packbuild.worldviews gate
 
   # Mirrors wheels.yml's publish job: the `npm` environment, OIDC, no token. npm's trusted
   # publisher for `placewise` names this workflow file (npm.yml) and that environment.
@@ -113,8 +124,10 @@ jobs:
         run: |
           version=$(node -p "require('./package.json').version")
           [ "$version" != 0.0.0 ] || { echo "::error::package.json's version is the 0.0.0 placeholder"; exit 1; }
-          npm publish --provenance --access public
+          # npm refuses a prerelease without a dist-tag, and it must not become "latest"
+          case "$version" in *-*) tag=next ;; *) tag=latest ;; esac
+          npm publish --provenance --access public --tag "$tag"
       - name: Dry run
         if: github.event_name != 'push' && !inputs.publish
         working-directory: web/core
-        run: npm publish --provenance --access public --dry-run
+        run: npm publish --provenance --access public --tag dry-run --dry-run

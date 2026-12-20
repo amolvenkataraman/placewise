@@ -24,8 +24,37 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The Sandbox's page (web/sandbox with the wasm engine), which every wheel ships
+  # (pyproject.toml's maturin include): built once, the same files in each.
+  web:
+    runs-on: ubuntu-latest
+    env:
+      COREPACK_ENABLE_DOWNLOAD_PROMPT: "0"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: wasm
+      - uses: ./.github/actions/wasm-tools
+      - run: sh web/core/scripts/build-wasm.sh
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .node-version
+      - run: corepack enable
+      - working-directory: web
+        run: pnpm install --frozen-lockfile && pnpm build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: sandbox-web
+          path: src/placewise/service/sandbox/web/
+          if-no-files-found: error
+
   wheel:
     name: ${{ matrix.platform }}
+    needs: web
     runs-on: ${{ matrix.runner }}
     strategy:
       fail-fast: false
@@ -42,6 +71,10 @@ jobs:
           - { platform: windows-x64, runner: windows-latest, target: x64, test: native }
     steps:
       - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: sandbox-web
+          path: src/placewise/service/sandbox/web
       - uses: PyO3/maturin-action@v1
         with:
           target: ${{ matrix.target }}
@@ -62,6 +95,7 @@ jobs:
             [ -x "$PY" ] || PY="$RUNNER_TEMP/venv/Scripts/python.exe" # Windows
             # the installed wheel, not the checkout's sources, is under test
             "$PY" -c "import placewise, placewise._core as c; assert 'site-packages' in placewise.__file__, placewise.__file__; print(placewise.__file__, c.__file__)"
+            "$PY" -c "from placewise.service.sandbox import WEB_DIR, check_web; check_web(WEB_DIR)"
             "$PY" -m pytest -q -p no:cacheprovider
           done
       - uses: astral-sh/setup-uv@v10.4.2
@@ -79,6 +113,7 @@ jobs:
             python -m venv /tmp/venv
             /tmp/venv/bin/pip install -q dist/*.whl -r dev.txt
             /tmp/venv/bin/python -c "import placewise, placewise._core; assert \"site-packages\" in placewise.__file__"
+            /tmp/venv/bin/python -c "from placewise.service.sandbox import WEB_DIR, check_web; check_web(WEB_DIR)"
             /tmp/venv/bin/python -m pytest -q -p no:cacheprovider'
       - uses: actions/upload-artifact@v7
         with:
@@ -140,7 +175,7 @@ jobs:
         with:
           python-version: "3.13"
       - run: uv sync
-      - run: uv run python -m placewise.tools.release
+      - run: uv run python -m placewise.tools.release --tag "$GITHUB_REF_NAME"
 
   # Runs only for a v* tag pushed to this repository. Needs the `pypi` environment and a trusted
   # publisher configured on PyPI for this workflow.
@@ -154,6 +189,7 @@ jobs:
     steps:
       - uses: actions/download-artifact@v8
         with:
+          pattern: "{wheel-*,sdist}" # not sandbox-web, which isn't a distribution
           path: dist
           merge-multiple: true
       - uses: pypa/gh-action-pypi-publish@release/v1
