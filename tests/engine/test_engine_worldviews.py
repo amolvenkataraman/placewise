@@ -88,6 +88,11 @@ def test_an_area_beyond_any_coast_is_its_holders(geo):
     assert geo.lookup(13.6, -149.275).cc is None  # the open sea beside it
 
 
+def test_an_unnamed_admin1_is_no_admin1(geo):
+    r = geo.lookup(13.1, -149.9)
+    assert (r.cc, r.admin1, r.label) == ("XE", None, "Epsilonland")
+
+
 def test_a_unit_that_is_nobodys_country_answers_its_holder(geo):
     r = geo.lookup(*GLACIER)
     assert r.country.id == "iso:XA" and r.admin1.id == "iso:XA-N"

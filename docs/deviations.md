@@ -37,6 +37,8 @@ fails.
   the Indian Ocean, 368 km NW of Australian Indian Ocean Territories".
 - **Small islands** beyond every state's territorial waters (the Aleutians, the Dry Tortugas,
   Nunavut) answer. They raised `KeyError`.
+- **Unnamed admin-1 slivers** (Natural Earth's `ne:ATA+99?`, `ne:VEN+99?` ...) are no admin1: a
+  point in one has none, one at sea the nearest named one. They were named by their id.
 - **At sea**, beyond 12 nautical miles of land, the time zone is the nautical one of the longitude
   (`Etc/GMT+10` at 150° W, source `nautical:longitude`). There was none.
 - **"At" an airport depends on its size**: within 2.5 km of a large one's reference point, 1 km of a

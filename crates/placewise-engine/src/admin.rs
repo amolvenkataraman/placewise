@@ -7,7 +7,7 @@
 //!   the worldview order. Country packs' units may correct the country first
 //!   ([`crate::borders`]).
 //! - admin1: the containing polygon if it belongs to that country, else the nearest of its admin1
-//!   features within TERRITORIAL_KM ("nearest" on land, "offshore" at sea); where the worldview
+//!   features within TERRITORIAL_KM (none in an unnamed polygon, and unnamed ones are never nearest) ("nearest" on land, "offshore" at sea); where the worldview
 //!   tables have entries about the point's admin-1, disputed area or country, the admin1 the
 //!   deciding entry gives it (rule "worldview"), a view-only unit (Hong Kong under CN), or none;
 //!   and the admin-1 polygon as the admin-2 where the entry demotes it.
@@ -430,6 +430,10 @@ impl Admin {
         };
         let layer = cat.polygons(admin1)?;
         let found = layer.query(lat, lon, true);
+        // Natural Earth's unassigned slivers ("ne:VEN+99?") have no name: a point in one has no
+        // admin1, rather than one named by its id or a neighbour's
+        let names = cat.strs(admin1, "name")?;
+        let named = |f: i64| names.as_ref().is_none_or(|t| !t.get(f as usize).is_empty());
         let mut need = Vec::new();
         let mut aidx = vec![-1i64; n];
         let mut amode = vec![Rule::None; n];
@@ -437,10 +441,10 @@ impl Admin {
             let land = a.cidx[i] >= 0;
             let f = found[i];
             let ok = f >= 0 && land && (owner[f.max(0) as usize] == a.cidx[i] || unrestricted(i));
-            if ok {
+            if ok && named(f) {
                 aidx[i] = f;
                 amode[i] = Rule::Polygon;
-            } else if land {
+            } else if land && !ok {
                 need.push(i);
             }
         }
@@ -450,7 +454,7 @@ impl Admin {
             let keep: Vec<usize> = (0..q.len())
                 .filter(|&k| {
                     let i = need[q[k] as usize];
-                    owner[f[k] as usize] == a.cidx[i] || unrestricted(i)
+                    named(f[k]) && (owner[f[k] as usize] == a.cidx[i] || unrestricted(i))
                 })
                 .collect();
             let (kq, kd): (Vec<i64>, Vec<f64>) = keep.iter().map(|&k| (q[k], d[k])).unzip();
