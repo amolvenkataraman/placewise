@@ -1,0 +1,63 @@
+name: Software bug
+description: An error, a crash, a slow call, or two clients that disagree
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A wrong name, boundary or country? [File it in placewise-data](https://github.com/amolvenkataraman/placewise-data/issues/new/choose).
+
+        **Issues are public.** Use a public place in your example, never a private address, and take API keys out of logs.
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: The shortest code or command that shows it.
+      render: shell
+    validations:
+      required: true
+  - type: textarea
+    id: got
+    attributes:
+      label: What happens
+      description: With the full error text, if there is one.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What should happen
+    validations:
+      required: true
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client
+      multiple: true
+      options:
+        - Python
+        - Command line
+        - Rust
+        - JavaScript, in the browser
+        - JavaScript, in Node
+        - HTTP server
+        - Sandbox
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: placewise version, and language or browser version
+      placeholder: 0.3.0, Python 3.13
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Operating system and processor
+      placeholder: macOS 26, arm64
+  - type: textarea
+    id: packs
+    attributes:
+      label: Data packs
+      description: The output of `placewise data list`, if packs matter to it.

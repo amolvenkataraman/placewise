@@ -1,0 +1,26 @@
+name: Feature request
+description: Something placewise can't do yet
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        See first whether it is an [accepted limit](https://github.com/amolvenkataraman/placewise/blob/master/docs/limits.md). More or better data? [Ask in placewise-data](https://github.com/amolvenkataraman/placewise-data/issues/new/choose).
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: The problem, before any solution.
+    validations:
+      required: true
+  - type: textarea
+    id: now
+    attributes:
+      label: What do you do today?
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: An example call and its answer says the most.
+    validations:
+      required: true

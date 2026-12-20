@@ -32,6 +32,8 @@ jobs:
       - run: uv run ruff format --check .
       # the docs' links and anchors, and the headings that code and tests cite
       - run: python3 scripts/check_docs.py
+      # GitHub drops an invalid issue form silently
+      - run: uv run --no-project --with pyyaml==6.0.3 scripts/issue_forms.py check
 
   rust:
     runs-on: ubuntu-latest
