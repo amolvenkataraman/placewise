@@ -15,6 +15,7 @@ from .rules import (
     RE_ADMIN1,
     RE_AREA,
     RE_NAME_ID,
+    RE_OVERRIDE_ID,
     RE_RULE,
     RE_SLUG,
     RE_TAG,
@@ -299,7 +300,7 @@ def _check_overrides(ctx, doc):
         if (o["id"], o["lang"]) in seen:
             ctx.add(w, "overridden twice")
         seen.add((o["id"], o["lang"]))
-        if not RE_NAME_ID.match(str(o["id"])):
+        if not RE_OVERRIDE_ID.match(str(o["id"])):
             ctx.add(w, "not a pack id")
         if not RE_RULE.match(str(o["rule"])):
             ctx.add(w, "rule must name a rule of decision 0001 (2a, 2b, 2c, 4, 6 ...)")
