@@ -1,12 +1,16 @@
 name: packs
 description: >-
-  The latest placewise-data release's packs, checked against its SHA256SUMS and extracted into
-  ~/packs (cached per release and runner OS). Sets PACKS_DIR. Any OS (bash; Windows has Git Bash's
-  tar and xz).
+  The packs of data release 2026.11.1, checked against its SHA256SUMS and extracted into ~/packs
+  (cached per release and runner OS). Pinned, not the latest: it is the last release with the
+  schema-2 archives the tests and the golden corpus read (packbuild.frozen). Sets PACKS_DIR. Any
+  OS (bash; Windows has Git Bash's tar and xz).
 inputs:
   token:
     description: a token gh may read the public release with
     required: true
+  release:
+    description: the data release (one with .tar.xz archives)
+    default: "2026.11.1"
 outputs:
   tag:
     description: the data release
@@ -17,9 +21,9 @@ runs:
     - id: data
       shell: bash
       env:
-        GH_TOKEN: ${{ inputs.token }}
+        TAG: ${{ inputs.release }}
       run: |
-        echo "tag=$(gh release view --repo amolvenkataraman/placewise-data --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
+        echo "tag=$TAG" >> "$GITHUB_OUTPUT"
         echo "PACKS_DIR=$HOME/packs" >> "$GITHUB_ENV"
     - id: cache
       uses: actions/cache@v6

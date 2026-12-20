@@ -1,7 +1,7 @@
 name: CI
 
 # Every push to any branch, and every pull request: lint, the unit suite on the oldest and newest
-# supported Pythons (Linux and macOS), and the end-to-end suite on the latest data release's packs.
+# supported Pythons (Linux and macOS), and the end-to-end suite on data release 2026.11.1's packs.
 on:
   push:
     branches: ["**"]
@@ -131,7 +131,7 @@ jobs:
           if-no-files-found: error
 
   # The wasm engine against the native one and the Python package (#17): a golden corpus of at
-  # least 10,000 lookups over the latest data release's packs, answered by Python, by the native
+  # least 10,000 lookups over data release 2026.11.1's packs, answered by Python, by the native
   # placewise-canon and by the wasm build under Node, which reads the packs through its range
   # callback. wasm and native must be identical; wasm and Python must agree on every field both
   # compute. Then the canonical corpus's hash under Node, for the determinism check.
@@ -196,8 +196,8 @@ jobs:
           name: canon-wasm32-node
           path: ${{ runner.temp }}/canon/
 
-  # Bit-identical results on every platform (#13, docs/determinism.md): the canonical corpus over the
-  # latest data release's packs, answered natively on Linux x86_64 and aarch64, macOS arm64 and
+  # Bit-identical results on every platform (#13, docs/determinism.md): the canonical corpus over
+  # data release 2026.11.1's packs, answered natively on Linux x86_64 and aarch64, macOS arm64 and
   # Windows x86_64, and as wasm32-wasip1 under wasmtime; determinism-agree compares the hashes with
   # each other and with the wasm-golden job's (wasm32 under Node).
   determinism:
@@ -412,7 +412,7 @@ jobs:
           path: web/sandbox/test-results/
           if-no-files-found: ignore
 
-  # The Sandbox's quick-links over the latest data release's world and world-water packs: each one
+  # The Sandbox's quick-links over data release 2026.11.1's world and world-water packs: each one
   # clicked in the page, and its answer under every view (the page's wasm engine) checked against
   # tests/e2e/worldview_quicklinks.json, the Python engine's expectations (web/sandbox/e2e/quicklinks.spec.ts).
   sandbox-quicklinks:
@@ -501,27 +501,9 @@ jobs:
         env:
           PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
         run: uv run python -m packbuild.worldviews trace
-      - name: Latest data release
-        id: data
-        run: |
-          echo "tag=$(gh release view --repo amolvenkataraman/placewise-data --json tagName -q .tagName)" >> "$GITHUB_OUTPUT"
-          echo "PACKS_DIR=$HOME/packs" >> "$GITHUB_ENV"
-      - name: Restore packs
-        id: packs
-        uses: actions/cache@v6
+      - uses: ./.github/actions/packs
         with:
-          path: ~/packs
-          key: packs-${{ steps.data.outputs.tag }}
-      - name: Download packs
-        if: steps.packs.outputs.cache-hit != 'true'
-        run: |
-          mkdir -p "$PACKS_DIR" "$RUNNER_TEMP/dl"
-          cd "$RUNNER_TEMP/dl"
-          gh release download "${{ steps.data.outputs.tag }}" --repo amolvenkataraman/placewise-data \
-            --pattern '*.tar.xz' --pattern SHA256SUMS
-          grep '\.tar\.xz$' SHA256SUMS | sha256sum -c -
-          for f in *.tar.xz; do tar -xJf "$f" -C "$PACKS_DIR"; done
-          ls "$PACKS_DIR"
+          token: ${{ github.token }}
       - name: End-to-end tests
         env:
           E2E_PACKS_DIR: ${{ env.PACKS_DIR }}
