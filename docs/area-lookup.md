@@ -79,6 +79,9 @@ The answer, `AreaResult(result, straddles, distances)`, is built as follows.
     - Where every field a label reads is uniform, it is the label of every point of the area, less
       the distance from shore a point's label gives at sea (", 15 km S of Toronto").
     - If every field it would show straddles, the label is empty.
+    - In a park or national forest the label names the town only within 5 km of it
+      ([naming.md](naming.md#labels)). Where the area is near the town in one place and farther
+      in another, `city` and `locality` straddle, so the label is the park's or the forest's.
 - **`straddles`** lists the fields that are not proven uniform, in `Result` order: country, admin1,
   admin2, admin3, city, locality, sublocality, borough, postal, tz, regions, within, near,
   airport, water, disputed.

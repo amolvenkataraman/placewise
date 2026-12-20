@@ -26,12 +26,15 @@ POINT_NEIGHBOURS = 8  # point parks considered per query point
 MAX_NEAR = 3  # parks listed in Result.near per point, after the notable cities
 
 # the label rule (docs/naming.md, LabelSettings.parks): a point in a park of tier LABEL_MAX_TIER or
-# more significant is labelled "<locality>, <park>" ("Lake Louise, Banff National Park"). Not for
-# national forests and grasslands: their administrative boundaries take in whole towns (South Lake
-# Tahoe lies in the Lake Tahoe Basin Management Unit), whose people name the town, not the forest.
+# more significant is labelled "<locality>, <park>" ("Lake Louise, Banff National Park") when the
+# point is in the locality or within LABEL_LOCAL_KM of it, else "<park>" alone. National forests and
+# grasslands take in whole towns (South Lake Tahoe lies in the Lake Tahoe Basin Management Unit),
+# whose people name the town: in or beside a town the label is the town's, and only outside every
+# town "<forest>, <admin1>, <country>" ("Eldorado National Forest, California, United States").
 # Europe's nature parks, biosphere reserves and protected landscapes (eur-parks) are lived-in
 # landscapes the same way
 LABEL_MAX_TIER = STATE
+LABEL_LOCAL_KM = 5.0
 LABEL_SKIP_DESIGNATIONS = frozenset({
     "National Forest", "National Grassland",
     "Nature Park", "Regional Park", "Landscape Park", "Biosphere Reserve", "Protected Landscape Area",

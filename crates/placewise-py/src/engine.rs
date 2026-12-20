@@ -271,6 +271,7 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("lookup.MATCH_WITHIN_RULES", c::MATCH_WITHIN_RULES)?;
     d.set_item("parks.LABEL_MAX_TIER", c::PARK_LABEL_MAX_TIER)?;
     d.set_item("parks.LABEL_SKIP_DESIGNATIONS", c::PARK_LABEL_SKIP_DESIGNATIONS)?;
+    d.set_item("parks.LABEL_LOCAL_KM", c::PARK_LABEL_LOCAL_KM)?;
     d.set_item("water.THE_TYPES", c::WATER_THE_TYPES)?;
     d.set_item("naming.OFFICE_SOURCES", c::OFFICE_SOURCES)?;
     d.set_item("water.THE_SUFFIXES", c::WATER_THE_SUFFIXES)?;

@@ -4,9 +4,10 @@
 tier first, then the smaller park); `Result.near` lists, after the notable cities, up to 3 parks the
 point is not inside, nearest first. Engine: `crates/placewise-engine` (`parks.rs`, the names' rules
 in `park_names.rs`, the label rule in `results/label.rs`); constants: `placewise.constants.parks`;
-distances: `NearSettings.park_tier1..3`. Inside a tier 1 or 2 park (not a national forest or
-grassland) the default label names it: "Yosemite Valley, Yosemite National Park" (docs/naming.md,
-`label.parks`); label templates get `{within}`.
+distances: `NearSettings.park_tier1..3`. Inside a tier 1 or 2 park the default label names it:
+"Yosemite Valley, Yosemite National Park" in or within 5 km of Yosemite Valley, "Yosemite National
+Park" farther out; a national forest or grassland only outside every town, "Eldorado National
+Forest, California, United States" (docs/naming.md, `label.parks`); label templates get `{within}`.
 
 | Tier | Meaning | Near | US | Canada | Europe (eur-parks) | Elsewhere (points) |
 |---|---|---|---|---|---|---|
@@ -23,7 +24,7 @@ international designations reported again as national (Natura 2000, Ramsar, Emer
 development zones, Germany's and Austria's landscape protection areas (a third of Germany),
 habitats, single objects and sectoral (forest, hunting, water) designations are dropped. Nature
 parks, biosphere reserves and protected landscapes take in whole towns, so like national forests
-they are never the label (`LABEL_SKIP_DESIGNATIONS`).
+they name the label only outside towns (`LABEL_SKIP_DESIGNATIONS`).
 
 Names that only say what kind of land a parcel is ("Unknown Park", "Open Space", "Conservation
 Easement", "Natural Area": `placewise.constants.parks.GENERIC_NAMES`) are never a park's name. The

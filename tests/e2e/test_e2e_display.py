@@ -18,8 +18,16 @@ CA = ("world", "can", "can-parks")
 @pytest.mark.parametrize(
     ("packs", "point", "label"),
     [
-        (US, (37.7284, -119.6115), "Yosemite Valley, Yosemite National Park"),
+        (US, (37.7284, -119.6115), "Yosemite Valley, Yosemite National Park"),  # 3.3 km from the valley's point
         (CA, (51.4254, -116.1773), "Lake Louise, Banff National Park"),
+        # the backcountry, 24 km from Yosemite Valley: the park alone, not a place it isn't in
+        (US, (37.9, -119.4), "Yosemite National Park"),
+        # in a national forest and in no town: the forest, not a town 18 or 27 km away
+        (US, (38.77124, -120.38688), "Eldorado National Forest, California, United States"),
+        (US, (41.2, -122.6), "Shasta-Trinity National Forest, California, United States"),
+        # towns inside national forests keep their own label
+        (US, (37.6485, -118.972), "Mammoth Lakes, California, United States"),
+        (US, (38.94, -119.98), "South Lake Tahoe, California, United States"),
     ],
 )
 def test_park_labels(packs, point, label):

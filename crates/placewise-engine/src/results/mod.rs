@@ -664,6 +664,8 @@ impl<C: Container> Engine<C> {
                 }
                 src.or_set("near", || source(key(found[0].layer), Rule::Radius));
             }
+            // before the label, whose park rule reads how far the point is from its town
+            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km)?;
             p.water = water_near.clone();
             p.label = if land {
                 self.compose(&mut facts, &s.label, &p)?
@@ -760,7 +762,6 @@ impl<C: Container> Engine<C> {
                     p.near.sort_by(|x, y| (x.km + 0.0).total_cmp(&(y.km + 0.0)));
                 }
             }
-            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km)?;
             if let Some(licence) = licences(cat, &p) {
                 p.sources.set(LICENCE_SOURCE, licence);
             }
@@ -852,6 +853,7 @@ impl<C: Container> Engine<C> {
                     LOCALITY => points[1],
                     _ => None,
                 },
+                km: p.matches.iter().find(|m| m.0 == k).and_then(|m| m.2),
             });
         }
         fields.within = parks

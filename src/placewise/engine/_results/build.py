@@ -71,11 +71,18 @@ def compose(label_settings, fields):
     """The label from a Result's fields (a dict of them, or the Result itself), by the compiled
     engine's rule (crates/placewise-engine, results/label.rs)."""
     get = fields.get if isinstance(fields, dict) else lambda k: getattr(fields, k)
+    matches = get("matches") or {}
     places = []
     for name in FIELDS:
-        p = get(name)
+        p, m = get(name), matches.get(name)
         places.append(
-            None if p is None else (p.name, None if p.point is None else (p.point.lat, p.point.lon))
+            None
+            if p is None
+            else (
+                p.name,
+                None if p.point is None else (p.point.lat, p.point.lon),
+                None if m is None else m.distance_km,  # how far the point is from it
+            )
         )
     regions, within = get("regions") or (), get("within") or ()
     parks = [

@@ -414,6 +414,21 @@ fn widen(range: &mut Option<[f64; 2]>, km: f64, r: f64) {
     });
 }
 
+/// The km from every point of the area to the place of a label field (`k`, [`label::PLACE_FIELDS`]):
+/// 0 where the point is in it, else the range of each part's distance widened by the part's spread;
+/// None where a part doesn't measure it.
+fn town_range(found: &[(Point, probe::Report)], parts: &[Region], k: usize) -> Option<[f64; 2]> {
+    let mut range = None;
+    for ((p, _), region) in found.iter().zip(parts) {
+        let &(_, relation, km) = p.matches.iter().find(|m| m.0 == k)?;
+        match relation {
+            Relation::Within => widen(&mut range, 0.0, 0.0),
+            _ => widen(&mut range, km?, spread(region)),
+        }
+    }
+    range
+}
+
 /// A source's field (None: always kept).
 fn source_field(key: &str) -> Option<&str> {
     match key {
@@ -523,6 +538,8 @@ impl<C: Container> Engine<C> {
         if let Some(licence) = crate::results::licences(&self.catalog, &point) {
             point.sources.0.push((crate::consts::LICENCE_SOURCE, licence));
         }
+        // the park label reads how far the point is from its town: over the area, a range
+        let towns = [CITY, LOCALITY].map(|k| town_range(&found, &area.parts, k));
         point.matches.clear();
         // distances: a range over the area; bearings vary, so none
         let (mut airport_km, mut water_km) = (None, None);
@@ -561,7 +578,7 @@ impl<C: Container> Engine<C> {
                 e.km = *lo;
             }
         }
-        point.label = self.area_label(s, prefs, &point, land && found[0].0.basis.land, land)?;
+        point.label = self.proven_label(s, prefs, &mut point, &mut straddles, towns, land)?;
         let why = found
             .iter()
             .map(|(_, r)| {
@@ -580,6 +597,43 @@ impl<C: Container> Engine<C> {
             at: area.parts.iter().map(|r| r.at).collect(),
             why,
         })
+    }
+
+    /// The area's label, proven: composed at both ends of each town's distance range over the area
+    /// (`towns`, the city's and the locality's), it holds when every end composes alike; else the
+    /// park label rule could name the town at one point and not at another, so the towns straddle.
+    fn proven_label(
+        &self,
+        s: &Settings,
+        prefs: &crate::names::Prefs,
+        point: &mut Point,
+        straddles: &mut Vec<&'static str>,
+        towns: [Option<[f64; 2]>; 2],
+        land: bool,
+    ) -> Result<String, Error> {
+        let on_land = land && point.basis.land;
+        let mut labels = Vec::with_capacity(4);
+        for city in towns[0].map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]) {
+            for locality in towns[1].map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]) {
+                point.matches = [(CITY, city), (LOCALITY, locality)]
+                    .into_iter()
+                    .filter_map(|(k, km)| km.map(|km| (k, Relation::Near, Some(km))))
+                    .collect();
+                labels.push(self.area_label(s, prefs, point, on_land, land)?);
+            }
+        }
+        point.matches.clear();
+        if labels.windows(2).all(|w| w[0] == w[1]) {
+            return Ok(labels.swap_remove(0));
+        }
+        for f in ["city", "locality"] {
+            clear(point, f);
+            if !straddles.contains(&f) {
+                straddles.push(f);
+            }
+        }
+        straddles.sort_by_key(|f| FIELDS.iter().position(|g| g == f));
+        self.area_label(s, prefs, point, on_land, land)
     }
 
     /// The label of an area's answer: the water it is on, when that is uniform (a lake is inside a

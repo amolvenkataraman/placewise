@@ -131,6 +131,12 @@ city outlines for now.
   place, and are no longer listed in `aliases`.
 - **Labels** no longer name an admin 1 that is the whole country in English beside the country in
   another language: "南极洲", not "Antarctica, 南极洲".
+- **Park and forest labels.** In a national forest or grassland and in no town, the label names the
+  forest: "Eldorado National Forest, California, United States" 18 km east of Pollock Pines, where
+  it named Pollock Pines. In a town, or within 5 km of one, the town keeps its label (South Lake
+  Tahoe, Mammoth Lakes). A park's label names a town only where the point is in it or within 5 km
+  of it: "Yosemite National Park" in the backcountry, not "Yosemite Valley, Yosemite National Park"
+  24 km from the valley ([docs/deviations.md](docs/deviations.md#park-and-forest-labels)).
 - **Airports**: "at" reaches 2.5, 1 or 0.5 km by the airport's size; it was 2 km for all.
 - **Mirrors** you choose are tried before the index's own address.
 - **`placewise data update` and `install`** replace a pack built again under the same version.

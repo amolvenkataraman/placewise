@@ -22,6 +22,7 @@ fails.
 | a country for Scarborough Shoal, Abyei, the Spratly Islands and Bir Tawil | no country | [Worldview 2.0](#worldview-20) |
 | water beside the point with `near=False` | nothing in `near` | [`near=False`](#nearfalse-drops-the-water-beside-a-point) |
 | no postcode or city for some borders and territories | one | [Postcodes near borders](#postcodes-near-borders) and the two after it |
+| a town up to 30 km away in a national forest or park's backcountry | the forest, or the park alone | [Park and forest labels](#park-and-forest-labels) |
 | a point read out of `"SW1A 1AA"` | `ValueError` | [Text that is no coordinate](#text-that-is-no-coordinate) |
 | `along_track` never negative | signed | [Coordinate maths](#coordinate-maths-in-geocoordinates) |
 
@@ -142,6 +143,20 @@ territory's own code.
 
 A point there gets its city, under every view: "Laayoune, Laâyoune - Boujdour - Sakia El Hamra,
 Morocco". It had none where the view answers Morocco (decision 0017).
+
+## Park and forest labels
+
+In a national forest or grassland, or one of Europe's nature parks, biosphere reserves and protected
+landscapes, and in no town, the label names it: "Eldorado National Forest, California, United
+States" 18 km east of Pollock Pines, which it used to name. These take in whole towns, so in a town
+or within 5 km of one the label is still the town's: "South Lake Tahoe, California, United
+States". A national or state park's label names a town only where the point is in it or within 5 km
+of it: in Yosemite's backcountry "Yosemite National Park", where it read "Yosemite Valley, Yosemite
+National Park" 24 km from the valley ([naming.md](naming.md#labels)).
+
+Over the golden queries with the 2026.11.1 packs, 6,850 of 1,323,489 labels change and nothing
+else: 5,589 name a forest (2,989 of them read only the state and country), 1,214 drop a town from a
+park's label and 47 name another Forest Service unit, such as Land Between the Lakes.
 
 ## Text that is no coordinate
 

@@ -374,12 +374,13 @@ pub fn results_area<'py>(
     (answer(py, e, points)?, straddles, distances, at, why).into_pyobject(py)
 }
 
-type PlaceArg<'a> = Option<(String, Option<(f64, f64)>)>;
+type PlaceArg<'a> = Option<(String, Option<(f64, f64)>, Option<f64>)>;
 type ParkArg = (String, Option<i64>, Option<String>, Option<(f64, f64, f64, f64)>);
 
 /// The label of a Result's fields by the label settings (crates/placewise-engine,
 /// results/label.rs). `places`: per place field (country, admin1, admin2, city, locality,
-/// sublocality, borough, postal) None or (name, point or None); `within`: per park (name, tier,
+/// sublocality, borough, postal, admin3) None or (name, point or None, km from the point or None:
+/// `Result.matches`); `within`: per park (name, tier,
 /// designation, bbox), most significant first.
 #[pyfunction]
 #[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None))]
@@ -420,7 +421,11 @@ pub fn compose_label(
         ..Fields::default()
     };
     for (k, p) in places.iter().enumerate() {
-        f.places[k] = p.as_ref().map(|(name, point)| Named { name, point: *point });
+        f.places[k] = p.as_ref().map(|(name, point, km)| Named {
+            name,
+            point: *point,
+            km: *km,
+        });
     }
     Ok(label::compose(&settings, &f))
 }

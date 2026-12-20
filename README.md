@@ -44,6 +44,7 @@ some population inside a radius. It's simple and it's wrong in ways people notic
 | A boat on Lake Ontario | Rochester, 50 km away | On Lake Ontario | Water has no cities, so the radius reaches for one |
 | Mid-Atlantic, 50 N 30 W | a town 1,176 km away | On the North Atlantic Ocean (Over, given a flight's altitude) | Same, but worse |
 | Yosemite Valley | Yosemite Valley | Yosemite Valley · Yosemite National Park | No park layer |
+| Eldorado National Forest, 18 km east of Pollock Pines | Pollock Pines | Eldorado National Forest, California | The point is in no town, so the radius names one it isn't in |
 
 And the alternatives:
 

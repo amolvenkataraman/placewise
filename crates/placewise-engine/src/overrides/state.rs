@@ -314,6 +314,11 @@ pub fn compose_label(settings: &crate::results::label::Label, result: &Value) ->
         f.places[k] = result.get(*field).filter(|p| p.is_object()).map(|p| Named {
             name: name_of(p),
             point: point(p),
+            km: result
+                .get("matches")
+                .and_then(|m| m.get(*field))
+                .and_then(|m| m.get("distance_km"))
+                .and_then(Value::as_f64),
         });
     }
     f.country_en = result

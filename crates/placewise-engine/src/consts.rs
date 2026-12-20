@@ -163,7 +163,11 @@ pub const TZ_NAUTICAL: &str = "nautical:longitude";
 pub const MATCH_WITHIN_RULES: [&str; 4] = ["name", "polygon", "state", "worldview"];
 /// The label names a park the point is in of this tier or a more significant one.
 pub const PARK_LABEL_MAX_TIER: i64 = 2;
-/// Park designations the label never names (lived-in landscapes).
+/// A park label leads with a town the point is in, or within this many km of (a town known only by
+/// its point); a town farther away would name a place the point is not in.
+pub const PARK_LABEL_LOCAL_KM: f64 = 5.0;
+/// Park designations that take in whole towns (lived-in landscapes): the label names one only
+/// where the point is in no town ("Eldorado National Forest, California, United States").
 pub const PARK_LABEL_SKIP_DESIGNATIONS: [&str; 7] = [
     "Biosphere Reserve",
     "Landscape Park",

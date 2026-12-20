@@ -453,13 +453,20 @@ Rules on top of that, in order:
 
 1. **Parks.** Inside a national or state-level park (tier 1 or 2, docs/parks.md) the park says more
    than the state and country, so the label is "<locality>, <park>" ("Yosemite Valley, Yosemite
-   National Park", "Lake Louise, Banff National Park"). Without a locality the city leads only when
-   its point lies in the park's box (the GeoNames place "Yosemite Valley"), else the park stands
-   alone ("Yosemite National Park" in the backcountry): a city found 30 km away would name a town
-   outside the park. With `label.style = "city"` the city leads instead. The park is the most
-   significant one the point is in (`within[0]`). National forests and grasslands don't count: their
-   administrative boundaries take in whole towns (South Lake Tahoe lies in the Lake Tahoe Basin
-   Management Unit). Turn the rule off with `label.parks = false`; a template ignores it.
+   National Park", "Lake Louise, Banff National Park"). The locality leads only when the point is
+   in it or within 5 km of it (`Result.matches`; `parks.LABEL_LOCAL_KM`), else the city does on
+   the same terms when its point lies in the park's box, else the park stands alone ("Yosemite
+   National Park" in the backcountry, 24 km from Yosemite Valley): a town farther away would name
+   a place the point is not in. With `label.style = "city"` the city leads instead. The park is
+   the most significant one the point is in (`within[0]`).
+
+   National forests and grasslands (and Europe's nature parks, biosphere reserves and protected
+   landscapes) take in whole towns (South Lake Tahoe lies in the Lake Tahoe Basin Management
+   Unit), so they name the label only where the point is in no town: in a town or within 5 km of
+   one the label is the town's ("South Lake Tahoe, California, United States"), elsewhere
+   "<forest>, <admin1>, <country>" ("Eldorado National Forest, California, United States" 18 km
+   from Pollock Pines). A national or state park inside the forest comes first. Turn the rule off
+   with `label.parks = false`; a template ignores it.
 2. **Water.** On a sea or lake the label names the water ("On Lake Tahoe"; "Over Lake Ontario" given
    an altitude, docs/water.md), park or not.
 3. **Offshore.** Far from land: "Offshore, 15 km S of Toronto". Country names are the ISO short

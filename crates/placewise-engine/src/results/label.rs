@@ -1,14 +1,17 @@
 //! Labels (docs/naming.md, "Labels"): "<name>, <admin1>, <country>" with consecutive repeats
 //! dropped, where <name> is the locality (style "locality") or the city (style "city"), each
-//! falling back to the other; in a national or state park "<name>, <park>", or the park alone;
-//! a template formats any field instead. Far offshore "Offshore, 15 km S of Toronto"; on water
+//! falling back to the other; in a national or state park "<name>, <park>" when the point is in
+//! or beside <name>, else the park alone; in a national forest (or another park that takes in
+//! whole towns) outside every town "<forest>, <admin1>, <country>"; a template formats any field
+//! instead. Far offshore "Offshore, 15 km S of Toronto"; on water
 //! "On Lake Ontario" ([`phrase`]).
 //!
 //! [`compose`] reads plain names, so the Python overrides' relabel composes with the same rule.
 
 use crate::consts::{
-    COMPASS_POINTS, PARK_LABEL_MAX_TIER, PARK_LABEL_SKIP_DESIGNATIONS, WATER_AIRBORNE_M, WATER_ON_WORD,
-    WATER_OVER_HEIGHT_M, WATER_OVER_WORD, WATER_THE, WATER_THE_PREFIXES, WATER_THE_SUFFIXES, WATER_THE_TYPES,
+    COMPASS_POINTS, PARK_LABEL_LOCAL_KM, PARK_LABEL_MAX_TIER, PARK_LABEL_SKIP_DESIGNATIONS, WATER_AIRBORNE_M,
+    WATER_ON_WORD, WATER_OVER_HEIGHT_M, WATER_OVER_WORD, WATER_THE, WATER_THE_PREFIXES, WATER_THE_SUFFIXES,
+    WATER_THE_TYPES,
 };
 use crate::naming::rules::same_name;
 
@@ -36,11 +39,22 @@ const WITHIN: &str = "within";
 const AIRPORT: &str = "airport";
 const WATER: &str = "water";
 
-/// A place field's name and point (a label leads with a city only where its point is in the park).
+/// A place field's name, point and distance (a park label leads with a place only where the point
+/// is in or beside it, and with a city only where its point is in the park).
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Named<'a> {
     pub name: &'a str,
     pub point: Option<(f64, f64)>,
+    /// km from the point to the place (`Result.matches`): 0 inside it, None when unknown
+    pub km: Option<f64>,
+}
+
+impl Named<'_> {
+    /// Whether the point is in the place or within [`PARK_LABEL_LOCAL_KM`] of it; an unknown
+    /// distance counts as near (the place was named without a measure, as before).
+    fn local(&self) -> bool {
+        self.km.is_none_or(|km| km <= PARK_LABEL_LOCAL_KM)
+    }
 }
 
 /// A park the point is in, as the label rule reads it.
@@ -165,14 +179,33 @@ pub fn compose(settings: &Label, f: &Fields<'_>) -> String {
     if let Some(template) = &settings.template {
         return format(template, f);
     }
-    if let Some(park) = label_park(&f.within).filter(|_| settings.parks) {
-        // "Yosemite Valley, Yosemite National Park"
-        return match park_local(first, &park) {
-            Some(local) if !same_name(local.name, park.name) => format!("{}, {}", local.name, park.name),
-            _ => park.name.to_string(),
+    if let Some((park, lived_in)) = label_park(&f.within).filter(|_| settings.parks) {
+        if !lived_in {
+            // "Yosemite Valley, Yosemite National Park"
+            return match park_local(first, &park) {
+                Some(local) if !same_name(local.name, park.name) => {
+                    format!("{}, {}", local.name, park.name)
+                }
+                _ => park.name.to_string(),
+            };
+        }
+        // in a national forest: the town the point is in or beside, else the forest
+        // ("Eldorado National Forest, California, United States")
+        let town = [first.0, first.1]
+            .into_iter()
+            .flatten()
+            .find(|p| !p.name.is_empty() && p.local());
+        let forest = Named {
+            name: park.name,
+            ..Named::default()
         };
+        return plain(Some(town.unwrap_or(forest)), f);
     }
-    let name = first.0.or(first.1);
+    plain(first.0.or(first.1), f)
+}
+
+/// "<name>, <admin1>, <country>", consecutive repeats dropped.
+fn plain(name: Option<Named<'_>>, f: &Fields<'_>) -> String {
     let mut parts: Vec<&str> = Vec::with_capacity(3);
     let country = f.places[COUNTRY];
     // an admin 1 that is the whole country (Natural Earth's Antarctica, Gibraltar, Monaco) often has
@@ -210,33 +243,40 @@ fn format(template: &Template, f: &Fields<'_>) -> String {
     parts.join(", ")
 }
 
-/// The park a label names: the most significant park the point is in, if it is national or state
-/// level and not of a designation that takes in whole towns (a national forest); else None.
-pub fn label_park<'a>(within: &[Park<'a>]) -> Option<Park<'a>> {
+/// The park a label names, and whether it takes in whole towns: the most significant national or
+/// state level park the point is in that doesn't (a national park), else the most significant
+/// one that does (a national forest); else None.
+pub fn label_park<'a>(within: &[Park<'a>]) -> Option<(Park<'a>, bool)> {
+    let mut lived_in = None;
     for park in within {
         match park.tier {
             Some(t) if t <= PARK_LABEL_MAX_TIER => {}
-            _ => return None, // most significant first: nothing later qualifies
+            _ => break, // most significant first: nothing later qualifies
         }
-        if !park
+        if park
             .designation
             .is_some_and(|d| PARK_LABEL_SKIP_DESIGNATIONS.contains(&d))
         {
-            return Some(*park);
+            lived_in.get_or_insert(*park);
+        } else {
+            return Some((*park, false));
         }
     }
-    None
+    lived_in.map(|park| (park, true))
 }
 
-/// The place a park label leads with: the style's own field, else the other one when its point
-/// lies in the park's box (a town far outside the park would mislead); None: the park alone.
+/// The place a park label leads with: the style's own field, else the other one, each only where
+/// the point is in or beside it ([`Named::local`]), and the other one only when its point lies in
+/// the park's box (a town far outside the park would mislead); None: the park alone.
 fn park_local<'a>(names: (Option<Named<'a>>, Option<Named<'a>>), park: &Park<'_>) -> Option<Named<'a>> {
-    if let Some(first) = names.0.filter(|p| !p.name.is_empty()) {
+    if let Some(first) = names.0.filter(|p| !p.name.is_empty() && p.local()) {
         return Some(first);
     }
-    let second = names.1.filter(|p| !p.name.is_empty())?;
-    let ((lat, lon), bbox) = (second.point?, park.bbox?);
-    bbox_contains(bbox, lat, lon).then_some(second)
+    let second = names.1.filter(|p| !p.name.is_empty() && p.local())?;
+    match (second.point, park.bbox) {
+        (Some((lat, lon)), Some(bbox)) => bbox_contains(bbox, lat, lon).then_some(second),
+        _ => second.km.is_some().then_some(second), // measured near, the box unknown
+    }
 }
 
 /// Whether a box (south, west, north, east; edges included) holds a point.
@@ -370,7 +410,29 @@ mod tests {
     use super::*;
 
     fn named(name: &str) -> Option<Named<'_>> {
-        Some(Named { name, point: None })
+        Some(Named {
+            name,
+            point: None,
+            km: None,
+        })
+    }
+
+    /// A place `km` from the point (0: the point is in it).
+    fn at_km(name: &str, km: f64) -> Option<Named<'_>> {
+        Some(Named {
+            name,
+            point: None,
+            km: Some(km),
+        })
+    }
+
+    fn park<'a>(name: &'a str, tier: i64, designation: Option<&'a str>) -> Park<'a> {
+        Park {
+            name,
+            tier: Some(tier),
+            designation,
+            bbox: None,
+        }
     }
 
     fn fields<'a>(locality: Option<Named<'a>>, city: Option<Named<'a>>) -> Fields<'a> {
@@ -434,6 +496,7 @@ mod tests {
         f.places[CITY] = Some(Named {
             name: "Wawona",
             point: Some((37.5, -119.6)),
+            km: None,
         });
         assert_eq!(compose(&s, &f), "Wawona, Yosemite National Park");
         f.places[CITY] = named("Yosemite national park");
@@ -444,6 +507,85 @@ mod tests {
         f.within[0].designation = None;
         f.within[0].tier = Some(3);
         assert_eq!(compose(&s, &f), plain);
+    }
+
+    #[test]
+    fn a_park_label_leads_only_with_a_place_the_point_is_in_or_beside() {
+        let s = Label::default();
+        // Yosemite's backcountry: Yosemite Valley is 24 km away, so the park stands alone
+        let mut f = fields(None, at_km("Yosemite Valley", 23.6));
+        f.within = vec![park("Yosemite National Park", 1, None)];
+        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        f.places[LOCALITY] = at_km("Tuolumne Meadows", 12.0);
+        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        // within PARK_LABEL_LOCAL_KM of a place known by its point, or inside one
+        f.places[LOCALITY] = at_km("Tuolumne Meadows", 4.9);
+        assert_eq!(compose(&s, &f), "Tuolumne Meadows, Yosemite National Park");
+        f.places[LOCALITY] = at_km("Tuolumne Meadows", 5.1);
+        assert_eq!(compose(&s, &f), "Yosemite National Park");
+        f.places[LOCALITY] = at_km("Wawona", 0.0);
+        assert_eq!(compose(&s, &f), "Wawona, Yosemite National Park");
+        // the city leads when the locality is far and the city near
+        f.places[LOCALITY] = at_km("Tuolumne Meadows", 12.0);
+        f.places[CITY] = at_km("Yosemite Valley", 1.0);
+        assert_eq!(compose(&s, &f), "Yosemite Valley, Yosemite National Park");
+    }
+
+    #[test]
+    fn a_national_forest_names_the_label_outside_towns() {
+        let s = Label::default();
+        let forest = park("Eldorado National Forest", 2, Some("National Forest"));
+        let pollock = |km| at_km("Pollock Pines", km);
+        // 18 km east of Pollock Pines and in no town: the forest, then the state and country
+        let mut f = fields(pollock(17.8), pollock(17.8));
+        f.places[ADMIN1] = named("California");
+        f.within = vec![forest];
+        assert_eq!(
+            compose(&s, &f),
+            "Eldorado National Forest, California, United States"
+        );
+        let city = Label {
+            by_locality: false,
+            ..Label::default()
+        };
+        assert_eq!(
+            compose(&city, &f),
+            "Eldorado National Forest, California, United States"
+        );
+        // in a town inside the forest, or beside one: the town, as anywhere else
+        let plain = "Pollock Pines, California, United States";
+        for km in [0.0, 4.9] {
+            f.places[LOCALITY] = pollock(km);
+            f.places[CITY] = pollock(km);
+            assert_eq!(compose(&s, &f), plain);
+        }
+        // unknown distances keep the town
+        f.places[LOCALITY] = named("Pollock Pines");
+        f.places[CITY] = named("Pollock Pines");
+        assert_eq!(compose(&s, &f), plain);
+        f.places[LOCALITY] = pollock(17.8);
+        f.places[CITY] = pollock(17.8);
+        // a national or state park inside the forest names the label first
+        f.within = vec![park("Sly Park", 2, Some("State Park")), forest];
+        assert_eq!(compose(&s, &f), "Sly Park");
+        // a regional park inside it (listed after the forest, most significant first): the forest
+        f.within = vec![forest, park("Jenkinson Lake", 3, Some("Recreation Area"))];
+        assert_eq!(
+            compose(&s, &f),
+            "Eldorado National Forest, California, United States"
+        );
+        // other lived-in designations alike; a forest of tier 3 names nothing
+        f.within = vec![park("Naturpark Altmühltal", 2, Some("Nature Park"))];
+        assert_eq!(compose(&s, &f), "Naturpark Altmühltal, California, United States");
+        f.within = vec![park("Eldorado National Forest", 3, Some("National Forest"))];
+        assert_eq!(compose(&s, &f), "Pollock Pines, California, United States");
+        // label.parks = false: the plain rule
+        f.within = vec![forest];
+        let off = Label {
+            parks: false,
+            ..Label::default()
+        };
+        assert_eq!(compose(&off, &f), "Pollock Pines, California, United States");
     }
 
     #[test]
