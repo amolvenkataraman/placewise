@@ -125,3 +125,13 @@ def test_local_paths_become_file_urls(tmp_path, monkeypatch):
     assert net.mirror_base(str(tmp_path / "a copy")) == (tmp_path / "a copy").as_uri() + "/"
     assert net.index_locations(str(tmp_path))[-1] == (tmp_path / "index.json").as_uri()
     assert net.as_url("~/r") == (Path.home() / "r").as_uri()
+
+
+def test_mirrors_still_apply_to_an_index_read_from_the_cache(data_dir, published, tmp_path):
+    """Auto and locked modes plan from the cached index: its packs come from the same places."""
+    mine = tmp_path / "mine"
+    store = Store(data_dir, index_url=published.index_url, mirrors=[str(mine)])
+    store.fetch_index()
+    again = Store(data_dir, DataSettings(mode="locked"), index_url=published.index_url)
+    fresh, cached = (s._get_index().core.candidates("world", [mine.as_uri()]) for s in (store, again))
+    assert fresh == cached and len(fresh) > 1 and fresh[0].startswith(mine.as_uri())

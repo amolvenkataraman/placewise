@@ -210,6 +210,12 @@ impl StoreIndex {
         &self.inner.source
     }
 
+    /// Where a cached index was downloaded from; None for one that doesn't say.
+    #[getter]
+    fn fetched_from(&self) -> Option<&str> {
+        self.inner.fetched_from.as_deref()
+    }
+
     /// The release's version (index-v3.json), else None.
     #[getter]
     fn version(&self) -> Option<&str> {

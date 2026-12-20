@@ -141,3 +141,12 @@ def test_status_lists_the_regional_packs(store, capsys, data_dir):
     fetch, opt_in = out[out.index("auto mode fetches on") : out.index("opt-in")], out[out.index("opt-in") :]
     assert "asia " in fetch and "jpn-postal" not in fetch
     assert "jpn-postal" in opt_in and "world-admin" not in opt_in and "world-names-ta" not in out
+
+
+def test_a_cached_index_of_another_release_isnt_planned_from(store, tmp_path, data_dir):
+    """Pointing index_url elsewhere (a local mirror, a prerelease) takes effect at once."""
+    store().fetch_index()  # cached
+    other = _write(tmp_path / "other", index(**{"asia": REGIONS["asia"], "kor": pack("country", ["KR"], 9)}))
+    moved = Store(data_dir, DataSettings(mode="auto"), index_url=other)
+    assert moved._plan_index().core.source.startswith(other.rsplit("/", 1)[0])
+    assert Store(data_dir, DataSettings(mode="manual"), index_url="file:///elsewhere/").plan({"KR"}) == []

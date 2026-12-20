@@ -17,6 +17,7 @@ from pathlib import Path
 
 from placewise.constants import store as const
 
+from .. import net
 from ..coverage import Coverage
 from ..errors import StoreError
 from .index import parse_index
@@ -213,7 +214,8 @@ class OnDemandMixin:
 
     def _plan_index(self):
         """The index to plan from: the one already loaded, else the cached copy (fresh enough in
-        auto mode, any age otherwise), else in auto mode a fetched one; None when none can be had."""
+        auto mode, any age otherwise, and of the release index_url names: another's says nothing of
+        it), else in auto mode a fetched one; None when none can be had."""
         if self._index is not None:
             return self._index
         if self._plan_index_cache is not None:
@@ -236,9 +238,18 @@ class OnDemandMixin:
         try:
             if fresh_only and time.time() - path.stat().st_mtime > const.INDEX_PLAN_MAX_AGE_S:
                 return None
-            return parse_index(path.read_bytes(), path.as_uri())
+            index = parse_index(path.read_bytes(), path.as_uri())
         except (OSError, StoreError):
             return None
+        return index if self.mode == const.MODE_LOCKED or self._is_ours(index) else None
+
+    def _is_ours(self, index):
+        """Whether a cached index was fetched from where this store would: index_url or a mirror
+        (True when it doesn't say)."""
+        source = index.core.fetched_from
+        return source is None or any(
+            source in net.index_locations(u) for u in (self.index_url, *self.mirrors)
+        )
 
 
 def human_size(n):

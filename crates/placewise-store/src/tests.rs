@@ -761,6 +761,14 @@ fn malformed_indexes_are_refused_and_the_cache_round_trips() {
     let cached = Index::parse(&index.to_cache_json(), "file:///data/index.json").unwrap();
     assert_eq!(cached.get("world").unwrap().url, index.get("world").unwrap().url);
     assert_eq!(cached.mirrors, index.mirrors);
+    assert_eq!(index.mirrors.len(), 1);
+    let mine = ["https://mine.invalid/r".to_owned()];
+    let copies = index.candidates("world", &mine);
+    assert_eq!(copies.len(), 3); // mine, the index's own, its mirror: the cache keeps all three
+    assert_eq!(cached.candidates("world", &mine), copies);
+    assert_eq!(cached.fetched_from.as_deref(), Some(index.source.as_str()));
+    let twice = Index::parse(&cached.to_cache_json(), src).unwrap();
+    assert_eq!(twice.candidates("world", &mine), copies);
     assert_eq!(
         cached.get("world").unwrap().coverage,
         index.get("world").unwrap().coverage

@@ -52,6 +52,8 @@ pub struct Index {
     pub version: Option<String>,
     /// Where the index was read from; relative pack URLs resolve against it.
     pub source: String,
+    /// For an index read from the data directory's cache: where it was downloaded from.
+    pub fetched_from: Option<String>,
     /// Base URLs of copies of the release, tried in order after the pack's own URL (#18).
     pub mirrors: Vec<String>,
     packs: Vec<Entry>,
@@ -112,6 +114,7 @@ impl Index {
             schema,
             version,
             source: source.to_owned(),
+            fetched_from: doc.get("source").and_then(Value::as_str).map(str::to_owned),
             mirrors,
             packs,
             by_name,
@@ -162,7 +165,8 @@ impl Index {
     }
 
     /// The index as the data directory caches it for offline use: absolute URLs, so it means the
-    /// same thing wherever it is read from.
+    /// same thing wherever it is read from, and each pack's `href` where the index wrote a relative
+    /// one, so its mirrors still apply ([`Index::candidates`]).
     pub fn to_cache_json(&self) -> Vec<u8> {
         let mut packs = Map::new();
         let mut names: Vec<&Entry> = self.packs.iter().collect();
@@ -182,6 +186,9 @@ impl Index {
             }
             if let Some(b) = e.head_bytes {
                 entry.insert("head_bytes".into(), json!(b));
+            }
+            if e.href != e.url {
+                entry.insert("href".into(), json!(e.href));
             }
             if let Some(b) = e.coverage.installed_bytes {
                 entry.insert("installed_bytes".into(), json!(b));
@@ -265,7 +272,12 @@ fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -
         (None, _) => text("version")?,
     };
     check_version(&version).map_err(|e| e.to_string())?;
-    let href = text("url")?;
+    let url = text("url")?;
+    // a cached index's `url` is absolute; what the published one said is beside it
+    let href = match entry.get("href") {
+        None => url.clone(),
+        Some(_) => text("href")?,
+    };
     let sources = strings(entry, "sources")?.unwrap_or_default();
     let schema = match (release, entry.get("schema")) {
         (Some(_), None) => PACK_FILE_SCHEMA as i64,
@@ -312,7 +324,7 @@ fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -
         sha256,
         size_bytes,
         sources,
-        url: resolve(source, &href),
+        url: resolve(source, &url),
         href,
         coverage,
         fallback,
