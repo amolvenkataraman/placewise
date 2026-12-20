@@ -66,7 +66,7 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
     cities_txt = unzip(cities_zip) / f"{cities_zip.stem}.txt"
     country_info = get(url("geonames", "country_info"))
     admin1_codes = get(url("geonames", "admin1_codes"))
-    cities = geonames.cities(cities_txt, admin1_codes, country_info)
+    cities = geonames.cities(cities_txt, admin1_codes, country_info, excluded_places())
     admin1 = admin1_population(admin1, cities, admin1_codes)
     country_ids = {
         code: int(facts["geonameid"])
@@ -104,6 +104,15 @@ def admin1_english():
         log.warning("no %s: admin-1 names are Natural Earth's name_en alone", found)
         return {}
     return {row["id"]: row["name"] for row in json.loads(found.read_text(encoding="utf-8"))["names"]}
+
+
+def excluded_places():
+    """The ids of the curated datasets/names/excluded_places.json (none without it)."""
+    found = datasets.path("names", "excluded_places.json")
+    if not found.is_file():
+        log.warning("no %s: every GeoNames city is kept", found)
+        return frozenset()
+    return frozenset(p["id"] for p in json.loads(found.read_text(encoding="utf-8"))["places"])
 
 
 def country_overrides(countries):

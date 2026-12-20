@@ -9,7 +9,7 @@ order is in [release.md](release.md). Counts and sizes are data 2026.11.1's unle
 |---|---|---|---|
 | `countries` | polygon | Natural Earth 1:10m admin-0 countries | public domain |
 | `admin1` | polygon | Natural Earth 1:10m admin-1 states/provinces | public domain |
-| `cities` | point | GeoNames cities1000 + admin1CodesASCII + countryInfo | CC BY 4.0 |
+| `cities` | point | GeoNames cities1000, without placewise-data's `datasets/names/excluded_places.json`, + admin1CodesASCII + countryInfo | CC BY 4.0 |
 | `airports` | point | OurAirports airports.csv (large, medium, scheduled small) | public domain |
 | `timezones` | polygon | the hand-drawn shapes of `datasets/timezones/world.json`; every unit's zone is the `tz` column of `countries` and `admin1` (see [Time zones](#time-zones)) | CC BY 4.0 + public domain |
 | `country_facts` | point | one row per country (`iso:XX`, at its capital, else Natural Earth's label point): GeoNames countryInfo, timeZones and capitals; CLDR currency, conventions and date patterns; Wikidata driving side (`packbuild.country_profiles`) | CC BY 4.0, Unicode-3.0, CC0 |

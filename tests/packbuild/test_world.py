@@ -24,6 +24,7 @@ def _zip(path, members):
 @pytest.fixture
 def offline(tmp_path, monkeypatch):
     """fetch() replaced by fixture files laid out like the real downloads; no network."""
+    monkeypatch.setattr(world, "excluded_places", frozenset)  # none of them is in the fixtures
     store = tmp_path / "downloads"
     store.mkdir()
     ne = {
@@ -226,3 +227,15 @@ def test_curated_admin1_english_names():
     # ids as the world pack makes them: iso:<ISO 3166-2>, else ne:<adm1_code> (UNDOF's zone)
     assert all(k.startswith(("iso:", "ne:")) and v.strip() == v and v for k, v in names.items())
     assert names["ne:SYR-5261"] == "UNDOF"
+
+
+def test_an_excluded_place_is_left_out_and_a_stale_exclusion_is_an_error():
+    from packbuild.sources import geonames
+
+    files = (DATA / "cities.txt", DATA / "admin1CodesASCII.txt")
+    every = geonames.cities(*files)
+    left = geonames.cities(*files, excluded={"geonames:6167865"})
+    assert len(left.columns["id"]) == len(every.columns["id"]) - 1 == len(left.lat)
+    assert "Toronto" not in left.columns["name"]
+    with pytest.raises(ValueError, match="no geonames:1 to leave out"):
+        geonames.cities(*files, excluded={"geonames:1"})

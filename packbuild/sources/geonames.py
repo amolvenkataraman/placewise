@@ -101,17 +101,21 @@ def read_time_zones(path):
     return {code: tuple(ids) for code, ids in zones.items()}
 
 
-def cities(cities_path, admin1_path, country_info_path=None):
+def cities(cities_path, admin1_path, country_info_path=None, excluded=frozenset()):
     """The cities layer. admin1_name is joined from admin1CodesASCII ("" when GeoNames has no entry
     for the code); elevation is the surveyed one, else the DEM's, else null. countryInfo, when
-    given, is used to report city country codes GeoNames itself doesn't list."""
+    given, is used to report city country codes GeoNames itself doesn't list. `excluded`: ids left
+    out (placewise-data datasets/names/excluded_places.json); one GeoNames no longer has is an error."""
     admin1_names = read_admin1(admin1_path)
     cols = {name: [] for name in CITY_COLUMNS}
-    lat, lon = [], []
+    lat, lon, left_out = [], [], set()
     for row in read_tsv(cities_path, len(GEONAME_FIELDS)):
         r = dict(zip(GEONAME_FIELDS, row, strict=True))
         country, admin1 = r["country_code"], r["admin1_code"]
-        cols["id"].append(f"geonames:{r['geonameid']}")
+        if (ident := f"geonames:{r['geonameid']}") in excluded:
+            left_out.add(ident)
+            continue
+        cols["id"].append(ident)
         cols["name"].append(r["name"])
         cols["asciiname"].append(r["asciiname"])
         cols["country"].append(country)
@@ -125,6 +129,10 @@ def cities(cities_path, admin1_path, country_info_path=None):
         cols["alternate_count"].append(min(len(names), _I2_MAX))
         lat.append(float(r["latitude"]))
         lon.append(float(r["longitude"]))
+    if stale := sorted(set(excluded) - left_out):
+        raise ValueError(
+            f"{cities_path}: no {', '.join(stale)} to leave out: drop it from excluded_places.json"
+        )
     if country_info_path is not None:
         known = read_country_info(country_info_path)
         unknown = Counter(c for c in cols["country"] if c not in known)
