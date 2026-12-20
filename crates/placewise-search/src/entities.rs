@@ -61,6 +61,8 @@ pub struct Entity {
     /// "city" | "region" | "country" -> how it was found
     pub context_matches: Vec<(&'static str, Match)>,
     pub context_certain: bool,
+    /// `Result.disputed` of a lookup at `point` (null: nobody disputes it)
+    pub disputed: Value,
 }
 
 fn match_json(m: &Match) -> Value {
@@ -110,6 +112,17 @@ impl Entity {
             m.insert("context_matches".into(), Value::Object(ms));
         }
         m.insert("context_certain".into(), json!(self.context_certain));
+        if let Some(d) = self.disputed.as_object() {
+            // `to_dict()` form: None and empty values left out
+            let empty = |v: &Value| {
+                v.is_null()
+                    || v.as_array().is_some_and(Vec::is_empty)
+                    || v.as_object().is_some_and(Map::is_empty)
+            };
+            let kept = d.iter().filter(|(_, v)| !empty(v));
+            let kept = kept.map(|(k, v)| (k.clone(), v.clone())).collect();
+            m.insert("disputed".into(), Value::Object(kept));
+        }
         Value::Object(m)
     }
 }
@@ -128,6 +141,8 @@ pub struct Whereabouts {
     pub matches: Vec<(&'static str, Match)>,
     /// whether the country, the region aren't guaranteed
     pub unsure: (bool, bool),
+    /// `Result.disputed` of the point (null: none)
+    pub disputed: Value,
 }
 
 /// What a full reverse lookup (`Result`) says of a point, for its [`Whereabouts`]: each part's
@@ -143,6 +158,8 @@ pub struct Seen {
     /// `Result.sources["admin1"]` ("" for none)
     pub admin1_source: String,
     pub label: String,
+    /// `Result.disputed` (null: none)
+    pub disputed: Value,
 }
 
 /// Full reverse lookups for context: the application's (the Python package applies its
@@ -213,6 +230,7 @@ impl Seen {
                 .and_then(Value::as_str)
                 .unwrap_or("")
                 .to_string(),
+            disputed: r.get("disputed").cloned().unwrap_or_default(),
             ..Seen::default()
         };
         let city = if place("city").is_some() {
@@ -356,6 +374,7 @@ impl Whereabouts {
             admin1: seen.admin1.clone(),
             matches,
             unsure,
+            disputed: seen.disputed.clone(),
         }
     }
 }
@@ -371,25 +390,28 @@ pub fn world_admin1<C: Container>(engine: &Engine<C>) -> String {
 
 /// Country and admin1 of points as reverse lookup has them on the de facto view (the containing
 /// polygons, or just off a coast the nearest within the territorial sea), with their matches;
-/// nothing without a countries layer.
+/// and what disputes them, named in `prefs`' languages; nothing without a countries layer.
 pub fn de_facto<C: Container>(
     engine: &Engine<C>,
     lat: &[f64],
     lon: &[f64],
     near: &[(bool, bool)],
+    prefs: &Prefs,
 ) -> Result<Vec<Whereabouts>, Error> {
     let n = lat.len();
     let admin = &engine.admin;
     let Some(countries) = admin.countries.filter(|_| n > 0) else {
         return Ok(vec![Whereabouts::default(); n]);
     };
-    let a = engine.admin_answer(&Order::new(&[DE_FACTO]), lat, lon)?;
+    let order = Order::new(&[DE_FACTO]);
+    let a = engine.admin_answer(&order, lat, lon)?;
     let cat = &engine.catalog;
     let columns = match admin.admin1 {
         Some(id) => Some((cat.strs_or_empty(id, "code")?, cat.strs_or_empty(id, "name")?)),
         None => None,
     };
     let facts = engine.facts(None)?;
+    let mut named = engine.facts(Some(prefs))?;
     let text = |s: &str| (!s.is_empty()).then(|| s.to_string());
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
@@ -437,6 +459,7 @@ pub fn de_facto<C: Container>(
             admin1,
             matches: found,
             unsure,
+            disputed: engine.disputed_of_answer(&mut named, &a, &order, i)?,
         });
     }
     Ok(out)
@@ -515,6 +538,7 @@ impl Contexts {
         want_city: &[bool],
         order: &[String],
         languages: &[String],
+        prefs: &Prefs,
     ) -> Result<Vec<Whereabouts>, Error> {
         let keys: Vec<Key> = (0..lat.len())
             .map(|i| {
@@ -535,7 +559,7 @@ impl Contexts {
         if !todo.is_empty() {
             let pick = |v: &[f64]| todo.iter().map(|&i| v[i]).collect::<Vec<_>>();
             let city: Vec<bool> = todo.iter().map(|&i| want_city[i]).collect();
-            let found = compute(engine, lookups, &pick(lat), &pick(lon), &city, order)?;
+            let found = compute(engine, lookups, &pick(lat), &pick(lon), &city, order, prefs)?;
             let mut cache = lock(&self.cache);
             for (&i, w) in todo.iter().zip(found) {
                 cache.put(keys[i].clone(), w.clone(), self.size);
@@ -553,6 +577,7 @@ fn compute<C: Container>(
     lon: &[f64],
     want_city: &[bool],
     order: &[String],
+    prefs: &Prefs,
 ) -> Result<Vec<Whereabouts>, Error> {
     let view: Vec<String> = order.iter().filter(|o| *o != LOCKED).cloned().collect();
     let near = near_border(engine, lat, lon)?;
@@ -580,11 +605,20 @@ fn compute<C: Container>(
     if !rest.is_empty() {
         let pick = |v: &[f64]| rest.iter().map(|&i| v[i]).collect::<Vec<_>>();
         let flags: Vec<(bool, bool)> = rest.iter().map(|&i| near[i]).collect();
-        for (&i, w) in rest.iter().zip(de_facto(engine, &pick(lat), &pick(lon), &flags)?) {
+        for (&i, w) in rest
+            .iter()
+            .zip(de_facto(engine, &pick(lat), &pick(lon), &flags, prefs)?)
+        {
             out[i] = Some(w);
         }
     }
-    Ok(out.into_iter().map(Option::unwrap_or_default).collect())
+    let mut out: Vec<Whereabouts> = out.into_iter().map(Option::unwrap_or_default).collect();
+    if order.iter().any(|o| o == LOCKED) {
+        for d in out.iter_mut().filter_map(|w| w.disputed.as_object_mut()) {
+            d.insert("locked".into(), json!(true));
+        }
+    }
+    Ok(out)
 }
 
 /// What an override rule renames a place to: its name and aliases (the place's own name and
@@ -684,6 +718,7 @@ fn shown(e: &mut Entity, w: &Whereabouts, level: u8) {
         _ => false,
     };
     e.context_matches = w.matches.iter().filter(|(f, _)| is_shown(f)).cloned().collect();
+    e.disputed.clone_from(&w.disputed);
     e.context_certain = !((w.unsure.0 && is_shown("country")) || (w.unsure.1 && is_shown("region")));
 }
 
@@ -701,6 +736,7 @@ fn blank(place: Place, point: (f64, f64), bbox: [f64; 4], radius_km: f64, score:
         alternates: Vec::new(),
         context_matches: Vec::new(),
         context_certain: true,
+        disputed: Value::Null,
     }
 }
 
@@ -910,6 +946,7 @@ impl<C: Container> Builder<'_, C> {
             &want_city,
             self.order,
             self.languages,
+            self.prefs,
         )?;
         let mut out = Vec::with_capacity(groups.len());
         for (k, group) in groups.iter().enumerate() {
@@ -1000,6 +1037,7 @@ mod tests {
                 },
             )],
             unsure: (false, true),
+            disputed: Value::Null,
         };
         let mut e = blank(Place::new("x", "x", "admin1"), (0.0, 0.0), [0.0; 4], 0.0, 1.0);
         shown(&mut e, &w, 1);

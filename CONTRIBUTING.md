@@ -1,7 +1,16 @@
 # Contributing
 
-Pull requests and issues are welcome. A wrong name or boundary is worth reporting too: say the
-point, what you got and what you expected.
+Pull requests and issues are welcome. Where to file one:
+
+| What you found | Where |
+|---|---|
+| A wrong answer: a name, a boundary, a country, a missing place | [placewise-data](https://github.com/amolvenkataraman/placewise-data/issues/new/choose), which [handles data bugs](https://github.com/amolvenkataraman/placewise-data/blob/main/docs/data-bugs.md) |
+| A fault in the software: an error, a crash, two clients that disagree | [here](https://github.com/amolvenkataraman/placewise/issues/new/choose) |
+
+Can't tell? File it in placewise-data; a maintainer moves it if the code is at fault. Issues are
+public, so give a public place near the point rather than a private address.
+
+[docs/limits.md](docs/limits.md) lists what is known and accepted.
 
 ## Set up
 
@@ -24,6 +33,20 @@ rules the code keeps, such as no network or filesystem in the core crates.
 Tests that read the curated datasets need
 [placewise-data](https://github.com/amolvenkataraman/placewise-data) checked out beside this
 repository, and skip without it.
+
+## The public API
+
+**The API faithfully represents the underlying data, and never offers a shape that misrepresents
+it.** In practice:
+
+- What is unknown is empty, never a guess. What is disputed, approximate, a nearest fallback or the
+  same only over part of an area says so in the same answer (`disputed`, `matches`,
+  `context_certain`, `straddles`).
+- What is derived for showing (`label`) comes with the parts it was made from (`label_parts`).
+  Nobody should have to take a string apart to get data back.
+- Two calls about one place agree: a search result says what a lookup at its point says.
+- Python, Rust, JavaScript and HTTP have the same fields with the same meaning.
+- Errors name the argument or its position, never a coordinate: they end up in logs.
 
 ## The Sandbox
 

@@ -229,7 +229,10 @@ class Entity(_Card, Model):
     `context_certain` is False when the country or region isn't guaranteed: taken from offshore or
     as the nearest polygon rather than one holding the point, or the point is within
     constants.search.CONTEXT_BORDER_KM of another country's or region's coarse outline
-    (docs/search.md, "How sure the context is"). True when there is no context to doubt."""
+    (docs/search.md, "How sure the context is"). True when there is no context to doubt.
+
+    `disputed` says who disputes the ground at `point` and which view `country` follows, as a
+    lookup there does; None where nobody does."""
 
     place: Place
     point: Point
@@ -243,6 +246,7 @@ class Entity(_Card, Model):
     alternates: tuple[Place, ...] = ()
     context_matches: dict[str, Match] = field(default_factory=dict)  # city/region/country -> Match
     context_certain: bool = True
+    disputed: Disputed | None = None  # Result.disputed of a lookup at `point`
 
     def __post_init__(self):
         if self.radius_km < 0:
@@ -268,10 +272,6 @@ class Entity(_Card, Model):
 
 
 @dataclass(frozen=True, slots=True)
-class Result(_Card, Model):
-    """What `lookup` returns for a point. `sources` maps each field to the layer or rule that set it;
-    `matches` says for each place field whether the point is inside that place or it was the
-@dataclass(frozen=True, slots=True)
 class LabelPart(Model):
     """One name a label is made of, and the Result field it is the name of ("city", "admin1",
     "country", "within", "region", "airport", "water", "disputed" ...)."""
@@ -280,6 +280,10 @@ class LabelPart(Model):
     name: str
 
 
+@dataclass(frozen=True, slots=True)
+class Result(_Card, Model):
+    """What `lookup` returns for a point. `sources` maps each field to the layer or rule that set it;
+    `matches` says for each place field whether the point is inside that place or it was the
     nearest fallback, and how far (Match).
 
     Three names per point (docs/naming.md): `sublocality` (what a local adds: Mission District),
@@ -294,11 +298,11 @@ class LabelPart(Model):
     lat: float
     lon: float
     label: str = ""
+    label_parts: tuple[LabelPart, ...] = ()
     country: Place | None = None
     admin1: Place | None = None
     admin2: Place | None = None
     admin3: Place | None = None  # from the share-alike packs only (data.share_alike)
-    label_parts: tuple[LabelPart, ...] = ()
     city: Place | None = None
     locality: Place | None = None
     sublocality: Place | None = None

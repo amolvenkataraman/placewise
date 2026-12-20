@@ -333,6 +333,9 @@ pub struct Entity {
     /// False near a border, where the country or region isn't guaranteed.
     #[serde(default = "yes")]
     pub context_certain: bool,
+    /// Who disputes the ground at `point`, as [`Answer::disputed`] has it there.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub disputed: Option<Disputed>,
 }
 
 fn yes() -> bool {

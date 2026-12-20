@@ -40,6 +40,7 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 **Search**
 
 - A place is found by any of its names, in any language of the installed packs.
+- `Entity.disputed`: who disputes the ground at the result's point, as a lookup there says.
 - `placewise.outline`, `Entity.geojson` and `placewise.io.to_geojson` give outlines as GeoJSON.
 - `Geocoder.suggest` and `Geocoder.parse`.
 - A number is a postal code first, and takes a context: "75007, France".
@@ -120,7 +121,6 @@ city outlines for now.
 
 ### Changed
 
-- **Contested places** follow the register: every disputed area is flagged, Scarborough Shoal,
 - **Labels in Chinese and Japanese** are written as their addresses are, largest place first with
   nothing between: 日本東京都, not "東京都, 日本". On water, a name in another language than English
   stands alone ("北冰洋", not "On the 北冰洋"). Ground that only a disputed area names has its name as
@@ -128,6 +128,7 @@ city outlines for now.
 - **Errors carry no coordinates.** A bad point is named by its position in the call, so a log of
   errors holds no one's location.
 - A pack given twice is refused; it answered twice in `near` and in search.
+- **Contested places** follow the register: every disputed area is flagged, Scarborough Shoal,
   Abyei, the Spratly Islands and Bir Tawil answer no country, and disputed seas have both names by
   default. The `TW` view answers as by default outside Taiwan
   ([docs/deviations.md](docs/deviations.md#worldview-20)).

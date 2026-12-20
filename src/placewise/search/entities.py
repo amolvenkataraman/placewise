@@ -26,7 +26,7 @@ def _match(m):
 
 def seen(result):
     """What the core reads of a reverse lookup Result for an Entity's context: (city, its match,
-    region, its match, admin1 code, country code, its match, admin1 source, label)."""
+    region, its match, admin1 code, country code, its match, admin1 source, label, disputed as JSON or "")."""
     city = result.city or result.locality
     admin1 = result.admin1
     code = admin1.codes.get("iso", "").partition("-")[2] if admin1 else ""
@@ -41,6 +41,7 @@ def seen(result):
         _match(matches.get("country")) if result.cc else None,
         result.sources.get("admin1", ""),
         result.label or "",
+        json.dumps(result.disputed.to_dict()) if result.disputed else "",
     )
 
 

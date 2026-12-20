@@ -27,7 +27,8 @@ struct PyLookups {
 }
 
 type PyMatch = Option<(String, Option<f64>)>;
-/// (city, its match, region, its match, admin1 code, cc, its match, admin1 source, label)
+/// (city, its match, region, its match, admin1 code, cc, its match, admin1 source, label,
+/// disputed as JSON, "" for none)
 type PySeen = (
     Option<String>,
     PyMatch,
@@ -36,6 +37,7 @@ type PySeen = (
     Option<String>,
     Option<String>,
     PyMatch,
+    String,
     String,
     String,
 );
@@ -47,7 +49,7 @@ fn seen_of(t: PySeen) -> Seen {
             distance_km,
         })
     };
-    let (city, cm, region, rm, admin1, cc, ccm, admin1_source, label) = t;
+    let (city, cm, region, rm, admin1, cc, ccm, admin1_source, label, disputed) = t;
     Seen {
         city: city.map(|c| (c, m(cm))),
         region: region.map(|r| (r, m(rm))),
@@ -55,6 +57,7 @@ fn seen_of(t: PySeen) -> Seen {
         country: cc.map(|c| (c, m(ccm))),
         admin1_source,
         label,
+        disputed: serde_json::from_str(&disputed).unwrap_or_default(),
     }
 }
 

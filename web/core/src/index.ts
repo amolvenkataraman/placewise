@@ -22,14 +22,19 @@
 
 import initWasm, { type Engine as WasmEngine, PackSet, resolvePacks as wasmResolvePacks } from "./wasm/placewise_wasm.js";
 
-/** A place answer: the JSON of a lookup (label, country, admin1, ..., tz, near, sources).
+/** A place answer: the JSON of a lookup (label, label_parts, country, admin1, ..., tz, near,
+ * sources). `label` is one line to show; `label_parts` ([{field, name}], smallest place first) has
+ * the names it is made of, for a layout of your own: never split `label`.
+ * For `lookupArea`, `lat` and `lon` are the point the engine looked up, in the area's
+ * first part, not its centre.
  * `admin3` appears only when a share-alike (`-sa`) pack answered it, and then `sources.licence`
  * names the licence (ODbL-1.0) whose credit the answer needs where it is shown publicly. */
 export type Result = Record<string, unknown>;
 
 /** A forward-search answer, as the Python package's `Entity.to_dict()`: place, point, bbox,
  * radius_km, (with `geometry`) outline, city, region, country, score, alternates,
- * context_matches, context_certain. */
+ * context_matches, context_certain, disputed (who disputes the ground at `point`, as a lookup there
+ * says; absent where nobody does). */
 export type Entity = Record<string, unknown>;
 
 /** How a search's Entities are made: the worldview their city, region and country are looked up

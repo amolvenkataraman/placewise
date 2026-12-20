@@ -128,6 +128,8 @@ Jersey's shore, falls in New Jersey's admin1 polygon. Each Entity says how sure 
   `Result.matches` has it: `within` (the polygon holds the point), `offshore` (taken from the
   territorial sea) or `near` (a fallback: the nearest region polygon in a sliver between the
   layers, the nearest town for `city`), with `distance_km`.
+- `disputed`: who disputes the ground at the entity's `point`, as `Result.disputed` of a lookup there;
+  None where nobody does. `country` is one view's answer, and this says so.
 - `context_certain`: False when the country or region isn't guaranteed: either was found other than
   `within`, or the point is within 5 km (`constants.search.CONTEXT_BORDER_KM`) of another country's
   outline, or of another region's where the world pack's admin1 decided the region (a country
