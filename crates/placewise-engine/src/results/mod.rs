@@ -258,7 +258,8 @@ impl<C: Container> Engine<C> {
     /// The Results of a batch of distinct points: every step (as [`Engine::lookup`], then world
     /// postcodes, the airport, the offshore reference, parks, water and notable places), then
     /// each point's fields, label and matches. `altitude`: metres above mean sea level per point
-    /// (NaN: unknown), which only turns ON water into OVER.
+    /// (NaN: unknown), which only turns ON water into OVER. Longitude 180 is -180, one meridian with
+    /// one answer (as in [`crate::area::Area::rect`]).
     pub fn results(
         &self,
         order: &Order,
@@ -270,6 +271,13 @@ impl<C: Container> Engine<C> {
     ) -> Result<Vec<Point>, Error> {
         let cat = &self.catalog;
         let n = lat.len();
+        let west: Vec<f64>;
+        let lon = if lon.contains(&180.0) {
+            west = lon.iter().map(|&x| if x == 180.0 { -180.0 } else { x }).collect();
+            &west[..]
+        } else {
+            lon
+        };
         let opt = Options {
             near: s.near,
             near_km: s.near_km,

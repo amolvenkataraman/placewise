@@ -98,6 +98,7 @@ def point_countries(geocoder, lats, lons, worldview=None, only=None):
         return set()
     lat = np.asarray(lats, dtype=np.float64).ravel()
     lon = np.asarray(lons, dtype=np.float64).ravel()
+    lon = np.where(lon == 180, -180.0, lon)  # one meridian, as the engine reads it
     if lat.shape != lon.shape:
         return set()
     ok = np.isfinite(lat) & np.isfinite(lon) & (np.abs(lat) <= 90) & (np.abs(lon) <= 180)
