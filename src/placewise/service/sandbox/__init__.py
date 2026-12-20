@@ -9,7 +9,7 @@ from pathlib import Path
 
 from .coverage import check_coverage, default_coverage
 from .decisions import check_decisions, default_decisions
-from .server import SandboxError, SandboxServer, byte_range, check_loopback, make_sandbox_server
+from .server import SandboxError, SandboxServer, byte_range, check_loopback, check_web, make_sandbox_server
 
 # where the Vite build of web/sandbox lands (`pnpm build` in web/), and what the wheel ships
 WEB_DIR = Path(__file__).resolve().parent / "web"
@@ -22,6 +22,7 @@ __all__ = [
     "check_coverage",
     "check_decisions",
     "check_loopback",
+    "check_web",
     "default_coverage",
     "default_decisions",
     "make_sandbox_server",

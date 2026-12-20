@@ -88,6 +88,15 @@ def test_an_unbuilt_sandbox_says_how_to_build_it(capsys, started, tmp_path, pack
     assert not started
 
 
+def test_an_unbuilt_sandbox_says_so_before_opening_any_pack(capsys, started, tmp_path, monkeypatch):
+    """A wheel without the web files used to download the world pack first."""
+    from placewise.cli import serve
+
+    monkeypatch.setattr(serve, "open_geocoder", lambda args: pytest.fail("opened a Geocoder"))
+    assert main(["sandbox", "--port", "0", "--web-dir", str(tmp_path / "none")]) == 1
+    assert "pnpm build" in capsys.readouterr().err
+
+
 def test_it_serves_the_web_app_and_range_reads_the_packs(capsys, started, web, packs):
     assert main(["sandbox", "--port", "0", "--web-dir", str(web), "--packs", str(packs)]) == 0
     (server,) = started

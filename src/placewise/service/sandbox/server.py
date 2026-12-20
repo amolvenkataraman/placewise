@@ -340,6 +340,17 @@ def _inside(root, rel):
     return None
 
 
+def check_web(web):
+    """The built Sandbox at `web` as a Path; SandboxError when there is none."""
+    web = Path(web)
+    if not (web / "index.html").is_file():
+        raise SandboxError(
+            f"the Sandbox isn't built ({web / 'index.html'} is missing): run `pnpm install && "
+            "pnpm build` in web/ of a placewise checkout, or pass --web-dir"
+        )
+    return web
+
+
 def make_sandbox_server(
     geocoder,
     settings,
@@ -359,12 +370,7 @@ def make_sandbox_server(
     coverage report (served read-only), or None. extra: {"/prefix/": folder}
     more mounts."""
     host = check_loopback(host)
-    web = Path(web)
-    if not (web / "index.html").is_file():
-        raise SandboxError(
-            f"the Sandbox isn't built ({web / 'index.html'} is missing): run `pnpm install && "
-            "pnpm build` in web/ of a placewise checkout, or pass --web-dir"
-        )
+    web = check_web(web)
     return SandboxServer(
         (host, port),
         web=web,

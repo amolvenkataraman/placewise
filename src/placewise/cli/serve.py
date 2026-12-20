@@ -113,6 +113,7 @@ def _cmd_sandbox(args):
         check_coverage,
         check_decisions,
         check_loopback,
+        check_web,
         default_coverage,
         default_decisions,
         make_sandbox_server,
@@ -120,7 +121,8 @@ def _cmd_sandbox(args):
     from placewise.service.server import run
     from placewise.store.paths import pack_dirs
 
-    check_loopback(args.host)  # before loading anything
+    check_loopback(args.host)  # before loading anything, or downloading the world pack
+    web = check_web(args.web_dir or WEB_DIR)
     decisions = args.decisions or default_decisions()
     if decisions is not None:
         decisions = check_decisions(decisions)
@@ -136,7 +138,7 @@ def _cmd_sandbox(args):
     server = make_sandbox_server(
         geocoder,
         geocoder.settings,
-        web=args.web_dir or WEB_DIR,
+        web=web,
         packs=served,
         decisions=decisions,
         coverage=coverage,
