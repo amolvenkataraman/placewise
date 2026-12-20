@@ -13,7 +13,8 @@ from placewise.store.operations.ondemand import human_size
 from placewise.store.resolve.share_alike import is_share_alike
 
 from .._common import add_mirror_option, one_line, open_store, subparser
-from .plan import add_preference_options, cmd_plan, install_plan, wants_plan
+from .install import cmd_install, cmd_update
+from .plan import add_preference_options, cmd_plan
 
 
 def add_data(commands):
@@ -68,12 +69,12 @@ def add_data(commands):
         help=f"allow share-alike (-sa, ODbL) packs for this run ({_SA_HINT})",
     )
     add_mirror_option(install)
-    install.set_defaults(handler=_cmd_install)
+    install.set_defaults(handler=cmd_install)
 
     update = subparser(actions, "update", "install newer versions (never deletes)")
     update.add_argument("names", nargs="*", metavar="name")
     add_mirror_option(update)
-    update.set_defaults(handler=_cmd_update)
+    update.set_defaults(handler=cmd_update)
 
     verify = subparser(actions, "verify", "re-check installed packs against their checksums")
     verify.add_argument("name", nargs="?")
@@ -150,38 +151,6 @@ def _list(store):
     width = max(len(r[0]) for r in rows), max(len(r[1]) for r in rows)
     for name, version, marks in rows:
         print(f"{name:<{width[0]}}  {version:<{width[1]}}  {marks}")
-
-
-def _cmd_install(args):
-    store = open_store(args, share_alike=True) if args.share_alike else open_store(args)
-    progress = _progress_printer() if sys.stderr.isatty() else None
-    if wants_plan(args) == bool(args.names):
-        args.usage_parser.print_usage(sys.stderr)
-        print(
-            "placewise: error: give pack names or plan options (--region, --language ...), not both",
-            file=sys.stderr,
-        )
-        return 2
-    if not args.names:
-        return install_plan(store, args, progress)
-    for name in args.names:
-        had = store.installed()
-        path = store.install(name, args.pack_version, progress=progress)
-        for extra in sorted(set(store.installed()) - set(had) - {name}):
-            print(f"{extra} installed too: {name} requires it")
-        version = path.name.removesuffix(store_const.PACK_FILE_SUFFIX)[len(name) + 1 :]  # a dir or a .pw
-        state = "already installed" if version in had.get(name, []) else "installed"
-        print(f"{name} {version} {state}: {path}")
-
-
-def _cmd_update(args):
-    store = open_store(args)
-    progress = _progress_printer() if sys.stderr.isatty() else None
-    changes = store.update(args.names or None, progress=progress)
-    if not changes:
-        print("everything is up to date")
-    for name, old, new in changes:
-        print(f"{name} {old or '(none)'} -> {new}")
 
 
 def _cmd_verify(args):
@@ -387,12 +356,3 @@ def _table(title, rows):
 
 
 _size = human_size
-
-
-def _progress_printer():
-    def show(done, total):
-        percent = 100 * done // total if total else 100
-        end = "\n" if done >= total else ""
-        print(f"\rdownloading: {percent:3d}% of {_size(total)}", end=end, file=sys.stderr, flush=True)
-
-    return show

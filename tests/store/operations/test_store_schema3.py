@@ -144,3 +144,27 @@ def test_data_plan_and_install_by_preferences(capsys, data_dir, v3_release):
     assert f"world {VERSION} already installed" in capsys.readouterr().out
     assert main([*base, "install", "world", "--region", "FR"]) != 0
     assert "not both" in capsys.readouterr().err  # usage: exit 2
+
+
+def test_a_version_built_again_replaces_the_installed_one(data_dir, v3_release, built, tmp_path):
+    """A release rebuilt before it is published keeps its version: its sha256 says it is another."""
+    store = make_store(data_dir, v3_release)
+    path = store.install("world")
+    assert store.update() == []
+    old = path.read_bytes()
+
+    layers = [LayerData("cities", "point", {"id": ["geonames:1"], "name": ["Rebuilt"]}, ("synthetic",),
+                        lat=np.array([1.0]), lon=np.array([2.0]))]  # fmt: skip
+    pw = v3_release.root / f"world-{VERSION}.pw"
+    pw.unlink()
+    convert(write_pack(tmp_path / "again", "world", VERSION, layers), pw)
+    doc = pack3_index.build([pw], budget=800, assets=4)
+    (v3_release.root / "index-v3.json").write_text(json.dumps(doc))
+
+    locked = make_store(data_dir, v3_release, mode="locked")
+    assert locked.ensure("world") == path and path.read_bytes() == old  # never downloads
+    assert make_store(data_dir, v3_release).update() == [("world", VERSION, VERSION)]
+    assert path.read_bytes() == pw.read_bytes()
+    assert make_store(data_dir, v3_release).update() == []
+    path.write_bytes(old)
+    assert make_store(data_dir, v3_release).install("world", VERSION).read_bytes() == pw.read_bytes()

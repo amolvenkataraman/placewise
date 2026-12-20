@@ -174,6 +174,15 @@ impl Store {
         Ok(problems.is_empty())
     }
 
+    /// Whether the installed pack of `entry`'s name and version is the build `entry` names: the
+    /// file it was installed from has the entry's SHA-256. A release rebuilt before it is published
+    /// keeps its version, so the version alone can't tell. True for a schema-1 or -2 directory,
+    /// whose archive isn't kept, and for a pack that isn't installed as a file.
+    pub fn is_build(&self, entry: &Entry) -> Result<bool, Error> {
+        let installed = self.published_sha256(&entry.name, &entry.version)?;
+        Ok(installed.is_none_or(|sha| sha == entry.sha256))
+    }
+
     /// Problems with installed packs (every version of `name`, or of every pack), one line each,
     /// prefixed with the pack directory's name.
     pub fn verify(&self, name: Option<&str>) -> Result<Vec<String>, Error> {
@@ -208,7 +217,8 @@ impl Store {
 
     /// Install pack `name` from `index` (its version, or `version`, which must be the one the
     /// index offers), after the packs it requires that aren't installed yet. A version already
-    /// installed and intact is left alone. Returns the pack's directory or `.pw` file.
+    /// installed and intact is left alone, unless it is another build than the one the index names
+    /// ([`Store::is_build`]) and may be downloaded. Returns the pack's directory or `.pw` file.
     pub fn install(
         &self,
         index: &Index,
@@ -232,7 +242,10 @@ impl Store {
         check_name(name)?;
         if let Some(v) = version {
             check_version(v)?;
-            if self.intact(name, v)? {
+            let offered = index
+                .get(name)
+                .filter(|e| e.version == v && options.allow_download);
+            if self.intact(name, v)? && offered.map_or(Ok(true), |e| self.is_build(e))? {
                 return self.layout.installed_path(name, v);
             }
         }
@@ -279,7 +292,7 @@ impl Store {
             }
         }
         let lock = self.lock()?;
-        if self.intact(name, &entry.version)? {
+        if self.intact(name, &entry.version)? && (!options.allow_download || self.is_build(entry)?) {
             // another process may have just installed it
             return self.layout.installed_path(name, &entry.version);
         }

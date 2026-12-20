@@ -5,7 +5,7 @@ and updates from the index."""
 from pathlib import Path
 
 from .. import net
-from ..errors import OfflineError, PackNotInstalled, StoreError
+from ..errors import DownloadError, OfflineError, PackNotInstalled, StoreError
 from ..paths import check_name, check_version, version_key
 from ..resolve.share_alike import is_share_alike, refusal
 
@@ -28,8 +28,9 @@ class InstallMixin:
     def install(self, name, version=None, *, progress=None, _requiring=()) -> Path:
         """Install `name` (the index's version, or `version`, which must be the one the index offers),
         after any pack it requires (index.json `requires`) that isn't installed yet. A version that's
-        already installed and verifies is left alone. `progress(done, total)` is called with byte
-        counts during the download.
+        already installed and verifies is left alone, unless the index names another build of it (by
+        its SHA-256: a release rebuilt under the same version), which replaces it. `progress(done,
+        total)` is called with byte counts during the download.
 
         placewise-store does the work: under the data directory's lock it streams the archive from
         the first of `mirrors` (the caller's, then data.mirrors), the index's URL and the index's
@@ -43,9 +44,12 @@ class InstallMixin:
             raise StoreError(refusal(name))
         if version is not None:
             check_version(version)
-            if self._intact(name, version):
-                return self.layout.pack(name, version)
-        index = self._get_index()
+        try:
+            index = self._get_index()
+        except (DownloadError, OfflineError):
+            if version is not None and self._intact(name, version):
+                return self.layout.pack(name, version)  # no index says it's another build
+            raise
         mirrors = [net.mirror_base(m) for m in self.mirrors]
         try:
             path = self._packs().install(
@@ -64,8 +68,10 @@ class InstallMixin:
         return Path(path)
 
     def update(self, names=None, *, progress=None) -> list[tuple[str, str | None, str]]:
-        """Install newer versions from the index for `names` (default: every installed pack). Never
-        deletes; a pack held by DataSettings.pin is left alone. Returns (name, old, new) per change."""
+        """Install newer versions from the index for `names` (default: every installed pack), and the
+        index's build of a version it was rebuilt under (`old` and `new` are then the same). Never
+        deletes an older version; a pack held by DataSettings.pin is left alone. Returns (name, old,
+        new) per change."""
         if self.settings.locked:
             raise OfflineError(_locked("updating needs the network"))
         index = self.fetch_index()
@@ -84,7 +90,9 @@ class InstallMixin:
                     raise StoreError(f"the index has no pack named {name!r}")
                 continue  # retired from the index; what's installed keeps working
             old = have[-1] if have else None
-            if old and version_key(info.version) <= version_key(old):
+            if old and version_key(info.version) < version_key(old):
+                continue
+            if old == info.version and self._packs().is_build(self._index.core, name):
                 continue
             self.install(name, info.version, progress=progress)
             changes.append((name, old, info.version))

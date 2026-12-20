@@ -340,6 +340,16 @@ impl PackStore {
         py.detach(|| self.inner.installed()).map_err(|e| py_err(py, e))
     }
 
+    /// Whether the installed pack `name`, at the index's version, is the build the index names
+    /// (`Store::is_build`). False for a pack the index doesn't offer.
+    fn is_build(&self, py: Python<'_>, index: &StoreIndex, name: &str) -> PyResult<bool> {
+        let Some(entry) = index.inner.get(name) else {
+            return Ok(false);
+        };
+        py.detach(|| self.inner.is_build(entry))
+            .map_err(|e| py_err(py, e))
+    }
+
     /// The installed regional packs of release `version` to open: `Store::regional`.
     fn regional(
         &self,
