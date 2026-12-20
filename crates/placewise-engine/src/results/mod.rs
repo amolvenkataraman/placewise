@@ -399,6 +399,7 @@ impl<C: Container> Engine<C> {
                     by_zip: named.is_some_and(|m| m.by_zip[i]),
                     scored: named.is_none_or(|m| m.scored(i)),
                     zone: core.zones.as_ref().is_some_and(|z| z.zone[i].is_some()),
+                    on_water: false, // set with the water, below
                 },
                 ..Point::default()
             };
@@ -732,6 +733,7 @@ impl<C: Container> Engine<C> {
                             extra.push(country); // the nearest country, far offshore
                         }
                         p.water = Some(entry);
+                        p.basis.on_water = true;
                         let rule = if w.snapped[i] {
                             Rule::Nearest
                         } else {

@@ -136,6 +136,8 @@ pub struct Basis {
     pub scored: bool,
     /// the packs' zones gave the time zone
     pub zone: bool,
+    /// on a sea, a lake or a reservoir
+    pub on_water: bool,
 }
 
 /// An area: one or more connected parts on the e7 grid.
@@ -313,6 +315,8 @@ fn needs(f: &str, b: Basis) -> u64 {
         "tz" => bounds | bit(ZONES) | bit(CITY_TZ),
         "within" => bit(PARKS),
         "airport" => bit(AIRPORTS),
+        // on water, whatever country is nearest
+        "water" if b.on_water => admin | bit(WATER),
         "water" => admin | bit(OFFSHORE) | bit(WATER),
         "near" => {
             // notable cities (but the point's own, by its names and the score) and places, parks
@@ -578,8 +582,9 @@ impl<C: Container> Engine<C> {
         })
     }
 
-    /// The label of an area's answer: on land (or where that straddles) composed of its uniform
-    /// fields; at sea, the water it is on, else "Offshore".
+    /// The label of an area's answer: the water it is on, when that is uniform (a lake is inside a
+    /// country, so this comes first, as it does for a point); else on land (or where that
+    /// straddles) composed of its uniform fields, and at sea "Offshore".
     fn area_label(
         &self,
         s: &Settings,
@@ -599,20 +604,17 @@ impl<C: Container> Engine<C> {
         .with_views(views)
         .with_names(&self.names, prefs);
         facts.set_at(self.point_at(p));
+        if let Some(w) = &p.water {
+            if matches!(w.relation, Relation::On | Relation::Over) {
+                let name = facts.name(w.place)?;
+                let kind = facts.water_type(w.place)?;
+                return Ok(label::phrase(label::OnWater::On, &name, &kind));
+            }
+        }
         if land || !decided {
             return self.compose(&mut facts, &s.label, p);
         }
-        match &p.water {
-            Some(w) if matches!(w.relation, Relation::On | Relation::Over) => {
-                let name = facts.name(w.place)?;
-                Ok(label::phrase(
-                    label::OnWater::On,
-                    &name,
-                    &facts.water_type(w.place)?,
-                ))
-            }
-            _ => Ok(crate::consts::OFFSHORE_LABEL.to_string()),
-        }
+        Ok(crate::consts::OFFSHORE_LABEL.to_string())
     }
 }
 

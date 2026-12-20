@@ -6,8 +6,9 @@ use std::sync::Arc;
 use placewise_engine::consts::CITIES;
 use placewise_engine::overrides::area::read_geojson;
 use placewise_engine::overrides::rules::Layer;
-use placewise_engine::overrides::state::compose_label;
+use placewise_engine::overrides::state::relabelled;
 use placewise_engine::overrides::{Overrides, Shapes};
+use placewise_engine::results::label::Label;
 use placewise_pack::Container;
 use placewise_pack::Ordered;
 use placewise_search::{CitiesLayer, Context, SearchData};
@@ -125,6 +126,7 @@ impl<C: Container> Session<C> {
         lat: f64,
         lon: f64,
         airborne: bool,
+        label: &Label,
     ) -> Result<Value, Error> {
         let Some(rules) = &self.overrides else {
             return Ok(answer);
@@ -133,14 +135,7 @@ impl<C: Container> Session<C> {
             return Ok(answer);
         }
         let mut applied = rules.apply(&answer, lat, lon)?;
-        applied.relabel(|r| {
-            // offshore labels name a reference place, not the answer's fields
-            if r["country"].is_null() && r["admin1"].is_null() {
-                r["label"].as_str().unwrap_or_default().to_string()
-            } else {
-                compose_label(&self.settings.label, r)
-            }
-        });
+        applied.relabel(|r| relabelled(label, r));
         let mut out = applied.result;
         let added = out["sources"]["water"]
             .as_str()
@@ -160,19 +155,14 @@ impl<C: Container> Session<C> {
         area: &placewise_engine::area::Area,
         straddles: Vec<String>,
         distances: std::collections::BTreeMap<String, [f64; 2]>,
+        label: &Label,
     ) -> Result<(Value, Vec<String>, std::collections::BTreeMap<String, [f64; 2]>), Error> {
         let Some(rules) = self.overrides.as_ref().filter(|r| r.changes_answers()) else {
             return Ok((answer, straddles, distances));
         };
         let limits = placewise_pack::probe::Limits::default();
         let mut found = rules.apply_area(&answer, &area.parts, &limits, &straddles, &distances)?;
-        found.applied.relabel(|r| {
-            if r["country"].is_null() && r["admin1"].is_null() {
-                r["label"].as_str().unwrap_or_default().to_string()
-            } else {
-                compose_label(&self.settings.label, r)
-            }
-        });
+        found.applied.relabel(|r| relabelled(label, r));
         Ok((found.applied.result, found.straddles, found.distances))
     }
 

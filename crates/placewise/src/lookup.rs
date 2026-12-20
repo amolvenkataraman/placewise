@@ -20,6 +20,9 @@ impl<C: Container> Session<C> {
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
+        if let Some(label) = &opt.label {
+            s.label = label.clone();
+        }
         let mut out = Vec::with_capacity(points.lat.len());
         for pass in points.passes(s.near, s.everything) {
             let (la, lo) = (&points.lat[pass.clone()], &points.lon[pass.clone()]);
@@ -30,7 +33,7 @@ impl<C: Container> Session<C> {
             for (i, p) in found.into_iter().enumerate() {
                 let answer = self.result(&mut facts, la[i], lo[i], p)?;
                 let airborne = alt.is_some_and(|a| a[i] >= WATER_AIRBORNE_M);
-                out.push(self.overridden(answer, la[i], lo[i], airborne)?);
+                out.push(self.overridden(answer, la[i], lo[i], airborne, &s.label)?);
             }
         }
         Ok(points.spread(out))
@@ -44,6 +47,9 @@ impl<C: Container> Session<C> {
         let prefs = placewise_engine::names::Prefs::parse(&opt.languages, &opt.regions)?;
         let mut s = self.settings.clone();
         s.near = opt.near;
+        if let Some(label) = &opt.label {
+            s.label = label.clone();
+        }
         // the override rules apply over each area afterwards (overridden_area)
         let found = self.engine.results_area(
             &order,
@@ -70,7 +76,8 @@ impl<C: Container> Session<C> {
                 ranges.insert(format!("near.{k}"), r);
             }
             let straddles: Vec<String> = a.straddles.iter().map(|s| s.to_string()).collect();
-            let (result, straddles, ranges) = self.overridden_area(result, area, straddles, ranges)?;
+            let (result, straddles, ranges) =
+                self.overridden_area(result, area, straddles, ranges, &s.label)?;
             let mut distances = serde_json::Map::new();
             // in the engine's order: airport, water, near.<k>
             for k in ["airport", "water"] {

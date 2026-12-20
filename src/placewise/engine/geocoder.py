@@ -296,6 +296,11 @@ class Geocoder:
 
     def _relabel(self, result):
         """The label recomposed from a Result's fields, for the override engine after a rename."""
+        if result.water is not None:  # on water: the label names it, whatever else was renamed
+            water = result.water.place
+            text = _core.water_rephrase(result.label, water.name, list(water.aliases))
+            if text is not None:
+                return text
         if result.country is None and result.admin1 is None:
             return result.label  # offshore labels name a reference place, not the result's fields
         return compose(self.settings.label, result)

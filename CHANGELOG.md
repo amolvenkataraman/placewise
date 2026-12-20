@@ -20,6 +20,13 @@
   for up to a week.
 - **Fixed:** `placewise sandbox` without its web files downloaded the world pack before saying so;
   wheels now have the web files.
+- **Fixed:** an area on a lake was labelled with the land around it ("Hamlin, New York" for a tile of
+  Lake Ontario). It reads "On Lake Ontario", as its points do, also after an override renames
+  something there.
+- **Fixed:** with world-water installed, an area at sea had every field straddle and no label.
+- **Rust:** library crates no longer turn on serde_json's `preserve_order`. `Geocoder::set_overrides`
+  takes JSON text, since rules apply in the order they are written in. `LookupOptions::label` sets
+  how labels are composed.
 - Unreleased builds call themselves 0.3.0.dev0.
 
 ### Area lookup proves named points and parks (#42)

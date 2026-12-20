@@ -15,7 +15,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 use std::sync::OnceLock;
 
-use placewise_pack::{Container, Error};
+use placewise_pack::{Container, Error, probe};
 
 use crate::answer::{Admin as Answer, Coast, Offshore, Rule};
 use crate::catalog::{Catalog, LayerId, best_per_query};
@@ -224,7 +224,13 @@ impl Admin {
             if coast {
                 a.coast = vec![None; lat.len()];
                 let (ml, mo) = pick(lat, lon, &miss);
-                let near = layer.nearest_boundary(&ml, &mo, None);
+                // at any distance, which an area probe can't prove: the country is decided by the
+                // borders within TERRITORIAL_KM, checked below as the per-feature search checks
+                // them; the sea proves its margin itself (water.rs, margin_holds)
+                let near = probe::quiet(|| layer.nearest_boundary(&ml, &mo, None));
+                if probe::holds(&ml, &mo) {
+                    layer.near_boundary(&ml, &mo, TERRITORIAL_KM);
+                }
                 for (j, &i) in miss.iter().enumerate() {
                     if near.feature[j] < 0 {
                         continue;
@@ -623,16 +629,25 @@ impl Admin {
         let Some(countries) = self.countries else {
             return Ok(out);
         };
+        let mut proofs = Vec::new();
         // the coast measured already: the same border, where it is within WATER_SEARCH_KM
         far.retain(|&i| match a.coast.get(i).copied().flatten() {
             Some(c) => {
                 if c.km <= WATER_SEARCH_KM {
                     (out.water[i], out.water_km[i], out.water_at[i]) = (c.feature, c.km, c.at);
                 }
+                // an area probe checks it as the search it stands for
+                if probe::holds(&lat[i..=i], &lon[i..=i]) {
+                    proofs.push(i);
+                }
                 false
             }
             None => true,
         });
+        for i in proofs {
+            let layer = cat.polygons(countries)?;
+            layer.nearest_boundary(&lat[i..=i], &lon[i..=i], Some(WATER_SEARCH_KM));
+        }
         if far.is_empty() {
             return Ok(out);
         }

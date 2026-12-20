@@ -5,16 +5,24 @@ behave as documented, and bad areas are refused."""
 
 import math
 import random
+import re
 
 import numpy as np
 import pytest
 from lookup_kit import write_world
+from lookup_water_kit import write_water
+from parks_kit import write_parks
 
 from placewise.engine import Geocoder
 from placewise.model import AreaResult
 
 FIELDS = ("country", "admin1", "admin2", "admin3", "city", "locality", "sublocality", "borough", "postal",
           "tz", "regions", "within", "near", "airport", "water", "disputed")  # fmt: skip
+
+# what a label is made of: where all of it is uniform, so is the label
+LABEL_FIELDS = {"country", "admin1", "city", "locality", "within", "water", "disputed"}
+# what a point's label adds at sea, which varies from point to point: ", 15 km S of Toronto"
+FROM_SHORE = re.compile(r", [0-9.]+ km [NESW]+ of .*$")
 
 
 @pytest.fixture(scope="module")
@@ -118,6 +126,9 @@ def check(geo, area, n, rng):
         want = ident(a.result, f)
         for p, r in zip(points, found, strict=True):
             assert ident(r, f) == want, (area, f, p)
+    if not LABEL_FIELDS & set(a.straddles):
+        for p, r in zip(points, found, strict=True):
+            assert FROM_SHORE.sub("", r.label) == a.result.label, (area, p)
     for key, (low, high) in a.distances.items():
         assert low <= high
         for r in found:
@@ -165,6 +176,45 @@ def test_uniform_fields_hold_at_1000_points_inside(geo, kind, size):
     for area in areas:
         uniform += len(FIELDS) - len(check(geo, area, 1000, rng).straddles)
     assert uniform  # the test tests something
+
+
+@pytest.fixture(scope="module")
+def watery(world, tmp_path_factory):
+    """The world with its sea, lakes, reservoirs and parks."""
+    out = tmp_path_factory.mktemp("area-water")
+    return Geocoder(packs=[world, write_water(out, reservoirs=True), *write_parks(out)])
+
+
+@pytest.mark.parametrize("size", [0.002, 0.02, 0.2])
+def test_labels_hold_on_lakes_coasts_and_in_parks(watery, size):
+    rng = random.Random(f"water{size}")
+    labels = set()
+    for south, west, north, east in (
+        (0.28, -139.92, 0.47, -139.73),  # Lake Alpha and Alpha Pool
+        (0.08, -139.72, 0.17, -139.58),  # Southam Reservoir
+        (0.9, -139.9, 1.6, -139.5),  # the coast, and Gamma Bay
+        (0.55, -139.95, 0.95, -139.55),  # parks, and a river
+        (-9, -161, -8, -159),  # far offshore
+    ):
+        for k in range(40):
+            y, x = rng.uniform(south, north), rng.uniform(west, east)
+            area = (y - size / 2, x - size / 2, y + size / 2, x + size / 2)
+            if k % 4 == 0:
+                ring = polygons(rng, 1, size)[0][0][0]
+                area = [[[(x + a - ring[0][0], y + b - ring[0][1]) for a, b in ring]]]
+            a = check(watery, area, 60, rng)
+            if not LABEL_FIELDS & set(a.straddles):
+                labels.add(a.result.label)
+    if size < 0.1:
+        assert {"On Lake Alpha", "On Alpha Pool", "On the Southam Reservoir", "On the Test Ocean"} <= labels
+        assert any(x.endswith("Alpha National Park") for x in labels), labels
+        assert "On the Far Sea" in labels
+
+
+def test_on_a_lake_the_label_is_the_lake_whatever_country_it_is_in(watery):
+    a = watery.lookup_area(0.315, -139.885, 0.325, -139.875)
+    assert a.result.country.id == "iso:XA" and a.result.water.place.name == "Lake Alpha"
+    assert a.result.label == watery.lookup(0.32, -139.88).label == "On Lake Alpha"
 
 
 def test_multipolygons_are_uniform_only_where_every_part_agrees(geo):

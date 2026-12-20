@@ -1,7 +1,9 @@
 //! The typed API over small packs: every answer equals the Python package's, which
 //! tests/search/test_rust_fixture.py writes and checks (`data/`).
 
-use placewise::{Area, EntityOptions, Error, FindOptions, Geocoder, LookupOptions, PlaceKind, Relation};
+use placewise::{
+    Area, EntityOptions, Error, FindOptions, Geocoder, Label, LookupOptions, PlaceKind, Relation,
+};
 use serde::Serialize;
 use serde_json::Value;
 
@@ -9,6 +11,11 @@ const PACKS: [&str; 3] = [
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/world.pw"),
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/alpha.pw"),
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/parkspots.pw"),
+];
+/// A sea, lakes and reservoirs; parks.
+const AREA_PACKS: [&str; 2] = [
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/water.pw"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/parks.pw"),
 ];
 const ANSWERS: &str = include_str!("data/answers.json");
 
@@ -94,4 +101,83 @@ fn errors_say_whose_they_are() {
         Geocoder::open::<&str>([]).err(),
         Some(Error::Invalid(_))
     ));
+}
+
+/// Numbers in 0..1, the same on every run.
+fn random(seed: &mut u64) -> f64 {
+    *seed = seed
+        .wrapping_mul(6_364_136_223_846_793_005)
+        .wrapping_add(1_442_695_040_888_963_407);
+    (*seed >> 33) as f64 / (1u64 << 31) as f64
+}
+
+/// Where everything a label is made of is uniform over an area, the label is that of every point
+/// in it (at sea without the distance from shore, which varies): on lakes, coasts and in parks.
+#[test]
+fn an_areas_label_is_that_of_the_points_in_it() {
+    let geo = Geocoder::open(PACKS.into_iter().chain(AREA_PACKS)).unwrap();
+    let options = LookupOptions::default();
+    let label_fields = [
+        "country", "admin1", "city", "locality", "within", "water", "disputed",
+    ];
+    let (mut seed, mut labels) = (7, std::collections::BTreeSet::new());
+    for [south, west, north, east] in [
+        [0.28, -139.96, 0.47, -139.68], // Lake Alpha and Alpha Pool
+        [0.08, -139.72, 0.17, -139.58], // the Southam Reservoir
+        [0.55, -139.95, 0.95, -139.55], // parks, and a river
+        [-9.0, -161.0, -8.0, -159.0],   // far offshore
+        [0.9, -139.9, 1.6, -139.5],     // the coast, and Gamma Bay
+    ] {
+        for k in 0..60 {
+            let half = if k % 2 == 0 { 0.001 } else { 0.01 };
+            let lat = south + (north - south) * random(&mut seed);
+            let lon = west + (east - west) * random(&mut seed);
+            let area = Area::rect(lat - half, lon - half, lat + half, lon + half).unwrap();
+            let found = geo.lookup_area(&area, &options).unwrap();
+            if found.straddles.iter().any(|f| label_fields.contains(&f.as_str())) {
+                continue;
+            }
+            for _ in 0..30 {
+                let y = lat + half * (2.0 * random(&mut seed) - 1.0);
+                let x = lon + half * (2.0 * random(&mut seed) - 1.0);
+                let point = geo.lookup(y, x, &options).unwrap().label;
+                let at_sea = point.split_once(" km ").and_then(|(a, _)| a.rsplit_once(", "));
+                assert_eq!(at_sea.map_or(&*point, |(a, _)| a), found.answer.label, "{y}, {x}");
+            }
+            labels.insert(found.answer.label);
+        }
+    }
+    for want in ["On Lake Alpha", "On the Southam Reservoir", "On the Test Ocean"] {
+        assert!(labels.contains(want), "{want}: {labels:?}");
+    }
+    assert!(labels.iter().any(|l| l.ends_with("Alphaland")), "{labels:?}");
+}
+
+#[test]
+fn a_label_is_composed_as_asked() {
+    let geo = Geocoder::open(PACKS.into_iter().chain(AREA_PACKS)).unwrap();
+    let label = |at: (f64, f64), label: Option<Label>| {
+        let options = LookupOptions {
+            label,
+            ..LookupOptions::default()
+        };
+        let point = geo.lookup(at.0, at.1, &options).unwrap();
+        let area = Area::rect(at.0, at.1, at.0, at.1).unwrap();
+        let all_over = geo.lookup_area(&area, &options).unwrap().answer;
+        assert_eq!(point.label, all_over.label);
+        point.label
+    };
+    let in_park = (0.85, -139.65);
+    let no_parks = Label {
+        parks: false,
+        ..Label::default()
+    };
+    assert!(label(in_park, None).ends_with("Alpha National Park"));
+    assert!(label(in_park, Some(no_parks)).ends_with("Alphaland"));
+    let template = placewise::Template::parse("{country}").unwrap();
+    let options = LookupOptions::default().label(Label {
+        template: Some(template),
+        ..Label::default()
+    });
+    assert_eq!(geo.lookup(0.35, -139.8, &options).unwrap().label, "Alphaland");
 }

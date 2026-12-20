@@ -74,7 +74,10 @@ The answer, `AreaResult(result, straddles, distances)`, is built as follows.
   - `matches` is empty.
   - `lat` and `lon` are the point looked up in the area's first part.
   - The label is composed from the uniform fields only.
-    - At sea it is "On <water>" when the water is uniform, else "Offshore".
+    - On water (a sea, or a lake inside a country) it is "On <water>" when the water is uniform.
+      Elsewhere at sea it is "Offshore".
+    - Where every field a label reads is uniform, it is the label of every point of the area, less
+      the distance from shore a point's label gives at sea (", 15 km S of Toronto").
     - If every field it would show straddles, the label is empty.
 - **`straddles`** lists the fields that are not proven uniform, in `Result` order: country, admin1,
   admin2, admin3, city, locality, sublocality, borough, postal, tz, regions, within, near,
@@ -263,6 +266,8 @@ What this means in practice:
   - In small areas the winner usually leads by more than the area's width, so these fields are
     uniform about as often as the borders allow, in dense cities too.
   - Over large areas, or midway between two candidates, they straddle.
+- **At sea** the water and the empty fields are proven from the borders within the territorial sea
+  and the sea's own margin. How far the nearest country is, at any distance, matters only to near.
 - **Not proven:** water near a point. near straddles whenever the sea, a lake or a river lies within
   its reach of the area (5 km for the sea).
 
