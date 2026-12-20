@@ -2,25 +2,9 @@
 // may be unfinished), Enter for a full search (`find`), and a chosen place flown to. It follows
 // the ARIA combobox pattern: arrows move through the suggestions, Enter picks, Escape closes.
 
-import type { Entity } from "placewise";
-
 import type { PageEngine } from "./engine";
 import { escapeHtml } from "./markdown";
-
-export interface Pick {
-  name: string;
-  id: string;
-  lat: number;
-  lon: number;
-  /** the zoom that shows the place whole */
-  z: number;
-}
-
-/** The zoom at which a place of radius `km` fills about a third of the map. */
-export function zoomFor(km: number | undefined): number {
-  if (!km || km <= 0) return 12;
-  return Math.max(3, Math.min(14, Math.log2(40_075 / (km * 6))));
-}
+import { type Pick, suggestion } from "./suggestion";
 
 export function setupSearch(
   input: HTMLInputElement,
@@ -29,7 +13,7 @@ export function setupSearch(
   near: () => [number, number],
   onPick: (pick: Pick) => void,
 ) {
-  let found: Entity[] = [];
+  let found: NonNullable<ReturnType<typeof suggestion>>[] = [];
   let active = -1;
   let asked = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -40,13 +24,7 @@ export function setupSearch(
     input.removeAttribute("aria-activedescendant");
     active = -1;
   };
-  const pickOf = (e: Entity): Pick | null => {
-    const p = e.point as { lat: number; lon: number } | undefined;
-    if (!p) return null;
-    return { name: String(e.name ?? e.id), id: String(e.id), lat: p.lat, lon: p.lon, z: zoomFor(e.radius_km as number | undefined) };
-  };
-  const choose = (e: Entity | undefined) => {
-    const pick = e && pickOf(e);
+  const choose = (pick: Pick | undefined) => {
     if (!pick) return;
     input.value = pick.name;
     close();
@@ -57,11 +35,10 @@ export function setupSearch(
       list.innerHTML = `<li role="option" aria-disabled="true" class="none">No places found</li>`;
     } else {
       list.innerHTML = found
-        .map((e, i) => {
-          const layer = String(e.layer ?? "");
-          return `<li role="option" id="suggestion-${i}" data-index="${i}" aria-selected="${i === active}">
-            ${escapeHtml(String(e.name ?? e.id))} <span class="muted">${escapeHtml(String(e.kind ?? ""))} · ${escapeHtml(layer)}</span></li>`;
-        })
+        .map(
+          (e, i) => `<li role="option" id="suggestion-${i}" data-index="${i}" aria-selected="${i === active}">
+            <span dir="auto">${escapeHtml(e.name)}</span> <span class="muted">${escapeHtml(e.about)}</span></li>`,
+        )
         .join("");
     }
     list.hidden = false;
@@ -81,7 +58,7 @@ export function setupSearch(
       const options = { limit: 8, near: near() };
       const answer = full ? await engine.find(text, options) : await engine.suggest(text, options);
       if (call !== asked) return;
-      found = answer;
+      found = answer.map(suggestion).filter((e) => e !== null);
       active = -1;
       render();
       if (full) choose(found[0]);

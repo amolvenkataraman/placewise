@@ -18,6 +18,8 @@ export default defineConfig({
       "/packs": sandbox,
       "/decisions": sandbox,
       "/coverage": sandbox,
+      // the server takes a POST only from its own page
+      "/sandbox": { target: sandbox, changeOrigin: true, headers: { origin: sandbox } },
     },
   },
 });

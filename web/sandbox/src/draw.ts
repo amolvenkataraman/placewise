@@ -75,7 +75,8 @@ export interface DrawTool {
   /** Show an area (or none). */
   show(drawn: Drawn | null): void;
   readonly mode: Mode | null;
-  /** Whether this click is the one a box's mouseup makes (then it inspects nothing); once. */
+  /** Whether this click is the drawing's: the one a box's mouseup makes, or the double-click's that
+   * closed a polygon; then it inspects nothing. */
   takeClick(): boolean;
 }
 
@@ -177,7 +178,6 @@ export function setupDraw(map: maplibregl.Map): DrawTool {
       corner = null;
       setData(outline(null));
       map.dragPan.disable();
-      map.doubleClickZoom.disable();
       map.boxZoom.disable();
       canvas.classList.add("drawing");
       map.on("mousedown", onDown);
@@ -192,7 +192,6 @@ export function setupDraw(map: maplibregl.Map): DrawTool {
       mode = null;
       done = null;
       map.dragPan.enable();
-      map.doubleClickZoom.enable();
       map.boxZoom.enable();
       canvas.classList.remove("drawing");
       map.off("mousedown", onDown);

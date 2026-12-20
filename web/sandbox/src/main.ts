@@ -1,68 +1,59 @@
-// The placewise Sandbox (#26): a MapLibre map of every installed pack, drawn from vector tiles the
-// wasm engine makes in a Worker (engine-emitted MVT, docs/sandbox-rendering.md), with
+// The placewise Sandbox (#26): a full-window MapLibre map of the packs, drawn from vector tiles the
+// wasm engine makes in a Worker (docs/sandbox-rendering.md). Around it:
 //
-// - layer toggles for every layer of every pack (share-alike packs badged ODbL);
-// - worldview and language switchers: the labels change with no reload, geometry is never
-//   fetched again;
-// - a point inspector: every field with its source and licence, every view's answer side by side,
-//   every name in every language;
-// - area lookup (#12): draw a box or a polygon and see the answer for the whole area, or which
-//   fields straddle it (draw.ts);
-// - search with type-ahead and fly-to;
-// - the coverage choropleth (the README map's grades, or any metric);
-// - quick-links to contested places;
-// - the decision register's review panel (decisions.ts).
+// - a start screen: nothing is downloaded before the user agrees (start.ts);
+// - packs that load as the map moves and join the engine without a reload (library.ts, packs.ts);
+// - a click opens an area's card, a double-click resolves the exact point (gestures.ts, card.ts,
+//   inspector.ts), a drawn box or polygon is answered as a whole (draw.ts);
+// - worldviews, and two of them side by side (compare.ts);
+// - a drawer with five tabs: Explore, Layers, Data (data.ts), Places and Decisions (decisions.ts).
 //
 // The hash is the page's state (route.ts): #decision=<id>, #ql=<quick-link>, #lat=..&lon=..&z=..,
-// #area=<box or polygon>, with &wv=<view> and &lang=<language>.
+// #area=<box or polygon>, with &wv=<view>, &vs=<compared view> and &lang=<language>.
 
 import "maplibre-gl/dist/maplibre-gl.css";
 import "./style.css";
 
 import * as maplibregl from "maplibre-gl";
-import workerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import type { LayerSpecification } from "maplibre-gl";
-import type { TileLayer } from "placewise";
+import type { Result } from "placewise";
 
-import type { Report } from "./coverage";
-import { type Register, fullName, loadRegister, renderEntry, renderList } from "./decisions";
+import { type SandboxState, getState } from "./api";
+import { kindOf, showCard } from "./card";
+import { setupCompare } from "./compare";
+import { setupData } from "./data";
+import { type Register, loadRegister, renderEntry, renderList } from "./decisions";
 import { type Drawn, setupDraw } from "./draw";
 import { pageEngine } from "./engine";
-import { type Context, type SourceInfo, inspect, inspectArea, viewName } from "./inspector";
-import {
-  SEA,
-  VIEWS,
-  drawOrder,
-  hatchImages,
-  labelLayer,
-  labelTiles,
-  layerSource,
-  paintWorldview,
-  role,
-  shareAlike,
-  shownByDefault,
-  sourceId,
-  styleLayers,
-} from "./layers";
+import { type Box, width } from "./geo";
+import { setupGestures } from "./gestures";
+import { type Context, inspect, inspectArea, viewName } from "./inspector";
+import { setupLayerPanel } from "./layerpanel";
+import { VIEWS, role, sourceId } from "./layers";
+import { createLibrary } from "./library";
+import { type MapArea, MapView, serveTiles } from "./mapview";
 import { escapeHtml } from "./markdown";
-import { QUALITY, STRIPE_COLORS, applyOverlay, loadReport, renderOverlayPanel } from "./overlay";
+import { COUNTRY_ZOOM, isRegional, languageName, packTitle } from "./packs";
+import { renderProgress } from "./progress";
 import { ALL as QUICKLINKS, GROUPS, quickHash } from "./quicklinks";
+import { METRICS, type Report, loadReport, underView } from "./report";
 import { DE_FACTO, LOCAL, type Route, formatArea, formatHash, parseArea, parseHash } from "./route";
 import { setupSearch } from "./search";
+import { agreed, askToStart } from "./start";
+import { setupTheme } from "./theme";
+import { setupTour } from "./tour";
 
-// MapLibre 6 runs its worker from a separate module; Vite emits it as an asset
-maplibregl.setWorkerUrl(workerUrl);
-
+const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const params = new URLSearchParams(location.search);
 const engine = pageEngine(params.get("engine"));
-const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
-const status = $<HTMLParagraphElement>("#status");
-const inspector = $<HTMLDivElement>("#inspector");
+const status = $("#status");
+const inspector = $("#inspector");
+const drawer = $("#drawer");
 const viewSelect = $<HTMLSelectElement>("#worldview");
+const rightSelect = $<HTMLSelectElement>("#worldview-right");
 const langSelect = $<HTMLSelectElement>("#language");
-const listSection = $<HTMLElement>("#decisions");
-const list = $<HTMLOListElement>("#decision-list");
-const entrySection = $<HTMLElement>("#entry");
+const listSection = $("#decisions");
+const list = $("#decision-list");
+const entrySection = $("#entry");
 
 /** What the page measures (UC4, docs/use-cases.md), read by scripts/uc4.mjs and the tests. */
 const metrics = {
@@ -76,232 +67,246 @@ const metrics = {
   labelTiles: 0,
   switchMs: [] as number[],
   engine: "starting",
+  /** the packs the engine answers from, and how often they changed */
+  open: [] as string[],
+  generation: 0,
+  /** the engine's time on the calls of each kind */
+  engineMs: engine.totalMs,
 };
 (window as unknown as { __sandbox: typeof metrics }).__sandbox = metrics;
 
-const STORE = "placewise-sandbox-layers";
-const COMMON_LANGUAGES = ["en", "fr", "de", "es", "pt", "it", "nl", "ru", "uk", "pl", "ar", "fa", "he", "hi", "ur", "bn", "ta", "zh-Hans", "zh-Hant", "ja", "ko", "vi", "th", "id", "tr", "el", "sv"];
+const COMMON_LANGUAGES = [
+  "en", "ar", "bn", "zh-Hans", "zh-Hant", "nl", "fr", "de", "el", "he", "hi", "id", "it", "ja", "ko", "fa", "pl", "pt", "ru", "es",
+  "sv", "ta", "th", "tr", "uk", "ur", "vi",
+];
+const TABS = ["explore", "layers", "data", "places", "decisions"];
+const phone = matchMedia("(max-width: 720px)");
 
-function languageName(tag: string): string {
-  if (tag === LOCAL) return "Local (each place's own)";
-  try {
-    return new Intl.DisplayNames(["en"], { type: "language" }).of(tag) ?? tag;
-  } catch {
-    return tag;
-  }
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+function toast(text: string) {
+  const el = $("#toast");
+  el.textContent = text;
+  el.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => (el.hidden = true), 8000);
 }
 
-/** Tabs: arrows move between them, the panel follows. */
-function setupTabs(onShow: (name: string) => void) {
-  const tabs = [...document.querySelectorAll<HTMLButtonElement>('[role="tab"]')];
-  const show = (tab: HTMLButtonElement, focus = false) => {
-    for (const t of tabs) {
-      const on = t === tab;
-      t.setAttribute("aria-selected", String(on));
-      t.tabIndex = on ? 0 : -1;
-      document.getElementById(t.getAttribute("aria-controls")!)!.hidden = !on;
+/** The rail's buttons open the drawer on their panel, and close it again. */
+function setupDrawer(onShow: (tab: string | null) => void) {
+  const button = (name: string) => $<HTMLButtonElement>(`#tab-${name}`);
+  let open: string | null = null;
+  let from: HTMLElement | null = null;
+  const show = (name: string | null) => {
+    if (name === open) return;
+    if (!open) from = document.activeElement as HTMLElement | null;
+    open = name;
+    for (const t of TABS) {
+      button(t).setAttribute("aria-expanded", String(t === name));
+      $(`#panel-${t}`).hidden = t !== name;
     }
-    if (focus) tab.focus();
-    onShow(tab.id.replace(/^tab-/, ""));
+    drawer.hidden = name === null;
+    document.body.classList.toggle("drawer-open", name !== null);
+    if (name) drawer.scrollTop = 0;
+    onShow(name);
   };
-  for (const tab of tabs) {
-    tab.addEventListener("click", () => show(tab));
-    tab.addEventListener("keydown", (event) => {
-      const i = tabs.indexOf(tab);
-      const to = event.key === "ArrowRight" ? i + 1 : event.key === "ArrowLeft" ? i - 1 : event.key === "Home" ? 0 : event.key === "End" ? tabs.length - 1 : -1;
-      if (to === -1 && !["ArrowRight", "ArrowLeft"].includes(event.key)) return;
-      event.preventDefault();
-      show(tabs[(to + tabs.length) % tabs.length], true);
-    });
-  }
-  return (name: string) => show(document.getElementById(`tab-${name}`) as HTMLButtonElement);
+  const close = () => {
+    const inside = drawer.contains(document.activeElement);
+    const was = open;
+    show(null);
+    if (inside) (from?.isConnected && from !== document.body ? from : was ? button(was) : null)?.focus();
+  };
+  for (const t of TABS) button(t).addEventListener("click", () => show(open === t ? null : t));
+  $("#drawer-close").addEventListener("click", close);
+  $("#rail").addEventListener("keydown", (event) => {
+    const all = [...$("#rail").querySelectorAll<HTMLButtonElement>("button")];
+    const i = all.indexOf(event.target as HTMLButtonElement);
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[event.key];
+    if (i < 0 || !step) return;
+    event.preventDefault();
+    all[(i + step + all.length) % all.length].focus();
+  });
+  return {
+    show,
+    close,
+    get open() {
+      return open;
+    },
+  };
 }
 
 async function main() {
   let route = parseHash(location.hash);
   const lang = () => route.lang ?? LOCAL;
+  const views: MapView[] = [];
+  const theme = setupTheme($<HTMLButtonElement>("#theme"), (t) => views.forEach((v) => v.setTheme(t)));
+  const drawerTabs = setupDrawer((tab) => {
+    if (tab === "data") data.render();
+  });
+  const showTab = (name: string) => drawerTabs.show(name);
+
+  const panel = setupLayerPanel($("#layer-groups"), $("#layer-list"), () => {
+    for (const v of views) v.refreshVisibility();
+    renderLayers();
+    wish();
+  });
+  const makeMap = (container: HTMLElement, view: string, label: string, at: { center: [number, number]; zoom: number }) => {
+    const made = new MapView({ container, ...at, view, lang: lang(), theme: theme(), label, shown: panel.shown });
+    views.push(made);
+    return made;
+  };
   const firstQuick = route.ql ? QUICKLINKS.find((l) => l.name === route.ql) : undefined;
-  const map = new maplibregl.Map({
-    container: "map",
-    style: { version: 8, sources: {}, layers: [{ id: "background", type: "background", paint: { "background-color": SEA } }] },
-    center: [firstQuick?.lon ?? route.lon ?? 10, firstQuick?.lat ?? route.lat ?? 20],
-    zoom: firstQuick?.z ?? route.z ?? 1.5,
-    renderWorldCopies: true,
-    attributionControl: false,
+  serveTiles(engine, metrics);
+  const main = makeMap($("#map"), route.wv, "Map", {
+    center: [firstQuick?.lon ?? route.lon ?? 12, firstQuick?.lat ?? route.lat ?? 24],
+    zoom: firstQuick?.z ?? route.z ?? (phone.matches ? 1.05 : 1.9),
   });
-  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
-  map.addControl(new maplibregl.ScaleControl(), "bottom-right");
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Data: placewise packs (see each field's sources)" }));
-  map.getCanvas().setAttribute("aria-label", "Map");
+  const { map } = main;
   (window as unknown as { __map: maplibregl.Map }).__map = map;
-  for (const [name, image] of Object.entries(hatchImages(STRIPE_COLORS))) map.addImage(name, image);
-  const marker = new maplibregl.Marker({ color: "#2b5fab" });
+  map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
+  map.addControl(new maplibregl.ScaleControl(), "bottom-left");
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Data: placewise packs" }), "bottom-left");
+  const marker = new maplibregl.Marker({ color: "#d9581a" });
 
-  // the engine's tiles, through the Worker: pw://geo/<key>/z/x/y and pw://labels/z/x/y?wv&lang&layers
-  maplibregl.addProtocol("pw", async (request, abort) => {
-    const url = new URL(request.url.replace(/^pw:\/\//, "http://pw/"));
-    const parts = url.pathname.split("/").filter(Boolean);
-    const labels = parts[0] === "labels";
-    const [z, x, y] = (labels ? parts.slice(1, 4) : parts.slice(2, 5)).map(Number);
-    const options = labels
-      ? {
-          geometry: false,
-          labels: true,
-          worldview: [url.searchParams.get("wv") ?? DE_FACTO],
-          languages: [url.searchParams.get("lang") ?? LOCAL],
-          layers: (url.searchParams.get("layers") ?? "").split(",").filter(Boolean),
-        }
-      : { geometry: true, labels: false, layers: [decodeURIComponent(parts[1])] };
-    const started = performance.now();
-    const data = await engine.tile(z, x, y, options, abort.signal);
-    metrics.tileMs += performance.now() - started;
-    if (labels) metrics.labelTiles++;
-    else metrics.tiles++;
-    return { data: data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer };
-  });
+  // --- the packs ---------------------------------------------------------------------------------
 
-  // the switchers
-  for (const view of [DE_FACTO, ...VIEWS]) viewSelect.add(new Option(view === DE_FACTO ? "de facto" : `${view}`, view));
-  viewSelect.value = route.wv;
-
-  const kind = await engine.started;
-  metrics.engine = kind;
-  const index = (await fetch("/packs/index.json").then((r) => (r.ok ? r.json() : null)).catch(() => null)) as {
-    packs: { name: string; layers: string[]; sources?: string[]; layer_sources?: Record<string, string[]> }[];
-    sources?: Record<string, SourceInfo>;
-  } | null;
-  const packs = index?.packs ?? [];
-  const layerSources: Record<string, string[]> = {};
-  for (const p of packs) {
-    layerSources[p.name] = p.sources ?? [];
-    for (const [layer, ids] of Object.entries(p.layer_sources ?? {})) layerSources[`${p.name}/${layer}`] = ids;
-  }
-  const sources = index?.sources ?? {};
-  const licencesOf = (pack: string) => (layerSources[pack] ?? []).map((s) => sources[s]?.licence ?? "");
-
-  // languages: local, then English, the names packs' and the common ones
-  const tags = new Set<string>([LOCAL, "en"]);
-  for (const p of packs) {
-    const m = /-names-([a-z]{2,3}(?:-[a-z0-9]+)?)$/i.exec(p.name);
-    if (m && !/^misc/.test(m[1])) tags.add(m[1].replace(/-(hans|hant)$/i, (_, s: string) => `-${s[0].toUpperCase()}${s.slice(1)}`));
-  }
-  for (const t of COMMON_LANGUAGES) tags.add(t);
-  for (const t of tags) langSelect.add(new Option(t === LOCAL ? languageName(t) : `${languageName(t)} (${t})`, t));
-  if (route.lang && !tags.has(route.lang)) langSelect.add(new Option(route.lang, route.lang));
-  langSelect.value = lang();
-
-  // the layers
-  const layers: TileLayer[] = kind === "wasm" ? drawOrder(await engine.tileLayers()) : [];
-  let saved: Record<string, boolean> = {};
-  try {
-    saved = JSON.parse(localStorage.getItem(STORE) ?? "{}");
-  } catch {
-    saved = {};
-  }
-  const visible = new Map(layers.map((l) => [l.key, saved[l.key] ?? shownByDefault(l)]));
-  for (const layer of layers) {
-    map.addSource(sourceId(layer.key), layerSource(layer.key));
-    for (const spec of styleLayers(layer, route.wv)) {
-      map.addLayer({ ...spec, layout: { ...(spec as { layout?: object }).layout, visibility: visible.get(layer.key) ? "visible" : "none" } } as LayerSpecification);
+  let report: Report | null = null;
+  const regionNames = new Intl.DisplayNames(["en"], { type: "region", fallback: "code" });
+  const countryName = (code: string): string => {
+    const known = report?.countries[code]?.name;
+    if (known) return known;
+    try {
+      return regionNames.of(code) ?? code;
+    } catch {
+      return code;
     }
-  }
-  const labelled = () => layers.filter((l) => visible.get(l.key)).map((l) => l.key);
-  if (layers.length) {
-    map.addSource("labels", { type: "vector", tiles: labelTiles(route.wv, lang(), labelled()), maxzoom: 14 });
-    map.addLayer(labelLayer());
-  }
-  // first paint: the map idle with every tile of the drawn layers in
-  map.once("idle", () => {
-    metrics.firstIdleMs = performance.now() - metrics.startedMs;
-  });
-  const relabel = () => {
-    const src = map.getSource("labels") as maplibregl.VectorTileSource | undefined;
-    src?.setTiles(labelTiles(route.wv, lang(), labelled()));
   };
+  const state = await getState().catch(
+    (): SandboxState => ({ mode: "local", started: true, release: null, error: null, packs: {} }),
+  );
+  let answeredCountry: string[] = []; // the country of the open answer: its pack is wanted at any zoom
+  const ctx: Context = {
+    engine,
+    sources: {},
+    layerSources: {},
+    register: null,
+    answered(lat, lon, result) {
+      last = { lat, lon, result };
+      const code = (result.country as { codes?: Record<string, string> } | null)?.codes?.iso2;
+      answeredCountry = code ? [code] : [];
+      wish();
+      if (drawerTabs.open === "data") data.render();
+    },
+  };
+  let last: { lat: number; lon: number; result: Result } | null = null;
 
-  const countriesKey = layers.find((l) => l.layer === "countries")?.key ?? null;
+  const wish = () => {
+    const zoom = map.getZoom();
+    library.wish({
+      zoom,
+      countries: zoom >= COUNTRY_ZOOM ? main.countriesInView() : [],
+      always: answeredCountry,
+      parks: panel.group("park"),
+      postal: panel.group("postal"),
+      towns: panel.group("town"),
+      notable: panel.group("notable"),
+      language: lang(),
+    });
+  };
+  const title = (name: string) => packTitle(name, library.catalog[name], countryName);
+  const library = createLibrary(engine, state, (what) => {
+    if (what === "packs") void packsChanged();
+    else if (drawerTabs.open === "data") data.render();
+    renderProgress($("#progress"), $("#progress-live"), library, title);
+    fillLanguages();
+  });
+  $("#progress").addEventListener("click", (event) => {
+    const name = (event.target as HTMLElement).closest<HTMLElement>("[data-retry]")?.dataset.retry;
+    if (name !== undefined) library.retry(name ? [name] : []);
+  });
+
   const renderLayers = () => {
-    const byPack = new Map<string, TileLayer[]>();
-    for (const l of layers) byPack.set(l.pack, [...(byPack.get(l.pack) ?? []), l]);
-    const html = [...byPack]
-      .map(([pack, ls]) => {
-        const sa = shareAlike(pack, licencesOf(pack));
-        const items = ls
-          .map((l) => {
-            const overview = l.overview.map((o) => `${o.pack} z0–${Math.max(...o.zmax)}`).join(", ");
-            const from = l.minzoom !== undefined && l.minzoom > 0 ? ` · from zoom ${l.minzoom}` : "";
-            const also = l.sources.length > 1 ? ` · also in ${l.sources.slice(1).join(", ")}` : "";
-            return `<li><label><input type="checkbox" data-key="${escapeHtml(l.key)}" ${visible.get(l.key) ? "checked" : ""}>
-              ${escapeHtml(l.layer)}</label> <span class="muted">${l.count.toLocaleString("en")} ${l.kind === "point" ? "points" : "areas"} · ${escapeHtml(role(l))}${from}${overview ? ` · overview ${escapeHtml(overview)}` : ""}${escapeHtml(also)}</span></li>`;
-          })
-          .join("");
-        return `<fieldset class="pack"><legend>${escapeHtml(pack)}${sa ? ' <span class="badge odbl" title="Share-alike data (ODbL): what you make from it must be shared under the same licence">ODbL</span>' : ""}</legend><ul>${items}</ul></fieldset>`;
-      })
-      .join("");
-    const names = packs.filter((p) => /-names-/.test(p.name)).length;
-    $("#layer-list").innerHTML =
-      (html || `<p class="muted">No layers: the wasm engine didn't start (${escapeHtml(kind)}).</p>`) +
-      (names ? `<p class="muted">${names} names packs installed: they name places in more languages (the Language switcher).</p>` : "");
+    const names = library.open.filter((n) => library.catalog[n]?.kind === "names").length;
+    const note =
+      engine.kind !== "wasm" ? `No layers: the wasm engine didn't start (${engine.kind}).`
+      : names ? `${names} names pack${names > 1 ? "s" : ""} open: they name places in the language chosen above.` : "";
+    panel.render(main.layers, (pack) => (ctx.layerSources[pack] ?? []).map((s) => ctx.sources[s]?.licence ?? ""), note);
   };
-  renderLayers();
-  $("#layer-list").addEventListener("change", (event) => {
-    const box = event.target as HTMLInputElement;
-    const key = box.dataset.key;
-    if (!key) return;
-    visible.set(key, box.checked);
-    saved[key] = box.checked;
-    localStorage.setItem(STORE, JSON.stringify(saved));
-    const layer = layers.find((l) => l.key === key)!;
-    for (const spec of styleLayers(layer, route.wv)) map.setLayoutProperty(spec.id, "visibility", box.checked ? "visible" : "none");
-    relabel();
-  });
 
-  // the register
-  const register: Register | null = await loadRegister().catch((error) => {
-    status.textContent = String(error);
-    return null;
-  });
-  const titleView = () => {
-    viewSelect.title = viewName(register, viewSelect.value);
-  };
-  for (const option of viewSelect.options) option.title = viewName(register, option.value);
-  titleView();
-
-  // coverage
-  const report: Report | null = await loadReport().catch(() => null);
-  let overlayMode: string | null = null;
-  const coverageRoot = $<HTMLDivElement>("#coverage");
-  const drawOverlay = () => {
-    applyOverlay(map, report, countriesKey, overlayMode, route.wv);
-    renderOverlayPanel(coverageRoot, report, overlayMode, route.wv);
-  };
-  renderOverlayPanel(coverageRoot, report, null, route.wv);
-  coverageRoot.addEventListener("change", (event) => {
-    const select = event.target as HTMLSelectElement;
-    if (select.id !== "coverage-mode") return;
-    overlayMode = select.value || null;
-    if (overlayMode && countriesKey && !visible.get(countriesKey)) {
-      (document.querySelector(`#layer-list input[data-key="${CSS.escape(countriesKey)}"]`) as HTMLInputElement | null)?.click();
+  /** The engine's packs changed: draw their layers, and answer again what they may answer better. */
+  const packsChanged = async () => {
+    ctx.sources = library.index.sources ?? {};
+    const layerSources: Record<string, string[]> = {};
+    for (const p of library.index.packs) {
+      layerSources[p.name] = p.sources ?? [];
+      for (const [layer, ids] of Object.entries(p.layer_sources ?? {})) layerSources[`${p.name}/${layer}`] = ids;
     }
-    drawOverlay();
-    $<HTMLSelectElement>("#coverage-mode").focus();
-  });
+    ctx.layerSources = layerSources;
+    const generation = library.generation;
+    const layers = await engine.tileLayers();
+    if (generation !== library.generation) return; // another pack joined meanwhile
+    metrics.open = [...library.open];
+    metrics.generation = generation;
+    for (const v of views) {
+      await v.ready;
+      v.setLayers(layers);
+    }
+    if (layers.length && metrics.firstIdleMs < 0) {
+      map.once("idle", () => {
+        if (metrics.firstIdleMs < 0) metrics.firstIdleMs = performance.now() - metrics.startedMs;
+      });
+      const borders = main.layers.find((l) => role(l) === "land");
+      const painted = () => {
+        if (borders && map.getSource(sourceId(borders.key)) && !map.isSourceLoaded(sourceId(borders.key))) return;
+        $("#first-paint").hidden = true;
+        map.off("render", painted);
+      };
+      map.on("render", painted);
+    }
+    renderLayers();
+    renderProgress($("#progress"), $("#progress-live"), library, title);
+    data.render();
+    status.textContent = `${library.open.length} packs open; engine: ${engine.kind}; ${layers.length} layers drawn.`;
+    if (!report) void readReport();
+    firstPacks();
+    if (route.decision && !entrySection.hidden && !library.open.some((n) => isRegional(library.catalog[n]))) refreshEntry();
+    await refreshAnswer();
+  };
+  let firstPacks: () => void = () => {};
+  const packsOpen = new Promise<void>((resolve) => (firstPacks = resolve));
+  const readReport = async () => {
+    report ??= await loadReport().catch(() => null);
+    data.render();
+  };
 
-  // quick-links
-  $("#quicklinks").innerHTML = GROUPS.map(
-    (g) => `<h3>${escapeHtml(g.title)}</h3><ul class="quicklinks">${g.links
-      .map((l) => `<li><a href="${escapeHtml(quickHash(l, route.wv, route.lang))}" data-ql="${escapeHtml(l.name)}">${escapeHtml(l.name)}</a></li>`)
-      .join("")}</ul>`,
-  ).join("");
+  let languagesFor = "";
+  const fillLanguages = () => {
+    const tags = new Set<string>();
+    for (const p of Object.values(library.catalog)) if (p.kind === "names") for (const t of p.languages) if (/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(t)) tags.add(t);
+    for (const t of COMMON_LANGUAGES) tags.delete(t);
+    if (route.lang && !COMMON_LANGUAGES.includes(route.lang)) tags.add(route.lang);
+    const key = [...tags].join();
+    if (key === languagesFor && langSelect.options.length) return;
+    languagesFor = key;
+    const option = (t: string) => new Option(t === LOCAL ? "each place's own language" : languageName(t), t);
+    const more = document.createElement("optgroup");
+    more.label = "More languages";
+    more.append(...[...tags].map(option).sort((a, b) => a.text.localeCompare(b.text)));
+    langSelect.replaceChildren(option(LOCAL), ...COMMON_LANGUAGES.map(option), ...(tags.size ? [more] : []));
+    langSelect.value = lang();
+  };
 
-  const ctx: Context = { engine, sources, layerSources, register };
-  let inspected: { lat: number; lon: number; title: string | null } | null = null;
-  let inspectedArea: string | null = null;
+  // --- what is open: a card, a point, an area, an entry ---------------------------------------------
+
+  type Subject =
+    | { kind: "point"; lat: number; lon: number; title: string | null }
+    | { kind: "card"; area: MapArea; lat: number; lon: number; others: MapArea[] }
+    | { kind: "area"; text: string };
+  let subject: Subject | null = null;
   let inspecting = 0;
-  const draw = setupDraw(map);
-  const drawHint = $<HTMLSpanElement>("#draw-hint");
+
+  const draw = { tool: null as ReturnType<typeof setupDraw> | null };
+  const drawHint = $("#draw-hint");
   const drawButtons = { box: $<HTMLButtonElement>("#draw-box"), polygon: $<HTMLButtonElement>("#draw-polygon") };
-  const showTab = setupTabs(() => {});
 
   /** Writes `next` to the URL without reacting to it (the page is already showing it). */
   const setRoute = (next: Route) => {
@@ -309,20 +314,63 @@ async function main() {
     const hash = formatHash(next);
     if (hash !== location.hash) history.replaceState(null, "", hash === "#" ? location.pathname + location.search : hash);
   };
+  /** The route of the map's place, with the views and the language kept. */
+  const placeRoute = (): Route => {
+    const c = map.getCenter().wrap();
+    return { lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, vs: route.vs, lang: route.lang };
+  };
+  const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const inspectPoint = async (lat: number, lon: number, title: string | null = null) => {
-    inspected = { lat, lon, title };
-    if (inspectedArea || route.area) {
-      draw.show(null);
-      const c = map.getCenter();
-      setRoute({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
+  /** What the drawer covers of the map, in pixels. */
+  const covered = () => {
+    const open = !drawer.hidden;
+    return phone.matches
+      ? { left: 16, right: 16, top: 70, bottom: (open ? drawer.offsetHeight : 0) + 130 }
+      : { left: (open ? drawer.offsetLeft + drawer.offsetWidth : 80) + 24, right: 70, top: 76, bottom: 80 };
+  };
+  const flyToPoint = (lat: number, lon: number, zoom: number, duration = 900) => {
+    const c = covered();
+    map.flyTo({ center: [lon, lat], zoom, offset: [(c.left - c.right) / 2, (c.top - c.bottom) / 2], essential: true, duration: still() ? 0 : duration });
+  };
+  /** Moves the map when the drawer hides a point. */
+  const reveal = (lat: number, lon: number) => {
+    const c = covered();
+    const at = map.project([lon, lat]);
+    const { clientWidth: w, clientHeight: h } = map.getCanvas();
+    if (at.x < c.left || at.x > w - c.right || at.y < c.top || at.y > h - c.bottom) flyToPoint(lat, lon, map.getZoom(), 500);
+  };
+  /** Closes what is open: its answer, its outline and its marker. */
+  const clearSubject = () => {
+    subject = null;
+    inspecting++;
+    marker.remove();
+    draw.tool?.show(null);
+    for (const v of views) v.mark(null);
+    inspector.innerHTML = '<p class="muted">Click an area, double-click a point, or draw a box or a polygon.</p>';
+    delete inspector.dataset.state;
+    if (route.ql || route.area || route.decision) setRoute(placeRoute());
+  };
+  /** Shows a box whole; `out`: even when that means zooming out. */
+  const flyToBox = (box: Box, out: boolean) => {
+    const [s, w, n] = box;
+    const camera = map.cameraForBounds([[w, Math.max(-84, s)], [w + width(box), Math.min(84, n)]], { padding: covered(), maxZoom: 13 });
+    if (!camera?.center || camera.zoom === undefined) return;
+    if (!out && camera.zoom < map.getZoom() + 0.15) return;
+    map.flyTo({ center: camera.center, zoom: camera.zoom, essential: true, duration: still() ? 0 : 1100 });
+  };
+
+  const inspectPoint = async (lat: number, lon: number, name: string | null = null) => {
+    if (subject?.kind === "area" || route.area) {
+      draw.tool?.show(null);
+      setRoute(placeRoute());
     }
-    inspectedArea = null;
+    subject = { kind: "point", lat, lon, title: name };
     const call = ++inspecting;
+    for (const v of views) v.mark(null);
     marker.setLngLat([lon, lat]).addTo(map);
-    showTab("inspect");
+    showTab("explore");
     const started = performance.now();
-    await inspect(inspector, ctx, lat, lon, route.wv, lang(), title, () => call === inspecting);
+    await inspect(inspector, ctx, lat, lon, route.wv, lang(), name, () => call === inspecting);
     if (metrics.firstLookupMs < 0 && inspector.dataset.firstMs) {
       metrics.firstLookupMs = Number(inspector.dataset.firstMs);
       metrics.firstLookupEngineMs = Number(inspector.dataset.engineMs);
@@ -330,40 +378,88 @@ async function main() {
     if (call === inspecting) inspector.dataset.totalMs = (performance.now() - started).toFixed(0);
   };
 
+  const openCard = async (area: MapArea, lat: number, lon: number, others: MapArea[], go: "in" | "to" | "stay") => {
+    if (subject?.kind === "area" || route.area || route.ql || route.decision) {
+      draw.tool?.show(null);
+      setRoute(placeRoute());
+    }
+    subject = { kind: "card", area, lat, lon, others };
+    const call = ++inspecting;
+    marker.remove();
+    for (const v of views) v.mark(area);
+    showTab("explore");
+    if (go !== "stay") flyToBox(area.box, go === "to");
+    await showCard(inspector, ctx, area, { lat, lon }, others, route.wv, lang(), {
+      open: (next) => openCard(next, lat, lon, others, "to"),
+      resolve: () => {
+        void inspectPoint(lat, lon);
+        reveal(lat, lon);
+      },
+    }, () => call === inspecting);
+  };
+
   /** Inspects an area (the hash's text of it, route.ts): drawn on the map, answered as a whole. */
   const inspectAreaText = async (text: string) => {
     const area = parseArea(text);
     if (!area) return;
-    inspected = null;
-    inspectedArea = text;
+    subject = { kind: "area", text };
     const call = ++inspecting;
     marker.remove();
-    draw.show(Array.isArray(area) ? { kind: "box", box: area } : { kind: "polygon", ring: area.coordinates[0] });
-    showTab("inspect");
-    setRoute({ area: text, wv: route.wv, lang: route.lang });
+    for (const v of views) v.mark(null);
+    draw.tool?.show(Array.isArray(area) ? { kind: "box", box: area } : { kind: "polygon", ring: area.coordinates[0] });
+    showTab("explore");
+    setRoute({ area: text, wv: route.wv, vs: route.vs, lang: route.lang });
     await inspectArea(inspector, ctx, area, route.wv, lang(), () => call === inspecting);
   };
+
+  const again = () => {
+    if (!subject) return Promise.resolve();
+    if (subject.kind === "point") return inspectPoint(subject.lat, subject.lon, subject.title);
+    if (subject.kind === "area") return inspectAreaText(subject.text);
+    return openCard(subject.area, subject.lat, subject.lon, subject.others, "stay");
+  };
+  const plain = (r: Result | null) => JSON.stringify({ ...r, data_version: null });
+  /** After a pack joined: the open answer is made again only when it changed. */
+  const refreshAnswer = async () => {
+    if (!subject) return;
+    const now = subject;
+    if (now.kind !== "area" && last && inspector.dataset.state === "done") {
+      const fresh = await engine.lookup(now.lat, now.lon, { worldview: [route.wv], languages: [lang()] }).catch(() => null);
+      if (subject !== now || plain(fresh) === plain(last.result)) return;
+    }
+    const tab = drawerTabs.open;
+    const scroll = drawer.scrollTop;
+    void again();
+    if (tab !== drawerTabs.open) drawerTabs.show(tab);
+    drawer.scrollTop = scroll;
+  };
+
+  // --- drawing an area -----------------------------------------------------------------------------
+
   const markDrawing = () => {
-    for (const [mode, button] of Object.entries(drawButtons)) button.setAttribute("aria-pressed", String(draw.mode === mode));
+    const mode = draw.tool?.mode ?? null;
+    for (const [name, button] of Object.entries(drawButtons)) button.setAttribute("aria-pressed", String(mode === name));
     drawHint.textContent =
-      draw.mode === "box"
+      mode === "box"
         ? "Press and drag on the map. Escape stops."
-        : draw.mode === "polygon"
+        : mode === "polygon"
           ? "Click each vertex; double-click, Enter or the first vertex closes it. Backspace takes one back; Escape stops."
           : "";
   };
   const startDrawing = (mode: "box" | "polygon") => {
-    if (draw.mode === mode) {
-      draw.stop();
+    const tool = draw.tool;
+    if (!tool) return;
+    if (tool.mode === mode) {
+      tool.stop();
       markDrawing();
       return;
     }
-    showTab("inspect");
-    draw.start(mode, (drawn: Drawn | null) => {
+    stopCompare(); // the second map would lie over the drawing
+    tool.start(mode, (drawn: Drawn | null) => {
       markDrawing();
       if (!drawn) {
         if (mode === "polygon") drawHint.textContent = "Not a polygon: it needs 3 vertices and can't cross the antimeridian (draw a box there).";
-        if (inspectedArea) inspectAreaText(inspectedArea);
+        if (subject?.kind === "area") inspectAreaText(subject.text);
         return;
       }
       inspectAreaText(drawn.kind === "box" ? formatArea(drawn.box) : formatArea(drawn.ring));
@@ -372,34 +468,193 @@ async function main() {
   };
   drawButtons.box.addEventListener("click", () => startDrawing("box"));
   drawButtons.polygon.addEventListener("click", () => startDrawing("polygon"));
-  $<HTMLButtonElement>("#area-view").addEventListener("click", () => {
-    draw.stop();
+  $("#area-view").addEventListener("click", () => {
+    draw.tool?.stop();
     markDrawing();
     const b = map.getBounds();
     const west = b.getWest(), east = b.getEast();
-    const box: [number, number, number, number] =
-      east - west >= 360 ? [b.getSouth(), -180, b.getNorth(), 180] : [b.getSouth(), ((((west + 180) % 360) + 360) % 360) - 180, b.getNorth(), ((((east + 180) % 360) + 360) % 360) - 180];
-    inspectAreaText(formatArea(box.map((v, i) => (i % 2 === 0 ? Math.max(-90, Math.min(90, v)) : v)) as [number, number, number, number]));
+    const turn = (v: number) => ((((v + 180) % 360) + 360) % 360) - 180;
+    const [s, n] = [Math.max(-90, b.getSouth()), Math.min(90, b.getNorth())];
+    inspectAreaText(formatArea(east - west >= 360 ? [s, -180, n, 180] : [s, turn(west), n, turn(east)]));
   });
-  $<HTMLButtonElement>("#area-clear").addEventListener("click", () => {
-    draw.stop();
+  $("#area-clear").addEventListener("click", () => {
+    draw.tool?.stop();
     markDrawing();
-    draw.show(null);
-    inspectedArea = null;
-    inspecting++;
-    inspector.innerHTML = '<p class="muted">Click the map, or draw a box or a polygon.</p>';
-    const c = map.getCenter();
-    setRoute({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
+    clearSubject();
   });
 
+  // --- the Data tab --------------------------------------------------------------------------------
+
+  const data = setupData($("#data"), {
+    ctx,
+    library,
+    report: () => report,
+    view: () => route.wv,
+    countryName,
+    lastAnswer: () => last,
+    paint: (fill) => views.forEach((v) => v.setLandFill(fill)),
+    fly: async (code) => {
+      const box = main.countryBox(code);
+      if (box) return flyToBox(box, true);
+      // out of view, so its tiles aren't here: go near it, then show it whole
+      const place = (await engine.get(`iso:${code}`))?.place as { point?: { lat: number; lon: number } } | undefined;
+      const point = place?.point;
+      if (!point) return;
+      flyToPoint(point.lat, point.lon, 3);
+      map.once("idle", () => {
+        const found = main.countryBox(code);
+        if (found && data.country === code) flyToBox(found, true);
+      });
+    },
+  });
+  /** While the map is coloured by a data view, a click means the country. */
+  const countryOf = (all: MapArea[]) => (data.metric ? all.find((a) => a.role === "land") : undefined);
+  const codeOf = (area: MapArea) => String(area.props.iso2 || area.props.adm0_a3 || "");
+
+  const gestures = (view: MapView) =>
+    setupGestures(view, $("#tip"), {
+      onArea(area, at, all) {
+        if (data.metric && area.role === "land" && report?.countries[codeOf(area)]) {
+          data.showCountry(codeOf(area));
+          showTab("data");
+          return;
+        }
+        if (view !== main) switchTo(view.view, lang()); // an answer is the worldview's it was clicked under
+        void openCard(area, at.lat, at.lng, all, "in");
+      },
+      onPoint(at) {
+        if (route.ql || route.decision) setRoute(placeRoute());
+        if (view !== main) switchTo(view.view, lang());
+        void inspectPoint(at.lat, at.lng);
+        reveal(at.lat, at.lng);
+      },
+      busy: () => !!draw.tool?.mode,
+      taken: () => !!draw.tool?.takeClick(),
+      choose: countryOf,
+      kind(area) {
+        const metric = METRICS.find((m) => m.id === data.metric);
+        const c = metric && report && underView(report, codeOf(area), view.view, !Object.values(library.state.packs).some((p) => p.state === "refused"));
+        return metric ? `${metric.title}: ${c ? metric.of(c).text : "no data"}` : kindOf(area);
+      },
+    });
+
+  // --- worldviews ----------------------------------------------------------------------------------
+
+  const shortView = (code: string) => (code === DE_FACTO ? "De facto" : viewName(ctx.register, code));
+  const fillViews = () => {
+    const codes = [DE_FACTO, ...[...VIEWS].sort((a, b) => shortView(a).localeCompare(shortView(b)))];
+    for (const select of [viewSelect, rightSelect]) {
+      const value = select.value;
+      select.replaceChildren(
+        ...codes.map((code) => {
+          const option = new Option(shortView(code), code);
+          option.title = viewName(ctx.register, code);
+          return option;
+        }),
+      );
+      select.value = value || route.wv;
+    }
+    viewSelect.value = route.wv;
+    viewSelect.title = viewName(ctx.register, route.wv);
+  };
+  const compare = setupCompare(main, $("#map-right"), $("#divider"), (container, view) => {
+    const made = makeMap(container, view, "Map under the second worldview", { center: [map.getCenter().lng, map.getCenter().lat], zoom: map.getZoom() });
+    gestures(made);
+    return made;
+  });
+  const renderSides = () => {
+    const right = compare.side?.view;
+    $("#right-pick").hidden = !compare.on;
+    $("#worldview-label").textContent = compare.on ? "Left" : "Worldview";
+    $("#compare-toggle").setAttribute("aria-pressed", String(compare.on));
+    $("#compare-toggle").textContent = compare.on ? "Stop comparing" : "Compare";
+    for (const [el, view] of [[$("#side-left"), route.wv], [$("#side-right"), right]] as const) {
+      el.hidden = !compare.on;
+      if (view) el.textContent = shortView(view);
+    }
+    if (right) rightSelect.value = right;
+  };
+  /** The worldview that differs most from the left one's in what the map shows. */
+  const otherView = (): string => {
+    const counts = new Map<string, number>();
+    const { clientWidth, clientHeight } = map.getCanvas();
+    const layers = main.layers.filter((l) => role(l) === "disputed" && map.getLayer(`${l.key}#fill`)).map((l) => `${l.key}#fill`);
+    for (const f of layers.length ? map.queryRenderedFeatures([[0, 0], [clientWidth, clientHeight]], { layers }) : []) {
+      for (const v of String(f.properties.differ ?? "").split("|").filter(Boolean)) counts.set(v, (counts.get(v) ?? 0) + 1);
+    }
+    counts.delete(route.wv);
+    const best = [...counts].sort((a, b) => b[1] - a[1] || (a[0] < b[0] ? -1 : 1))[0]?.[0];
+    return best ?? (route.wv === DE_FACTO ? "IN" : DE_FACTO);
+  };
+  const startCompare = async (view: string) => {
+    setRoute({ ...route, vs: view });
+    const starting = compare.start(view);
+    renderSides();
+    await starting;
+    data.render();
+  };
+  const stopCompare = () => {
+    if (!compare.on) return;
+    const side = compare.side;
+    compare.stop();
+    if (side) views.splice(views.indexOf(side), 1);
+    setRoute({ ...route, vs: undefined });
+    renderSides();
+  };
+  $("#compare-toggle").addEventListener("click", () => (compare.on ? stopCompare() : void startCompare(otherView())));
+  rightSelect.addEventListener("change", () => void startCompare(rightSelect.value).then(renderSides));
+
+  const markView = (wv: string) => {
+    for (const el of document.querySelectorAll<HTMLElement>("button.view")) el.classList.toggle("current", el.dataset.wv === wv);
+    for (const row of inspector.querySelectorAll<HTMLElement>("tr[data-view]")) row.classList.toggle("current", row.dataset.view === wv);
+  };
+  const fillPlaces = () => {
+    $("#quicklinks").innerHTML = GROUPS.map(
+      (g) => `<h2>${escapeHtml(g.title)}</h2><ul class="quicklinks">${g.links
+        .map((l) => `<li><a href="${escapeHtml(quickHash(l, route.wv, route.lang))}" data-ql="${escapeHtml(l.name)}">${escapeHtml(l.name)}</a></li>`)
+        .join("")}</ul>`,
+    ).join("");
+  };
+
+  /** A worldview or language switch: paint, labels and the open answers; never a reload. */
+  const switchTo = (wv: string, language: string) => {
+    const started = performance.now();
+    const viewChanged = wv !== route.wv;
+    const langChanged = language !== lang();
+    if (!viewChanged && !langChanged) return;
+    setRoute({ ...route, wv, lang: language === LOCAL ? undefined : language });
+    if (viewChanged) main.setView(wv);
+    for (const v of views) v.setLanguage(language);
+    map.once("idle", () => metrics.switchMs.push(performance.now() - started));
+    viewSelect.value = wv;
+    viewSelect.title = viewName(ctx.register, wv);
+    langSelect.value = language;
+    if (langChanged) wish();
+    markView(wv);
+    renderSides();
+    fillPlaces();
+    data.render();
+    if (ctx.register && !listSection.hidden) renderList(list, ctx.register, undefined, wv);
+    if (!entrySection.hidden && route.decision) return;
+    if (subject) {
+      const tab = drawerTabs.open;
+      void again();
+      drawerTabs.show(tab);
+    }
+  };
+
+  // --- the decision register -------------------------------------------------------------------------
+
+  let refreshEntry = () => {};
   let opened = 0; // which openDecision call is the latest; older ones stop writing
   const openDecision = (id: string) => {
     showTab("decisions");
+    const register = ctx.register;
     const decision = register?.decisions.find((d) => d.id === id);
     if (!register || !decision) {
       entrySection.hidden = true;
       listSection.hidden = false;
-      status.textContent = register ? `No decision ${id} in the register.` : `No decision register is served.`;
+      toast(register ? `No decision ${id} in the register.` : "No decision register is served.");
       return;
     }
     const call = ++opened;
@@ -414,82 +669,50 @@ async function main() {
     $("#position").textContent = `${i + 1} / ${register.decisions.length}`;
     listSection.hidden = true;
     entrySection.hidden = false;
-    $("#panel").scrollTop = 0;
+    drawer.scrollTop = 0;
     renderList(list, register, id, route.wv);
     const { lat, lon, zoom } = decision.focus;
     marker.setLngLat([lon, lat]).addTo(map);
-    map.flyTo({ center: [lon, lat], zoom, essential: true });
-    renderEntry(entrySection, decision, register, engine, route.wv, () => call === opened);
+    flyToPoint(lat, lon, zoom);
+    refreshEntry = () => void renderEntry(entrySection, decision, register, engine, route.wv, () => call === opened);
+    refreshEntry();
   };
-
   const showList = () => {
     opened++;
     entrySection.hidden = true;
     listSection.hidden = false;
-    if (register) renderList(list, register, undefined, route.wv);
+    if (ctx.register) renderList(list, ctx.register, undefined, route.wv);
   };
-
   const openQuick = (name: string) => {
     const link = QUICKLINKS.find((l) => l.name === name);
     if (!link) {
-      status.textContent = `No quick-link ${name}.`;
+      toast(`No quick-link ${name}.`);
       return;
     }
-    map.flyTo({ center: [link.lon, link.lat], zoom: link.z, essential: true, duration: 800 });
-    inspectPoint(link.lat, link.lon, link.name);
-  };
-
-  const markView = (wv: string) => {
-    for (const el of document.querySelectorAll<HTMLElement>("button.view")) el.classList.toggle("current", el.dataset.wv === wv);
-    for (const row of inspector.querySelectorAll<HTMLElement>("tr[data-view]")) row.classList.toggle("current", row.dataset.view === wv);
-  };
-
-  /** A worldview or language switch: paint, labels and the open answers; never a reload. */
-  const switchTo = (wv: string, language: string) => {
-    const started = performance.now();
-    const viewChanged = wv !== route.wv;
-    const langChanged = language !== lang();
-    if (!viewChanged && !langChanged) return;
-    setRoute({ ...route, wv, lang: language === LOCAL ? undefined : language });
-    if (viewChanged) paintWorldview(map, layers, wv);
-    relabel();
-    map.once("idle", () => metrics.switchMs.push(performance.now() - started));
-    viewSelect.value = wv;
-    langSelect.value = language;
-    titleView();
-    markView(wv);
-    if (overlayMode && overlayMode !== QUALITY) drawOverlay();
-    for (const a of document.querySelectorAll<HTMLAnchorElement>("#quicklinks a[data-ql]")) {
-      const link = QUICKLINKS.find((l) => l.name === a.dataset.ql);
-      if (link) a.href = quickHash(link, wv, route.lang);
-    }
-    if (register && !listSection.hidden) renderList(list, register, undefined, wv);
-    if (!entrySection.hidden && route.decision && viewChanged) markView(wv);
-    else if (inspectedArea && (langChanged || viewChanged)) inspectAreaText(inspectedArea);
-    else if (inspected && (langChanged || viewChanged)) inspectPoint(inspected.lat, inspected.lon, inspected.title);
+    void inspectPoint(link.lat, link.lon, link.name);
+    flyToPoint(link.lat, link.lon, link.z, 800);
   };
 
   /** Shows what the hash says: an entry, a quick-link, or a place. */
   const follow = () => {
     const previous = route;
-    route = parseHash(location.hash);
-    if (route.wv !== previous.wv || (route.lang ?? LOCAL) !== (previous.lang ?? LOCAL)) {
-      const next = route;
-      route = previous;
-      switchTo(next.wv, next.lang ?? LOCAL);
-      route = next;
-    }
+    const next = parseHash(location.hash);
+    // links inside the page don't carry the comparison: it stays until it is stopped. The new place
+    // is the route before anything below writes the address
+    route = { ...next, vs: next.vs ?? compare.side?.view, wv: previous.wv, lang: previous.lang };
+    if (next.wv !== previous.wv || (next.lang ?? LOCAL) !== (previous.lang ?? LOCAL)) switchTo(next.wv, next.lang ?? LOCAL);
+    if (next.vs && next.vs !== compare.side?.view) void startCompare(next.vs).then(renderSides);
     if (route.decision) {
       if (route.decision !== previous.decision || entrySection.hidden) openDecision(route.decision);
       return;
     }
     showList();
     if (route.ql) {
-      if (route.ql !== previous.ql || !inspected) openQuick(route.ql);
+      if (route.ql !== previous.ql || subject?.kind !== "point") openQuick(route.ql);
       return;
     }
     if (route.area) {
-      if (route.area !== inspectedArea) inspectAreaText(route.area);
+      if (!(subject?.kind === "area" && subject.text === route.area)) void inspectAreaText(route.area);
       return;
     }
     if (route.lat !== undefined && route.lon !== undefined) {
@@ -497,6 +720,85 @@ async function main() {
     }
   };
 
+  // --- the tour ------------------------------------------------------------------------------------
+
+  const tour = setupTour($("#tour"), [
+    {
+      title: "One map, read from files",
+      text: "Everything you see is drawn in this page from placewise packs. No map server, no API: the same files answer lookups in Python, Rust and JavaScript.",
+      enter: () => {
+        clearSubject();
+        drawerTabs.show(null);
+        flyToPoint(24, 12, phone.matches ? 1.05 : 1.9, 1200);
+      },
+    },
+    {
+      title: "Click an area",
+      text: "A click zooms to the area under the pointer and opens its card: where it lies, its codes, its source, and who sees it otherwise. Try another one yourself.",
+      enter: () => {
+        flyToPoint(46.8, 2.35, 5.2, 1800);
+        const open = () => {
+          if ($("#tour-title")?.textContent !== "Click an area") map.off("render", open);
+          else if (!map.isMoving()) {
+            const all = main.areasAt(map.project([2.35, 48.1]));
+            const area = all.find((a) => a.role === "admin1");
+            if (!area) return; // its tile isn't in yet
+            map.off("render", open);
+            void openCard(area, 48.1, 2.35, all, "stay");
+          }
+        };
+        map.on("render", open);
+      },
+    },
+    {
+      title: "Detail arrives as you zoom",
+      text: "From zoom 5 the packs of the countries in view load by themselves, parks from zoom 7, postcodes once you switch them on. Watch the chips at the bottom.",
+      enter: () => {
+        clearSubject();
+        drawerTabs.show(phone.matches ? null : "layers");
+        flyToPoint(46.55, 8.2, 7.4, 2000);
+      },
+    },
+    {
+      title: "Double-click for the exact point",
+      text: "Every field of the answer, the layer and licence it came from, and what each of 31 worldviews would answer instead. This is Srinagar, in Kashmir.",
+      enter: () => {
+        void inspectPoint(34.0837, 74.7973, "Srinagar");
+        flyToPoint(34.0837, 74.7973, 5.6, 2000);
+      },
+    },
+    {
+      title: "Two worldviews, side by side",
+      text: "Pick any worldview at the bottom right, or compare two and drag the divider. Hatching marks disputed areas; orange where a view differs from who administers the ground.",
+      enter: () => {
+        clearSubject();
+        drawerTabs.show(null);
+        void startCompare("IN");
+        flyToPoint(33.5, 77.5, 4.6, 1200);
+      },
+    },
+    {
+      title: "What the data covers",
+      text: "The Data tab maps how deep each country goes, lists what is known to be missing, and shows every pack and source with its date and licence.",
+      enter: () => {
+        stopCompare();
+        if (report) data.showMap("depth");
+        showTab("data");
+        flyToPoint(20, 15, phone.matches ? 1.05 : 1.7, 1600);
+      },
+    },
+  ], () => {
+    stopCompare();
+    data.showMap(null);
+  });
+  $("#tour-start").addEventListener("click", () => tour.start());
+
+  // --- wiring --------------------------------------------------------------------------------------
+
+  fillViews();
+  fillLanguages();
+  fillPlaces();
+  renderSides();
   window.addEventListener("hashchange", follow);
   viewSelect.addEventListener("change", () => switchTo(viewSelect.value, lang()));
   langSelect.addEventListener("change", () => switchTo(route.wv, langSelect.value));
@@ -509,82 +811,109 @@ async function main() {
   const go = (id: string | undefined) => {
     if (id) location.hash = formatHash({ decision: id, wv: route.wv, lang: route.lang });
   };
-  $<HTMLButtonElement>("#prev").addEventListener("click", (e) => go((e.currentTarget as HTMLElement).dataset.id));
-  $<HTMLButtonElement>("#next").addEventListener("click", (e) => go((e.currentTarget as HTMLElement).dataset.id));
-  $<HTMLButtonElement>("#to-list").addEventListener("click", () => {
-    const c = map.getCenter();
-    location.hash = formatHash({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
+  for (const id of ["#prev", "#next"]) $(id).addEventListener("click", (e) => go((e.currentTarget as HTMLElement).dataset.id));
+  $("#to-list").addEventListener("click", () => {
+    location.hash = formatHash(placeRoute());
   });
   document.addEventListener("keydown", (event) => {
-    const typing = (event.target as HTMLElement).closest("input, select, textarea");
-    if (typing || event.metaKey || event.ctrlKey || event.altKey) return;
+    if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey || !$("#start-screen").hidden) return;
+    if ((event.target as HTMLElement).closest("input, select, textarea")) return;
     if (event.key === "/") {
       event.preventDefault();
-      $<HTMLInputElement>("#search").focus();
-      return;
+      $("#search").focus();
+    } else if (event.key === "Escape" && !draw.tool?.mode) {
+      drawerTabs.close();
+    } else if (!entrySection.hidden && drawerTabs.open === "decisions") {
+      if (event.key === "p" || event.key === "[") $("#prev").click();
+      if (event.key === "n" || event.key === "]") $("#next").click();
     }
-    if (entrySection.hidden || $("#panel-decisions").hidden) return;
-    if (event.key === "p" || event.key === "[") $<HTMLButtonElement>("#prev").click();
-    if (event.key === "n" || event.key === "]") $<HTMLButtonElement>("#next").click();
   });
   // a place route follows the map; an entry's or a quick-link's route stays as it is
   map.on("moveend", () => {
-    if (route.decision || route.ql || route.area) return;
-    const c = map.getCenter();
-    setRoute({ lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, lang: route.lang });
+    wish();
+    if (!route.decision && !route.ql && !route.area) setRoute(placeRoute());
   });
+  // the countries in view are read off the map: again once their tiles are in
+  map.on("idle", () => wish());
   map.on("dragstart", () => {
-    if (route.ql) setRoute({ ...route, ql: undefined });
+    if (route.ql) setRoute(placeRoute());
   });
-  map.on("click", (event: maplibregl.MapMouseEvent) => {
-    if (draw.takeClick() || draw.mode) return; // drawing an area
-    if (route.ql) setRoute({ ...route, ql: undefined });
-    inspectPoint(event.lngLat.lat, event.lngLat.lng);
-  });
-  // keyboard: Enter on the map inspects its centre
+  // keyboard: Enter on the map resolves its centre
   map.getCanvas().addEventListener("keydown", (event) => {
-    if (event.key !== "Enter") return;
-    const c = map.getCenter();
-    inspectPoint(c.lat, c.lng);
+    if (event.key !== "Enter" || draw.tool?.mode) return;
+    const c = map.getCenter().wrap();
+    if (route.ql) setRoute(placeRoute());
+    void inspectPoint(c.lat, c.lng);
+    reveal(c.lat, c.lng);
   });
-
   setupSearch($<HTMLInputElement>("#search"), $<HTMLUListElement>("#suggestions"), engine, () => {
     const c = map.getCenter();
     return [c.lat, c.lng];
   }, (pick) => {
-    map.flyTo({ center: [pick.lon, pick.lat], zoom: pick.z, essential: true });
-    if (route.ql) setRoute({ ...route, ql: undefined });
-    inspectPoint(pick.lat, pick.lon, pick.name);
+    if (route.ql || route.decision) setRoute(placeRoute());
+    void inspectPoint(pick.lat, pick.lon, pick.name);
+    flyToPoint(pick.lat, pick.lon, pick.z);
+  });
+  void main.ready.then(() => {
+    draw.tool = setupDraw(map);
+    gestures(main);
   });
 
+  // --- start ---------------------------------------------------------------------------------------
+
+  const registerLoaded = loadRegister().catch((error) => {
+    toast(String(error));
+    return null as Register | null;
+  });
+  if (state.mode === "cache" && !state.started && !agreed()) {
+    $("#page").inert = true;
+    await askToStart($("#start-screen"), state);
+    $("#page").inert = false;
+  }
+  metrics.startedMs = performance.now();
+  $("#first-paint").hidden = false;
+  metrics.engine = await engine.started;
+  if (metrics.engine !== "wasm") {
+    $("#first-paint").hidden = true;
+    toast("The map can't be drawn: this browser didn't start the wasm engine. The server still answers lookups.");
+  }
+  wish();
+  await library.begin().catch((error) => toast(String(error instanceof Error ? error.message : error)));
+  if (metrics.engine !== "wasm") status.textContent = `${library.index.packs.length} packs served; engine: ${metrics.engine}.`;
+
+  const register = (ctx.register = await registerLoaded);
+  fillViews();
+  renderSides();
+  if (metrics.engine !== "wasm") void readReport(); // otherwise once a pack is open
+  if (register) {
+    const count = (s: string) => register.decisions.filter((d) => d.status === s).length;
+    $("#decisions-count").textContent =
+      `${register.decisions.length} entries: ${count("approved")} approved, ${count("expired")} expired, ` +
+      `${count("proposed")} proposed; ${register.closer.size} to look at closely`;
+  } else {
+    $("#decisions-count").textContent = "No register is served: start `placewise sandbox --decisions DIR`.";
+  }
+
+  // a link to an answer waits for a pack to answer it; the rest of the page does not
+  if (metrics.engine === "wasm" && (route.decision || route.ql || route.area || route.vs)) {
+    if (!route.decision) showList();
+    await packsOpen;
+  }
+  if (route.vs) void startCompare(route.vs).then(renderSides);
   if (route.decision) openDecision(route.decision);
   else {
     showList();
     if (route.ql) openQuick(route.ql);
     else if (route.area) {
       const area = parseArea(route.area)!;
-      const [s, w, n, e] = Array.isArray(area)
-        ? area
-        : [Math.min(...area.coordinates[0].map((p) => p[1])), Math.min(...area.coordinates[0].map((p) => p[0])),
-           Math.max(...area.coordinates[0].map((p) => p[1])), Math.max(...area.coordinates[0].map((p) => p[0]))];
-      if (w <= e) map.fitBounds([[w, s], [e, n]], { padding: 60, duration: 0, maxZoom: 14 });
-      inspectAreaText(route.area);
+      const ring = Array.isArray(area) ? [[area[1], area[0]], [area[3], area[2]]] : area.coordinates[0];
+      const [lons, lats] = [ring.map((p) => p[0]), ring.map((p) => p[1])];
+      await main.ready;
+      void inspectAreaText(route.area);
+      const box: Box = Array.isArray(area) ? area : [Math.min(...lats), Math.min(...lons), Math.max(...lats), Math.max(...lons)];
+      flyToBox(box, true);
     }
   }
-  if (register) {
-    const count = (s: string) => register.decisions.filter((d) => d.status === s).length;
-    $("#decisions-count").textContent =
-      `${register.decisions.length} entries: ${count("approved")} approved, ${count("expired")} expired, ` +
-      `${count("proposed")} proposed; ${register.closer.size} to look at closely`;
-    for (const option of viewSelect.options) option.title = fullName(register, option.value) ?? viewName(register, option.value);
-  } else {
-    $("#decisions-count").textContent = "none served: start `placewise sandbox --decisions DIR`";
-  }
-  const served = packs.length;
-  status.textContent =
-    `${served} packs served; engine: ${kind}; ${layers.length} layers drawn` +
-    (report ? "; coverage report loaded" : "") +
-    ". Click the map to inspect a point.";
 }
 
-main();
+void main();

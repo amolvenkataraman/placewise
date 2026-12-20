@@ -32,8 +32,7 @@ REPORT = {"kind": "placewise-coverage", "schema": 1, "version": VERSION, "countr
 
 def make_release(folder, version=VERSION, packs=PACKS, spot="Spot"):
     """The release's files in `folder`: index-v3.json, a `.pw` per pack and its coverage report."""
-    folder.mkdir(parents=True, exist_ok=True)
-    files = []
+    built = []
     for name, (kind, covers, requires) in packs.items():
         layer = LayerData(
             name="spots",
@@ -46,15 +45,28 @@ def make_release(folder, version=VERSION, packs=PACKS, spot="Spot"):
         about = {"kind": kind, "covers": covers, "requires": requires, "fallback": []}
         if name.endswith("-sa"):
             about["share_alike"] = True
-        built = write_pack(
-            folder.parent / "built" / folder.name, name, version, [layer],
-            created="2026-12-01T00:00:00Z", about=about,
-        )  # fmt: skip
-        target = folder / f"{name}-{version}.pw"
-        convert(built, target, threads=1)
-        files.append(target)
+        built.append(
+            write_pack(
+                folder.parent / "built" / folder.name,
+                name,
+                version,
+                [layer],
+                created="2026-12-01T00:00:00Z",
+                about=about,
+            )
+        )
+    return publish(folder, version, built, {**REPORT, "version": version})
+
+
+def publish(folder, version, built, report):
+    """Turn the `built` pack folders into a release's files in `folder`."""
+    folder.mkdir(parents=True, exist_ok=True)
+    files = []
+    for pack in built:
+        files.append(folder / f"{pack.name}.pw")
+        convert(pack, files[-1], threads=1)
     index = pack3_index.build(files, budget=800, assets=len(files))
-    body = json.dumps({**REPORT, "version": version}).encode()
+    body = json.dumps(report).encode()
     name = f"coverage-{version}.json"
     (folder / name).write_bytes(body)
     index["files"] = {
