@@ -970,7 +970,8 @@ At the top level:
   base URL joined with its `url`, so any static copy of the release's files, `file://` included,
   is a mirror. Clients try the mirrors the caller or settings add first, then the index's own
   location, then these, in order ("Mirrors and the order copies are tried"); integrity comes from
-  the hashes, never the host.
+  the hashes, never the host. `packbuild.release` lists the release's own GitHub page first, then
+  each `--mirror`, so the index alone is enough to install from.
 - `assets`: the **release asset budget hook**. `count` is every asset of the release
   (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION and
   DISCLAIMER; no `index.json` and no schema-2 archive since the freeze); `budget` is 800. The pack

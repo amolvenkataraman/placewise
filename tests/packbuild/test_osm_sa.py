@@ -7,7 +7,7 @@ import json
 import numpy as np
 import pytest
 
-from packbuild import datasets, release, release_notes
+from packbuild import datasets, release_checks, release_notes
 from packbuild.osm import extract, report, sa
 from placewise.attribution import load_sources
 from placewise.packs import open_pack
@@ -89,20 +89,26 @@ def test_a_pack_holds_admin_layers_and_odbl_notices(tmp_path):
     assert manifest["attribution"] == "© OpenStreetMap contributors"
     assert manifest["covers"] == ["AL", "XK"] and manifest["requires"] == ["world"]
     assert manifest["fallback"] == []
-    release._check_share_alike(path, manifest, load_sources())  # passes
+    release_checks.check_share_alike(path, manifest, load_sources())  # passes
     assert open_pack(path)["admin3"].count == 1
 
 
 def test_the_release_refuses_a_share_alike_pack_without_notices_or_with_other_data(tmp_path):
     known = load_sources()
-    good = {"name": "x-sa", "sources": ["openstreetmap"], **{k: "v" for k in release.SHARE_ALIKE_NOTICES}}
-    release._check_share_alike(tmp_path, good, known)
+    good = {
+        "name": "x-sa",
+        "sources": ["openstreetmap"],
+        **{k: "v" for k in release_checks.SHARE_ALIKE_NOTICES},
+    }
+    release_checks.check_share_alike(tmp_path, good, known)
     with pytest.raises(ValueError, match="share-alike data only"):
-        release._check_share_alike(tmp_path, {**good, "sources": ["openstreetmap", "naturalearth"]}, known)
+        release_checks.check_share_alike(
+            tmp_path, {**good, "sources": ["openstreetmap", "naturalearth"]}, known
+        )
     with pytest.raises(ValueError, match="lacks licence"):
-        release._check_share_alike(tmp_path, {**good, "licence": ""}, known)
+        release_checks.check_share_alike(tmp_path, {**good, "licence": ""}, known)
     with pytest.raises(ValueError, match="fallback"):
-        release._check_share_alike(tmp_path, {**good, "fallback": ["world"]}, known)
+        release_checks.check_share_alike(tmp_path, {**good, "fallback": ["world"]}, known)
     notes = release_notes.share_alike_notes(
         ["world", "x-sa"], {"world": {}, "x-sa": {**good, "share_alike": True}}
     )

@@ -247,6 +247,21 @@ def test_publish_builds_the_gh_command_and_by_default_runs_nothing(plan, runs, v
     assert "gh release create 2026.12" in capsys.readouterr().out
 
 
+def test_a_prerelease_isnt_the_latest_release(plan, runs):
+    cmd = release.publish(plan, prerelease=True)
+    assert "--prerelease" in cmd and "--latest" not in cmd
+
+
+def test_the_mirrors_are_the_releases_own_page_then_the_extra_ones():
+    github = "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.12/"
+    assert release.release_mirrors("2026.12") == (github,)
+    assert release.release_mirrors("2026.12", ["https://cdn.example.org/pw/{version}"]) == (
+        github, "https://cdn.example.org/pw/2026.12/",
+    )  # fmt: skip
+    with pytest.raises(ValueError, match="http"):
+        release.release_mirrors("2026.12", ["/srv/pw"])
+
+
 def test_publish_takes_the_repo_and_tag_as_arguments(plan, runs):
     cmd = release.publish(plan, repo="someone/mirror", tag="2026.12.2")
     assert cmd[3:6] == ["2026.12.2", "--repo", "someone/mirror"]
@@ -344,6 +359,18 @@ def test_cli_prepares_only_by_default(tmp_path, built, clean, runs, capsys):
     assert (out / "index-v3.json").is_file() and (out / "build-manifest.json").is_file() and runs == []
     printed = capsys.readouterr().out
     assert "world-2026.12.pw" in printed and "gh release create" in printed
+    index = json.loads((out / "index-v3.json").read_text())
+    assert index["mirrors"] == list(release.release_mirrors("2026.12"))
+
+
+def test_cli_prerelease_says_how_to_promote_it(tmp_path, built, clean, runs, capsys):
+    out = tmp_path / "release"
+    argv = _argv(built, out, "--prerelease", "--mirror", "https://cdn.example.org/{version}/")
+    assert release.main(argv) == 0
+    printed = capsys.readouterr().out
+    assert "--prerelease " in printed
+    assert "gh release edit 2026.12 --repo amolvenkataraman/placewise-data --prerelease=false" in printed
+    assert json.loads((out / "index-v3.json").read_text())["mirrors"][1] == "https://cdn.example.org/2026.12/"
 
 
 def test_cli_publish_refuses_without_the_environment_switch(tmp_path, built, runs, capsys):

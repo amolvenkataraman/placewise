@@ -17,6 +17,14 @@ attestation bundle placewise-data's attest workflow makes at publish), `SHA256SU
 `release-notes.md` (the release description, not an asset). The directory is a complete mirror
 but for that bundle. It then prints the `gh release create` command it would run.
 `--publish` runs it, and is refused unless PLACEWISE_ALLOW_PUBLISH=1 is set as well.
+`--prerelease` publishes the same files without making them the latest release, so clients don't
+see them until `gh release edit <tag> --prerelease=false --latest` does (docs/self-hosting.md,
+"Trying a release before it is out").
+
+index-v3.json is also the release's mirror list: beside each pack's sha256 its `mirrors` name the
+places holding these files, the release's own page on GitHub first (RELEASE_URL), then each
+`--mirror`. Wherever a copy of index-v3.json is read from, a pack missing beside it is fetched
+from there.
 
 **index.json is frozen at data 2026.11.1** (packbuild.frozen; maintainer decision 2026-12-16).
 placewise 0.1.x and 0.2.x stay on that release, which stays published as it is. They fetch
@@ -70,6 +78,8 @@ from placewise.packs import open_pack
 from . import build_manifest, decisions, frozen, lockfile
 from .pack3 import index as pack3_index
 from .planner.units import EXTRA_ASSETS, Policy
+from .release_checks import check_plan, check_share_alike
+from .release_mirrors import release_mirrors
 from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
 
 DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
@@ -113,7 +123,7 @@ class ReleasePlan:
 
 
 def prepare_release(
-    pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET, pw=(), provenance=None, plan=None
+    pack_dirs, out_dir, lock=None, budget=ASSET_BUDGET, pw=(), provenance=None, plan=None, mirrors=()
 ) -> ReleasePlan:
     """Check the built packs in `pack_dirs` and release their schema-3 conversions `pw` (one
     `<name>-<version>.pw` per pack directory) into `out_dir`. Everything is checked before anything
@@ -123,7 +133,9 @@ def prepare_release(
     assets is refused, and so is one that would touch the frozen 2026.11.1 release
     (packbuild.frozen). `provenance`: the manifest's `code` and `data` parts (default: read from
     git, packbuild.build_manifest.provenance). `plan`: the planner's plan-<version>.json the packs
-    were built to, released as plan.json; the packs and the asset count must be the plan's."""
+    were built to, released as plan.json; the packs and the asset count must be the plan's.
+    `mirrors`: base URLs of copies of the release, in order, listed in index-v3.json
+    (release_mirrors)."""
     pack_dirs = [Path(p) for p in pack_dirs]
     pw = [Path(p) for p in pw]
     out_dir = Path(out_dir)
@@ -165,7 +177,7 @@ def prepare_release(
                 f"they may only go in a share-alike pack, named <name>{consts.SHARE_ALIKE_SUFFIX}"
             )
         if m["name"].endswith(consts.SHARE_ALIKE_SUFFIX):
-            _check_share_alike(path, m, known)
+            check_share_alike(path, m, known)
         open_pack(path, verify=True)
     released = {f"{m['name']}-{m['version']}{PACK_FILE_SUFFIX}" for m in manifests}
     given = [p.name for p in pw]
@@ -207,7 +219,7 @@ def prepare_release(
             f"a release is one version (lockstep); these packs are at {', '.join(sorted(versions))}"
         )
     version = versions.pop()
-    planned = _check_plan(plan, version, given, assets) if plan is not None else None
+    planned = check_plan(plan, version, given, assets) if plan is not None else None
     other = (pack3_index.INDEX_V3_JSON, frozen.FROZEN_INDEX, ATTRIBUTION_FILE, DISCLAIMER_FILE)
     other += (build_manifest.NAME, SUMS_FILE, *((PLAN_FILE,) if planned else ()))
     blocked = frozen.asset_problems(version, [*other, *given])
@@ -216,7 +228,7 @@ def prepare_release(
     blocked += decisions.check_names(pw_manifests, entries)
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
-    index_doc = pack3_index.build(pw, budget=budget, assets=assets)  # urls: the file names
+    index_doc = pack3_index.build(pw, budget=budget, assets=assets, mirrors=mirrors)  # urls: the file names
     input_rows = build_manifest.inputs(pack_dirs, entries)
     prov = provenance if provenance is not None else build_manifest.provenance(lock)
 
@@ -248,31 +260,12 @@ def prepare_release(
     )  # fmt: skip
 
 
-def _check_plan(path, version, given, assets):
-    """The plan's bytes, once its version, packs and asset count are the release's."""
-    data = Path(path).read_bytes()
-    doc = json.loads(data)
-    planned = {f"{n}-{version}{PACK_FILE_SUFFIX}" for n in doc["packs"]}
-    problems = []
-    if doc.get("version") != version:
-        problems.append(f"the plan is for {doc.get('version')}, the packs are {version}")
-    if missing := sorted(planned - set(given)):
-        problems.append(f"planned but not given: {', '.join(missing)}")
-    if extra := sorted(set(given) - planned):
-        problems.append(f"given but not planned: {', '.join(extra)}")
-    if (count := doc.get("assets", {}).get("count")) != assets:
-        problems.append(f"the plan counts {count} release assets, the release {assets}")
-    if problems:
-        raise ValueError(f"the release is not its plan ({path}):\n" + "\n".join(f"- {p}" for p in problems))
-    return data
-
-
-def publish(plan, repo=DATA_REPO, tag=None, dry_run=True):
+def publish(plan, repo=DATA_REPO, tag=None, dry_run=True, prerelease=False):
     """The `gh release create` command for `plan`. dry_run (the default) prints it and runs
     nothing; dry_run=False runs it, and only when PLACEWISE_ALLOW_PUBLISH=1 is set. Either way a
     tag or asset that would touch the frozen 2026.11.1 release is refused (packbuild.frozen); for
     real, so is a manifest that names no clean commit, and (on the data repository) a frozen release
-    that no longer matches its pins."""
+    that no longer matches its pins. `prerelease`: not the latest release until promoted."""
     tag = plan.version if tag is None else tag
     if not re.fullmatch(PACK_VERSION_PATTERN, tag):
         raise ValueError(f"tag {tag!r} must be a CalVer data version like 2026.11 or 2026.11.1")
@@ -288,7 +281,8 @@ def publish(plan, repo=DATA_REPO, tag=None, dry_run=True):
         "--repo", repo,
         "--title", f"placewise data {tag}",
         "--notes-file", str(plan.notes),
-        "--latest",  # placewise reads releases/latest/download/index-v3.json
+        # placewise reads releases/latest/download/index-v3.json, which a prerelease never is
+        "--prerelease" if prerelease else "--latest",
         *[str(p) for p in plan.assets],
     ]  # fmt: skip
     print(shlex.join(cmd))
@@ -344,23 +338,6 @@ def _copy_into(path, out_dir):
 
 # what every -sa pack's manifest must carry (ODbL 4.2: the licence and the copyright notice in the
 # database; packbuild.osm.sa.ABOUT)
-SHARE_ALIKE_NOTICES = ("share_alike", "licence", "licence_url", "attribution", "notice")
-
-
-def _check_share_alike(path, m, known):
-    """A -sa pack holds share-alike data only (OSM never shares a file with other data: the ODbL's
-    Collective Database carve-out) and carries its licence and notices in its manifest."""
-    if other := [s for s in m["sources"] if not known[s].share_alike]:
-        raise ValueError(
-            f"{path}: share-alike pack {m['name']!r} also holds {', '.join(other)}; a -sa pack holds "
-            "share-alike data only (placewise-data research/licences/ODbL-1.0.md)"
-        )
-    if missing := [k for k in SHARE_ALIKE_NOTICES if not m.get(k)]:
-        raise ValueError(f"{path}: share-alike pack {m['name']!r} lacks {', '.join(missing)} in pack.json")
-    if m.get("fallback"):
-        raise ValueError(f"{path}: share-alike pack {m['name']!r} may not name a fallback")
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(prog="python -m packbuild.release", description=__doc__.split("\n")[0])
     parser.add_argument(
@@ -380,14 +357,29 @@ def main(argv=None):
     parser.add_argument(
         "--publish", action="store_true", help=f"create the GitHub release (needs {ALLOW_PUBLISH_ENV}=1)"
     )
+    parser.add_argument(
+        "--prerelease", action="store_true",
+        help="publish without making it the latest release, to try it first",
+    )  # fmt: skip
+    parser.add_argument(
+        "--mirror", action="append", default=[], metavar="URL",
+        help="another base URL that will hold the release's files, listed in index-v3.json after "
+        "GitHub's; {version} stands for the version (repeatable)",
+    )  # fmt: skip
     args = parser.parse_args(argv)
     if args.publish and os.environ.get(ALLOW_PUBLISH_ENV) != "1":
         print(f"refusing to publish: set {ALLOW_PUBLISH_ENV}=1 as well as --publish", file=sys.stderr)
         return 2
-    plan = prepare_release(args.packs, args.out, pw=args.pw, plan=args.plan)
+    version = args.tag or _manifest(args.packs[0])["version"]
+    mirrors = release_mirrors(version, args.mirror, args.repo)
+    plan = prepare_release(args.packs, args.out, pw=args.pw, plan=args.plan, mirrors=mirrors)
     for path in (*plan.assets, plan.notes):
         print(f"{path.stat().st_size:>12,}  {path}")
-    publish(plan, repo=args.repo, tag=args.tag, dry_run=not args.publish)
+    publish(plan, repo=args.repo, tag=args.tag, dry_run=not args.publish, prerelease=args.prerelease)
+    if args.prerelease:
+        print(
+            f"to make it the latest: gh release edit {version} --repo {args.repo} --prerelease=false --latest"
+        )
     return 0
 
 
