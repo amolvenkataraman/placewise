@@ -183,7 +183,7 @@ ENGLISH = {
     "Montreal City Hall": ("Montreal", "Montreal"),
     "Chateau Frontenac": ("Quebec City", "Quebec City"),
     "Thane Station": ("Thane", "Thane"),
-    "Cellular Jail": ("Srivijayapuram", "Srivijayapuram"),  # Port Blair, renamed in 2024
+    "Cellular Jail": ("Sri Vijaya Puram", "Sri Vijaya Puram"),  # Port Blair, renamed in 2024
 }
 
 

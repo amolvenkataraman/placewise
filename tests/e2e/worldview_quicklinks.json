@@ -967,13 +967,13 @@
      "disputed": null,
      "water": null,
      "decision": "0006",
-     "label": "Macau, Macao"
+     "label": "Macao"
     },
     "CN": {
      "country": "iso:CN",
      "country_name": "China",
      "admin1": "iso:CN-MO",
-     "label": "Macau, Macao, China"
+     "label": "Macao, China"
     }
    },
    "decisions": {
@@ -994,6 +994,31 @@
       "admin1": "澳门"
      }
     }
+   }
+  },
+  "Macau (world without names tables)": {
+   "answers": {
+    "de_facto": {
+     "country": "iso:MO",
+     "country_name": "Macao",
+     "admin1": "iso:MO-M",
+     "admin2": null,
+     "disputed": null,
+     "water": null,
+     "decision": "0006",
+     "label": "Macau, Macao"
+    },
+    "CN": {
+     "country": "iso:CN",
+     "country_name": "China",
+     "admin1": "iso:CN-MO",
+     "label": "Macau, Macao, China"
+    }
+   },
+   "decisions": {
+    "de_facto": [
+     "0006"
+    ]
    }
   },
   "Taipei": {
