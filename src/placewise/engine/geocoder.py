@@ -42,7 +42,7 @@ from placewise.constants import lookup as const
 from placewise.constants import parks as parks_const
 from placewise.constants import water as water_const
 from placewise.constants.overrides import SOURCE_PREFIX
-from placewise.model import CityRule, PlaceKind, Relation, Settings
+from placewise.model import CityRule, PlaceKind, Relation
 from placewise.model.geometry import box_or_polygon
 from placewise.packs import Pack, once, open_pack
 from placewise.store.resolve.share_alike import check_packs
@@ -67,10 +67,16 @@ class Geocoder:
     (settings.data.mode) the packs a batch or a search needs are fetched and attached before it
     runs (placewise.engine._ondemand). overrides: any object with
     `apply(result, lat, lon) -> Result`, applied last to every answer; its optional `area_effects`
-    tells area lookups which fields it changes, and where (docs/area-lookup.md, "Override hooks")."""
+    tells area lookups which fields it changes, and where (docs/area-lookup.md, "Override hooks").
+    settings: default: the user's, from placewise.toml and the environment (placewise.load_settings);
+    `Settings()` is the shipped defaults whatever those say."""
 
     def __init__(self, packs=None, settings=None, store=None, overrides=None):
-        self.settings = settings or Settings()
+        if settings is None:
+            from placewise.config import load_settings
+
+            settings = load_settings()
+        self.settings = settings
         self._store = None  # the store packs come from on demand; None for packs given explicitly
         self._attach_lock = threading.Lock()
         if packs is None:

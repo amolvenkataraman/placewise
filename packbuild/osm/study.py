@@ -29,6 +29,7 @@ import numpy as np
 
 from placewise.constants import lookup as lookup_const
 from placewise.engine import Geocoder
+from placewise.model import Settings
 
 from ..coverage import layers as cov_layers
 from ..fetch import fetch
@@ -163,7 +164,7 @@ class Countries:
     """The engine's country (de facto) at points, from the world pack."""
 
     def __init__(self, world):
-        self.geo = Geocoder(packs=[world])
+        self.geo = Geocoder(packs=[world], settings=Settings())
         self.admin = self.geo.admin
         self.wv = self.admin.worldviews
 

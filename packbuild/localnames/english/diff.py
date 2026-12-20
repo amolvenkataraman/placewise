@@ -97,9 +97,10 @@ def names(geo, prefs, batch=20000):
 
 def _geocoder(paths):
     from placewise.engine import Geocoder
+    from placewise.model import Settings
 
     world_first = sorted(paths, key=lambda p: (not re.match(r"world-\d", p.name), p.name))
-    return Geocoder(packs=world_first)
+    return Geocoder(packs=world_first, settings=Settings())
 
 
 def diff(release, now):

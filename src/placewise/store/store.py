@@ -29,6 +29,7 @@ from .paths import Layout, check_name, resolve_data_dir
 class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
     """Packs on disk under `<data_dir>/packs/<name>-<version>/`, fed from an index of releases.
 
+    settings: DataSettings; default: the user's, from placewise.toml and the environment.
     data_dir: overrides DataSettings.data_dir, $PLACEWISE_DATA_DIR and the platform default.
     index_url: overrides DataSettings.index_url, $PLACEWISE_INDEX_URL and the published default.
     mirrors: copies of the release (base URLs, file:// URLs or local directories) to try before
@@ -36,7 +37,11 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
     """
 
     def __init__(self, data_dir=None, settings: DataSettings | None = None, index_url=None, mirrors=()):
-        self.settings = settings or DataSettings()
+        if settings is None:
+            from placewise.config import load_settings  # placewise.config needs the store's constants
+
+            settings = load_settings().data
+        self.settings = settings
         self.layout = Layout(resolve_data_dir(data_dir, self.settings))
         self.index_url = (
             index_url

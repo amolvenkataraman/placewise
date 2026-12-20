@@ -196,6 +196,7 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
     `weight(lat, lon)` (popgrid.Population.density): each set also sums it as "weight" and, over
     the differing points, "weight_differ"."""
     from placewise.engine import Geocoder
+    from placewise.model import Settings
     from placewise.tools.golden import plan as golden_plan
 
     world, admin = Path(world), Path(admin)
@@ -205,7 +206,7 @@ def check(world, admin, *, sets=("e2e", "edges", "borders", "disputed", "uniform
     tol_km = max(meta[n]["outline"]["tolerance_e7"] for n in SIMPLIFIED) / 1e7 * 111.32
     plan = golden_plan.build([world], Path("tests/e2e"), sets=sets, uniform=uniform, borders=borders,
                              disputed=disputed)  # fmt: skip
-    a, b = Geocoder(packs=[str(reference or world)]), Geocoder(packs=[str(admin)])
+    a, b = (Geocoder(packs=[str(p)], settings=Settings()) for p in (reference or world, admin))
     outlines = _Outlines(world)
     report = {"queries": 0, "same": 0, "within_bound": 0, "faults": 0, "by_set": {}, "examples": [],
               "edge_km": [], "edge_why": [], "why": {}}  # fmt: skip

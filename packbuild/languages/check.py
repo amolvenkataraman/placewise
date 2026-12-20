@@ -215,6 +215,7 @@ def world_pack_ids(pack_dir):
     a built world pack: the keywords of check()."""
     from placewise.constants.worldviews import AREA_NAMES
     from placewise.engine import Geocoder
+    from placewise.model import Settings
     from placewise.packs import open_pack
 
     pack = open_pack(pack_dir)
@@ -222,5 +223,5 @@ def world_pack_ids(pack_dir):
     admin1 = dict(zip(a.column("id"), a.column("country"), strict=True))
     areas = {f"area:{AREA_NAMES.get(n, n)}" for n in pack["worldviews"].column("name")}
     areas |= {i for i in pack["countries"].column("id") if i.startswith("ne:")}
-    views = {v.upper() for v in Geocoder(packs=[pack]).admin.worldviews.available}
+    views = {v.upper() for v in Geocoder(packs=[pack], settings=Settings()).admin.worldviews.available}
     return {"admin1": admin1, "areas": areas, "views": views}
