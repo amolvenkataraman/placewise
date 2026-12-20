@@ -8,9 +8,11 @@ import unicodedata
 from collections import defaultdict
 
 from . import tags
-from .candidates import LOCAL
+from .candidates import LOCAL, OFFICIAL
 
-_LETTERS = str.maketrans({"ə": "e", "ı": "i", "ø": "o", "đ": "d", "ł": "l", "æ": "ae", "ß": "ss", "œ": "oe"})
+_LETTERS = str.maketrans(
+    {"ə": "e", "ǝ": "e", "ı": "i", "ø": "o", "đ": "d", "ł": "l", "æ": "ae", "ß": "ss", "œ": "oe"}
+)
 
 
 def resemble_key(name):
@@ -84,6 +86,56 @@ def other_items(joiner):
         if r in wrong and s == "wikidata" and m != "qid"
     )  # fmt: skip
     return len(wrong)
+
+
+OTHER_ITEM_LANGUAGES = 3  # at least this many languages in common
+OTHER_ITEM_SHARE = 0.25  # a lower share of them agreeing is another place's item
+
+
+def other_labels(joiner):
+    """Drop the Wikidata names a feature took through another source's link to an item whose labels
+    are another place's name: its English label resembles no English, unmarked or stored display
+    name of the feature (an alias says little: GeoNames gives Kolkata "Sealdah" too), and
+    of the languages in which both Wikidata and another source name the
+    feature (OTHER_ITEM_LANGUAGES or more) fewer than OTHER_ITEM_SHARE agree. GeoNames links
+    Kolkata to its neighbourhood Sealdah, Trento to the Roman Tridentum, and Santos to its
+    metropolitan region; `other_items` keeps those, as one language or another shares a name. A
+    place renamed (Mysore, Mysuru) or with an English name of its own (Cologne, Köln) agrees in
+    the other languages. Returns [(fid, Wikidata's English name, another name)] of the features
+    dropped."""
+    t, feats = joiner.T, joiner.feats
+    linked = {r for r, s, m in zip(t.row, t.source, t.method, strict=True) if s == "wikidata" and m != "qid"}
+    labels, theirs = defaultdict(lambda: defaultdict(set)), defaultdict(set)
+    ours, english = defaultdict(lambda: defaultdict(set)), defaultdict(set)
+    for i, r in enumerate(t.row):
+        if r not in linked:
+            continue
+        language, key = tags.language(t.tag[i]), resemble_key(t.name[i])
+        if t.source[i] == "wikidata":
+            if t.method[i] != "qid" and t.kind[i] == LOCAL:
+                labels[r][language].add(key)
+                if language == "en":
+                    theirs[r].add(key)
+        else:
+            ours[r][language].add(key)
+            if language in ("en", tags.UND) and t.kind[i] in (LOCAL, OFFICIAL):
+                english[r].add(key)
+    wrong = set()
+    for r in linked:
+        if not theirs[r]:
+            continue
+        own = english[r] | {resemble_key(n) for _, n, kind in feats.stored[r] if kind in (LOCAL, OFFICIAL)}
+        if not own or resembles(theirs[r], own):
+            continue
+        both = [lang for lang in labels[r] if lang in ours[r] and lang not in (tags.UND, tags.MUL)]
+        agree = sum(resembles(labels[r][lang], ours[r][lang], words=False) for lang in both)
+        if len(both) >= OTHER_ITEM_LANGUAGES and agree < OTHER_ITEM_SHARE * len(both):
+            wrong.add(r)
+    t.drop(
+        i for i, (r, s, m) in enumerate(zip(t.row, t.source, t.method, strict=True))
+        if r in wrong and s == "wikidata" and m != "qid"
+    )  # fmt: skip
+    return sorted((feats.fid[r], min(theirs[r]), _stored_key(feats, r)) for r in wrong)
 
 
 def other_codes(joiner):

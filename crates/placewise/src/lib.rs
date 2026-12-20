@@ -43,6 +43,7 @@
 pub use placewise_engine as engine;
 pub use placewise_engine::area::Area;
 pub use placewise_engine::reference as world;
+pub use placewise_engine::results::label::{Label, Template};
 pub use placewise_pack as pack;
 
 mod area;

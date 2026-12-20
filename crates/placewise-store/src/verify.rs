@@ -110,7 +110,7 @@ fn listed_files(files: Option<&Value>) -> (BTreeMap<String, (String, i64)>, Vec<
     };
     let mut listed = BTreeMap::new();
     let mut problems = Vec::new();
-    for (rel, meta) in files {
+    for (rel, meta) in files.iter().collect::<BTreeMap<_, _>>() {
         let Some(parts) = safe_parts(rel) else {
             problems.push(format!("{PACK_MANIFEST} lists an unsafe path '{rel}'"));
             continue;

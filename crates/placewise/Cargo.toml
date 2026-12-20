@@ -20,7 +20,7 @@ placewise-engine.workspace = true
 placewise-search.workspace = true
 placewise-files = { workspace = true, optional = true }
 serde = { version = "1.0", features = ["derive"] }
-serde_json = { version = "1.0", features = ["preserve_order"] }
+serde_json = "1.0"
 
 [dev-dependencies]
 # the recipes: coordinates in other systems, GPS accuracy, map tiles

@@ -579,16 +579,8 @@ impl Engine {
     /// GeoJSON areas the rules name ("" for none).
     #[wasm_bindgen(js_name = setOverrides)]
     pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), JsError> {
-        let parse = |t: &str, what: &str| -> Result<serde_json::Value, JsError> {
-            if t.is_empty() {
-                return Ok(serde_json::Value::Null);
-            }
-            serde_json::from_str(t).map_err(|e| JsError::new(&format!("{what}: {e}")))
-        };
-        let docs = parse(documents, "overrides")?;
-        let shapes = parse(geojson, "geojson")?;
         self.session
-            .set_overrides(&docs, &shapes)
+            .set_overrides(documents, geojson)
             .map_err(|e| JsError::new(&e.to_string()))
     }
 

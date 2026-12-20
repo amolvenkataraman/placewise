@@ -299,6 +299,32 @@ pub fn phrase(how: OnWater, name: &str, kind: &str) -> String {
     format!("{word} {}{name}", article(name, kind))
 }
 
+/// A water label ([`phrase`], with what may follow it) after override rules renamed something: None
+/// when `label` isn't one naming the water (`name` now, or one of its `aliases`, where a rename
+/// puts the old name). It still names the water, by its new name, whatever else was renamed.
+pub fn rephrase(label: &str, name: &str, aliases: &[String]) -> Option<String> {
+    let (word, rest) = label.split_once(' ')?;
+    if word != WATER_ON_WORD && word != WATER_OVER_WORD {
+        return None;
+    }
+    let the = format!("{WATER_THE} ");
+    let after = |old: &str, article: &str| {
+        let tail = rest.strip_prefix(article)?.strip_prefix(old)?;
+        (!old.is_empty() && (tail.is_empty() || tail.starts_with(", "))).then_some(tail)
+    };
+    if after(name, "").or_else(|| after(name, &the)).is_some() {
+        return Some(label.to_string());
+    }
+    aliases.iter().find_map(|old| {
+        let (article, tail) = match (after(old, ""), after(old, &the)) {
+            (Some(tail), _) => (article(name, ""), tail),
+            (None, Some(tail)) if name.to_lowercase().starts_with(&the) => (String::new(), tail),
+            (None, tail) => (the.clone(), tail?),
+        };
+        Some(format!("{word} {article}{name}{tail}"))
+    })
+}
+
 /// "the " where English puts it before the name, else "".
 fn article(name: &str, kind: &str) -> String {
     if name.to_lowercase().starts_with(&format!("{WATER_THE} ")) {

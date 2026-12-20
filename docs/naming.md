@@ -61,8 +61,11 @@ The name of a place is the first display name found along one list of languages:
    local-use list from the language policy (placewise-data `datasets/languages`, carried in each
    pack's manifest), again subdivision first. `local` inside an operator override means the
    policy's list;
-4. after the list, the local languages again (as if `local` ended every list), then
-5. the stored name.
+4. after the list, for a list that names Chinese in one script (`zh-Hant`, `zh-Hans-SG`), the name
+   in the other script: a reader of Traditional Chinese gets Delhi as 德里, the `zh-Hans` name,
+   not the Hindi one (`local` never does this: it keeps the policy's script);
+5. then the local languages again (as if `local` ended every list), then
+6. the stored name.
 
 The settings in `placewise.toml`: `[names]` with `languages = ["local", "en"]` and
 `regions = {"IN-TN" = ["ta", "en"]}`; in the environment, `PLACEWISE_NAMES_LANGUAGES=local,en` and
@@ -150,7 +153,11 @@ name by the proposed ranking (placewise-data `research/names-coverage.md`, pendi
    of a country share it, East and West Tobago's "Tobago", nor where it is the country's name);
    other places: the national packs' own names > Wikidata label > GeoNames > Natural Earth;
 4. NGA GNS (registered, not archived: no names from it yet);
-5. Wikidata's formal names (P1448) are aliases only, never display names.
+5. Wikidata's formal names (P1448) are aliases only, never display names;
+6. a city's former English name by placewise-data's `datasets/names/aliases.json` ("Mysore",
+   "Gurgaon", "Pondicherry") is never the one shown, whichever source still labels the city with
+   it: it is searched, as kind `former`. A name that file suppresses ("Sealdah" for Kolkata) is
+   dropped.
 
 Names from GeoNames and Wikidata reach a feature through its links: the GeoNames id or Wikidata
 item it stores, or one found from its codes (`packbuild.localnames.links`). The national packs'
@@ -168,6 +175,12 @@ No display name that a feature had before changes. Weighted by population, StatC
 (admin 3) now name 72.0% of Canadians in a local language and 71.8% in English, up from 0%. The
 world's locality shares stay at 79.8% and 74.7%: they count a cell when any locality layer
 covering it has a name, so `world/cities` already counted Lucknow and Bengaluru.
+
+A link can be wrong: GeoNames links Kolkata to its neighbourhood Sealdah, Trento to the Roman
+Tridentum and Santos to its metropolitan region. A feature drops the Wikidata names of a linked item
+when the item's English label resembles none of the feature's display names, and, of three or more languages in
+which another source names the feature too, fewer than a quarter agree
+(`packbuild.localnames.checks.other_labels`).
 
 StatCan's and CGNDB's names state no language (`und`). In Canada such an official name is the place's
 name in every language that has no form of its own: Montréal, Trois-Rivières and Saguenay in French

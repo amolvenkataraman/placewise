@@ -3,7 +3,7 @@
 //! `data/repo_overrides.json` and embedded here, so clients without its files (the wasm build)
 //! apply the same rules, cited as Python cites them ("repo:aliases.toml#1").
 
-use serde_json::Value;
+use placewise_pack::Ordered;
 
 use super::rules::Layer;
 use super::{Overrides, Shapes};
@@ -13,12 +13,21 @@ pub const JSON: &str = include_str!("../../data/repo_overrides.json");
 
 /// The repo layer's documents, in the order the Python package reads them: (layer, document,
 /// origin to cite, base directory), as [`Overrides::from_documents`] takes them.
-pub fn documents() -> Vec<(Layer, Value, Option<String>, Option<String>)> {
-    let docs: Vec<Value> = serde_json::from_str(JSON).expect("repo_overrides.json is valid JSON");
-    docs.into_iter()
-        .map(|mut d| {
-            let origin = d["origin"].as_str().map(str::to_string);
-            (Layer::Repo, d["rules"].take(), origin, None)
+pub fn documents() -> Vec<(Layer, Ordered, Option<String>, Option<String>)> {
+    let docs = Ordered::parse(JSON.as_bytes()).expect("repo_overrides.json is valid JSON");
+    let Ordered::Array(docs) = docs else {
+        panic!("repo_overrides.json is a list of documents");
+    };
+    docs.iter()
+        .map(|d| {
+            let origin = d.get("origin").and_then(Ordered::as_str).map(str::to_string);
+            let rules = d.get("rules").cloned();
+            (
+                Layer::Repo,
+                rules.unwrap_or(Ordered::Object(Vec::new())),
+                origin,
+                None,
+            )
         })
         .collect()
 }

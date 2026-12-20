@@ -24,6 +24,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use std::sync::Arc;
 
+use placewise_pack::Ordered;
 use serde_json::{Value, json};
 
 use self::area::Outline;
@@ -142,7 +143,7 @@ impl Overrides {
 
     /// The engine over parsed documents: (layer, document, origin to cite, base directory).
     pub fn from_documents(
-        docs: &[(Layer, Value, Option<String>, Option<String>)],
+        docs: &[(Layer, Ordered, Option<String>, Option<String>)],
         shapes: Shapes,
     ) -> Result<Self, String> {
         let mut entries = Vec::new();

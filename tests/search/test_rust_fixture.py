@@ -11,6 +11,7 @@ from placewise.engine import Geocoder
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "crates/placewise/tests/data"
 PACKS = ("world", "alpha", "parkspots")
+AREA_PACKS = {"water": "world-water", "parks": "usa-parks"}  # tests/engine's, for the labels of areas
 POINTS = [
     (0.75, -138.25),
     (0.2, -138.9),
@@ -62,6 +63,10 @@ def write():
 
     sys.path.insert(0, str(ROOT))  # packbuild, tests
     from packbuild.pack3.convert import convert
+
+    sys.path.insert(0, str(ROOT / "tests/engine"))  # lookup_kit
+    from tests.engine.lookup_water_kit import write_water
+    from tests.engine.parks_kit import write_parks
     from tests.search.search_kit import write_packs
 
     DATA.mkdir(exist_ok=True)
@@ -70,6 +75,11 @@ def write():
         for name in PACKS:
             (DATA / f"{name}.pw").unlink(missing_ok=True)
             convert(Path(tmp) / f"{name}-2026.11", DATA / f"{name}.pw")
+        write_water(tmp, reservoirs=True)
+        write_parks(tmp)
+        for name, pack in AREA_PACKS.items():
+            (DATA / f"{name}.pw").unlink(missing_ok=True)
+            convert(Path(tmp) / f"{pack}-2026.11", DATA / f"{name}.pw")
     text = json.dumps(answers(), ensure_ascii=False, indent=1)
     (DATA / "answers.json").write_text(text + "\n", encoding="utf-8")
 

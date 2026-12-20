@@ -179,6 +179,57 @@ def test_world_admin_is_one_pw_with_the_admin_layers_and_overviews(built):
     assert set(bands) == {0, 1}
 
 
+def test_display_names_are_one_per_tag_in_the_bundled_and_local_languages():
+    entries = [
+        ("de", "Shanghai", "local", "cldr", "names"),
+        ("en", "Shanghai", "local", "cldr", "location"),
+        ("en", "Shanghai Municipality", "alias", "wikidata", "location"),
+        ("sw", "Shanghai", "local", "cldr", "names"),  # neither bundled nor local
+        ("und", "Shanghai Shi", "local", "pack:world", "location"),
+        ("wuu", "上海", "local", "wikidata", "location"),  # local: kept though not bundled
+        ("zh-Hans", "上海市", "local", "cldr", "location"),
+        ("zh-Hant", "上海市", "local", "cldr", "names"),
+        ("zh-Hant-HK", "上海市", "local", "cldr", "names"),  # zh-Hant answers it
+        ("zh-Hant-TW", "上海", "local", "wikidata", "names"),
+    ]
+    assert [(t, x) for t, x, *_ in world_admin.display_names(entries)] == [
+        ("de", "Shanghai"), ("en", "Shanghai"), ("und", "Shanghai Shi"), ("wuu", "上海"),
+        ("zh-Hans", "上海市"), ("zh-Hant", "上海市"), ("zh-Hant-TW", "上海"),
+    ]  # fmt: skip
+    fallback = [("en", "Sansha", "transliteration", "geonames", "location")]
+    assert world_admin.display_names(fallback) == [("en", "Sansha", "transliteration", "geonames")]
+
+
+def test_names_are_those_of_the_worlds_table(tmp_path, monkeypatch):
+    from packbuild.localnames.ship import tables
+    from placewise.engine import Geocoder
+    from placewise.model import Settings
+
+    world = _world(tmp_path)
+    ids = {name: list(open_pack(world).layers[name].column("id")) for name in world_admin.NAMED}
+    texts = (("en", "Land", "location"), ("sw", "Nchi", "names"), ("zh-Hans", "地", "location"))
+    rows = [
+        ("world", layer, i, "CN", tag, f"{text} {i}", "local", "cldr", where)
+        for layer in sorted(ids) for i in sorted(ids[layer])
+        for tag, text, where in texts
+    ] + [("world-towns", "towns", "x", "CN", "en", "Town", "local", "cldr", "location")]  # fmt: skip
+    table = tmp_path / "names.tsv.gz"
+    with tables.write_gz(table) as f:
+        for row in (tables.COLUMNS, *rows):
+            f.write("\t".join(row) + "\n")
+    monkeypatch.setattr("packbuild.pack3.names.policy", lambda: {"CN": ["zh-Hans"]})
+    named, *_ = world_admin.build(
+        world, tmp_path / "out", tolerance_m=100, names=world_admin.names_for(table)
+    )
+    manifest = json.loads(_core.Pack(str(named)).manifest)
+    assert set(manifest["names"]["layers"]) == set(world_admin.NAMED)
+    assert set(manifest["languages"]) == {"en", "zh-Hans"}
+    geo = Geocoder(packs=[str(named)], settings=Settings())
+    for languages, text in ((["zh-Hans"], "地"), (["en"], "Land"), (["sw"], "地"), (None, "地")):
+        country = geo.lookup(1.0, 1.0, languages=languages).country
+        assert country.name == f"{text} {country.id}"
+
+
 def test_far_from_every_outline_it_answers_as_the_world_pack(built):
     world, path, _, _ = built
     a, b = open_pack(world), open_pack(path)

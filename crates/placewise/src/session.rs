@@ -40,8 +40,8 @@ pub struct Session<C: Container> {
     /// Whether the rules start with the repo layer the core embeds (as the Python package's
     /// `repo_dir`); on unless [`Session::set_repo_layer`] turns it off.
     pub(crate) repo_layer: bool,
-    /// The documents and GeoJSON areas last given to [`Session::set_overrides`].
-    pub(crate) given: (Value, Value),
+    /// The documents and GeoJSON areas (JSON) last given to [`Session::set_overrides`].
+    pub(crate) given: (String, String),
 }
 
 impl<F: PackFiles> Session<DirContainer<F>> {
@@ -85,7 +85,7 @@ impl<C: Container> Session<C> {
             overrides: None,
             contexts: Contexts::default(),
             repo_layer: true,
-            given: (Value::Null, Value::Null),
+            given: (String::new(), String::new()),
         };
         session.apply_overrides()?;
         Ok(session)

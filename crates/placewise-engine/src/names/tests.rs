@@ -292,6 +292,31 @@ fn an_english_transliteration_answers_english_after_the_list_before_local() {
 }
 
 #[test]
+fn a_chinese_reader_gets_the_other_script_before_a_third_language() {
+    let delhi = cands(&[
+        ("en", "Delhi", "local"),
+        ("hi", "दिल्ली", "local"),
+        ("zh-Hans", "德里", "local"),
+    ]);
+    assert_eq!(name(&delhi, "IN", &prefs(&["zh-Hant"])), "德里");
+    assert_eq!(name(&delhi, "IN", &prefs(&["zh-Hant-TW"])), "德里");
+    // the list comes first, and another language takes neither
+    assert_eq!(name(&delhi, "IN", &prefs(&["zh-Hant", "en"])), "Delhi");
+    assert_eq!(name(&delhi, "IN", &prefs(&["ja"])), "दिल्ली");
+    // both scripts there: the one asked for
+    let tokyo = cands(&[
+        ("ja", "東京都", "local"),
+        ("zh-Hans", "东京都", "local"),
+        ("zh-Hant", "東京都 (繁)", "local"),
+    ]);
+    assert_eq!(name(&tokyo, "JP", &prefs(&["zh-Hant"])), "東京都 (繁)");
+    assert_eq!(name(&tokyo, "JP", &prefs(&["zh-Hans"])), "东京都");
+    // `local` keeps the policy's script: no other script's name stands in for it
+    let taiwan = cands(&[("zh-Hans", "台湾", "local")]);
+    assert_eq!(name(&taiwan, "TW", &Prefs::default()), "<stored>");
+}
+
+#[test]
 fn a_views_name_in_other_languages_answers_only_the_languages_listed() {
     // Zangnan under CN (0012): its English and Chinese names, nothing else
     let zangnan = [("en", "Zangnan"), ("zh-Hans", "藏南")];

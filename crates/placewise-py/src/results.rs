@@ -423,6 +423,13 @@ pub fn compose_label(
     Ok(label::compose(&settings, &f))
 }
 
+/// A water label after override rules renamed something: it names the water by its name now, or
+/// None when `label` isn't one naming it (`name`, or the old name among `aliases`).
+#[pyfunction]
+pub fn water_rephrase(label: &str, name: &str, aliases: Vec<String>) -> Option<String> {
+    label::rephrase(label, name, &aliases)
+}
+
 /// The tzdb name of the nautical zone of a longitude ("Etc/GMT+10" at 150 W).
 #[pyfunction]
 pub fn nautical_zone(lon: f64) -> String {
@@ -458,5 +465,6 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(nautical_zone, m)?)?;
     m.add_function(wrap_pyfunction!(water_relation, m)?)?;
     m.add_function(wrap_pyfunction!(water_phrase, m)?)?;
+    m.add_function(wrap_pyfunction!(water_rephrase, m)?)?;
     Ok(())
 }
