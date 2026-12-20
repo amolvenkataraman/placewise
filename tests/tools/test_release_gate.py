@@ -8,17 +8,26 @@ from placewise.tools.release import blockers, main, semver
 
 GEO = {"function": "f", "kind": "value", "reason": "r", "example": "e"}
 APPROVAL = {"approved_by": "someone", "approval": "https://example.org/1"}
+LATEST = "https://github.com/o/r/releases/latest/download/index.json"
+PINNED = "https://github.com/o/r/releases/download/2026.12/index.json"
 LOCK = '[[package]]\nname = "{}"\nversion = "1.0.0"\nsource = "{}"\n'
 
 
+RC = {"python": "0.3.0rc1", "cargo": "0.3.0-rc.1", "npm": "0.3.0-rc.1", "dep": ', version = "0.3.0-rc.1"'}
+
+
 def _checkout(
-    root, geo=(), lookups=(), lock="", python="0.3.0", cargo="0.3.0", npm="0.3.0", dep=', version = "0.3.0"'
-):
+    root, geo=(), lookups=(), lock="", python="0.3.0", cargo="0.3.0", npm="0.3.0",
+    dep=', version = "0.3.0"', decision="Accepted.", index=LATEST,
+):  # fmt: skip
     (root / "golden").mkdir(exist_ok=True)
     (root / "golden/geo-deviations.json").write_text(json.dumps({"deviations": list(geo)}))
     (root / "golden/approved-deviations.json").write_text(json.dumps({"deviations": list(lookups)}))
     (root / "Cargo.lock").write_text(lock)
-    (root / "src/placewise").mkdir(parents=True, exist_ok=True)
+    (root / "src/placewise/constants").mkdir(parents=True, exist_ok=True)
+    (root / "docs").mkdir(exist_ok=True)
+    (root / "docs/deviations.md").write_text(f"# Deviations\n\n## A class\n\n- **Decision.** {decision}\n")
+    (root / "src/placewise/constants/store.py").write_text(f'DEFAULT_INDEX_URL = "{index}"\n')
     (root / "web/core").mkdir(parents=True, exist_ok=True)
     (root / "pyproject.toml").write_text(f'[project]\nversion = "{python}"\n')
     (root / "src/placewise/__init__.py").write_text(f'__version__ = "{python}"\n')
@@ -49,6 +58,25 @@ def test_what_blocks_a_release_is_named(tmp_path, capsys):
     assert main([str(root)]) == 1 and "4 thing(s) block a release" in capsys.readouterr().out
 
 
+def test_a_prerelease_is_warned_of_what_blocks_the_final(tmp_path, capsys):
+    pending = {"field": "x", "reason": "r", "pending": True}
+    want = ["not approved: x: r", f"DEFAULT_INDEX_URL is one release's, not the latest's: {PINNED}"]
+    root = _checkout(tmp_path, lookups=[pending], index=PINNED, **RC)
+    for args in ([str(root)], [str(root), "--tag", "v0.3.0-rc.1"]):
+        assert main(args) == 0
+        out = capsys.readouterr().out
+        assert all(f"warning, blocks the final release: {line}" in out for line in want)
+    root = _checkout(tmp_path, lookups=[pending], index=PINNED)
+    assert blockers(root, "v0.3.0") == want and main([str(root), "--tag", "v0.3.0"]) == 1
+    assert "warning" not in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("version", [{}, RC])
+def test_a_decision_still_to_take_blocks_every_release(tmp_path, version):
+    root = _checkout(tmp_path, decision="Waiting for the\n  maintainer's.", **version)
+    assert blockers(root) == ["waiting for the maintainer (docs/deviations.md): A class"]
+
+
 @pytest.mark.parametrize(
     ("python", "want"),
     [
@@ -72,11 +100,10 @@ def test_versions_that_differ_block_a_release(tmp_path):
 
 
 def test_the_tag_is_the_version(tmp_path):
-    rc = {"python": "0.3.0rc1", "cargo": "0.3.0-rc.1", "npm": "0.3.0-rc.1", "dep": ', version = "0.3.0-rc.1"'}
-    root = _checkout(tmp_path, **rc)
+    root = _checkout(tmp_path, **RC)
     assert blockers(root, "v0.3.0-rc.1") == []
     assert blockers(root, "v0.3.0") == ["the tag is v0.3.0, the version's is v0.3.0-rc.1"]
-    dev = {k: v.replace("rc.1", "dev.0").replace("rc1", ".dev0") for k, v in rc.items()}
+    dev = {k: v.replace("rc.1", "dev.0").replace("rc1", ".dev0") for k, v in RC.items()}
     root = _checkout(tmp_path, **dev)
     assert blockers(root) == []
     assert blockers(root, "v0.3.0-dev.0") == ["0.3.0.dev0 is a development version: set the release's"]
