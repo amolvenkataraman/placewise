@@ -199,6 +199,19 @@ impl Pack {
         )))
     }
 
+    /// Schema 3: the bytes of a section (the strings of a names table, which are no array), None
+    /// when there is none.
+    fn section<'py>(
+        &self,
+        py: Python<'py>,
+        name: &str,
+    ) -> PyResult<Option<Bound<'py, pyo3::types::PyBytes>>> {
+        with_pw!(&self.inner, p => match p.section(name) {
+            None => Ok(None),
+            Some(_) => Ok(Some(pyo3::types::PyBytes::new(py, &p.bytes_of(name).map_err(py_err)?))),
+        })
+    }
+
     /// Whether the pack holds an array or blob of this logical name.
     fn has(&self, name: &str) -> PyResult<bool> {
         let c = self.inner.container();

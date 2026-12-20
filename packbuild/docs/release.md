@@ -98,6 +98,9 @@ Everything is checked before anything is written. `packbuild.release` refuses:
 - a pack without its inputs record, built from bytes `sources.lock.json` doesn't accept, or meeting
   a [release block](sources.md#raw-archive-and-lockfile);
 - a pack the [decision register](sources.md#decision-gate) holds back;
+- a pack that gives a place a name placewise-data excludes (`excluded_aliases` of
+  `datasets/names/overrides.json`) in a name or alias column, its search index or its names tables;
+  `python -m packbuild.excluded_names PACK.pw...` checks by hand;
 - packs that aren't exactly the plan's, or more than 800 assets;
 - a version without its coverage report in placewise-data (`coverage/computed/<version>.json`);
 - anything touching the frozen release below.

@@ -158,11 +158,13 @@ def test_excluded_and_replaced_aliases_and_characterising_terms():
         ("en", "China", "local", "cldr"),
         ("en", "Red China", "alias", "wikidata"),
         ("en", "Communist China", "alias", "wikidata"),
+        ("und", "Communist China", "alias", "geonames"),  # dropped whatever its language
         ("en", "Cathay (old)", "alias", "wikidata"),
         ("en", "so-called China", "alias", "geonames"),
     ]
     _, entries = _builder(curated).entries("iso:CN", "country", "CN", "", rows)
     assert [t for t, *_ in _tags(entries, "en")] == ["China", "Cathay"]
+    assert not _tags(entries, "und")
 
 
 def test_cldr_english_country_names_are_normalised():
