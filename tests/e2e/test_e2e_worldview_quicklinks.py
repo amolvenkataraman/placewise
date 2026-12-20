@@ -17,13 +17,15 @@ gate), in worldview_quicklinks.json, which this test and the Sandbox's quick-lin
   checked only when $E2E_NAMES_PACKS_DIR holds them with the world and world-water packs
   (`names_packs` records the build they were read from), so CI checks the rest.
 
-A point whose answer depends on what the world pack draws has one entry per kind of world
-(VARIANTS): Matsu answers Taiwan / Lienchiang only where the world pack carries Lienchiang's
-admin-1 (`iso:TW-LIE`, packbuild.offshore_islands, from data 2026.12); over an older world it is
-`"<name> (world without iso:TW-LIE)"`.
+A point whose answer depends on the world pack has one entry per kind of world: the world's since
+data 2026.12 under its name, an older one's under `"<name> (world without ...)"`. Matsu answers
+Taiwan / Lienchiang only where the world pack carries Lienchiang's admin-1 (VARIANTS, `iso:TW-LIE`,
+packbuild.offshore_islands). Elsewhere the difference is names: a world with names tables answers
+in the sources' English, an older one ("without names tables") in the one name it stores.
 
 Regenerate after a reviewed change to the worldview tables or the register (then read the diff);
-entries of the other kind of world are kept, and `names` only when $E2E_NAMES_PACKS_DIR is set:
+entries of the other kind of world are kept, so run it over a release since 2026.12 and then over
+an older one, and `names` only when $E2E_NAMES_PACKS_DIR is set:
     uv run python tests/e2e/test_e2e_worldview_quicklinks.py
 """
 
@@ -33,84 +35,15 @@ from functools import cache
 from pathlib import Path
 
 import pytest
+from quicklink_points import POINTS
 
 FILE = Path(__file__).with_name("worldview_quicklinks.json")
 NAMES_ENV = "E2E_NAMES_PACKS_DIR"
 
-POINTS = {
-    # South Asia
-    "Srinagar (Kashmir, Indian-held)": (34.0837, 74.7973),
-    "Muzaffarabad (Kashmir, Pakistani-held)": (34.3700, 73.4711),
-    "Gilgit (Kashmir, Pakistani-held)": (35.9208, 74.3089),
-    "Aksai Chin": (35.2, 79.4),
-    "Shaksgam Valley": (36.05, 76.6),
-    "Siachen Glacier": (35.42, 77.11),
-    "Tawang (Arunachal Pradesh)": (27.5860, 91.8594),
-    "Kalapani": (30.2167, 80.9900),
-    "Lipulekh Pass": (30.234, 81.028),
-    "Doklam": (27.30, 88.93),
-    "New Delhi (India PIN/LGD)": (28.6139, 77.2090),
-    # China, the SARs, Taiwan and the seas
-    "Shenzhen": (22.5431, 114.0579),
-    "Hong Kong": (22.2793, 114.1628),
-    "Zhuhai": (22.2707, 113.5767),
-    "Macau": (22.1987, 113.5439),
-    "Taipei": (25.0330, 121.5654),
-    "Kinmen": (24.4300, 118.3200),
-    "Matsu (Nangan)": (26.1597, 119.9497),
-    "Spratly Islands (Itu Aba)": (10.3770, 114.3650),
-    "Paracel Islands (Woody Island)": (16.8340, 112.3380),
-    "Scarborough Shoal": (15.1500, 117.7600),
-    "Senkaku / Diaoyu Islands": (25.7450, 123.4700),
-    "Dokdo / Takeshima": (37.2417, 131.8667),
-    "Kuril Islands (Iturup)": (45.2270, 147.8790),
-    "Sea of Japan / East Sea": (40.0, 135.0),
-    # Europe, the Middle East, Africa
-    "Simferopol (Crimea)": (44.9521, 34.1024),
-    "Donetsk (occupied Ukraine)": (48.0159, 37.8029),
-    "Mariupol (occupied Ukraine)": (47.0971, 37.5434),
-    "Pristina (Kosovo)": (42.6629, 21.1655),
-    "Kyrenia (Northern Cyprus)": (35.3364, 33.3192),
-    "Cyprus Green Line (UN buffer zone)": (35.1500, 33.2700),
-    "Tiraspol (Transnistria)": (46.8403, 29.6433),
-    "Sukhumi (Abkhazia)": (43.0015, 41.0234),
-    "Tskhinvali (South Ossetia)": (42.2276, 43.9686),
-    "Katzrin (Golan Heights)": (32.9930, 35.6910),
-    "Ramallah (West Bank)": (31.9038, 35.2034),
-    "East Jerusalem (Old City)": (31.7780, 35.2350),
-    "Gaza": (31.5017, 34.4668),
-    "Laayoune (Western Sahara)": (27.1536, -13.2033),
-    "Hargeisa (Somaliland)": (9.5600, 44.0650),
-    "Hala'ib Triangle": (22.2200, 36.3000),
-    "Bir Tawil": (21.8700, 33.7500),
-    "Abyei": (9.6000, 28.4300),
-    "Ilemi Triangle": (4.9000, 35.3000),
-    "Persian / Arabian Gulf": (27.0, 51.5),
-    # the Americas and oddities
-    "Stanley (Falklands / Malvinas)": (-51.6938, -57.8573),
-    "Essequibo": (6.0, -59.5),
-    "Point Roberts": (48.9850, -123.0600),
-    "Northwest Angle": (49.3500, -95.0700),
-    "Baarle": (51.4400, 4.9300),
-    "Taveuni (antimeridian, Fiji)": (-16.8000, 179.9800),
-    "Kiritimati (antimeridian, Kiribati)": (1.8700, -157.4000),
-    "North Pole": (89.9, 0.0),
-    "South Pole": (-89.9, 0.0),
-    "Nautical time zones (central Pacific)": (0.0, -160.0),
-    "San Francisco (US ZIP and metro)": (37.7749, -122.4194),
-    "Toronto (Canada CMA)": (43.6532, -79.3832),
-    # waters around the mainland US
-    "Gulf of Mexico / America": (25.0, -90.0),
-    "Lake Ontario (US side)": (43.6000, -77.5000),
-    "Lake Ontario (Canadian side)": (43.6000, -79.0000),
-    "Salish Sea": (48.5000, -123.0000),
-    "Gulf of Maine": (43.0000, -68.5000),
-}
-
-
 # point -> the world pack's admin-1 id its answer depends on
 VARIANTS = {"Matsu (Nangan)": "iso:TW-LIE"}
 VARIANT = " (world without "
+NO_NAMES = f"{VARIANT}names tables)"
 
 
 @cache
@@ -122,10 +55,22 @@ def _admin1_ids(world=None):
     return frozenset(open_pack(world or require_packs("world")[0])["admin1"].column("id"))
 
 
+@cache
+def _has_names(world=None):
+    from e2e_kit import require_packs
+
+    from placewise.packs import open_pack
+
+    return bool(open_pack(world or require_packs("world")[0]).manifest.get("names"))
+
+
 def key(name, world=None):
     """The expectation's key for point `name` over the world pack in use (or `world`)."""
     needs = VARIANTS.get(name)
-    return name if needs is None or needs in _admin1_ids(world) else f"{name}{VARIANT}{needs})"
+    if needs is not None:
+        return name if needs in _admin1_ids(world) else f"{name}{VARIANT}{needs})"
+    older = f"{name}{NO_NAMES}"
+    return older if older in _points() and not _has_names(world) else name
 
 
 def _names_world():
@@ -301,7 +246,7 @@ def _points():
 
 
 def test_every_point_has_expectations():
-    variants = {f"{n}{VARIANT}{i})" for n, i in VARIANTS.items()}
+    variants = {f"{n}{VARIANT}{i})" for n, i in VARIANTS.items()} | {f"{n}{NO_NAMES}" for n in POINTS}
     assert set(_points()) - variants == set(POINTS)
     for entry in _points().values():
         assert {"answers", "decisions"} <= set(entry)
@@ -369,19 +314,25 @@ def regenerate():
         names_build = f"{world.name} and {count} names packs"
     fresh = {}
     for n, p in POINTS.items():
-        k = key(n)
+        k = key(n) if n in VARIANTS or _has_names() else f"{n}{NO_NAMES}"
         results = _results(p)
         ans = _diff({v: answer(r) for v, r in results.items()})
         if _names_geo() is not None and key(n, _names_world()) == k:
             names = names_of(p, [v for v in ans if v != "de_facto"])
         else:
-            names = old.get(k, {}).get("names", {})
+            names = old.get(key(n), {}).get("names", {})
         entry = {"answers": ans, "decisions": all_decisions(p, results)}
         if names:
             entry["names"] = names
+        if k.endswith(NO_NAMES):
+            main = old.get(n, entry)
+            if all(entry[f] == main[f] for f in ("answers", "decisions")):
+                fresh[n] = main  # both kinds of world answer alike: one entry
+                continue
+            entry.pop("names", None)  # of the names packs, which go with the world that has them
         fresh[k] = entry
-    other = {k: v for k, v in old.items() if k not in fresh and k.partition(VARIANT)[0] in VARIANTS}
-    other.update({n: old[n] for n in VARIANTS if n in old and n not in fresh})
+    other = {k: v for k, v in old.items() if k not in fresh and k.partition(VARIANT)[0] in POINTS}
+    other = {k: v for k, v in other.items() if not (k.endswith(NO_NAMES) and not _has_names())}
     doc = {
         "_comment": f"Generated by tests/e2e/{Path(__file__).name}, whose docstring says what it holds",
         "names_packs": names_build,

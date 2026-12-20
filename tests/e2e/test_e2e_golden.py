@@ -3,7 +3,7 @@ legislatures, airports, campuses, park visitor centres): country, admin1, locali
 the real packs. None means "no locality" (unincorporated or unorganised land)."""
 
 import pytest
-from e2e_kit import ind_has_cities, naming_geocoder
+from e2e_kit import has_names, ind_has_cities, naming_geocoder
 
 # name, (lat, lon), country, admin1 id, locality, city
 GOLDEN = [
@@ -177,6 +177,15 @@ WITHOUT_CITIES = {
     "RK Beach": ("Rasapūdipalem", "Rasapūdipalem"),
 }
 
+# locality and city in English over packs with names tables (since 2026.12), where that isn't the
+# one name older packs store
+ENGLISH = {
+    "Montreal City Hall": ("Montreal", "Montreal"),
+    "Chateau Frontenac": ("Quebec City", "Quebec City"),
+    "Thane Station": ("Thane", "Thane"),
+    "Cellular Jail": ("Srivijayapuram", "Srivijayapuram"),  # Port Blair, renamed in 2024
+}
+
 
 @pytest.fixture(scope="module")
 def geo():
@@ -189,6 +198,8 @@ def geo():
 def test_golden(geo, name, point, cc, admin1, locality, city):
     if cc == "IN" and name in WITHOUT_CITIES and not ind_has_cities():
         locality, city = WITHOUT_CITIES[name]
+    if name in ENGLISH and has_names():
+        locality, city = ENGLISH[name]
     r = geo.lookup(*point)
     got = (r.cc, r.admin1 and r.admin1.id, r.locality and r.locality.name, r.city and r.city.name)
     assert got == (cc, admin1, locality, city)

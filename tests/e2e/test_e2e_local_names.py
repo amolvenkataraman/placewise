@@ -11,27 +11,16 @@ The test is skipped when no `world` pack there has names tables. The strings are
 (docs/naming.md, "Where names come from"); a data release that changes one updates it here.
 """
 
-import os
 from functools import cache
-from pathlib import Path
 
 import pytest
-
-ENV = "E2E_NAMES_PACKS_DIR"
 
 
 @cache
 def _packs():
-    from e2e_kit import packs_dirs
+    from e2e_kit import named_packs
 
-    from placewise.packs import open_pack
-
-    root = Path(os.environ[ENV]) if os.environ.get(ENV) else packs_dirs()[0]
-    packs = [open_pack(p) for p in sorted(root.glob("*.pw"))]
-    world = next((p for p in packs if p.name == "world"), None)
-    if world is None or not world.manifest.get("names"):
-        pytest.skip(f"no world pack with names tables in {root}")
-    return [world, *(p for p in packs if p is not world)]  # the world pack first
+    return named_packs()
 
 
 @cache
