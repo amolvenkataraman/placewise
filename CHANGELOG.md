@@ -131,8 +131,10 @@ city outlines for now.
   errors holds no one's location.
 - A pack given twice is refused; it answered twice in `near` and in search.
 - **Contested places** follow the register: every disputed area is flagged, Scarborough Shoal,
-  Abyei, the Spratly Islands and Bir Tawil answer no country, and disputed seas have both names by
-  default. The `TW` view answers as by default outside Taiwan
+  Abyei, the Spratly Islands, Bir Tawil, Rockall, Bassas da India, Perejil and Hans Island answer
+  no country, and disputed seas have both names by default. An area's record decides at sea too:
+  the water around Bassas da India is no country's, and Matthew and Hunter Islands answer New
+  Caledonia 70 km from its coast. The `TW` view answers as by default outside Taiwan
   ([docs/deviations.md](docs/deviations.md#worldview-20)).
 - **English names** of 24,089 features changed, mostly from local spellings to English ones
   ([docs/deviations.md](docs/deviations.md#english-names-in-030)).
@@ -161,6 +163,8 @@ city outlines for now.
 ### Fixed
 
 - Longitude 180 answers as -180. It was outside every country.
+- Natural Earth's unnamed admin-1 slivers are no admin1; they were named by their id
+  ("ne:VEN+99?, Venezuela" on Bird Island).
 - A point near a border gets its own country's nearest postcode (#40).
 - Points in Western Sahara have their city (#35).
 - French Guiana, Guadeloupe, Martinique, Réunion, Mayotte, Svalbard, Christmas Island and the Cocos
