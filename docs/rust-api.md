@@ -2,7 +2,7 @@
 
 The `placewise` crate does what the Python package does (docs/python-api.md), with the same answers:
 both bind one core, and `tests/search/test_rust_fixture.py` checks the two against one set of
-answers. It is not on crates.io yet (#44).
+answers.
 
 ```rust
 use placewise::{Area, FindOptions, Geocoder, LookupOptions};

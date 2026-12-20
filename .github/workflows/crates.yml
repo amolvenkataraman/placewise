@@ -1,0 +1,157 @@
+name: crates.io
+
+# The Rust crates: the six library crates at placewise's version, and placewise-world-admin at its
+# data's. A v* tag publishes by crates.io trusted publishing (OIDC; no token kept) from the
+# `crates-io` environment, whatever its version; workflow_dispatch is a dry run. A version already on
+# crates.io is passed over, so a run that stopped half-way can be run again.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: crates-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  # in the order they depend on each other
+  CRATES: placewise-pack placewise-files placewise-engine placewise-search placewise-store placewise
+  INDEX: https://index.crates.io/pl/ac # the sparse index's directory of names in "plac"
+
+jobs:
+  # Each crate packed as it would be published, and built from what was packed
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          key: crates
+      - run: |
+          args=()
+          for crate in $CRATES; do args+=(-p "$crate"); done
+          cargo publish --dry-run --all-features "${args[@]}"
+      # the resolver and the credits alone, as the wasm build and some applications take it
+      - run: cargo test -p placewise-store --no-default-features
+
+  # The gates of wheels.yml: what a person has not approved, or a crate not released yet, blocks a
+  # release, and so do worldview tables (compiled into placewise-engine) not from approved decisions
+  release-gate:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync
+      - run: uv run python -m placewise.tools.release --tag "$GITHUB_REF_NAME"
+      - uses: actions/checkout@v7
+        with:
+          repository: amolvenkataraman/placewise-data
+          path: .placewise-data
+      - name: Built-in worldview tables
+        env:
+          PACKBUILD_DATASETS: ${{ github.workspace }}/.placewise-data/datasets
+        run: uv run python -m packbuild.worldviews gate
+
+  # Each crate's trusted publisher on crates.io names this file (crates.yml) and the environment
+  publish:
+    if: github.event_name == 'push'
+    needs: [package, release-gate]
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - name: Publish what crates.io doesn't have yet
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: |
+          set -euo pipefail
+          version=${GITHUB_REF_NAME#v} # the release gate held the crates to the tag
+          for crate in $CRATES; do
+            if curl -sSf --retry 3 "$INDEX/$crate" | jq -e --arg v "$version" 'select(.vers == $v)' > /dev/null; then
+              echo "$crate $version is on crates.io"
+            else
+              # built from the packed crate by the package job; cargo waits until crates.io has it
+              cargo publish --no-verify -p "$crate"
+            fi
+          done
+
+  # The bundled data pack: published when its own version (the data's) isn't on crates.io yet. It
+  # needs its data release out: the pack comes from there, checked against the committed SHA-256.
+  world-admin:
+    needs: [release-gate]
+    # a dry run has no gate to pass (skipped)
+    if: ${{ !cancelled() && contains(fromJSON('["success", "skipped"]'), needs.release-gate.result) }}
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.crate.outputs.version }}
+      new: ${{ steps.crate.outputs.new }}
+    env:
+      MANIFEST: crates/placewise-world-admin/Cargo.toml
+    steps:
+      - uses: actions/checkout@v7
+      - id: crate
+        name: Whether crates.io has this version
+        run: |
+          set -euo pipefail
+          version=$(sed -n 's/^version = "\(.*\)"$/\1/p' "$MANIFEST")
+          if curl -sSf --retry 3 "$INDEX/placewise-world-admin" | jq -e --arg v "$version" 'select(.vers == $v)' > /dev/null
+          then new=false; else new=true; fi
+          echo "placewise-world-admin $version: new=$new"
+          { echo "version=$version"; echo "new=$new"; } >> "$GITHUB_OUTPUT"
+      - uses: dtolnay/rust-toolchain@stable
+        if: steps.crate.outputs.new == 'true'
+      - uses: astral-sh/setup-uv@v10.4.2
+        if: steps.crate.outputs.new == 'true'
+        with:
+          python-version: "3.13"
+      - if: steps.crate.outputs.new == 'true'
+        run: |
+          set -euo pipefail
+          uv sync
+          uv run python -m packbuild.world_admin_crate fetch
+          cargo test --manifest-path "$MANIFEST"
+          # --allow-dirty: the pack is in the crate and not in git
+          cargo publish --dry-run --allow-dirty --manifest-path "$MANIFEST"
+      - uses: actions/upload-artifact@v7
+        if: steps.crate.outputs.new == 'true'
+        with:
+          name: world-admin-pack
+          path: crates/placewise-world-admin/data/world-admin.pw
+          if-no-files-found: error
+
+  publish-world-admin:
+    needs: [world-admin]
+    # not the default success(), which a skipped release gate upstream would fail
+    if: ${{ !cancelled() && github.event_name == 'push' && needs.world-admin.result == 'success' && needs.world-admin.outputs.new == 'true' }}
+    runs-on: ubuntu-latest
+    environment: crates-io
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/download-artifact@v8
+        with:
+          name: world-admin-pack
+          path: crates/placewise-world-admin/data
+      - run: test "$(sha256sum < data/world-admin.pw | cut -d' ' -f1)" = "$(cat data/SHA256)"
+        working-directory: crates/placewise-world-admin
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+      - env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --no-verify --allow-dirty --manifest-path crates/placewise-world-admin/Cargo.toml

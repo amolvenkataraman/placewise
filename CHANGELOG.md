@@ -27,7 +27,26 @@
 - **Rust:** library crates no longer turn on serde_json's `preserve_order`. `Geocoder::set_overrides`
   takes JSON text, since rules apply in the order they are written in. `LookupOptions::label` sets
   how labels are composed.
+- **Packs come in any order.** `Geocoder(packs=[...])` with India's pack before `world` failed
+  ("layer "cities" is not a point layer"): the world pack is now read first wherever it is given, in
+  Python, Rust and the browser.
+- **The credits travel with the index.** `index-v3.json` has a `sources` object: title, licence,
+  credit line and notice of every source its packs use. `placewise_store::Sources` gives those of
+  the packs an application installed. docs/rust-api.md, "Credits".
+- **Rust crates on crates.io**: `placewise` and the crates below it, and `placewise-world-admin`,
+  the 8 MB pack of countries and admin-1 units to compile into an application. `placewise::VERSION`.
+- **Release candidates** are on GitHub (wheels, sdist, npm package), npm's `next` tag and crates.io;
+  PyPI gets final versions only. They read data release 2026.12's own address.
 - Unreleased builds call themselves 0.3.0.dev0.
+
+### Names and search (#48)
+
+- **A number is a postal code first.** "75007" answers the codes before the arrondissement GeoNames
+  also calls that, and "75007, France" finds the code (it found none).
+- **A city's former name comes before a state's**: "Mysore" is Mysuru, not Karnataka.
+- **A view that merges a territory keeps its cities** (decision 0055): under `worldview="CN"` Sheung
+  Shui is "Fanling, Hong Kong, China", not Shenzhen's.
+- `zh-Hant` and `zh-Hans` fall back to each other before a local language: Delhi was in Hindi.
 
 ### Area lookup proves named points and parks (#42)
 
@@ -110,7 +129,7 @@
 ### A Rust API (#44)
 
 - The `placewise` crate has a typed `Geocoder` with the Python package's answers (docs/rust-api.md).
-  It isn't on crates.io yet.
+
 
 ### One rule for areas and settings' signatures (#44)
 
