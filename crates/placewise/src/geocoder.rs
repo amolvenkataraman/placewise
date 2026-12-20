@@ -77,9 +77,10 @@ impl<C: Container> Geocoder<C> {
         Ok(found.into_iter().next())
     }
 
-    /// Apply override rules from now on (docs/overrides.md): `documents` one document, or a list
-    /// of `{"layer", "rules"}`; `geojson` the shapes its rules name, by path (or null).
-    pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Error> {
+    /// Apply override rules from now on (docs/overrides.md): JSON, `documents` one document or a
+    /// list of `{"layer", "rules"}`; `geojson` the shapes its rules name, by path (or ""). JSON text,
+    /// not a `serde_json::Value`: a document's rules apply in the order it is written in.
+    pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), Error> {
         self.session.set_overrides(documents, geojson)
     }
 

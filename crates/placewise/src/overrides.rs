@@ -9,6 +9,7 @@ use placewise_engine::overrides::rules::Layer;
 use placewise_engine::overrides::state::compose_label;
 use placewise_engine::overrides::{Overrides, Shapes};
 use placewise_pack::Container;
+use placewise_pack::Ordered;
 use placewise_search::{CitiesLayer, Context, SearchData};
 use serde_json::{Value, json};
 
@@ -16,13 +17,13 @@ use crate::error::Error;
 use crate::session::Session;
 
 impl<C: Container> Session<C> {
-    /// Apply override rules from now on, after the repo layer's (while it's on). `documents`: one
+    /// Apply override rules from now on, after the repo layer's (while it's on). `documents`, JSON: one
     /// overrides document (`{"rename": [...], ...}`, the app layer, cited as "app"), or a list of
     /// `{"layer", "rules", "origin"?}` (layer "repo", "app" or "local"; origin as answers cite it,
-    /// default the layer's name). `geojson`: {path as a rule names it: GeoJSON}, the polygons of
-    /// GeoJSON areas. An empty list removes every rule but the repo layer's.
-    pub fn set_overrides(&mut self, documents: &Value, geojson: &Value) -> Result<(), Error> {
-        let before = std::mem::replace(&mut self.given, (documents.clone(), geojson.clone()));
+    /// default the layer's name). `geojson`, JSON: {path as a rule names it: GeoJSON}, the
+    /// polygons of GeoJSON areas ("" for none). "" or an empty list removes every rule but the repo layer's.
+    pub fn set_overrides(&mut self, documents: &str, geojson: &str) -> Result<(), Error> {
+        let before = std::mem::replace(&mut self.given, (documents.into(), geojson.into()));
         self.apply_overrides().inspect_err(|_| self.given = before)
     }
 
@@ -37,17 +38,25 @@ impl<C: Container> Session<C> {
     /// Rebuild the rules from the repo layer (if on) and the documents given.
     pub(crate) fn apply_overrides(&mut self) -> Result<(), Error> {
         let (documents, geojson) = &self.given;
-        let given = match documents {
-            Value::Array(list) => list
+        let documents = match documents.as_str() {
+            "" => Ordered::Scalar(Value::Null),
+            t => Ordered::parse(t.as_bytes()).map_err(|e| format!("overrides: {e}"))?,
+        };
+        let geojson: Value = match geojson.as_str() {
+            "" => Value::Null,
+            t => serde_json::from_str(t).map_err(|e| format!("geojson: {e}"))?,
+        };
+        let given = match &documents {
+            Ordered::Array(list) => list
                 .iter()
                 .map(|d| {
-                    let layer = d.get("layer").and_then(Value::as_str).unwrap_or("app");
-                    let origin = d.get("origin").and_then(Value::as_str).unwrap_or(layer);
-                    let rules = d.get("rules").cloned().unwrap_or_else(|| json!({}));
+                    let layer = d.get("layer").and_then(Ordered::as_str).unwrap_or("app");
+                    let origin = d.get("origin").and_then(Ordered::as_str).unwrap_or(layer);
+                    let rules = d.get("rules").cloned().unwrap_or(Ordered::Object(Vec::new()));
                     Ok((Layer::parse(layer)?, rules, Some(origin.to_string()), None))
                 })
                 .collect::<Result<Vec<_>, String>>()?,
-            Value::Null => Vec::new(),
+            Ordered::Scalar(Value::Null) => Vec::new(),
             doc => vec![(Layer::App, doc.clone(), Some("app".to_string()), None)],
         };
         let mut docs = if self.repo_layer {

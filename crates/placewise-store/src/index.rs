@@ -104,7 +104,7 @@ impl Index {
         };
         let mut packs = Vec::with_capacity(entries.len());
         let mut by_name = BTreeMap::new();
-        for (name, entry) in entries {
+        for (name, entry) in entries.iter().collect::<BTreeMap<_, _>>() {
             let parsed = parse_entry(name, entry, source, version.as_deref())
                 .map_err(|e| index_error(format!("index entry '{name}' is invalid: {e}")))?;
             by_name.insert(name.clone(), packs.len());
@@ -121,7 +121,7 @@ impl Index {
         })
     }
 
-    /// The entries, in the index's order.
+    /// The entries, by name.
     pub fn entries(&self) -> &[Entry] {
         &self.packs
     }

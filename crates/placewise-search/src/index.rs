@@ -355,7 +355,8 @@ impl<'a, C: Container> PackIndex<'a, C> {
             .is_some_and(serde_json::Value::is_object)
     }
 
-    /// The pack a names pack's layers belong to (its `targets`' first value), None for another.
+    /// The pack a names pack's layers belong to (its `targets` name one pack, whatever the layer),
+    /// None for another.
     pub fn target_of(pack: &Pack<C>) -> Option<String> {
         let targets = pack.manifest().raw.get("targets")?.as_object()?;
         targets.values().find_map(|v| v.as_str().map(String::from))

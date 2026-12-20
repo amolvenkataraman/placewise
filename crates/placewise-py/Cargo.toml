@@ -22,7 +22,8 @@ placewise-search.workspace = true
 placewise-engine.workspace = true
 placewise-store = { workspace = true, features = ["install"] }
 placewise-packwrite.workspace = true
-serde_json = "1.0"
+# the order fields are written in, as Python dicts keep it: turned on here, never in a library crate
+serde_json = { version = "1.0", features = ["preserve_order"] }
 pyo3.workspace = true
 numpy.workspace = true
 

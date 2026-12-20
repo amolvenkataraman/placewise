@@ -375,6 +375,7 @@ dependencies = [
  "geocoordinates",
  "libm",
  "ruzstd",
+ "serde",
  "serde_json",
  "sha2",
 ]

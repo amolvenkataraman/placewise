@@ -51,7 +51,7 @@ pub struct PackDigest {
 }
 
 impl Index {
-    /// Every pack's published file and its digest, in index order.
+    /// Every pack's published file and its digest, by pack name.
     pub fn digests(&self) -> Vec<PackDigest> {
         self.entries()
             .iter()
@@ -219,11 +219,11 @@ mod tests {
                 .iter()
                 .map(|d| (d.name.as_str(), d.file.as_str()))
                 .collect::<Vec<_>>(),
-            [("world", "world-2027.01.pw"), ("usa", "usa-2027.01.pw")]
+            [("usa", "usa-2027.01.pw"), ("world", "world-2027.01.pw")]
         );
-        assert_eq!(digests[0].sha256, sha('a'));
+        assert_eq!(digests[1].sha256, sha('a'));
         assert_eq!(
-            (digests[1].version.as_str(), digests[1].size_bytes),
+            (digests[0].version.as_str(), digests[0].size_bytes),
             ("2027.01", 20)
         );
     }
@@ -250,8 +250,8 @@ mod tests {
         assert_eq!(
             pins.check_index(&index()),
             [
-                format!("world: sha256 {}, pinned {}", sha('a'), sha('c')),
                 "usa: usa-2027.01.pw is not pinned".to_owned(),
+                format!("world: sha256 {}, pinned {}", sha('a'), sha('c')),
             ]
         );
     }

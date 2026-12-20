@@ -86,6 +86,11 @@ reason:
 - **No `HashMap`/`HashSet` iteration order reaches an output.** Their order is random per process.
   Sort by id or use a `BTreeMap`; ties are always broken by id. Clippy refuses their
   `iter`/`keys`/`values`/`drain`. A plain `for x in &map` isn't caught, so reviews check for it.
+- **No serde_json `preserve_order` in a library crate.** Cargo unifies features, so it would change the
+  JSON maps of every crate of an application that depends on placewise. Only `placewise-py`,
+  `placewise-wasm` and `placewise-packwrite` turn it on, for the order answers are written in. Where an
+  answer depends on a document's order (a schema-3 manifest's layers, an overrides document's tables),
+  read it as `placewise_pack::Ordered`. CI checks the feature tree and tests each library crate alone.
 - **No network code and no app-specific logic** (epic rules; see "No app names" below).
 
 `clippy.toml` at the workspace root holds these rules. `placewise-files`, `placewise-store`,
