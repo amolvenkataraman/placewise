@@ -35,9 +35,9 @@ release without the pointer, any other bytes under its name, and any tag or asse
 the 2026.11.1 release (and, before uploading, checks it is still exactly as pinned). After
 publishing, `python -m packbuild.frozen check` confirms the latest release serves the pointer.
 
-Every output is byte-for-byte reproducible. Share-alike sources (placewise.constants.licences.SHARE_ALIKE) may only be in a share-alike pack,
-one whose name ends in `-sa` (placewise.constants.packs.SHARE_ALIKE_SUFFIX); any other pack that
-lists one is refused.
+Every output is byte-for-byte reproducible. Share-alike sources
+(placewise.constants.licences.SHARE_ALIKE) may only be in a share-alike pack, one whose name ends in
+`-sa` (placewise.constants.packs.SHARE_ALIKE_SUFFIX); any other pack that lists one is refused.
 
 The release asset budget (packbuild.planner, docs/pack-planning.md): more than ASSET_BUDGET assets
 (800, under GitHub's 1,000) are refused before anything is written.

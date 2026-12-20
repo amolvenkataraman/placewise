@@ -106,7 +106,8 @@ Everything is checked before anything is written. `packbuild.release` refuses:
 - anything touching the frozen release below.
 
 Once the directory is written, the engine opens it and is asked what it answers
-([quality.py](../quality.py)). `packbuild.release` then refuses, before publishing:
+([quality.py](../quality.py)). `--previous` is the release people have now, not a pre-release. `packbuild.release` then refuses, before
+publishing:
 
 | Check | Finds |
 |---|---|
