@@ -131,16 +131,13 @@ impl<'e, C: Container> Facts<'e, C> {
         Ok(s)
     }
 
-    /// A country's name as stored, English whatever the point's languages; None for another layer's
-    /// Place.
+    /// A country's English name ([`Self::stored_name`]: the ISO short name), whatever the point's
+    /// languages; None for another layer's Place.
     pub fn country_en(&mut self, p: PlaceRef) -> Result<Option<Arc<str>>, Error> {
         if Some(p.layer) != self.countries {
             return Ok(None);
         }
-        Ok(Some(match self.country_names.get(p.row) {
-            Some(n) => n.as_str().into(),
-            None => self.column(p.layer, "name")?.get(p.row).into(),
-        }))
+        self.stored_name(PlaceRef::own(p.layer, p.row)).map(Some)
     }
 
     /// The Place's name.
