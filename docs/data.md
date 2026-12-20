@@ -50,7 +50,7 @@ that matters to you.
 
 ## Which packs there are
 
-Data 2026.12, size to download. `placewise data list` shows the current ones.
+Data 2026.12.1, size to download. `placewise data list` shows the current ones.
 
 | Pack | Size | What it adds |
 |---|---|---|
@@ -70,7 +70,7 @@ Data 2026.12, size to download. `placewise data list` shows the current ones.
 | names packs: `world-names-de`, `usa-names-es`, ... | mostly under 1 MB each | names in other languages ([naming.md](naming.md#names-in-local-languages)) |
 | `world-admin` | 8 MB | countries and states only, to bundle in an app ([pack-format.md](pack-format.md#world-admin)); in Rust, the [`placewise-world-admin`](rust-api.md) crate |
 
-**European park outlines** (`eur-parks`) are in data 2026.11.1 and not in 2026.12: the European
+**European park outlines** (`eur-parks`) are in data 2026.11.1 and not in 2026.12 or 2026.12.1: the European
 Environment Agency's service was down when it was built.
 
 **Share-alike packs** hold OpenStreetMap data under the ODbL and fill gaps no other source covers:
@@ -95,8 +95,8 @@ Packs live in `~/.placewise/`. Change it with `--data-dir`, `PLACEWISE_DATA_DIR`
 
 Packs are published as releases of
 [placewise-data](https://github.com/amolvenkataraman/placewise-data/releases), and placewise reads
-the latest one's index. The release candidates of 0.3.0 read data 2026.12 at its own address, since
-it is a prerelease too. Every download is checked against the SHA-256 in that index, whichever host
+the latest one's index. The release candidates of 0.3.0 read data 2026.12.1 at its own address,
+since it is a prerelease too. Every download is checked against the SHA-256 in that index, whichever host
 sent it.
 
 - **Another address**: `data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`) takes one release's
