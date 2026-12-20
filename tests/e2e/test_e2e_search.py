@@ -262,7 +262,7 @@ COASTAL = [
     ("Tofino", ("can",), "Tofino", "British Columbia", "CA"),
     ("Kochi", ("ind",), "Kochi", "Kerala", "IN"),
     ("Alappuzha", ("ind",), "Alappuzha", "Kerala", "IN"),
-    ("Victoria, Hong Kong", (), "Victoria", ("Central and Western", "Central and Western District"), "HK"),
+    ("Central, Hong Kong", (), ("Central", "中環"), ("Central and Western District",), "HK"),
     ("Dubrovnik", (), "Dubrovnik", None, "HR"),
     ("Lagos", (), "Lagos", "Lagos", "NG"),
     ("Mombasa", (), "Mombasa", None, "KE"),
