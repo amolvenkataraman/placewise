@@ -1,4 +1,4 @@
-"""The fuzzy index's trigram postings as the writer stores them in names/ (docs/pack-format.md,
+"""The fuzzy index's trigram postings as the writer stores them in names/ (docs/pack-format-schema2.md,
 "Name index"): each padded character trigram's ascending key numbers, delta- and varint-encoded.
 The compiled reader (placewise-search, trigram.rs) reads them."""
 

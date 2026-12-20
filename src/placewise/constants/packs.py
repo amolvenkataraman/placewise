@@ -1,8 +1,9 @@
-"""Pack format, schema 2 (docs/pack-format.md): names, numbers and limits shared by writer and reader."""
+"""Pack format, schema 2 (docs/pack-format-schema2.md): names, numbers and limits shared by the
+writer and the reader."""
 
 SCHEMA = 2  # the pack format version this code writes (2: grids cover only each layer's extent)
 READABLE_SCHEMAS = frozenset({1, 2, 3})  # what this code reads; schema-1 packs have full-world grids;
-# schema 3 is one file (`.pw`, docs/pack-format.md), read by placewise._core
+# schema 3 is one file (`.pw`, docs/pack-format-schema2.md), read by placewise._core
 DIRECTORY_SCHEMAS = frozenset({1, 2})  # the schemas of pack directories (and of index.json entries)
 INDEX_SCHEMA = 1  # index.json layout, unchanged by pack schema 2
 E7 = 10_000_000  # coordinates are stored as int32 degrees x 10^7 (~1 cm)
@@ -14,7 +15,7 @@ FIELD_TYPES = ("str", "i1", "i2", "i4", "i8", "u1", "u2", "u4", "f4", "f8", "boo
 INT_TYPES = ("i1", "i2", "i4", "i8", "u1", "u2", "u4")
 REQUIRED_FIELDS = ("id", "name")
 
-# derived ids (docs/pack-format.md, "Derived ids"): a layer may build its ids from a template over
+# derived ids (docs/pack-format-schema2.md, "Derived ids"): a layer may build its ids from a template over
 # its other str fields; the rows the template doesn't fit keep theirs in these files of col/, and
 # a template fitting no more than half the rows isn't used (the column is stored as usual)
 ID_EXCEPTION_ROWS = "id.except_rows"  # file stems: col/id.except_rows.npy ...
@@ -43,7 +44,7 @@ ARCHIVE_SUFFIX = ".tar.xz"
 # 2% smaller than plain preset 9 on the 2026.11 packs, and read by any xz decoder
 ARCHIVE_LZMA2 = {"preset": 9, "lc": 0, "lp": 2, "pb": 2}
 # packs (and source-registry regions) for a group of countries rather than one: "eur-parks". The
-# name says nothing about which countries: pack.json's `covers` lists them (docs/pack-format.md)
+# name says nothing about which countries: pack.json's `covers` lists them (docs/pack-format-schema2.md)
 MULTI_COUNTRY_REGIONS = {"eur": "Europe: EEA member and cooperating countries"}
 # share-alike data (constants.licences.SHARE_ALIKE) ships only in packs named <name>-sa
 SHARE_ALIKE_SUFFIX = "-sa"

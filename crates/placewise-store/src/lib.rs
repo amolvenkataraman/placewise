@@ -2,7 +2,7 @@
 //!
 //! It has no network code: the application supplies a [`Fetcher`], which turns a URL into a byte
 //! stream with whatever HTTP stack, background transfer service or metered-data rules it has. The
-//! store does everything else (docs/pack-format.md, "Distribution"):
+//! store does everything else (docs/pack-format-schema2.md, "Distribution"):
 //!
 //! - [`Index`]: parse and validate `index.json`, with what each pack covers ([`Coverage`]) and the
 //!   ordered list of places to fetch it from ([`Index::candidates`]: the mirrors the caller adds,

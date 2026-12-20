@@ -1,4 +1,4 @@
-"""Derived ids (docs/pack-format.md, "Derived ids"): a layer's `id` built from its other string
+"""Derived ids (docs/pack-format-schema2.md, "Derived ids"): a layer's `id` built from its other string
 fields by a template, so the pack needn't store a string per row ("postal:{country}:{name}").
 
 `IdTemplate` is what a builder asks for. `encode` (writer) renders it for every row, checks it

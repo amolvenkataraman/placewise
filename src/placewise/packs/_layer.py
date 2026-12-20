@@ -65,7 +65,7 @@ class CorePack:
 
 class Layer:
     """A layer's properties. Columns load lazily: numeric ones memory-mapped, string ones decoded
-    once and cached. Ids a layer derives from a template (docs/pack-format.md, "Derived ids") read
+    once and cached. Ids a layer derives from a template (docs/pack-format-schema2.md, "Derived ids") read
     exactly as stored ones."""
 
     def __init__(self, path, meta, core=None):

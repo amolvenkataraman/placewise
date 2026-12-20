@@ -993,7 +993,7 @@ e2e points) were looked up with the old code on the old packs and the new code o
 ## Name index (every pack)
 
 Every builder ends with `write_pack(..., names=names.for_pack(<pack>, layers))`: the pack's
-`names/` directory (`docs/pack-format.md`, "Name index") that forward search reads. What goes in
+`names/` directory (`docs/pack-format-schema2.md`, "Name index") that forward search reads. What goes in
 is data, one `LayerNames` per layer in `packbuild/name_specs.py`: the official name columns,
 pipe-separated `aliases` (short capitals such as "GTA" become abbreviations; columns a build lacks
 are skipped, so world `aliases` columns are picked up as soon as they exist), former names, exact

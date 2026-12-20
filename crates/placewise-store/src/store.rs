@@ -1,6 +1,7 @@
 //! A data directory: `packs/<name>-<version>/` (schemas 1 and 2) or `packs/<name>-<version>.pw`
-//! (schema 3) for each installed pack, the cached index and the lock. Installing follows docs/pack-format.md, "Distribution": a pack is either fully in place
-//! and verified, or not there at all.
+//! (schema 3) for each installed pack, the cached index and the lock. Installing follows
+//! docs/pack-format-schema2.md, "Distribution": a pack is either fully in place and verified, or
+//! not there at all.
 //!
 //! The install pipeline is fetch → check the download's size and SHA-256 → unpack → check every
 //! file → rename into place. A schema-3 pack is one `.pw` file: fetch → check size and SHA-256 →

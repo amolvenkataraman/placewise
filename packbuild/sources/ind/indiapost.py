@@ -52,7 +52,7 @@ OFFICE_BUFFER_KM = 2.0
 # many degrees (plus the buffer) of the area's bbox
 _BBOX_MARGIN_DEG = 0.5
 _KM_PER_DEG_LAT = 110.5  # the least km per degree of latitude (at the equator), so margins err wide
-# the ids post_offices makes, rebuilt by readers from the columns (docs/pack-format.md)
+# the ids post_offices makes, rebuilt by readers from the columns (docs/pack-format-schema2.md)
 OFFICE_ID_TEMPLATE = IdTemplate("indiapost:{pincode}:{name}", repeat="#{n}")
 PLACEMENTS = ("inside", "near", "elsewhere", "outside", "no_area")
 _OFFICE_RANK = {"HO": 0, "PO": 1, "SO": 1, "BO": 2}

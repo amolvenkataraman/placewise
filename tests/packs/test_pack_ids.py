@@ -1,4 +1,4 @@
-"""Derived ids (docs/pack-format.md, "Derived ids"): a layer may leave its `id` column out and
+"""Derived ids (docs/pack-format-schema2.md, "Derived ids"): a layer may leave its `id` column out and
 let readers build each id from a template over its other columns. Synthetic codes only."""
 
 import dataclasses
