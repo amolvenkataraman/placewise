@@ -31,6 +31,9 @@ browser remembers the answer.
   postcodes once their layer is on. Opening an answer loads its country's pack at any zoom. Chips at
   the bottom show what is loading; a failed one has a Retry button. At most 12 such packs are open
   at once, and one the map has left closes once more than 6 are.
+- **Two zooms early** (from zoom 3 for the countries, from 5 for their parks) up to 4 of those packs
+  are fetched ahead, after anything the map is waiting for: they are on disk by the time the map
+  wants them, and only then opened. Nothing is fetched ahead when the browser asks to save data.
 - **Share-alike packs** (`-sa`, OpenStreetMap under the ODbL) are skipped unless `data.share_alike`
   is set. The Data tab and the country cards say where only such a pack has more detail.
 
@@ -195,7 +198,9 @@ ten cities around the world. It rises to about 800 MB for a moment where a regio
 counties, as around New York. That is over the 250 MB that [UC4](use-cases.md#uc4-browser-and-wasm)
 allows: the map fills the window and draws many tiles ([benchmarks.md](benchmarks.md#browser)).
 
-Two things keep it from growing. MapLibre keeps 4 tiles per layer that are out of view. And when the
+Three things keep it from growing. MapLibre keeps 4 tiles per layer that are out of view. The page
+keeps the tiles the engine made, up to 24 MB of the world's (zoom 6 and below) and 12 MB of the
+rest, so a trip into a city and back out draws the world again without the engine. And when the
 engine's worker holds over 128 MB and has had nothing to do for three seconds, a fresh one with the
 same packs replaces it: WebAssembly memory never shrinks, and the engine keeps what it has decoded.
 What the map needs next is then decoded again.
@@ -228,7 +233,10 @@ instead and the map has no tiles.
 makes one tile: the geometry of the layers asked for, or their labels. The page reads them through
 the `pw:` protocol, `pw://geo/<key>/{z}/{x}/{y}` and `pw://labels/{z}/{x}/{y}?wv=&lang=&layers=`.
 The worker takes the page's questions first, then label tiles, then geometry tiles, newest first,
-and drops a tile the map no longer needs. `crates/placewise-wasm/src/tiles.rs` documents the
+and drops a tile the map no longer needs. The page keeps what the worker made in two tiers that
+each drop the tile used longest ago: the world's tiles (zoom 6 and below) apart from the rest, so a
+city's never push them out. Label tiles are dropped whenever the open packs change, since a pack
+that joins can name a place anew. `crates/placewise-wasm/src/tiles.rs` documents the
 choices, and `placewise-canon tiles PACKS_DIR` measures tiles natively.
 
 **The server** answers only requests addressed to localhost, against DNS rebinding. Its two `POST`
@@ -240,7 +248,7 @@ paths also need the page's own `Origin` and a JSON body, which no other site can
 | `/sandbox/state` | whether the user agreed to fetching, the folder, what starting fetches, and each pack's state (queued, checking, fetching, ready, failed, refused) |
 | `/sandbox/catalog` | every pack of the release (kind, countries, what it needs, size, layers, sources) and the sources' registry entries |
 | `POST /sandbox/start` | the user agreed: read the index, then fetch the base packs |
-| `POST /sandbox/packs` | `{"names": [...], "retry": false}`: the packs the map wants next, in place of those asked for before and not begun |
+| `POST /sandbox/packs` | `{"names": [...], "retry": false, "ahead": [...]}`: the packs the map wants next, then those to fetch ahead of it, in place of those asked for before and not begun; a pack fetched ahead is marked `"ahead": true` until it is ready |
 | `/packs/index.json` | the packs ready to read, with their layers and sources, and the world pack's country names |
 | `/packs/<name>/<file>` | a pack's files, by HTTP Range |
 | `/decisions/<file>` | the decision register, read-only |

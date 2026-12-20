@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { KEPT_LIMIT, REGIONAL_LIMIT, attached, bytes, isRegional, namesPacks, packTitle, wanted } from "../src/packs.ts";
+import { AHEAD_LIMIT, KEPT_LIMIT, REGIONAL_LIMIT, ahead, attached, bytes, isRegional, namesPacks, packTitle, wanted } from "../src/packs.ts";
 
 const pack = (kind, covers, more = {}) => ({ kind, covers, requires: [], size: 1, layers: [], sources: [], languages: [], share_alike: false, ...more });
 const catalog = {
@@ -38,6 +38,27 @@ test("from zoom 5 the countries in view bring their pack, from 7 their parks, wi
   assert.deepEqual(regional(at7), ["usa", "usa-parks", "usa-parks-local"]);
   assert.ok(at7.includes("world-parks"));
   assert.ok(!wanted(catalog, { ...wish, zoom: 7, countries: ["US"], parks: false }, all).includes("usa-parks"));
+});
+
+test("a zoom band early, the packs of the countries in view are fetched ahead, not wanted", () => {
+  const at3 = { ...wish, zoom: 3, countries: ["US", "FR"] };
+  assert.deepEqual(ahead(catalog, at3, all), ["usa", "western-europe"]);
+  assert.deepEqual(regional(wanted(catalog, at3, all)), []); // not opened yet
+  assert.deepEqual(ahead(catalog, { ...wish, zoom: 2.9, countries: ["US"] }, all), []);
+  // at 5 the countries are wanted, and their parks come ahead; postcodes only when their layer is on
+  assert.deepEqual(ahead(catalog, { ...wish, zoom: 5, countries: ["US"] }, all), ["usa-parks", "usa-parks-local"]);
+  assert.deepEqual(ahead(catalog, { ...wish, zoom: 5, countries: ["US"], parks: false }, all), []);
+  assert.deepEqual(ahead(catalog, { ...wish, zoom: 3, countries: ["US"], postal: true }, all), ["usa", "usa-zip"]);
+  // what is wanted already is not ahead, nor what isn't served
+  assert.deepEqual(ahead(catalog, { ...wish, zoom: 3, countries: ["US"], always: ["US"] }, all), []);
+  assert.deepEqual(ahead(catalog, { ...wish, zoom: 3, countries: ["RU", "US"] }, (n) => n !== "rus-sa"), ["usa"]);
+});
+
+test("at most AHEAD_LIMIT packs are fetched ahead, the middle country's first", () => {
+  const many = Object.fromEntries(["A", "B", "C", "D", "E", "F"].map((c) => [`p${c}`, { ...catalog.usa, covers: [c] }]));
+  const got = ahead({ ...catalog, ...many }, { ...wish, zoom: 4, countries: ["F", "E", "D", "C", "B", "A"] }, all);
+  assert.equal(got.length, AHEAD_LIMIT);
+  assert.equal(got[0], "pF");
 });
 
 test("postcodes and towns load when their layer is on, an open answer's country at any zoom", () => {

@@ -160,11 +160,55 @@ def test_a_pack_no_longer_wanted_is_not_fetched(start, host):
     assert "can" not in host.packs_asked()
 
 
+def test_packs_fetched_ahead_come_after_the_wanted_ones(start, host):
+    held = host.hold["world-water-2026.12.pw"] = threading.Event()
+    server = start(host)
+    post(server, "/sandbox/start")
+    wait_for(server, "world")
+    packs = post(server, "/sandbox/packs", {"names": ["usa"], "ahead": ["can-zip"]}).json["packs"]
+    assert packs["usa"] == {"state": "queued", "size": packs["usa"]["size"]}
+    assert packs["can"]["ahead"] is True and packs["can-zip"]["ahead"] is True
+    held.set()
+    done = wait_for(server, "usa", "can", "can-zip")
+    assert host.packs_asked() == [*BASE, "usa", "can", "can-zip"]
+    assert "ahead" not in done["packs"]["can"]  # ready is ready, however it came
+
+
+def test_a_pack_wanted_now_is_no_longer_ahead(start, host):
+    held = host.hold["world-water-2026.12.pw"] = threading.Event()
+    server = start(host)
+    post(server, "/sandbox/start")
+    wait_for(server, "world")
+    post(server, "/sandbox/packs", {"names": [], "ahead": ["can", "usa"]})
+    packs = post(server, "/sandbox/packs", {"names": ["usa"], "ahead": ["can"]}).json["packs"]
+    assert "ahead" not in packs["usa"] and packs["can"]["ahead"] is True
+    held.set()
+    wait_for(server, "usa", "can")
+    assert host.packs_asked() == [*BASE, "usa", "can"]
+
+
+def test_packs_no_longer_ahead_are_not_fetched(start, host):
+    held = host.hold["world-water-2026.12.pw"] = threading.Event()
+    server = start(host)
+    post(server, "/sandbox/start")
+    wait_for(server, "world")
+    post(server, "/sandbox/packs", {"names": [], "ahead": ["can"]})
+    assert "can" not in post(server, "/sandbox/packs", {"names": [], "ahead": ["usa"]}).json["packs"]
+    held.set()
+    wait_for(server, "usa")
+    assert "can" not in host.packs_asked()
+
+
 def test_unknown_and_malformed_requests_are_refused(start, host):
     server = start(host)
     post(server, "/sandbox/start")
     wait_for(server, "world-admin")
-    for body in ({"names": ["nope"]}, {"names": "can"}, {"names": [1]}, {}, {"names": ["can"] * 1000}):
+    bodies = (
+        {"names": ["nope"]}, {"names": "can"}, {"names": [1]}, {}, {"names": ["can"] * 1000},
+        {"names": [], "ahead": "can"}, {"names": [], "ahead": ["nope"]},
+        {"names": [], "ahead": ["can"] * 1000},
+    )  # fmt: skip
+    for body in bodies:
         assert post(server, "/sandbox/packs", body).status == 400
 
 

@@ -7,7 +7,8 @@
     GET /sandbox/state           whether fetching has been agreed to, and how far each pack is
     GET /sandbox/catalog         every pack of the release: what it covers, needs and holds; its sources
     POST /sandbox/start          the user agrees to fetching: read the index, get the base packs
-    POST /sandbox/packs          {"names": [...], "retry": false}: the packs wanted next
+    POST /sandbox/packs          {"names": [...], "retry": false, "ahead": [...]}: the packs wanted
+                                 next, and those to fetch after them that the map may want soon
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
     GET /coverage/report.json    the release's coverage report, when there is one (coverage.py)
     /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
@@ -96,7 +97,8 @@ class SandboxHandler(FileReplies, Handler):
         if path == START:
             library.start()
         else:
-            library.want(*_wanted(body))
+            names, retry, ahead = _wanted(body)
+            library.want(names, retry, ahead=ahead)
         self._write_json(200, library.state())
 
     def _check_same_origin(self):
@@ -118,13 +120,15 @@ class SandboxHandler(FileReplies, Handler):
 
 
 def _wanted(body):
-    """(names, retry) of a POST /sandbox/packs body."""
+    """(names, retry, ahead) of a POST /sandbox/packs body."""
     names = body.get("names") if isinstance(body, dict) else None
-    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
-        raise bad('send {"names": ["can", ...]}')
-    if len(names) > const.SANDBOX_MAX_WANTED:
-        raise bad(f"at most {const.SANDBOX_MAX_WANTED} packs at a time")
-    return names, body.get("retry") is True
+    ahead = body.get("ahead", []) if isinstance(body, dict) else None
+    for given in (names, ahead):
+        if not isinstance(given, list) or not all(isinstance(n, str) for n in given):
+            raise bad('send {"names": ["can", ...], "ahead": ["usa", ...]}')
+        if len(given) > const.SANDBOX_MAX_WANTED:
+            raise bad(f"at most {const.SANDBOX_MAX_WANTED} packs at a time")
+    return names, body.get("retry") is True, ahead
 
 
 class SandboxServer(PlacewiseHTTPServer):

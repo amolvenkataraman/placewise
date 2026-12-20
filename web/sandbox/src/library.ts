@@ -5,9 +5,12 @@
 import { type SandboxState, type ServedIndex, type PackStatus, getCatalog, getIndex, getState, postPacks, postStart } from "./api";
 import type { PageEngine } from "./engine";
 import type { SourceInfo } from "./inspector";
-import { type Catalog, type Wish, attached, isRegional, wanted } from "./packs";
+import { type Catalog, type Wish, ahead, attached, isRegional, wanted } from "./packs";
 
 const POLL_MS = 400;
+
+/** Whether the browser was asked to save data (a metered connection): then nothing is fetched ahead. */
+const saveData = (): boolean => (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData === true;
 const BUSY = new Set(["queued", "checking", "fetching"]);
 
 export interface Library {
@@ -43,6 +46,7 @@ export function createLibrary(
   let open: string[] = [];
   let used: string[] = []; // regional packs, the last wanted first
   let want: string[] = [];
+  let early: string[] = []; // fetched ahead: the map may want them soon
   let asked = new Set<string>(); // packs asked for by hand: wanted whatever the map shows
   let lastWish: Wish | null = null;
   let generation = 0;
@@ -132,9 +136,9 @@ export function createLibrary(
   };
 
   const request = async (names: string[], retry: boolean) => {
-    if (!names.length || state.mode !== "cache" || !state.started) return;
+    if ((!names.length && !early.length) || state.mode !== "cache" || !state.started) return;
     try {
-      take(await postPacks(names, retry));
+      take(await postPacks(names, retry, early));
     } catch (error) {
       console.warn("placewise: the Sandbox refused packs", names, error);
       poll();
@@ -146,9 +150,12 @@ export function createLibrary(
     const list = wanted(catalog, next, served);
     for (const n of asked) if (!list.includes(n)) list.push(n);
     const missing = list.filter((n) => !isReady(n) && status(n).state !== "failed");
+    const later = saveData() ? [] : ahead(catalog, next, served).filter((n) => !isReady(n) && !list.includes(n) && status(n).state !== "failed");
     const changed = list.join() !== want.join();
+    const earlier = later.join() !== early.join();
     want = list;
-    if (changed && missing.length) void request(missing, false);
+    early = later;
+    if ((changed && missing.length) || earlier) void request(missing, false);
     if (changed) onChange("state");
     void sync();
   };

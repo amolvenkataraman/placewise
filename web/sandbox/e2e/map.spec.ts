@@ -124,3 +124,50 @@ test("the tabs open the drawer, and the Data tab maps and lists the coverage", a
   await page.locator("#data-sources").click();
   await expect(page.locator("#data")).toContainText("2026-12-01");
 });
+
+const stats = (page: Page) =>
+  page.evaluate(() => {
+    const s = (window as unknown as { __sandbox: { tiles: number; labelTiles: number; cached: number } }).__sandbox;
+    return { tiles: s.tiles, labels: s.labelTiles, cached: s.cached, open: (s as unknown as { open: string[] }).open.join() };
+  });
+const still = (page: Page) =>
+  page.waitForFunction(() => {
+    const map = (window as unknown as { __map: { isMoving(): boolean; loaded(): boolean; areTilesLoaded(): boolean } }).__map;
+    return !map.isMoving() && map.loaded() && map.areTilesLoaded();
+  }, null, { timeout: 30_000 });
+const jump = (page: Page, lat: number, lon: number, z: number) =>
+  page.evaluate(([lat, lon, z]) => (window as unknown as { __map: { jumpTo(o: object): void } }).__map.jumpTo({ center: [lon, lat], zoom: z }), [lat, lon, z]);
+
+test("zooming into a city and back out draws the world from the page's cache", async ({ page, sandbox }) => {
+  // both countries' packs open first, so the world's labels are the same before and after
+  await enter(page, sandbox, "#lat=50&lon=34.5&z=6");
+  await expect.poll(() => openPacks(page), { timeout: 30_000 }).toEqual(expect.arrayContaining(["ukr", "rus"]));
+  await jump(page, 48.5, 34, 2);
+  await still(page);
+  const world = await stats(page);
+  for (const z of [6, 9, 12]) {
+    await jump(page, 50, 34.5, z);
+    await still(page);
+  }
+  const city = await stats(page);
+  expect(city.tiles).toBeGreaterThan(world.tiles);
+  await jump(page, 48.5, 34, 2);
+  await still(page);
+  const back = await stats(page);
+  expect(back.tiles + back.labels).toBe(city.tiles + city.labels); // the engine made nothing again
+  expect(back.cached).toBeGreaterThan(city.cached);
+});
+
+const packState = (page: Page, name: string) =>
+  page.evaluate(async (name) => {
+    const state = await (await fetch("/sandbox/state")).json();
+    return state.packs[name] ?? null;
+  }, name);
+
+test("two zooms before a country's detail is drawn, its pack is fetched ahead but not opened", async ({ page, sandbox }) => {
+  await enter(page, sandbox, "#lat=48.5&lon=31&z=3.2");
+  await expect.poll(async () => (await packState(page, "ukr"))?.state, { timeout: 30_000 }).toBe("ready");
+  expect(await openPacks(page)).not.toContain("ukr"); // on disk, not in the engine
+  await jump(page, 48.5, 31, 5.5);
+  await expect.poll(() => openPacks(page), { timeout: 30_000 }).toContain("ukr");
+});

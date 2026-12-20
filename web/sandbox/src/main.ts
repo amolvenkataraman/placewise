@@ -30,9 +30,10 @@ import { type Context, inspect, inspectArea, viewName } from "./inspector";
 import { setupLayerPanel } from "./layerpanel";
 import { VIEWS, role, sourceId } from "./layers";
 import { createLibrary } from "./library";
-import { type MapArea, MapView, serveTiles } from "./mapview";
+import { type MapArea, MapView, isLabel, serveTiles } from "./mapview";
+import type { TileCache } from "./tilecache";
 import { escapeHtml } from "./markdown";
-import { COUNTRY_ZOOM, isRegional, languageName, packTitle } from "./packs";
+import { AHEAD_ZOOMS, COUNTRY_ZOOM, isRegional, languageName, packTitle } from "./packs";
 import { renderProgress } from "./progress";
 import { ALL as QUICKLINKS, GROUPS, quickHash } from "./quicklinks";
 import { METRICS, type Report, loadReport, underView } from "./report";
@@ -65,6 +66,13 @@ const metrics = {
   tiles: 0,
   tileMs: 0,
   labelTiles: 0,
+  /** tiles the page's own cache answered, without the engine (tilecache.ts) */
+  cached: 0,
+  remade: { geometry: 0, labels: 0 },
+  /** the page's tile cache: what each tier holds */
+  get tileCache() {
+    return tileCache?.tiers;
+  },
   switchMs: [] as number[],
   engine: "starting",
   /** the packs the engine answers from, and how often they changed */
@@ -81,6 +89,7 @@ const metrics = {
   },
 };
 (window as unknown as { __sandbox: typeof metrics }).__sandbox = metrics;
+let tileCache: TileCache | null = null;
 
 const COMMON_LANGUAGES = [
   "en", "ar", "bn", "zh-Hans", "zh-Hant", "nl", "fr", "de", "el", "he", "hi", "id", "it", "ja", "ko", "fa", "pl", "pt", "ru", "es",
@@ -162,7 +171,7 @@ async function main() {
     return made;
   };
   const firstQuick = route.ql ? QUICKLINKS.find((l) => l.name === route.ql) : undefined;
-  serveTiles(engine, metrics);
+  tileCache = serveTiles(engine, metrics);
   const main = makeMap($("#map"), route.wv, "Map", {
     center: [firstQuick?.lon ?? route.lon ?? 12, firstQuick?.lat ?? route.lat ?? 24],
     zoom: firstQuick?.z ?? route.z ?? (phone.matches ? 1.05 : 1.9),
@@ -210,7 +219,7 @@ async function main() {
     const zoom = map.getZoom();
     library.wish({
       zoom,
-      countries: zoom >= COUNTRY_ZOOM ? main.countriesInView() : [],
+      countries: zoom >= COUNTRY_ZOOM - AHEAD_ZOOMS ? main.countriesInView() : [], // for packs fetched ahead too
       always: answeredCountry,
       parks: panel.group("park"),
       postal: panel.group("postal"),
@@ -252,6 +261,7 @@ async function main() {
     const layers = await engine.tileLayers();
     if (generation !== library.generation) return; // another pack joined meanwhile
     metrics.open = [...library.open];
+    if (generation !== metrics.generation) tileCache?.drop(isLabel); // a names pack names them anew
     metrics.generation = generation;
     for (const v of views) {
       await v.ready;

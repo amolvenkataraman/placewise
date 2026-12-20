@@ -12,6 +12,7 @@ import type { PageEngine } from "./engine";
 import { type Box, parseBox } from "./geo";
 import { type Role, drawOrder, hatchImages, hitLayer, labelLayer, labelTiles, layerSource, orderOf, role, sourceId, styleLayers } from "./layers";
 import { DE_FACTO, LOCAL } from "./route";
+import { TileCache } from "./tilecache";
 import { COLORS, type Theme } from "./theme";
 
 // MapLibre 6 runs its worker from a separate module; Vite emits it as an asset
@@ -32,28 +33,34 @@ export interface TileMetrics {
   tiles: number;
   tileMs: number;
   labelTiles: number;
+  /** tiles the page's cache answered */
+  cached: number;
+  /** the engine's pack changes, as the page last told it */
+  generation: number;
+  /** tiles the engine made a second time (the cache had let them go) */
+  remade: { geometry: number; labels: number };
 }
 
-const BYTES_KEPT = 12 * 1024 * 1024;
+/** Tiles the page keeps once made (tilecache.ts): the world's, zoom 6 and below, apart from the rest. */
+export const TILES_KEPT = { lowZoom: 6, lowBytes: 24 * 1024 * 1024, bytes: 12 * 1024 * 1024 };
 /** Tiles out of view MapLibre keeps ready to draw, per layer: its own default is five screens of
- * them, some 40 MB of buffers for each city visited. */
+ * them, some 40 MB of buffers for each city visited. The page's own cache keeps their bytes. */
 const TILES_READY = 4;
 
-/** Serves `pw://geo/<key>/z/x/y` and `pw://labels/z/x/y?wv&lang&layers` from the engine's worker, the
- * last geometry tiles kept: the two maps of a comparison show the same ones. */
-export function serveTiles(engine: PageEngine, metrics: TileMetrics) {
-  const kept = new Map<string, ArrayBuffer>();
-  let bytes = 0;
+/** Serves `pw://geo/<key>/z/x/y` and `pw://labels/z/x/y?wv&lang&layers` from the engine's worker,
+ * through the page's cache (the two maps of a comparison share it). The caller drops the cached
+ * labels when the engine's packs change: `cache.drop(isLabel)`. */
+export function serveTiles(engine: PageEngine, metrics: TileMetrics, cache = new TileCache(TILES_KEPT)): TileCache {
+  const made = new Set<string>();
   maplibregl.addProtocol("pw", async (request, abort) => {
     const url = new URL(request.url.replace(/^pw:\/\//, "http://pw/"));
     const parts = url.pathname.split("/").filter(Boolean);
     const labels = parts[0] === "labels";
     const [z, x, y] = (labels ? parts.slice(1, 4) : parts.slice(2, 5)).map(Number);
-    const had = kept.get(request.url);
+    const had = cache.get(request.url);
     if (had) {
-      kept.delete(request.url);
-      kept.set(request.url, had);
-      return { data: had.slice(0) };
+      metrics.cached++;
+      return { data: had };
     }
     const options = labels
       ? {
@@ -65,23 +72,23 @@ export function serveTiles(engine: PageEngine, metrics: TileMetrics) {
         }
       : { geometry: true, labels: false, layers: [decodeURIComponent(parts[1])] };
     const started = performance.now();
+    const generation = metrics.generation;
     const data = await engine.tile(z, x, y, options, abort.signal);
     metrics.tileMs += performance.now() - started;
+    if (made.has(request.url)) metrics.remade[labels ? "labels" : "geometry"]++;
+    made.add(request.url);
     if (labels) metrics.labelTiles++;
     else metrics.tiles++;
     const buffer = data.buffer.slice(data.byteOffset, data.byteOffset + data.byteLength) as ArrayBuffer;
-    if (!labels && !kept.has(request.url)) {
-      kept.set(request.url, buffer.slice(0));
-      bytes += buffer.byteLength;
-      for (const [url, tile] of kept) {
-        if (bytes <= BYTES_KEPT) break;
-        kept.delete(url);
-        bytes -= tile.byteLength;
-      }
-    }
+    // a label tile made while the packs changed may name things as before: not kept
+    if (!labels || generation === metrics.generation) cache.put(request.url, z, buffer);
     return { data: buffer };
   });
+  return cache;
 }
+
+/** Whether a cached tile is a label tile (dropped when the packs change). */
+export const isLabel = (key: string): boolean => key.startsWith("pw://labels/");
 
 export interface MapOptions {
   container: HTMLElement;

@@ -6,8 +6,10 @@
   page asks. Nothing is fetched, the index included, until the user agrees (`start`).
 
 One thread fetches, one pack at a time: the base packs first, then what the page last asked for, in
-its order. Every pack is checked against the index's SHA-256 before it is served: a download by the
-store, a pack from an earlier run here, which is fetched again when it isn't the same.
+its order, then what it asked to have ahead (packs the map is likely to want next, marked
+`"ahead": true` until they are ready). Every pack is checked against the index's SHA-256 before it
+is served: a download by the store, a pack from an earlier run here, which is fetched again when it
+isn't the same.
 """
 
 import dataclasses
@@ -75,7 +77,7 @@ class LocalLibrary:
     def start(self):
         """Nothing to agree to."""
 
-    def want(self, names, retry=False):
+    def want(self, names, retry=False, ahead=()):
         """Everything there is is ready already."""
 
     def close(self):
@@ -111,6 +113,7 @@ class CacheLibrary:
         self._note = None
         self._states = {}  # name -> {"state", "size", "done", "error"}; a name not here is absent
         self._queue = []
+        self._ahead = set()  # queued only because the page asked to have them ahead
         self._thread = None
         self._last = self._read_last()
 
@@ -162,15 +165,15 @@ class CacheLibrary:
                 self._thread.start()
             self._cond.notify_all()
 
-    def want(self, names, retry=False):
-        """Fetch `names` (and what they require) after the base packs, in this order, in place of
-        what was asked for before and hasn't begun. `retry`: the ones that failed too."""
+    def want(self, names, retry=False, ahead=()):
+        """Fetch `names` (and what they require) after the base packs, in this order, then `ahead`,
+        in place of what was asked for before and hasn't begun. `retry`: the ones that failed too."""
         with self._cond:
             if not self._started:
                 raise ApiError(403, "consent_required", "nothing is fetched before the user starts it")
             if self._release is None:
                 raise ApiError(409, "not_ready", "the release's index hasn't been read yet")
-            for name in names:
+            for name in (*names, *ahead):
                 if name not in self._catalog:
                     raise ApiError(400, "bad_request", f"the release has no pack named {name[:80]!r}")
                 if self._refused(name):
@@ -178,6 +181,10 @@ class CacheLibrary:
             queue = []
             for name in (*self._base(), *names):
                 self._add_with_required(name, queue)
+            now = len(queue)
+            for name in ahead:
+                self._add_with_required(name, queue)
+            self._ahead = set(queue[now:])
             states = (None, QUEUED, FAILED) if retry else (None, QUEUED)
             waiting = [n for n in queue if self._states.get(n, {}).get("state") in states]
             for name in self._queue:
@@ -185,7 +192,8 @@ class CacheLibrary:
                     self._states.pop(name, None)
             self._queue = waiting
             for name in waiting:
-                self._states[name] = {"state": QUEUED, "size": self._catalog[name]["size"]}
+                size = self._catalog[name]["size"]
+                self._states[name] = self._marked(name, {"state": QUEUED, "size": size})
             self._cond.notify_all()
 
     def close(self):
@@ -195,6 +203,10 @@ class CacheLibrary:
             thread = self._thread
         if thread is not None:
             thread.join(const.SHUTDOWN_GRACE_S)
+
+    def _marked(self, name, state):
+        """`state`, marked as fetched ahead when that is why `name` is fetched."""
+        return state | {"ahead": True} if name in self._ahead else state
 
     def _refused(self, name):
         return self._catalog[name]["share_alike"] and not self.settings.share_alike
@@ -219,7 +231,8 @@ class CacheLibrary:
                     return
                 name = None if self._release is None else self._queue.pop(0)
                 if name is not None:
-                    self._states[name] = {"state": CHECKING, "size": self._catalog[name]["size"]}
+                    size = self._catalog[name]["size"]
+                    self._states[name] = self._marked(name, {"state": CHECKING, "size": size})
             try:
                 self._open_release() if name is None else self._get(name)
             except _ClosingError:
@@ -298,7 +311,7 @@ class CacheLibrary:
         if here and not self._is_the_index_s(name, info):
             self.store.remove(name, info.version)
         if info.version not in self.store.installed().get(name, ()):
-            self._states[name] = {"state": FETCHING, "size": info.size_bytes, "done": 0}
+            self._states[name] = self._marked(name, {"state": FETCHING, "size": info.size_bytes, "done": 0})
             self.store.install(name, progress=lambda done, _total: self._progress(name, done))
         self.packs.add(self.store.layout.pack(name, info.version))
         with self._cond:

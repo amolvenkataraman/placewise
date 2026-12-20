@@ -14,6 +14,8 @@ export interface PackStatus {
   /** bytes here already, while it is fetched */
   done?: number;
   error?: string;
+  /** fetched because the map may want it soon, not because it does */
+  ahead?: boolean;
 }
 
 export interface SandboxState {
@@ -58,4 +60,6 @@ export const getCatalog = () => json<{ packs: Catalog; sources?: Record<string, 
 export const getIndex = () => json<ServedIndex>("/packs/index.json");
 /** The user's agreement to fetch: the server downloads nothing before it. */
 export const postStart = () => post<SandboxState>("/sandbox/start", {});
-export const postPacks = (names: string[], retry = false) => post<SandboxState>("/sandbox/packs", { names, retry });
+/** The packs wanted now, and those to fetch after them that the map may want soon (`ahead`). */
+export const postPacks = (names: string[], retry = false, ahead: string[] = []) =>
+  post<SandboxState>("/sandbox/packs", { names, retry, ahead });

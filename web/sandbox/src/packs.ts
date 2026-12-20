@@ -1,6 +1,9 @@
 // Which packs the map needs: the choice, apart from fetching and reading them (library.ts). It
 // reads the Sandbox's catalog (`GET /sandbox/catalog`), never a pack.
 //
+// Packs the map is likely to want next (the countries in view, two zooms early) are fetched ahead,
+// so they are on disk when it does; see `ahead`.
+//
 // The base packs (the world, its water) stay. Regional ones (a country's or a region's detail, its
 // parks, its postcodes) come and go with the map, at most REGIONAL_LIMIT of them, so the engine's
 // memory is bounded. Names packs follow the language.
@@ -108,6 +111,20 @@ export function wanted(catalog: Catalog, wish: Wish, served: (name: string) => b
   }
   for (const name of namesPacks(catalog, wish.language, out)) add(name);
   return out;
+}
+
+/** Packs fetched ahead (fetched, not opened) at most at once, and how many zooms early. */
+export const AHEAD_LIMIT = 4;
+export const AHEAD_ZOOMS = 2;
+
+/** The regional packs to fetch before the map wants them: those it would want AHEAD_ZOOMS deeper
+ * into the same view, the middle country's first, at most AHEAD_LIMIT. Fetching one only puts it in
+ * the Sandbox's cache; it is opened when it is wanted. */
+export function ahead(catalog: Catalog, wish: Wish, served: (name: string) => boolean): string[] {
+  const now = wanted(catalog, wish, served);
+  return wanted(catalog, { ...wish, zoom: wish.zoom + AHEAD_ZOOMS }, served)
+    .filter((name) => !now.includes(name) && isRegional(catalog[name]))
+    .slice(0, AHEAD_LIMIT);
 }
 
 /** The packs to have open: those wanted and ready, and the regional ones open already while there
