@@ -30,8 +30,8 @@ def _world(out, aliases="", indexed=()):
 def test_an_alias_column_is_checked_for_its_own_place_only(tmp_path):
     clean = _world(tmp_path / "a", "Formosa|Chinese Taipei")
     assert excluded_names.problems(clean, EXCLUDED) == []  # China's row isn't iso:TW's
-    for text in (BAD, "taiwan province, prc"):
-        [found] = excluded_names.problems(_world(tmp_path / text, f"Formosa|{text}"), EXCLUDED)
+    for n, text in enumerate((BAD, "taiwan province, prc")):  # one name where case is ignored (macOS)
+        [found] = excluded_names.problems(_world(tmp_path / str(n), f"Formosa|{text}"), EXCLUDED)
         assert found == f"world-2026.12: countries/aliases gives iso:TW the excluded name {text!r}"
 
 
