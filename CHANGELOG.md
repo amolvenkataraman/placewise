@@ -261,7 +261,7 @@
   --prebuilt`, `python -m packbuild.pack3 prebuilt PACK.pw... --out DIR`.
 - **`benchmarks/budgets.py --against DIR`** measures the same packs without them (ratios), and
   `--enforce KEY,...` enforces the chosen budgets; the `budgets` CI job enforces UC3's latency and
-  memory and the ratios (docs/use-cases.md, "Where the budgets stand").
+  memory and the ratios (docs/benchmarks.md).
 
 ### The TW view revised (placewise-data 0051)
 
