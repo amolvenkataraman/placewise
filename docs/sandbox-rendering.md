@@ -173,19 +173,25 @@ placewise sandbox [--port 8771] [--packs DIR ...] [--decisions DIR] [--open]
 The Vite build is not committed (`.gitignore`). The wheel ships it when it is present
 (`artifacts` in `pyproject.toml`), so build the web workspace before building a wheel. Without
 the build, `placewise sandbox` stops and says how to make it. `pnpm dev` runs Vite on 127.0.0.1
-and proxies `/v1`, `/packs`, `/decisions`, and `/coverage` to a running `placewise sandbox`.
+and proxies `/v1`, `/packs`, `/sandbox`, `/decisions` and `/coverage` to a running `placewise sandbox`.
 
 `placewise sandbox` listens only on a loopback address: 127.0.0.1 by default, or `::1`. It
 refuses any other address, host names included. It answers only requests addressed to localhost,
-the same DNS-rebinding guard as the API. It serves:
+the same DNS-rebinding guard as the API. When its port is taken it tries the next ones, on Windows
+too, where two servers could otherwise share one. The two `POST` paths make it act, so they also
+need the page's own `Origin` and a JSON body, which no other site can send. It serves:
 
 | Path | What |
 |---|---|
 | `/` | the built Sandbox |
-| `/packs/index.json` | the served packs (name, version, URL, layers, each pack's and layer's source ids), the world pack's country names per row, which the wasm engine's labels use, and the source registry's entries for those ids (name, URL, licence, its family, credit), which the inspector shows |
+| `/sandbox/state` | whether the user agreed to fetching, the folder, what starting fetches, and each pack's state (queued, checking, fetching, ready, failed, refused) |
+| `/sandbox/catalog` | every pack of the release (kind, countries, what it needs, size, layers, sources) and the sources' registry entries |
+| `POST /sandbox/start` | the user agreed: read the index, then fetch the base packs. Until then nothing is fetched |
+| `POST /sandbox/packs` | `{"names": [...], "retry": false}`: the packs the map wants next, in place of those asked for before and not begun |
+| `/packs/index.json` | the packs ready to read (name, version, URL, layers, each pack's and layer's source ids), the world pack's country names per row, which the wasm engine's labels use, and the source registry's entries for those ids (name, URL, licence, its family, credit), which the inspector shows |
 | `/packs/<name>/<file>` | a pack's files, with `Accept-Ranges: bytes`, single-range `206`, `416`, `ETag` and `If-Range` |
 | `/decisions/<file>` | the decision register, read-only: `index.json` and the markdown directly in the folder ([sandbox-decisions.md](sandbox-decisions.md)) |
-| `/coverage/report.json` | placewise-data's coverage report (`--coverage FILE`; default `$PLACEWISE_COVERAGE`, else the newest `../placewise-data/coverage/computed/<version>.json`), read-only, for the coverage overlay |
+| `/coverage/report.json` | the release's coverage report (`coverage-<version>.json`, checked like a pack), or the one given with `--coverage FILE` or `$PLACEWISE_COVERAGE`, for the Data tab; 404 until the index is read |
 | `/v1/...` | the HTTP JSON API (`docs/self-hosting.md`): the fallback engine |
 
 **Engine.** The page answers lookups, search and names itself, and makes the map's tiles: the wasm

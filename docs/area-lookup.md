@@ -49,14 +49,14 @@ An area is a 4-number array `[south, west, north, east]` or a GeoJSON Polygon, M
 Feature.
 
 The Sandbox (`placewise sandbox`, [sandbox.md](sandbox.md)) has **Draw box**, **Draw polygon** and
-**Area of the view** buttons on the Inspect tab:
+**Area of the view** buttons in the Explore tab, under **Look up a whole area**:
 
 - **Draw box**: press and drag on the map.
 - **Draw polygon**: click each vertex. Double-click, Enter or a click on the first vertex closes
   the polygon. Backspace removes the last vertex; Escape stops drawing.
 - **Area of the view**: looks up the area the map shows.
 
-The inspector shows the uniform fields with their sources and licences, and lists the straddling
+The tab shows the uniform fields with their sources and licences, and lists the straddling
 fields. The area is kept in the URL as `#area=south,west,north,east` or
 `#area=p:lon lat,lon lat,...`.
 

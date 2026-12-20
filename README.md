@@ -539,11 +539,11 @@ answers at any point. From a checkout, with [mise](https://mise.jdx.dev) and Rus
 
 ```
 mise trust                                    # once per checkout
-mise run sandbox --packs path/to/packs        # then open http://127.0.0.1:8771
+mise run sandbox                              # then open the address it prints
 ```
 
 This builds the engine and the page from the checkout, so it shows your local changes; the first
-build takes a few minutes. `--packs` takes any folder of `.pw` packs, an unreleased build's
-included; a relative path starts at the checkout's root. Without it, you get the packs installed with
-`placewise data install`. Other `placewise sandbox` options (`--port`, `--open`, `--decisions`,
-`--coverage`) work too.
+build takes a few minutes. The page says what it will download (about 73 MB, then a few MB for each
+region you zoom into) and fetches nothing until you agree. To use your own packs, an unreleased
+build's included, pass `--packs path/to/packs`; a relative path starts at the checkout's root. Other
+`placewise sandbox` options (`--port`, `--open`, `--decisions`, `--coverage`) work too.
