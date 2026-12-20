@@ -1,0 +1,13 @@
+# `mise run sandbox`: the Sandbox built from this checkout (README.md, "Try the Sandbox").
+# The tools are the task's own, so the file changes nothing else in the checkout. Keep wasm-bindgen
+# in step with crates/placewise-wasm, and it and binaryen with .github/actions/wasm-tools.
+[tasks.sandbox]
+description = "Build the Sandbox from this checkout and serve it; takes `placewise sandbox` options (--packs DIR)"
+tools = { node = "24", pnpm = "12.25.1", uv = "latest", "github:wasm-bindgen/wasm-bindgen" = "0.2.130", "aqua:WebAssembly/binaryen" = "134.a" }
+run = [
+  "rustup target add wasm32-unknown-unknown",
+  "pnpm --dir web install --frozen-lockfile",
+  "pnpm --dir web --filter placewise build:wasm",
+  "pnpm --dir web build",
+  "uv run placewise sandbox", # mise appends the task's arguments here
+]

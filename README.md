@@ -523,3 +523,19 @@ cargo test --workspace
 
 Requires Python 3.10+ and, to build from source, a Rust toolchain (stable): the package builds with
 maturin, and its compiled module `placewise._core` comes from `crates/` (wheels need neither). The runtime depends on numpy only. `packbuild/` (not shipped) turns public datasets into packs.
+
+### Try the Sandbox
+
+The Sandbox ([docs/sandbox.md](docs/sandbox.md)) is a local map of the packs and what placewise
+answers at any point. From a checkout, with [mise](https://mise.jdx.dev) and Rust (rustup) installed:
+
+```
+mise trust                                    # once per checkout
+mise run sandbox --packs path/to/packs        # then open http://127.0.0.1:8771
+```
+
+This builds the engine and the page from the checkout, so it shows your local changes; the first
+build takes a few minutes. `--packs` takes any folder of `.pw` packs, an unreleased build's
+included; a relative path starts at the checkout's root. Without it, you get the packs installed with
+`placewise data install`. Other `placewise sandbox` options (`--port`, `--open`, `--decisions`,
+`--coverage`) work too.
