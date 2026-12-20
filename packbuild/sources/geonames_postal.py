@@ -40,7 +40,7 @@ MEMBER = "allCountries.txt"
 _FIELDS = 11  # through the longitude
 POINT_DIGITS = 2  # a point's identity: its place and its point to 0.01 degrees (postal_layer)
 SAME_POINT_DIGITS = 4  # a renamed place: the same point to 0.0001 degrees
-# the ids postal_layer makes, as the pack rebuilds them (docs/pack-format.md, "Derived ids")
+# the ids postal_layer makes, as the pack rebuilds them (docs/pack-format-schema2.md, "Derived ids")
 ID_TEMPLATE = IdTemplate(f"{const.ID_PREFIX}:{{country}}:{{name:compact}}", repeat=":{n}")
 
 

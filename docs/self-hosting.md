@@ -180,14 +180,13 @@ MemoryDenyWriteExecute=true
 WantedBy=multi-user.target
 ```
 
-`--offline` means the server never downloads anything (the same as `[data] mode = "locked"`;
-auto mode would fetch a country pack in the middle of a request the first time a point in that
-country arrives, and even the default manual mode installs the world pack on first use, so a server
-should always run locked: install the packs it serves
-first, `placewise data status` lists them with their size on disk). Updating data is a deliberate step
-(`placewise data update`, then `systemctl restart placewise`). On SIGTERM (`systemctl stop`) the
-server stops accepting connections, lets requests already in progress finish (up to 10 s) and
-exits.
+`--offline` means the server never downloads anything (the same as `[data] mode = "locked"`; auto
+mode would fetch a country pack in the middle of a request the first time a point in that country
+arrives, and even the default manual mode installs the world pack on first use, so a server should
+always run locked: install the packs it serves first, `placewise data status` lists them with their
+size on disk). Updating data is a deliberate step (`placewise data update`, then `systemctl restart
+placewise`). On SIGTERM (`systemctl stop`) the server stops accepting connections, lets requests
+already in progress finish (up to 10 s) and exits.
 
 In a container, mount the data directory read-only (`-v /srv/placewise/data:/data:ro`), run as a
 non-root UID, and use `--read-only` for the root filesystem.
@@ -216,16 +215,18 @@ conflict = "ignore"        # or "reject": a request for another worldview gets 4
 ## Hosting a mirror
 
 Packs are published as release assets of `amolvenkataraman/placewise-data`, and that stays the
-official copy. Anyone can host another (#18): a mirror is a static directory with the release's
+official copy. Anyone can host another: a mirror is a static directory with the release's
 files, served by any web server, object store or CDN that serves files as they are, or just a
 directory on disk.
 
 1. Download a release's files (`gh release download 2027.01 --repo amolvenkataraman/placewise-data`,
-   or the assets from the release page): `index.json`, `index-v3.json`, the `.pw` and `.tar.xz`
-   packs and `SHA256SUMS`. Keep the names; check them with `sha256sum -c SHA256SUMS`.
-2. Put them in one directory, unchanged, and serve it (`https://mirror.example.org/placewise/2027.01/`)
-   or leave it on disk (`/srv/placewise/2027.01`). Supporting HTTP `Range` requests (any static file
-   server does) lets range readers use the mirror too.
+   or the assets from the release page): `index-v3.json`, the `.pw` packs, `SHA256SUMS` and the
+   rest. Releases up to 2026.11.1 have `index.json` and `.tar.xz` packs instead. Keep the names;
+   check them with `sha256sum -c SHA256SUMS`.
+2. Put them in one directory, unchanged, and serve it
+   (`https://mirror.example.org/placewise/2027.01/`) or leave it on disk (`/srv/placewise/2027.01`).
+   Supporting HTTP `Range` requests (any static file server does) lets range readers use the mirror
+   too.
 3. Point clients at it, ahead of the official host: `placewise data install world --mirror
    https://mirror.example.org/placewise/2027.01/`, `data.mirrors = ["/srv/placewise/2027.01"]` in
    `placewise.toml`, `PLACEWISE_DATA_MIRRORS=url1,url2`, or `Store(mirrors=[...])`. Rust
@@ -244,7 +245,8 @@ to the official host at all, set `data.index_url` to the mirror as well.
 
 `index-v3.json` is a release's mirror list: each pack's size and SHA-256, and `mirrors`, the base
 URLs that have the files (GitHub's page for that release first). So one setting is enough,
-`data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`, `Store(index_url=...)`), and it takes any of:
+`data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`, `Store(index_url=...)`), and it takes any
+of:
 
 | `data.index_url` | Where packs come from |
 |---|---|
@@ -269,7 +271,8 @@ PLACEWISE_INDEX_URL=https://github.com/amolvenkataraman/placewise-data/releases/
 `gh release edit 2027.01 --repo amolvenkataraman/placewise-data --prerelease=false --latest` then
 makes the same files the latest release. A release built again under the same version replaces what
 is installed on the next `placewise data update` (or `install`), which compares SHA-256s.
-`packbuild.release --mirror 'https://cdn.example.org/placewise/{version}/'` adds a mirror to the index.
+`packbuild.release --mirror 'https://cdn.example.org/placewise/{version}/'` adds a mirror to the
+index.
 
 ## What the server does for you
 

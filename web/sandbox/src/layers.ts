@@ -1,12 +1,17 @@
 // The map's layers: one vector source per drawn pack layer, made in the page by the engine
-// (engine-emitted MVT, docs/sandbox-rendering.md), each styled by what it is (water, land,
+// (engine-emitted MVT, docs/sandbox.md, "How it works"), each styled by what it is (water, land,
 // borders, parks, postcodes, points), and a label source named in the chosen language under the
-// chosen worldview. A worldview switch is a paint change (each feature carries `differ`, the views
-// that give it another country or admin-1); a language or worldview switch reloads the label
+// chosen worldview. A worldview or theme switch is a paint change (each feature carries `differ`, the
+// views that give it another country or admin-1); a language or worldview switch reloads the label
 // tiles only, which the engine names locally: geometry is never fetched again.
+//
+// Every area layer has a fill that shows only under the pointer and for the open area, so counties
+// and districts drawn as lines can be pointed at too.
 
 import type { ExpressionSpecification, LayerSpecification, SourceSpecification } from "maplibre-gl";
 import type { TileLayer } from "placewise";
+
+import type { MapColors } from "./theme";
 
 /** The worldview codes: Natural Earth's 31 points of view, the decision register's view codes
  * (docs/worldviews.md). */
@@ -24,22 +29,17 @@ export const VIEW_NAMES: Record<string, string> = {
   UA: "Ukraine", US: "United States", VN: "Vietnam", de_facto: "De facto: who administers the ground",
 };
 
-const AGREE = "#3f8a4e";
-const DIFFER = "#c8423b";
-export const SEA = "#cfe0ef";
-const WATER = "#a9c8e8";
-const LAND = "#f4f1ea";
-
 /** What a layer is, for its style and its default visibility. */
 export type Role =
   | "land" | "disputed" | "water" | "admin1" | "admin2" | "locality" | "park" | "postal"
-  | "timezone" | "region" | "place" | "airport" | "notable" | "postcode-point" | "park-point" | "point";
+  | "timezone" | "region" | "place" | "airport" | "town" | "notable" | "postcode-point" | "park-point" | "point";
 
 export function role(layer: TileLayer): Role {
   const n = layer.layer;
   if (layer.kind === "point") {
     if (n === "airports") return "airport";
     if (n === "notable") return "notable";
+    if (n === "towns") return "town";
     if (n === "postal" || n === "post_offices") return "postcode-point";
     if (n === "park_points") return "park-point";
     if (n === "cities" || n === "populated_places" || n === "neighbourhoods") return "place";
@@ -57,11 +57,39 @@ export function role(layer: TileLayer): Role {
   return "locality";
 }
 
-/** Whether a layer is drawn when the page opens (the rest are a toggle away). */
-export function shownByDefault(layer: TileLayer): boolean {
-  return ["land", "disputed", "water", "admin1", "admin2", "park", "place", "locality"].includes(role(layer)) &&
-    !["parks_local", "towns", "places", "csd", "postal_cities"].includes(layer.layer);
+/** What people switch on and off: each a role or a few. */
+export interface LayerGroup {
+  id: string;
+  title: string;
+  note: string;
+  roles: Role[];
+  on: boolean;
 }
+export const LAYER_GROUPS: LayerGroup[] = [
+  { id: "land", title: "Countries", note: "", roles: ["land"], on: true },
+  { id: "disputed", title: "Disputed areas", note: "hatched; orange where the worldview differs from de facto", roles: ["disputed"], on: true },
+  { id: "admin1", title: "States and provinces", note: "", roles: ["admin1"], on: true },
+  { id: "admin2", title: "Counties and districts", note: "from zoom 5", roles: ["admin2"], on: true },
+  { id: "locality", title: "Municipal boundaries", note: "where a country publishes them", roles: ["locality"], on: true },
+  { id: "place", title: "Cities", note: "", roles: ["place"], on: true },
+  { id: "town", title: "Towns and villages", note: "its own pack", roles: ["town"], on: false },
+  { id: "water", title: "Water", note: "", roles: ["water"], on: true },
+  { id: "park", title: "Parks", note: "from zoom 7", roles: ["park", "park-point"], on: true },
+  { id: "postal", title: "Postcodes", note: "from zoom 5, packs of their own", roles: ["postal", "postcode-point"], on: false },
+  { id: "region", title: "Metro areas and regions", note: "", roles: ["region"], on: false },
+  { id: "timezone", title: "Time zones", note: "", roles: ["timezone"], on: false },
+  { id: "airport", title: "Airports", note: "", roles: ["airport"], on: false },
+  { id: "notable", title: "Notable places", note: "its own pack", roles: ["notable", "point"], on: false },
+];
+
+export const groupOf = (layer: TileLayer): LayerGroup => {
+  const r = role(layer);
+  return LAYER_GROUPS.find((g) => g.roles.includes(r))!;
+};
+
+/** Layers left off with their group on: their points or lines double another layer's. */
+const QUIET = ["places", "csd", "postal_cities", "villages"];
+export const shownByDefault = (layer: TileLayer): boolean => groupOf(layer).on && !QUIET.includes(layer.layer);
 
 /** Whether a pack's data is share-alike (ODbL, CC BY-SA): `-sa` packs. */
 export function shareAlike(pack: string, licences: string[] = []): boolean {
@@ -70,121 +98,141 @@ export function shareAlike(pack: string, licences: string[] = []): boolean {
 
 export const sourceId = (key: string) => `geo:${key}`;
 
+/** A layer's parts that can be pointed at. */
+export const hitLayer = (key: string) => `${key}#hit`;
+
 /** `differ` holds `|VIEW|` when the view gives the feature another country or admin-1. */
 function differs(view: string): ExpressionSpecification | boolean {
   if (view === "de_facto") return false;
   return ["in", `|${view}|`, ["coalesce", ["get", "differ"], ""]];
 }
 
-/** Disputed areas: green where the view agrees with de facto, red where it differs. */
-export function worldviewColor(view: string): ExpressionSpecification | string {
-  if (view === "de_facto") return AGREE;
-  return ["case", differs(view) as ExpressionSpecification, DIFFER, AGREE];
-}
+const unless = (view: string, then: string, otherwise: string): ExpressionSpecification | string =>
+  view === "de_facto" ? otherwise : (["case", differs(view), then, otherwise] as unknown as ExpressionSpecification);
 
-function worldviewPattern(view: string): ExpressionSpecification | string {
-  if (view === "de_facto") return "hatch-agree";
-  return ["case", differs(view) as ExpressionSpecification, "hatch-differ", "hatch-agree"];
-}
-
-/** Diagonal stripe images, made in the page: the disputed areas' hatches and coverage's extras. */
-export function hatchImages(extra: Record<string, string> = {}): Record<string, { width: number; height: number; data: Uint8Array }> {
+/** Diagonal stripes for disputed areas: thin one way where the view agrees with de facto, broad the
+ * other way where it differs, so the two differ without their colours. */
+export function hatchImages(c: MapColors): Record<string, { width: number; height: number; data: Uint8Array }> {
   const size = 12;
-  const make = (hex: string, alpha = 230) => {
+  const make = (hex: string, stripe: number, back: boolean) => {
     const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
     const data = new Uint8Array(size * size * 4);
     for (let y = 0; y < size; y++) {
       for (let x = 0; x < size; x++) {
-        if ((x + y) % size < 2) data.set([r, g, b, alpha], (y * size + x) * 4);
+        if ((back ? x - y + size : x + y) % size < stripe) data.set([r, g, b, 215], (y * size + x) * 4);
       }
     }
     return { width: size, height: size, data };
   };
-  const out: Record<string, { width: number; height: number; data: Uint8Array }> = {
-    "hatch-agree": make(AGREE),
-    "hatch-differ": make(DIFFER),
-  };
-  for (const [name, hex] of Object.entries(extra)) out[name] = make(hex, 255);
-  return out;
+  return { "hatch-agree": make(c.agree, 1, false), "hatch-differ": make(c.differ, 3, true) };
 }
 
-/** The style layers of one drawn layer, bottom to top within it. */
-export function styleLayers(layer: TileLayer, view: string): LayerSpecification[] {
+const zoomed = (...stops: number[]) => ["interpolate", ["linear"], ["zoom"], ...stops] as unknown as ExpressionSpecification;
+
+/** The style layers of one drawn layer, bottom to top within it. `lit`: one of its areas has been
+ * pointed at or opened. Before that its highlight has a constant opacity of 0, which MapLibre skips
+ * (and can still be pointed at); one that reads each area's state is drawn even when nothing shows. */
+export function styleLayers(layer: TileLayer, view: string, c: MapColors, lit = false): LayerSpecification[] {
   const base = { source: sourceId(layer.key), "source-layer": layer.key };
   const id = (part: string) => `${layer.key}#${part}`;
-  const r = role(layer);
-  const differLine: ExpressionSpecification = ["case", differs(view) as ExpressionSpecification, DIFFER, "rgba(0,0,0,0)"];
-  switch (r) {
-    case "land":
-      return [
-        { id: id("fill"), type: "fill", ...base, paint: { "fill-color": LAND } },
-        { id: id("differ"), type: "line", ...base, paint: { "line-color": differLine, "line-width": 2.5 } },
-        { id: id("line"), type: "line", ...base, paint: { "line-color": "#6b6357", "line-width": ["interpolate", ["linear"], ["zoom"], 1, 0.6, 6, 1.4] } },
-      ] as LayerSpecification[];
-    case "disputed":
-      return [
-        { id: id("halo"), type: "line", ...base, paint: { "line-color": worldviewColor(view), "line-width": 6, "line-opacity": 0.45, "line-blur": 1 } },
-        { id: id("fill"), type: "fill", ...base, paint: { "fill-color": worldviewColor(view), "fill-opacity": 0.18 } },
-        { id: id("hatch"), type: "fill", ...base, paint: { "fill-pattern": worldviewPattern(view) } },
-        { id: id("line"), type: "line", ...base, paint: { "line-color": worldviewColor(view), "line-width": 1.6, "line-dasharray": [3, 2] } },
-      ] as LayerSpecification[];
-    case "water":
-      return [{ id: id("fill"), type: "fill", ...base, paint: { "fill-color": layer.layer === "marine" ? SEA : WATER } }] as LayerSpecification[];
-    case "admin1":
-      return [
-        { id: id("differ"), type: "line", ...base, paint: { "line-color": differLine, "line-width": 2 } },
-        { id: id("line"), type: "line", ...base, paint: { "line-color": "#9d927f", "line-width": 0.7, "line-opacity": ["interpolate", ["linear"], ["zoom"], 1, 0.35, 4, 1] } },
-      ] as LayerSpecification[];
-    case "admin2":
-      return [{ id: id("line"), type: "line", ...base, paint: { "line-color": "#b9ae9b", "line-width": 0.5, "line-dasharray": [4, 2] } }] as LayerSpecification[];
-    case "park":
-      return [
-        { id: id("fill"), type: "fill", ...base, paint: { "fill-color": "#9fcf8f", "fill-opacity": 0.35 } },
-        { id: id("line"), type: "line", ...base, paint: { "line-color": "#5c9a4c", "line-width": 0.6 } },
-      ] as LayerSpecification[];
-    case "postal":
-      return [{ id: id("line"), type: "line", ...base, paint: { "line-color": "#9a6fb0", "line-width": 0.6 } }] as LayerSpecification[];
-    case "timezone":
-      return [{ id: id("line"), type: "line", ...base, paint: { "line-color": "#e09b3d", "line-width": 1.2, "line-dasharray": [2, 2] } }] as LayerSpecification[];
-    case "region":
-      return [{ id: id("line"), type: "line", ...base, paint: { "line-color": "#5f86b5", "line-width": 1, "line-dasharray": [1, 1.5] } }] as LayerSpecification[];
-    case "locality":
-      return [
-        { id: id("fill"), type: "fill", ...base, paint: { "fill-color": "#e8c9a8", "fill-opacity": 0.25 } },
-        { id: id("line"), type: "line", ...base, paint: { "line-color": "#c98f5a", "line-width": 0.5 } },
-      ] as LayerSpecification[];
-    default: {
-      const colors: Record<string, string> = {
-        place: "#3d3a35", airport: "#2b5fab", notable: "#7a4fa0", "postcode-point": "#9a6fb0", "park-point": "#4f8f3f", point: "#6b6357",
-      };
-      return [
-        {
-          id: id("circle"), type: "circle", ...base,
-          paint: {
-            "circle-radius": ["interpolate", ["linear"], ["zoom"], 3, 1.5, 10, 3.5],
-            "circle-color": colors[r] ?? "#6b6357",
-            "circle-stroke-color": "#fff",
-            "circle-stroke-width": 0.6,
+  const line = (part: string, paint: object) => ({ id: id(part), type: "line", ...base, layout: { "line-join": "round" }, paint });
+  const fill = (part: string, paint: object) => ({ id: id(part), type: "fill", ...base, paint });
+  // nothing differs from de facto itself: not drawn at all
+  const differing = { "line-color": unless(view, c.differ, "rgba(0,0,0,0)"), "line-opacity": view === "de_facto" ? 0 : 1 };
+  const state = (name: string) => ["boolean", ["feature-state", name], false];
+  const hit = [
+    fill("hit", { "fill-color": c.accent, "fill-opacity": lit ? ["case", state("hover"), 0.16, state("open"), 0.07, 0] : 0 }),
+    line("open", { "line-color": c.accent, "line-width": ["case", state("open"), 2.2, 1.2], "line-opacity": lit ? ["case", state("open"), 1, state("hover"), 0.8, 0] : 0 }),
+  ];
+  const specs = ((): object[] => {
+    const r = role(layer);
+    switch (r) {
+      case "land":
+        return [
+          fill("fill", { "fill-color": c.land }),
+          line("differ", { ...differing, "line-width": 2.5 }),
+          line("line", { "line-color": c.border, "line-width": zoomed(1, 0.5, 6, 1.5) }),
+          ...hit,
+        ];
+      case "disputed":
+        return [
+          fill("fill", { "fill-color": unless(view, c.differ, c.agree), "fill-opacity": 0.14 }),
+          fill("hatch", { "fill-pattern": unless(view, "hatch-differ", "hatch-agree") }),
+          line("line", { "line-color": unless(view, c.differ, c.agree), "line-width": 1.4, "line-dasharray": [3, 2] }),
+          ...hit,
+        ];
+      case "water":
+        return [fill("fill", { "fill-color": layer.layer === "marine" ? c.sea : c.water }), ...hit];
+      case "admin1":
+        return [
+          line("differ", { ...differing, "line-width": 2 }),
+          line("line", { "line-color": c.admin1, "line-width": zoomed(3, 0.5, 8, 1.2), "line-opacity": zoomed(2, 0.25, 4, 0.9) }),
+          ...hit,
+        ];
+      case "admin2":
+        return [line("line", { "line-color": c.admin2, "line-width": zoomed(5, 0.4, 10, 1), "line-opacity": zoomed(4, 0, 5.5, 1) }), ...hit];
+      case "park":
+        return [
+          fill("fill", { "fill-color": c.park, "fill-opacity": 0.45 }),
+          line("line", { "line-color": c.parkLine, "line-width": 0.6 }),
+          ...hit,
+        ];
+      case "postal":
+        return [line("line", { "line-color": c.postal, "line-width": zoomed(6, 0.4, 11, 1.1) }), ...hit];
+      case "timezone":
+        return [line("line", { "line-color": c.timezone, "line-width": 1.2, "line-dasharray": [2, 2] })];
+      case "region":
+        return [line("line", { "line-color": c.region, "line-width": 1, "line-dasharray": [1, 1.5] })];
+      case "locality":
+        return [
+          fill("fill", { "fill-color": c.localityFill, "fill-opacity": 0.3 }),
+          line("line", { "line-color": c.locality, "line-width": 0.5 }),
+          ...hit,
+        ];
+      default: {
+        const colors: Partial<Record<Role, string>> = {
+          airport: c.airport, notable: c.notable, "postcode-point": c.postal, "park-point": c.parkLine,
+        };
+        return [
+          {
+            id: id("circle"), type: "circle", ...base,
+            paint: {
+              "circle-radius": zoomed(2, 0.8, 7, 1.5, 9, 2.4, 12, 4),
+              "circle-color": colors[r] ?? c.point,
+              "circle-opacity": zoomed(2, 0.3, 7, 0.55, 10, 0.9),
+              "circle-stroke-color": c.pointRing,
+              "circle-stroke-width": zoomed(6, 0, 9, 1),
+            },
           },
-        },
-      ] as LayerSpecification[];
+        ];
+      }
     }
-  }
+  })();
+  return specs as LayerSpecification[];
 }
 
 /** Drawing order: sea, land, water, areas, lines, disputed areas, points. */
 const ORDER: Role[] = [
   "land", "water", "park", "locality", "postal", "region", "timezone", "admin2", "admin1", "disputed",
-  "place", "airport", "notable", "postcode-point", "park-point", "point",
+  "postcode-point", "park-point", "town", "point", "notable", "place", "airport",
 ];
+export const orderOf = (layer: TileLayer): number => {
+  const i = ORDER.indexOf(role(layer)) * 10;
+  return layer.layer === "marine" ? i - 15 : i; // the sea lies under the land
+};
 
-export function drawOrder(layers: TileLayer[]): TileLayer[] {
-  return [...layers].sort((a, b) => ORDER.indexOf(role(a)) - ORDER.indexOf(role(b)));
-}
+export const drawOrder = (layers: TileLayer[]): TileLayer[] => [...layers].sort((a, b) => orderOf(a) - orderOf(b));
 
-/** A vector source over the engine's tiles of one layer. */
-export function layerSource(key: string): SourceSpecification {
-  return { type: "vector", tiles: [`pw://geo/${encodeURIComponent(key)}/{z}/{x}/{y}`], minzoom: 0, maxzoom: 14 };
+/** A vector source over the engine's tiles of one layer. A region's layers start at zoom 4: below it
+ * their pack is open only for a moment. */
+export function layerSource(layer: TileLayer): SourceSpecification {
+  return {
+    type: "vector",
+    tiles: [`pw://geo/${encodeURIComponent(layer.key)}/{z}/{x}/{y}`],
+    minzoom: layer.pack.startsWith("world") ? 0 : 4,
+    maxzoom: 14,
+    promoteId: { [layer.key]: "id" },
+  } as SourceSpecification;
 }
 
 /** The label source's tile URL: the language, the worldview and the layers labelled. */
@@ -193,49 +241,33 @@ export function labelTiles(view: string, lang: string, keys: string[]): string[]
   return [`pw://labels/{z}/{x}/{y}?${q}`];
 }
 
+const POINT_LAYERS = ["cities", "populated_places", "towns", "airports", "notable", "park_points", "postal", "post_offices", "neighbourhoods"];
+
 /** The labels: sized by what they name, water in italic blue. */
-export function labelLayer(): LayerSpecification {
+export function labelLayer(c: MapColors): LayerSpecification {
   const kind = ["get", "kind"];
   return {
     id: "labels",
     type: "symbol",
     source: "labels",
     "source-layer": "labels",
+    // disputed areas and reservoirs are named once there is room for them
+    filter: [">=", ["zoom"], ["match", kind, "worldviews", 4, "reservoirs", 7, 0]],
     layout: {
       "text-field": ["get", "name"],
       "text-font": ["sans-serif"],
       "text-size": ["match", kind, "countries", 13, "marine", 12, ["admin1", "states", "provinces"], 11, ["cities", "populated_places"], 11, 10],
       "text-max-width": 8,
       "symbol-sort-key": ["-", 0, ["coalesce", ["get", "rank"], 0]],
-      "text-padding": 3,
-      "text-variable-anchor": ["center", "top", "bottom"],
-      "text-radial-offset": 0.4,
+      "text-padding": 4,
+      // a point's name beside its dot, an area's on it
+      "text-variable-anchor": ["top", "bottom", "left", "right"],
+      "text-radial-offset": ["match", kind, POINT_LAYERS, 0.45, -0.6],
     },
     paint: {
-      "text-color": ["match", kind, ["marine", "lakes", "reservoirs", "rivers"], "#2d5f8f", "countries", "#2f2a24", ["worldviews"], "#8a2b23", "#4a4339"],
-      "text-halo-color": "rgba(255,255,255,0.9)",
-      "text-halo-width": 1.2,
+      "text-color": ["match", kind, ["marine", "lakes", "reservoirs", "rivers"], c.labelWater, "countries", c.labelStrong, c.label],
+      "text-halo-color": c.halo,
+      "text-halo-width": 1.3,
     },
   } as unknown as LayerSpecification;
-}
-
-/** Repaints what a worldview changes: a paint change on data already in the page. */
-export function paintWorldview(
-  map: { getLayer(id: string): unknown; setPaintProperty(id: string, name: string, value: unknown): void },
-  layers: TileLayer[],
-  view: string,
-) {
-  const differLine: ExpressionSpecification = ["case", differs(view) as ExpressionSpecification, DIFFER, "rgba(0,0,0,0)"];
-  for (const layer of layers) {
-    const id = (part: string) => `${layer.key}#${part}`;
-    const r = role(layer);
-    if (r === "disputed") {
-      map.setPaintProperty(id("fill"), "fill-color", worldviewColor(view));
-      map.setPaintProperty(id("hatch"), "fill-pattern", worldviewPattern(view));
-      map.setPaintProperty(id("line"), "line-color", worldviewColor(view));
-      map.setPaintProperty(id("halo"), "line-color", worldviewColor(view));
-    } else if ((r === "land" || r === "admin1") && map.getLayer(id("differ"))) {
-      map.setPaintProperty(id("differ"), "line-color", differLine);
-    }
-  }
 }

@@ -75,7 +75,7 @@ impl Coord<'_> {
     }
 }
 
-/// A polygon layer's flattened rings (docs/pack-format.md, "Polygon layers"): the offsets of
+/// A polygon layer's flattened rings (docs/pack-format-schema2.md, "Polygon layers"): the offsets of
 /// every feature, and the vertices of all of them or (read by range) of the features asked about.
 #[derive(Clone, Copy)]
 pub struct Rings<'g> {

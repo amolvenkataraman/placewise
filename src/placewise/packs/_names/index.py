@@ -1,4 +1,4 @@
-"""Read a pack's name index (docs/pack-format.md, "Name index"): exact, prefix, fuzzy and code
+"""Read a pack's name index (docs/pack-format-schema2.md, "Name index"): exact, prefix, fuzzy and code
 lookups that answer with vectorised `Candidates`, and `resolve` from a candidate to its feature.
 The compiled search (placewise._core.NameIndex, crates/placewise-search, index.rs) answers them
 from the memory-mapped files, the same lookups forward search ranks.

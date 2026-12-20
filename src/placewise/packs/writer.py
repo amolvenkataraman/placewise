@@ -39,7 +39,7 @@ class LayerData:
     every layer needs "id" (unique, non-empty) and "name". Polygon features are in priority order:
     when several contain a point, the earliest wins. `id_template` (an IdTemplate) lets the pack
     leave the ids out where the template gives them from the other string columns (the writer
-    checks every row and stores the ones it doesn't fit; docs/pack-format.md, "Derived ids")."""
+    checks every row and stores the ones it doesn't fit; docs/pack-format-schema2.md, "Derived ids")."""
 
     name: str
     kind: str  # "point" | "polygon"

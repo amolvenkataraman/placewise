@@ -67,9 +67,8 @@ def test_a_wanted_language_counts_as_the_places_own():
     assert _ids(geo.find("Londres"), 1) == ["geonames:3846616"]  # Londres, Argentina
 
 
-# the 18 type-ahead answers the admin 2 packs of #25 changed, and "Gan", as decided (docs/deviations.md,
-# "Names in local languages (#14)"); five as data 2026.12 answers them (there too, "Cities of a
-# merged territory ...")
+# the 18 type-ahead answers the admin 2 packs of #25 changed, and "Gan", as decided (docs/search.md,
+# "Ranking"), five of them as the names of data 2026.12 rank them
 ADMIN2_PREFIXES = [
     ("Vis", {}, "wikidata:Q203767"),
     ("Sant", {}, "geonames:3871336"),  # Santiago, the bigger city, not San Miguel de Tucumán (SANT)

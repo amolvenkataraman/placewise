@@ -33,9 +33,9 @@ overrides.tuning(place)                            # merged tune knobs for a pla
 Area lookups apply these rules over the area itself. An object of your own with only an `apply` can
 say which fields it changes, and where: docs/area-lookup.md, "Override hooks".
 
-The default local file is `<data dir>/overrides.toml` (`placewise data where` prints the data directory).
-If it doesn't exist, `overrides.json` beside it is read instead; if neither exists there is no
-local layer. A local path you name explicitly must exist.
+The default local file is `<data dir>/overrides.toml` (`placewise data where` prints the data
+directory). If it doesn't exist, `overrides.json` beside it is read instead; if neither exists there
+is no local layer. A local path you name explicitly must exist.
 
 ## Where rules run
 

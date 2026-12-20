@@ -1,14 +1,25 @@
 """The Sandbox server over real sockets: loopback-only binding, the built web app, pack files with
 HTTP Range, the pack index, path safety, and the /v1 API it keeps as the fallback engine."""
 
+import errno
+import socket
+import sys
+
 import numpy as np
 import pytest
 from server_kit import CN_TOWER, call, running
 
 from packbuild.pack3.convert import convert
 from placewise import _core
+from placewise.constants import server as const
 from placewise.packs import LayerData, write_pack
-from placewise.service.sandbox import SandboxError, byte_range, check_loopback, make_sandbox_server
+from placewise.service.sandbox import (
+    SandboxError,
+    SandboxServer,
+    byte_range,
+    check_loopback,
+    make_sandbox_server,
+)
 from placewise.service.server.validation import ApiError
 
 CREATED = "2026-11-17T00:00:00Z"
@@ -72,6 +83,81 @@ def test_it_listens_on_loopback(sandbox):
     assert sandbox.url.startswith("http://127.0.0.1:")
 
 
+@pytest.fixture
+def make(fake, web, pack):
+    """Bound servers on the ports asked for, closed after the test."""
+    made = []
+
+    def make(port):
+        made.append(make_sandbox_server(fake, fake.settings, web=web, packs=[pack], port=port))
+        return made[-1]
+
+    yield make
+    for server in made:
+        server.server_close()
+
+
+def test_a_taken_port_gives_the_next_free_one(make):
+    first = make(0)
+    port = first.server_port
+    second, third = make(port), make(port)
+    assert port < second.server_port < third.server_port
+    assert second.url.endswith(f":{second.server_port}")
+    with running(second):
+        assert call(second, "GET", "/").status == 200
+
+
+def test_no_free_port_is_an_error(make, monkeypatch):
+    taken = make(0).server_port
+    monkeypatch.setattr(const, "SANDBOX_PORT_TRIES", 1)
+    with pytest.raises(SandboxError, match="no free port"):
+        make(taken)
+
+
+def test_other_bind_errors_are_not_retried(make, monkeypatch):
+    def bind(self):
+        tried.append(self.server_address[1])
+        raise OSError(errno.EADDRNOTAVAIL, "not here")
+
+    tried = []
+    monkeypatch.setattr(SandboxServer, "server_bind", bind)
+    with pytest.raises(OSError, match="not here"):
+        make(8771)
+    assert tried == [8771]
+
+
+def test_windows_codes_for_a_taken_port_move_on(make, monkeypatch):
+    """There a port held exclusively is WSAEACCES, and a listening one WSAEADDRINUSE."""
+    bind = SandboxServer.server_bind
+    codes = [10013, 10048]
+
+    def taken(self):
+        if codes:
+            raise OSError(codes.pop(), "taken")
+        bind(self)
+
+    monkeypatch.setattr(SandboxServer, "server_bind", taken)
+    assert make(20000).server_port >= 20002
+
+
+def test_windows_binds_its_port_exclusively(make, monkeypatch):
+    """SO_REUSEADDR there would let two Sandboxes share a port: the fallback would never happen."""
+    assert SandboxServer.allow_reuse_address is (sys.platform != "win32")
+    if sys.platform == "win32":
+        return
+    asked = []
+
+    class Socket(socket.socket):
+        def setsockopt(self, *option):
+            asked.append(option)
+
+    monkeypatch.setattr(const, "WINDOWS", True)
+    monkeypatch.setattr(socket, "SO_EXCLUSIVEADDRUSE", -5, raising=False)
+    monkeypatch.setattr(socket, "socket", Socket)
+    make(0)
+    assert (socket.SOL_SOCKET, -5, 1) in asked
+
+
 def test_an_unbuilt_web_app_is_an_error(fake, tmp_path, pack):
     with pytest.raises(SandboxError, match="isn't built"):
         make_sandbox_server(fake, fake.settings, web=tmp_path / "nothing", packs=[pack], port=0)
@@ -129,7 +215,7 @@ def test_the_pack_index(sandbox):
 
 
 def test_share_alike_packs_are_served_only_with_the_opt_in(fake, web, pack):
-    from placewise.service.sandbox.server import pack_mounts
+    from placewise.service.sandbox.mounts import pack_mounts
 
     sa = write_pack(pack.parent, "rus-sa", "2026.11", [_spots()], created=CREATED)
     assert sorted(pack_mounts([pack, sa])) == ["test"]
@@ -137,7 +223,7 @@ def test_share_alike_packs_are_served_only_with_the_opt_in(fake, web, pack):
 
 
 def test_source_info_names_share_alike_licences():
-    from placewise.service.sandbox.server import source_info
+    from placewise.service.sandbox.mounts import source_info
 
     osm = source_info({"openstreetmap", "not-a-source"})
     assert list(osm) == ["openstreetmap"]

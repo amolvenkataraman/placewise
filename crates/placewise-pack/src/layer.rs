@@ -63,7 +63,7 @@ impl LayerCache {
     }
 }
 
-/// A layer's string table (docs/pack-format.md, "Columns"): string k is
+/// A layer's string table (docs/pack-format-schema2.md, "Columns"): string k is
 /// `blob[idx[k]..idx[k + 1]]`, string 0 the empty string. Schema 3 keeps every string followed by
 /// a NUL byte, so there string k ends one byte before `idx[k + 1]`.
 pub struct StringTable<'a> {

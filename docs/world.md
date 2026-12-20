@@ -12,10 +12,10 @@ country's profile (currency, calling code, conventions ...). It holds no data it
 | Metro regions | placewise-data `datasets/regions/*.json` → `constants/countries/regions.py` |
 | Profiles | the world pack's `country_facts` layer (GeoNames, Unicode CLDR, Wikidata; `packbuild.country_profiles`) |
 
-The curated datasets live in the [placewise-data](https://github.com/amolvenkataraman/placewise-data)
-repository (CC BY 4.0); the package ships generated copies, so nothing here needs that checkout.
-Everything but profiles works offline from the package; profiles need the world data pack
-(`placewise data install world`).
+The curated datasets live in the
+[placewise-data](https://github.com/amolvenkataraman/placewise-data) repository (CC BY 4.0); the
+package ships generated copies, so nothing here needs that checkout. Everything but profiles works
+offline from the package; profiles need the world data pack (`placewise data install world`).
 
 ## Countries
 
@@ -37,8 +37,8 @@ world.countries(group="EU", as_of="2019-06-01")  # includes GB; as of 2021-01-01
 `group` takes a group id (`legal:eu`), name or alias in any case (`EU`, `EMEA`, `Western Europe`,
 `CANZUK`, `Schengen`). `continent` takes a continent group (`Europe`, `oceania`); continents follow
 the seven-continent convention with UN M49 assignments, so Cyprus is in Asia. `as_of` is a
-`datetime.date` or `"YYYY-MM-DD"` and defaults to today. Dates given as a year alone cover the
-whole year (a member `since 1949` counts from 1949-01-01, `until 2000` to 2000-12-31). `placewise.country`
+`datetime.date` or `"YYYY-MM-DD"` and defaults to today. Dates given as a year alone cover the whole
+year (a member `since 1949` counts from 1949-01-01, `until 2000` to 2000-12-31). `placewise.country`
 and `placewise.countries` are the same functions.
 
 ## Groups
@@ -56,9 +56,9 @@ world.is_member("NO", "Schengen")             # True
 world.is_member("GB", "EU", on="2019-06-01")  # True
 ```
 
-`category` is `geographic` (continents, UN M49 regions, business regions like EMEA and APAC,
-common groupings like DACH) or `legal` (unions, treaty areas, trade agreements, alliances ...).
-Geographic groups are undated. `World` (aliases `Worldwide`, `Global`, `Anywhere`) has every country.
+`category` is `geographic` (continents, UN M49 regions, business regions like EMEA and APAC, common
+groupings like DACH) or `legal` (unions, treaty areas, trade agreements, alliances ...). Geographic
+groups are undated. `World` (aliases `Worldwide`, `Global`, `Anywhere`) has every country.
 
 ## Subdivisions
 
@@ -89,7 +89,7 @@ India): the union of official units, each region with a `kind` (`metro`, `offici
 `vernacular`) and a cited definition. Regions overlap: the CN Tower is in the GTA, the GTHA and
 the Golden Horseshoe. A few are polygons only (`search_as` in the dataset: the GTHA, the Delhi NCR
 core, the Bengaluru Metropolitan Region), which location search reads as the larger or better-known
-region they name. See `packbuild/README.md`, "Regions layer".
+region they name. See `packbuild/docs/packs.md`, "Regions layer".
 
 ```python
 from placewise.packs import open_pack

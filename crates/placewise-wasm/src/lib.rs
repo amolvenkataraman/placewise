@@ -4,7 +4,7 @@
 //! The lookups and searches are the `placewise` crate's [`Session`]; here are:
 //!
 //! - [`tiles`]: vector tiles (MVT) of the packs' layers and their labels, which the Sandbox's map
-//!   draws (docs/sandbox-rendering.md).
+//!   draws (docs/sandbox.md, "How it works").
 //! - [`canon`]: the canonical corpus and its hash (#13), which the `placewise-canon` binary
 //!   computes natively and under wasmtime, and the browser build under Node.
 //! - [`resolver`]: the pack resolver (`placewise-store`, #21) over JSON, as npm's `resolvePacks`.

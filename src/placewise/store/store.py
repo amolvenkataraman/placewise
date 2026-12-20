@@ -1,5 +1,5 @@
 """The pack store: reads the published index, installs packs into the data directory and looks after
-them. The install procedure follows docs/pack-format.md, "Distribution": a pack is either fully in
+them. The install procedure follows docs/pack-format-schema2.md, "Distribution": a pack is either fully in
 place and verified, or not there at all.
 
 `Store` composes its operations (operations/): the index (index.py), installing (install.py),

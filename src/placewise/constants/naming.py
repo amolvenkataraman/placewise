@@ -2,7 +2,7 @@
 and the distances and sizes the rules use. Thresholds are starting points, to tune against a
 labelled set of public places (tests/e2e)."""
 
-# layers the naming rules read from country packs (packbuild/README.md)
+# layers the naming rules read from country packs (packbuild/docs/packs.md)
 REGIONS = "regions"  # curated region polygons, in any country pack: id, name, kind, country
 USA_LAYERS = {
     "county": "counties", "place": "places", "postal": "zcta", "cbsa": "cbsa", "csa": "csa",

@@ -1,4 +1,4 @@
-//! Vector tiles of a session's packs, made in the page (docs/sandbox-rendering.md, option 2): every
+//! Vector tiles of a session's packs, made in the page (docs/sandbox.md, "How it works"): every
 //! polygon and point layer as Mapbox Vector Tiles, and a label layer named in the languages and
 //! under the worldview asked for, so the Sandbox switches either without refetching geometry.
 //!
@@ -15,6 +15,8 @@
 //! - **Worldviews.** A feature the worldview tables decide carries `differ`, the views (`|CN|IN|`)
 //!   that give it another country or admin-1 than de facto, and `disputed` when flagged, so a
 //!   worldview switch is a paint change.
+//! - **Boxes.** An area carries `bbox` (`south,west,north,east`), the box to show it whole in: a
+//!   tile holds only a part of it. Parts far from the rest are left out ([`main_box`]).
 //! - **Labels** ([`TileOptions::labels`]): a `labels` layer of points, each a feature's name as a
 //!   lookup names it (the names tables in the languages asked for, then the worldview tables'
 //!   names under the view), at the feature's internal point, else the centre of its largest ring.
@@ -223,6 +225,34 @@ fn first_zoom(items: &[(f64, f64, f64)], per_tile: f64) -> u8 {
                 .is_none_or(|&w| w <= per_tile)
         })
         .unwrap_or(MAX_ZOOM)
+}
+
+/// The box to show an area in, as tiles carry it (`south,west,north,east`): its largest part's,
+/// grown over the parts near it. France without Guiana and Réunion, the United States without
+/// Alaska; `parts` are the parts' boxes, none across the antimeridian.
+fn main_box(parts: &[[f64; 4]]) -> Option<String> {
+    let size = |b: &[f64; 4]| {
+        let shrink = libm::cos(((b[0] + b[2]) / 2.0).to_radians());
+        (b[2] - b[0]) * (b[3] - b[1]) * shrink
+    };
+    let gap = |a: &[f64; 4], b: &[f64; 4]| (b[0] - a[2]).max(a[0] - b[2]).max(b[1] - a[3]).max(a[1] - b[3]);
+    let mut main = *parts.iter().max_by(|a, b| size(a).total_cmp(&size(b)))?;
+    let smallest = size(&main) / 500.0;
+    let mut rest: Vec<&[f64; 4]> = parts.iter().filter(|p| size(p) >= smallest).collect();
+    loop {
+        let reach = (main[2] - main[0]).max(main[3] - main[1]) / 10.0;
+        let Some(i) = rest.iter().position(|p| gap(&main, p) <= reach) else {
+            break;
+        };
+        let p = rest.swap_remove(i);
+        main = [
+            main[0].min(p[0]),
+            main[1].min(p[1]),
+            main[2].max(p[2]),
+            main[3].max(p[3]),
+        ];
+    }
+    Some(main.map(|v| format!("{v:.3}")).join(","))
 }
 
 /// The middle of a box (south, west, north, east), across the antimeridian too.
@@ -619,6 +649,7 @@ impl TileState {
             let (p0, p1) = (o.feature[r] as usize, o.feature[r + 1] as usize);
             let mut rings: Vec<(bool, Ring)> = Vec::new();
             let mut largest: Option<(f64, Vec<(f64, f64)>)> = None;
+            let mut parts: Vec<[f64; 4]> = Vec::new();
             for p in p0..p1 {
                 let (r0, r1) = (o.part[p] as usize, o.part[p + 1] as usize);
                 let mut outer_kept = false;
@@ -631,6 +662,14 @@ impl TileState {
                         })
                         .collect();
                     let outer = ring == r0;
+                    if outer && out.is_some() {
+                        let (mut lo_, mut hi_) = ((i32::MAX, i32::MAX), (i32::MIN, i32::MIN));
+                        for (la, lo) in (v0..v1).map(|v| verts.get(v)) {
+                            lo_ = (lo_.0.min(la), lo_.1.min(lo));
+                            hi_ = (hi_.0.max(la), hi_.1.max(lo));
+                        }
+                        parts.push([lo_.0, lo_.1, hi_.0, hi_.1].map(|v| f64::from(v) / 1e7));
+                    }
                     if outer && namer.is_some() && !intpt {
                         let a = mvt_area(&pts).abs();
                         if largest.as_ref().is_none_or(|(b, _)| a > *b) {
@@ -677,6 +716,9 @@ impl TileState {
                     if *disputed {
                         ps.push(("disputed", Value::Num(1.0)));
                     }
+                }
+                if let Some(b) = main_box(&parts) {
+                    ps.push(("bbox", Value::Str(b)));
                 }
                 layer.polygon(row as u64, &rings, &ps);
             }
@@ -1232,5 +1274,15 @@ mod tests {
         assert_eq!(first_zoom(&dense, 4_000.0), 0);
         assert!(first_zoom(&dense, 100.0) > 6);
         assert_eq!(centre(&[-20.0, 170.0, -10.0, -170.0]), (-15.0, 180.0));
+    }
+
+    #[test]
+    fn an_areas_box_leaves_far_parts_out() {
+        let mainland = [42.0, -5.0, 51.0, 8.0];
+        let island = [41.0, 8.5, 43.0, 9.5];
+        let overseas = [2.0, -54.0, 6.0, -51.0];
+        let shown = main_box(&[overseas, island, mainland]);
+        assert_eq!(shown.as_deref(), Some("41.000,-5.000,51.000,9.500"));
+        assert_eq!(main_box(&[]), None);
     }
 }

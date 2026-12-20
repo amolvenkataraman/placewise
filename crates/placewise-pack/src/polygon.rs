@@ -1,5 +1,5 @@
 //! Polygon layers: which feature contains a point, through the grid index, with the exact integer
-//! test of [`crate::geometry`] (docs/pack-format.md, "Polygon layers", "Grid index").
+//! test of [`crate::geometry`] (docs/pack-format-schema2.md, "Polygon layers", "Grid index").
 
 use std::borrow::Cow;
 use std::sync::OnceLock;
@@ -32,7 +32,7 @@ fn world_shape(cell_deg: f64) -> (i64, i64) {
     )
 }
 
-/// The stored cell of e7 point p in a cut grid, None off the grid (docs/pack-format.md, "Grid
+/// The stored cell of e7 point p in a cut grid, None off the grid (docs/pack-format-schema2.md, "Grid
 /// index").
 pub(crate) fn grid_cell(meta: &GridMeta, p: (i32, i32)) -> Option<usize> {
     let (row, col) = world_cell(meta, p);

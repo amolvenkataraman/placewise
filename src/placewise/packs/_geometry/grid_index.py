@@ -1,4 +1,4 @@
-"""The polygon grid index of docs/pack-format.md, built for every feature of a layer at once.
+"""The polygon grid index of docs/pack-format-schema2.md, built for every feature of a layer at once.
 
 A feature is a candidate in a cell when it may contain some point of it: an edge touches the cell,
 or it covers the cell wholly (a feature whose bbox touches a cell but whose shape misses it is left
@@ -96,7 +96,7 @@ def crop(offsets, items, inside, rows, cols):
 
 def cells(lat, lon, meta):
     """Each point's cell of the grid that grid/meta.json describes, -1 outside it: the world grid's
-    row and column (docs/pack-format.md) less row0 and col0. Grids written before they were cut to
+    row and column (docs/pack-format-schema2.md) less row0 and col0. Grids written before they were cut to
     the layer's extent have no row0 or col0, and the world's rows and columns."""
     cell_deg, rows, cols = float(meta["cell_deg"]), int(meta["rows"]), int(meta["cols"])
     world_rows, world_cols = gm.grid_shape(cell_deg)

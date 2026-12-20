@@ -7,7 +7,7 @@ blocked inputs out of releases. A process that builds several packs records ever
 in each, which errs on the side of blocking.
 
 It also fixes pack.json's `created`, so that a rebuild gives the same bytes (docs/determinism.md,
-"Reproducible packs"): `$SOURCE_DATE_EPOCH` (the reproducible-builds convention) when set, else the
+"Reproducible releases"): `$SOURCE_DATE_EPOCH` (the reproducible-builds convention) when set, else the
 first day of the pack's version (2026.12 and 2026.12.1: 2026-12-01T00:00:00Z), never the clock. A
 builder that passes `created` keeps its own.
 """

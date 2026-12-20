@@ -158,8 +158,8 @@ GOLDEN = [
 ]  # fmt: skip
 
 
-# ind packs since 2026.12 have no LGD cities (its licence is refused: packbuild/README.md, India
-# pack), so India's locality and city come from the world rules, GeoNames' city score: (locality,
+# ind packs since 2026.12 have no LGD cities (its licence is refused: packbuild/docs/packs.md, "India
+# pack"), so India's locality and city come from the world rules, GeoNames' city score: (locality,
 # city) where that answer differs. Some are worse: a suburb or village GeoNames places nearer
 # (Deoli, Kanayannur, Rasapudipalem), or the core city for a city of its own (Howrah, Navi Mumbai,
 # New Delhi); that is the known cost of the dropped layer.

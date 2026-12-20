@@ -7,7 +7,8 @@
 //                                 p:lon lat,lon lat,... (one ring); inspected as a whole
 //   #5/46.5/35.5                  MapLibre's own hash form (zoom/lat/lon), still read
 //
-// `wv` is the worldview the map and the inspector use (absent: de_facto); `lang` the language the
+// `wv` is the worldview the map and the inspector use (absent: de_facto); `vs` the one compared with
+// it, on the right of the divider (absent: no comparison); `lang` the language the
 // labels and answers are named in (absent: local, each place's own language).
 
 export interface Route {
@@ -18,6 +19,7 @@ export interface Route {
   z?: number;
   area?: string;
   wv: string;
+  vs?: string;
   lang?: string;
 }
 
@@ -30,6 +32,11 @@ function finite(value: string | null): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
+function view(value: string | null): string | undefined {
+  const code = value?.trim();
+  return code && /^([A-Z]{2}|de_facto)$/.test(code) ? code : undefined;
+}
+
 export function parseHash(hash: string): Route {
   const text = hash.replace(/^#/, "");
   const legacy = /^(-?[\d.]+)\/(-?[\d.]+)\/(-?[\d.]+)/.exec(text);
@@ -38,7 +45,7 @@ export function parseHash(hash: string): Route {
   }
   const params = new URLSearchParams(text);
   const decision = params.get("decision")?.trim();
-  const wv = params.get("wv")?.trim();
+  const wv = view(params.get("wv"));
   const lang = params.get("lang")?.trim();
   const ql = params.get("ql")?.trim();
   const area = params.get("area")?.trim();
@@ -50,7 +57,8 @@ export function parseHash(hash: string): Route {
     lat: finite(params.get("lat")),
     lon: finite(params.get("lon")),
     z: finite(params.get("z")),
-    wv: wv && /^([A-Z]{2}|de_facto)$/.test(wv) ? wv : DE_FACTO,
+    wv: wv ?? DE_FACTO,
+    vs: view(params.get("vs")),
   };
 }
 
@@ -67,6 +75,7 @@ export function formatHash(route: Route): string {
     if (route.z !== undefined) parts.push(`z=${route.z.toFixed(2).replace(/\.?0+$/, "")}`);
   }
   if (route.wv && route.wv !== DE_FACTO) parts.push(`wv=${route.wv}`);
+  if (route.vs) parts.push(`vs=${route.vs}`);
   if (route.lang && route.lang !== LOCAL) parts.push(`lang=${encodeURIComponent(route.lang)}`);
   return parts.length ? `#${parts.join("&")}` : "#";
 }

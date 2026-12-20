@@ -1,4 +1,4 @@
-"""The name index every pack carries (docs/pack-format.md, "Name index"), built from the pack's
+"""The name index every pack carries (docs/pack-format-schema2.md, "Name index"), built from the pack's
 own layers by a small spec per layer: which columns hold names, pipe-separated aliases and exact
 codes, what kind of place a row is and how prominent (rank). Every pack builder ends with
 

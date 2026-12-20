@@ -203,3 +203,29 @@ fn a_label_is_composed_as_asked() {
     });
     assert_eq!(geo.lookup(0.35, -139.8, &options).unwrap().label, "Alphaland");
 }
+
+#[test]
+#[allow(clippy::disallowed_methods)] // whole packs in memory, as the browser's tests hold them
+fn a_sessions_packs_change_without_opening_the_kept_ones_again() {
+    type Bytes = placewise::pack::pw::Pw<Vec<u8>>;
+    let pack = |path: &str| Bytes::open(std::fs::read(path).unwrap()).unwrap();
+    let names = |list: &[&str]| list.iter().map(ToString::to_string).collect::<Vec<_>>();
+    let answer = |s: &placewise::Session<Bytes>| {
+        let at = s.lookup(&[0.75, 0.2], &[-138.25, -138.9], &LookupOptions::default());
+        (s.data_version(), at.unwrap())
+    };
+
+    let one = placewise::Session::open(vec![pack(PACKS[0])], vec![]).unwrap();
+    let both = one
+        .with_packs(vec![pack(PACKS[1])], &names(&["world", "alpha"]), vec![])
+        .unwrap();
+    let fresh = placewise::Session::open(vec![pack(PACKS[0]), pack(PACKS[1])], vec![]).unwrap();
+    assert_eq!(answer(&both), answer(&fresh));
+    assert!(both.data_version().contains("alpha"));
+
+    let without = both.with_packs(vec![], &names(&["world"]), vec![]).unwrap();
+    assert_eq!(answer(&without), answer(&one));
+
+    let missing = both.with_packs(vec![], &names(&["world", "beta"]), vec![]);
+    assert!(missing.err().unwrap().to_string().contains("beta"));
+}

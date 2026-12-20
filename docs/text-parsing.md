@@ -77,24 +77,24 @@ and round-trip through `to_dict` / `from_dict`.
 | hybrid | Hybrid, Hybrid Remote, in office 3 days/week, 2-3 days per week on-site, 3 days in office, onsite Tuesdays |
 | onsite | On-site, Onsite, On site, In office, In-person, Office-based, Non-remote, Not remote, 5 days in office |
 
-Remote scope: `Remote - US`, `US Remote`, `Remote-USA`, `Remote, Canada`, `Remote (Canada)`,
-`Canada (Remote)`, `Remote in Canada`, `Remote within the US`, `Remote (US only)`, `Anywhere in the
-United States`, `Remote - US and Canada`, `Remote US/Canada`, `Remote - Texas` (`US-TX`), `CA-Remote`
+Remote scope: `Remote - US`, `US Remote`, `Remote-USA`, `Remote, Canada`, `Remote (Canada)`, `Canada
+(Remote)`, `Remote in Canada`, `Remote within the US`, `Remote (US only)`, `Anywhere in the United
+States`, `Remote - US and Canada`, `Remote US/Canada`, `Remote - Texas` (`US-TX`), `CA-Remote`
 (Canada), and the country groups listed in `REMOTE_SCOPE_GROUPS` (constants/location_text.py), by
-any name or alias in the country-group tables: `EMEA`, `North America`, `APAC`, `LATAM`, `Americas` /
-`AMER`, `Europe`, `EU` (its current members), `DACH`, `Nordics`, `Benelux`, `ANZ`, `Middle East`,
+any name or alias in the country-group tables: `EMEA`, `North America`, `APAC`, `LATAM`, `Americas`
+/ `AMER`, `Europe`, `EU` (its current members), `DACH`, `Nordics`, `Benelux`, `ANZ`, `Middle East`,
 `MENA`, `Africa`, `NORAM`. The scope holds the group's name (`European Union`, `Nordic countries`).
-`Worldwide` / `Global` / `Anywhere` (the World group) mean no limit; `US & Canada` stays two countries. A remote listing with a city (`Remote - San
-Francisco, CA`) is limited to that city's subdivision (`US-CA`). An unscoped `Remote` beside a
-scoped one adds nothing to the scope.
+`Worldwide` / `Global` / `Anywhere` (the World group) mean no limit; `US & Canada` stays two
+countries. A remote listing with a city (`Remote - San Francisco, CA`) is limited to that city's
+subdivision (`US-CA`). An unscoped `Remote` beside a scoped one adds nothing to the scope.
 
 ## Work mode from a description
 
-`detect_work_mode(text, location_hint="", structured=None)` reads a description (HTML or
-plain) by statements about the role itself ("This is a hybrid role", "5 days onsite", "#LI-Remote"),
-not bare words ("remote sensing", "hybrid bonding"); negations ("remote work will not be
-considered") don't count as remote. A source's own value wins: `structured_work_mode("ON_SITE")`
-is `"onsite"` (upper, snake and title case spellings; `True` means remote). The phrases are in `constants.work_modes`.
+`detect_work_mode(text, location_hint="", structured=None)` reads a description (HTML or plain) by
+statements about the role itself ("This is a hybrid role", "5 days onsite", "#LI-Remote"), not bare
+words ("remote sensing", "hybrid bonding"); negations ("remote work will not be considered") don't
+count as remote. A source's own value wins: `structured_work_mode("ON_SITE")` is `"onsite"` (upper,
+snake and title case spellings; `True` means remote). The phrases are in `constants.work_modes`.
 
 ## Ambiguity rules
 
@@ -133,10 +133,10 @@ is `"onsite"` (upper, snake and title case spellings; `True` means remote). The 
   `in` (`Remote in US`) are never read as places.
 - `Georgia`: the US state with a US city or a US context, the country with one of its cities
   (Tbilisi ...), 0.5 / 0.5 alone.
-- Bare names that several well-known cities share (`London`, `Cambridge`, `Birmingham`,
-  `Vancouver`, `Portland`, `Dublin`, `Perth`, `Hyderabad`, `Richmond`) return every candidate with
-  a confidence (`constants/countries/ambiguous.py`). `LA` alone is Los Angeles (0.6) or Louisiana (0.4); `New York`
-  alone is New York City (0.6) or the state.
+- Bare names that several well-known cities share (`London`, `Cambridge`, `Birmingham`, `Vancouver`,
+  `Portland`, `Dublin`, `Perth`, `Hyderabad`, `Richmond`) return every candidate with a confidence
+  (`constants/countries/ambiguous.py`). `LA` alone is Los Angeles (0.6) or Louisiana (0.4); `New
+  York` alone is New York City (0.6) or the state.
 - Known cities (the generated GeoNames list and the regions' principal cities) settle which reading
   a code has: `Toronto, CA` is Canada (no Toronto in California), `Mumbai, MH` is Maharashtra,
   `Atlanta, Georgia` the state. A city with only its country gets the admin1 of the one known city
@@ -147,18 +147,18 @@ is `"onsite"` (upper, snake and title case spellings; `True` means remote). The 
 
 ## Gazetteer hook
 
-`parse_location(text, gazetteer=g)` takes any object with
-`g.match(city, country_iso2, admin1_code) -> Place | None`. Candidates it confirms win and get
-`city_verified=True` and `place`; the rest are dropped. A bare city is looked up with the context
-country (or None) and takes its country and admin1 from `place.codes["iso2"]` and
-`place.codes["admin1"]` (mapped to this table's level, so a London council area reads `ENG`). Site
-text with a city in it (`Site 4 Taylor, TX`) is searched word by word (words of three letters or
-more, never placeholders). A reading that names a region instead of a city (`Ontario, CA` as the
-province) is kept beside confirmed cities. An optional `g.admin1_name(country_iso2, code) -> str |
-None` names subdivisions of countries without a table here (`Bavaria`, `New South Wales`) and
-confirms codes the tables don't know (`BW`, `DE`); `g.admin1_named(country_iso2, text) -> str | None`
-reads a subdivision's name, alias, code or abbreviation (`Guangdong Province`, `NSW`, `Jal.`). `placewise.search.SearchGazetteer` is both, over a
-`Geocoder`, its search or a `Client`; the server's `POST /v1/parse` uses one.
+`parse_location(text, gazetteer=g)` takes any object with `g.match(city, country_iso2, admin1_code)
+-> Place | None`. Candidates it confirms win and get `city_verified=True` and `place`; the rest are
+dropped. A bare city is looked up with the context country (or None) and takes its country and
+admin1 from `place.codes["iso2"]` and `place.codes["admin1"]` (mapped to this table's level, so a
+London council area reads `ENG`). Site text with a city in it (`Site 4 Taylor, TX`) is searched word
+by word (words of three letters or more, never placeholders). A reading that names a region instead
+of a city (`Ontario, CA` as the province) is kept beside confirmed cities. An optional
+`g.admin1_name(country_iso2, code) -> str | None` names subdivisions of countries without a table
+here (`Bavaria`, `New South Wales`) and confirms codes the tables don't know (`BW`, `DE`);
+`g.admin1_named(country_iso2, text) -> str | None` reads a subdivision's name, alias, code or
+abbreviation (`Guangdong Province`, `NSW`, `Jal.`). `placewise.search.SearchGazetteer` is both, over
+a `Geocoder`, its search or a `Client`; the server's `POST /v1/parse` uses one.
 
 ## Filters
 
@@ -169,15 +169,17 @@ the countries they belong to), `deny_countries`, `deny_admin1`, `deny_metros`, `
 (`any` · `scoped` · `strict` · `deny`), `work_modes`, `unknown` (`keep` · `drop`),
 `include_alternatives`. A location with several places passes when any one does.
 
-`currency_for(parsed, default="USD")` infers the currency amounts are likely in: USD
-when the US is among the places, else the first country's currency (`constants.countries.CURRENCIES`),
-else a city hint (Toronto, Vancouver → CAD; London → GBP; Berlin, Paris → EUR).
+`currency_for(parsed, default="USD")` infers the currency amounts are likely in: USD when the US is
+among the places, else the first country's currency (`constants.countries.CURRENCIES`), else a city
+hint (Toronto, Vancouver → CAD; London → GBP; Berlin, Paris → EUR).
 
-## Not yet
+## Limits
 
-Without a gazetteer: placing bare cities (`Toronto`, `Geneva`), canonical spellings (`St Paul` →
-Saint Paul), admin1 for countries without a table here (Mexico, Germany ...) and cities inside site
-text. With one or without: neighbourhoods to their city beyond the aliases; misspelt cities
-(`San Fransisco`); codes run together (`USCA`); regional groupings below the admin1 the packs hold
-(`Calabarzon`); several places run together with no separator (`Seattle, WA SF NYC Sunnyvale, CA`)
-aren't split.
+Without a gazetteer it doesn't place bare cities (`Toronto`, `Geneva`), use canonical spellings
+(`St Paul` → Saint Paul), or know the admin1 of countries without a table here (Mexico, Germany) or
+cities inside site text.
+
+With or without one it doesn't read neighbourhoods beyond the aliases; misspelt cities (`San
+Fransisco`); codes run together (`USCA`); regional groupings below the admin1 the packs hold
+(`Calabarzon`); or several places run together with no separator (`Seattle, WA SF NYC Sunnyvale,
+CA`).

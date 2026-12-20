@@ -1,4 +1,4 @@
-"""How often real areas come back uniform (docs/area-lookup.md, "Uniform rates over real packs"):
+"""How often real areas come back uniform (docs/benchmarks.md, "Area lookups"):
 boxes and polygons of --sizes degrees around random land points, each checked at random
 points inside as the property test checks them (test_lookup_area.check), and per field the number
 of areas it was uniform over.

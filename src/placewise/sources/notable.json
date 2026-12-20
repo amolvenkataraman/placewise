@@ -1,6 +1,6 @@
 {
   "purpose": "notable",
-  "description": "Notable places: landmarks, universities, stations, stadiums, museums, religious sites, bridges, city parks, beaches, viewpoints and airports, as points with a Wikidata id, English aliases and a fame rank, in the world-notable pack (packbuild/README.md).",
+  "description": "Notable places: landmarks, universities, stations, stadiums, museums, religious sites, bridges, city parks, beaches, viewpoints and airports, as points with a Wikidata id, English aliases and a fame rank, in the world-notable pack (packbuild/docs/packs.md).",
   "regions": {
     "world": [
       {

@@ -23,7 +23,7 @@ pub enum FieldType {
     Number(crate::Dtype),
 }
 
-/// How a layer's ids are derived from its other fields (docs/pack-format.md, "Derived ids").
+/// How a layer's ids are derived from its other fields (docs/pack-format-schema2.md, "Derived ids").
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct IdTemplateSpec {
     pub template: String,

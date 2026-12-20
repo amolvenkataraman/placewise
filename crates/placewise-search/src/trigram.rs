@@ -1,6 +1,6 @@
 //! Fuzzy matching over a name index: padded character trigram postings (read from the pack, or
 //! built in memory for packs written before they were stored), then a bounded
-//! Damerau-Levenshtein distance (docs/pack-format.md, "Fuzzy matching").
+//! Damerau-Levenshtein distance (docs/pack-format-schema2.md, "Fuzzy matching").
 
 use std::borrow::Cow;
 use std::collections::{BTreeMap, VecDeque};

@@ -1,8 +1,8 @@
 # The Rust API
 
-The `placewise` crate does what the Python package does (docs/python-api.md), with the same answers:
-both bind one core, and `tests/search/test_rust_fixture.py` checks the two against one set of
-answers.
+The `placewise` crate does what the Python package does ([python-api.md](python-api.md)), with the
+same answers: both bind one core, and a test checks the two against one set of answers. Turn on the
+`files` feature to open packs from disk.
 
 ```rust
 use placewise::{Area, FindOptions, Geocoder, LookupOptions};
@@ -26,8 +26,8 @@ itself: `Geocoder::new` takes any `pack::Container`, such as an `AnyPack` over b
 holds or fetches by range.
 
 A pack compiled into the application can be opened beside others it downloaded and maps, as one
-`Geocoder`, through a boxed source (the `placewise-world-admin` crate is such a pack: 8 MB, the
-world's countries and admin-1 units, named in 12 languages and each place's own). Packs come in any
+`Geocoder`, through a boxed source. The `placewise-world-admin` crate is such a pack: 8 MB, the
+world's countries and admin-1 units, named in 12 languages and each place's own. Packs come in any
 order.
 
 ```rust

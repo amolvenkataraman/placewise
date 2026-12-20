@@ -1,4 +1,4 @@
-"""The name index packs carry for forward search (docs/pack-format.md, "Name index")."""
+"""The name index packs carry for forward search (docs/pack-format-schema2.md, "Name index")."""
 
 NAMES_DIR = "names"  # reserved layer directory: no layer may be called this
 NAMES_JSON = "names.json"

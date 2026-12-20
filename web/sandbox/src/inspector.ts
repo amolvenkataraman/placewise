@@ -9,7 +9,7 @@ import type { Area, AreaResult, Result } from "placewise";
 import type { Register } from "./decisions";
 import type { PageEngine } from "./engine";
 import { VIEWS, VIEW_NAMES } from "./layers";
-import { escapeHtml } from "./markdown";
+import { escapeHtml, skeleton } from "./markdown";
 
 export interface SourceInfo {
   name: string;
@@ -28,6 +28,8 @@ export interface Context {
   /** `<pack>/<layer>` -> the layer's source ids */
   layerSources: Record<string, string[]>;
   register: Register | null;
+  /** told each point's main answer */
+  answered?(lat: number, lon: number, result: Result): void;
 }
 
 interface PlaceJson {
@@ -35,6 +37,8 @@ interface PlaceJson {
   name: string;
   layer?: string;
   row?: number;
+  /** the id of the source it is from */
+  source?: string;
 }
 
 interface NearJson {
@@ -88,6 +92,9 @@ export function viewAnswer(r: Result): ViewAnswer {
   };
 }
 
+/** A licence id for people: "LicenseRef-public-domain" is "public domain". */
+export const licenceLabel = (id: string): string => (id.startsWith("LicenseRef-") ? id.slice(11).replace(/-/g, " ") : id);
+
 export function viewName(register: Register | null, code: string): string {
   return register?.names.get(code) ?? VIEW_NAMES[code] ?? code;
 }
@@ -103,22 +110,23 @@ function decisionLink(ctx: Context, id: string | null, wv: string): string {
   return `<a class="decision-link" href="#decision=${encodeURIComponent(id)}${suffix}" title="${escapeHtml(title)}">${escapeHtml(id)}</a>${status}`;
 }
 
-/** The licences of a source string ("world/countries", "world/worldview:0008"). */
-function provenance(ctx: Context, source: string | undefined): string {
+/** The layer of a source string ("world/countries", "world/worldview:0008") with the licences of its
+ * data: the place's own source (`own`) where the answer names it, else every source of the layer. */
+function provenance(ctx: Context, source: string | undefined, own?: string): string {
   if (!source) return '<span class="none">-</span>';
   const key = source.split(":")[0];
   const ids = ctx.layerSources[key] ?? ctx.layerSources[key.split("/")[0]] ?? [];
-  const chips = ids
+  const chips = (own && ctx.sources[own] ? [own] : ids)
     .map((s) => {
       const info = ctx.sources[s];
       if (!info) return `<span class="src" title="${escapeHtml(s)}">${escapeHtml(s)}</span>`;
       const sa = info.family === "share-alike";
       return `<a class="src${sa ? " odbl" : ""}" href="${escapeHtml(info.url)}" target="_blank" rel="noopener"
         title="${escapeHtml(`${info.name}\nLicence: ${info.licence_name}\n${info.credit}`)}">${escapeHtml(s)}
-        <span class="lic">${escapeHtml(info.licence)}</span></a>`;
+        <span class="lic">${escapeHtml(licenceLabel(info.licence))}</span></a>`;
     })
     .join(" ");
-  return `<code title="the pack layer that answered">${escapeHtml(source)}</code> ${chips}`;
+  return `<code title="${escapeHtml(`The pack layer that answered, and how: ${source}`)}">${escapeHtml(key)}</code> ${chips}`;
 }
 
 function place(p: PlaceJson | null | undefined): string {
@@ -160,7 +168,7 @@ function renderAnswer(ctx: Context, r: Result, wv: string, area?: AreaResult): s
   for (const [field, label] of area ? [...FIELDS.slice(0, 3), ["admin3", "Admin 3"] as [string, string], ...FIELDS.slice(3)] : FIELDS) {
     const p = r[field] as PlaceJson | null;
     if (!p) continue;
-    rows.push(`<tr data-field="${field}"><th>${label}</th><td>${place(p)}</td><td>${provenance(ctx, sources[field])}</td></tr>`);
+    rows.push(`<tr data-field="${field}"><th>${label}</th><td>${place(p)}</td><td>${provenance(ctx, sources[field], p.source)}</td></tr>`);
   }
   if (r.tz) rows.push(`<tr data-field="tz"><th>Time zone</th><td><code>${escapeHtml(String(r.tz))}</code></td><td>${provenance(ctx, sources.tz)}</td></tr>`);
   for (const [field, label] of [["regions", "Regions"], ["within", "Within"]] as const) {
@@ -194,29 +202,31 @@ function renderAnswer(ctx: Context, r: Result, wv: string, area?: AreaResult): s
       <td colspan="2"><span class="straddle" title="Not the same everywhere in the area, or not proven to be">straddles the area</span></td></tr>`);
   }
   return `<p class="answer-label" id="answer-label">${escapeHtml(String(r.label ?? "")) || '<span class="none">no label: its fields straddle</span>'}</p>
-    <table class="fields" aria-label="Every field of the answer, its source and licence">
+    <div class="scroll"><table class="fields" aria-label="Every field of the answer, its source and licence">
       <thead><tr><th scope="col">Field</th><th scope="col">Answer</th><th scope="col">Source and licence</th></tr></thead>
-      <tbody>${rows.join("")}</tbody></table>`;
+      <tbody>${rows.join("")}</tbody></table></div>`;
 }
 
 /** Each view's answer: the views that differ from de facto in full, the others listed. */
 function renderViews(ctx: Context, answers: Map<string, ViewAnswer>, names: Map<string, string>, wv: string): string {
   const base = answers.get("de_facto");
   const same = (a: ViewAnswer) => JSON.stringify(a) === JSON.stringify(base);
+  const differ = [...answers].filter(([v, a]) => v === "de_facto" || !same(a));
+  const agree = [...answers].filter(([v, a]) => v !== "de_facto" && same(a));
+  // columns no view shown fills are left out: the table fits the drawer
+  const [admin2, water] = [differ.some(([, a]) => a.admin2), differ.some(([, a]) => a.water)];
   const row = (view: string, a: ViewAnswer) => {
     // the disputed area's decision is shown apart only when it isn't the worldview rule's
     const other = a.disputed?.[1] && a.disputed[1] !== a.decision ? ` <span class="muted">(${decisionLink(ctx, a.disputed[1], view)})</span>` : "";
     const disputed = a.disputed ? `${escapeHtml(a.disputed[0])}${other}` : '<span class="none">no</span>';
     return `<tr data-view="${escapeHtml(view)}" data-answer="${escapeHtml(JSON.stringify(a))}" class="${view === wv ? "current" : ""}">
       <th scope="row"><button type="button" class="view" data-wv="${escapeHtml(view)}" title="${escapeHtml(`${view}: ${viewName(ctx.register, view)}. Show the map under this view`)}">${escapeHtml(view)}</button></th>
-      <td>${a.country && a.country_name ? `<span title="${escapeHtml(a.country)}">${escapeHtml(a.country_name)}</span>` : shortPlace(a.country, names)}</td><td>${shortPlace(a.admin1, names)}</td><td>${shortPlace(a.admin2, names)}</td>
-      <td>${disputed}</td><td>${a.water ? escapeHtml(a.water) : '<span class="none">-</span>'}</td><td>${decisionLink(ctx, a.decision, view)}</td></tr>`;
+      <td>${a.country && a.country_name ? `<span title="${escapeHtml(a.country)}">${escapeHtml(a.country_name)}</span>` : shortPlace(a.country, names)}</td><td>${shortPlace(a.admin1, names)}</td>${admin2 ? `<td>${shortPlace(a.admin2, names)}</td>` : ""}
+      <td>${disputed}</td>${water ? `<td>${a.water ? escapeHtml(a.water) : '<span class="none">-</span>'}</td>` : ""}<td>${decisionLink(ctx, a.decision, view)}</td></tr>`;
   };
-  const differ = [...answers].filter(([v, a]) => v === "de_facto" || !same(a));
-  const agree = [...answers].filter(([v, a]) => v !== "de_facto" && same(a));
   return `<div class="scroll"><table id="compare" class="compare" aria-label="The point's answer under each worldview">
     <caption>Each view's answer (${differ.length - 1} of ${answers.size - 1} views differ from de facto)</caption>
-    <thead><tr><th scope="col">View</th><th scope="col">Country</th><th scope="col">Admin 1</th><th scope="col">Admin 2</th><th scope="col">Disputed</th><th scope="col">Water</th><th scope="col">Decision</th></tr></thead>
+    <thead><tr><th scope="col">View</th><th scope="col">Country</th><th scope="col">Admin 1</th>${admin2 ? '<th scope="col">Admin 2</th>' : ""}<th scope="col">Disputed</th>${water ? '<th scope="col">Water</th>' : ""}<th scope="col">Decision</th></tr></thead>
     <tbody>${differ.map(([v, a]) => row(v, a)).join("")}</tbody></table></div>
     <p class="muted same-views">As de facto: ${agree.length
       ? agree.map(([v, a]) => `<button type="button" class="view small" data-view="${escapeHtml(v)}" data-wv="${escapeHtml(v)}" data-answer="${escapeHtml(JSON.stringify(a))}" title="${escapeHtml(`${v}: ${viewName(ctx.register, v)}`)}">${escapeHtml(v)}</button>`).join(" ")
@@ -268,7 +278,7 @@ export async function inspect(
 ): Promise<void> {
   const started = performance.now();
   const heading = `<h2 id="inspect-title">${title ? `${escapeHtml(title)} <span class="muted">` : ""}${lat.toFixed(5)}, ${lon.toFixed(5)}${title ? "</span>" : ""}</h2>`;
-  root.innerHTML = `${heading}<p class="muted" id="inspect-state" role="status">Looking up under ${escapeHtml(wv)}…</p>`;
+  root.innerHTML = `${heading}<p class="muted" id="inspect-state" role="status">Looking up under ${escapeHtml(viewName(ctx.register, wv))}…</p>${skeleton(5)}`;
   root.dataset.state = "pending";
   let main: Result;
   try {
@@ -282,8 +292,9 @@ export async function inspect(
   }
   if (!isCurrent()) return;
   const firstMs = performance.now() - started;
+  ctx.answered?.(lat, lon, main);
   root.innerHTML = `${heading}${renderAnswer(ctx, main, wv)}
-    <section id="views-box"><p class="muted" role="status">Looking up under every view…</p></section>
+    <section id="views-box"><p class="muted" role="status">Looking up under every view…</p>${skeleton(4)}</section>
     <section id="names-box"></section>
     <details class="raw"><summary>The answer as JSON</summary><pre id="inspector-json">${escapeHtml(JSON.stringify(main, null, 2))}</pre></details>`;
   root.dataset.state = "answered";
@@ -333,7 +344,7 @@ export async function inspectArea(
   isCurrent: () => boolean,
 ): Promise<void> {
   const heading = `<h2 id="inspect-title">${escapeHtml(areaTitle(area))}</h2>`;
-  root.innerHTML = `${heading}<p class="muted" id="inspect-state" role="status">Looking up the area under ${escapeHtml(wv)}…</p>`;
+  root.innerHTML = `${heading}<p class="muted" id="inspect-state" role="status">Looking up the area under ${escapeHtml(viewName(ctx.register, wv))}…</p>${skeleton(5)}`;
   root.dataset.state = "pending";
   let answer: AreaResult;
   const started = performance.now();
