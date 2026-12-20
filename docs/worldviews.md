@@ -189,15 +189,20 @@ The register's proposed calls, applied (golden diff: [deviations.md](deviations.
   "Pakistan-occupied Kashmir" (0009: a characterising term, 0001 rule 7).
 - Hong Kong and Macau under CN are China's admin-1 units Hong Kong and Macau (0005, 0006), Hong
   Kong's district the admin-2; Taiwan under the views giving China is `iso:CN-TW`, Kinmen Fujian
-  with Kinmen as the admin-2 (0004).
+  with Kinmen as the admin-2 (0004). A view that merges a whole country or territory into another
+  moves its country and admin-1 only (0055): the city and the locality are what the
+  default view answers (postal codes follow the country reported, [postal.md](postal.md)), so Sheung Shui under CN is "Fanling, Hong Kong, China", not Shenzhen's. The
+  engine reads this from the tables (the view's entry for the whole unit), for Kosovo under the
+  views giving it to Serbia as for Hong Kong.
 - Crimea stays Russia de facto, flagged (0014); the occupied oblasts stay Ukraine, flagged, and
   Russia's under RU with no admin-1.
 - Natural Earth's abbreviations give way to the dataset's names (Falkland Islands, Spratly Islands,
   Southern Kuril Islands, Senkaku Islands; per view: Malvinas Islands under AR, Diaoyu Islands
   under CN, Takeshima under JP, Nansha and Truong Sa Islands).
 - Natural Earth's pseudo-units answer as who holds the ground (0049): Guantánamo the United States,
-  Baikonur Kazakhstan, Serranilla and Bajo Nuevo Colombia, Scarborough Shoal China, the Spratly
-  Islands nobody de facto.
+  Baikonur Kazakhstan, Serranilla and Bajo Nuevo Colombia, Abyei and Scarborough Shoal
+  nobody (0027, 0032: no country, flagged; China's under CN, as China / Hainan, and Abyei Sudan's
+  under RU and CN), the Spratly Islands nobody de facto.
 - Views the register gives otherwise than Natural Earth: US: Western Sahara Morocco (0017); IL:
   Somaliland its own country (0021); GB: Kosovo (0015); the views giving a disputed area to a
   claimant give it no admin-1 unless the dataset names one.
@@ -289,9 +294,9 @@ pack with names tables); Aksai Chin and Shaksgam answer China under TW, flagged 
 claims TW keeps (0051) answer Taiwan under TW: Woody Island (Paracels) and Taiping Island
 (Spratlys) Taiwan / Kaohsiung, named Xisha and Nansha Islands (0032), and Uotsuri Taiwan / Yilan,
 named the Diaoyutai Islands (0029); not Taiwan by default or under CN. Under CN, Taiwan's, Hong
-Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`). Left
-unasserted until the maintainer decides: the city of a Hong Kong point under CN (0055: Sheung Shui
-is "Shenzhen, Hong Kong, China" today).
+Kong's and Macao's admin-1 unit carries the place's names (`zh-Hant`, `zh-Hans`, `en`). The
+city and locality of a point there are the default view's (0055, below): Sheung Shui is "Fanling,
+Hong Kong, China".
 
 ## Known gaps
 
@@ -302,6 +307,3 @@ is "Shenzhen, Hong Kong, China" today).
   polygons (0052) are not yet a pack layer; a point at sea answers its water body and the nearest
   country, as before.
 - **Search.** The names of a view are labels; search by them (aliases per view) is #14's.
-- **The city under CN in Hong Kong** (0055, proposed). Near the Shenzhen boundary a Hong Kong point
-  takes Shenzhen as its city under CN, and Kowloon takes GeoNames' "Hong Kong" rather than the
-  `hkg` pack's locality.

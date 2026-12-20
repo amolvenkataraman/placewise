@@ -82,8 +82,8 @@ impl Towns {
             return Ok(out);
         };
         let code = |i: usize| {
-            if a.view[i] >= 0 {
-                wv.code[a.view[i] as usize].as_str()
+            if a.places_of(i) >= 0 {
+                wv.code[a.places_of(i) as usize].as_str()
             } else {
                 ""
             }

@@ -462,6 +462,17 @@ impl Admin {
             return;
         };
         for i in 0..a.len() {
+            let sub = usize::try_from(a.sub[i]).ok().and_then(|s| self.subs.get(&s));
+            let label = order.label(a.applied[i]);
+            let home = wv.merged(a.cidx[i], a.area[i], sub, a.view[i], label);
+            if home >= 0 {
+                a.home[i] = home;
+                let under = a.aidx[i];
+                let answers = under >= 0 && !self.admin1_unanswered[under as usize];
+                a.home_admin1[i] = if answers { under } else { -1 };
+            }
+        }
+        for i in 0..a.len() {
             let sub = usize::try_from(a.sub[i]).ok();
             let Some(d) = wv.decider(a.cidx[i], a.area[i], sub) else {
                 continue;
@@ -540,7 +551,7 @@ impl Admin {
         let codes = self.codes(cat)?;
         let mut out = codes.claimants[a.cidx[i] as usize].clone();
         let of = |r: i64| if r >= 0 { codes.country[r as usize] } else { -1 };
-        out.push(of(a.view[i]));
+        out.push(of(a.places_of(i)));
         out.push(of(a.foreign[i]));
         let areas = self.worldviews.as_ref().and_then(|w| w.areas.as_ref());
         if let (Some(areas), Ok(k)) = (areas, usize::try_from(a.area[i])) {

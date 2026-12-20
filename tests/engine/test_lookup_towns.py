@@ -86,9 +86,14 @@ def test_outside_the_outlines_nothing_changes(geo, plain):
 def test_an_outline_of_another_country_is_never_used(geo, plain):
     # Zed Harbour's outline says XA, but the ground is Betaland's
     assert same(geo.lookup(0.5, -138.05), plain.lookup(0.5, -138.05))
-    # Gamma Port's outline is XC's: under Alphaland's worldview the island is XA's
-    assert geo.lookup(2.25, -139.75).sources["city"] == TOWNS_SOURCE
-    assert same(geo.lookup(2.25, -139.75, worldview="xa"), plain.lookup(2.25, -139.75, worldview="xa"))
+
+
+def test_a_merged_islands_outline_still_names_its_town(geo):
+    # under Alphaland's worldview all of Gammaland is XA's: its town stays what XC's outline
+    # says, as by default (decision 0055)
+    for view in (None, "xa"):
+        r = geo.lookup(2.25, -139.75, worldview=view)
+        assert r.city.name == "Gamma Port" and r.sources["city"] == TOWNS_SOURCE
 
 
 def test_an_outline_whose_place_is_missing_is_skipped(geo, plain):

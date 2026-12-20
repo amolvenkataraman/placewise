@@ -12,7 +12,9 @@ from the boundary.
   Yilan, flagged with their own records (0032, 0029) under the names TW gives them.
 - Under CN, Taiwan, Hong Kong and Macao, China's admin-1 units, carry those places' names in every
   language (臺灣, 香港, 澳門 with zh-Hant), as Fujian and Guangdong do.
-- Not asserted, pending the maintainer: which city labels a Hong Kong point under CN (0055).
+- A view that merges a territory moves its country and admin-1 only (0055): under CN a Hong Kong,
+  Macao or Taiwan point keeps the city and locality the default view answers, on both sides of the
+  Shenzhen and Zhuhai boundaries.
 
 Run over the world pack alone and with the China family's packs (chn, hkg, twn) where built; the
 Traditional Chinese name needs a schema-3 world pack with names tables ($E2E_NAMES_PACKS_DIR, as
@@ -169,6 +171,41 @@ def test_each_side_under_the_default_and_cn_views(packs, name, point, default, c
     r = _lookup(geo, point, "CN")
     _check(r, cn, name, "CN")
     assert r.country.name == "China", (name, r.country)
+
+
+def _places(r):
+    return tuple(None if p is None else p.id for p in (r.city, r.locality, r.sublocality))
+
+
+@pytest.mark.parametrize("packs", PACK_SETS, ids=["+".join(p) for p in PACK_SETS])
+def test_cn_keeps_the_city_the_default_view_answers(packs):
+    """0055, over the boundaries: a grid across Shenzhen-Hong Kong and Zhuhai-Macao, and POINTS."""
+    geo = _geo(packs)
+    grid = [(22.46 + i * 0.008, 114.0 + j * 0.025) for i in range(14) for j in range(10)]
+    grid += [(22.12 + i * 0.01, 113.51 + j * 0.01) for i in range(13) for j in range(8)]
+    points = [*grid, *(p[1] for p in POINTS)]
+    lat, lon = [p[0] for p in points], [p[1] for p in points]
+    default = geo.lookup_many(lat, lon, languages=["en"])
+    cn = geo.lookup_many(lat, lon, languages=["en"], worldview="CN")
+    assert {r.cc for r in default if r.country} >= {"CN", "HK", "MO", "TW"}
+    for point, a, b in zip(points, default, cn, strict=True):
+        assert _places(a) == _places(b), (point, a.label, b.label)
+    by_name = {p[0]: r for p, r in zip(POINTS, cn[len(grid) :], strict=True)}
+    assert by_name["Hong Kong, Sheung Shui"].label == "Fanling, Hong Kong, China"
+    assert by_name["Shenzhen, Futian"].city.name == "Shenzhen"
+
+
+def test_an_area_under_cn_agrees_with_its_points():
+    geo = _geo(("world",))
+    for name, (lat, lon), _, _ in POINTS:
+        d = 0.002
+        area = geo.lookup_area(lat - d, lon - d, lat + d, lon + d, worldview="CN", languages=["en"])
+        corners = [geo.lookup(lat + a, lon + b, worldview="CN") for a in (-d, 0, d) for b in (-d, 0, d)]
+        for field in ("country", "admin1", "city", "locality"):
+            if field not in area.straddles:
+                got = getattr(area.result, field)
+                theirs = {p and p.id for p in (getattr(r, field) for r in corners)}
+                assert theirs == {got and got.id}, (name, field)
 
 
 @pytest.mark.parametrize("packs", PACK_SETS, ids=["+".join(p) for p in PACK_SETS])
