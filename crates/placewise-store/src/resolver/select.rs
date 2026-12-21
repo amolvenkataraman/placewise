@@ -13,7 +13,8 @@ use super::{Choice, DOWNLOAD, Gap, KEEP, REPLACE, Resolution, ResolveError, quot
 /// Chosen packs and the reasons for each.
 type Why = BTreeMap<String, BTreeSet<String>>;
 
-/// `index`: the index-v3.json document. `installed`: pack name -> version on disk. With
+/// `index`: the index-v3.json document. `installed`: pack name -> version on disk; a pack is kept
+/// when it is the version the index lists it at, which may be an earlier release's. With
 /// `allow_replace` false (a locked store, which may not download), a set that would mix versions
 /// is refused (a `mixed_version` error) instead of planning replacements.
 pub fn resolve(
@@ -55,9 +56,16 @@ pub fn resolve(
     }
     close(&idx, &mut optional, Some(&why))?;
     let choices = choices(&idx, &why, installed)?;
+    // outside the set, a pack is stale unless it is at the version this release lists it at (or,
+    // unlisted, at the release's)
+    let current = |name: &str| {
+        idx.packs
+            .get(name)
+            .map_or(idx.version.as_str(), |p| p.version.as_str())
+    };
     let stale: Vec<(String, String)> = installed
         .iter()
-        .filter(|(n, v)| !why.contains_key(*n) && **v != idx.version)
+        .filter(|(n, v)| !why.contains_key(*n) && v.as_str() != current(n))
         .map(|(n, v)| (n.clone(), v.clone()))
         .collect();
     if !allow_replace && (!stale.is_empty() || choices.iter().any(|c| c.action == REPLACE)) {
@@ -68,8 +76,9 @@ pub fn resolve(
             .chain(stale.iter().map(|(n, _)| n.as_str()))
             .collect();
         return Err(ResolveError::mixed(format!(
-            "installed pack(s) {} are not version {}; packs of two data releases can't be used \
-             together, and this store may not replace them",
+            "installed pack(s) {} are not the version(s) release {} lists; packs of two data \
+             releases can't be used together unless one index lists them, and this store may not \
+             replace them",
             mixed.into_iter().collect::<Vec<_>>().join(", "),
             idx.version
         )));
@@ -320,9 +329,11 @@ fn choices(
             deps.remove(name);
         }
         let pack = idx.pack(name);
+        // a version names one published file (the store checks its hash when it installs), so a
+        // pack this release lists from an earlier one is kept, not fetched again
         let action = match installed.get(name) {
             None => DOWNLOAD,
-            Some(v) if *v == idx.version => KEEP,
+            Some(v) if *v == pack.version => KEEP,
             Some(_) => REPLACE,
         };
         out.push(Choice {

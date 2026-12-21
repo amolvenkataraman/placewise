@@ -123,10 +123,13 @@ def test_a_mixed_version_set_is_refused_when_nothing_may_be_replaced():
     assert {c.action for c in same.packs} == {"keep"}
 
 
-def test_an_index_mixing_versions_is_refused():
-    doc = index(odd={**pack("country", ["FR"], 1), "version": "2026.11.1"})
-    with pytest.raises(MixedVersionError, match=r"'odd' at 2026\.11\.1"):
-        resolve(doc)
+def test_an_index_lists_packs_of_earlier_releases_never_later_ones():
+    earlier = index(odd={**pack("country", ["FR"], 1), "version": "2026.11.1"})
+    r = resolve(earlier, Preferences.make(regions=["FR"]), {"odd": "2026.11.1"}, allow_replace=False)
+    assert [(c.name, c.action) for c in r.packs if c.name == "odd"] == [("odd", "keep")]
+    later = index(odd={**pack("country", ["FR"], 1), "version": "2027.02"})
+    with pytest.raises(ResolveError, match=r"'odd' at 2027\.02"):
+        resolve(later)
 
 
 @pytest.mark.parametrize(

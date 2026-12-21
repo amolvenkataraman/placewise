@@ -77,7 +77,14 @@ pub fn needed(
         .filter(|e| e.coverage.kind == KIND_BASE)
         .filter_map(|e| installed.get(&e.name)?.last())
         .max_by_key(|v| version_key(v));
-    let in_use = needs.release.or(base.map(String::as_str)).unwrap_or(release);
+    // the release in use is named by its base pack's version, which this index may list from an
+    // earlier release than its own
+    let current = index
+        .entries()
+        .iter()
+        .find(|e| e.coverage.kind == KIND_BASE)
+        .map_or(release, |e| e.version.as_str());
+    let in_use = needs.release.or(base.map(String::as_str)).unwrap_or(current);
     let regions = if want.everywhere {
         vec![Region::Code(COVERS_WORLD.into())]
     } else {
@@ -96,11 +103,12 @@ pub fn needed(
     let have: BTreeMap<String, String> = installed
         .iter()
         .filter_map(|(name, versions)| {
-            let v = versions.iter().find(|v| *v == release).or(versions.last())?;
+            let listed = index.get(name).map_or(release, |e| e.version.as_str());
+            let v = versions.iter().find(|v| *v == listed).or(versions.last())?;
             Some((name.clone(), v.clone()))
         })
         .collect();
-    let held = in_use != release;
+    let held = in_use != current;
     let packs: Vec<String> = index
         .resolve(&preferences, &have, true)?
         .packs
@@ -123,9 +131,11 @@ pub fn needed(
 }
 
 impl Store {
-    /// The installed schema-3 packs of release `version` a reader opens beside the base pack,
-    /// besides those it knows by name (`known`): location packs, then the names packs whose
-    /// targets are installed too, each by name. Share-alike ones only with `share_alike`.
+    /// The installed schema-3 packs of the set whose base pack is at `version` a reader opens
+    /// beside the base pack, besides those it knows by name (`known`): location packs, then the
+    /// names packs whose targets are installed too, each by name. Share-alike ones only with
+    /// `share_alike`. The set is the cached index's when its base pack is at `version` (each pack
+    /// at the version it lists, which may be an earlier release's), else every pack at `version`.
     pub fn regional(
         &self,
         version: &str,
@@ -133,14 +143,16 @@ impl Store {
         share_alike: bool,
     ) -> Result<Vec<PathBuf>, Error> {
         let installed = self.installed()?;
+        let listed = self.set_of(version);
+        let wanted = |name: &str| listed.get(name).map_or(version, String::as_str);
         let has = |name: &str| {
             installed
                 .get(name)
-                .is_some_and(|vs| vs.iter().any(|v| v == version))
+                .is_some_and(|vs| vs.iter().any(|v| v == wanted(name)))
         };
         let (mut location, mut names) = (Vec::new(), Vec::new());
         for name in installed.keys().filter(|n| has(n) && !known.contains(*n)) {
-            let path = self.layout.pack_file(name, version)?;
+            let path = self.layout.pack_file(name, wanted(name))?;
             if !path.is_file() {
                 continue; // a directory: schemas 1 and 2 have no regional packs
             }
@@ -161,6 +173,33 @@ impl Store {
         }
         location.append(&mut names);
         Ok(location)
+    }
+
+    /// Each pack's version in the cached index-v3 whose base pack is at `version`; empty when
+    /// there is no such index (none cached, another release's, or unreadable: the reader then
+    /// opens one release's packs, as before).
+    fn set_of(&self, version: &str) -> BTreeMap<String, String> {
+        let path = self.layout.index();
+        let Ok(data) = std::fs::read(&path) else {
+            return BTreeMap::new();
+        };
+        let source = crate::url::location(&path.to_string_lossy());
+        let Ok(index) = Index::parse(&data, &source) else {
+            return BTreeMap::new();
+        };
+        let ours = index.version.is_some()
+            && index
+                .entries()
+                .iter()
+                .any(|e| e.coverage.kind == KIND_BASE && e.version == version);
+        if !ours {
+            return BTreeMap::new();
+        }
+        index
+            .entries()
+            .iter()
+            .map(|e| (e.name.clone(), e.version.clone()))
+            .collect()
     }
 }
 
@@ -247,6 +286,54 @@ mod tests {
         assert_eq!(
             names(&["country"], &["de"]),
             ["jpn", "jpn-names-de", "world-names-de"]
+        );
+    }
+
+    #[test]
+    fn a_release_listing_packs_of_an_earlier_one() {
+        let pack = |kind: &str, covers: &[&str], version: &str| {
+            json!({"path": format!("{version}/{kind}-{version}.pw"), "version": version,
+                   "sha256": "0".repeat(64), "size_bytes": 1, "kind": kind, "covers": covers})
+        };
+        let doc = json!({"schema": 3, "version": "2026.12.2", "packs": {
+            "world": pack("base", &["*"], "2026.12.1"),
+            "jpn": pack("country", &["JP"], "2026.12.1"),
+            "jpn-postal": pack("postal", &["JP"], "2026.12.2"),
+        }});
+        let index = Index::parse(doc.to_string().as_bytes(), "file:///m/2026.12.2/index-v3.json").unwrap();
+        let installed: BTreeMap<String, Vec<String>> = [
+            ("world".to_owned(), vec!["2026.12.1".to_owned()]),
+            ("jpn".to_owned(), vec!["2026.12.1".to_owned()]),
+        ]
+        .into();
+        let (countries, kinds) = (
+            BTreeSet::from(["JP".to_owned()]),
+            BTreeSet::from(["country".to_owned(), "postal".to_owned()]),
+        );
+        let needs = Needs {
+            want: Want {
+                countries: &countries,
+                kinds: &kinds,
+                usable: None,
+                everywhere: false,
+                share_alike: false,
+            },
+            languages: &[],
+            region_languages: &[],
+            release: None,
+        };
+        // the world and jpn of 2026.12.1 are this release's: only the new pack is fetched, and the
+        // set isn't held back as an older release's
+        let found = needed(&index, &installed, &needs).unwrap();
+        assert_eq!((found.packs, found.held), (vec!["jpn-postal".to_owned()], None));
+        // each from its own release's directory on the mirror the index was read from
+        assert_eq!(
+            index.get("world").unwrap().url,
+            "file:///m/2026.12.1/base-2026.12.1.pw"
+        );
+        assert_eq!(
+            index.get("jpn-postal").unwrap().url,
+            "file:///m/2026.12.2/postal-2026.12.2.pw"
         );
     }
 

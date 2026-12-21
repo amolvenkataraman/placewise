@@ -103,6 +103,46 @@ fn installed_packs_are_kept_replaced_or_refused() {
 }
 
 #[test]
+fn packs_listed_from_an_earlier_release_are_kept() {
+    let mut doc = index();
+    doc["version"] = json!("2027.02");
+    doc["packs"]["world"]["version"] = json!("2027.01");
+    // world unchanged since 2027.01, hkg published again in 2027.02
+    let installed = json!({"world": "2027.01", "hkg": "2027.01"});
+    let out = resolve_json(&doc, &json!({"regions": ["HK"]}), &installed, true).unwrap();
+    let actions: Vec<(&str, &str)> = out["packs"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|c| (c["name"].as_str().unwrap(), c["action"].as_str().unwrap()))
+        .collect();
+    assert_eq!(actions, [("world", "keep"), ("hkg", "replace")]);
+    assert_eq!(out["download_bytes"], 800);
+    // world is no stale pack outside the set either, at the version its release lists
+    let out = resolve_json(
+        &doc,
+        &json!({"regions": ["HK"], "kinds": ["country"]}),
+        &installed,
+        true,
+    )
+    .unwrap();
+    assert_eq!(out["stale"], json!([]));
+    // a locked store keeps world and refuses only the pack it would have to replace
+    let err = resolve_json(&doc, &json!({"regions": ["HK"]}), &installed, false).unwrap_err();
+    assert!(
+        err.mixed_version && err.message.contains("hkg") && !err.message.contains("world"),
+        "{err}"
+    );
+    // a pack of a later release than its index's is no part of it
+    doc["packs"]["world"]["version"] = json!("2027.03");
+    let err = resolve_json(&doc, &json!({}), &json!({}), true).unwrap_err();
+    assert!(
+        !err.mixed_version && err.message.contains("'world' at 2027.03"),
+        "{err}"
+    );
+}
+
+#[test]
 fn gaps_name_what_answers_instead() {
     let out = run(
         json!({"languages": ["eo"], "regions": ["FR"], "worldviews": ["XX"]}),
