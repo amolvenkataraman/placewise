@@ -784,11 +784,14 @@ ascending, `""` first when an entry has none). A schema-2 pack writes the same a
   its set is empty.
 - **Script.** The script of the key's letters, by Unicode block (`placewise_search::script`, which
   search uses for a query too): `Latn`, `Cyrl`, `Hani` (Han, Simplified or Traditional: that is
-  the tag's), `Jpan` (kana, with or without Han), `Kore` (Hangul with Han), `Hang`, `Deva` ...;
-  `""` for a key with no letters, letters of more than one script ("Paris 巴黎"), or letters of a
-  script the function names no block for (Adlam, Meetei Mayek, Lisu ..., alone or beside another
-  script). Digits, punctuation and the letters every script shares (modifier letters such as the
-  okina, letterlike symbols) are no letters: "台北101" is `Hani`, "Hawaiʻi" `Latn`.
+  the tag's, in every ideograph block through Unicode 17's Extension J), `Jpan` (kana, the
+  supplementary kana blocks' included, with or without Han), `Kore` (Hangul with Han), `Hang`,
+  `Deva` ...; `""` for a key with no letters, letters of more than one script ("Paris 巴黎"), or
+  letters of a script the function names no block for (Adlam, Meetei Mayek, Lisu ..., alone or
+  beside another script). Digits, punctuation and the letters every script shares (modifier
+  letters such as the okina, the modifier tone letters, letterlike symbols) are no letters:
+  "台北101" is `Hani`, "Hawaiʻi" `Latn`. A block a later Unicode version adds is unnamed until
+  the function names it.
 - **Sets.** Entries share few sets (most hold one language), so each set is stored once.
 - **Not everywhere.** An index `packbuild.searchnames augment` links unchanged (no location names
   to add: `world-postal` and the postal packs split from it, `usa-zip`) has no sections, and reads
