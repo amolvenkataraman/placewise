@@ -45,7 +45,7 @@ def romanize(text, simplify=lambda t: t, taiwan=False):
     None when it has no Han characters. `simplify` maps Traditional characters to Simplified
     ones."""
     text = text.strip()
-    if not any("㐀" <= c <= "鿿" or "\U00020000" <= c <= "\U0003134f" for c in text):
+    if not any("㐀" <= c <= "鿿" or "\U00020000" <= c <= "\U0003347f" for c in text):
         return None
     generic = next((g for g in GENERICS if text.endswith(g) and len(text) > len(g)), None)
     specific = text[: len(text) - len(generic)] if generic else text

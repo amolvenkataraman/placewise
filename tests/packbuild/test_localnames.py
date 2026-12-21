@@ -40,7 +40,8 @@ def test_codes_that_name_no_language_are_dropped(code):
 @pytest.mark.parametrize(
     "text, script",
     [("Paris", "Latn"), ("Москва", "Cyrl"), ("北京", "Hani"), ("東京都", "Hani"), ("さいたま市", "Jpan"),
-     ("서울", "Hang"), ("서울特別市", "Kore"), ("القاهرة", "Arab"), ("123", ""), ("Paris Москва", "")],
+     ("서울", "Hang"), ("서울特別市", "Kore"), ("القاهرة", "Arab"), ("123", ""), ("Paris Москва", ""),
+     ("\U00031350市", "Hani"), ("\U000323af", "Hani")],
 )  # fmt: skip
 def test_detect_script(text, script):
     assert tags.detect_script(text) == script
