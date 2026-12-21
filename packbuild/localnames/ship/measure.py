@@ -8,7 +8,7 @@ in one language key, the planner's family) is written once as a names pack, with
 when the target packs are given (`search_from`, as `localnames packs --search-from` writes them),
 and its sections' stored and raw bytes are shared out among its units: the names sections by the
 raw bytes of each unit's entries, the search sections by the raw index bytes each unit's names
-give (packbuild.searchnames.names_pack_sections' `counts`; a key several languages give is shared
+give (packbuild.localnames.ship.search.names_pack_sections' `counts`; a key several languages give is shared
 among them, so a country named in 500 languages charges each its own keys, not the 500 languages'
 together). Families too thin for a pack of their own (under the planner's names `own`) are pooled
 by the planner, so they are written again, together with the other thin families of their target,
@@ -75,7 +75,7 @@ def _search_weight(layers, counts):
 
 def measure_family(uids, units, version, tmp, target=None, ratios=None):
     """(planner units, (names ratio, search ratio)) of `uids`, measured by writing them as one names
-    pack (with its search index over `target`, a packbuild.searchnames.Target, when given). The
+    pack (with its search index over `target`, a packbuild.localnames.ship.search.Target, when given). The
     raw bytes are shared out by the units' raw weights, the stored bytes by those weights times
     each unit's compression ratios (`ratios`: uid -> (names, search), stored over raw; None: the
     pack's own, alike for every unit). The ratios returned are the pack's."""
@@ -140,7 +140,7 @@ def write_units(names_path, index_path, out, threads=4, search_from=None, thin=N
     `thin`: the bytes under which a family is pooled with others (the planner's names `own`).
     `plan`: a plan file (plan-<version>.json) from these units: each of its names packs is written
     as planned and its units measured as their shares of it (`planned`)."""
-    from packbuild.searchnames import Target
+    from packbuild.localnames.ship.search import Target
 
     thin = Policy().names.own if thin is None else thin
     version, covers = packs._covers(index_path)
