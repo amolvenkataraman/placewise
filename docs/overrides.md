@@ -190,6 +190,17 @@ near_km = 10
 boost = 1.5
 ```
 
+## Retired ids
+
+A rule written with an id a release has since retired applies to its successor, for as long as the
+open packs carry the table of retired ids ([pack-format.md](pack-format.md#retired-ids)): a
+`rename` of data 2026.11.1's `lgd:state:29` renames `iso:IN-KA`. The ids followed are the places a
+rule names: `id` of `rename`, `hide` and `tune`, `locality` of `city`, `means` of `alias`, a
+`region`'s members by `id`, and `within = { place = ... }`. An `add` rule's `id` and a region's
+own `id` are the rule's own and stay as written. The resolver is the one `get()` uses, in every
+client. `explain()` lists, for each rule that named one, `redirected`: `[{"from", "to", "note"}]`,
+`to` None where the id has no successor; such a rule keeps the old id and matches nothing.
+
 ## Repo files and their JSON twins
 
 Each shipped `repo/*.toml` has a `.json` twin so Python 3.10 without tomli reads the same rules

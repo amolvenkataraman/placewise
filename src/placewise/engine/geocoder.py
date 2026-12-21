@@ -101,7 +101,7 @@ class Geocoder:
         packs = [p if isinstance(p, Pack) else open_pack(p) for p in packs]
         if not packs:
             raise ValueError("a Geocoder needs at least one pack")
-        self.overrides = overrides
+        self.overrides = self._overrides_given = overrides
         # placewise.overrides' engine takes relabel=; a plain `apply(result, lat, lon)` hook works too
         self._overrides_relabel = overrides is not None and _accepts(overrides.apply, "relabel")
         self._use(packs)
@@ -116,6 +116,10 @@ class Geocoder:
         # the compiled engine (crates/placewise-engine) over the same packs, memory-mapped once;
         # it makes the Places too (Layers)
         self._engine = _core.Engine([p._core.pack for p in packs], naming_tables())
+        # rules naming an id these packs retired apply to its successor (docs/overrides.md)
+        redirected = getattr(self._overrides_given, "redirected", None)
+        if callable(redirected):
+            self.overrides = redirected([p._core.pack for p in packs])
         self.layers = Layers(packs, self._engine)
         self.admin = Admin(self.layers, self._engine)
         # names in local languages (#14): resolved by the engine, put on the Places here

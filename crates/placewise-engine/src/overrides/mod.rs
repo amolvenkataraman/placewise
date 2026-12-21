@@ -17,6 +17,7 @@ pub mod index;
 pub mod names;
 pub mod over_area;
 pub mod repo;
+pub mod retired;
 pub mod rules;
 pub mod state;
 
@@ -24,7 +25,7 @@ use std::cmp::Reverse;
 use std::collections::{BTreeMap, BTreeSet, BinaryHeap};
 use std::sync::Arc;
 
-use placewise_pack::Ordered;
+use placewise_pack::{Ordered, Redirect};
 use serde_json::{Value, json};
 
 use self::area::Outline;
@@ -103,6 +104,8 @@ pub struct Overrides {
     index: RuleIndex,
     tune_by_id: BTreeMap<String, Vec<usize>>,
     tune_by_kind: BTreeMap<String, Vec<usize>>,
+    /// Per entry, the retired ids it named ([`Overrides::redirected`]); empty until then.
+    redirects: Vec<Vec<Redirect>>,
 }
 
 /// Rules apply runs as handlers (alias rules only affect search, tune rules are merged).
@@ -166,6 +169,27 @@ impl Overrides {
     /// The rules in the order they apply.
     pub fn entries(&self) -> &[Entry] {
         &self.entries
+    }
+
+    /// These rules with every id a release retired replaced by its successor, as `resolve` (the
+    /// open packs' tables, `placewise_pack::retired::resolve`) says: a rule written for data
+    /// 2026.11.1's `lgd:state:29` applies to `iso:IN-KA`. [`Overrides::explain`] lists what each
+    /// rule had redirected.
+    pub fn redirected(self, resolve: impl Fn(&str) -> Option<Redirect>) -> Self {
+        let Overrides {
+            mut entries, shapes, ..
+        } = self;
+        let redirects: Vec<Vec<Redirect>> = entries.iter_mut().map(|e| e.rule.redirect(&resolve)).collect();
+        let mut out = Self::new(entries, shapes); // already in order: the stable sort keeps it
+        if redirects.iter().any(|r| !r.is_empty()) {
+            out.redirects = redirects;
+        }
+        out
+    }
+
+    /// The retired ids rule `i` named, and what they are now.
+    pub fn redirects(&self, i: usize) -> &[Redirect] {
+        self.redirects.get(i).map_or(&[], Vec::as_slice)
     }
 
     /// The GeoJSON paths (with their base directory) the rules name, each once.
@@ -268,17 +292,23 @@ impl Overrides {
         out
     }
 
-    /// Every rule in the order it applies: {"layer", "type", "origin", "rule"}.
+    /// Every rule in the order it applies: {"layer", "type", "origin", "rule"}, and "redirected"
+    /// ([{"from", "to", "note"}]) for a rule that named a retired id.
     pub fn explain(&self) -> Vec<Value> {
         self.entries
             .iter()
-            .map(|e| {
-                json!({
+            .enumerate()
+            .map(|(i, e)| {
+                let mut out = json!({
                     "layer": e.layer.as_str(),
                     "type": e.rule.type_name(),
                     "origin": e.origin,
                     "rule": e.rule.to_json(),
-                })
+                });
+                if !self.redirects(i).is_empty() {
+                    out["redirected"] = retired::redirects_json(self.redirects(i));
+                }
+                out
             })
             .collect()
     }

@@ -311,10 +311,33 @@ fn override_introduced_ids(
     Ok(index::introduced_ids(&rule, origin).into_iter().collect())
 }
 
+/// A rule (type, `to_dict()`) with every id the packs' tables of retired ids retire replaced by its
+/// successor (`placewise_engine::overrides::retired`): (its `to_dict()` without the origin, [(the
+/// retired id, its successor or None, the table's note)]).
+#[pyfunction]
+#[allow(clippy::type_complexity)]
+fn override_redirected<'py>(
+    py: Python<'py>,
+    kind: &str,
+    rule: &Bound<'py, PyAny>,
+    packs: Vec<PyRef<'py, crate::pack::Pack>>,
+) -> PyResult<(Bound<'py, PyAny>, Vec<(String, Option<String>, String)>)> {
+    let mut rule = Rule::parse(kind, &to_json(rule)?, true).map_err(err)?;
+    let tables = packs
+        .iter()
+        .filter_map(|p| p.inner.retired().transpose())
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(crate::pack::py_err)?;
+    let found = rule.redirect(&|id| placewise_pack::retired::resolve(tables.iter().map(|t| &**t), id));
+    let found = found.into_iter().map(|r| (r.from, r.to, r.note)).collect();
+    Ok((to_py(py, &rule.to_json())?, found))
+}
+
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<Overrides>()?;
     m.add("OverrideAreaError", m.py().get_type::<OverrideAreaError>())?;
     m.add_function(wrap_pyfunction!(override_circle_boxes, m)?)?;
     m.add_function(wrap_pyfunction!(override_introduced_ids, m)?)?;
+    m.add_function(wrap_pyfunction!(override_redirected, m)?)?;
     Ok(())
 }
