@@ -16,7 +16,7 @@ from .release_checks import version_key
 RELEASES_JSON = "releases.json"
 RELEASES_SCHEMA = 1
 # on GitHub every release's files are under releases/download/<tag>/: that is the base
-PUBLIC_BASE = "https://github.com/{repo}/releases/download/"
+PUBLIC_BASE = RELEASE_URL.removesuffix("{tag}/")
 
 
 def releases_doc(version, previous_index=None, previous_releases=None):
