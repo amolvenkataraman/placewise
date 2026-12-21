@@ -413,6 +413,13 @@ fn search_keys(form: &str, text: &str, code: bool) -> PyResult<Vec<String>> {
     Ok(f.index_keys(text, code))
 }
 
+/// The script a text is written in, as the name index records it: an ISO 15924 code ("Latn",
+/// "Hani", "Jpan" ...), or "" for no letters or several scripts (placewise_search::script).
+#[pyfunction]
+fn text_script(text: &str) -> &'static str {
+    search::script::script(text)
+}
+
 /// A code's or any text's key ("N.Y." -> "ny").
 #[pyfunction]
 fn key(text: &str) -> String {
@@ -532,6 +539,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(city_key, m)?)?;
     m.add_function(wrap_pyfunction!(search_keys, m)?)?;
     m.add_function(wrap_pyfunction!(key, m)?)?;
+    m.add_function(wrap_pyfunction!(text_script, m)?)?;
     m.add_function(wrap_pyfunction!(edit_distance, m)?)?;
     m.add_function(wrap_pyfunction!(search_constants, m)?)?;
     Ok(())
