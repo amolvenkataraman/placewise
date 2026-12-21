@@ -113,6 +113,14 @@ Each release carries old id → new id(s). `get()` and override rules resolve a 
 was redirected. Changes are rare; the first table covers 2026.11.1 to the final 2026.12 (India's
 `lgd:` ids).
 
+As built (#54): the table is a section of the pack whose ids were retired (`retired/*`,
+[pack-format.md](pack-format.md#retired-ids)), read by one resolver in the core that `get()` and
+override rules call in every client. Each entry has at most one successor, or none with a note
+saying why (a city with two namesakes in its state, a district no successor holds 90% of). The
+table is bounded: it names the release it maps from and the last release that carries it
+(`until`, a year on), and builds after that drop it, so it never accumulates. India's first: 1,773
+`lgd:` ids, 1,589 with a successor, about 21 KB compressed.
+
 ### Cadence
 
 Sources are refreshed quarterly. A wrong answer or a broken pack gets a `.N` release whenever

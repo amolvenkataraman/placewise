@@ -137,6 +137,10 @@ console.log(top.place.id, top.place.name, top.country, top.context_certain);
 const one = await engine.get("iso:FR", { geometry: true }); // its outline too
 ```
 
+`get` of an id a release retired answers its successor with `redirected_from` the id asked for,
+and null for one retired with no successor ([pack-format.md](pack-format.md#retired-ids)); override
+rules naming one apply to its successor.
+
 ## Choosing packs
 
 `resolvePacks(index, preferences, installed, { allowReplace })` is the pack resolver

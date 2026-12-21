@@ -43,6 +43,12 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - `Entity.disputed`: who disputes the ground at the result's point, as a lookup there says.
 - `placewise.outline`, `Entity.geojson` and `placewise.io.to_geojson` give outlines as GeoJSON.
 - `Geocoder.suggest` and `Geocoder.parse`.
+- **Retired ids are redirected**, from the data release after 2026.12.1 (2026.12.1's packs carry
+  no table, so nothing is redirected with them). `get()` of an id a release retired answers its
+  successor and says so in `Entity.redirected_from`; an id with no successor is not found, with the
+  reason. An override rule naming one applies to the successor, and `explain()` lists it under
+  `redirected`. The first table maps India's `lgd:` ids of data 2026.11.1 to 2026.12's, until 2027.12
+  ([docs/overrides.md](docs/overrides.md#retired-ids)).
 - A number is a postal code first, and takes a context: "75007, France".
 - From the data release after 2026.12.1, each name in a pack's search index says the languages it
   is a name in and the script it is written in (`NameIndex.languages`), which search will match by.

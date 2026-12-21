@@ -229,3 +229,73 @@ fn a_sessions_packs_change_without_opening_the_kept_ones_again() {
     let missing = both.with_packs(vec![], &names(&["world", "beta"]), vec![]);
     assert!(missing.err().unwrap().to_string().contains("beta"));
 }
+
+/// The alpha pack carrying a table of retired ids (tests/search/search_kit.py's `RETIRED`).
+const ALPHA_RETIRED: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/alpha-retired.pw");
+
+#[test]
+fn a_retired_id_answers_its_successor_and_says_so() {
+    let geo = Geocoder::open([PACKS[0], ALPHA_RETIRED, PACKS[2]]).unwrap();
+    let how = EntityOptions::default();
+    let get = |id: &str| geo.get(id, &how).unwrap();
+
+    let e = get("old:alpha-city").unwrap();
+    assert_eq!(e.place.id, "geonames:1");
+    assert_eq!(e.redirected_from.as_deref(), Some("old:alpha-city"));
+    let now = get("geonames:1").unwrap();
+    assert_eq!(now.redirected_from, None);
+    assert_eq!(e.place.name, now.place.name);
+    // a successor retired in turn is followed
+    let e = get("old:older").unwrap();
+    assert_eq!(
+        (e.place.id.as_str(), e.redirected_from.as_deref()),
+        ("geonames:1", Some("old:older"))
+    );
+    // no successor, or never an id: nothing
+    assert!(get("old:gone").is_none());
+    assert!(get("old:never").is_none());
+    // an id a pack still has answers as before
+    assert_eq!(get("geonames:2").unwrap().redirected_from, None);
+    // without the table, a retired id is not found
+    assert!(
+        Geocoder::open(PACKS)
+            .unwrap()
+            .get("old:alpha-city", &how)
+            .unwrap()
+            .is_none()
+    );
+}
+
+#[test]
+fn a_rule_naming_a_retired_id_applies_to_its_successor() {
+    let mut geo = Geocoder::open([PACKS[0], ALPHA_RETIRED, PACKS[2]]).unwrap();
+    let rules =
+        r#"{"rename": [{"id": "old:alpha-city", "name": "Alphaburg"}], "hide": [{"id": "old:gone"}]}"#;
+    geo.set_overrides(rules, "").unwrap();
+    let how = EntityOptions::default();
+    assert_eq!(
+        geo.get("geonames:1", &how).unwrap().unwrap().place.name,
+        "Alphaburg"
+    );
+    let at = geo.lookup(0.75, -139.5, &LookupOptions::default()).unwrap();
+    assert_eq!(at.city.unwrap().name, "Alphaburg");
+
+    let explained = geo.session().explain_overrides();
+    let redirected = |kind: &str| {
+        explained
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|x| x["layer"] == "app" && x["type"] == kind)
+            .map(|x| x["redirected"].clone())
+            .unwrap()
+    };
+    assert_eq!(
+        redirected("rename"),
+        serde_json::json!([{"from": "old:alpha-city", "to": "geonames:1", "note": "0.1 km"}])
+    );
+    assert_eq!(
+        redirected("hide"),
+        serde_json::json!([{"from": "old:gone", "to": null, "note": "ambiguous: two of its name"}])
+    );
+}

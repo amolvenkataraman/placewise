@@ -1,6 +1,7 @@
 //! An open pack: its manifest, its layers, and what it keeps across queries.
 
 use std::borrow::Cow;
+use std::sync::{Arc, OnceLock};
 
 use crate::container::{Container, ContainerExt};
 use crate::error::Error;
@@ -10,6 +11,7 @@ use crate::names::NameIndex;
 use crate::nametables::{NamesMeta, NamesTable};
 use crate::points::PointIndex;
 use crate::polygon::PolygonLayer;
+use crate::retired::Retired;
 
 /// A point layer's latitudes and longitudes, e7.
 pub type Coords<'a> = (Cow<'a, [i32]>, Cow<'a, [i32]>);
@@ -21,6 +23,7 @@ pub struct Pack<C> {
     manifest: PackManifest,
     layers: Vec<LayerMeta>,
     caches: Vec<LayerCache>,
+    retired: OnceLock<Option<Arc<Retired>>>,
 }
 
 impl<C: Container> Pack<C> {
@@ -44,7 +47,18 @@ impl<C: Container> Pack<C> {
             manifest,
             layers,
             caches,
+            retired: OnceLock::new(),
         })
+    }
+
+    /// The ids this pack retired and their successors (docs/pack-format.md, "Retired ids"), read
+    /// once; None when it carries none.
+    pub fn retired(&self) -> Result<Option<Arc<Retired>>, Error> {
+        if let Some(t) = self.retired.get() {
+            return Ok(t.clone());
+        }
+        let read = Retired::read(&self.container)?.map(Arc::new);
+        Ok(self.retired.get_or_init(|| read).clone())
     }
 
     /// The pack's `pack.json`.

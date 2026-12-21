@@ -23,6 +23,9 @@ over the whole release, not over the place that was reported:
   `worldviews` layer had no names in the search index, so only an area with a namesake inside was found.
 - `label`: an answer that names anything has a label, and no place is named by its id. Scarborough
   Shoal's was empty; Bird Island's admin 1 was called "ne:VEN+99?".
+- `retired`: every id a table of retired ids (packbuild/ind/retired.json) redirects in this release
+  answers `get()` with its successor, saying it was redirected, or is not found, saying why. Data
+  2026.12.1 dropped India's `lgd:` ids, and `get("lgd:state:29")` found nothing.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -49,6 +52,7 @@ from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.engine import Geocoder
 
 from . import languages
+from .ind import retired
 from .osm.extract import representative_point
 
 KNOWN_GAPS = "known-gaps.json"
@@ -219,6 +223,28 @@ def check_search(geo):
     return out
 
 
+def check_retired(geo, version, tables):
+    """`retired`: each table whose window holds `version` (its `release` up to its `until`): every
+    id it retires answers get() with its successor and `redirected_from`, or KeyError saying it has
+    none."""
+    out, now = [], retired.version_key(version)
+    for table in tables:
+        if not retired.version_key(table["release"]) <= now <= retired.version_key(table["until"]):
+            continue
+        for e in table["entries"]:
+            try:
+                got = geo.get(e["id"])
+            except KeyError as err:
+                if e["to"] is not None or "no successor" not in str(err):
+                    out.append(
+                        Finding("retired", e["id"], f"not found, not {e['to'] or 'retired with none'}")
+                    )
+                continue
+            if (got.place.id, got.redirected_from) != (e["to"], e["id"]):
+                out.append(Finding("retired", e["id"], f"answers {got.place.id}, not {e['to']} redirected"))
+    return out
+
+
 def check_against(index, previous):
     """`missing` and `fewer`: this release's index-v3.json (or index.json) against the last one's."""
     out = []
@@ -291,6 +317,7 @@ def run(release, names, data, previous):
         *check_areas(geo, areas),
         *check_search(geo),
         *check_labels(geo, points),
+        *check_retired(geo, index["version"], [retired.load()]),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 

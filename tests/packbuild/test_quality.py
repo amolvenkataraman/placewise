@@ -164,6 +164,47 @@ def test_a_disputed_area_is_found_by_the_name_a_lookup_in_it_gives(monkeypatch):
     assert quality.check_search(geo) == []
 
 
+RETIRED = {
+    "release": "2026.12.1",
+    "until": "2027.12",
+    "entries": [
+        {"id": "lgd:state:29", "to": "iso:IN-KA"},
+        {"id": "lgd:ulb:1", "to": None},
+    ],
+}
+
+
+def _getter(answers):
+    def get(ident):
+        if ident not in answers:
+            raise KeyError(f"no place with id {ident!r} in the open packs")
+        if isinstance(answers[ident], str):
+            raise KeyError(answers[ident])
+        place, redirected = answers[ident]
+        return SimpleNamespace(place=SimpleNamespace(id=place), redirected_from=redirected)
+
+    return SimpleNamespace(get=get)
+
+
+def test_a_retired_id_answers_its_successor_redirected():
+    # data 2026.12.1 as published: no table, so India's lgd: ids found nothing
+    published = _getter({})
+    assert _keys(quality.check_retired(published, "2026.12.1", [RETIRED])) == [
+        ("retired", "lgd:state:29"),
+        ("retired", "lgd:ulb:1"),
+    ]
+    fixed = _getter(
+        {"lgd:state:29": ("iso:IN-KA", "lgd:state:29"), "lgd:ulb:1": "retired with no successor: x"}
+    )
+    assert quality.check_retired(fixed, "2026.12.2", [RETIRED]) == []
+    # an answer that doesn't say it was redirected is a finding too
+    silent = _getter({"lgd:state:29": ("iso:IN-KA", None), "lgd:ulb:1": "retired with no successor: x"})
+    assert _keys(quality.check_retired(silent, "2026.12.2", [RETIRED])) == [("retired", "lgd:state:29")]
+    # outside the table's window nothing is asked
+    assert quality.check_retired(published, "2028.01", [RETIRED]) == []
+    assert quality.check_retired(published, "2026.11.1", [RETIRED]) == []
+
+
 def test_what_the_last_release_had():
     before = {
         "eur-parks": {"layers": {"parks": 100}},

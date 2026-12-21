@@ -7,6 +7,8 @@ points are. Here the caller's context arguments are checked and normalised (cont
 ranked groups become Entities with their city, region and country (entities), all at once.
 """
 
+import dataclasses
+
 import numpy as np
 
 from placewise.constants import lookup as lookup_const
@@ -92,15 +94,23 @@ class Search:
         return (added + out)[:limit] if added else out
 
     def get(self, ident, *, worldview=None, geometry=False, languages=None):
-        """The Entity with placewise id `ident`; KeyError when no pack (or add rule) has it."""
-        ident, found = self.core.get(str(ident).strip(), self.host)
+        """The Entity with placewise id `ident`; KeyError when no pack (or add rule) has it. An id
+        a release retired answers its successor, `redirected_from` the id asked for
+        (docs/pack-format.md, "Retired ids"); KeyError, saying why, for one with no successor."""
+        ident, found, redirect = self.core.get(str(ident).strip(), self.host)
         if isinstance(found, tuple):
             return self._point(found, worldview, languages)
         if not found["groups"]:
             if ident in self.added and ident not in self.hidden:
-                return entities.added(self.added[ident])
-            raise KeyError(f"no place with id {ident!r} in the open packs")
-        return self._entities(found, worldview, geometry, languages)[0]
+                entity = entities.added(self.added[ident])
+            elif redirect is not None and redirect[1] is None:
+                old, _, note = redirect
+                raise KeyError(f"{old!r} was retired with no successor: {note}")
+            else:
+                raise KeyError(f"no place with id {ident!r} in the open packs")
+        else:
+            entity = self._entities(found, worldview, geometry, languages)[0]
+        return entity if redirect is None else dataclasses.replace(entity, redirected_from=redirect[0])
 
     def context(self, *, country=None, admin1=None, near=None, radius_km=None, bbox=None,
                 within=None, kinds=None, strict=True):  # fmt: skip

@@ -28,7 +28,7 @@ _TYPE_NAMES = {rule_type: name for name, rule_type in RULE_TYPES.items()}
 class OverrideEngine:
     """Rules from every layer, in the order they apply. Build one with `load_overrides`."""
 
-    __slots__ = ("_core", "_entries")
+    __slots__ = ("_core", "_entries", "_redirects")
 
     def __init__(self, sets=()):
         """`sets`: OverrideSets, or (OverrideSet, base_dir) pairs for rules read from a file."""
@@ -38,7 +38,26 @@ class OverrideEngine:
             entries.extend(Entry(rule, override_set.layer, base_dir) for rule in override_set.rules)
         entries.sort(key=lambda e: e.layer.precedence)  # stable: file and rule order survive
         self._entries = tuple(entries)
+        self._redirects = ()  # per entry, the retired ids it named (redirected)
         self._core = None  # built on first use (it reads GeoJSON areas)
+
+    def redirected(self, packs):
+        """These rules with every id a release retired replaced by its successor, by the tables of
+        retired ids `packs` (placewise._core.Pack) carry (docs/overrides.md, "Retired ids"), through
+        the core's resolver, as `get` follows them; this engine itself when no rule names one.
+        `explain` lists what each rule had redirected."""
+        entries, redirects = [], []
+        for e in self._entries:
+            rule, found = _core.override_redirected(_TYPE_NAMES[type(e.rule)], e.rule.to_dict(), packs)
+            if found:
+                e = dataclasses.replace(e, rule=type(e.rule).from_dict({**rule, "origin": e.rule.origin}))
+            entries.append(e)
+            redirects.append(tuple(found))
+        if not any(redirects):
+            return self
+        out = OverrideEngine()
+        out._entries, out._redirects = tuple(entries), tuple(redirects)
+        return out
 
     @classmethod
     def from_documents(cls, documents):
@@ -143,8 +162,14 @@ class OverrideEngine:
         return self._compiled().resolve_name(str(text), country, near)
 
     def explain(self):
-        """Every rule, in the order it applies: [{"layer", "type", "origin", "rule"}]."""
-        return self._compiled().explain()
+        """Every rule, in the order it applies: [{"layer", "type", "origin", "rule"}], and
+        "redirected" ([{"from", "to", "note"}], `to` None for an id with no successor) for a rule
+        that named an id a release retired."""
+        out = self._compiled().explain()
+        for said, found in zip(out, self._redirects, strict=False):
+            if found:
+                said["redirected"] = [{"from": f, "to": t, "note": n} for f, t, n in found]
+        return out
 
 
 def _geojson_paths(rule):

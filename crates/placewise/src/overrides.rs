@@ -11,6 +11,7 @@ use placewise_engine::overrides::{Overrides, Shapes};
 use placewise_engine::results::label::Label;
 use placewise_pack::Container;
 use placewise_pack::Ordered;
+use placewise_pack::retired;
 use placewise_search::{CitiesLayer, Context, SearchData};
 use serde_json::{Value, json};
 
@@ -70,7 +71,14 @@ impl<C: Container> Session<C> {
         for (path, g) in geojson.as_object().into_iter().flatten() {
             shapes.insert((None, path.clone()), read_geojson(g).map(Arc::new));
         }
-        let rules = Overrides::from_documents(&docs, shapes)?;
+        // a rule naming an id a release retired applies to its successor (docs/overrides.md)
+        let tables = self
+            .packs
+            .iter()
+            .filter_map(|p| p.retired().transpose())
+            .collect::<Result<Vec<_>, _>>()?;
+        let rules = Overrides::from_documents(&docs, shapes)?
+            .redirected(|id| retired::resolve(tables.iter().map(|t| &**t), id));
         // a tune rule for a whole kind sets how far the engine looks (placewise.engine.Geocoder):
         // near_km for localities, and every airport's reach
         let mut settings = crate::options::default_settings();

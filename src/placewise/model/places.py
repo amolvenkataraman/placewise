@@ -232,7 +232,10 @@ class Entity(_Card, Model):
     (docs/search.md, "How sure the context is"). True when there is no context to doubt.
 
     `disputed` says who disputes the ground at `point` and which view `country` follows, as a
-    lookup there does; None where nobody does."""
+    lookup there does; None where nobody does.
+
+    `redirected_from` is the id `get` was asked for when that id was retired by a release and this
+    is its successor (docs/pack-format.md, "Retired ids"); None otherwise."""
 
     place: Place
     point: Point
@@ -247,6 +250,7 @@ class Entity(_Card, Model):
     context_matches: dict[str, Match] = field(default_factory=dict)  # city/region/country -> Match
     context_certain: bool = True
     disputed: Disputed | None = None  # Result.disputed of a lookup at `point`
+    redirected_from: str | None = None  # the retired id `get` was asked for
 
     def __post_init__(self):
         if self.radius_km < 0:

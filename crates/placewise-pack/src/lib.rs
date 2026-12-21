@@ -39,6 +39,7 @@ mod polygon;
 pub mod prebuilt;
 pub mod probe;
 pub mod pw;
+pub mod retired;
 mod source;
 pub mod sphere;
 #[cfg(test)]
@@ -57,4 +58,5 @@ pub use ordered::Ordered;
 pub use pack::{Coords, Pack};
 pub use points::{Found, PointIndex};
 pub use polygon::{NearestBoundaries, PolygonLayer};
+pub use retired::{Redirect, Retired};
 pub use source::{ByteSource, OutOfRange, RangeFetch, RangeSource, ReadError, Shared};

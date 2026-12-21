@@ -34,7 +34,8 @@ export type Result = Record<string, unknown>;
 /** A forward-search answer, as the Python package's `Entity.to_dict()`: place, point, bbox,
  * radius_km, (with `geometry`) outline, city, region, country, score, alternates,
  * context_matches, context_certain, disputed (who disputes the ground at `point`, as a lookup there
- * says; absent where nobody does). */
+ * says; absent where nobody does), redirected_from (the retired id `get` was asked for, when it
+ * answered that id's successor; docs/pack-format.md, "Retired ids"). */
 export type Entity = Record<string, unknown>;
 
 /** How a search's Entities are made: the worldview their city, region and country are looked up
@@ -217,7 +218,8 @@ export interface Engine {
   lookupAreaMany(areas: Area[], options?: LookupOptions): Promise<AreaResult[]>;
   find(query: string, options?: FindEntityOptions): Promise<Entity[]>;
   suggest(query: string, options?: Omit<FindEntityOptions, "prefix">): Promise<Entity[]>;
-  /** The place with this placewise id, or null. */
+  /** The place with this placewise id, or null. An id a release retired answers its successor,
+   * `redirected_from` the id asked for; one retired with no successor answers null. */
   get(id: string, options?: EntityOptions): Promise<Entity | null>;
   /** The canonical corpus's hash over these packs (docs/determinism.md): the same on every
    * platform. `uniform`: its uniform points (default 20,000). */

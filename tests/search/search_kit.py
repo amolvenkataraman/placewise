@@ -195,4 +195,33 @@ def geocoder(out_dir, overrides=None):
     return Geocoder(packs=write_packs(out_dir), overrides=overrides)
 
 
-__all__ = ["ALPHA_CITY_BOX", "PARK_BOX", "SOUTH_RIVERTON_BOX", "geocoder", "write_packs"]
+# ids the alpha pack retired (docs/pack-format.md, "Retired ids"), as packbuild.ind.retired writes
+# them: one to Alpha City, one through it, one with no successor, and one a pack still has
+RETIRED = {
+    "format": 1, "pack": "alpha", "since": "2026.10", "release": "2026.11", "until": "2027.11",
+    "entries": [
+        {"id": "geonames:2", "to": "geonames:1", "rule": "name-state", "note": "still in the world pack"},
+        {"id": "old:alpha-city", "to": "geonames:1", "rule": "name-state", "note": "0.1 km"},
+        {"id": "old:gone", "to": None, "rule": "name-state", "note": "ambiguous: two of its name"},
+        {"id": "old:older", "to": "old:alpha-city", "rule": "name-state", "note": "renamed twice"},
+    ],
+}  # fmt: skip
+
+
+def write_retired(src_dir, out_path):
+    """The alpha pack written by write_packs into `src_dir`, as a `.pw` carrying RETIRED."""
+    from packbuild.pack3.convert import convert
+
+    convert(f"{src_dir}/alpha-2026.11", out_path, retired=RETIRED)
+    return out_path
+
+
+__all__ = [
+    "ALPHA_CITY_BOX",
+    "PARK_BOX",
+    "RETIRED",
+    "SOUTH_RIVERTON_BOX",
+    "geocoder",
+    "write_packs",
+    "write_retired",
+]
