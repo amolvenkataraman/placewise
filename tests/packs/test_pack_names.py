@@ -328,6 +328,38 @@ def test_language_sections_name_each_set_once():
         lang_sections([set()], [])
 
 
+def test_lang_is_u4_from_lang_sets_u2_sets():
+    from placewise.packs._names.write import lang_sections
+
+    # every subset of 16 tags, the empty one first: LANG_SETS_U2 sets in all
+    tags = [f"x{t:02d}" for t in range(16)]
+    langs = [{tags[t] for t in range(16) if i >> t & 1} for i in range(1 << 16)]
+    _, arrays = lang_sections(langs, [""] * len(langs))
+    assert arrays[nc.LANG].dtype == np.uint32 and int(arrays[nc.LANG].max()) == nc.LANG_SETS_U2 - 1
+    _, arrays = lang_sections(langs[1:], [""] * (len(langs) - 1))  # one set fewer
+    assert arrays[nc.LANG].dtype == np.uint16
+
+
+def test_a_u4_lang_section_reads_back(tmp_path, monkeypatch):
+    # the reader goes by the section's dtype; a lower threshold makes a small pack write u4
+    monkeypatch.setattr(nc, "LANG_SETS_U2", 2)
+    layer = point_layer([1.0, 2.0, 3.0], [3.0, 4.0, 5.0])
+    names = NameData.from_rows(
+        [
+            ("Paris", "spots", 0, "locality", 0.9, "official"),
+            ("Parigi", "spots", 1, "locality", 0.9, "alias"),
+            ("巴黎", "spots", 2, "locality", 0.9, "alias"),
+        ],
+        lang=["fr", "it", "zh-Hans"],
+    )
+    path = write_pack(tmp_path, "u4", "2026.11", [layer], created=CREATED, names=names)
+    assert np.load(path / "names" / f"{nc.LANG}.npy").dtype == np.uint32
+    idx = open_pack(path).names
+    assert _languages(idx, idx.exact("Paris")) == [(("fr",), "Latn")]
+    assert _languages(idx, idx.exact("Parigi")) == [(("it",), "Latn")]
+    assert _languages(idx, idx.exact("巴黎")) == [(("zh-Hans",), "Hani")]
+
+
 def test_kit_cities_are_all_indexed(pack):
     for name, *_ in CITIES:
         assert len(pack.names.exact(name)) >= 1
