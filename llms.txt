@@ -8,7 +8,12 @@
 
 Install:
 
-- Python: `pip install --pre placewise` (Python 3.10 or later). The command line is `placewise`.
+- Python (3.10 or later): the 0.3.0 release candidates are wheels on the GitHub release, not on
+  PyPI, which gets final versions only (`pip install --pre placewise` from PyPI alone gives the old
+  0.1.0a2). Install from the release:
+  `pip install --pre placewise --find-links https://github.com/amolvenkataraman/placewise/releases/expanded_assets/v0.3.0-rc.4`
+  (the newest tag is at https://github.com/amolvenkataraman/placewise/releases). The command line
+  is `placewise`.
 - JavaScript: the npm package `placewise`; release candidates are under the `next` tag.
 - Rust: the `placewise` crate. Turn on its `files` feature to open packs from disk.
 

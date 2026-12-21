@@ -63,7 +63,11 @@ const docs = [
     </p>
     <p><strong>Alpha.</strong> It works, but expect breaking changes before 1.0.</p>
 
-    <pre><code>pip install --pre placewise</code></pre>
+    <p>
+      The 0.3.0 release candidates are wheels on the <a href={`${repo}/releases`}>GitHub release</a>,
+      not on PyPI, which gets final versions only:
+    </p>
+    <pre><code>pip install --pre placewise --find-links {`${repo}/releases/expanded_assets/v0.3.0-rc.4`}</code></pre>
     <pre><code>import placewise
 
 r = placewise.lookup(43.6426, -79.3871)   # downloads the world pack on first use

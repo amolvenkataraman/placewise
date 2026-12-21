@@ -63,8 +63,12 @@ can override any of it.
 
 ## Quick start
 
+The 0.3.0 release candidates are wheels on the
+[GitHub release](https://github.com/amolvenkataraman/placewise/releases), not on PyPI, which gets
+final versions only:
+
 ```
-pip install --pre placewise
+pip install --pre placewise --find-links https://github.com/amolvenkataraman/placewise/releases/expanded_assets/v0.3.0-rc.4
 placewise data install usa usa-zip can        # detail beyond the world pack; or: placewise data mode auto
 ```
 
