@@ -268,6 +268,21 @@ impl Search {
             Ok(s.index(pack).map(|x| x.key(entry)).unwrap_or_default())
         })
     }
+
+    /// (BCP-47 tags, ISO 15924 script) of `entry` of the pack at `pack`, an attached names pack's
+    /// included; None when its index records neither.
+    fn entry_languages(
+        &self,
+        py: Python<'_>,
+        pack: u32,
+        entry: i64,
+        host: &Bound<'_, PyAny>,
+    ) -> PyResult<Option<(Vec<String>, String)>> {
+        self.run(py, host, |s| match s.index(pack) {
+            Some(x) => Ok(x.languages(entry)?),
+            None => Ok(None),
+        })
+    }
 }
 
 /// One pack's name index (`placewise.packs.NameIndex`), read by `placewise-search`'s lookups.
@@ -360,6 +375,11 @@ impl NameIndex {
     /// The key an entry matched on.
     fn key(&self, py: Python<'_>, entry: i64) -> PyResult<String> {
         self.with(py, |x| Ok(x.key(entry)))
+    }
+
+    /// (BCP-47 tags, ISO 15924 script) of an entry, None when its index records neither.
+    fn languages(&self, py: Python<'_>, entry: i64) -> PyResult<Option<(Vec<String>, String)>> {
+        self.with(py, |x| x.languages(entry))
     }
 
     /// (lat, lon, radius_km) of a feature: a point inside it and its size around that point.

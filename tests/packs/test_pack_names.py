@@ -265,6 +265,66 @@ def test_an_empty_index_answers_nothing(tmp_path):
         assert len(lookup("anything")) == 0
 
 
+def _languages(idx, found):
+    return [(lang.tags, lang.script) for lang in map(idx.languages, found.entry.tolist())]
+
+
+@pytest.mark.parametrize("keys", [nc.KEYS_LATIN1, nc.KEYS_MULTI])
+def test_each_entry_records_its_languages_and_script(tmp_path, keys):
+    layer = point_layer([1.0, 2.0, 3.0], [3.0, 4.0, 5.0])
+    names = NameData.from_rows(
+        [
+            ("Paris", "spots", 0, "locality", 0.9, "official"),
+            ("Paris", "spots", 0, "locality", 0.9, "official"),
+            ("Parigi", "spots", 0, "locality", 0.9, "alias"),
+            ("巴黎", "spots", 0, "locality", 0.9, "alias"),
+            ("Lutèce", "spots", 0, "locality", 0.9, "former"),
+            ("PAR", "spots", 0, "locality", 0.9, "code"),
+            ("東京", "spots", 1, "locality", 0.8, "official"),
+            ("とうきょう", "spots", 1, "locality", 0.8, "alias"),
+            ("Paris", "spots", 2, "locality", 0.1, "official"),
+        ],
+        lang=["fr", "en", "it", "zh-Hans", "", "", "ja", "ja", "en"],
+        # a name the entries hold already adds its language and no entry; one they don't, nothing
+        more_langs=[("spots", 0, "PARIS", "de"), ("spots", 0, "Parijs", "nl"), ("nope", 0, "Paris", "es")],
+    )
+    names.keys = keys
+    path = write_pack(tmp_path, "l", "2026.11", [layer], created=CREATED, names=names)
+    meta = json.loads((path / "names" / "names.json").read_text(encoding="utf-8"))
+    assert meta["langs"] == ["de", "en", "fr", "it", "ja", "und", "zh-Hans"]
+    idx = open_pack(path).names
+    paris = idx.exact("Paris")
+    assert _rows(paris, idx) == [("spots", 0), ("spots", 2)]
+    assert _languages(idx, paris) == [(("de", "en", "fr"), "Latn"), (("en",), "Latn")]
+    assert _languages(idx, idx.exact("Parigi")) == [(("it",), "Latn")]
+    assert _languages(idx, idx.exact("巴黎")) == [(("zh-Hans",), "Hani")]
+    assert _languages(idx, idx.exact("Lutèce")) == [(("und",), "Latn")]  # no source gives one
+    assert _languages(idx, idx.codes("PAR")) == [((), "Latn")]  # a code is in no language
+    assert _languages(idx, idx.exact("とうきょう")) == [(("ja",), "Jpan")]
+    assert len(idx.exact("Parijs")) == 0
+    assert idx.languages(10_000) is None
+
+
+def test_an_index_without_languages_reads_none(pack):
+    idx = pack.names
+    assert "langs" not in idx.meta
+    assert not any(f"names/{s}.npy" in pack.manifest["files"] for s in nc.LANG_SECTIONS)
+    assert idx.languages(int(idx.exact("Toronto").entry[0])) is None
+
+
+def test_language_sections_name_each_set_once():
+    from placewise.packs._names.write import lang_sections
+
+    meta, arrays = lang_sections([{"fr", "en"}, set(), {"en", "fr"}, {"und"}], ["Latn", "", "Latn", "Hani"])
+    assert meta == {"langs": ["en", "fr", "und"], "scripts": ["", "Hani", "Latn"]}
+    assert arrays[nc.LANG_SETS_START].tolist() == [0, 0, 2, 3]  # (), (en, fr), (und)
+    assert arrays[nc.LANG_SETS].tolist() == [0, 1, 2]
+    assert arrays[nc.LANG].tolist() == [1, 0, 1, 2] and arrays[nc.LANG].dtype == np.uint16
+    assert arrays[nc.SCRIPT].tolist() == [2, 0, 2, 1]
+    with pytest.raises(ValueError, match="one language set"):
+        lang_sections([set()], [])
+
+
 def test_kit_cities_are_all_indexed(pack):
     for name, *_ in CITIES:
         assert len(pack.names.exact(name)) >= 1

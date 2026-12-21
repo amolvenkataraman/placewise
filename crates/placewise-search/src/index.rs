@@ -11,7 +11,7 @@ use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
 use placewise_pack::{
-    Container, ContainerExt, Dtype, Error, FieldType, Kind, Layer, NameIndex, NamesTable, Pack,
+    Container, ContainerExt, Dtype, EntryLangs, Error, FieldType, Kind, Layer, NameIndex, NamesTable, Pack,
 };
 
 use crate::attach::{ByRow, Checked, Col, Rows, TargetFrames, Targets};
@@ -207,6 +207,8 @@ struct Extra<'a, C: Container> {
     /// tables, opened when a query wants some of its languages but not all
     pack: &'a Pack<C>,
     tables: OnceCell<Vec<Option<NamesTable>>>,
+    /// its entries' languages and scripts, opened on first use
+    langs: OnceCell<Option<EntryLangs<'a>>>,
     base: i64,
     /// the names pack's cache: its join on fid, once built
     cache: &'a IndexCache,
@@ -278,6 +280,8 @@ pub struct PackIndex<'a, C: Container> {
     entries: Entries<'a>,
     polygon: Vec<bool>,
     located: Vec<OnceCell<Located<'a>>>,
+    /// its entries' languages and scripts, opened on first use
+    langs: OnceCell<Option<EntryLangs<'a>>>,
     extras: Vec<Extra<'a, C>>,
     /// this pack's layers' row counts and fid columns, for names packs attached by row
     targets: OnceCell<Targets<'a, C>>,
@@ -341,6 +345,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
             entries,
             polygon,
             located,
+            langs: OnceCell::new(),
             extras: Vec::new(),
             targets: OnceCell::new(),
         }))
@@ -389,6 +394,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
             names,
             pack: names_pack,
             tables: OnceCell::new(),
+            langs: OnceCell::new(),
             base,
             cache: names_cache,
             src,
@@ -773,6 +779,30 @@ impl<'a, C: Container> PackIndex<'a, C> {
             self.names.codes()
         };
         key_of(table, entry)
+    }
+
+    /// The languages an entry is a name in (BCP-47 tags, ascending: `und` where no source gives
+    /// one, none for a code) and its key's ISO 15924 script ("" for none); None when its index
+    /// records neither (written before them) or there is no such entry (docs/pack-format.md,
+    /// "Each entry's languages and script"). The sections are opened on first use.
+    pub fn languages(&self, entry: i64) -> Result<Option<(Vec<String>, String)>, Error> {
+        if entry < 0 {
+            return Ok(None);
+        }
+        let (names, cell, e) = if entry < self.entries.row.len() as i64 {
+            (&self.names, &self.langs, entry as usize)
+        } else if let Some((x, i)) = self.extra_of(entry) {
+            (&x.names, &x.langs, i)
+        } else {
+            return Ok(None);
+        };
+        if cell.get().is_none() {
+            let _ = cell.set(names.langs()?);
+        }
+        Ok(cell.get().and_then(Option::as_ref).map(|l| {
+            let tags = l.languages(e).into_iter().map(String::from).collect();
+            (tags, l.script(e).to_string())
+        }))
     }
 
     // -- internals -------------------------------------------------------------------------------

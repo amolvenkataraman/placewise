@@ -51,7 +51,7 @@ pub use error::Error;
 pub use ids::{Template, fid};
 pub use layer::{Layer, StringTable};
 pub use manifest::{FieldMeta, FieldType, GridMeta, IdTemplateSpec, Kind, LayerMeta, PackManifest};
-pub use names::{Entry, KeyTable, NameIndex};
+pub use names::{Entry, EntryLangs, KeyTable, NameIndex};
 pub use nametables::{NAME_KINDS, NameEntry, NamesMeta, NamesTable, fid_of};
 pub use ordered::Ordered;
 pub use pack::{Coords, Pack};

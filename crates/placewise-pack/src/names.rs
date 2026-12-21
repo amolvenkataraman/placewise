@@ -89,6 +89,52 @@ impl<'a> KeyTable<'a> {
     }
 }
 
+/// Each entry's languages and script (docs/pack-format.md, "Each entry's languages and script").
+pub struct EntryLangs<'a> {
+    tags: Vec<String>,
+    scripts: Vec<String>,
+    set: SetIds<'a>,
+    sets: Cow<'a, [u16]>,
+    start: Cow<'a, [u32]>,
+    script: Cow<'a, [u8]>,
+}
+
+/// Each entry's language set: `lang` is u2, or u4 past 65,536 sets.
+enum SetIds<'a> {
+    U2(Cow<'a, [u16]>),
+    U4(Cow<'a, [u32]>),
+}
+
+impl EntryLangs<'_> {
+    /// The BCP-47 tags entry `e` is a name in, ascending: `und` where no source gives one, none
+    /// for a code (and for an entry out of range).
+    pub fn languages(&self, e: usize) -> Vec<&str> {
+        let set = match &self.set {
+            SetIds::U2(v) => v.get(e).map(|&s| s as usize),
+            SetIds::U4(v) => v.get(e).map(|&s| s as usize),
+        };
+        let Some(range) =
+            set.and_then(|s| Some(*self.start.get(s)? as usize..*self.start.get(s + 1)? as usize))
+        else {
+            return Vec::new();
+        };
+        self.sets
+            .get(range)
+            .unwrap_or_default()
+            .iter()
+            .filter_map(|&t| self.tags.get(usize::from(t)).map(String::as_str))
+            .collect()
+    }
+
+    /// The ISO 15924 script of entry `e`'s key, "" for none (no letters, or several scripts).
+    pub fn script(&self, e: usize) -> &str {
+        self.script
+            .get(e)
+            .and_then(|&s| self.scripts.get(usize::from(s)))
+            .map_or("", String::as_str)
+    }
+}
+
 /// One pack's name index.
 pub struct NameIndex<'a> {
     c: &'a dyn Container,
@@ -186,6 +232,38 @@ impl<'a> NameIndex<'a> {
                 name_kind: name_kind[e],
             })
             .collect())
+    }
+
+    /// Each entry's languages and script, None for an index written before them (its manifest
+    /// names no `langs`).
+    pub fn langs(&self) -> Result<Option<EntryLangs<'a>>, Error> {
+        let strings = |field: &str| -> Option<Vec<String>> {
+            self.meta
+                .get(field)?
+                .as_array()
+                .map(|a| a.iter().map(|v| v.as_str().unwrap_or("").to_string()).collect())
+        };
+        let (Some(tags), Some(scripts)) = (strings("langs"), strings("scripts")) else {
+            return Ok(None);
+        };
+        let n = self.meta.get("entries").and_then(Value::as_u64);
+        let c = self.c;
+        let name = self.array("lang");
+        let set = match c.array(&name)? {
+            Some((info, _)) if info.dtype == crate::Dtype::U4 => SetIds::U4(c.vector::<u32>(&name, n)?),
+            _ => SetIds::U2(c.vector::<u16>(&name, n)?),
+        };
+        let start = c.vector::<u32>(&self.array("lang_sets.start"), None)?;
+        let sets = c.vector::<u16>(&self.array("lang_sets"), start.last().map(|&s| u64::from(s)))?;
+        let script = c.vector::<u8>(&self.array("script"), n)?;
+        Ok(Some(EntryLangs {
+            tags,
+            scripts,
+            set,
+            sets,
+            start,
+            script,
+        }))
     }
 
     /// The row of `layer` (an indexed layer) whose id is `id`, by binary search of `ids/<layer>`.
