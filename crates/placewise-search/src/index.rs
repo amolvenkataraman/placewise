@@ -419,19 +419,15 @@ impl<'a, C: Container> PackIndex<'a, C> {
         })
     }
 
-    /// A names pack's entries by row, when its manifest's `search.rows` is this pack's name and
-    /// version and it has the columns (docs/pack-format.md, "The target's row in the names
-    /// pack"); None to join on fid instead.
+    /// A names pack's entries by row, when its rows are for this pack and it has the columns
+    /// (docs/pack-format.md, "The target's row in the names pack"); None to join on fid instead.
     fn by_row(
         &self,
         names_pack: &'a Pack<C>,
         names: &NameIndex<'_>,
         names_cache: &IndexCache,
     ) -> Result<Option<Rows<'a, C>>, Error> {
-        let me = self.pack.manifest();
-        let wanted = format!("{}-{}", me.name, me.version);
-        let rows_for = names.meta().get("rows").and_then(serde_json::Value::as_str);
-        if rows_for != Some(wanted.as_str()) || names_cache.by_row.failed.load(Ordering::Relaxed) {
+        if !self.rows_are_mine(names) || names_cache.by_row.failed.load(Ordering::Relaxed) {
             return Ok(None);
         }
         let layer_map = names
@@ -448,6 +444,34 @@ impl<'a, C: Container> PackIndex<'a, C> {
             kinds_of(names),
             self.targets()?,
         )
+    }
+
+    /// Whether a names pack's `search/row` gives rows of this pack. By content where both say it:
+    /// its `search.rows_fid_sha256` must give, for each of its layers, the hash this pack's
+    /// directory records for that layer's `fid` section, whatever the release listing this pack
+    /// calls its version. Otherwise (a names pack built before the content key, or a pack with no
+    /// section hashes) by name: its `search.rows` must be this pack's `<name>-<version>`.
+    fn rows_are_mine(&self, names: &NameIndex<'_>) -> bool {
+        let meta = names.meta();
+        if let Some(want) = meta.get("rows_fid_sha256").and_then(serde_json::Value::as_object) {
+            let c = self.pack.container();
+            let mine: Option<Vec<[u8; 32]>> = names
+                .layers()
+                .iter()
+                .map(|layer| c.section_sha256(&format!("{layer}/fid")))
+                .collect();
+            if let Some(mine) = mine {
+                return names.layers().iter().zip(&mine).all(|(layer, sha)| {
+                    let hex: String = sha.iter().map(|b| format!("{b:02x}")).collect();
+                    want.get(layer)
+                        .and_then(serde_json::Value::as_str)
+                        .is_some_and(|h| h.eq_ignore_ascii_case(&hex))
+                });
+            }
+        }
+        let me = self.pack.manifest();
+        let wanted = format!("{}-{}", me.name, me.version);
+        meta.get("rows").and_then(serde_json::Value::as_str) == Some(wanted.as_str())
     }
 
     /// This pack's layers' row counts and fid columns, opened once per query.

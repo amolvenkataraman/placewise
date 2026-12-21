@@ -1,9 +1,11 @@
 //! A names pack attached by row (docs/pack-format.md, "The target's row in the names pack"): when
-//! its manifest `search.rows` names the very target pack open (name and version), its
-//! `search/row` gives each entry's row there, so attaching reads nothing up front. Each entry's
-//! columns are read when a query reaches it, a frame at a time, and each frame is kept for the
-//! session. The entry's `fid` stays as a check: a matched entry's fid must be its row's, or the
-//! names pack falls back to the join on fid ([`crate::index`]'s `Resolved`).
+//! its manifest names the very target pack open, by content (`search.rows_fid_sha256`, the
+//! target layers' `fid` section hashes) or, for a names pack built before that, by name and
+//! version (`search.rows`), its `search/row` gives each entry's row there, so attaching reads
+//! nothing up front. Each entry's columns are read when a query reaches it, a frame at a time, and
+//! each frame is kept for the session. The entry's `fid` stays as a check: a matched entry's fid
+//! must be its row's, or the names pack falls back to the join on fid ([`crate::index`]'s
+//! `Resolved`).
 
 use std::borrow::Cow;
 use std::collections::BTreeMap;

@@ -2,6 +2,7 @@
 attaches to its target's: by fid, or by the published target's rows. On the synthetic world of
 tests/search (invented places, nothing real)."""
 
+import hashlib
 import json
 
 import numpy as np
@@ -178,6 +179,10 @@ def test_a_names_pack_carries_its_targets_rows(built, published, tmp_path):
     target = ship_search.Target(out, pw=pw)
     meta, sections = ship_search.names_pack_sections(target, rows)
     assert meta["rows"] == "world-2026.11"
+    # the target by content: each of its layers' fid section hash, as the directory records it
+    fid = _core.Pack(str(pw)).section("cities/fid")
+    assert meta["rows_fid_sha256"] == {"cities": hashlib.sha256(fid).hexdigest()}
+    assert meta["layers"] == ["cities"]
     assert sections["search/row"].dtype == np.uint16
     ids = _core.Pack(str(pw)).ids("cities")
     assert {ids[r] for r in sections["search/row"].tolist()} == {"geonames:3"}
@@ -210,7 +215,9 @@ def test_search_reads_the_languages_of_the_published_and_attached_entries(built,
     assert core.entry_languages(0, len(own) + 2, host) is None
 
 
-def test_rows_for_another_version_are_joined_on_fid(built, published, tmp_path):
+def test_rows_for_the_same_content_are_read_whatever_its_version(built, published, tmp_path):
+    # a release lists the target under another name-version than the names pack was built
+    # against, but its fid columns are those bytes: rows are read, nothing is joined
     pw, rows = published
     _, _, _, out = built
     meta, sections = ship_search.names_pack_sections(ship_search.Target(out, pw=pw), rows)
@@ -218,7 +225,48 @@ def test_rows_for_another_version_are_joined_on_fid(built, published, tmp_path):
     path = _write_names(tmp_path, meta, sections)
     geo = _rows_session(tmp_path, pw, path)
     assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == 0
+
+
+def test_rows_for_the_same_content_are_read_from_the_inflated_target(built, published, tmp_path):
+    # the installed form keeps every section's hash, so the content key still matches
+    pw, rows = published
+    _, _, _, out = built
+    path = _names_pack(tmp_path, out, rows, target=ship_search.Target(out, pw=pw))
+    inflated = tmp_path / "inflated" / pw.name
+    inflated.parent.mkdir()
+    _core.Pack(str(pw)).inflate(str(inflated))
+    assert _core.Pack(str(inflated)).inflated
+    geo = _rows_session(tmp_path, inflated, path)
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == 0
+
+
+def test_rows_for_other_content_are_joined_on_fid_whatever_their_version(built, published, tmp_path):
+    # the same name and version, but the fid columns the rows are for are not the open target's
+    pw, rows = published
+    _, _, _, out = built
+    meta, sections = ship_search.names_pack_sections(ship_search.Target(out, pw=pw), rows)
+    meta["rows_fid_sha256"] = {"cities": "0" * 64}
+    path = _write_names(tmp_path, meta, sections)
+    geo = _rows_session(tmp_path, pw, path)
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
     assert geo.search.core.attach_builds() == 2  # the join, as without rows
+
+
+@pytest.mark.parametrize(("version", "builds"), [("world-2026.11", 0), ("world-2026.10", 2)])
+def test_a_names_pack_built_before_the_content_key_is_matched_by_name_and_version(
+    built, published, tmp_path, version, builds
+):
+    pw, rows = published
+    _, _, _, out = built
+    meta, sections = ship_search.names_pack_sections(ship_search.Target(out, pw=pw), rows)
+    del meta["rows_fid_sha256"]
+    meta["rows"] = version
+    path = _write_names(tmp_path, meta, sections)
+    geo = _rows_session(tmp_path, pw, path)
+    assert geo.find("Betastadt")[0].place.id == "geonames:3"
+    assert geo.search.core.attach_builds() == builds
 
 
 def test_rows_whose_feature_ids_disagree_fall_back_to_the_join(built, published, tmp_path):

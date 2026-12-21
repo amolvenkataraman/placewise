@@ -4,6 +4,7 @@ to its target's index. Its names-table rows, kinds and ranks are read as packbui
 a location pack's.
 """
 
+import hashlib
 from collections import defaultdict
 
 import numpy as np
@@ -28,9 +29,10 @@ class Target:
     the planner's measurements, packbuild.localnames.ship.measure) can share it.
 
     `pw`: the target as published (its `.pw`), whose rows the names pack's `search/row` gives
-    (schema 3 orders a layer's rows its own way); `rows` is then `<name>-<version>` of it, and
-    `pw_rows` and `pw_count` each layer's {id: row} and row count in it. Without it the names pack
-    has no `search/row` and readers join on `fid`."""
+    (schema 3 orders a layer's rows its own way); `rows` is then `<name>-<version>` of it,
+    `pw_rows` and `pw_count` each layer's {id: row} and row count in it, and `fid_sha256` each
+    layer's `<layer>/fid` section hash there (hex), which names the target by content. Without it
+    the names pack has no `search/row` and readers join on `fid`."""
 
     def __init__(self, target_dir, pw=None):
         pack = open_pack(target_dir)
@@ -42,7 +44,7 @@ class Target:
                 n = len(shim.columns["id"])
                 ids = {v: i for i, v in enumerate(shim.columns["id"])}
                 self.layers[spec.layer] = (_row_facts(spec, shim.columns, n), ids)
-        self.rows, self.pw_rows, self.pw_count = None, {}, {}
+        self.rows, self.pw_rows, self.pw_count, self.fid_sha256 = None, {}, {}, {}
         if pw is not None:
             from placewise import _core
 
@@ -54,6 +56,11 @@ class Target:
                 ids = published.ids(layer)
                 self.pw_rows[layer] = {v: i for i, v in enumerate(ids)}
                 self.pw_count[layer] = len(ids)
+                # the section's raw bytes, whose SHA-256 its directory records (the same once
+                # inflated), so a reader compares it without reading the column
+                fid = published.section(f"{layer}/fid")
+                if fid is not None:
+                    self.fid_sha256[layer] = hashlib.sha256(fid).hexdigest()
 
 
 def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
@@ -67,10 +74,11 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     in each tag add to the index, {(layer, id, tag): bytes}: per key of the feature, an entry's
     columns and the key (INDEX_ENTRY_BYTES and its UTF-8), shared equally among the tags whose
     names give that key. With the target as published (`Target(..., pw=)`), each entry also gives
-    its row there (`search/row`, u2 or u4 by `_row_bytes`) and the manifest `rows` names that pack
-    and version, so readers of that very target skip the fid join. Each entry's languages are the
-    tags of every row giving its feature its key (docs/pack-format.md, "Each entry's languages and
-    script")."""
+    its row there (`search/row`, u2 or u4 by `_row_bytes`), and the manifest names that target by
+    content (`rows_fid_sha256`, the hash of each of `layers`' `<layer>/fid` section) and, for
+    readers that predate that, by name and version (`rows`), so readers of that very target skip
+    the fid join. Each entry's languages are the tags of every row giving its feature its key
+    (docs/pack-format.md, "Each entry's languages and script")."""
     from placewise import _core
 
     target = target_dir if isinstance(target_dir, Target) else Target(target_dir)
@@ -162,6 +170,8 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     sections.update({f"search/{stem}": array for stem, array in lang_arrays.items()})
     if target.rows:
         meta["rows"] = target.rows
+        if all(layer in target.fid_sha256 for layer in layers):
+            meta["rows_fid_sha256"] = {layer: target.fid_sha256[layer] for layer in layers}
         sections["search/row"] = np.asarray(cols["row"], dtype=np.uint16 if row_bytes == 2 else np.uint32)
     return meta, sections
 
@@ -176,6 +186,4 @@ def _row_bytes(target, layers):
 
 def fid_of(ident):
     """A feature's stable id from its `id` (docs/pack-format.md, "Stable feature ids")."""
-    import hashlib
-
     return int.from_bytes(hashlib.sha256(ident.encode("utf-8")).digest()[:8], "big")
