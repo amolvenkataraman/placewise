@@ -434,7 +434,8 @@ fn search_keys(form: &str, text: &str, code: bool) -> PyResult<Vec<String>> {
 }
 
 /// The script a text is written in, as the name index records it: an ISO 15924 code ("Latn",
-/// "Hani", "Jpan" ...), or "" for no letters or several scripts (placewise_search::script).
+/// "Hani", "Jpan" ...), or "" for no letters, several scripts, or one it names no block for
+/// (placewise_search::script).
 #[pyfunction]
 fn text_script(text: &str) -> &'static str {
     search::script::script(text)

@@ -2,14 +2,19 @@
 //! it for a query (docs/pack-format.md, "Each entry's languages and script").
 //!
 //! Coarse, by Unicode block: one ISO 15924 code for a text whose letters are all in one script,
-//! `""` for a text with no letters or letters of several. Han characters are `Hani` whatever their
-//! variant (Simplified or Traditional is a name's tag, not its letters'); kana, with or without
-//! Han, are `Jpan`; Hangul with Han is `Kore`. Digits, spaces and punctuation are no letters, so
-//! "台北101" is `Hani`, and "Paris 巴黎" is `""`.
+//! `""` for a text with no letters, letters of several, or letters of a script the blocks below
+//! do not name (Adlam, Meetei Mayek, Lisu ...: "𞤀𞤣𞤤𞤢𞤥" is `""`, and so is "Imphal ꯏꯝꯐꯥꯜ").
+//! Han characters are `Hani` whatever their variant (Simplified or Traditional is a name's tag,
+//! not its letters'); kana, with or without Han, are `Jpan`; Hangul with Han is `Kore`. Digits,
+//! spaces and punctuation are no letters, nor are the letters every script shares (modifier
+//! letters such as the okina, letterlike and mathematical symbols), so "台北101" is `Hani`,
+//! "Hawaiʻi" is `Latn`, and "Paris 巴黎" is `""`.
 
-/// Each block's script, ascending and disjoint; a letter outside every block counts for none.
-const BLOCKS: [(u32, u32, &str); 70] = [
+/// Each block's script, ascending and disjoint. A block named `""` holds letters every script
+/// shares, which count for none; a letter outside every block is of a script not named here.
+const BLOCKS: [(u32, u32, &str); 78] = [
     (0x0000, 0x02AF, "Latn"),
+    (0x02B0, 0x036F, ""),
     (0x0370, 0x03FF, "Grek"),
     (0x0400, 0x052F, "Cyrl"),
     (0x0530, 0x058F, "Armn"),
@@ -42,20 +47,25 @@ const BLOCKS: [(u32, u32, &str); 70] = [
     (0x1780, 0x17FF, "Khmr"),
     (0x1800, 0x18AF, "Mong"),
     (0x18B0, 0x18FF, "Cans"),
+    (0x1AB0, 0x1AFF, ""),
     (0x1B00, 0x1B7F, "Bali"),
     (0x1B80, 0x1BBF, "Sund"),
     (0x1C50, 0x1C7F, "Olck"),
     (0x1C80, 0x1C8F, "Cyrl"),
     (0x1C90, 0x1CBF, "Geor"),
     (0x1D00, 0x1DBF, "Latn"),
+    (0x1DC0, 0x1DFF, ""),
     (0x1E00, 0x1EFF, "Latn"),
     (0x1F00, 0x1FFF, "Grek"),
+    (0x2000, 0x2BFF, ""),
     (0x2C60, 0x2C7F, "Latn"),
     (0x2D00, 0x2D2F, "Geor"),
     (0x2D30, 0x2D7F, "Tfng"),
     (0x2D80, 0x2DDF, "Ethi"),
     (0x2DE0, 0x2DFF, "Cyrl"),
+    (0x3000, 0x3004, ""),
     (0x3005, 0x3007, "Hani"),
+    (0x3008, 0x303F, ""),
     (0x3040, 0x30FF, "Kana"),
     (0x3100, 0x312F, "Bopo"),
     (0x3130, 0x318F, "Hang"),
@@ -78,20 +88,33 @@ const BLOCKS: [(u32, u32, &str); 70] = [
     (0xFF00, 0xFF65, "Latn"),
     (0xFF66, 0xFF9F, "Kana"),
     (0xFFA0, 0xFFDC, "Hang"),
+    (0x1D400, 0x1D7FF, ""),
+    (0x1F100, 0x1F1FF, ""),
     (0x20000, 0x3134F, "Hani"),
 ];
 
-/// The script of a letter's block, None outside every block.
-fn block(c: char) -> Option<&'static str> {
+/// A letter outside every block: of a script not named here, which no text reads as.
+const UNNAMED: &str = "?";
+
+/// The script of a letter's block: `""` for a shared letter, UNNAMED outside every block.
+fn block(c: char) -> &'static str {
     let cp = u32::from(c);
     let i = BLOCKS.partition_point(|&(_, hi, _)| hi < cp);
-    BLOCKS.get(i).filter(|&&(lo, _, _)| lo <= cp).map(|&(_, _, s)| s)
+    BLOCKS
+        .get(i)
+        .filter(|&&(lo, _, _)| lo <= cp)
+        .map_or(UNNAMED, |&(_, _, s)| s)
 }
 
 /// The script `text` is written in (module docs): an ISO 15924 code, or `""`.
 pub fn script(text: &str) -> &'static str {
     let mut found: Vec<&'static str> = Vec::new();
-    for s in text.chars().filter(|c| c.is_alphabetic()).filter_map(block) {
+    for s in text
+        .chars()
+        .filter(|c| c.is_alphabetic())
+        .map(block)
+        .filter(|s| !s.is_empty())
+    {
         if !found.contains(&s) {
             found.push(s);
             if found.len() > 2 {
@@ -102,6 +125,7 @@ pub fn script(text: &str) -> &'static str {
     found.sort_unstable();
     match found[..] {
         ["Kana"] => "Jpan",
+        [UNNAMED] => "",
         [s] => s,
         ["Hani", "Kana"] => "Jpan",
         ["Hang", "Hani"] => "Kore",
@@ -137,6 +161,11 @@ mod tests {
             ("சென்னை", "Taml"),
             ("ꕙꔤ", "Vaii"),
             ("القاهرة", "Arab"),
+            ("Hawaiʻi", "Latn"),
+            ("ℂ𝐀ⁱ", ""),
+            ("𞤀𞤣𞤤𞤢𞤥", ""),
+            ("Imphal ꯏꯝꯐꯥꯜ", ""),
+            ("ꓡꓲ Lisu", ""),
             ("Paris 巴黎", ""),
             ("Moscow Москва 莫斯科", ""),
             ("101", ""),

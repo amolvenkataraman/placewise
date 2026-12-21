@@ -81,8 +81,8 @@ class EntryLanguages:
 
     tags    BCP-47 tags, ascending: every language a source gives the entry's key to its feature
             in; ("und",) for a name no source gives the language of; () for a code
-    script  the key's ISO 15924 script ("Latn", "Hani", "Jpan" ...), "" for none: no letters, or
-            letters of several scripts
+    script  the key's ISO 15924 script ("Latn", "Hani", "Jpan" ...), "" for none: no letters,
+            letters of several scripts, or of a script placewise_search::script names no block for
     """
 
     tags: tuple[str, ...]

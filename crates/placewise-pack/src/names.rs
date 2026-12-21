@@ -126,7 +126,8 @@ impl EntryLangs<'_> {
             .collect()
     }
 
-    /// The ISO 15924 script of entry `e`'s key, "" for none (no letters, or several scripts).
+    /// The ISO 15924 script of entry `e`'s key, "" for none (no letters, several scripts, or
+    /// one placewise_search::script names no block for).
     pub fn script(&self, e: usize) -> &str {
         self.script
             .get(e)
