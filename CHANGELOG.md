@@ -82,6 +82,12 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   backslash, a query or an empty segment is refused
   ([docs/pack-format.md](docs/pack-format.md#sets-of-several-releases),
   [docs/self-hosting.md](docs/self-hosting.md#hosting-a-mirror)).
+- **A mirror's base follows its newest release.** A base address in `data.index_url` or
+  `data.mirrors` (the directory above its releases, or a URL naming `releases.json`) reads
+  `releases.json` and takes the newest release whose schema the store reads; without one it reads
+  `index-v3.json` beside the address, as before. An address naming one release stays on it. The
+  default address stays data 2026.12.1's until a published release carries `releases.json`
+  ([docs/pack-format.md](docs/pack-format.md#releasesjson)).
 - **Provenance.** `placewise data verify --provenance` checks installed packs against their
   release's signed manifest ([docs/determinism.md](docs/determinism.md#attestations)).
 
