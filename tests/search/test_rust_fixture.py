@@ -58,6 +58,14 @@ def test_the_rust_tests_expect_this_packages_answers():
     assert all(c["result"] for c in expected["find"][:5]), "a search of the fixture finds nothing"
 
 
+def test_the_rust_tests_retired_ids_are_search_kits():
+    from placewise import _core
+    from tests.search.search_kit import RETIRED
+
+    want = [(e["id"], e["to"], e["note"]) for e in RETIRED["entries"]]
+    assert _core.Pack(str(DATA / "alpha-retired.pw")).retired() == want
+
+
 def write():
     import tempfile
 
@@ -67,7 +75,7 @@ def write():
     sys.path.insert(0, str(ROOT / "tests/engine"))  # lookup_kit
     from tests.engine.lookup_water_kit import write_water
     from tests.engine.parks_kit import write_parks
-    from tests.search.search_kit import write_packs
+    from tests.search.search_kit import write_packs, write_retired
 
     DATA.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
@@ -75,6 +83,9 @@ def write():
         for name in PACKS:
             (DATA / f"{name}.pw").unlink(missing_ok=True)
             convert(Path(tmp) / f"{name}-2026.11", DATA / f"{name}.pw")
+        # the alpha pack carrying search_kit.RETIRED, for geocoder.rs's retired ids
+        (DATA / "alpha-retired.pw").unlink(missing_ok=True)
+        write_retired(tmp, DATA / "alpha-retired.pw")
         write_water(tmp, reservoirs=True)
         write_parks(tmp)
         for name, pack in AREA_PACKS.items():
