@@ -16,8 +16,17 @@ def split(pw_manifests, version, previous):
     own = {p: m for p, m in pw_manifests.items() if m["version"] == version}
     if not own:
         raise ValueError(f"no pack of version {version} given: a release publishes at least one new pack")
-    if both := sorted({m["name"] for m in own.values()} & set(again)):
+    rebuilt = {m["name"] for m in own.values()}
+    if both := sorted(rebuilt & set(again)):
         raise ValueError(f"pack(s) given at two versions: {', '.join(both)}")
+    # a names pack (or another derived one) attaches to its target by name and version until #58,
+    # so one listed again beside a rebuilt target would never attach
+    stale = {n: sorted(rebuilt & set(e.get("requires", ()))) for n, e in sorted(again.items())}
+    if stale := [f"{n} (requires {', '.join(r)})" for n, r in stale.items() if r]:
+        raise ValueError(
+            f"pack(s) unchanged though a pack they require was rebuilt: {'; '.join(stale)}; rebuild them "
+            f"at {version}"
+        )
     return own, again
 
 

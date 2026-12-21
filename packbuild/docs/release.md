@@ -109,7 +109,9 @@ Everything is checked before anything is written. `packbuild.release` refuses:
   `python -m packbuild.excluded_names PACK.pw...` checks by hand;
 - packs that aren't exactly the plan's, or more assets than the plan counts or 800;
 - a `.pw` at an earlier version than the release's that isn't the very file `--previous` lists for
-  it (version and sha256), or the same pack at two versions;
+  it (version and sha256), or the same pack at two versions; one requiring a pack rebuilt at the
+  release's version (a names pack attaches to its target by name and version until
+  [#58](https://github.com/amolvenkataraman/placewise/issues/58)), which is rebuilt too;
 - an index that is incomplete or malformed: a pack without its `path`, size, sha256 or kind, of a
   later release, with a `url`, or needing a pack the index lacks;
 - at publish, a tag other than the packs' version and, for real, a pack listed from an earlier

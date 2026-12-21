@@ -3,11 +3,13 @@ uploaded, the rest listed again at their paths in the release that published the
 incomplete or malformed index is refused (release_checks.index_problems). Synthetic packs only;
 nothing touches the network."""
 
+import hashlib
 import json
 
 import pytest
 from test_release import _pack, _pw, _release, built, lock  # noqa: F401 (fixtures)
 
+from packbuild import release_index
 from packbuild.release_checks import index_problems
 from placewise.store import Store
 
@@ -63,6 +65,30 @@ def test_a_pack_listed_again_must_be_the_file_the_previous_release_lists(tmp_pat
     with pytest.raises(ValueError, match="given at two versions: usa"):
         _release([usa], tmp_path / "out", pw=[*_pw(built), *_pw([usa])], previous=previous)
     assert not (tmp_path / "out").exists()
+
+
+def test_a_pack_requiring_a_rebuilt_one_is_rebuilt_too(tmp_path):
+    """A names pack attaches to its target by name and version (until #58): listed again beside a
+    rebuilt target, it would never attach."""
+    names, world = tmp_path / "world-names-de-2026.12.pw", tmp_path / "world-2026.12.1.pw"
+    names.write_bytes(b"names")
+    world.write_bytes(b"world")
+    entry = {"path": "2026.12/world-names-de-2026.12.pw", "version": "2026.12", "requires": ["world"],
+             "sha256": hashlib.sha256(b"names").hexdigest()}  # fmt: skip
+    previous = {"version": "2026.12", "packs": {"world-names-de": entry}}
+    manifests = {
+        names: {"name": "world-names-de", "version": "2026.12"},
+        world: {"name": "world", "version": "2026.12.1"},
+    }
+    with pytest.raises(ValueError, match=r"world-names-de \(requires world\); rebuild them at 2026\.12\.1"):
+        release_index.split(manifests, "2026.12.1", previous)
+    # its target unchanged too, it is listed again
+    own, again = release_index.split(
+        {names: manifests[names], tmp_path / "usa.pw": {"name": "usa", "version": "2026.12.1"}},
+        "2026.12.1",
+        previous,
+    )
+    assert list(again) == ["world-names-de"] and len(own) == 1
 
 
 def test_an_incomplete_or_malformed_index_is_found():
