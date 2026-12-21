@@ -52,12 +52,14 @@ placewise data install --regions '*' --kinds base,country,postal,parks,water,not
 placewise data mode locked
 ```
 
-In the 2026.12 release this downloads about 490 MB of location packs. It installs no names packs,
-because it asks for no language: add `--languages` with the languages your clients search in (for
-example `--languages fr,de,ja`) and their names packs come too, mostly under 1 MB each; the names
-packs of every language came to 236 MB ([pack-planning.md](pack-planning.md#the-202612-plan)).
-Install as an admin step and run in `locked` mode, so nothing downloads at runtime. Keep the packs
-`inflated` (about four times the disk) so processes share their memory and start faster
+In the 2026.12 release this downloads about 445 MB of location packs: the plan's 729 MB less its
+names packs, the default-off share-alike `-sa` packs (37.9 MB) and `world-admin` (8 MB, kind
+`admin`, which this command does not ask for); `plan` gives the exact figure. It installs no
+names packs, because it asks for no language: add `--languages` with the languages your clients
+search in (for example `--languages fr,de,ja`) and their names packs come too, mostly under 1 MB
+each; the names packs of every language came to 236 MB
+([pack-planning.md](pack-planning.md#the-202612-plan)). Install as an admin step and run in
+`locked` mode, so nothing downloads at runtime. Keep the packs `inflated` (about four times the disk) so processes share their memory and start faster
 ([data.md](data.md#storage)).
 
 ## What an update costs
