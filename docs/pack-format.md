@@ -757,6 +757,14 @@ ascending, `""` first when an entry has none). A schema-2 pack writes the same a
   `""` for a key with no letters or letters of more than one script ("Paris 巴黎"). Digits and
   punctuation are no letters: "台北101" is `Hani`.
 - **Sets.** Entries share few sets (most hold one language), so each set is stored once.
+- **Not everywhere.** An index `packbuild.searchnames augment` links unchanged (no location names
+  to add: `world-postal` and the postal packs split from it, `usa-zip`) has no sections, and reads
+  as an index written before them.
+- **Cost**, measured on data 2026.12.1 rebuilt with them: `world` grows by 280 KB stored (0.75%,
+  2.0 MB raw, 0.42 bytes an entry), the 229 names packs by 786 KB together (0.33%, 0.10 bytes an
+  entry); the other location packs add about 4 MB raw. Queries don't read the sections, so the
+  first answer costs the same; the first entry's languages decode them, 7 ms on `world`, once
+  per session (then 0.05 ms), and on a range reader fetch them whole (`world`: 280 KB).
 
 ### Worldview tables
 
