@@ -166,6 +166,10 @@ city outlines for now.
 
 ### Fixed
 
+- Every disputed area is found by its name, from the data release after 2026.12.1: "Rockall" found
+  Rockwall, Texas, "Golan Heights" Rowland Heights and "Bassas da India" nothing. With data
+  2026.12.1, 55 of the 99 areas are found only through a place inside them, or not at all
+  ([docs/worldviews.md](docs/worldviews.md#known-gaps)).
 - Longitude 180 answers as -180. It was outside every country.
 - Natural Earth's unnamed admin-1 slivers are no admin1; they were named by their id
   ("ne:VEN+99?, Venezuela" on Bird Island).
