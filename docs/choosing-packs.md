@@ -59,8 +59,8 @@ names packs, because it asks for no language: add `--languages` with the languag
 search in (for example `--languages fr,de,ja`) and their names packs come too, mostly under 1 MB
 each; the names packs of every language came to 236 MB
 ([pack-planning.md](pack-planning.md#the-202612-plan)). Install as an admin step and run in
-`locked` mode, so nothing downloads at runtime. Keep the packs `inflated` (about four times the disk) so processes share their memory and start faster
-([data.md](data.md#storage)).
+`locked` mode, so nothing downloads at runtime. Keep the packs `inflated` (about four times the
+disk) so processes share their memory and start faster ([data.md](data.md#storage)).
 
 ## What an update costs
 
