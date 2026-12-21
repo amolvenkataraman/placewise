@@ -377,8 +377,10 @@ What isn't installed from `packs` is fetched, in order. So:
   is always there.
 - **One release.** The release in use is the set of the world pack that is open: the index whose
   world entry is that version, or whose own release is. `data.pin` names a release; each pack is
-  then held at the version the cached index lists, when that index is the pinned release's (a pack
-  it lists from an earlier release stays at that release's version), else at the pin itself. When
+  then held at the version that release's index lists (a pack it lists from an earlier release
+  stays at that release's version), else at the pin itself. Caching an `index-v3.json` keeps its
+  set in the data directory as `sets/<release>.json`, so a newer index replacing the cache doesn't
+  move the pin. The reader opens the pinned release's set. When
   the index offers another release than the one in use or pinned, nothing is fetched, and one log
   line says to run `placewise data update`. A pack left at another version than the set in use
   lists is fetched at that one. If a refresh reads only the older `index.json` of a release that

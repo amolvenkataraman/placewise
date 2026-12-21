@@ -99,8 +99,9 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
     def pinned(self, name) -> str | None:
         """The version of pack `name` DataSettings.pin holds, or None without a pin. The pin names
         a data release; an index-v3 release lists each pack at the release that published it,
-        which may be an earlier one, so it is the version the cached index lists when that index is
-        the pinned release's, else the pin itself (docs/pack-planning.md, "One release")."""
+        which may be an earlier one, so it is the version that release's index listed when the store
+        cached it (kept under `sets/`, so a newer release's index replacing the cache doesn't move a
+        pin), else the pin itself (docs/pack-planning.md, "One release")."""
         pin = self.settings.pin
         if not pin:
             return None

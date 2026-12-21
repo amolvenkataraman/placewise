@@ -615,6 +615,20 @@ fn a_pinned_release_holds_each_pack_at_the_version_its_index_lists() {
         [("world".to_owned(), "2026.09".to_owned())].into()
     );
     assert!(store.pinned("2026.11").is_empty()); // another release's index says nothing of it
+
+    // the store caches 2026.12's index, then 2027.01's, which lists world from 2026.11: the
+    // pin of 2026.12 still holds world at 2026.09, which prune spares
+    let cache = |doc: &str| {
+        let index = Index::parse(doc.as_bytes(), "https://m.example/x/index-v3.json").unwrap();
+        store.cache_index(&index).unwrap();
+    };
+    cache(&doc);
+    cache(&doc.replace("2026.12", "2027.01").replace("2026.09", "2026.11"));
+    assert_eq!(
+        store.pinned("2026.12"),
+        [("world".to_owned(), "2026.09".to_owned())].into()
+    );
+    assert!(matches!(store.layout.release_set("../x"), Err(Error::Invalid(_))));
     let removed = store.prune(1, Some("2026.12")).unwrap();
     assert_eq!(removed, [("world".to_owned(), "2026.10".to_owned())]);
     fs::remove_dir_all(root).unwrap();

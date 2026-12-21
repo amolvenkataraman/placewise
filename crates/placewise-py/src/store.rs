@@ -254,12 +254,6 @@ impl StoreIndex {
         self.inner.candidates(name, &extra)
     }
 
-    /// Write the index to `path` as the offline cache (absolute URLs), atomically.
-    fn write_cache(&self, py: Python<'_>, path: PathBuf) -> PyResult<()> {
-        let data = self.inner.to_cache_json();
-        Ok(py.detach(|| placewise_store::write_atomic(&path, &data))?)
-    }
-
     /// The pack resolver over this index (`Index::resolve`, #21): `preferences` and `installed`
     /// (name -> version) as JSON text, the resolution as JSON text.
     fn resolve(
@@ -351,14 +345,22 @@ impl PackStore {
     }
 
     /// The installed regional packs of release `version` to open: `Store::regional`.
+    #[pyo3(signature = (version, known, share_alike, pin=None))]
     fn regional(
         &self,
         py: Python<'_>,
         version: &str,
         known: BTreeSet<String>,
         share_alike: bool,
+        pin: Option<&str>,
     ) -> PyResult<Vec<PathBuf>> {
-        py.detach(|| self.inner.regional(version, &known, share_alike))
+        py.detach(|| self.inner.regional(version, &known, share_alike, pin))
+            .map_err(|e| py_err(py, e))
+    }
+
+    /// Cache `index` in the data directory for offline use, and an index-v3's set: `Store::cache_index`.
+    fn cache_index(&self, py: Python<'_>, index: &StoreIndex) -> PyResult<()> {
+        py.detach(|| self.inner.cache_index(&index.inner))
             .map_err(|e| py_err(py, e))
     }
 

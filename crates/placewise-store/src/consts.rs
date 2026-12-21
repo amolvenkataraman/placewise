@@ -22,6 +22,9 @@ pub const PACK_MANIFEST: &str = "pack.json";
 
 pub const PACKS_DIR: &str = "packs";
 pub const INDEX_CACHE: &str = "index.json";
+/// Each cached index-v3 release's packs and their versions: `sets/<release>.json`, which a pin of
+/// that release reads after the cache holds a newer one.
+pub const SETS_DIR: &str = "sets";
 pub const LOCK_FILE: &str = ".lock";
 /// Dot-prefixed so listing packs never mistakes a half-built pack for a real one.
 pub const TEMP_PREFIX: &str = ".tmp-";

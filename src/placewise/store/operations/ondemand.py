@@ -89,8 +89,12 @@ class OnDemandMixin:
     def regional(self, version, known=()) -> list[Path]:
         """The installed schema-3 packs of release `version` a Geocoder answers from, besides
         those it opens by name (`known`): location packs, then the names packs whose targets are
-        installed. Share-alike ones only when data.share_alike is set."""
-        return [Path(p) for p in self._packs().regional(version, set(known), self.settings.share_alike)]
+        installed. Share-alike ones only when data.share_alike is set; with data.pin, the pinned
+        release's set (Store.pinned)."""
+        found = self._packs().regional(
+            version, set(known), self.settings.share_alike, self.settings.pin or None
+        )
+        return [Path(p) for p in found]
 
     # -- planning ---------------------------------------------------------------------------------
 

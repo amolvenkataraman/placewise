@@ -89,6 +89,31 @@ def test_a_pin_holds_each_pack_at_the_version_its_release_lists(installed, mirro
     assert _store(installed, mirror, pin=OLD).current("jpn-postal").name == f"jpn-postal-{OLD}.pw"
 
 
+def test_a_newer_cached_index_does_not_move_a_pin(installed, mirror, tmp_path):
+    _store(installed, mirror).fetch_index()  # caches 2026.12.2's
+    # 2026.12.3 publishes world and jpn anew; any unlocked fetch replaces the cached index with it
+    newer = tmp_path / "mirror" / "2026.12.3"
+    newer.mkdir()
+    doc = _index()
+    doc["version"] = "2026.12.3"
+    for name in ("world", "jpn"):
+        doc["packs"][name].update(path=f"2026.12.3/{name}-2026.12.3.pw", version="2026.12.3")
+    (newer / "index-v3.json").write_text(json.dumps(doc))
+    (newer / "index.json").write_text(json.dumps({"schema": 1, "packs": {}}))
+    for name in ("world", "jpn"):
+        _pw(installed, name, "2026.12.3")
+    pinned = _store(installed, (newer / "index.json").as_uri(), pin=NEW)
+    pinned.fetch_index()
+    assert pinned.available()["world"].version == "2026.12.3"
+    assert {n: pinned.current(n).name for n in PACKS} == {
+        "world": f"world-{OLD}.pw", "jpn": f"jpn-{OLD}.pw", "jpn-postal": f"jpn-postal-{NEW}.pw"
+    }  # fmt: skip
+    assert pinned.ensure("world").name == f"world-{OLD}.pw"
+    assert [p.name for p in pinned.regional(OLD, {"world"})] == [f"jpn-{OLD}.pw", f"jpn-postal-{NEW}.pw"]
+    assert ("world", OLD) not in pinned.prune(keep=1)
+    assert pinned.current("world").name == f"world-{OLD}.pw"
+
+
 def test_ensure_installs_the_version_the_pinned_release_lists(data_dir, mirror):
     _pw(data_dir, "jpn-postal", NEW)
     store = _store(data_dir, mirror, pin=NEW)

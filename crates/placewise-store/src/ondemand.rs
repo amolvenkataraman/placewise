@@ -137,17 +137,23 @@ impl Store {
     /// The installed schema-3 packs of the set whose base pack is at `version` a reader opens
     /// beside the base pack, besides those it knows by name (`known`): location packs, then the
     /// names packs whose targets are installed too, each by name. Share-alike ones only with
-    /// `share_alike`. The set is the cached index's when its base pack is at `version` (each pack
-    /// at the version it lists, which may be an earlier release's), else every pack at `version`.
+    /// `share_alike`. With `pin` (`data.pin`, whose release's base pack is the one open) the set
+    /// is that release's ([`Store::pinned`]), else every pack at the pin; without, the cached
+    /// index's when its base pack is at `version` (each pack at the version it lists, which may be
+    /// an earlier release's), else every pack at `version`.
     pub fn regional(
         &self,
         version: &str,
         known: &BTreeSet<String>,
         share_alike: bool,
+        pin: Option<&str>,
     ) -> Result<Vec<PathBuf>, Error> {
         let installed = self.installed()?;
-        let listed = self.set_of(version);
-        let wanted = |name: &str| listed.get(name).map_or(version, String::as_str);
+        let (listed, otherwise) = match pin {
+            Some(release) => (self.pinned(release), release),
+            None => (self.set_of(version), version),
+        };
+        let wanted = |name: &str| listed.get(name).map_or(otherwise, String::as_str);
         let has = |name: &str| {
             installed
                 .get(name)
@@ -190,12 +196,19 @@ impl Store {
         })
     }
 
-    /// Each pack's version in data release `release` (`data.pin`): what the cached index-v3 lists
-    /// when it is that release's, each pack at the release it was published in, which may be an
-    /// earlier one. Empty when the cached index is another release's, none is cached or it is
-    /// unreadable: every pack of the release is then taken to be at `release` itself.
+    /// Each pack's version in data release `release` (`data.pin`), each at the release it was
+    /// published in, which may be an earlier one: the set [`Store::cache_index`] kept when it cached
+    /// that release's index-v3, which a newer release's index doesn't replace, else what the cached
+    /// index lists when it is that release's (a cache written before sets were kept). Empty when
+    /// neither is had: every pack of the release is then taken to be at `release` itself.
     pub fn pinned(&self, release: &str) -> BTreeMap<String, String> {
-        self.cached_set(|index| index.version.as_deref() == Some(release))
+        let kept = self
+            .layout
+            .release_set(release)
+            .ok()
+            .and_then(|path| std::fs::read(path).ok())
+            .and_then(|data| serde_json::from_slice(&data).ok());
+        kept.unwrap_or_else(|| self.cached_set(|index| index.version.as_deref() == Some(release)))
     }
 
     /// Each pack's version in the cached index-v3, when `ours` accepts it.
