@@ -243,7 +243,9 @@ Coordinates are WGS84 degrees, always `(lat, lon)`. Distances are kilometres unl
 API](https://github.com/amolvenkataraman/placewise/blob/master/docs/python-api.md) ·
 [Self-hosting](https://github.com/amolvenkataraman/placewise/blob/master/docs/self-hosting.md) ·
 [Changelog](https://github.com/amolvenkataraman/placewise/blob/master/CHANGELOG.md) ·
-[Contributing](https://github.com/amolvenkataraman/placewise/blob/master/CONTRIBUTING.md)
+[Contributing](https://github.com/amolvenkataraman/placewise/blob/master/CONTRIBUTING.md) ·
+[llms.txt](https://github.com/amolvenkataraman/placewise/blob/master/llms.txt), the docs and the
+rules for using placewise correctly, for an LLM or coding agent
 
 ## Licence
 
