@@ -44,6 +44,10 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - `placewise.outline`, `Entity.geojson` and `placewise.io.to_geojson` give outlines as GeoJSON.
 - `Geocoder.suggest` and `Geocoder.parse`.
 - A number is a postal code first, and takes a context: "75007, France".
+- From the data release after 2026.12.1, each name in a pack's search index says the languages it
+  is a name in and the script it is written in (`NameIndex.languages`), which search will match by.
+  Older packs read as before
+  ([docs/pack-format.md](docs/pack-format.md#each-entrys-languages-and-script)).
 
 **Data**
 

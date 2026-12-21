@@ -333,6 +333,18 @@ not read attached indexes. `packbuild.searchnames.names_pack_sections(target_dir
 sections and the manifest's `search` object for the names-pack writer; given the target as published
 (`Target(target_dir, pw=)`) it adds `search/row` and `search.rows`.
 
+### Each name's languages and script
+
+Both writers record, for each entry, the languages its key is a name in and the key's script
+([pack-format.md](pack-format.md#each-entrys-languages-and-script)): a names-table name its tag; a
+location pack's own name the tags of the names table's rows giving its feature the same key, else
+`und`; a code none. The script comes from `placewise_search::script` (`_core.text_script`), the one
+function a query's script will be read with too. `PackIndex::languages(entry)` reads both, for a
+pack's own entries and an attached names pack's, opening the sections on first use
+(`NameIndex.languages` and `Search.entry_languages` in Python). Ranking does not read them yet:
+they are what the matching tiers of 0.3.0 are built on
+([decisions-0.3.md](decisions-0.3.md#which-names-match-and-how)).
+
 ## Speed
 
 A query takes about a millisecond once warm ([benchmarks.md](benchmarks.md#search)). Each pack's
