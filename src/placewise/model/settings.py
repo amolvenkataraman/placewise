@@ -139,7 +139,7 @@ class DataSettings(Model):
     auto_packs: tuple[str, ...] = defaults.DATA_AUTO_PACKS  # pack kinds auto mode may fetch
     offline: bool = False  # never download; a missing pack is an error that names it
     auto_update: str = defaults.AUTO_UPDATE
-    pin: str | None = None  # hold a data version, e.g. "2026.11"
+    pin: str | None = None  # hold a data release, e.g. "2026.11" (Store.pinned: each pack's version)
     mirrors: tuple[str, ...] = ()
     data_dir: str | None = None
     index_url: str | None = None  # where index.json lives; None means the published default

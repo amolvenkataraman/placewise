@@ -70,8 +70,13 @@ class IndexMixin:
 
         prefs = preferences or Preferences.make(share_alike=self.settings.share_alike)
         index = self._get_index()
-        release = index.core.version
-        installed = {n: release if release in vs else vs[-1] for n, vs in self.installed().items() if vs}
+
+        def version(name, versions):  # the one the index lists, which may be an earlier release's
+            info = index.packs.get(name)
+            listed = info.version if info else index.core.version
+            return listed if listed in versions else versions[-1]
+
+        installed = {n: version(n, vs) for n, vs in self.installed().items() if vs}
         out = index.core.resolve(json.dumps(prefs.to_json()), json.dumps(installed), not self.settings.locked)
         return from_json(json.loads(out))
 

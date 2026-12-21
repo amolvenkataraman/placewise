@@ -70,7 +70,8 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - **Updates download only what changed.** A release lists every pack with the release it was
   published in and its `path` under a mirror's base (`2026.12.1/world-2026.12.1.pw`), so an update
   fetches the packs that changed and keeps the rest; packs of several releases that one index lists
-  are read as one set. A mirror holds `<base>/<version>/` for each release and `releases.json`, every
+  are read as one set, and `data.pin` names a release, holding each pack at the version its index
+  lists. A mirror holds `<base>/<version>/` for each release and `releases.json`, every
   release with its schema and index. A path can't leave the mirror: a scheme or host, `..`, a
   backslash, a query or an empty segment is refused
   ([docs/pack-format.md](docs/pack-format.md#sets-of-several-releases),

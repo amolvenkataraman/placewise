@@ -375,11 +375,14 @@ What isn't installed from `packs` is fetched, in order. So:
   are none.
 - **Fallbacks** stay optional and are never fetched. In a release they name the world pack, which
   is always there.
-- **One release.** The release in use is the version of the world pack that is open (so `data.pin`
-  holds it). When the index offers another, nothing is fetched, and one log line says to run
-  `placewise data update`. A pack left at another version than the world pack in use is fetched at
-  that one. If a refresh reads only the older `index.json` of a release that has an
-  `index-v3.json`, the index already known stays.
+- **One release.** The release in use is the set of the world pack that is open: the index whose
+  world entry is that version, or whose own release is. `data.pin` names a release; each pack is
+  then held at the version the cached index lists, when that index is the pinned release's (a pack
+  it lists from an earlier release stays at that release's version), else at the pin itself. When
+  the index offers another release than the one in use or pinned, nothing is fetched, and one log
+  line says to run `placewise data update`. A pack left at another version than the set in use
+  lists is fetched at that one. If a refresh reads only the older `index.json` of a release that
+  has an `index-v3.json`, the index already known stays.
 - **Failures.** A pack that can't be installed is logged once, left out, and not tried again by
   that `Store`. Offline, a lookup goes on with what is installed.
 - **Cost.** The choice is kept while the index, the settings and the packs folder's modification

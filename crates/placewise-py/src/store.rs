@@ -362,6 +362,11 @@ impl PackStore {
             .map_err(|e| py_err(py, e))
     }
 
+    /// Each pack's version in data release `release` as the cached index lists it: `Store::pinned`.
+    fn pinned(&self, py: Python<'_>, release: &str) -> BTreeMap<String, String> {
+        py.detach(|| self.inner.pinned(release))
+    }
+
     fn intact(&self, py: Python<'_>, name: &str, version: &str) -> PyResult<bool> {
         py.detach(|| self.inner.intact(name, version))
             .map_err(|e| py_err(py, e))

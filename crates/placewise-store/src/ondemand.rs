@@ -42,7 +42,9 @@ pub struct Needs<'a> {
     pub languages: &'a [String],
     /// The operator's per-region languages (`IN-TN` -> `ta`, `en`).
     pub region_languages: &'a [(String, Vec<String>)],
-    /// The data release in use; None: the newest installed version of the index's base pack.
+    /// The data release in use, named by the release (`data.pin`) or by the version of the base
+    /// pack open, which an index may list from an earlier release than its own; None: the newest
+    /// installed version of the index's base pack.
     pub release: Option<&'a str>,
 }
 
@@ -108,7 +110,8 @@ pub fn needed(
             Some((name.clone(), v.clone()))
         })
         .collect();
-    let held = in_use != current;
+    // a pin names the release, a reader its base pack's version: either is this index's set
+    let held = in_use != current && in_use != release;
     let packs: Vec<String> = index
         .resolve(&preferences, &have, true)?
         .packs
@@ -179,6 +182,24 @@ impl Store {
     /// there is no such index (none cached, another release's, or unreadable: the reader then
     /// opens one release's packs, as before).
     fn set_of(&self, version: &str) -> BTreeMap<String, String> {
+        self.cached_set(|index| {
+            index
+                .entries()
+                .iter()
+                .any(|e| e.coverage.kind == KIND_BASE && e.version == version)
+        })
+    }
+
+    /// Each pack's version in data release `release` (`data.pin`): what the cached index-v3 lists
+    /// when it is that release's, each pack at the release it was published in, which may be an
+    /// earlier one. Empty when the cached index is another release's, none is cached or it is
+    /// unreadable: every pack of the release is then taken to be at `release` itself.
+    pub fn pinned(&self, release: &str) -> BTreeMap<String, String> {
+        self.cached_set(|index| index.version.as_deref() == Some(release))
+    }
+
+    /// Each pack's version in the cached index-v3, when `ours` accepts it.
+    fn cached_set(&self, ours: impl Fn(&Index) -> bool) -> BTreeMap<String, String> {
         let path = self.layout.index();
         let Ok(data) = std::fs::read(&path) else {
             return BTreeMap::new();
@@ -187,12 +208,7 @@ impl Store {
         let Ok(index) = Index::parse(&data, &source) else {
             return BTreeMap::new();
         };
-        let ours = index.version.is_some()
-            && index
-                .entries()
-                .iter()
-                .any(|e| e.coverage.kind == KIND_BASE && e.version == version);
-        if !ours {
+        if index.version.is_none() || !ours(&index) {
             return BTreeMap::new();
         }
         index
@@ -326,6 +342,28 @@ mod tests {
         // set isn't held back as an older release's
         let found = needed(&index, &installed, &needs).unwrap();
         assert_eq!((found.packs, found.held), (vec!["jpn-postal".to_owned()], None));
+        // the set in use named by the release (data.pin) or by the base pack open is this one;
+        // another release's is held
+        for (release, held) in [
+            ("2026.12.2", None),
+            ("2026.12.1", None),
+            ("2026.11.1", Some("2026.11.1".to_owned())),
+        ] {
+            let found = needed(
+                &index,
+                &installed,
+                &Needs {
+                    release: Some(release),
+                    ..needs
+                },
+            )
+            .unwrap();
+            assert_eq!(
+                (found.packs, found.held),
+                (vec!["jpn-postal".to_owned()], held),
+                "{release}"
+            );
+        }
         // each from its own release's directory on the mirror the index was read from
         assert_eq!(
             index.get("world").unwrap().url,

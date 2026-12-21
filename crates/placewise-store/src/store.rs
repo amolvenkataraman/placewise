@@ -431,19 +431,23 @@ impl Store {
         Ok(target)
     }
 
-    /// Delete all but the newest `keep` versions of each pack, never `pin`. Returns what went.
+    /// Delete all but the newest `keep` versions of each pack, never the version data release
+    /// `pin` holds it at (`Store::pinned`: an earlier release's where the release lists it from
+    /// one). Returns what went.
     pub fn prune(&self, keep: usize, pin: Option<&str>) -> Result<Vec<(String, String)>, Error> {
         if keep < 1 {
             return Err(Error::Invalid("prune keeps at least one version".into()));
         }
         let _lock = self.lock()?;
         let mut removed = Vec::new();
+        let pinned = pin.map(|p| self.pinned(p)).unwrap_or_default();
         for (name, versions) in self.installed()? {
             let mut spare: BTreeSet<&str> = versions[versions.len().saturating_sub(keep)..]
                 .iter()
                 .map(String::as_str)
                 .collect();
             spare.extend(pin);
+            spare.extend(pinned.get(&name).map(String::as_str));
             for version in &versions {
                 if !spare.contains(version.as_str()) {
                     self.delete(&name, version)?;

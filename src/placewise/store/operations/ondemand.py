@@ -130,6 +130,11 @@ class OnDemandMixin:
                     self._skipped.add(_UNRESOLVED)
                     log.warning("placewise: couldn't plan packs from the index (%s); none are fetched", e)
                 names, held = (), None
+            pin = self.settings.pin
+            if names and not held and pin and index.core.version not in (None, pin):
+                # pinned to another release: the base pack open may be the very file this index
+                # lists, but the other packs of the pinned release aren't this one's
+                held = pin
             found = plans[key] = (tuple(names), held)
         return found
 

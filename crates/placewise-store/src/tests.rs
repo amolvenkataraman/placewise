@@ -593,6 +593,34 @@ fn a_damaged_install_is_replaced_and_prune_and_remove_tidy_up() {
 }
 
 #[test]
+fn a_pinned_release_holds_each_pack_at_the_version_its_index_lists() {
+    let root = scratch("prune-pinned");
+    let store = Store::new(&root);
+    for v in ["2026.09", "2026.10", "2026.11"] {
+        let mut release = Release::new();
+        release.pack("world", v);
+        install(&store, &release.index(), "world", &fetcher(&release)).unwrap();
+    }
+    // release 2026.12 lists world from 2026.09, the release that published it, cached as the
+    // store caches an index: each entry's url absolute
+    let sha = "0".repeat(64);
+    let doc = format!(
+        r#"{{"schema": 3, "version": "2026.12", "packs": {{"world": {{"path": "2026.09/world-2026.09.pw",
+        "url": "https://m.example/2026.09/world-2026.09.pw", "version": "2026.09", "sha256": "{sha}",
+        "size_bytes": 1, "kind": "base", "covers": ["*"]}}}}}}"#
+    );
+    fs::write(store.layout.index(), &doc).unwrap();
+    assert_eq!(
+        store.pinned("2026.12"),
+        [("world".to_owned(), "2026.09".to_owned())].into()
+    );
+    assert!(store.pinned("2026.11").is_empty()); // another release's index says nothing of it
+    let removed = store.prune(1, Some("2026.12")).unwrap();
+    assert_eq!(removed, [("world".to_owned(), "2026.10".to_owned())]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn the_lock_excludes_waits_and_breaks_stale_locks() {
     let root = scratch("lock");
     let path = root.join(".lock");
