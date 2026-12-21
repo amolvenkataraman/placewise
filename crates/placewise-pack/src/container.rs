@@ -86,6 +86,15 @@ pub trait Container {
         Ok(self.array(name)?.map(|(info, _)| info))
     }
 
+    /// The SHA-256 of section `name`'s raw bytes as the pack's directory records it, read without
+    /// reading the section: the same in a pack's published and inflated forms (docs/pack-format.md,
+    /// "Installed form"). None for a pack with no directory of hashes (schemas 1 and 2) or no
+    /// section of that name.
+    fn section_sha256(&self, name: &str) -> Option<[u8; 32]> {
+        let _ = name;
+        None
+    }
+
     /// A layer's string table, None when it has none. Schemas 1 and 2: `<layer>/strings.bin`
     /// and `<layer>/strings.idx.npy`.
     fn strings(&self, layer: &str) -> Result<Option<StringTable<'_>>, Error> {
