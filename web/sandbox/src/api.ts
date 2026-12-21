@@ -1,5 +1,6 @@
 // The Sandbox server's own endpoints (src/placewise/service/sandbox): the packs' state, the start
-// the user agrees to, and the packs the map asks for. Nothing is downloaded before `start`.
+// the user agrees to, the packs the map asks for, and those to delete again. Nothing is downloaded
+// before `start`.
 
 import type { PackInfo } from "placewise";
 
@@ -63,3 +64,5 @@ export const postStart = () => post<SandboxState>("/sandbox/start", {});
 /** The packs wanted now, and those to fetch after them that the map may want soon (`ahead`). */
 export const postPacks = (names: string[], retry = false, ahead: string[] = []) =>
   post<SandboxState>("/sandbox/packs", { names, retry, ahead });
+/** Deletes fetched packs from the cache, so they are fetched again, cold (the base packs stay). */
+export const postForget = (names: string[]) => post<SandboxState>("/sandbox/forget", { names });

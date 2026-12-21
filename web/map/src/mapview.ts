@@ -68,7 +68,7 @@ export function serveTiles(engine: PageEngine, metrics: TileMetrics, cache = new
           geometry: false,
           labels: true,
           worldview: [url.searchParams.get("wv") ?? DE_FACTO],
-          languages: [url.searchParams.get("lang") ?? LOCAL],
+          languages: (url.searchParams.get("lang") ?? LOCAL).split(","),
           layers: (url.searchParams.get("layers") ?? "").split(",").filter(Boolean),
         }
       : { geometry: true, labels: false, layers: [decodeURIComponent(parts[1])] };
@@ -100,7 +100,15 @@ export interface MapOptions {
   theme: Theme;
   label: string;
   shown(layer: TileLayer): boolean;
+  /** `mercator` (the default) or `globe` (PROJECTIONS) */
+  projection?: Projection;
 }
+
+/** The projections MapLibre draws, and so the map offers: Mercator, the web's tiles' own, and the
+ * globe, which shows the world's sizes as they are and turns into Mercator as it zooms in
+ * (docs/sandbox.md, "Projections"). */
+export const PROJECTIONS = ["mercator", "globe"] as const;
+export type Projection = (typeof PROJECTIONS)[number];
 
 export class MapView {
   readonly map: maplibregl.Map;
@@ -117,6 +125,7 @@ export class MapView {
   private again = false;
   private readonly lit = new Set<string>(); // the layers with a highlight to draw (styleLayers)
   private imagery: ImagerySource | null = null;
+  private shape: Projection = "mercator";
 
   constructor(options: MapOptions) {
     this.view = options.view;
@@ -146,6 +155,7 @@ export class MapView {
         resolve();
       });
     });
+    if (options.projection) this.setProjection(options.projection);
     this.map.on("idle", () => this.settleLabels());
     this.map.on("error", (event) => {
       // a tile of a layer that just left, or one the map stopped wanting
@@ -313,6 +323,18 @@ export class MapView {
     if (lang === this.lang) return;
     this.lang = lang;
     this.relabel();
+  }
+
+  /** Draws the map in `projection`: nothing is fetched again, the tiles are the same. */
+  setProjection(projection: Projection) {
+    this.shape = projection;
+    void this.ready.then(() => {
+      if (this.shape === projection) this.map.setProjection({ type: projection });
+    });
+  }
+
+  get projection(): Projection {
+    return this.shape;
   }
 
   setTheme(theme: Theme) {

@@ -9,6 +9,8 @@
     POST /sandbox/start          the user agrees to fetching: read the index, get the base packs
     POST /sandbox/packs          {"names": [...], "retry": false, "ahead": [...]}: the packs wanted
                                  next, and those to fetch after them that the map may want soon
+    POST /sandbox/forget         {"names": [...]}: delete fetched packs from the cache, to measure a
+                                 cold start again (the base packs stay)
     GET /decisions/<file>        the decision register, read-only, when one is given (decisions.py)
     GET /coverage/report.json    the release's coverage report, when there is one (coverage.py)
     /v1/...                      the HTTP JSON API (routes.py), the fallback engine (?engine=http)
@@ -19,7 +21,7 @@ fallback, and what `?engine=http` asks.
 
 The server binds loopback addresses only and answers only requests addressed to localhost (the
 API's Host check, against DNS rebinding); it serves no directory listings and nothing outside its
-mounts. Any site a browser has open can send a POST to localhost, so the two that make the server
+mounts. Any site a browser has open can send a POST to localhost, so the three that make the server
 act take one only from this page: its own Origin, and a JSON body, which other sites can't send
 without a permission this server never gives.
 """
@@ -45,7 +47,7 @@ from .library import CacheLibrary, LocalLibrary
 from .mounts import PACKS_INDEX, PACKS_PREFIX, Packs, ReadyGeocoder, pack_mounts, source_info
 
 STATE, CATALOG = "/sandbox/state", "/sandbox/catalog"
-START, WANT = "/sandbox/start", "/sandbox/packs"
+START, WANT, FORGET = "/sandbox/start", "/sandbox/packs", "/sandbox/forget"
 
 
 def check_loopback(host):
@@ -68,7 +70,7 @@ class SandboxHandler(FileReplies, Handler):
             return super()._handle()
         self._check_host()
         self._check_proxy()
-        if path in (START, WANT):
+        if path in (START, WANT, FORGET):
             return self._act(path)
         if self.command not in ("GET", "HEAD"):
             raise ApiError(405, "method_not_allowed", "use GET or HEAD", {"Allow": "GET, HEAD"})
@@ -88,7 +90,7 @@ class SandboxHandler(FileReplies, Handler):
         self._send_file(found, cache="no-cache")
 
     def _act(self, path):
-        """The two requests that make the server do something, from its own page only."""
+        """The requests that make the server do something, from its own page only."""
         if self.command != "POST":
             raise ApiError(405, "method_not_allowed", "use POST", {"Allow": "POST"})
         self._check_same_origin()
@@ -96,6 +98,8 @@ class SandboxHandler(FileReplies, Handler):
         library = self.server.library
         if path == START:
             library.start()
+        elif path == FORGET:
+            library.forget(_names(body))
         else:
             names, retry, ahead = _wanted(body)
             library.want(names, retry, ahead=ahead)
@@ -117,6 +121,16 @@ class SandboxHandler(FileReplies, Handler):
         if body is None:
             raise ApiError(404, "not_found", "this release has no coverage report")
         self._send_bytes(body, "application/json", "gzip" if gzip else None)
+
+
+def _names(body):
+    """The names of a POST /sandbox/forget body."""
+    names = body.get("names") if isinstance(body, dict) else None
+    if not isinstance(names, list) or not all(isinstance(n, str) for n in names):
+        raise bad('send {"names": ["can", ...]}')
+    if len(names) > const.SANDBOX_MAX_WANTED:
+        raise bad(f"at most {const.SANDBOX_MAX_WANTED} packs at a time")
+    return names
 
 
 def _wanted(body):

@@ -51,8 +51,9 @@ coverage report in place of the release's own.
 
 ## Using the map
 
-The map fills the window. The search box floats over it, the worldview control is at the bottom
-right, and the tabs (Explore, Layers, Data, Places, Decisions) open a drawer that starts closed. On
+The map fills the window. The search box floats over it, the language and worldview controls are
+at the bottom right, and the tabs (Explore, Layers, Data, Places, Decisions) open a drawer that
+starts closed. On
 a phone the tabs are at the bottom and the drawer comes up from there. The page follows your
 system's light or dark colours; **Theme** switches them.
 
@@ -61,6 +62,11 @@ the smallest area that is large enough to aim at, so France from afar, then a re
 department, a district or a park. The card has the place's kind, id and codes, its source and
 licence, the worldviews that see it otherwise, its names, the other areas at that spot, and a
 breadcrumb whose steps lead back out. The map never zooms out on a click.
+
+**Right-click** (or long-press on a touch screen) where areas lie on each other, a park on a county
+in a state, to choose one: a menu lists every area under the pointer, smallest first, with what each
+is, and marks the one a click opens. The tooltip says how many more are there. Arrow keys move
+through the menu, Enter opens one, Escape closes it.
 
 ![Cher's card: its breadcrumb, id, source and licence](images/sandbox-card.png)
 
@@ -77,7 +83,8 @@ shows:
 - every decision id, linked to the Decisions tab, with its computed status (approved, expired,
   proposed);
 - **names in every language**: for each place in the answer, every name the names tables hold,
-  with its language tag, kind (official, short, alternate, ...) and source;
+  with its language tag, kind (official, short, alternate, ...) and source. A place the open packs
+  have no other names for is listed greyed out, with nothing to open (the card's list likewise);
 - the answer as JSON.
 
 ![Srinagar, in English: every field with the layer that answered and its sources'
@@ -85,6 +92,12 @@ licences](images/sandbox-inspector.png)
 
 ![Aksai Chin: de facto, India's and Taiwan's answers side by side, the views that agree, and China's
 names in every language with their sources](images/sandbox-inspector-views.png)
+
+**Language.** "Names in" at the bottom right names the labels and the answers: local languages
+(each place in its own, the default), your browser's locale, a common language, any a names pack
+holds, or, under "Another locale or a list", any BCP 47 tag (`pt-BR`, `zh-Hant-HK`) or tags to fall
+back along (`fr, en`), as the engine resolves them ([naming.md](naming.md#resolution-order)). The
+names packs of each language in the list are fetched.
 
 **Worldview.** Pick one by its full name at the bottom right. The disputed areas and the borders a
 view moves are drawn again and the map relabelled. A disputed area has thin grey hatching where the
@@ -108,20 +121,27 @@ every point of it, with their sources, and the fields that straddle it. Drag for
 polygon's vertices and double-click, press Enter or click the first vertex to close it (Backspace
 takes one back, Escape stops).
 
-**Links.** The address holds what you see, so it can be copied: the place
-(`#lat=..&lon=..&z=..`), the worldview and the compared one (`&wv=IN&vs=CN`), the language
-(`&lang=ja`), an area (`#area=south,west,north,east` or `#area=p:lon lat,lon lat,...`), a place from
-the Places tab (`#ql=<name>`) or a decision (`#decision=<id>`).
+**Links.** The address holds what you see, so it can be copied or reloaded: the place
+(`#lat=..&lon=..&z=..`) and the point resolved there (`&pin=lat,lon`, with `&name=` for a search
+result) or the card open (`&pin=lat,lon&card=<id>`, the point clicked and the area's id), an area
+(`#area=south,west,north,east` or `#area=p:lon lat,lon lat,...`), a place from the Places tab
+(`#ql=<name>`) or a decision (`#decision=<id>`); and with any of them the open tab (`&tab=layers`),
+the Data tab's colours and country (`&color=depth&country=FR`), the projection (`&proj=globe`), the
+worldview and the compared one (`&wv=IN&vs=CN`) and the language (`&lang=ja`, `&lang=pt-BR,en`).
+Imagery, the layer switches and the theme stay in the browser, not the address: a link never
+fetches imagery from a provider the reader didn't choose.
 
 ## The tabs
 
 **Explore** holds the open card or answer, the area tools and a six-step guided tour.
 
-**Layers** has a switch per kind of layer and the language of the labels: `local` (each place in its
-own, the default), English, or any language a names pack or the names tables cover. The last
-section lists every layer of the open packs, with its feature count and the zoom it starts at.
-The switches are remembered in the browser. Postcodes, towns, metro areas, time zones, airports and
-notable places start switched off.
+**Layers** has the projection ([below](#projections)), imagery, a switch per kind of layer, and
+a list of every layer of the open packs, with its feature count and the zoom it starts at. The
+switches are remembered in the browser; **Reset** beside them puts every layer back as at first.
+Postcodes, towns, metro areas, time zones, airports and notable places start switched off. **Reset
+every setting**, at the end of the tab, does that and turns imagery off, the projection back to
+Mercator, the language to local, the worldview to de facto, the comparison and the Data tab's
+colours off, and the theme back to the system's. Imagery keys stay.
 
 **Imagery** lays aerial or satellite imagery under the map, to check placewise's outlines against
 the ground. There is none until you choose one. The fills then clear and the lines turn light, and
@@ -154,7 +174,12 @@ allow it. Apple's imagery can't be drawn by another map library.
   card: the share of its people each field answers, its names, and its known gaps. European park
   outlines are among those: their source was down when 2026.12 was built;
 - **Packs**: every pack of the release, its size, and whether it is open, on your machine, or needs
-  the share-alike setting;
+  the share-alike setting. **Fetch all** downloads every pack the release has (names packs aside)
+  after what the map wants, without opening them, so nothing waits for a download; **Remove
+  fetched** deletes them from the cache again (the base packs stay) and drops the tiles the page
+  made, so a cold start can be measured as often as a warm one. Each says how much first. Both are
+  for a Sandbox that fetches its packs; packs given with `--packs` or `--data-dir` are yours, and
+  never deleted;
 - **Sources**: each source's licence, the day it was retrieved, and the packs that use it;
 - **Trace**: how the last answer was found, step by step.
 
@@ -172,6 +197,26 @@ mainland US. Each opens its region and resolves its point under every view.
 answer](images/sandbox-quicklink-kalapani-np.png)
 
 **Decisions** goes through the decision register: see [below](#the-decision-register).
+
+## Projections
+
+The map is drawn in **Mercator** by default, and can be drawn as a **globe** (Layers, Projection;
+`&proj=globe`). MapLibre, which draws it, has these two (and a perspective view meant for 3D); the
+engine's tiles are the same for both, so switching fetches nothing.
+
+| Projection | Keeps | Distorts | For |
+|---|---|---|---|
+| Mercator | shapes and angles; north is up everywhere | sizes, more towards the poles: Greenland is drawn about as large as Africa, which is 14 times its size | a country, a city, a street: where it matters most, the distortion is nil |
+| Globe | sizes and shapes as seen from space, truest in the middle of the view | towards the rim, as any view of a ball does | the world and the continents: comparing countries, disputes between them, the coverage map |
+| Equal Earth (not offered) | areas exactly, on a flat map of the whole world | shapes, towards the edges | a static world map of shares and counts |
+
+The globe turns into Mercator as it zooms in, so it costs nothing at city scale; it is the closest
+the Sandbox can get to an equal-area view at world scale. **Equal Earth** (Šavrič, Patterson and
+Jenny, 2018) is the defensible choice for a flat world choropleth, the Data tab's coverage map
+above all, where Mercator makes northern countries look larger than they are. MapLibre can't draw
+it: its tiles and its camera are Mercator's. Offering it would take a second renderer of the
+world's outlines (the engine's low-zoom tiles, read and reprojected in the page), for the coverage
+map and the documentation's pictures only. Until then, use the globe to compare sizes.
 
 ## The decision register
 

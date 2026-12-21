@@ -80,6 +80,10 @@ class LocalLibrary:
     def want(self, names, retry=False, ahead=()):
         """Everything there is is ready already."""
 
+    def forget(self, names):
+        """Packs on this machine are the user's own: never deleted."""
+        raise ApiError(409, "not_cached", "these packs are on this machine, not in the Sandbox's cache")
+
     def close(self):
         pass
 
@@ -195,6 +199,28 @@ class CacheLibrary:
                 size = self._catalog[name]["size"]
                 self._states[name] = self._marked(name, {"state": QUEUED, "size": size})
             self._cond.notify_all()
+
+    def forget(self, names):
+        """Delete `names` from the cache and stop serving them, so the next time the page asks they
+        are downloaded again (a cold start, to measure). The base packs stay; a pack being fetched
+        now finishes first."""
+        with self._cond:
+            if self._release is None:
+                raise ApiError(409, "not_ready", "the release's index hasn't been read yet")
+            for name in names:
+                if name not in self._catalog:
+                    raise ApiError(400, "bad_request", f"the release has no pack named {name[:80]!r}")
+                if name in self._base():
+                    raise ApiError(400, "bad_request", f"{name} is a base pack: the map is drawn from it")
+            for name in names:
+                if self._states.get(name, {}).get("state") in (CHECKING, FETCHING):
+                    continue
+                if name in self._queue:
+                    self._queue.remove(name)
+                self.packs.remove(name)
+                for version in self.store.installed().get(name, ()):
+                    self.store.remove(name, version)
+                self._states.pop(name, None)
 
     def close(self):
         with self._cond:

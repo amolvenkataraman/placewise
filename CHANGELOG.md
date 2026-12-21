@@ -79,7 +79,11 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   by side, and see what the data covers in each country. It asks before it downloads, and fetches a
   country's detail as you zoom in, two zooms before it needs it. Zooming back out redraws from the
   page's own tiles. Satellite or aerial imagery under the map, off until chosen, checks outlines
-  against the ground ([docs/sandbox.md](docs/sandbox.md)).
+  against the ground. The address keeps the point or card open, the tab, the data view and the
+  projection, so a link or a reload shows the same; a right-click chooses among the areas under the
+  pointer; names can be in any locale or a list of languages; the map can be a globe; settings
+  reset one by one or all at once; and every pack can be fetched, or removed to measure a cold start,
+  at once ([docs/sandbox.md](docs/sandbox.md)).
 - **HTTP.** `Client` has every method a `Geocoder` has; the server gains `/v1/lookup_area` and
   `/v1/parse`, and `near`, `altitude_m` and `languages` on lookups.
 - The same answers, bit for bit, on every platform ([docs/determinism.md](docs/determinism.md)).

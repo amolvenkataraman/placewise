@@ -57,8 +57,14 @@ export function isAlways(name: string, p: CatalogEntry): boolean {
 
 const tagKey = (tag: string) => tag.toLowerCase();
 
-/** The names packs that hold `language` for the packs `open` (`zh-Hans` is also in a pack of `zh`). */
+/** The names packs that hold `language` for the packs `open` (`zh-Hans` is also in a pack of `zh`);
+ * for a list (`zh-Hant-HK,fr`), those of each language in its order. */
 export function namesPacks(catalog: Catalog, language: string, open: string[]): string[] {
+  if (language.includes(",")) {
+    const out: string[] = [];
+    for (const tag of language.split(",")) for (const name of namesPacks(catalog, tag.trim(), open)) if (!out.includes(name)) out.push(name);
+    return out;
+  }
   if (language === "local") return [];
   const want = tagKey(language);
   const base = want.split("-")[0];

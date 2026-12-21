@@ -7,6 +7,8 @@
 import { BarChart3, Layers, MapPin, Moon, Scale, Star, Sun, X } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { AreaMenu } from "@/components/AreaMenu";
+import { LanguagePicker } from "@/components/LanguagePicker";
 import { LayersPanel } from "@/components/LayersPanel";
 import { useStore } from "@/lib/store";
 import { drawerActions, drawerState } from "@/pagestate";
@@ -78,6 +80,9 @@ const EXPLORE = (
         <li>
           <strong>Double-click</strong> to resolve the exact point: every field, its source, and how each worldview
           answers.
+        </li>
+        <li>
+          <strong>Right-click</strong> where areas lie on each other to choose one.
         </li>
         <li>
           <strong>Zoom in</strong> and the detail of the countries in view loads by itself.
@@ -268,7 +273,8 @@ export function App() {
           Drawing the world…
         </p>
 
-        <div id="views" role="group" aria-label="Worldview">
+        <div id="views" role="group" aria-label="Worldview and language">
+          <LanguagePicker />
           <label className="view-pick">
             <span id="worldview-label">Worldview</span>
             <select id="worldview" title="Who answers where borders are disputed" />
@@ -289,6 +295,7 @@ export function App() {
         <p id="toast" role="alert" hidden />
       </div>
       <div id="tip" role="presentation" hidden />
+      <AreaMenu />
       <div id="start-screen" hidden />
     </>
   );

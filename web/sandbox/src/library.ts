@@ -2,7 +2,7 @@
 // their downloads, and opens each in the engine as it arrives. Nothing reloads: the engine keeps
 // what it has read, and `generation` tells an answer made before a change from one made after.
 
-import { type SandboxState, type ServedIndex, type PackStatus, getCatalog, getIndex, getState, postPacks, postStart } from "./api";
+import { type SandboxState, type ServedIndex, type PackStatus, getCatalog, getIndex, getState, postForget, postPacks, postStart } from "./api";
 import type { PageEngine } from "@placewise/map";
 import type { SourceInfo } from "./inspector";
 import { type Catalog, type Wish, ahead, attached, isRegional, wanted } from "@placewise/map";
@@ -31,6 +31,12 @@ export interface Library {
   /** Ask for one pack whatever the map shows (the Data tab's button). */
   ask(name: string): void;
   retry(names: string[]): void;
+  /** Fetch `names` into the cache, after what the map wants, without opening them (the Data tab's
+   * "Fetch all"). */
+  fetchAll(names: string[]): void;
+  /** Close `names` in the engine and delete them from the cache; the map then fetches what it
+   * needs again, cold (the Data tab's "Remove fetched"). */
+  forget(names: string[]): Promise<void>;
 }
 
 export function createLibrary(
@@ -48,6 +54,8 @@ export function createLibrary(
   let want: string[] = [];
   let early: string[] = []; // fetched ahead: the map may want them soon
   let asked = new Set<string>(); // packs asked for by hand: wanted whatever the map shows
+  let bulk: string[] = []; // fetched by hand, all at once: after the rest, and not opened
+  const leaving = new Set<string>(); // being deleted: not opened, and closed if open
   let lastWish: Wish | null = null;
   let generation = 0;
   let polling = false;
@@ -59,7 +67,8 @@ export function createLibrary(
     if (broken.has(name)) return { state: "failed", error: "The engine could not open this pack.", size: catalog[name]?.size };
     return state.packs[name] ?? { state: "absent", size: catalog[name]?.size };
   };
-  const isReady = (name: string) => !broken.has(name) && state.packs[name]?.state === "ready" && index.packs.some((p) => p.name === name);
+  const isReady = (name: string) =>
+    !broken.has(name) && !leaving.has(name) && state.packs[name]?.state === "ready" && index.packs.some((p) => p.name === name);
   const served = (name: string) => state.packs[name]?.state !== "refused" && (state.mode === "cache" || name in state.packs);
 
   /** Opens what is ready and wanted, closes what has to make room; one change at a time. */
@@ -75,7 +84,7 @@ export function createLibrary(
           index = await getIndex();
         }
         used = [...want.filter((n) => isRegional(catalog[n])), ...used.filter((n) => !want.includes(n))];
-        const others = open.filter((n) => !isRegional(catalog[n]));
+        const others = open.filter((n) => !isRegional(catalog[n]) && !leaving.has(n));
         const next = attached(catalog, want, isReady, [...others, ...used.filter((n) => open.includes(n))]);
         if (!next.length || next.join() === open.join()) continue;
         try {
@@ -145,17 +154,18 @@ export function createLibrary(
     }
   };
 
-  const wish = (next: Wish) => {
+  const wish = (next: Wish, force = false) => {
     lastWish = next;
     const list = wanted(catalog, next, served);
     for (const n of asked) if (!list.includes(n)) list.push(n);
     const missing = list.filter((n) => !isReady(n) && status(n).state !== "failed");
     const later = saveData() ? [] : ahead(catalog, next, served).filter((n) => !isReady(n) && !list.includes(n) && status(n).state !== "failed");
+    for (const n of bulk) if (!isReady(n) && !list.includes(n) && !later.includes(n) && status(n).state !== "failed") later.push(n);
     const changed = list.join() !== want.join();
     const earlier = later.join() !== early.join();
     want = list;
     early = later;
-    if ((changed && missing.length) || earlier) void request(missing, false);
+    if ((changed && missing.length) || earlier || force) void request(missing, false);
     if (changed) onChange("state");
     void sync();
   };
@@ -200,6 +210,26 @@ export function createLibrary(
       for (const n of names) broken.delete(n);
       if (state.error) void postStart().then(take, () => poll());
       else void request(names, true);
+    },
+    fetchAll(names) {
+      bulk = names.filter((n) => served(n));
+      if (lastWish) wish(lastWish);
+    },
+    async forget(names) {
+      bulk = bulk.filter((n) => !names.includes(n));
+      for (const n of names) {
+        asked.delete(n);
+        leaving.add(n);
+        broken.delete(n);
+      }
+      await sync(); // the engine lets go of them first: it reads their files
+      try {
+        take(await postForget(names));
+        index = await getIndex();
+      } finally {
+        for (const n of names) leaving.delete(n);
+      }
+      if (lastWish) wish(lastWish, true); // what the map shows, fetched again
     },
   };
 }

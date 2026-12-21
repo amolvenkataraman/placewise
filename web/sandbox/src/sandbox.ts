@@ -9,14 +9,17 @@
 // - worldviews, and two of them side by side (compare.ts);
 // - a drawer with five tabs: Explore, Layers, Data (data.ts), Places and Decisions (decisions.ts).
 //
-// The hash is the page's state (route.ts): #decision=<id>, #ql=<quick-link>, #lat=..&lon=..&z=..,
-// #area=<box or polygon>, with &wv=<view>, &vs=<compared view> and &lang=<language>.
+// The hash is the page's state (route.ts): #decision=<id>, #ql=<quick-link>, #lat=..&lon=..&z=..
+// with the point or card open (&pin=, &card=), #area=<box or polygon>; with any of them the tab,
+// the Data tab's colours, the projection, &wv=<view>, &vs=<compared view> and &lang=<language>.
 
 import * as maplibregl from "maplibre-gl";
 import type { Result } from "placewise";
 
 import { type SandboxState, getState } from "./api";
 import { kindOf, showCard } from "./card";
+import { layerActions } from "./layerpanel";
+import { imageryActions } from "./imagerypanel";
 import { setupCompare } from "./compare";
 import { setupData } from "./data";
 import { type Register, loadRegister, renderEntry, renderList } from "./decisions";
@@ -29,19 +32,29 @@ import { setupImagery } from "./imagerypanel";
 import { setupLayerPanel } from "./layerpanel";
 import { VIEWS, role, sourceId } from "@placewise/map";
 import { createLibrary } from "./library";
-import { type MapArea, MapView, isLabel, serveTiles } from "@placewise/map";
+import { type MapArea, MapView, type Projection, isLabel, serveTiles } from "@placewise/map";
 import type { TileCache } from "@placewise/map";
 import { escapeHtml } from "./markdown";
 import { flushSync } from "react-dom";
 import { AHEAD_ZOOMS, COUNTRY_ZOOM, isRegional, languageName, packTitle } from "@placewise/map";
-import { drawerActions, drawerState, languageActions, languageState } from "./pagestate";
+import {
+  drawerActions,
+  drawerState,
+  languageActions,
+  languageState,
+  menuActions,
+  menuState,
+  projectionActions,
+  projectionState,
+  settingsActions,
+} from "./pagestate";
 import { renderProgress } from "./progress";
 import { ALL as QUICKLINKS, GROUPS, quickHash } from "./quicklinks";
 import { METRICS, type Report, loadReport, underView } from "./report";
 import { DE_FACTO, LOCAL, type Route, formatArea, formatHash, parseArea, parseHash } from "./route";
 import { setupSearch } from "./search";
 import { agreed, askToStart } from "./start";
-import { setupTheme } from "./theme";
+import { setupTheme, themeActions } from "./theme";
 import { setupTour } from "./tour";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
@@ -140,11 +153,26 @@ function setupDrawer(onShow: (tab: string | null) => void) {
 async function main() {
   let route = parseHash(location.hash);
   const lang = () => route.lang ?? LOCAL;
+  /** What the address keeps with any route: the tab, the Data tab's view, the projection. */
+  const ui: Pick<Route, "tab" | "color" | "country" | "proj"> = { tab: route.tab, color: route.color, country: route.country, proj: route.proj };
+  const keepUi = (patch: typeof ui) => {
+    Object.assign(ui, patch);
+    setRoute(route);
+  };
   const views: MapView[] = [];
   const theme = setupTheme((t) => views.forEach((v) => v.setTheme(t)));
   const drawerTabs = setupDrawer((tab) => {
     if (tab === "data") data.render();
+    keepUi({ tab: tab ?? undefined });
   });
+  let projection: Projection = route.proj === "globe" ? "globe" : "mercator";
+  projectionState.set({ value: projection });
+  projectionActions.choose = (value) => {
+    projection = value === "globe" ? "globe" : "mercator";
+    projectionState.set({ value: projection });
+    for (const v of views) v.setProjection(projection);
+    keepUi({ proj: projection === "mercator" ? undefined : projection });
+  };
   const showTab = (name: string) => drawerTabs.show(name);
 
   const panel = setupLayerPanel(() => {
@@ -154,7 +182,7 @@ async function main() {
   });
   const imagery = setupImagery((id, key) => views.forEach((v) => v.setImagery(id, key)));
   const makeMap = (container: HTMLElement, view: string, label: string, at: { center: [number, number]; zoom: number }) => {
-    const made = new MapView({ container, ...at, view, lang: lang(), theme: theme(), label, shown: panel.shown });
+    const made = new MapView({ container, ...at, view, lang: lang(), theme: theme(), label, shown: panel.shown, projection });
     views.push(made);
     void made.ready.then(() => {
       if (imagery.chosen) made.setImagery(imagery.chosen.id, imagery.chosen.key);
@@ -164,7 +192,7 @@ async function main() {
   const firstQuick = route.ql ? QUICKLINKS.find((l) => l.name === route.ql) : undefined;
   tileCache = serveTiles(engine, metrics);
   const main = makeMap($("#map"), route.wv, "Map", {
-    center: [firstQuick?.lon ?? route.lon ?? 12, firstQuick?.lat ?? route.lat ?? 24],
+    center: [firstQuick?.lon ?? route.lon ?? route.pin?.[1] ?? 12, firstQuick?.lat ?? route.lat ?? route.pin?.[0] ?? 24],
     zoom: firstQuick?.z ?? route.z ?? (phone.matches ? 1.05 : 1.9),
   });
   const { map } = main;
@@ -235,7 +263,7 @@ async function main() {
     const names = library.open.filter((n) => library.catalog[n]?.kind === "names").length;
     const note =
       engine.kind !== "wasm" ? `No layers: the wasm engine didn't start (${engine.kind}).`
-      : names ? `${names} names pack${names > 1 ? "s" : ""} open: they name places in the language chosen above.` : "";
+      : names ? `${names} names pack${names > 1 ? "s" : ""} open: they name places in the language chosen at the bottom right.` : "";
     panel.render(main.layers, (pack) => (ctx.layerSources[pack] ?? []).map((s) => ctx.sources[s]?.licence ?? ""), note);
   };
 
@@ -283,6 +311,9 @@ async function main() {
   const packsOpen = new Promise<void>((resolve) => (firstPacks = resolve));
   const readReport = async () => {
     report ??= await loadReport().catch(() => null);
+    // the colours and the country the address asked for, now that there is a report
+    if (report && ui.color && !data.metric) data.showMap(ui.color);
+    if (report && ui.country && !data.country) data.showCountry(ui.country);
     data.render();
   };
 
@@ -291,14 +322,22 @@ async function main() {
     const tags = new Set<string>();
     for (const p of Object.values(library.catalog)) if (p.kind === "names") for (const t of p.languages) if (/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(t)) tags.add(t);
     for (const t of COMMON_LANGUAGES) tags.delete(t);
-    if (route.lang && !COMMON_LANGUAGES.includes(route.lang)) tags.add(route.lang);
+    if (route.lang && !route.lang.includes(",") && !COMMON_LANGUAGES.includes(route.lang)) tags.add(route.lang);
     const key = [...tags].join();
     if (key === languagesFor && languageState.get().common.length) return;
     languagesFor = key;
-    const option = (t: string): [string, string] => [t, t === LOCAL ? "each place's own language" : languageName(t)];
+    // the browser's locale (en-CA, pt-BR): its own option unless a common language is that tag
+    const mine = navigator.languages?.[0] ?? navigator.language ?? "";
+    const own = /^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(mine) ? mine : "";
+    tags.delete(own);
+    const option = (t: string): [string, string] => [
+      t,
+      t === LOCAL ? "Local languages" : t === own ? `${languageName(t)} (your browser's)` : languageName(t),
+    ];
     languageState.set({
       common: [option(LOCAL), ...COMMON_LANGUAGES.map(option)],
       more: [...tags].map(option).sort((a, b) => a[1].localeCompare(b[1])),
+      browser: own && !COMMON_LANGUAGES.includes(own) ? option(own) : null,
       value: lang(),
     });
   };
@@ -316,16 +355,25 @@ async function main() {
   const drawHint = $("#draw-hint");
   const drawButtons = { box: $<HTMLButtonElement>("#draw-box"), polygon: $<HTMLButtonElement>("#draw-polygon") };
 
-  /** Writes `next` to the URL without reacting to it (the page is already showing it). */
+  /** Writes `next` to the URL without reacting to it (the page is already showing it), with the
+   * settings any route keeps. */
   const setRoute = (next: Route) => {
-    route = next;
-    const hash = formatHash(next);
+    route = { ...next, ...ui };
+    const hash = formatHash(route);
     if (hash !== location.hash) history.replaceState(null, "", hash === "#" ? location.pathname + location.search : hash);
   };
-  /** The route of the map's place, with the views and the language kept. */
+  /** The pin the address asked for, while it waits for its area to be drawn. */
+  let pending: Route | null = null;
+  /** The open point or card, as the address has it. */
+  const pinned = (): Pick<Route, "pin" | "name" | "card"> => {
+    if (subject?.kind === "point") return { pin: [subject.lat, subject.lon], name: subject.title ?? undefined };
+    if (subject?.kind === "card") return { pin: [subject.lat, subject.lon], card: subject.area.id };
+    return !subject && pending ? { pin: pending.pin, name: pending.name, card: pending.card } : {};
+  };
+  /** The route of the map's place and what is open there, with the views and the language kept. */
   const placeRoute = (): Route => {
     const c = map.getCenter().wrap();
-    return { lat: c.lat, lon: c.lng, z: map.getZoom(), wv: route.wv, vs: route.vs, lang: route.lang };
+    return { lat: c.lat, lon: c.lng, z: map.getZoom(), ...pinned(), wv: route.wv, vs: route.vs, lang: route.lang };
   };
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -350,13 +398,14 @@ async function main() {
   /** Closes what is open: its answer, its outline and its marker. */
   const clearSubject = () => {
     subject = null;
+    pending = null;
     inspecting++;
     marker.remove();
     draw.tool?.show(null);
     for (const v of views) v.mark(null);
     inspector.innerHTML = '<p class="muted">Click an area, double-click a point, or draw a box or a polygon.</p>';
     delete inspector.dataset.state;
-    if (route.ql || route.area || route.decision) setRoute(placeRoute());
+    setRoute(placeRoute());
   };
   /** Shows a box whole; `out`: even when that means zooming out. */
   const flyToBox = (box: Box, out: boolean) => {
@@ -373,6 +422,8 @@ async function main() {
       setRoute(placeRoute());
     }
     subject = { kind: "point", lat, lon, title: name };
+    pending = null;
+    if (!route.ql && !route.decision) setRoute(placeRoute());
     const call = ++inspecting;
     for (const v of views) v.mark(null);
     marker.setLngLat([lon, lat]).addTo(map);
@@ -392,6 +443,8 @@ async function main() {
       setRoute(placeRoute());
     }
     subject = { kind: "card", area, lat, lon, others };
+    pending = null;
+    setRoute(placeRoute());
     const call = ++inspecting;
     marker.remove();
     for (const v of views) v.mark(area);
@@ -411,6 +464,7 @@ async function main() {
     const area = parseArea(text);
     if (!area) return;
     subject = { kind: "area", text };
+    pending = null;
     const call = ++inspecting;
     marker.remove();
     for (const v of views) v.mark(null);
@@ -418,6 +472,43 @@ async function main() {
     showTab("explore");
     setRoute({ area: text, wv: route.wv, vs: route.vs, lang: route.lang });
     await inspectArea(inspector, ctx, area, route.wv, lang(), () => call === inspecting);
+  };
+
+  /** Opens what the address pins: the card of its area once the map draws it there, else the
+   * point resolved. */
+  const openPin = async (r: Route) => {
+    if (!r.pin) return;
+    const [lat, lon] = r.pin;
+    if (!r.card) {
+      void inspectPoint(lat, lon, r.name ?? null);
+    } else {
+      pending = r;
+      await main.ready;
+      const found = await new Promise<{ area: MapArea; all: MapArea[] } | null>((resolve) => {
+        const look = () => {
+          if (pending !== r) return done(null);
+          if (map.isMoving()) return;
+          const all = main.areasAt(map.project([lon, lat]));
+          const area = all.find((a) => a.id === r.card);
+          if (area) done({ area, all });
+        };
+        const timer = setTimeout(() => done(null), 30_000);
+        const done = (value: { area: MapArea; all: MapArea[] } | null) => {
+          clearTimeout(timer);
+          map.off("idle", look);
+          resolve(value);
+        };
+        map.on("idle", look);
+        look();
+      });
+      if (pending !== r) return; // something else was opened meanwhile
+      if (found) void openCard(found.area, lat, lon, found.all, "stay");
+      else {
+        toast(`${r.card} isn't drawn at ${lat}, ${lon} now: the point is resolved instead.`);
+        void inspectPoint(lat, lon);
+      }
+    }
+    if (r.tab && r.tab !== "explore") showTab(r.tab);
   };
 
   const again = () => {
@@ -432,7 +523,7 @@ async function main() {
     if (!subject) return;
     const now = subject;
     if (now.kind !== "area" && last && inspector.dataset.state === "done") {
-      const fresh = await engine.lookup(now.lat, now.lon, { worldview: [route.wv], languages: [lang()] }).catch(() => null);
+      const fresh = await engine.lookup(now.lat, now.lon, { worldview: [route.wv], languages: lang().split(",") }).catch(() => null);
       if (subject !== now || plain(fresh) === plain(last.result)) return;
     }
     const tab = drawerTabs.open;
@@ -501,6 +592,8 @@ async function main() {
     countryName,
     lastAnswer: () => last,
     paint: (fill) => views.forEach((v) => v.setLandFill(fill)),
+    changed: () => keepUi({ color: data.metric ?? undefined, country: data.country ?? undefined }),
+    forgot: () => tileCache?.drop(() => true), // a cold start: the tiles are made again too
     fly: async (code) => {
       const box = main.countryBox(code);
       if (box) return flyToBox(box, true);
@@ -535,6 +628,13 @@ async function main() {
         if (view !== main) switchTo(view.view, lang());
         void inspectPoint(at.lat, at.lng);
         reveal(at.lat, at.lng);
+      },
+      onMenu(all, picked, at, page) {
+        menuState.set({ ...page, items: all.map((a) => ({ name: a.name, kind: kindOf(a), picked: a === picked })) });
+        menuActions.choose = (i) => {
+          if (view !== main) switchTo(view.view, lang());
+          void openCard(all[i], at.lat, at.lng, all, "to");
+        };
       },
       busy: () => !!draw.tool?.mode,
       taken: () => !!draw.tool?.takeClick(),
@@ -710,6 +810,10 @@ async function main() {
     route = { ...next, vs: next.vs ?? compare.side?.view, wv: previous.wv, lang: previous.lang };
     if (next.wv !== previous.wv || (next.lang ?? LOCAL) !== (previous.lang ?? LOCAL)) switchTo(next.wv, next.lang ?? LOCAL);
     if (next.vs && next.vs !== compare.side?.view) void startCompare(next.vs).then(renderSides);
+    // what a link says of the settings; links inside the page say nothing of them
+    if (next.proj && next.proj !== projection) projectionActions.choose(next.proj);
+    if (next.color && next.color !== data.metric) data.showMap(next.color);
+    if (next.tab) showTab(next.tab);
     if (route.decision) {
       if (route.decision !== previous.decision || entrySection.hidden) openDecision(route.decision);
       return;
@@ -725,6 +829,11 @@ async function main() {
     }
     if (route.lat !== undefined && route.lon !== undefined) {
       map.flyTo({ center: [route.lon, route.lat], zoom: route.z ?? map.getZoom(), essential: true });
+    }
+    const [lat, lon] = route.pin ?? [];
+    const open = subject && subject.kind !== "area" ? subject : null;
+    if (route.pin && !(open?.lat === lat && open?.lon === lon && (subject?.kind === "card" ? subject.area.id : undefined) === route.card)) {
+      void openPin(route);
     }
   };
 
@@ -800,6 +909,19 @@ async function main() {
     data.showMap(null);
   });
   $("#tour-start").addEventListener("click", () => tour.start());
+
+  // --- every setting as at first ----------------------------------------------------------------------
+
+  settingsActions.resetAll = () => {
+    layerActions.reset();
+    imageryActions.choose(null);
+    projectionActions.choose("mercator");
+    themeActions.reset();
+    stopCompare();
+    data.reset();
+    switchTo(DE_FACTO, LOCAL);
+    toast("Every setting is as at first.");
+  };
 
   // --- wiring --------------------------------------------------------------------------------------
 
@@ -903,7 +1025,8 @@ async function main() {
   }
 
   // a link to an answer waits for a pack to answer it; the rest of the page does not
-  if (metrics.engine === "wasm" && (route.decision || route.ql || route.area || route.vs)) {
+  if (ui.tab && !route.pin) showTab(ui.tab);
+  if (metrics.engine === "wasm" && (route.decision || route.ql || route.area || route.vs || route.pin)) {
     if (!route.decision) showList();
     await packsOpen;
   }
@@ -920,7 +1043,7 @@ async function main() {
       void inspectAreaText(route.area);
       const box: Box = Array.isArray(area) ? area : [Math.min(...lats), Math.min(...lons), Math.max(...lats), Math.max(...lons)];
       flyToBox(box, true);
-    }
+    } else if (route.pin) void openPin(route);
   }
 }
 

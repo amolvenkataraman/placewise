@@ -28,6 +28,8 @@ export const layersState = store<LayersState>({ groups: [], packs: [], note: "" 
 export const layerActions = {
   setGroup: (_id: string, _on: boolean) => {},
   setLayer: (_key: string, _on: boolean) => {},
+  /** every group and layer as it is by default */
+  reset: () => {},
 };
 
 export interface LayerPanel {
@@ -79,6 +81,12 @@ export function setupLayerPanel(onChange: () => void): LayerPanel {
     saved[`group:${id}`] = on;
     for (const l of drawn) if (groupOf(l).id === id) delete saved[l.key];
     save();
+    publish();
+    onChange();
+  };
+  layerActions.reset = () => {
+    saved = {};
+    localStorage.removeItem(STORE);
     publish();
     onChange();
   };

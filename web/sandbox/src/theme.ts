@@ -16,6 +16,8 @@ export const themeState = store<{ theme: Theme }>({ theme: "light" });
 /** What the theme button does: set by setupTheme. */
 export const themeActions = {
   toggle: () => {},
+  /** back to the system's */
+  reset: () => {},
 };
 
 /** Follows the system until a theme is chosen; `onChange` runs on every change. */
@@ -32,6 +34,11 @@ export function setupTheme(onChange: (theme: Theme) => void): () => Theme {
   themeActions.toggle = () => {
     choice = theme() === "dark" ? "light" : "dark";
     localStorage.setItem(KEY, choice);
+    apply();
+  };
+  themeActions.reset = () => {
+    choice = "auto";
+    localStorage.removeItem(KEY);
     apply();
   };
   system.addEventListener("change", apply);

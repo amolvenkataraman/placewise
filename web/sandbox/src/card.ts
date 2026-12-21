@@ -57,7 +57,7 @@ export async function showCard(
   const head = (name: string) => `<h2 id="card-title">${escapeHtml(name)}</h2><p class="card-kind">${escapeHtml(kindOf(area))}</p>`;
   root.dataset.state = "pending";
   root.innerHTML = `<article class="card"><nav class="crumbs" aria-label="Where it is">${skeleton(1)}</nav>${head(area.name)}${skeleton(4)}</article>`;
-  const options = { worldview: [wv], languages: [lang] };
+  const options = { worldview: [wv], languages: lang.split(",") };
   const [answer, entity] = await Promise.all([
     ctx.engine.lookup(at.lat, at.lon, options).catch(() => null as Result | null),
     ctx.engine.get(area.id, options),
@@ -109,7 +109,7 @@ export async function showCard(
       <dl class="facts">${facts.map(([k, v]) => `<div><dt>${escapeHtml(k)}</dt><dd>${v}</dd></div>`).join("")}</dl>
       ${views}
       ${rest.length ? `<section><h3>Also here</h3><ul class="also">${rest.map((o, i) => `<li><button type="button" data-other="${i}">${escapeHtml(o.name)}</button> <span class="muted">${escapeHtml(kindOf(o))}</span></li>`).join("")}</ul></section>` : ""}
-      <details class="card-names"><summary>Names in every language</summary><div></div></details>
+      <p class="card-names names-empty" aria-busy="true">Names in every language <span class="muted">looking…</span></p>
       <p><button type="button" class="primary" id="card-resolve">Resolve this exact point</button>
         <span class="muted">or double-click the map</span></p>
     </article>`;
@@ -122,19 +122,18 @@ export async function showCard(
     if (other !== undefined) actions.open(rest[Number(other)]);
   });
   root.querySelector("#card-resolve")!.addEventListener("click", actions.resolve);
-  const names = root.querySelector<HTMLDetailsElement>(".card-names")!;
+  // the names are read now, so a list with nothing in it is never offered
+  const names = root.querySelector<HTMLElement>(".card-names")!;
   const row = place as (Entity & PlaceJson) | null;
   if (row?.layer === undefined || row.row === undefined) names.remove();
-  names.addEventListener("toggle", async () => {
-    const into = names.querySelector("div")!;
-    if (!names.open || into.childElementCount) return;
-    into.innerHTML = skeleton(3);
-    const found = await ctx.engine.names(row!.layer!, row!.row!, [lang]).catch(() => null);
-    into.innerHTML = found?.names.length
-      ? `<table class="names-table"><thead><tr><th scope="col">Name</th><th scope="col">Language</th><th scope="col">Kind</th></tr></thead><tbody>${found.names
+  else {
+    const found = await ctx.engine.names(row.layer, row.row, lang.split(",")).catch(() => null);
+    if (!isCurrent()) return;
+    names.outerHTML = found?.names.length
+      ? `<details class="card-names"><summary>Names in every language <span class="muted">${found.names.length}</span></summary><table class="names-table"><thead><tr><th scope="col">Name</th><th scope="col">Language</th><th scope="col">Kind</th></tr></thead><tbody>${found.names
           .map((n) => `<tr><td lang="${escapeHtml(n.tag)}" dir="auto">${escapeHtml(n.text)}</td><td><code>${escapeHtml(n.tag)}</code></td><td>${escapeHtml(n.kind)}</td></tr>`)
-          .join("")}</tbody></table>`
-      : `<p class="muted">The open packs hold no other names for it.</p>`;
-  });
+          .join("")}</tbody></table></details>`
+      : `<p class="card-names names-empty" aria-disabled="true">Names in every language <span class="muted">none: the open packs hold no other names for it</span></p>`;
+  }
   root.dataset.state = "done";
 }

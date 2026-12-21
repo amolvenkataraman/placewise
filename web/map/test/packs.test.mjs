@@ -113,3 +113,9 @@ test("packs have names for people", () => {
   assert.equal(bytes(3_140_000), "3.1 MB");
   assert.equal(bytes(640), "1 KB");
 });
+
+test("a list of languages wants the names packs of each, in its order", () => {
+  assert.deepEqual(namesPacks(catalog, "zh-Hant-HK,fr", ["world"]), ["world-names-zh", "world-names-fr"]);
+  assert.deepEqual(namesPacks(catalog, "local,fr", ["world"]), ["world-names-fr"]);
+  assert.deepEqual(namesPacks(catalog, "fr,fr-CA", ["world"]), ["world-names-fr"]);
+});

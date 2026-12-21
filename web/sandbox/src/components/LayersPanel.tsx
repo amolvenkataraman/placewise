@@ -1,42 +1,51 @@
-// The Layers tab: the language places are named in, imagery under the map, a switch per kind of
-// layer, and every layer of the open packs. sandbox.ts and layerpanel.ts keep its state.
+// The Layers tab: the projection, imagery under the map, a switch per kind of layer, every layer
+// of the open packs, and a reset of each, or of every setting of the page. sandbox.ts and
+// layerpanel.ts keep its state; the language is chosen beside the worldview (LanguagePicker.tsx).
 
 import { IMAGERY, imagerySource } from "@placewise/map";
+import type { ReactNode } from "react";
 
 import { NativeSelect } from "@/components/ui/native-select";
 import { Switch } from "@/components/ui/switch";
 import { imageryActions, imageryState } from "@/imagerypanel";
 import { layerActions, layersState } from "@/layerpanel";
 import { useStore } from "@/lib/store";
-import { languageActions, languageState } from "@/pagestate";
+import { projectionActions, projectionState, settingsActions } from "@/pagestate";
 
-function Language() {
-  const { value, common, more } = useStore(languageState);
+/** A section's heading, with its reset button on the right. */
+function Heading({ children, reset }: { children: ReactNode; reset?: { id: string; label: string; run(): void } }) {
   return (
-    <label className="field">
-      Names in
-      <NativeSelect
-        id="language"
-        title="The language labels and answers are named in"
-        value={value}
-        onChange={(event) => languageActions.choose(event.target.value)}
-      >
-        {common.map(([tag, label]) => (
-          <option key={tag} value={tag}>
-            {label}
-          </option>
-        ))}
-        {more.length > 0 && (
-          <optgroup label="More languages">
-            {more.map(([tag, label]) => (
-              <option key={tag} value={tag}>
-                {label}
-              </option>
-            ))}
-          </optgroup>
-        )}
-      </NativeSelect>
-    </label>
+    <div className="section-head">
+      <h2>{children}</h2>
+      {reset && (
+        <button type="button" id={reset.id} className="plain" title={reset.label} onClick={reset.run}>
+          Reset
+        </button>
+      )}
+    </div>
+  );
+}
+
+const PROJECTION_NOTES: Record<string, string> = {
+  mercator: "Shapes stay true, sizes don't: Greenland looks as big as Africa. The web's own projection, best for a city.",
+  globe: "Sizes as they are, the world seen from space. It turns into Mercator as you zoom in.",
+};
+
+function Projection() {
+  const { value } = useStore(projectionState);
+  return (
+    <div id="projection-control">
+      <label className="field">
+        Projection
+        <NativeSelect id="projection" title="How the round world is drawn flat" value={value} onChange={(event) => projectionActions.choose(event.target.value)}>
+          <option value="mercator">Mercator</option>
+          <option value="globe">Globe</option>
+        </NativeSelect>
+      </label>
+      <p className="muted" id="projection-note">
+        {PROJECTION_NOTES[value]}
+      </p>
+    </div>
   );
 }
 
@@ -92,6 +101,10 @@ function Imagery() {
 function Groups() {
   const { groups } = useStore(layersState);
   return (
+    <>
+    <Heading reset={{ id: "layers-reset-groups", label: "Every kind of layer and every layer as at first", run: () => layerActions.reset() }}>
+      What the map shows
+    </Heading>
     <ul id="layer-groups" className="my-3 list-none divide-y divide-border border-y border-border p-0">
       {groups.map((g) => (
         <li key={g.id}>
@@ -105,6 +118,7 @@ function Groups() {
         </li>
       ))}
     </ul>
+    </>
   );
 }
 
@@ -151,14 +165,30 @@ function EveryLayer() {
   );
 }
 
+function ResetAll() {
+  return (
+    <section className="reset-all">
+      <Heading>Start again</Heading>
+      <p className="muted">
+        Every setting as at first: the layers, imagery, projection, language, worldview, comparison, the Data tab's colours and the
+        theme. Keys you entered for imagery stay in this browser.
+      </p>
+      <button type="button" id="reset-all" onClick={() => settingsActions.resetAll()}>
+        Reset every setting
+      </button>
+    </section>
+  );
+}
+
 export function LayersPanel() {
   return (
     <>
       <h1>Layers</h1>
-      <Language />
+      <Projection />
       <Imagery />
       <Groups />
       <EveryLayer />
+      <ResetAll />
     </>
   );
 }

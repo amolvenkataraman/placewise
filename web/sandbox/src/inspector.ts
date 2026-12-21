@@ -243,9 +243,10 @@ async function renderNames(ctx: Context, r: Result, lang: string): Promise<strin
   if (water?.place?.layer !== undefined) places.push(["Water", water.place]);
   const blocks = await Promise.all(
     places.map(async ([label, p]) => {
-      const found = await ctx.engine.names(p.layer!, p.row!, [lang]).catch(() => null);
+      const found = await ctx.engine.names(p.layer!, p.row!, lang.split(",")).catch(() => null);
       if (!found || !found.names.length) {
-        return `<details><summary>${escapeHtml(label)}: ${escapeHtml(p.name)} <span class="muted">(no names tables)</span></summary></details>`;
+        // nothing to open: not a list
+        return `<p class="names-empty" aria-disabled="true">${escapeHtml(label)}: ${escapeHtml(p.name)} <span class="muted">no other names in the open packs</span></p>`;
       }
       const rows = found.names
         .map((n) => {
@@ -282,7 +283,7 @@ export async function inspect(
   root.dataset.state = "pending";
   let main: Result;
   try {
-    main = await ctx.engine.lookup(lat, lon, { worldview: [wv], languages: [lang] });
+    main = await ctx.engine.lookup(lat, lon, { worldview: [wv], languages: lang.split(",") });
   } catch (error) {
     if (isCurrent()) {
       root.innerHTML = `${heading}<p class="error">${escapeHtml(String(error))}</p>`;
@@ -304,7 +305,7 @@ export async function inspect(
   const answers = new Map<string, ViewAnswer>();
   const names = new Map<string, string>();
   const results = await Promise.all(
-    views.map((v) => ctx.engine.lookup(lat, lon, { worldview: [v], languages: [lang] }).catch(() => null)),
+    views.map((v) => ctx.engine.lookup(lat, lon, { worldview: [v], languages: lang.split(",") }).catch(() => null)),
   );
   if (!isCurrent()) return;
   views.forEach((v, i) => {
@@ -349,7 +350,7 @@ export async function inspectArea(
   let answer: AreaResult;
   const started = performance.now();
   try {
-    answer = await ctx.engine.lookupArea(area, { worldview: [wv], languages: [lang] });
+    answer = await ctx.engine.lookupArea(area, { worldview: [wv], languages: lang.split(",") });
   } catch (error) {
     if (isCurrent()) {
       root.innerHTML = `${heading}<p class="error">${escapeHtml(String(error instanceof Error ? error.message : error))}</p>`;

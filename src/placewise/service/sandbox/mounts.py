@@ -72,6 +72,13 @@ class Packs:
             self._entries.pop(pack.name, None)
             self._country_names.pop(pack.name, None)
 
+    def remove(self, name):
+        """Stops serving `name` (library.py's `forget`); its files are the caller's to delete."""
+        with self._lock:
+            self._mounts.pop(name, None)
+            self._entries.pop(name, None)
+            self._country_names.pop(name, None)
+
     def __contains__(self, name):
         return name in self._mounts
 

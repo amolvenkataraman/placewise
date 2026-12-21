@@ -1,10 +1,12 @@
 // The pointer on a map: the area under it lights up with its name; a click means that area, a
 // double-click the exact point. One click handler does both: it waits a moment for a second click.
-// While an area is drawn (draw.ts) the clicks are the drawing's.
+// Where areas lie on each other the tooltip says how many, and a right-click (a long press on a
+// touch screen) lists them all to choose from. While an area is drawn (draw.ts) the clicks are the
+// drawing's.
 
 import type * as maplibregl from "maplibre-gl";
 
-import { pickArea } from "@placewise/map";
+import { pickArea, size } from "@placewise/map";
 import { escapeHtml } from "./markdown";
 import type { MapArea, MapView } from "@placewise/map";
 
@@ -24,7 +26,13 @@ export interface Gestures {
   choose?(all: MapArea[]): MapArea | undefined;
   /** what the area is, for the tooltip */
   kind(area: MapArea): string;
+  /** a right-click: every area under the pointer, smallest first, the one a click opens, and where
+   * on the page */
+  onMenu(all: MapArea[], picked: MapArea | undefined, at: maplibregl.LngLat, page: { x: number; y: number }): void;
 }
+
+/** The areas under the pointer, smallest first. */
+export const smallestFirst = (all: MapArea[]): MapArea[] => [...all].sort((a, b) => size(a.box) - size(b.box));
 
 export function setupGestures(view: MapView, tip: HTMLElement, on: Gestures) {
   const { map } = view;
@@ -58,6 +66,18 @@ export function setupGestures(view: MapView, tip: HTMLElement, on: Gestures) {
     };
   });
 
+  map.on("contextmenu", (event) => {
+    if (on.busy()) return;
+    const all = smallestFirst(view.areasAt(event.point));
+    if (!all.length) return;
+    event.preventDefault();
+    if (first) clearTimeout(first.timer);
+    first = null;
+    leave();
+    const box = map.getContainer().getBoundingClientRect();
+    on.onMenu(all, pick(all), event.lngLat.wrap(), { x: box.left + event.point.x, y: box.top + event.point.y });
+  });
+
   let frame = 0;
   const leave = () => {
     cancelAnimationFrame(frame);
@@ -74,12 +94,16 @@ export function setupGestures(view: MapView, tip: HTMLElement, on: Gestures) {
         leave();
         return;
       }
-      const area = pick(view.areasAt(event.point)) ?? null;
+      const all = view.areasAt(event.point);
+      const area = pick(all) ?? null;
       view.hover(area);
       map.getCanvas().style.cursor = area ? "pointer" : "";
       tip.hidden = !area;
       if (!area) return;
-      tip.innerHTML = `<strong>${escapeHtml(area.name)}</strong> <span>${escapeHtml(on.kind(area))}</span>`;
+      const more = all.length - 1;
+      tip.innerHTML = `<strong>${escapeHtml(area.name)}</strong> <span>${escapeHtml(on.kind(area))}</span>${
+        more > 0 ? `<small>${more} more here: right-click to choose</small>` : ""
+      }`;
       const box = map.getContainer().getBoundingClientRect();
       const x = box.left + event.point.x;
       const right = x + 16 + tip.offsetWidth > innerWidth - 8;

@@ -1,5 +1,6 @@
 // The Data tab: what this release holds. Four views: coverage (a map by country with its legend and
-// table, and a card per country with what is known to be missing), the packs, the sources' dates
+// table, and a card per country with what is known to be missing), the packs (each fetched by hand,
+// or all at once, and the fetched ones removed again to measure a cold start), the sources' dates
 // and licences, and how the last point was resolved.
 
 import type { ExpressionSpecification } from "maplibre-gl";
@@ -18,6 +19,8 @@ export interface DataTab {
   render(): void;
   showCountry(code: string): void;
   showMap(metric: string | null): void;
+  /** The plain map, every country, no filter. */
+  reset(): void;
   readonly metric: string | null;
   /** the country whose card is open */
   readonly country: string | null;
@@ -33,7 +36,14 @@ export interface DataHost {
   /** Colours the countries, or stops */
   paint(fill: ((theme: Theme) => ExpressionSpecification) | null): void;
   fly(code: string): void;
+  /** the colouring or the open country changed (the address keeps them) */
+  changed(): void;
+  /** packs were deleted from the cache: what the page made from them goes too */
+  forgot(): void;
 }
+
+/** The packs "Remove fetched packs" deletes: those in the cache but the base packs. */
+const BASE = ["world-admin", "world", "world-water"];
 
 const VIEWS = [["coverage", "Coverage"], ["packs", "Packs"], ["sources", "Sources"], ["trace", "Trace"]] as const;
 type View = (typeof VIEWS)[number][0];
@@ -60,6 +70,8 @@ export function setupData(root: HTMLElement, host: DataHost): DataTab {
   let country: string | null = null;
   let filter = "";
   let allNames = false;
+  let confirming: "fetch" | "remove" | null = null;
+  let removing = false;
 
   /** Whether this Sandbox may use the share-alike packs: it refuses them otherwise. */
   const optedIn = () => !Object.values(host.library.state.packs).some((p) => p.state === "refused");
@@ -161,7 +173,20 @@ export function setupData(root: HTMLElement, host: DataHost): DataTab {
     const names = sorted.filter(([, p]) => p.kind === "names");
     const here = entries.filter(([n]) => ["open", "ready"].includes(stateOf(n)));
     const refused = main.filter(([n]) => stateOf(n) === "refused").length;
-    return `<div class="tiles"><div><b>${library.open.length}</b><span>in use</span></div>
+    const toFetch = main.filter(([n]) => ["absent", "failed"].includes(stateOf(n)));
+    const toRemove = entries.filter(([n]) => !BASE.includes(n) && ["open", "ready"].includes(stateOf(n)));
+    const sum = (list: typeof entries) => bytes(list.reduce((s, [, p]) => s + (p.size ?? 0), 0));
+    const plural = (n: number) => `${n} pack${n === 1 ? "" : "s"}`;
+    const ask =
+      confirming === "fetch" ? `Fetch ${plural(toFetch.length)}, ${sum(toFetch)}, into <code>${escapeHtml(library.state.cache ?? "the cache")}</code>?`
+      : confirming === "remove" ? `Delete ${plural(toRemove.length)}, ${sum(toRemove)}, from the cache? What the map shows is fetched again.`
+      : "";
+    const bulkRow = library.state.mode !== "cache" ? "" : `<div class="bulk" role="group" aria-label="Every pack">
+        <button type="button" id="packs-fetch-all" ${toFetch.length && !confirming ? "" : "disabled"} title="Fetch every pack of the release now, without opening them: then nothing waits for a download">Fetch all (${sum(toFetch)})</button>
+        <button type="button" id="packs-remove-all" ${toRemove.length && !confirming && !removing ? "" : "disabled"} title="Delete the fetched packs from the cache, to measure a cold start; the base packs stay">${removing ? "Removing…" : `Remove fetched (${sum(toRemove)})`}</button>
+        ${ask ? `<p class="confirm" role="alert">${ask} <button type="button" id="packs-confirm" class="primary">${confirming === "fetch" ? "Fetch" : "Delete"}</button> <button type="button" id="packs-cancel" class="plain">Cancel</button></p>` : ""}
+      </div>`;
+    return `${bulkRow}<div class="tiles"><div><b>${library.open.length}</b><span>in use</span></div>
         <div><b>${here.length} of ${entries.length}</b><span>on this machine</span></div>
         <div><b>${bytes(here.reduce((sum, [, p]) => sum + (p.size ?? 0), 0))}</b><span>of packs</span></div></div>
       <p class="muted">${library.state.mode === "cache" ? `Release ${escapeHtml(library.state.release ?? "unknown")}${library.state.offline ? ", offline" : ""}. In <code>${escapeHtml(library.state.cache ?? "")}</code>.` : "Packs on this machine, as they are."}
@@ -255,9 +280,19 @@ export function setupData(root: HTMLElement, host: DataHost): DataTab {
     } else if (el.id === "country-close") {
       country = null;
       render();
+      host.changed();
     } else if (el.dataset.load) {
       if (host.library.status(el.dataset.load).state === "failed") host.library.retry([el.dataset.load]);
       else host.library.ask(el.dataset.load);
+    } else if (el.id === "packs-fetch-all" || el.id === "packs-remove-all") {
+      confirming = el.id === "packs-fetch-all" ? "fetch" : "remove";
+      render();
+      document.getElementById("packs-confirm")?.focus();
+    } else if (el.id === "packs-cancel") {
+      confirming = null;
+      render();
+    } else if (el.id === "packs-confirm") {
+      bulk(confirming);
     }
   });
   root.addEventListener("input", (event) => {
@@ -283,6 +318,25 @@ export function setupData(root: HTMLElement, host: DataHost): DataTab {
     if (id) document.getElementById(id)?.focus();
   });
 
+  /** Fetches every pack not here, or deletes every fetched one but the base packs. */
+  const bulk = (what: typeof confirming) => {
+    confirming = null;
+    const { library } = host;
+    const state = (n: string) => (library.open.includes(n) ? "open" : library.status(n).state);
+    const names = Object.entries(library.catalog);
+    if (what === "fetch") {
+      library.fetchAll(names.filter(([n, p]) => p.kind !== "names" && ["absent", "failed"].includes(state(n))).map(([n]) => n));
+    } else if (what === "remove") {
+      removing = true;
+      const gone = names.filter(([n]) => !BASE.includes(n) && ["open", "ready"].includes(state(n))).map(([n]) => n);
+      void library.forget(gone).then(host.forgot, (error) => console.warn("placewise: could not remove packs", error)).finally(() => {
+        removing = false;
+        tab.render();
+      });
+    }
+    render();
+  };
+
   const tab: DataTab = {
     render() {
       if (metric) paint();
@@ -291,11 +345,21 @@ export function setupData(root: HTMLElement, host: DataHost): DataTab {
     showCountry(code) {
       country = code;
       show("coverage");
+      host.changed();
     },
     showMap(id) {
       metric = METRICS.find((m) => m.id === id) ?? null;
       paint();
       show("coverage");
+      host.changed();
+    },
+    reset() {
+      metric = null;
+      country = null;
+      filter = "";
+      paint();
+      if (root.offsetParent !== null) render();
+      host.changed();
     },
     get country() {
       return country;
