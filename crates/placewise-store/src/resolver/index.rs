@@ -1,6 +1,7 @@
 //! index-v3.json as the resolver reads it (docs/pack-format.md, "index-v3.json"): per pack, what it
-//! covers and needs, without opening anything. Parsing checks the index is one release (lockstep
-//! versions) and that every `requires` and `fallback` names a pack it lists.
+//! covers and needs, without opening anything. Parsing checks that every pack is of the index's
+//! release or an earlier one (a pack that didn't change is listed again with the release it was
+//! published in) and that every `requires` and `fallback` names a pack it lists.
 
 use std::collections::BTreeMap;
 
@@ -18,6 +19,8 @@ const SHARE_ALIKE_SUFFIX: &str = "-sa";
 #[derive(Clone, Debug, PartialEq)]
 pub(crate) struct IndexPack {
     pub name: String,
+    /// The release it was published in: the index's, or an earlier one.
+    pub version: String,
     pub kind: String,
     /// Sorted, without duplicates.
     pub covers: Vec<String>,
@@ -53,7 +56,7 @@ impl IndexPack {
     }
 }
 
-/// A parsed index-v3.json: one release, its packs by name.
+/// A parsed index-v3.json: one release, its packs (of it and earlier ones) by name.
 #[derive(Clone, Debug)]
 pub(crate) struct Index {
     pub version: String,
@@ -87,16 +90,22 @@ pub(crate) fn parse_index(doc: &Value) -> Result<Index, ResolveError> {
                 quote(name)
             )));
         };
-        if let Some(v) = fields.get("version")
-            && v.as_str() != Some(version.as_str())
-        {
-            let shown = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
-            return Err(ResolveError::mixed(format!(
-                "index-v3.json {version} lists pack {} at {shown}; a release is one version",
-                quote(name)
-            )));
-        }
-        packs.insert(name.clone(), pack(name, entry)?);
+        // the release the pack was published in: this one, or an earlier one it is listed again from
+        let published = match fields.get("version") {
+            None => version.clone(),
+            Some(Value::String(v)) if !v.is_empty() && release_key(v) <= release_key(&version) => v.clone(),
+            Some(v) => {
+                let shown = v.as_str().map_or_else(|| v.to_string(), str::to_owned);
+                return Err(ResolveError::new(format!(
+                    "index-v3.json {version} lists pack {} at {shown}; an index lists packs of its \
+                     own release and earlier ones",
+                    quote(name)
+                )));
+            }
+        };
+        let mut found = pack(name, entry)?;
+        found.version = published;
+        packs.insert(name.clone(), found);
     }
     for pack in packs.values() {
         let missing: Vec<&str> = pack
@@ -115,6 +124,12 @@ pub(crate) fn parse_index(doc: &Value) -> Result<Index, ResolveError> {
         }
     }
     Ok(Index { version, packs })
+}
+
+/// A CalVer's order: "2026.12.10" after "2026.12.2" and "2026.12.1" after "2026.12" (the store's
+/// `version_key`, which this pure module can't use).
+pub(crate) fn release_key(version: &str) -> Vec<u64> {
+    version.split('.').map(|p| p.parse().unwrap_or(0)).collect()
 }
 
 fn pack(name: &str, entry: &Value) -> Result<IndexPack, ResolveError> {
@@ -175,6 +190,7 @@ fn pack(name: &str, entry: &Value) -> Result<IndexPack, ResolveError> {
     };
     Ok(IndexPack {
         name: name.to_owned(),
+        version: String::new(),
         kind: kind.to_owned(),
         covers: set(strings("covers")?),
         bbox,

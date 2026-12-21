@@ -58,9 +58,15 @@ uv run python -m packbuild.postal --version $V --out $B/postal --plan $PLAN --pr
 uv run python -m packbuild.world_admin $OUT/world-$V --names $T --out $B/wa --check
 
 # 6. prepare: verify, index, manifest. Nothing is uploaded; it prints the gh command it would run
-uv run python -m packbuild.release --packs <every pack directory> --pw <every .pw> \
-    --plan $PLAN --names $T --previous <the last release's index-v3.json> --out $B/release
+uv run python -m packbuild.release --packs <every rebuilt pack directory> --pw <every .pw> \
+    --plan $PLAN --names $T --previous <the last release's index-v3.json> \
+    --releases <the last release's releases.json> --out $B/release/$V
 ```
+
+Only what changed is uploaded. `--pw` takes every pack of the release: those rebuilt at `$V`, and
+for a pack that didn't change the very file the last release lists (download it with `gh release
+download`); that one is listed again at its path in its own release and not uploaded. Copy the
+releases it lists packs from into `$B/release/` beside `$V/` to try the set locally.
 
 The postal packs of step 5 go through step 3's `augment` and `convert` like the rest, and the admin
 2 and `-sa` packs through `packbuild.pack3 prebuilt`, which adds the indexes a first lookup would
@@ -70,8 +76,8 @@ otherwise build. The coverage report of step 4 is the newest one placewise-data 
 Then try the directory as a user would, and publish:
 
 ```
-uv run placewise --data-dir /tmp/try --index-url $B/release data install world
-uv run placewise --data-dir /tmp/try --index-url $B/release data verify
+uv run placewise --data-dir /tmp/try --index-url $B/release/$V data install world
+uv run placewise --data-dir /tmp/try --index-url $B/release/$V data verify
 
 PLACEWISE_ALLOW_PUBLISH=1 uv run python -m packbuild.release ... --publish --prerelease
 gh release edit $V --prerelease=false --latest      # when it should become everyone's data
@@ -101,7 +107,16 @@ Everything is checked before anything is written. `packbuild.release` refuses:
 - a pack that gives a place a name placewise-data excludes (`excluded_aliases` of
   `datasets/names/overrides.json`) in a name or alias column, its search index or its names tables;
   `python -m packbuild.excluded_names PACK.pw...` checks by hand;
-- packs that aren't exactly the plan's, or more than 800 assets;
+- packs that aren't exactly the plan's, or more assets than the plan counts or 800;
+- a `.pw` at an earlier version than the release's that isn't the very file `--previous` lists for
+  it (version and sha256), or the same pack at two versions; one requiring a pack rebuilt at the
+  release's version (a names pack attaches to its target by name and version until
+  [#58](https://github.com/amolvenkataraman/placewise/issues/58)), which is rebuilt too;
+- an index that is incomplete or malformed: a pack without its `path`, size, sha256 or kind, of a
+  later release, with a `url`, or needing a pack the index lacks;
+- at publish, a tag other than the packs' version and, for real, a pack listed from an earlier
+  release that isn't at its path on GitHub with its size and sha256; once published, every pack is
+  read back from GitHub and a missing or different one is reported;
 - a version without its coverage report in placewise-data (`coverage/computed/<version>.json`);
 - anything touching the frozen release below.
 

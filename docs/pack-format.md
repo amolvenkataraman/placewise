@@ -614,13 +614,16 @@ The manifest declares:
   country pack falls back to `world`; `world-admin` names nothing, it is the last resort).
   Optional: the resolver lists them, the caller decides.
 
-Both name packs only, never versions: **all packs of a data release share its CalVer
-(lockstep)**. `index-v3.json` has one `version`, and the store's and the resolver's index parsers
-refuse an entry at another; the release tooling refuses `.pw` files of mixed versions. A pack's
-`requires` must be found at its own version. This is what makes fid references safe without
-per-reference version checks. (The engine itself still opens packs of different versions
-together, as schema 2 does: a newer country pack over an older `world` answers the same in both
-forms.)
+Both name packs only, never versions: **the set is the one an index lists**. A pack's version is
+the release it was published in. A release rebuilds what changed, at its own version, and lists
+every other pack again at the version it was published in, so `index-v3.json` (one `version`, the
+release's) may list `world` at 2026.12.1 beside `usa` at 2026.12.2. The store's and the resolver's
+index parsers refuse an entry of a later release than the index's; the release tooling builds the
+new packs at one version and takes an older one only as the very file the previous index lists. A
+pack's `requires` are found at the version the same index lists them, and readers open that set
+together ([Sets of several releases](#sets-of-several-releases)). A pack that refers to another's
+rows checks them, so a set never answers from rows that don't match
+([The target's row in the names pack](#the-targets-row-in-the-names-pack)).
 
 ### Names tables
 
@@ -898,13 +901,13 @@ them, and `packbuild.release` refuses any other `index.json`, a `.tar.xz`, or th
 ```json
 {
   "schema": 3,
-  "version": "2027.01",
-  "created": "2027-01-02T00:00:00Z",
-  "mirrors": ["https://github.com/amolvenkataraman/placewise-data/releases/download/2027.01/"],
-  "assets": {"count": 211, "budget": 800},
+  "version": "2027.01.1",
+  "created": "2027-01-20T00:00:00Z",
+  "mirrors": ["https://github.com/amolvenkataraman/placewise-data/releases/download/2027.01.1/"],
+  "assets": {"count": 12, "budget": 800},
   "packs": {
     "world": {
-      "url": "world-2027.01.pw", "sha256": "…", "size_bytes": 20300000,
+      "path": "2027.01/world-2027.01.pw", "version": "2027.01", "sha256": "…", "size_bytes": 20300000,
       "installed_bytes": 46800000, "head_bytes": 160000, "dir_sha256": "…",
       "kind": "base", "covers": ["*"], "bbox": [-90, -180, 90, 180],
       "layers": {"countries": 258, "admin1": 4596, "cities": 172034},
@@ -913,14 +916,14 @@ them, and `packbuild.release` refuses any other `index.json`, a `.tar.xz`, or th
       "requires": [], "fallback": [], "sources": ["naturalearth", "geonames"]
     },
     "names-zh-asia": {
-      "url": "names-zh-asia-2027.01.pw", "…": "…",
+      "path": "2027.01.1/names-zh-asia-2027.01.1.pw", "…": "…",
       "kind": "names", "covers": ["CN", "HK", "MO", "TW"],
       "languages": {"zh-Hans": 41000, "zh-Hant-HK": 3900},
       "requires": ["world"], "targets": {"cities": "world"}
     }
   },
   "files": {
-    "coverage-2027.01.json": {"url": "coverage-2027.01.json", "sha256": "…", "size_bytes": 150000}
+    "coverage-2027.01.1.json": {"url": "coverage-2027.01.1.json", "sha256": "…", "size_bytes": 150000}
   },
   "sources": {
     "geonames": {
@@ -931,6 +934,20 @@ them, and `packbuild.release` refuses any other `index.json`, a `.tar.xz`, or th
   }
 }
 ```
+
+The index is complete in itself: from it alone a client knows every pack of the release, where it
+is, the release it was published in, its size and its SHA-256. Above, 2027.01.1 rebuilt the names
+pack and lists `world` again from 2027.01, unchanged.
+
+Per pack, where it is:
+
+- `path`: the pack's path under a mirror's base, `<version>/<name>-<version>.pw`, never a URL. A
+  path is segments of letters, digits, `.`, `_` and `-`; the store refuses a scheme or host, `..`
+  (or `.`), a backslash, a query or fragment and an empty segment, so every file is read from the
+  same mirror whatever an index says (`placewise_store::check_path`). Indexes up to data 2026.12.1
+  give a `url` relative to the index instead, which clients still read.
+- `version`: the release the pack was published in, the index's or an earlier one; omitted, the
+  index's. A later one is refused.
 
 Per pack, what the resolver needs without opening anything:
 
@@ -947,14 +964,14 @@ Per pack, what the resolver needs without opening anything:
 
 At the top level:
 
-- `version`: the release's CalVer; every pack in the index has it (lockstep), so entries carry no
-  version of their own.
-- `mirrors` (optional): an ordered list of base URLs. A pack's location on a mirror is the base
-  URL joined with its `url`, so any static copy of the release's files, `file://` included, is a
-  mirror. Clients try the mirrors the caller or settings add first, then the index's own location,
-  then these, in order ([below](#mirrors-and-the-order-copies-are-tried)); integrity comes from the
-  hashes, never the host. `packbuild.release` lists the release's own GitHub page first, then each
-  `--mirror`, so the index alone is enough to install from.
+- `version`: the release's CalVer; a pack without a `version` of its own has it.
+- `mirrors` (optional): an ordered list of mirrors, each a base or one release's directory on one
+  (which stands for the base above it). A pack's location on a mirror is the base joined with its
+  `path`, so a static copy of the releases' directories, `file://` included, is a mirror. Clients
+  try the mirrors the caller or settings add first, then the base of the release directory the
+  index was read from, then these, in order ([below](#mirrors-and-the-order-copies-are-tried));
+  integrity comes from the hashes, never the host. `packbuild.release` lists the release's own
+  GitHub page first, then each `--mirror`, so the index alone is enough to install from.
 - `files` (optional): the release's files that aren't packs but are read by a program, by name, each
   with `url`, `sha256` and `size_bytes`. One so far: `coverage-<version>.json`, the report behind
   the Sandbox's data views (per country: admin depth, names, known gaps; each source's date), which
@@ -964,14 +981,66 @@ At the top level:
   `credit` (the line to show), a `licence_url` where the licence has a text online, and a `notice`
   where it requires more than the credit. `packbuild.release` refuses a source the registry lacks.
   `placewise_store::Sources` reads it ([rust-api.md](rust-api.md#credits)).
-- `assets`: the **release asset budget hook**. `count` is every asset of the release
-  (`index-v3.json`, each schema-3 pack, SHA256SUMS, `build-manifest.json`, ATTRIBUTION, DISCLAIMER,
-  `plan.json`, the coverage report and the frozen `index.json` pointer); `budget` is 800. The pack
-  planner groups small countries and thin languages so `count ≤ budget`, and the release
-  tooling fails when it isn't.
+- `assets`: the **release asset budget hook**. `count` is every asset the release uploads
+  (`index-v3.json`, `releases.json`, each schema-3 pack it publishes, SHA256SUMS,
+  `build-manifest.json`, ATTRIBUTION, DISCLAIMER, `plan.json`, the coverage report and the frozen
+  `index.json` pointer); `budget` is 800. The pack planner groups small countries and thin
+  languages so a release of every pack stays within it, and the release tooling fails a release
+  that uploads more than the budget or than its plan counts.
 - Readers ignore a key they don't know.
 - `schema` is the layout of this index (3, matching the packs it lists: index and pack schemas
   move together).
+
+**Schema 3 doesn't change after release.** A release may add packs, layers, languages, sections
+and keys, which readers that don't know them ignore; anything else is schema 4. Every schema-3
+pack works with every schema-3 reader, and no release names a client version.
+
+`packbuild.release` refuses an index that is incomplete or malformed: a pack without its `path`,
+size, SHA-256 or kind, of a later release than the index's, with a `url` beside its path, or
+needing a pack the index doesn't list. Before publishing it checks that every pack listed from an
+earlier release is at its path on GitHub with its size and SHA-256, and once published it reads
+every pack back from there the same way.
+
+### releases.json
+
+Every release publishes `releases.json`, every data release with its schema and the path of its
+index under the mirror's base, newest first:
+
+```json
+{
+  "schema": 1,
+  "releases": [
+    {"version": "2027.01.1", "schema": 3, "index": "2027.01.1/index-v3.json"},
+    {"version": "2027.01", "schema": 3, "index": "2027.01/index-v3.json"},
+    {"version": "2026.11.1", "schema": 2, "index": "2026.11.1/index.json"}
+  ]
+}
+```
+
+A client reads the newest copy (GitHub: `releases/latest/download/releases.json`; a mirror:
+`<base>/releases.json`) and takes the newest release of a schema it reads. A client gets new data
+until a release needs the next schema; then it stays on the last release it reads, which stays
+published. `placewise_store::Releases` parses it, refusing a malformed or doubled release and an
+`index` that isn't a path. `packbuild.release` writes it from the last release's (`--releases`),
+adding its own; the first one starts from 2026.11.1 and `--previous`'s release. The Python store
+still reads `index-v3.json` from `data.index_url`; reading `releases.json` first is
+[#57](https://github.com/amolvenkataraman/placewise/issues/57).
+
+### Sets of several releases
+
+Only what changed is downloaded. A release lists an unchanged pack at the version it was published
+in, so a client that has it keeps it: the resolver's action is `keep` when the installed version is
+the one the index lists, and the store keeps a file whose SHA-256 is the entry's
+(`Store::is_build`). No binary deltas: a pack that changed is fetched whole, which publishing per
+file keeps small.
+
+A set of several releases is read as one: on demand the release in use is the version the index
+lists its base pack at, and `Store::regional` opens each installed pack at the version the cached
+index lists it at when that index's base pack is the one open. A names pack whose `search.rows`
+names its target's name and version reads rows when that exact target is open; a carried target
+keeps its name, version and bytes, so it still matches. The fid check stays: rows for another build
+are never used. Naming the target by content instead is
+[#58](https://github.com/amolvenkataraman/placewise/issues/58).
 
 ### Compatibility and migration
 
@@ -1007,25 +1076,31 @@ At the top level:
 
 ### Mirrors and the order copies are tried
 
-A mirror is any static copy of a release's files: an HTTP(S) base URL, a `file://` URL or, where a
-person configures one, a plain local directory (turned into a `file://` URL). A pack's path on a
-mirror is the mirror's base joined with the index's relative `url` (`<name>-<version>.pw`, or
-`.tar.xz` for schema 2), exactly as on the primary, so copying the release directory makes a
-mirror. A mirror named by its index (`…/index.json`) has its packs beside it. The same holds for
-`index-v3.json` and its `mirrors`.
+A mirror is any static copy of the releases' files: an HTTP(S) base URL, a `file://` URL or, where
+a person configures one, a plain local directory (turned into a `file://` URL). It holds one
+directory per release, `<base>/<version>/`, and `<base>/releases.json`. A pack's location on a
+mirror is the base joined with its `path` (`2027.01/world-2027.01.pw`), exactly as on the primary,
+so copying the release directories makes a mirror. A mirror given as one release's directory
+(`…/2027.01/`) or a file in one (`…/2027.01/index-v3.json`) stands for its base, the directory
+above. An entry of an index up to 2026.12.1 has a `url` instead: on a mirror it is the mirror
+joined with that `url` (`<name>-<version>.pw`, or `.tar.xz` for schema 2), and a mirror named by its
+index (`…/index.json`) has its packs beside it.
 
 Where the mirrors come from, in the order a pack is tried:
 
 1. the caller's: `Store(mirrors=[...])` in Python, `--mirror` on `placewise data install`, `update`
    and `list`, `InstallOptions::extra_mirrors` in Rust;
 2. the settings': `data.mirrors` in `placewise.toml`, or `PLACEWISE_DATA_MIRRORS` (comma-separated);
-3. the index's own `url` for the pack (the primary, GitHub Releases for official data);
+3. where the index was read from: its `path` under the base of the release directory holding the
+   index (GitHub Releases for official data), or its `url` resolved against the index. An index
+   read from no release's directory (GitHub's `releases/latest/download/`, which serves only the
+   latest release's files) takes its first mirror's base here;
 4. the index's `mirrors`, in order.
 
 Mirrors someone chose come first: they are a decision of the person running placewise (a local copy,
 a cache near them, a host that isn't throttled), and trying a slow or blocked primary first would
-cost every pack a failed request. The cached index keeps each pack's relative `href` beside its
-absolute `url`, so the same copies are tried from it. The index's `mirrors` are the publisher's
+cost every pack a failed request. The cached index keeps each pack's `path` (or relative `href`)
+beside its absolute `url`, so the same copies are tried from it. The index's `mirrors` are the publisher's
 fallbacks for its own URL, so they follow it. The index itself is read from `data.index_url` first
 and from the caller's and settings' mirrors (1 and 2) only when that fails, because the index says
 which release is current and carries the hashes everything else is checked against.

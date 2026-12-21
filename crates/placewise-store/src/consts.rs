@@ -8,6 +8,9 @@ pub const INDEX_SCHEMA: u64 = 1;
 /// `index-v3.json`, which lists schema-3 packs (docs/pack-format.md, "index-v3.json").
 pub const INDEX_V3_SCHEMA: u64 = 3;
 pub const INDEX_V3: &str = "index-v3.json";
+/// Every release with its schema and index, at a mirror's base (docs/pack-format.md,
+/// "releases.json").
+pub const RELEASES_JSON: &str = "releases.json";
 /// Pack layouts this store installs (docs/pack-format.md).
 pub const PACK_SCHEMAS: [u64; 3] = [1, 2, 3];
 /// The layouts of pack directories; schema 3 is one file.
@@ -19,6 +22,9 @@ pub const PACK_MANIFEST: &str = "pack.json";
 
 pub const PACKS_DIR: &str = "packs";
 pub const INDEX_CACHE: &str = "index.json";
+/// Each cached index-v3 release's packs and their versions: `sets/<release>.json`, which a pin of
+/// that release reads after the cache holds a newer one.
+pub const SETS_DIR: &str = "sets";
 pub const LOCK_FILE: &str = ".lock";
 /// Dot-prefixed so listing packs never mistakes a half-built pack for a real one.
 pub const TEMP_PREFIX: &str = ".tmp-";

@@ -19,10 +19,10 @@ use sha2::{Digest, Sha256};
 use crate::archive::{safe_extract, unpack_limit};
 use crate::consts::{
     CHUNK_BYTES, DOWNLOAD_SLACK_BYTES, INDEX_CACHE, INDEX_V3_SCHEMA, LOCK_FILE, PACK_FILE_SCHEMA,
-    PACK_FILE_SUFFIX, PACK_SCHEMAS, PACKS_DIR, TEMP_PREFIX,
+    PACK_FILE_SUFFIX, PACK_SCHEMAS, PACKS_DIR, SETS_DIR, TEMP_PREFIX,
 };
 use crate::fetch::is_fatal;
-use crate::fsx::{TempTree, rename, temp_dir};
+use crate::fsx::{TempTree, rename, temp_dir, write_atomic};
 use crate::pwfile::{Form, StoragePolicy, check_pw, inflate};
 use crate::verify::hex;
 use crate::{
@@ -48,6 +48,15 @@ impl Layout {
 
     pub fn lock(&self) -> PathBuf {
         self.root.join(LOCK_FILE)
+    }
+
+    /// The packs of index-v3 release `release`, each at the version its index listed it:
+    /// `sets/<release>.json` ([`Store::cache_index`]).
+    pub fn release_set(&self, release: &str) -> Result<PathBuf, Error> {
+        Ok(self
+            .root
+            .join(SETS_DIR)
+            .join(format!("{}.json", check_version(release)?)))
     }
 
     /// A pack directory (schemas 1 and 2).
@@ -114,6 +123,25 @@ impl Store {
             layout: Layout { root: root.into() },
             lock_options: LockOptions::default(),
         }
+    }
+
+    /// Cache `index` for offline use (absolute URLs, [`Index::to_cache_json`]), atomically. An
+    /// index-v3's set (each pack at the version it lists) is kept under `sets/` first, since the
+    /// next release's index replaces the cache while `data.pin` may still name this one
+    /// ([`Store::pinned`]).
+    pub fn cache_index(&self, index: &Index) -> Result<(), Error> {
+        if let Some(release) = index.version.as_deref() {
+            let set: BTreeMap<&str, &str> = index
+                .entries()
+                .iter()
+                .map(|e| (e.name.as_str(), e.version.as_str()))
+                .collect();
+            let path = self.layout.release_set(release)?;
+            let data = serde_json::to_vec(&set).expect("a map of strings serializes");
+            write_atomic(&path, &data).map_err(|e| Error::io(path.display(), e))?;
+        }
+        let path = self.layout.index();
+        write_atomic(&path, &index.to_cache_json()).map_err(|e| Error::io(path.display(), e))
     }
 
     /// Take the data directory's lock (installs, pruning and removal take it themselves).
@@ -431,19 +459,23 @@ impl Store {
         Ok(target)
     }
 
-    /// Delete all but the newest `keep` versions of each pack, never `pin`. Returns what went.
+    /// Delete all but the newest `keep` versions of each pack, never the version data release
+    /// `pin` holds it at (`Store::pinned`: an earlier release's where the release lists it from
+    /// one). Returns what went.
     pub fn prune(&self, keep: usize, pin: Option<&str>) -> Result<Vec<(String, String)>, Error> {
         if keep < 1 {
             return Err(Error::Invalid("prune keeps at least one version".into()));
         }
         let _lock = self.lock()?;
         let mut removed = Vec::new();
+        let pinned = pin.map(|p| self.pinned(p)).unwrap_or_default();
         for (name, versions) in self.installed()? {
             let mut spare: BTreeSet<&str> = versions[versions.len().saturating_sub(keep)..]
                 .iter()
                 .map(String::as_str)
                 .collect();
             spare.extend(pin);
+            spare.extend(pinned.get(&name).map(String::as_str));
             for version in &versions {
                 if !spare.contains(version.as_str()) {
                     self.delete(&name, version)?;

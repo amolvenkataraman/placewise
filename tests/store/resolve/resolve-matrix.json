@@ -1208,7 +1208,7 @@
      "size_bytes": 1,
      "installed_bytes": 2,
      "head_bytes": 0,
-     "version": "2026.11.1"
+     "version": "2027.02"
     }
    }
   },
@@ -1892,7 +1892,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -1923,7 +1923,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -3476,7 +3476,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -3507,7 +3507,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -3536,7 +3536,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -5203,7 +5203,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -5232,7 +5232,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -7121,7 +7121,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -7159,7 +7159,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -8286,7 +8286,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -8326,7 +8326,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -8363,7 +8363,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -9461,7 +9461,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -9500,7 +9500,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -11015,7 +11015,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -11060,7 +11060,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -12625,7 +12625,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -12670,7 +12670,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -12716,7 +12716,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -14338,7 +14338,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -14384,7 +14384,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -16530,7 +16530,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -16562,7 +16562,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -18363,7 +18363,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -18392,7 +18392,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -18424,7 +18424,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -20189,7 +20189,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -20220,7 +20220,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -22473,7 +22473,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -22510,7 +22510,7 @@
    },
    "allow_replace": false,
    "expected": {
-    "error": "installed pack(s) chn, hkg are not version 2027.01; packs of two data releases can't be used together, and this store may not replace them",
+    "error": "installed pack(s) chn, hkg are not the version(s) release 2027.01 lists; packs of two data releases can't be used together unless one index lists them, and this store may not replace them",
     "mixed_version": true
    }
   },
@@ -23413,8 +23413,8 @@
    "installed": {},
    "allow_replace": true,
    "expected": {
-    "error": "index-v3.json 2027.01 lists pack 'odd' at 2026.11.1; a release is one version",
-    "mixed_version": true
+    "error": "index-v3.json 2027.01 lists pack 'odd' at 2027.02; an index lists packs of its own release and earlier ones",
+    "mixed_version": false
    }
   },
   {

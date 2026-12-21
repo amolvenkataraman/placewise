@@ -243,7 +243,7 @@ acceptance suite, run through the Python binding.
 
 | Input | Type | Meaning |
 |---|---|---|
-| `index` | the `index-v3.json` document | one release: its `version` and per pack `kind`, `covers`, `bbox`, `languages`, `worldviews`, `requires`, `fallback`, sizes |
+| `index` | the `index-v3.json` document | one release: its `version` and per pack the `version` it was published in (that release or an earlier one), `kind`, `covers`, `bbox`, `languages`, `worldviews`, `requires`, `fallback`, sizes |
 | `languages` | BCP-47 tags and `local`, in preference order | default `["local"]` |
 | `regions` | `*`, ISO 3166-1 alpha-2, ISO 3166-2, or a bbox (south, west, north, east; west > east crosses 180°) | default none: world-wide packs only |
 | `worldviews` | view codes | default `["de_facto"]` |
@@ -265,7 +265,7 @@ is their naming preference, but the pack set does not depend on it.
 | `packs` | the needed set, dependencies first. Per pack: `name`, `kind`, `size_bytes`, `installed_bytes`, `head_bytes`, `action` (`download`, `keep`, `replace`) and `reasons` |
 | `optional` | fallbacks not in the set, with what they back up, plus their own `requires` |
 | `gaps` | what was asked for and no pack provides: (`what`, `value`, `region`, `note` saying what answers instead) |
-| `stale` | installed packs of another version that are outside the set |
+| `stale` | installed packs outside the set, at another version than the release lists them at (or than the release's, for a pack it doesn't list) |
 | `download_bytes`, `installed_bytes` | totals of `packs`: download excludes `keep` |
 
 Every pack carries both sizes and `head_bytes`. A full install, an inflated install and a range
@@ -273,8 +273,9 @@ reader each find their cost there. The storage policy picks the form.
 
 ### Algorithm
 
-1. **Parse the index.** Every entry must be at the index's version, or the resolver refuses with
-   `MixedVersionError`. Every `requires` and `fallback` must name a listed pack.
+1. **Parse the index.** Every entry is at the index's version or an earlier one, the release it was
+   published in (a pack that didn't change is listed again, not published again); one of a later
+   release is refused (`ResolveError`). Every `requires` and `fallback` must name a listed pack.
 2. **Location packs.** For each wanted kind:
    - a world-wide pack of that kind (`covers: ["*"]`) is always chosen;
    - a regional pack is chosen when it **touches** a wanted region. Two codes touch when they are
@@ -309,10 +310,13 @@ reader each find their cost there. The storage policy picks the form.
    English.
 9. **Order.** Dependencies first, ties by class, then world-wide before regional, then name, as in
    the planner.
-10. **Versions.** A chosen pack installed at the index's version is `keep`. Installed at another
-    version it is `replace`. Installed packs of another version outside the set are `stale`. With
-    `allow_replace = false`, any `replace` or `stale` raises `MixedVersionError`. A locked store
-    can't mix releases, and a reader refuses to open packs of two versions as one set.
+10. **Versions.** A chosen pack installed at the version the index lists it at is `keep`, even when
+    that is an earlier release's: a version names one published file, and the store checks its
+    SHA-256 against the entry when it installs it and before it keeps it. Installed at another
+    version it is `replace`. Installed packs outside the set at another version than the index lists
+    them at are `stale`. With `allow_replace = false`, any `replace` or `stale` raises
+    `MixedVersionError`. A locked store can't mix sets: packs of several releases are one set only
+    when one index lists them so.
 
 ### Missing packs, mixed versions, worldviews
 
@@ -321,9 +325,11 @@ reader each find their cost there. The storage policy picks the form.
   and the answer comes from the fallbacks, which the gap's note names. Location and names data
   degrade the same way the engine already does: the world pack answers where no country pack does,
   and local or English names answer where no names pack does.
-- **Mixed versions**: refused in the index (step 1) and, when the store may not replace packs, in
-  the installed set (step 10). With `allow_replace`, the store replaces the `replace` packs and
-  removes or updates the `stale` ones before opening the set.
+- **Mixed versions**: an index lists packs of its release and earlier ones, never later ones
+  (step 1); an installed set is the one the index lists, refused when the store may not replace
+  packs (step 10). With `allow_replace`, the store replaces the `replace` packs and removes or
+  updates the `stale` ones before opening the set
+  ([pack-format.md](pack-format.md#sets-of-several-releases)).
 - **Worldviews**: sparse view tables travel inside location packs and need nothing extra. Only an
   official-boundary view pack is resolved, and only on top of the base it requires. A view nobody
   carries is a gap, answered de facto.
@@ -369,11 +375,16 @@ What isn't installed from `packs` is fetched, in order. So:
   are none.
 - **Fallbacks** stay optional and are never fetched. In a release they name the world pack, which
   is always there.
-- **One release.** The release in use is the version of the world pack that is open (so `data.pin`
-  holds it). When the index offers another, nothing is fetched, and one log line says to run
-  `placewise data update`. A pack left at another version than the world pack in use is fetched at
-  that one. If a refresh reads only the older `index.json` of a release that has an
-  `index-v3.json`, the index already known stays.
+- **One release.** The release in use is the set of the world pack that is open: the index whose
+  world entry is that version, or whose own release is. `data.pin` names a release; each pack is
+  then held at the version that release's index lists (a pack it lists from an earlier release
+  stays at that release's version), else at the pin itself. Caching an `index-v3.json` keeps its
+  set in the data directory as `sets/<release>.json`, so a newer index replacing the cache doesn't
+  move the pin. The reader opens the pinned release's set. When
+  the index offers another release than the one in use or pinned, nothing is fetched, and one log
+  line says to run `placewise data update`. A pack left at another version than the set in use
+  lists is fetched at that one. If a refresh reads only the older `index.json` of a release that
+  has an `index-v3.json`, the index already known stays.
 - **Failures.** A pack that can't be installed is logged once, left out, and not tried again by
   that `Store`. Offline, a lookup goes on with what is installed.
 - **Cost.** The choice is kept while the index, the settings and the packs folder's modification

@@ -83,17 +83,29 @@ class Store(IndexMixin, InstallMixin, MaintenanceMixin, OnDemandMixin):
         return self._packs().installed()
 
     def current(self, name) -> Path:
-        """The installed version to read: the pinned one if DataSettings.pin is set, else the newest."""
+        """The installed version to read: the one DataSettings.pin holds (`pinned`) if it is set,
+        else the newest."""
         check_name(name)
         versions = self.installed().get(name, [])
-        pin = self.settings.pin
-        if pin:
-            if pin not in versions:
-                raise PackNotInstalled(name, pin, pinned=True)
-            return self.layout.pack(name, pin)
+        if self.settings.pin:
+            pinned = self.pinned(name)
+            if pinned not in versions:
+                raise PackNotInstalled(name, pinned, pinned=True)
+            return self.layout.pack(name, pinned)
         if not versions:
             raise PackNotInstalled(name)
         return self.layout.pack(name, versions[-1])
+
+    def pinned(self, name) -> str | None:
+        """The version of pack `name` DataSettings.pin holds, or None without a pin. The pin names
+        a data release; an index-v3 release lists each pack at the release that published it,
+        which may be an earlier one, so it is the version that release's index listed when the store
+        cached it (kept under `sets/`, so a newer release's index replacing the cache doesn't move a
+        pin), else the pin itself (docs/pack-planning.md, "One release")."""
+        pin = self.settings.pin
+        if not pin:
+            return None
+        return self._packs().pinned(pin).get(name, pin)
 
     def _lock(self):
         return DirLock(self.layout.lock)

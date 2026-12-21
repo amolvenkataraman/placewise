@@ -297,12 +297,13 @@ def unlisted(findings, excuses):
     return left, stale
 
 
-def run(release, names, data, previous):
-    """Every finding over the release directory `release`."""
+def run(release, names, data, previous, unchanged=()):
+    """Every finding over the release directory `release`, with `unchanged`: the `.pw` files of the
+    packs it lists again from earlier releases, which it doesn't hold."""
     release, data = Path(release), Path(data)
     index = json.loads((release / "index-v3.json").read_text(encoding="utf-8"))
     packs = sorted(
-        p for p in release.glob(f"*{PACK_FILE_SUFFIX}")
+        p for p in [*release.glob(f"*{PACK_FILE_SUFFIX}"), *map(Path, unchanged)]
         if not p.name.startswith(DERIVED_PACKS) and "-sa-" not in p.name
     )  # fmt: skip
     geo = Geocoder(packs=packs)
@@ -342,9 +343,9 @@ def load_excuses(data):
     return out
 
 
-def problems(release, names, data, previous):
+def problems(release, names, data, previous, unchanged=()):
     """What refuses the release: findings nobody listed, and listed ones that are gone."""
-    left, stale = unlisted(run(release, names, data, previous), load_excuses(data))
+    left, stale = unlisted(run(release, names, data, previous, unchanged), load_excuses(data))
     return [
         *(f"{f.check}: {f.key}: {f.text}" for f in left),
         *(f"{KNOWN_GAPS} excuses {check} {key!r}, which this release doesn't have" for check, key in stale),

@@ -127,10 +127,10 @@ def _list(store):
             f"placewise: warning: pack index unavailable, showing installed packs only: {one_line(e)}",
             file=sys.stderr,
         )
-    pin = store.settings.pin
     rows = []
     for name in sorted(set(installed) | set(available)):
         versions = installed.get(name, [])
+        pin = store.pinned(name)  # the version data.pin's release holds it at
         current = pin if pin else (versions[-1] if versions else None)
         offered = available.get(name)
         sa = ["share-alike"] if is_share_alike(name) else []

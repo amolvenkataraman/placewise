@@ -2,6 +2,7 @@
 "Distribution"; placewise-store does it, fetching through net.open_stream), plus ensure-on-first-use
 and updates from the index."""
 
+import contextlib
 from pathlib import Path
 
 from .. import net
@@ -11,8 +12,8 @@ from ..resolve.share_alike import is_share_alike, refusal
 
 
 class InstallMixin:
-    """Store methods that put packs on disk. Needs the index methods, `installed`, `current` and
-    `_packs`."""
+    """Store methods that put packs on disk. Needs the index methods, `installed`, `current`,
+    `pinned` and `_packs`."""
 
     def ensure(self, name, *, progress=None) -> Path:
         """The current version, installing it first if needed (and allowed): what lookups call."""
@@ -23,7 +24,12 @@ class InstallMixin:
                 raise PackNotInstalled(
                     name, e.version, pinned=bool(self.settings.pin), offline=True
                 ) from None
-        return self.install(name, self.settings.pin, progress=progress)
+        version = None
+        if self.settings.pin:
+            with contextlib.suppress(StoreError):  # install says why it can't
+                self._get_index()  # cached: the pinned release's says which version it holds
+            version = self.pinned(name)
+        return self.install(name, version, progress=progress)
 
     def install(self, name, version=None, *, progress=None, _requiring=()) -> Path:
         """Install `name` (the index's version, or `version`, which must be the one the index offers),
@@ -80,7 +86,7 @@ class InstallMixin:
         for name in names or list(installed):
             check_name(name)
             have = installed.get(name, [])
-            if self.settings.pin and self.settings.pin in have:
+            if self.settings.pin and self.pinned(name) in have:
                 continue
             if is_share_alike(name) and not self.settings.share_alike and not names:
                 continue  # opted out since it was installed: left as it is, never updated

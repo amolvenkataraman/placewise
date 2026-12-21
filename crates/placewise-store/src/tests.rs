@@ -593,6 +593,48 @@ fn a_damaged_install_is_replaced_and_prune_and_remove_tidy_up() {
 }
 
 #[test]
+fn a_pinned_release_holds_each_pack_at_the_version_its_index_lists() {
+    let root = scratch("prune-pinned");
+    let store = Store::new(&root);
+    for v in ["2026.09", "2026.10", "2026.11"] {
+        let mut release = Release::new();
+        release.pack("world", v);
+        install(&store, &release.index(), "world", &fetcher(&release)).unwrap();
+    }
+    // release 2026.12 lists world from 2026.09, the release that published it, cached as the
+    // store caches an index: each entry's url absolute
+    let sha = "0".repeat(64);
+    let doc = format!(
+        r#"{{"schema": 3, "version": "2026.12", "packs": {{"world": {{"path": "2026.09/world-2026.09.pw",
+        "url": "https://m.example/2026.09/world-2026.09.pw", "version": "2026.09", "sha256": "{sha}",
+        "size_bytes": 1, "kind": "base", "covers": ["*"]}}}}}}"#
+    );
+    fs::write(store.layout.index(), &doc).unwrap();
+    assert_eq!(
+        store.pinned("2026.12"),
+        [("world".to_owned(), "2026.09".to_owned())].into()
+    );
+    assert!(store.pinned("2026.11").is_empty()); // another release's index says nothing of it
+
+    // the store caches 2026.12's index, then 2027.01's, which lists world from 2026.11: the
+    // pin of 2026.12 still holds world at 2026.09, which prune spares
+    let cache = |doc: &str| {
+        let index = Index::parse(doc.as_bytes(), "https://m.example/x/index-v3.json").unwrap();
+        store.cache_index(&index).unwrap();
+    };
+    cache(&doc);
+    cache(&doc.replace("2026.12", "2027.01").replace("2026.09", "2026.11"));
+    assert_eq!(
+        store.pinned("2026.12"),
+        [("world".to_owned(), "2026.09".to_owned())].into()
+    );
+    assert!(matches!(store.layout.release_set("../x"), Err(Error::Invalid(_))));
+    let removed = store.prune(1, Some("2026.12")).unwrap();
+    assert_eq!(removed, [("world".to_owned(), "2026.10".to_owned())]);
+    fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn the_lock_excludes_waits_and_breaks_stale_locks() {
     let root = scratch("lock");
     let path = root.join(".lock");
@@ -821,9 +863,10 @@ fn index_v3_entries_take_the_release_version_and_round_trip_the_cache() {
     for (bad, why) in [
         (doc.replace(r#""version": "2027.01", "#, ""), "no version"),
         (
-            doc.replace(r#""url""#, r#""version": "2026.12", "url""#),
-            "a release is one version",
+            doc.replace(r#""url""#, r#""version": "2027.02", "url""#),
+            "is after the release's 2027.01",
         ),
+        (doc.replace(r#""url""#, r#""path": "../w.pw", "url""#), "'..'"),
         (
             doc.replace(r#""url""#, r#""schema": 2, "url""#),
             "schema must be 3",
@@ -832,4 +875,55 @@ fn index_v3_entries_take_the_release_version_and_round_trip_the_cache() {
         let err = Index::parse(bad.as_bytes(), src).unwrap_err();
         assert!(err.to_string().contains(why), "{bad}: {err}");
     }
+}
+
+#[test]
+fn index_v3_paths_are_found_under_every_mirrors_base() {
+    let sha = "a".repeat(64);
+    let doc = format!(
+        r#"{{"schema": 3, "version": "2026.12.2", "mirrors": ["https://gh.example/r/download/2026.12.2/"],
+        "packs": {{
+        "world": {{"path": "2026.12.1/world-2026.12.1.pw", "version": "2026.12.1", "sha256": "{sha}",
+            "size_bytes": 10, "kind": "base", "covers": ["*"]}},
+        "usa": {{"path": "2026.12.2/usa-2026.12.2.pw", "sha256": "{sha}", "size_bytes": 10,
+            "kind": "country", "covers": ["US"]}}}}}}"#
+    );
+    // read from a release's directory: its base is the directory above
+    let index = Index::parse(doc.as_bytes(), "https://m.example/pw/2026.12.2/index-v3.json").unwrap();
+    let world = index.get("world").unwrap();
+    assert_eq!(
+        (world.version.as_str(), world.path.as_deref()),
+        ("2026.12.1", Some("2026.12.1/world-2026.12.1.pw"))
+    );
+    assert_eq!(index.get("usa").unwrap().version, "2026.12.2");
+    assert_eq!(
+        index.candidates(
+            "world",
+            &["/srv/copy/2026.12.2".into(), "https://c.example/pw".into()]
+        ),
+        [
+            "file:///srv/copy/2026.12.1/world-2026.12.1.pw",
+            "https://c.example/pw/2026.12.1/world-2026.12.1.pw",
+            "https://m.example/pw/2026.12.1/world-2026.12.1.pw",
+            "https://gh.example/r/download/2026.12.1/world-2026.12.1.pw",
+        ]
+    );
+    // GitHub's latest release isn't a release's directory: the index's mirror is the base
+    let latest = Index::parse(
+        doc.as_bytes(),
+        "https://gh.example/r/latest/download/index-v3.json",
+    )
+    .unwrap();
+    assert_eq!(
+        latest.get("world").unwrap().url,
+        "https://gh.example/r/download/2026.12.1/world-2026.12.1.pw"
+    );
+    // the cache keeps the path, so the same copies are tried offline
+    let cached = Index::parse(&index.to_cache_json(), "file:///data/index.json").unwrap();
+    assert_eq!(cached.get("world"), index.get("world"));
+    assert_eq!(cached.candidates("world", &[]), index.candidates("world", &[]));
+    // no base to join a path to
+    let alone = doc.replace(r#""mirrors": ["https://gh.example/r/download/2026.12.2/"],"#, "");
+    let err = Index::parse(alone.as_bytes(), "file:///srv/r/index-v3.json").unwrap_err();
+    assert!(err.to_string().contains("no base"), "{err}");
 }

@@ -51,7 +51,8 @@ def indexes():
     return {
         "kit": {**index(**sa), "sources": {"t": {**record, "notice": "Changes: some"}}},
         "no-bbox": no_bbox,
-        "mixed": index(odd={**pack("country", ["FR"], 1), "version": "2026.11.1"}),
+        # a pack of a later release than its index's: an earlier one is listed again, never a later
+        "mixed": index(odd={**pack("country", ["FR"], 1), "version": "2027.02"}),
         "cycle": index(
             a=pack("postal", ["FR"], 1, requires=["b"]), b=pack("postal", ["FR"], 1, requires=["a"])
         ),

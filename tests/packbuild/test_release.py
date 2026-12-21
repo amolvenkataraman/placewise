@@ -162,6 +162,7 @@ def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, buil
     names = {p.name for p in out.iterdir()}
     assert names == {
         "index-v3.json",
+        "releases.json",
         "index.json",
         "ATTRIBUTION.md",
         "DISCLAIMER.md",
@@ -175,6 +176,7 @@ def test_prepare_writes_pw_index_v3_attribution_manifest_and_sums(tmp_path, buil
     assert [p.name for p in plan.pw] == ["world-2026.12.pw", "usa-2026.12.pw"]
     assert plan.assets == (
         plan.index_v3,
+        plan.releases,
         plan.index,
         plan.attribution,
         plan.disclaimer,
@@ -197,12 +199,12 @@ def test_every_release_carries_the_frozen_pointer_and_no_schema_2_archive(tmp_pa
     ]
 
 
-def test_index_v3_lists_each_pw_with_a_relative_url_and_its_hash(tmp_path, built):
+def test_index_v3_lists_each_pw_at_its_path_under_a_mirrors_base_with_its_hash(tmp_path, built):
     plan = _release(built, tmp_path / "release")
     doc = json.loads(plan.index_v3.read_text())
     assert doc["schema"] == 3 and doc["version"] == "2026.12" and set(doc["packs"]) == {"world", "usa"}
     world = doc["packs"]["world"]
-    assert world["url"] == "world-2026.12.pw"  # relative: a mirror is a copy of the directory
+    assert world["path"] == "2026.12/world-2026.12.pw" and "url" not in world  # never a URL
     assert world["sha256"] == _sha(plan.out_dir / "world-2026.12.pw")
     assert world["sources"] == ["naturalearth", "geonames"]
     assert doc["assets"] == {"count": len(plan.assets), "budget": release.ASSET_BUDGET}
@@ -260,7 +262,8 @@ def test_the_built_packs_are_left_in_place(tmp_path, built):
 
 
 def test_a_new_client_installs_the_pw_from_the_prepared_directory(tmp_path, built):
-    plan = _release(built, tmp_path / "release")
+    # written as <base>/<version>/, the base is a mirror the index's paths lead into
+    plan = _release(built, tmp_path / "mirror" / "2026.12")
     store = Store(data_dir=tmp_path / "data", index_url=(plan.out_dir / "index.json").as_uri())
     assert store.install("usa").name == "usa-2026.12.pw"
     assert open_pack(store.install("world"), verify=True)["spots"].value("name", 1) in ("Spot A", "Spot B")
@@ -324,8 +327,8 @@ def test_refuses_a_directory_not_named_after_its_pack(tmp_path, built):
 
 
 def test_refuses_a_release_over_the_asset_budget(tmp_path, built):
-    # two packs and seven other files (without a plan, no plan.json): nine
-    with pytest.raises(ValueError, match="9 release assets over the budget of 6"):
+    # two packs and eight other files (without a plan, no plan.json): ten
+    with pytest.raises(ValueError, match="10 release assets over the budget of 6"):
         _release(built, tmp_path / "release", budget=6)
     assert not (tmp_path / "release").exists()
     assert release.ASSET_BUDGET == 800

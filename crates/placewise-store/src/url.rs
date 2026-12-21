@@ -152,6 +152,101 @@ pub(crate) fn as_directory(base: &str) -> String {
     }
 }
 
+/// `path` if it is a pack's path under a mirror's base (docs/pack-format.md, "index-v3.json"):
+/// segments of letters, digits, `.`, `_` and `-`, joined by `/`. Refused, so that every file is
+/// read from the mirror whatever an index says: a scheme or host, `..` (or `.`), a backslash, a
+/// query or fragment, an empty segment (a leading, trailing or doubled `/`), and anything else
+/// that would need escaping.
+pub fn check_path(path: &str) -> Result<&str, String> {
+    let refuse = |why: &str| {
+        Err(format!(
+            "path '{path}' {why}; a path is relative to the mirror's base"
+        ))
+    };
+    if path.is_empty() {
+        return refuse("is empty");
+    }
+    if path.contains('\\') {
+        return refuse("has a backslash");
+    }
+    if path.contains('?') || path.contains('#') {
+        return refuse("has a query or fragment");
+    }
+    if path.starts_with("//") || split(path).scheme.is_some() {
+        return refuse("names a scheme or host");
+    }
+    for segment in path.split('/') {
+        match segment {
+            "" => return refuse("has an empty segment"),
+            "." | ".." => return refuse("has a '.' or '..' segment"),
+            s if !s
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'.' | b'_' | b'-')) =>
+            {
+                return refuse("has a character other than letters, digits, '.', '_', '-' and '/'");
+            }
+            _ => {}
+        }
+    }
+    Ok(path)
+}
+
+/// `path` ([`check_path`]) under the base URL `base`.
+pub fn join_path(base: &str, path: &str) -> Result<String, String> {
+    check_path(path)?;
+    let base = as_base(base);
+    Ok(format!("{base}{path}"))
+}
+
+/// A mirror's base, the directory that holds one directory per release (`<base>/<version>/`): a
+/// location naming a release's directory (its last segment a version, `…/2026.12.1/`) or a file
+/// in one (`…/2026.12.1/index-v3.json`) stands for its parent, so a mirror configured as one
+/// release's copy still finds the files of every release beside it.
+pub fn as_base(location: &str) -> String {
+    let dir = directory(location);
+    release_base(&dir).unwrap_or(dir)
+}
+
+/// The base of a location inside a release's directory (`<base>/<version>/…`), None for one that
+/// isn't in one (`releases/latest/download/index-v3.json`: GitHub serves the latest release's
+/// files there, but not the other releases' beside it).
+pub fn release_base(location: &str) -> Option<String> {
+    let dir = directory(location);
+    let trimmed = dir.strip_suffix('/').unwrap_or(&dir);
+    let at = trimmed.rfind('/')?;
+    is_version(&trimmed[at + 1..]).then(|| trimmed[..=at].to_owned())
+}
+
+/// The directory `location` names, with its trailing `/` (a `.json` file stands for the directory
+/// it is in). Query and fragment are dropped.
+fn directory(location: &str) -> String {
+    let p = split(location);
+    let mut path = p.path.to_owned();
+    if !path.ends_with('/') {
+        if path.ends_with(".json") {
+            let at = path.rfind('/').map_or(0, |i| i + 1);
+            path.truncate(at);
+        } else {
+            path.push('/');
+        }
+    }
+    let mut out = String::new();
+    if let Some(s) = p.scheme {
+        out.push_str(s);
+        out.push(':');
+    }
+    if let Some(a) = p.authority {
+        out.push_str("//");
+        out.push_str(a);
+    }
+    out.push_str(&path);
+    out
+}
+
+fn is_version(s: &str) -> bool {
+    crate::check_version(s).is_ok()
+}
+
 /// A mirror (or index) location as a URL: a URL (`https://`, `file://` ...) is kept as it is; a
 /// local path (absolute, relative to the current directory, or a Windows drive path) becomes a
 /// `file://` URL, so a plain directory holding a copy of a release is a mirror.
@@ -302,6 +397,61 @@ mod tests {
             resolve(&as_directory("https://m.example"), "w.tar.xz"),
             "https://m.example/w.tar.xz"
         );
+    }
+
+    #[test]
+    fn a_path_stays_under_the_base() {
+        let base = "https://m.example/pw/";
+        assert_eq!(
+            join_path(base, "2026.12.1/world-2026.12.1.pw").unwrap(),
+            "https://m.example/pw/2026.12.1/world-2026.12.1.pw"
+        );
+        for (bad, why) in [
+            ("", "is empty"),
+            ("https://elsewhere.example/w.pw", "scheme or host"),
+            ("//elsewhere.example/w.pw", "scheme or host"),
+            ("file:w.pw", "scheme or host"),
+            ("C:/w.pw", "scheme or host"),
+            ("../2026.12.1/w.pw", "'..'"),
+            ("2026.12.1/../../w.pw", "'..'"),
+            ("./w.pw", "'.'"),
+            ("2026.12.1\\w.pw", "backslash"),
+            ("w.pw?x=1", "query"),
+            ("w.pw#f", "fragment"),
+            ("/2026.12.1/w.pw", "empty segment"),
+            ("2026.12.1//w.pw", "empty segment"),
+            ("2026.12.1/", "empty segment"),
+            ("2026.12.1/%2e%2e/w.pw", "character"),
+            ("2026.12.1/w pw", "character"),
+        ] {
+            let e = join_path(base, bad).unwrap_err();
+            assert!(e.contains(why), "{bad}: {e}");
+        }
+    }
+
+    #[test]
+    fn a_mirror_is_the_base_of_its_releases() {
+        for m in [
+            "https://m.example/pw",
+            "https://m.example/pw/",
+            "https://m.example/pw/2026.12.1",
+            "https://m.example/pw/2026.12.1/",
+            "https://m.example/pw/2026.12.1/index-v3.json",
+            "https://m.example/pw/releases.json",
+        ] {
+            assert_eq!(as_base(m), "https://m.example/pw/", "{m}");
+        }
+        let gh = "https://github.com/o/r/releases/download/2026.12.2/index-v3.json";
+        assert_eq!(
+            release_base(gh).as_deref(),
+            Some("https://github.com/o/r/releases/download/")
+        );
+        // GitHub's latest release is no release's directory: the others aren't beside it
+        assert_eq!(
+            release_base("https://github.com/o/r/releases/latest/download/index-v3.json"),
+            None
+        );
+        assert_eq!(release_base("file:///srv/r/index-v3.json"), None);
     }
 
     #[test]

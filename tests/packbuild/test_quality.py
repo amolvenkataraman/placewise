@@ -230,12 +230,12 @@ def test_a_listed_finding_passes_and_a_stale_listing_does_not(tmp_path, monkeypa
 def test_the_release_command_stops_before_publishing(tmp_path, monkeypatch, capsys):
     from packbuild import release
 
-    plan = SimpleNamespace(assets=(), notes=tmp_path)
+    plan = SimpleNamespace(assets=(), notes=tmp_path, pw=())
     monkeypatch.setattr(release, "prepare_release", lambda *_, **__: plan)
     monkeypatch.setattr(release, "publish", lambda *_, **__: pytest.fail("published"))
     monkeypatch.setattr(quality, "problems", lambda *_: ["label: Scarborough Shoal: no label"])
-    files = [
-        a for flag in ("--packs", "--pw", "--plan", "--out", "--names", "--previous") for a in (flag, "x")
-    ]
+    (previous := tmp_path / "index-v3.json").write_text('{"schema": 3, "version": "2026.12", "packs": {}}')
+    files = [a for flag in ("--packs", "--pw", "--plan", "--out", "--names") for a in (flag, "x")]
+    files += ["--previous", str(previous)]
     assert release.main([*files, "--tag", "2026.12.1"]) == 1
     assert "Scarborough Shoal" in capsys.readouterr().err
