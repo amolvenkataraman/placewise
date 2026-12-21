@@ -67,9 +67,11 @@ def test_a_pack_listed_again_must_be_the_file_the_previous_release_lists(tmp_pat
     assert not (tmp_path / "out").exists()
 
 
-def test_a_pack_requiring_a_rebuilt_one_is_rebuilt_too(tmp_path):
-    """A names pack attaches to its target by name and version (until #58): listed again beside a
-    rebuilt target, it would never attach."""
+def test_a_pack_requiring_a_rebuilt_one_is_rebuilt_unless_it_names_it_by_content(tmp_path):
+    """A names pack built before the content key names its target by name and version, which a
+    rebuild changes: listed again beside a rebuilt target, its rows would be another build's. One
+    that names its target by content is listed again where the rebuilt target keeps those `fid`
+    sections, and refused where it doesn't."""
     names, world = tmp_path / "world-names-de-2026.12.pw", tmp_path / "world-2026.12.1.pw"
     names.write_bytes(b"names")
     world.write_bytes(b"world")
@@ -82,6 +84,32 @@ def test_a_pack_requiring_a_rebuilt_one_is_rebuilt_too(tmp_path):
     }
     with pytest.raises(ValueError, match=r"world-names-de \(requires world\); rebuild them at 2026\.12\.1"):
         release_index.split(manifests, "2026.12.1", previous)
+    # by content: the rebuilt world's fid sections are the ones the names pack was built against
+    search = {"layers": ["cities", "admin1"], "rows": "world-2026.12",
+              "rows_fid_sha256": {"cities": "a" * 64, "admin1": "b" * 64}}  # fmt: skip
+    manifests[names] = {**manifests[names], "search": search}
+    asked = []
+
+    def fid_sha256(hashes):
+        def read(path, layer):
+            asked.append((path, layer))
+            return hashes.get(layer)
+
+        return read
+
+    own, again = release_index.split(
+        manifests, "2026.12.1", previous, fid_sha256({"cities": "a" * 64, "admin1": "b" * 64})
+    )
+    assert list(again) == ["world-names-de"] and list(own) == [world]
+    assert {p for p, _ in asked} == {world}
+    # a layer's rows changed, or a section is missing: rows of another build, so it is rebuilt
+    for hashes in ({"cities": "a" * 64, "admin1": "c" * 64}, {"cities": "a" * 64}):
+        with pytest.raises(ValueError, match=r"world-names-de \(requires world\)"):
+            release_index.split(manifests, "2026.12.1", previous, fid_sha256(hashes))
+    # a key that misses one of its layers claims nothing
+    manifests[names]["search"] = {**search, "rows_fid_sha256": {"cities": "a" * 64}}
+    with pytest.raises(ValueError, match=r"world-names-de \(requires world\)"):
+        release_index.split(manifests, "2026.12.1", previous, fid_sha256({"cities": "a" * 64}))
     # its target unchanged too, it is listed again
     own, again = release_index.split(
         {names: manifests[names], tmp_path / "usa.pw": {"name": "usa", "version": "2026.12.1"}},
