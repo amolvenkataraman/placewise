@@ -37,6 +37,8 @@ API](python-api.md) on one page and [getting data](data.md).
   chosen
 - [determinism.md](determinism.md): the same answers everywhere, and releases anyone can check
 - [use-cases.md](use-cases.md): what placewise is optimized for, and its budgets
+- [decisions-0.3.md](decisions-0.3.md): search, lookup results and data updates as decided for
+  0.3.0, ahead of the code
 - [benchmarks.md](benchmarks.md): what it measures at
 - [packbuild](../packbuild/README.md): building packs from source data
 

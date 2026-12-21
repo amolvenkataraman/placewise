@@ -1,7 +1,8 @@
 # Data packs
 
 Everything placewise knows about places comes in **packs**: files it downloads once and reads from
-disk. This page covers getting them, keeping them current, and using them offline.
+disk. This page covers getting them, keeping them current, and using them offline. How updates,
+releases and support are to work from 0.3.0 is in [decisions-0.3.md](decisions-0.3.md#data-releases-and-updates).
 
 ## Getting packs
 

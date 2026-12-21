@@ -11,6 +11,9 @@ hold it. Code: `crates/placewise-search` (Rust: reading the query, matching, ran
 `placewise.constants.search`, mirrored in the crate's `consts.rs`; index: the packs' name
 indexes (`docs/pack-format.md`).
 
+Search's inputs, matching and results are being reshaped before 0.3.0
+([decisions-0.3.md](decisions-0.3.md#search)). This page describes the code as it is.
+
 ```python
 import placewise
 
