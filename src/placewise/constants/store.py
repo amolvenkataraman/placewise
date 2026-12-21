@@ -15,6 +15,12 @@ RELEASE_URL = "https://github.com/{repo}/releases/download/{tag}/"
 INDEX_FILENAME = "index.json"  # appended to a mirror given as a directory
 # schema-3 packs are listed beside index.json; read first, index.json when a release has none
 INDEX_V3_FILENAME = "index-v3.json"
+# every release with its schema and its index's path under the base (docs/pack-format.md,
+# "releases.json"); read first at an address that isn't one release's (none up to data 2026.12.1)
+RELEASES_FILENAME = "releases.json"
+# GitHub serves the latest release's files at the first, and each release at the second + its tag
+GITHUB_LATEST_DIR = "/releases/latest/download/"
+GITHUB_RELEASES_DIR = "/releases/download/"
 # how an installed schema-3 pack is kept (docs/pack-format.md, "The storage policy")
 STORAGE_COMPRESSED, STORAGE_INFLATED = "compressed", "inflated"
 STORAGE_FORMS = (STORAGE_COMPRESSED, STORAGE_INFLATED)

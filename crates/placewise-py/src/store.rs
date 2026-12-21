@@ -1,11 +1,11 @@
 //! `placewise._core` store functions and classes: `placewise-store` under `placewise.store`.
 //!
 //! The Python store keeps its API, settings and modes; this is the work underneath: the index
-//! (`StoreIndex`), installing, verifying, pruning and the lock (`PackStore`, `StoreLock`). The
-//! fetcher is a Python callable (`placewise.store.net.open_stream`, urllib), so the network code
-//! stays in Python. The GIL is released while the store works and taken back only to call the
-//! fetcher, read its stream or report progress, so threads waiting on the lock don't block the
-//! one holding it.
+//! (`StoreIndex`), `releases.json` (`Releases`), installing, verifying, pruning and the lock
+//! (`PackStore`, `StoreLock`). The fetcher is a Python callable (`placewise.store.net.open_stream`,
+//! urllib), so the network code stays in Python. The GIL is released while the store works and
+//! taken back only to call the fetcher, read its stream or report progress, so threads waiting on
+//! the lock don't block the one holding it.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::io::{self, Read};
@@ -302,6 +302,49 @@ impl StoreIndex {
     }
 }
 
+/// A parsed `releases.json` (docs/pack-format.md, "releases.json"): every data release with its
+/// schema and its index's path under a mirror's base, newest first.
+#[pyclass(frozen, module = "placewise._core")]
+pub struct Releases {
+    inner: placewise_store::Releases,
+}
+
+#[pymethods]
+impl Releases {
+    /// Parse `releases.json` bytes; a malformed or doubled release, or an index that isn't a
+    /// path, is a StoreError.
+    #[staticmethod]
+    fn parse(py: Python<'_>, data: &[u8]) -> PyResult<Self> {
+        let inner = placewise_store::Releases::parse(data).map_err(|e| py_err(py, e))?;
+        Ok(Self { inner })
+    }
+
+    /// (version, schema, index path) per release, newest first.
+    fn entries(&self) -> Vec<(String, u64, String)> {
+        self.inner
+            .releases
+            .iter()
+            .map(|r| (r.version.clone(), r.schema, r.index.clone()))
+            .collect()
+    }
+
+    /// The newest release of a schema in `schemas` (default: every pack schema this store
+    /// installs) as (version, schema, its index's URL under `base`); None when there is none.
+    #[pyo3(signature = (base, schemas = placewise_store::consts::PACK_SCHEMAS.to_vec()))]
+    fn newest_index(
+        &self,
+        py: Python<'_>,
+        base: &str,
+        schemas: Vec<u64>,
+    ) -> PyResult<Option<(String, u64, String)>> {
+        let Some(release) = self.inner.newest(&schemas) else {
+            return Ok(None);
+        };
+        let url = release.index_url(base).map_err(|e| py_err(py, e))?;
+        Ok(Some((release.version.clone(), release.schema, url)))
+    }
+}
+
 fn lock_options(wait: f64, stale: f64, poll: f64, heartbeat: f64) -> PyResult<LockOptions> {
     let d = |s: f64| {
         Duration::try_from_secs_f64(s).map_err(|_| PyValueError::new_err("lock timings must be >= 0"))
@@ -563,6 +606,7 @@ fn coverage_from_entry(name: &str, entry: &str) -> PyResult<CoverageTuple> {
 
 pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_class::<StoreIndex>()?;
+    m.add_class::<Releases>()?;
     m.add_class::<PackStore>()?;
     m.add_class::<StoreLock>()?;
     m.add_function(wrap_pyfunction!(check_pack_dir, m)?)?;
