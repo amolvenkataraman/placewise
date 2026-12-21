@@ -33,14 +33,15 @@ other postcode packs 2 to 7 MB.
 An app that names where a trail or a photo is: the park, the lake or river, the nearest town.
 
 ```
-placewise data install --regions CA --kinds base,country,parks,water,towns
+placewise data install --regions CA --kinds base,country,parks,water
 ```
 
-That is `world`, the country pack, its parks, `world-water` (28 MB, every sea, river and lake of
-10 km² and more) and `world-towns` (6 MB). Parks are outlines in the US (`usa-parks` 31 MB,
-`usa-parks-local` 26 MB for city and county parks) and Canada (`can-parks` 9 MB), and points
-elsewhere (`world-parks`, 1 MB). For Canada this comes to about 127 MB; `plan` gives the exact
-figure. A phone app may ask for a `--bbox` around its area instead of a whole country.
+That is `world`, the country pack, its parks and `world-water` (28 MB, every sea, river and lake of
+10 km² and more). Parks are outlines in the US (`usa-parks` 31 MB, `usa-parks-local` 26 MB for city
+and county parks) and Canada (`can-parks` 9 MB), and points elsewhere (`world-parks`, 1 MB). For
+Canada this comes to about 121 MB; `plan` gives the exact figure. A phone app may ask for a `--bbox`
+around its area instead of a whole country. Elsewhere, add `towns` for town outlines (`world-towns`,
+6 MB); it has none in the US, Canada or India, whose country packs already draw their towns.
 
 ## A server
 
@@ -51,8 +52,10 @@ placewise data install --regions '*' --kinds base,country,postal,parks,water,not
 placewise data mode locked
 ```
 
-In the 2026.12 release that was about 490 MB of location packs, and 236 MB more for names packs
-in every language: 729 MB in 286 files ([pack-planning.md](pack-planning.md#the-202612-plan)).
+In the 2026.12 release this downloads about 490 MB of location packs. It installs no names packs,
+because it asks for no language: add `--languages` with the languages your clients search in (for
+example `--languages fr,de,ja`) and their names packs come too, mostly under 1 MB each; the names
+packs of every language came to 236 MB ([pack-planning.md](pack-planning.md#the-202612-plan)).
 Install as an admin step and run in `locked` mode, so nothing downloads at runtime. Keep the packs
 `inflated` (about four times the disk) so processes share their memory and start faster
 ([data.md](data.md#storage)).
