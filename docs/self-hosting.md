@@ -215,25 +215,41 @@ conflict = "ignore"        # or "reject": a request for another worldview gets 4
 ## Hosting a mirror
 
 Packs are published as release assets of `amolvenkataraman/placewise-data`, and that stays the
-official copy. Anyone can host another: a mirror is a static directory with the release's
-files, served by any web server, object store or CDN that serves files as they are, or just a
-directory on disk.
+official copy. Anyone can host another: a mirror is a static directory, its **base**, served by any
+web server, object store or CDN that serves files as they are, or just a directory on disk. It
+holds one directory per release, `<base>/<version>/`, and the newest `releases.json` at
+`<base>/releases.json`:
 
-1. Download a release's files (`gh release download 2027.01 --repo amolvenkataraman/placewise-data`,
-   or the assets from the release page): `index-v3.json`, the `.pw` packs, `SHA256SUMS` and the
-   rest. Releases up to 2026.11.1 have `index.json` and `.tar.xz` packs instead. Keep the names;
-   check them with `sha256sum -c SHA256SUMS`.
-2. Put them in one directory, unchanged, and serve it
-   (`https://mirror.example.org/placewise/2027.01/`) or leave it on disk (`/srv/placewise/2027.01`).
-   Supporting HTTP `Range` requests (any static file server does) lets range readers use the mirror
-   too.
+```
+placewise/
+  releases.json
+  2027.01/       index-v3.json  world-2027.01.pw  usa-2027.01.pw  SHA256SUMS ...
+  2027.01.1/     index-v3.json  usa-2027.01.1.pw  SHA256SUMS ...
+```
+
+A release uploads only the packs that changed, and its index lists every other pack at its path in
+the release that published it (`2027.01/world-2027.01.pw`), so a mirror of a release needs the
+directories of the releases its index lists packs from; `releases.json` lists them all.
+
+1. Download each release's files (`gh release download 2027.01 --repo amolvenkataraman/placewise-data
+   --dir placewise/2027.01`, or the assets from the release page): `index-v3.json`, the `.pw` packs,
+   `SHA256SUMS` and the rest. Releases up to 2026.11.1 have `index.json` and `.tar.xz` packs
+   instead. Keep the names; check them with `sha256sum -c SHA256SUMS` in each directory. Copy the
+   newest release's `releases.json` to the base.
+2. Serve the base unchanged (`https://mirror.example.org/placewise/`) or leave it on disk
+   (`/srv/placewise`). Supporting HTTP `Range` requests (any static file server does) lets range
+   readers use the mirror too.
 3. Point clients at it, ahead of the official host: `placewise data install world --mirror
-   https://mirror.example.org/placewise/2027.01/`, `data.mirrors = ["/srv/placewise/2027.01"]` in
+   https://mirror.example.org/placewise/`, `data.mirrors = ["/srv/placewise"]` in
    `placewise.toml`, `PLACEWISE_DATA_MIRRORS=url1,url2`, or `Store(mirrors=[...])`. Rust
    applications pass them in `InstallOptions::extra_mirrors`, and can read local copies with
    `FileFetcher`.
 
-A client tries its own mirrors first, then the index's URL for each pack, then the index's
+A mirror given as one release's directory (`…/placewise/2027.01/`) stands for the base above it.
+Every path is joined to the base and can't leave it: the store refuses a path with a scheme or
+host, `..`, a backslash, a query or an empty segment, whatever an index says.
+
+A client tries its own mirrors first, then the index's location for each pack, then the index's
 `mirrors` ([docs/pack-format.md](pack-format.md#mirrors-and-the-order-copies-are-tried)). The
 index is still read from the official URL when it can be, so a stale mirror can't hold anyone on
 an old release; when the official host is unreachable it comes from the first mirror that has it.
@@ -243,16 +259,16 @@ to the official host at all, set `data.index_url` to the mirror as well.
 
 ### One address for a whole release
 
-`index-v3.json` is a release's mirror list: each pack's size and SHA-256, and `mirrors`, the base
-URLs that have the files (GitHub's page for that release first). So one setting is enough,
+`index-v3.json` is a release's mirror list: each pack's path, size and SHA-256, and `mirrors`, the
+places that have the files (GitHub's page for that release first). So one setting is enough,
 `data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`, `Store(index_url=...)`), and it takes any
 of:
 
 | `data.index_url` | Where packs come from |
 |---|---|
-| `https://mirror.example.org/placewise/2027.01/` | beside it, then the index's `mirrors` |
+| `https://mirror.example.org/placewise/2027.01/` | the base above it, then the index's `mirrors` |
 | `/srv/placewise/2027.01` or `file:///srv/placewise/2027.01/` | the same, from disk |
-| `/etc/placewise/index-v3.json`, the file alone | nothing beside it, so the index's `mirrors` |
+| `/etc/placewise/index-v3.json`, the file alone | no release's directory, so the index's `mirrors` |
 
 Changing it takes effect at once: an index cached from another address isn't planned from, except
 in locked mode, which downloads nothing. To list your own copies in an index, edit its `mirrors`:
@@ -260,9 +276,11 @@ a pack must still match its SHA-256, whoever sent it.
 
 ### Trying a release before it is out
 
-A local release folder (`packbuild.release --out DIR`) is such an address: point an app at `DIR`, or
-serve it with any static file server. To try it from GitHub, publish it with `--prerelease`: clients
-read `releases/latest`, which a prerelease never is, so only those pointed at it see it:
+A local release folder written as `<base>/<version>/` (`packbuild.release --out
+/srv/placewise/2027.01.1`) is such an address when the releases it lists packs from are beside it:
+point an app at it, or serve the base with any static file server. To try it from GitHub, publish
+it with `--prerelease`: clients read `releases/latest`, which a prerelease never is, so only those
+pointed at it see it:
 
 ```
 PLACEWISE_INDEX_URL=https://github.com/amolvenkataraman/placewise-data/releases/download/2027.01/
