@@ -1025,9 +1025,21 @@ A client reads the newest copy (GitHub: `releases/latest/download/releases.json`
 until a release needs the next schema; then it stays on the last release it reads, which stays
 published. `placewise_store::Releases` parses it, refusing a malformed or doubled release and an
 `index` that isn't a path. `packbuild.release` writes it from the last release's (`--releases`),
-adding its own; the first one starts from 2026.11.1 and `--previous`'s release. The Python store
-still reads `index-v3.json` from `data.index_url`; reading `releases.json` first is
-[#57](https://github.com/amolvenkataraman/placewise/issues/57).
+adding its own; the first one starts from 2026.11.1 and `--previous`'s release.
+
+The Python store reads it (`placewise._core.Releases`) at `data.index_url` and at each mirror whose
+address isn't one release's: a base (`https://mirror.example.org/placewise/`, GitHub's
+`releases/latest/download/`) gets `releases.json` appended, and a URL naming `releases.json` is read
+as it is. It takes the newest release of a schema it installs (1 to 3) and reads that release's
+index from its path under the base: the directory holding `releases.json`, its parent for a copy in
+a release's directory, and on GitHub `releases/download/`, where each release's tag is a directory.
+Where there is no `releases.json` (data up to 2026.12.1) it reads `index-v3.json`, then
+`index.json`, beside the address. A malformed one, or one listing no release it reads, fails that
+address, and the next mirror is tried. An address naming one release (`…/2027.01/`, an index file)
+stays on that release. The default address is data 2026.12.1's `index.json` until a published
+release carries `releases.json`; it then moves to `releases/latest/download/releases.json`. The
+npm package reads no published index: the caller passes it one (`resolvePacks`), or it reads a
+`placewise sandbox` server's.
 
 ### Sets of several releases
 

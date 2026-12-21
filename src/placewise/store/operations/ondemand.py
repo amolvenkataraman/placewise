@@ -257,7 +257,7 @@ class OnDemandMixin:
         (True when it doesn't say)."""
         source = index.core.fetched_from
         return source is None or any(
-            source in net.index_locations(u) for u in (self.index_url, *self.mirrors)
+            net.index_read_through(source, u) for u in (self.index_url, *self.mirrors)
         )
 
 

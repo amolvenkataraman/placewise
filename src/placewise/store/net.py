@@ -2,12 +2,15 @@
 the store expects (https, http, file)."""
 
 import functools
+import re
 import urllib.parse
 
 import placewise
 from placewise.constants import store as const
 
 from .errors import DownloadError
+
+_VERSION_DIR = re.compile(const.PACK_VERSION_PATTERN)  # a release's directory: `<base>/<version>/`
 
 # urllib.request (with http.client and email) costs ~20 ms to import and only downloads need it, so
 # lookups that read installed packs never load it
@@ -84,9 +87,48 @@ def open_stream(url, expected_size, expected_sha256=None):
     return response
 
 
+def releases_location(url):
+    """Where the releases.json for the address `url` is (docs/pack-format.md, "releases.json"),
+    None for an address naming one release: an index file, or a release's directory
+    (`…/2026.12.1/`). A URL naming releases.json is kept; any other directory (a mirror's base,
+    GitHub's `releases/latest/download/`) gets releases.json appended."""
+    url = as_url(url)
+    path = urllib.parse.urlsplit(url).path
+    if path.endswith("/" + const.RELEASES_FILENAME):
+        return url
+    if path.endswith(".json") or _VERSION_DIR.fullmatch(path.rstrip("/").rpartition("/")[2]):
+        return None
+    return url.rstrip("/") + "/" + const.RELEASES_FILENAME
+
+
+def releases_base(releases_url):
+    """The base a releases.json's index paths are under: the directory holding it (its parent, for
+    a copy in a release's directory). On GitHub that is `releases/download/`, each release's tag a
+    directory there: `releases/latest/download/` serves only the latest release's files."""
+    base = urllib.parse.urljoin(as_url(releases_url), ".")
+    if base.endswith(const.GITHUB_LATEST_DIR):
+        return base.removesuffix(const.GITHUB_LATEST_DIR) + const.GITHUB_RELEASES_DIR
+    head, _, last = base.rstrip("/").rpartition("/")
+    return head + "/" if _VERSION_DIR.fullmatch(last) else base
+
+
+def index_read_through(source, url):
+    """Whether an index read from `source` is one the address `url` leads to: one of its
+    index_locations, or a file in a release's directory under the base of its releases.json."""
+    if source in index_locations(url):
+        return True
+    releases = releases_location(url)
+    if releases is None:
+        return False
+    base = releases_base(releases)
+    version, _, file = source.removeprefix(base).partition("/") if source.startswith(base) else ("", "", "")
+    return bool(_VERSION_DIR.fullmatch(version)) and bool(file) and "/" not in file
+
+
 def index_locations(url):
-    """Where to look for the index at `url`, in order: index-v3.json beside it (schema-3 packs),
-    then the index itself. A release with no index-v3.json falls through to index.json."""
+    """Where to look for the index at `url` without releases.json, in order: index-v3.json beside
+    it (schema-3 packs), then the index itself. A release with no index-v3.json falls through to
+    index.json."""
     first = index_location(url)
     if urllib.parse.urlsplit(first).path.endswith("/" + const.INDEX_FILENAME):
         return [urllib.parse.urljoin(first, const.INDEX_V3_FILENAME), first]
@@ -108,9 +150,13 @@ def as_url(location):
 
 
 def index_location(url):
-    """A mirror or index URL naming a directory gets index.json appended; one naming a file is kept."""
+    """A mirror or index URL naming a directory gets index.json appended, as does one naming the
+    releases.json in it; one naming another file is kept."""
     url = as_url(url)
-    if urllib.parse.urlsplit(url).path.endswith(".json"):
+    path = urllib.parse.urlsplit(url).path
+    if path.endswith("/" + const.RELEASES_FILENAME):
+        return urllib.parse.urljoin(url, const.INDEX_FILENAME)
+    if path.endswith(".json"):
         return url
     return url.rstrip("/") + "/" + const.INDEX_FILENAME
 

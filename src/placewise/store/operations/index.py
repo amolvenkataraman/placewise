@@ -30,23 +30,28 @@ class IndexMixin:
     `_index`."""
 
     def fetch_index(self) -> dict[str, PackInfo]:
-        """Download the index from index_url, then each of `mirrors` in turn, and cache it: at
-        each, index-v3.json (schema-3 packs) when the release has one, else index.json. Offline,
-        the cache is the only source."""
+        """Download the index from index_url, then each of `mirrors` in turn, and cache it. At
+        each: an address that isn't one release's (a base, a releases.json) reads releases.json
+        and takes the index of the newest release whose schema this store reads; without one
+        (data up to 2026.12.1), or at one release's address, index-v3.json (schema-3 packs) when
+        the release has one, else index.json. Offline, the cache is the only source."""
         if self.settings.locked:
             self._index = self._cached_index()
             return dict(self._index.packs)
-        failures = []
-        urls = [v for u in (self.index_url, *self.mirrors) for v in net.index_locations(u)]
-        for url in dict.fromkeys(urls):
-            try:
-                index = parse_index(net.fetch_bytes(url, const.INDEX_MAX_BYTES), url)
-            except StoreError as e:
-                failures.append(f"{url}: {e}")
-                continue
-            self._write_cache(index)
-            self._index = index
-            return dict(index.packs)
+        failures, tried = [], set()
+        for location in dict.fromkeys((self.index_url, *self.mirrors)):
+            for url in _index_urls(location, failures):
+                if url in tried:
+                    continue
+                tried.add(url)
+                try:
+                    index = parse_index(net.fetch_bytes(url, const.INDEX_MAX_BYTES), url)
+                except StoreError as e:
+                    failures.append(f"{url}: {e}")
+                    continue
+                self._write_cache(index)
+                self._index = index
+                return dict(index.packs)
         message = "couldn't fetch the pack index from any of: " + "; ".join(failures)
         if self.index_url == const.DEFAULT_INDEX_URL:
             message += (
@@ -105,6 +110,30 @@ class IndexMixin:
         # the cached copy carries absolute URLs, so it means the same thing wherever it's read from;
         # an index-v3 release's set is kept beside it for a pin of that release (Store.pinned)
         self._packs().cache_index(index.core)
+
+
+def _index_urls(location, failures):
+    """Where to read the index for the address `location`, in order (docs/pack-format.md,
+    "releases.json"). A releases.json that can't be fetched falls back to the index beside the
+    address; one that is malformed, or lists no release of a schema this store reads, is that
+    address's failure, appended to `failures`."""
+    releases = net.releases_location(location)
+    if releases is None:
+        return net.index_locations(location)
+    try:
+        data = net.fetch_bytes(releases, const.INDEX_MAX_BYTES)
+    except DownloadError as e:  # none published there: data up to 2026.12.1
+        failures.append(f"{releases}: {e}")
+        return net.index_locations(location)
+    try:
+        newest = _core.Releases.parse(data).newest_index(net.releases_base(releases))
+    except StoreError as e:
+        failures.append(f"{releases}: {e}")
+        return []
+    if newest is None:
+        failures.append(f"{releases}: no release of a schema this placewise reads")
+        return []
+    return [newest[2]]
 
 
 def parse_index(data, source):

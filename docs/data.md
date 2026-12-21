@@ -102,6 +102,8 @@ sent it.
 
 - **Another address**: `data.index_url` (`PLACEWISE_INDEX_URL`, `--index-url`) takes one release's
   URL, a local directory, or an `index-v3.json`. Use it to pin a release or to work without GitHub.
+  A mirror's base, the directory above its releases, follows its newest release through
+  `releases.json` ([pack-format.md](pack-format.md#releasesjson)).
 - **Mirrors**: `data.mirrors` (`PLACEWISE_DATA_MIRRORS`, `--mirror`) lists copies to try first.
   [Hosting a mirror](self-hosting.md#hosting-a-mirror) shows how to make one.
 - **Provenance**: `placewise data verify` re-checks installed packs. With `--provenance`
