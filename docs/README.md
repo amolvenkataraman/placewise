@@ -11,6 +11,8 @@ API](python-api.md) on one page and [getting data](data.md).
 - [rust-api.md](rust-api.md): the Rust crate, and which item is which in Python
 - [wasm.md](wasm.md): the npm package, in the browser and Node
 - [data.md](data.md): packs, modes, mirrors, storage and settings
+- [choosing-packs.md](choosing-packs.md): what a city lookup, a hiking app and a server install,
+  and what an update costs
 - [data-policy.md](data-policy.md): which releases a client reads, how often data changes, what an
   update downloads, and retired ids
 - [self-hosting.md](self-hosting.md): the HTTP server: keys, TLS, mirrors

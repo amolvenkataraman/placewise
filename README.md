@@ -226,7 +226,11 @@ placewise data mode locked     # never download anything
 ```
 
 [The data guide](https://github.com/amolvenkataraman/placewise/blob/master/docs/data.md) lists every
-pack with its size, and covers mirrors, offline use and checking what you downloaded. Settings come
+pack with its size, and covers mirrors, offline use and checking what you downloaded.
+[Choosing packs](https://github.com/amolvenkataraman/placewise/blob/master/docs/choosing-packs.md)
+says what a city lookup, a hiking app and a server install, and the
+[data policy](https://github.com/amolvenkataraman/placewise/blob/master/docs/data-policy.md) what an
+update costs and how long a version gets new data. Settings come
 from `placewise.toml`, `PLACEWISE_*` variables and arguments
 ([settings](https://github.com/amolvenkataraman/placewise/blob/master/docs/data.md#settings)).
 
