@@ -12,6 +12,8 @@ node_modules/
 # Playwright's output from the Sandbox smoke test (web/sandbox/e2e)
 /web/sandbox/test-results/
 /web/sandbox/playwright-report/
+# Astro's generated types for the website (site/); its build goes to site/dist/, ignored above
+/site/.astro/
 target/
 src/placewise/*.so
 src/placewise/*.pyd

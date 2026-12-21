@@ -1,0 +1,20 @@
+{
+  "name": "placewise-site",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The placewise project website, a static Astro site. It serves the repository's llms.txt at /llms.txt.",
+  "license": "Apache-2.0 OR MIT",
+  "type": "module",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "astro dev",
+    "build": "astro build",
+    "preview": "astro preview"
+  },
+  "dependencies": {
+    "astro": "^7.5.2"
+  }
+}

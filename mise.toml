@@ -20,5 +20,5 @@ description = "Delete the checkout's rebuildable output: Cargo targets, .venv, n
 run = [
   "cargo clean",
   "cargo clean --manifest-path crates/placewise-world-admin/Cargo.toml",
-  "git clean -fdX -- .venv .pytest_cache .ruff_cache benchmarks docs golden packbuild scripts src tests web",
+  "git clean -fdX -- .venv .pytest_cache .ruff_cache benchmarks docs golden packbuild scripts site src tests web",
 ]
