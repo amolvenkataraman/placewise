@@ -8,6 +8,9 @@ pub const INDEX_SCHEMA: u64 = 1;
 /// `index-v3.json`, which lists schema-3 packs (docs/pack-format.md, "index-v3.json").
 pub const INDEX_V3_SCHEMA: u64 = 3;
 pub const INDEX_V3: &str = "index-v3.json";
+/// Every release with its schema and index, at a mirror's base (docs/pack-format.md,
+/// "releases.json").
+pub const RELEASES_JSON: &str = "releases.json";
 /// Pack layouts this store installs (docs/pack-format.md).
 pub const PACK_SCHEMAS: [u64; 3] = [1, 2, 3];
 /// The layouts of pack directories; schema 3 is one file.

@@ -2,9 +2,11 @@
 //! to fetch it and what it covers.
 //!
 //! Schema 1 (`index.json`, schema-1 and -2 archives) and schema 3 (`index-v3.json`, `.pw` packs,
-//! docs/pack-format.md) fill the same [`Entry`]. Schema 3 has one release-wide `version` (an
-//! entry may repeat it, never differ: lockstep), entries have no `schema` of their own (3), and
-//! add `fallback`, `head_bytes` and `dir_sha256`; `languages`, `worldviews` and the rest are the
+//! docs/pack-format.md) fill the same [`Entry`]. Schema 3 has one release-wide `version`; an
+//! entry's own `version` is the release it was published in, that one or an earlier one (a pack
+//! that didn't change is listed again, not published again). Its entries have no `schema` of their
+//! own (3), are found at a `path` under a mirror's base (or, before data 2027.01, a `url`), and add
+//! `fallback`, `head_bytes` and `dir_sha256`; `languages`, `worldviews` and the rest are the
 //! resolver's and ignored here.
 
 use std::collections::BTreeMap;
@@ -13,8 +15,8 @@ use serde_json::{Map, Value, json};
 
 use crate::consts::{INDEX_SCHEMA, INDEX_V3_SCHEMA, PACK_FILE_SCHEMA};
 use crate::coverage::{Coverage, strings};
-use crate::url::{as_directory, location, resolve};
-use crate::{Error, Sources, check_name, check_version};
+use crate::url::{as_base, as_directory, check_path, join_path, location, release_base, resolve};
+use crate::{Error, Sources, check_name, check_version, version_key};
 
 /// One pack the index offers.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -28,10 +30,13 @@ pub struct Entry {
     /// Of the download.
     pub size_bytes: u64,
     pub sources: Vec<String>,
-    /// The URL as the index wrote it (often relative).
+    /// The URL as the index wrote it (often relative), or its `path`.
     pub href: String,
-    /// `href` resolved against the index's own URL.
+    /// `href` resolved against the index's own URL, or `path` joined to the index's base.
     pub url: String,
+    /// The pack's path under a mirror's base, `<version>/<name>-<version>.pw` (index-v3 since
+    /// data 2027.01; [`crate::url::check_path`]). Every copy of the pack is that path under a base.
+    pub path: Option<String>,
     pub coverage: Coverage,
     /// Packs consulted when this one has no answer (schema 3); optional for an install.
     pub fallback: Vec<String>,
@@ -95,19 +100,27 @@ impl Index {
         } else {
             None
         };
-        let mirrors = strings(&doc, "mirrors")
+        let mirrors: Vec<String> = strings(&doc, "mirrors")
             .map_err(|_| index_error("index mirrors must be a list of URLs"))?
             .unwrap_or_default()
             .iter()
             .map(|m| as_directory(&resolve(source, m)))
             .collect();
+        // where a `path` is joined for the entry's own URL: the base of the release directory the
+        // index was read from, else its first mirror's
+        let base = release_base(source).or_else(|| mirrors.first().map(|m| as_base(m)));
         let Some(Value::Object(entries)) = doc.get("packs") else {
             return Err(index_error("index has no packs table"));
         };
         let mut packs = Vec::with_capacity(entries.len());
         let mut by_name = BTreeMap::new();
         for (name, entry) in entries.iter().collect::<BTreeMap<_, _>>() {
-            let parsed = parse_entry(name, entry, source, version.as_deref())
+            let at = Place {
+                source,
+                base: base.as_deref(),
+                release: version.as_deref(),
+            };
+            let parsed = parse_entry(name, entry, &at)
                 .map_err(|e| index_error(format!("index entry '{name}' is invalid: {e}")))?;
             by_name.insert(name.clone(), packs.len());
             packs.push(parsed);
@@ -148,17 +161,23 @@ impl Index {
     /// primary first would cost every pack a failed request; the index's mirrors are the
     /// publisher's fallbacks for its own URL, so they follow it. Which host sends the bytes never
     /// matters to integrity: every candidate is checked against the index's size and SHA-256.
+    ///
+    /// An entry with a `path` is that path under each mirror's base ([`crate::url::as_base`]: a
+    /// mirror given as one release's directory stands for the base holding every release's).
     pub fn candidates(&self, name: &str, extra: &[String]) -> Vec<String> {
         let Some(entry) = self.get(name) else {
             return Vec::new();
         };
-        let on = |base: &str| resolve(base, &entry.href);
+        let on = |base: &str| match &entry.path {
+            Some(path) => join_path(base, path).ok(),
+            None => Some(resolve(base, &entry.href)),
+        };
         let mut out: Vec<String> = Vec::new();
         let urls = extra
             .iter()
-            .map(|m| on(&as_directory(&location(m))))
+            .filter_map(|m| on(&as_directory(&location(m))))
             .chain(std::iter::once(entry.url.clone()))
-            .chain(self.mirrors.iter().map(|base| on(base)));
+            .chain(self.mirrors.iter().filter_map(|base| on(base)));
         for url in urls {
             if !out.contains(&url) {
                 out.push(url);
@@ -190,7 +209,7 @@ impl Index {
             if let Some(b) = e.head_bytes {
                 entry.insert("head_bytes".into(), json!(b));
             }
-            if e.href != e.url {
+            if e.path.is_none() && e.href != e.url {
                 entry.insert("href".into(), json!(e.href));
             }
             if let Some(b) = e.coverage.installed_bytes {
@@ -199,6 +218,9 @@ impl Index {
             entry.insert("kind".into(), json!(e.coverage.kind));
             if let Some(l) = e.selection.get("languages") {
                 entry.insert("languages".into(), l.clone());
+            }
+            if let Some(p) = &e.path {
+                entry.insert("path".into(), json!(p));
             }
             entry.insert("requires".into(), json!(e.coverage.requires));
             entry.insert("schema".into(), json!(e.schema));
@@ -248,7 +270,16 @@ impl Index {
 /// The index-v3 keys only the pack resolver reads, which the cache keeps.
 const SELECTION: [&str; 3] = ["bbox", "languages", "worldviews"];
 
-fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -> Result<Entry, String> {
+/// Where an index was read from, for its entries: its URL, the base its paths join, and its
+/// release (index-v3).
+struct Place<'a> {
+    source: &'a str,
+    base: Option<&'a str>,
+    release: Option<&'a str>,
+}
+
+fn parse_entry(name: &str, entry: &Value, at: &Place<'_>) -> Result<Entry, String> {
+    let (source, release) = (at.source, at.release);
     check_name(name).map_err(|e| e.to_string())?;
     let Value::Object(entry) = entry else {
         return Err("not an object".into());
@@ -269,20 +300,47 @@ fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -
     };
     let version = match (release, entry.get("version")) {
         (Some(r), None) => r.to_owned(),
-        (Some(r), Some(v)) if v.as_str() == Some(r) => r.to_owned(),
-        (Some(r), Some(v)) => {
-            return Err(format!(
-                "version {v} differs from the release's {r}; a release is one version"
-            ));
+        (Some(r), Some(_)) => {
+            // the release the pack was published in: this one, or an earlier one it is listed again from
+            let v = text("version")?;
+            check_version(&v).map_err(|e| e.to_string())?;
+            if version_key(&v) > version_key(r) {
+                return Err(format!(
+                    "version {v} is after the release's {r}; an index lists packs of its own \
+                     release and earlier ones"
+                ));
+            }
+            v
         }
         (None, _) => text("version")?,
     };
     check_version(&version).map_err(|e| e.to_string())?;
-    let url = text("url")?;
-    // a cached index's `url` is absolute; what the published one said is beside it
-    let href = match entry.get("href") {
-        None => url.clone(),
-        Some(_) => text("href")?,
+    let path = match entry.get("path") {
+        None => None,
+        Some(_) if release.is_none() => return Err("path is index-v3's, not index.json's".into()),
+        Some(_) => Some(check_path(&text("path")?)?.to_owned()),
+    };
+    let (url, href) = match (&path, entry.get("url")) {
+        // a cached index's `url` is absolute; what the published one said is beside it
+        (_, Some(_)) => {
+            let url = text("url")?;
+            let href = match (&path, entry.get("href")) {
+                (Some(p), _) => p.clone(),
+                (None, None) => url.clone(),
+                (None, Some(_)) => text("href")?,
+            };
+            (resolve(source, &url), href)
+        }
+        (Some(p), None) => {
+            let base = at.base.ok_or_else(|| {
+                format!(
+                    "path {p} has no base to join: the index was read from {source}, which is no \
+                     release's directory, and it lists no mirror"
+                )
+            })?;
+            (join_path(base, p)?, p.clone())
+        }
+        (None, None) => return Err("url must be a str".into()),
     };
     let sources = strings(entry, "sources")?.unwrap_or_default();
     let schema = match (release, entry.get("schema")) {
@@ -330,8 +388,9 @@ fn parse_entry(name: &str, entry: &Value, source: &str, release: Option<&str>) -
         sha256,
         size_bytes,
         sources,
-        url: resolve(source, &url),
+        url,
         href,
+        path,
         coverage,
         fallback,
         head_bytes,

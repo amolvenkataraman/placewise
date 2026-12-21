@@ -7,6 +7,9 @@
 //! - [`Index`]: parse and validate `index.json`, with what each pack covers ([`Coverage`]) and the
 //!   ordered list of places to fetch it from ([`Index::candidates`]: the mirrors the caller adds,
 //!   then the index's URL, then its `mirrors`; #18);
+//! - [`Releases`]: `releases.json`, every release with its schema and its index's path, so a
+//!   client takes the newest release it reads; a pack is a path under a mirror's base, which
+//!   [`check_path`] keeps from leaving it;
 //! - [`resolve`]: which packs serve a set of countries and kinds, and the packs they require;
 //! - [`ondemand`]: what to fetch for a batch or a search, through the resolver for an
 //!   `index-v3.json`, and the installed regional packs to open;
@@ -80,6 +83,8 @@ pub mod ondemand;
 #[cfg(feature = "install")]
 mod pwfile;
 #[cfg(feature = "install")]
+mod releases;
+#[cfg(feature = "install")]
 pub mod resolve;
 pub mod resolver;
 mod sources;
@@ -110,11 +115,15 @@ pub use lock::{DirLock, LockOptions};
 pub use names::{check_name, check_version, parse_pack_dir, version_key};
 #[cfg(feature = "install")]
 pub use pwfile::{Form, StoragePolicy};
+#[cfg(feature = "install")]
+pub use releases::{RELEASES_SCHEMA, Release, Releases};
 pub use sources::{SourceRecord, Sources, SourcesError};
 #[cfg(feature = "install")]
 pub use store::{InstallOptions, Layout, Store};
 #[cfg(feature = "install")]
-pub use url::{file_path, location as mirror_url, resolve as resolve_url};
+pub use url::{
+    as_base as mirror_base, check_path, file_path, join_path, location as mirror_url, resolve as resolve_url,
+};
 #[cfg(feature = "install")]
 pub use verify::check_pack_dir;
 
