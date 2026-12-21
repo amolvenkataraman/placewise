@@ -53,9 +53,9 @@ def test_what_the_release_writes_is_the_plans_other_assets(tmp_path, built):
 @pytest.mark.parametrize(
     ("kw", "message"),
     [
-        ({"packs": ("world", "usa", "jpn-postal")}, "planned but not given: jpn-postal-2026.12.pw"),
-        ({"packs": ("world",)}, "given but not planned: usa-2026.12.pw"),
-        ({"count": 8}, "the plan counts 8 release assets, the release 10"),
+        ({"packs": ("world", "usa", "jpn-postal")}, "planned but not given: jpn-postal"),
+        ({"packs": ("world",)}, "given but not planned: usa"),
+        ({"count": 8}, "the plan counts 8 release assets, the release uploads 11"),
         ({"version": "2026.11"}, "the plan is for 2026.11"),
     ],
 )
@@ -66,7 +66,7 @@ def test_a_release_that_is_not_its_plan_is_refused(tmp_path, built, kw, message)
 
 
 def test_the_coverage_report_is_released_and_listed_where_old_readers_do_not_look(tmp_path, built):
-    rel = _release(built, tmp_path / "release", plan=_plan(tmp_path))
+    rel = _release(built, tmp_path / "mirror" / "2026.12", plan=_plan(tmp_path))
     body = rel.coverage.read_bytes()
     index = json.loads(rel.index_v3.read_text())
     assert index["files"] == {

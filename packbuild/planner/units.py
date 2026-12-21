@@ -45,6 +45,7 @@ MAX_ASSET_BYTES = 2 * 1024 * MIB - 1
 # API (ATTESTATIONS), and refuses a release holding a file its build manifest doesn't list
 EXTRA_ASSETS = (
     "index-v3.json",
+    "releases.json",
     "index.json",
     "SHA256SUMS",
     "build-manifest.json",

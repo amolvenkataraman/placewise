@@ -4,12 +4,14 @@ nothing touches the network or runs gh."""
 
 import json
 import subprocess
+from pathlib import Path
 
 import pytest
 from test_release import CLEAN, _pack, _plan_for, _pw, _release, _sha, exclude_names
 from test_release_coverage import add_computed_report
 
 from packbuild import build_manifest, frozen, lockfile, release
+from packbuild.planner.units import EXTRA_ASSETS
 
 
 @pytest.fixture(autouse=True)
@@ -140,6 +142,7 @@ def test_the_manifest_names_commits_inputs_and_outputs(tmp_path, lock):
         "coverage-2026.12.json",
         "index-v3.json",
         "index.json",
+        "releases.json",
         "usa-2026.12.pw",
         "world-2026.12.pw",
     ]
@@ -213,9 +216,33 @@ def plan(tmp_path, built):
 
 
 @pytest.fixture
-def runs(monkeypatch):
+def github(tmp_path, monkeypatch):
+    """GitHub without a network: `<root>/<owner>/<repo>/<tag>/<file>` is what a release serves at
+    releases/download/<tag>/<file>, read by release_checks.fetch_url. Returns the root."""
+    root = tmp_path / "github"
+
+    def fetch(url):
+        owner, repo, *rest = url.removeprefix("https://github.com/").split("/")
+        assert rest[:2] == ["releases", "download"], url
+        return root.joinpath(owner, repo, *rest[2:]).open("rb")  # FileNotFoundError is an OSError
+
+    monkeypatch.setattr(release.release_checks, "fetch_url", fetch)
+    return root
+
+
+@pytest.fixture
+def runs(monkeypatch, github):
+    """subprocess.run recorded, and a `gh release create` uploading its assets to `github`."""
     calls = []
-    monkeypatch.setattr(release.subprocess, "run", lambda *a, **kw: calls.append((a, kw)))
+
+    def run(cmd, **kw):
+        calls.append(((cmd,), kw))
+        repo, tag = cmd[cmd.index("--repo") + 1], cmd[3]
+        (folder := github / repo / tag).mkdir(parents=True, exist_ok=True)
+        for asset in cmd[cmd.index("--notes-file") + 3 :]:
+            (folder / Path(asset).name).write_bytes(Path(asset).read_bytes())
+
+    monkeypatch.setattr(release.subprocess, "run", run)
     return calls
 
 
@@ -268,9 +295,53 @@ def test_the_mirrors_are_the_releases_own_page_then_the_extra_ones():
 
 
 def test_publish_takes_the_repo_and_tag_as_arguments(plan, runs):
-    cmd = release.publish(plan, repo="someone/mirror", tag="2026.12.2")
-    assert cmd[3:6] == ["2026.12.2", "--repo", "someone/mirror"]
+    cmd = release.publish(plan, repo="someone/mirror", tag="2026.12")
+    assert cmd[3:6] == ["2026.12", "--repo", "someone/mirror"]
+    # the index finds the packs in their version's directory: the tag is that version
+    with pytest.raises(ValueError, match=r"tag 2026\.12\.2 isn't the packs' version 2026\.12"):
+        release.publish(plan, tag="2026.12.2")
     assert runs == []
+
+
+def test_publish_checks_the_files_before_and_once_published(
+    tmp_path, built, runs, views, github, monkeypatch
+):
+    monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")
+    plan = _release(built, tmp_path / "release", plan=_plan_for(built, tmp_path / "plan-2026.12.json"))
+    served = github / release.DATA_REPO
+    # an upload that lost a file: published, and refused when read back
+    real = release.subprocess.run
+
+    def lossy(cmd, **kw):
+        real(cmd, **kw)
+        (served / "2026.12" / "usa-2026.12.pw").unlink()
+
+    monkeypatch.setattr(release.subprocess, "run", lossy)
+    with pytest.raises(RuntimeError, match=r"usa: .*/2026\.12/usa-2026\.12\.pw is not reachable"):
+        release.publish(plan, dry_run=False)
+    monkeypatch.setattr(release.subprocess, "run", real)
+    release.publish(plan, dry_run=False)
+    # the next release lists world from 2026.12: it must be there, whole, before anything is uploaded
+    add_computed_report(tmp_path, "2026.12.1")
+    usa = _pack(tmp_path / "next", "usa", "2026.12.1", sources=("uscensus",))
+    plan_doc = {"schema": 1, "version": "2026.12.1", "packs": {"world": {}, "usa": {}}}
+    plan_doc["assets"] = {"count": 1 + len(EXTRA_ASSETS), "budget": 800}
+    (plan_path := tmp_path / "plan-2026.12.1.json").write_text(json.dumps(plan_doc))
+    second = _release(
+        [usa], tmp_path / "next-release", pw=[plan.pw[0], *_pw([usa])], plan=plan_path,
+        previous=json.loads(plan.index_v3.read_text()), releases=json.loads(plan.releases.read_text()),
+    )  # fmt: skip
+    assert second.carried == ("world",)
+    world = served / "2026.12" / "world-2026.12.pw"
+    world.write_bytes(world.read_bytes()[:-1])
+    calls = len(runs)
+    with pytest.raises(ValueError, match=r"world: .* not the index's"):
+        release.publish(second, dry_run=False)
+    assert len(runs) == calls
+    world.write_bytes(plan.pw[0].read_bytes())
+    release.publish(second, dry_run=False)
+    assert len(runs) == calls + 1
+    assert not (served / "2026.12.1" / "world-2026.12.pw").exists()  # uploaded once, in 2026.12
 
 
 def test_publish_rejects_odd_tags_and_repos(plan, runs):
@@ -346,9 +417,11 @@ def test_no_real_subprocess_is_reachable_in_these_tests():
 
 def _argv(built, out, *extra):
     plan = _plan_for(built, out.parent / "plan-2026.12.json")
+    previous = out.parent / "previous-index-v3.json"  # the last release's, sharing no pack with this one
+    previous.write_text(json.dumps({"schema": 3, "version": "2026.11.2", "packs": {}}))
     return [
         "--packs", *map(str, built), "--pw", *map(str, _pw(built)), "--plan", str(plan), "--out", str(out),
-        "--names", "names.tsv.gz", "--previous", "index-v3.json", *extra,
+        "--names", "names.tsv.gz", "--previous", str(previous), *extra,
     ]  # fmt: skip
 
 
@@ -389,6 +462,6 @@ def test_cli_publish_refuses_without_the_environment_switch(tmp_path, built, run
 def test_cli_publish_with_the_switch_runs_gh_once(tmp_path, built, clean, runs, views, monkeypatch):
     monkeypatch.setenv(release.ALLOW_PUBLISH_ENV, "1")
     out = tmp_path / "release"
-    assert release.main(_argv(built, out, "--publish", "--tag", "2026.12.1")) == 0
+    assert release.main(_argv(built, out, "--publish", "--tag", "2026.12")) == 0
     [((cmd,), kw)] = runs
-    assert cmd[:4] == ["gh", "release", "create", "2026.12.1"] and kw == {"check": True}
+    assert cmd[:4] == ["gh", "release", "create", "2026.12"] and kw == {"check": True}
