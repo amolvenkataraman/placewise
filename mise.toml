@@ -11,3 +11,14 @@ run = [
   "pnpm --dir web build",
   "uv run placewise sandbox", # mise appends the task's arguments here
 ]
+
+# `mise run clean`: deletes what a build or `uv sync` makes again, and nothing else. Only ignored files,
+# and only under the paths named, so tracked and new files stay. Never .cache/ (packbuild's downloads
+# and the packs built from them), .claude/, or crates/placewise-world-admin's fetched pack and lockfile.
+[tasks.clean]
+description = "Delete the checkout's rebuildable output: Cargo targets, .venv, node_modules, built wasm, web and module, caches"
+run = [
+  "cargo clean",
+  "cargo clean --manifest-path crates/placewise-world-admin/Cargo.toml",
+  "git clean -fdX -- .venv .pytest_cache .ruff_cache benchmarks docs golden packbuild scripts src tests web",
+]

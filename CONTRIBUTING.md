@@ -27,6 +27,9 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 python3 scripts/check_docs.py      # the docs' links, and the headings code cites
 ```
 
+`mise run clean` deletes what those commands and the Sandbox build make again (`target/`, `.venv`,
+`node_modules`, the built wasm and pages, caches); never `.cache/` or a fetched pack.
+
 CI runs the same. [docs/code-structure.md](docs/code-structure.md) says where things are and which
 rules the code keeps, such as no network or filesystem in the core crates.
 
