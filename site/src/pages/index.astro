@@ -1,0 +1,100 @@
+---
+// The home page. What it says comes from the README; the docs themselves stay on GitHub.
+const repo = "https://github.com/amolvenkataraman/placewise";
+const docs = [
+  ["Python API", "docs/python-api.md"],
+  ["Rust API", "docs/rust-api.md"],
+  ["npm package", "docs/wasm.md"],
+  ["HTTP server", "docs/self-hosting.md"],
+  ["Data packs", "docs/data.md"],
+  ["All the guides", "docs/README.md"],
+  ["Changelog", "CHANGELOG.md"],
+];
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>placewise: offline geocoding that names places the way people do</title>
+    <meta
+      name="description"
+      content="placewise names a GPS point the way a person would, on your own machine, for free."
+    />
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="llms.txt" />
+    <style>
+      body {
+        font: 16px/1.5 system-ui, sans-serif;
+        max-width: 42rem;
+        margin: 3rem auto;
+        padding: 0 1rem;
+        color: #15181c;
+      }
+      a {
+        color: #0f6f68;
+      }
+      code,
+      pre {
+        font-family: ui-monospace, monospace;
+      }
+      pre {
+        background: #f3f4f5;
+        padding: 0.75rem 1rem;
+        overflow-x: auto;
+      }
+      .note {
+        font-size: 0.875rem;
+        color: #555;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>placewise</h1>
+    <p>
+      placewise names a GPS point the way a person would, on your own machine, for free. No API, no
+      per-request bill, and no coordinate leaves your computer.
+    </p>
+    <p>
+      It works from real boundaries (municipalities, counties, census areas, postal areas, water
+      bodies, parks) built from open government and open-data sources, and only falls back to
+      "nearest city" where nothing better exists. Every answer says which dataset and rule produced
+      it. Python, Rust, the browser and Node run the same engine.
+    </p>
+    <p><strong>Alpha.</strong> It works, but expect breaking changes before 1.0.</p>
+
+    <p>
+      The 0.3.0 release candidates are wheels on the <a href={`${repo}/releases`}>GitHub release</a>,
+      not on PyPI, which gets final versions only:
+    </p>
+    <pre><code>pip install --pre placewise --find-links {`${repo}/releases/expanded_assets/v0.3.0-rc.4`}</code></pre>
+    <pre><code>import placewise
+
+r = placewise.lookup(43.6426, -79.3871)   # downloads the world pack on first use
+r.label                                   # "Toronto, Ontario, Canada"</code></pre>
+
+    <h2>Docs</h2>
+    <ul>
+      {
+        docs.map(([title, path]) => (
+          <li>
+            <a href={`${repo}/blob/master/${path}`}>{title}</a>
+          </li>
+        ))
+      }
+    </ul>
+    <p>
+      For an LLM or coding agent: <a href="/llms.txt">llms.txt</a>, the docs to read and the rules
+      for using placewise correctly.
+    </p>
+    <p>The code, issues and releases are on <a href={repo}>GitHub</a>.</p>
+
+    <p class="note">
+      Not an official source of place names or boundaries. Provided as is and where is, with no
+      warranty. See <a href={`${repo}/blob/master/DISCLAIMER.md`}>DISCLAIMER.md</a>. The code is
+      under Apache-2.0 or MIT; the data packs keep their sources' licences (<a
+        href={`${repo}/blob/master/ATTRIBUTION.md`}>ATTRIBUTION.md</a
+      >).
+    </p>
+  </body>
+</html>

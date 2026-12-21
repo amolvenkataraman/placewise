@@ -30,6 +30,8 @@ OWNER = "https://github.com/amolvenkataraman/"
 CITING = frozenset(
     (".md", ".py", ".pyi", ".rs", ".ts", ".mjs", ".js", ".json", ".toml", ".yml", ".yaml", ".sh", ".pkl")
 )
+# Markdown by another name: llms.txt (llmstxt.org), whose links an LLM follows
+MARKDOWN = frozenset(("llms.txt",))
 MAX_BYTES = 4_000_000
 # a quotation of this many words is the document's text, not a heading of it
 SENTENCE = 7
@@ -171,11 +173,16 @@ def check(root, others):
     problems = []
     for path in files(root):
         shown = path.relative_to(root).as_posix()
-        if path.suffix not in CITING or path.stat().st_size > MAX_BYTES or shown.startswith(SKIP):
+        markdown = path.suffix == ".md" or path.name in MARKDOWN
+        if (
+            not (markdown or path.suffix in CITING)
+            or path.stat().st_size > MAX_BYTES
+            or shown.startswith(SKIP)
+        ):
             continue
         text = path.read_text(encoding="utf-8")
         found = {}
-        if path.suffix == ".md":
+        if markdown:
             for line, target in links(text):
                 if what := check_link(target, path, root, others):
                     found.setdefault(line, []).append(what)

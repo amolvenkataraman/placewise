@@ -1,0 +1,80 @@
+# placewise
+
+> Offline reverse and forward geocoding that names a GPS point the way a person would, from real
+> boundaries (municipalities, counties, census areas, postal areas, water, parks), on your own
+> machine. One Rust engine behind a Python package, a Rust crate, an npm package (WebAssembly, for
+> the browser and Node) and an HTTP server. No API key, no per-request bill, and no coordinate
+> leaves the machine. Alpha: 0.3.0 is in release candidates, and fields may change before 1.0.
+
+Install:
+
+- Python (3.10 or later): the 0.3.0 release candidates are wheels on the GitHub release, not on
+  PyPI, which gets final versions only (`pip install --pre placewise` from PyPI alone gives the old
+  0.1.0a2). Install from the release:
+  `pip install --pre placewise --find-links https://github.com/amolvenkataraman/placewise/releases/expanded_assets/v0.3.0-rc.4`
+  (the newest tag is at https://github.com/amolvenkataraman/placewise/releases). The command line
+  is `placewise`.
+- JavaScript: the npm package `placewise`; release candidates are under the `next` tag.
+- Rust: the `placewise` crate. Turn on its `files` feature to open packs from disk.
+
+Rules for using it correctly:
+
+- Coordinates are WGS84 degrees, always `(lat, lon)`, latitude first. Convert GCJ-02 or BD-09
+  (Chinese maps) to WGS84 before calling. Distances are kilometres unless a name ends in `_m`.
+- Data comes in packs. Only the `world` pack installs by itself, on first use. Add detail with
+  `placewise data install usa usa-zip can`, or `placewise data mode auto` to fetch country packs as
+  lookups need them (it tells the download host which country). Use `placewise data mode locked` on
+  servers: it never downloads anything.
+- Names are local by default (東京, Montréal). Pass `languages=["en"]` for English; `Place.name_en`
+  is the English name beside the local one.
+- A lookup gives three names per point: `sublocality` (what a local adds), `locality` (the
+  municipality) and `city` (what you'd tell someone far away). Pick the one your use needs.
+- What is unknown is empty (`None`, `()`), never a guess. Do not fill it in.
+- `label` is a string to show. Never split it: `label_parts` has the names it is made of, smallest
+  place first.
+- `matches` says, for each place field, whether the point is `within` that place or it is a
+  `near` or `offshore` fallback, with the distance. `Result.certain` is False when the country or
+  admin1 is not sure; a search result's `context_certain` says the same with the border distance.
+- Contested places: `disputed` says who disputes the ground and which decision the answer follows.
+  `worldview=` asks as a given country sees them.
+- Results are frozen dataclasses (`to_dict()` gives the JSON every client shares). Read fields by
+  name: new releases add fields. `sources` names the dataset and rule behind every field.
+- For many points use `Geocoder().lookup_many(lats, lons)`: far faster per point than a loop.
+- In Rust, hold a `Geocoder`; there are no module-level functions and no network code.
+- Apps that show the data must show its credit lines: `placewise attribution` prints those of
+  the installed packs.
+- Not covered: street addresses and house numbers, roads, trails, terrain.
+
+```python
+import placewise
+
+r = placewise.lookup(43.6426, -79.3871)       # "Toronto, Ontario, Canada"
+r.city.name, r.admin1.codes, r.tz
+placewise.find("Paris", country="USA")[0]     # Paris, Texas
+placewise.lookup_area(43.6996, -79.4006, 43.7004, -79.3994).straddles  # what differs in a box
+```
+
+## Docs
+
+- [Python API](https://github.com/amolvenkataraman/placewise/blob/master/docs/python-api.md): every call of the Python package, on one page
+- [Rust API](https://github.com/amolvenkataraman/placewise/blob/master/docs/rust-api.md): the Rust crate, and which item is which in Python
+- [npm package](https://github.com/amolvenkataraman/placewise/blob/master/docs/wasm.md): the engine in the browser and Node, its answers and how packs are read
+- [HTTP server](https://github.com/amolvenkataraman/placewise/blob/master/docs/self-hosting.md): `placewise serve`, its endpoints, errors and keys
+- [Data packs](https://github.com/amolvenkataraman/placewise/blob/master/docs/data.md): modes, installing, mirrors, storage and settings
+- [Choosing packs](https://github.com/amolvenkataraman/placewise/blob/master/docs/choosing-packs.md): which packs a use needs, and what an update costs
+- [Naming](https://github.com/amolvenkataraman/placewise/blob/master/docs/naming.md): how a point is named, local languages, labels and their parts
+- [Search](https://github.com/amolvenkataraman/placewise/blob/master/docs/search.md): forward search, its context arguments and how sure the context is
+- [Area lookup](https://github.com/amolvenkataraman/placewise/blob/master/docs/area-lookup.md): what holds all over a box or polygon
+- [Worldviews](https://github.com/amolvenkataraman/placewise/blob/master/docs/worldviews.md): contested places, by view
+- [Limits](https://github.com/amolvenkataraman/placewise/blob/master/docs/limits.md): what it knowingly does not do
+
+## Optional
+
+- [README](https://github.com/amolvenkataraman/placewise/blob/master/README.md): why, the quick start, coverage and the toolkits
+- [All the guides](https://github.com/amolvenkataraman/placewise/blob/master/docs/README.md): the index of every document
+- [Overrides](https://github.com/amolvenkataraman/placewise/blob/master/docs/overrides.md): rename, add or hide places with a file of rules
+- [Location text](https://github.com/amolvenkataraman/placewise/blob/master/docs/text-parsing.md): places read out of messy strings
+- [Countries and groups](https://github.com/amolvenkataraman/placewise/blob/master/docs/world.md): countries, subdivisions and groups such as the EU
+- [Changelog](https://github.com/amolvenkataraman/placewise/blob/master/CHANGELOG.md): what changed in each release, and what breaks on upgrading
+- [Attribution](https://github.com/amolvenkataraman/placewise/blob/master/ATTRIBUTION.md): the data sources' credit lines and licences
+- [Data releases](https://github.com/amolvenkataraman/placewise-data): the packs, their sources and the decision register

@@ -68,6 +68,21 @@ root.
 
 The npm package and its tests: [docs/wasm.md](docs/wasm.md#build).
 
+## The website
+
+`site/` is the project website, a static [Astro](https://astro.build) site with its own lockfile,
+outside the `web/` workspace. It serves the root's [llms.txt](llms.txt) at `/llms.txt`, read when it
+is built, so that file is the one to edit. With Node 24 and pnpm:
+
+```
+pnpm --dir site install --frozen-lockfile
+pnpm --dir site dev                           # then open the address it prints
+pnpm --dir site build                         # the pages, in site/dist/
+```
+
+It is meant to deploy on every push through Cloudflare Pages, set up there rather than in this
+repository: root directory `site`, build command `pnpm build`, output directory `dist`.
+
 ## Tests over real packs
 
 `tests/e2e` asks real packs about real places. Point it at a folder of pack directories (schema 2:
