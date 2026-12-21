@@ -321,6 +321,9 @@ def test_language_sections_name_each_set_once():
     assert arrays[nc.LANG_SETS].tolist() == [0, 1, 2]
     assert arrays[nc.LANG].tolist() == [1, 0, 1, 2] and arrays[nc.LANG].dtype == np.uint16
     assert arrays[nc.SCRIPT].tolist() == [2, 0, 2, 1]
+    # "und" beside a language a source gives adds nothing
+    meta, arrays = lang_sections([{"fr", "und"}, {"und"}], ["Latn", "Latn"])
+    assert meta["langs"] == ["fr", "und"] and arrays[nc.LANG_SETS].tolist() == [0, 1]
     with pytest.raises(ValueError, match="one language set"):
         lang_sections([set()], [])
 

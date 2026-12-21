@@ -268,7 +268,9 @@ def lang_sections(langs, scripts):
     BCP-47 tags (empty: none); `scripts`: per entry, an ISO 15924 code or ""."""
     if len(langs) != len(scripts):
         raise ValueError("names: one language set and one script per entry")
-    tags = sorted(set().union(*map(set, langs)))
+    # "und" says no source gives a language: beside one that does, it says nothing
+    langs = [s - {nc.UND} if len(s) > 1 else s for s in map(set, langs)]
+    tags = sorted(set().union(*langs))
     tag_code = {t: i for i, t in enumerate(tags)}
     coded = [tuple(sorted(tag_code[t] for t in set(s))) for s in langs]
     sets = sorted(set(coded))

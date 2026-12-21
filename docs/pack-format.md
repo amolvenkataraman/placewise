@@ -748,8 +748,9 @@ ascending, `""` first when an entry has none). A schema-2 pack writes the same a
 - **Languages.** An entry is one (key, feature): its set is every tag a source gives a name of
   that feature with that key in, so "Paris" is `de`, `en`, `fr` ... at once, and "Hà Nội" and
   its folded key "ha noi" are each `vi`. A location pack's own names (its spec's columns) take the
-  tags of the names table's rows giving their feature the same key; a name none gives a language
-  is `und`. A code is in no language: its set is empty.
+  tags of the names table's rows giving their feature the same key. `und` is a name no source
+  gives the language of: beside a tag one does give, it is left out. A code is in no language:
+  its set is empty.
 - **Script.** The script of the key's letters, by Unicode block (`placewise_search::script`, which
   search uses for a query too): `Latn`, `Cyrl`, `Hani` (Han, Simplified or Traditional: that is
   the tag's), `Jpan` (kana, with or without Han), `Kore` (Hangul with Han), `Hang`, `Deva` ...;
