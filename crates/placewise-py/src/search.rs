@@ -229,15 +229,23 @@ impl Search {
         answer(py, a)
     }
 
-    /// (the id, normalised; (lat, lon) for a geo: URI, else {"pool", "scores", "groups"}).
+    /// (the id, normalised, the successor's when a retired id was redirected; (lat, lon) for a
+    /// geo: URI, else {"pool", "scores", "groups"}; None, or (the retired id asked for, its
+    /// successor or None, the table's note)).
+    #[allow(clippy::type_complexity)]
     fn get<'py>(
         &self,
         py: Python<'py>,
         ident: &str,
         host: &Bound<'py, PyAny>,
-    ) -> PyResult<(String, Bound<'py, PyAny>)> {
-        let (ident, a) = self.run(py, host, |s| s.get(ident))?;
-        Ok((ident, answer(py, a)?))
+    ) -> PyResult<(
+        String,
+        Bound<'py, PyAny>,
+        Option<(String, Option<String>, String)>,
+    )> {
+        let got = self.run(py, host, |s| s.get(ident))?;
+        let redirect = got.redirect.map(|r| (r.from, r.to, r.note));
+        Ok((got.ident, answer(py, got.answer)?, redirect))
     }
 
     /// The place `text` (an id or a name) names, for `within=`; ValueError when none.

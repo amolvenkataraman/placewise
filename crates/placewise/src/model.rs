@@ -336,6 +336,10 @@ pub struct Entity {
     /// Who disputes the ground at `point`, as [`Answer::disputed`] has it there.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disputed: Option<Disputed>,
+    /// The retired id [`crate::Geocoder::get`] was asked for, when it answered that id's
+    /// successor (docs/pack-format.md, "Retired ids").
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub redirected_from: Option<String>,
 }
 
 fn yes() -> bool {

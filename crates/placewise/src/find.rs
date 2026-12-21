@@ -32,7 +32,9 @@ impl<C: Container> Session<C> {
         Ok(found)
     }
 
-    /// The place with placewise id `ident` (`[]` when no pack has it), as `[Entity.to_dict()]`.
+    /// The place with placewise id `ident` (`[]` when no pack has it), as `[Entity.to_dict()]`. An
+    /// id a release retired answers its successor, with `redirected_from` the id asked for
+    /// (docs/pack-format.md, "Retired ids"); one retired with no successor answers `[]`.
     pub fn get(&self, ident: &str) -> Result<Value, Error> {
         self.get_entity(ident, &EntityOptions::default())
     }
@@ -42,8 +44,9 @@ impl<C: Container> Session<C> {
         let host = EngineHost { s: self };
         let packs: Vec<&Pack<C>> = self.packs.iter().map(|p| &**p).collect();
         let search = Search::new(&packs, &self.search, &host)?;
-        let (ident, answer) = search.get(ident)?;
-        let mut found = self.entities(&search, answer, how)?;
+        let got = search.get(ident)?;
+        let ident = got.ident;
+        let mut found = self.entities(&search, got.answer, how)?;
         if let Value::Array(a) = &mut found {
             a.truncate(1);
             // a place an add rule gives, unless a rule hides it
@@ -53,6 +56,11 @@ impl<C: Container> Session<C> {
                     self.overrides.as_ref().and_then(|o| o.added(&ident))
             {
                 a.push(entities::added(&ident, name, kind, lat, lon, radius_m).to_json());
+            }
+            if let Some(r) = got.redirect {
+                for e in a.iter_mut().filter_map(Value::as_object_mut) {
+                    e.insert("redirected_from".into(), Value::String(r.from.clone()));
+                }
             }
         }
         self.read_error()?;

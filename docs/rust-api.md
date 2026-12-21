@@ -20,6 +20,10 @@ let many = geo.lookup_many(&[(43.64, -79.39), (28.61, 77.21)], &in_english)?;
 let paris = geo.find("Paris", &FindOptions::default().admin1(["TX"]).limit(3))?;
 ```
 
+`Geocoder::get` of an id a release retired answers its successor, `Entity::redirected_from` the id
+asked for, and None for one retired with no successor
+([pack-format.md](pack-format.md#retired-ids)); override rules naming one apply to its successor.
+
 Options are plain structs with builder methods. A call fails with `Error::Invalid` (what was asked)
 or `Error::Pack` (a pack that can't be read). Without the `files` feature the crate opens nothing
 itself: `Geocoder::new` takes any `pack::Container`, such as an `AnyPack` over bytes the application

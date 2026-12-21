@@ -582,7 +582,8 @@ impl Engine {
             .map_err(|e| JsError::new(&e.to_string()))
     }
 
-    /// The place with placewise id `ident`, as a JSON array of none or one `Entity.to_dict()`.
+    /// The place with placewise id `ident`, as a JSON array of none or one `Entity.to_dict()`; a
+    /// retired id answers its successor with `redirected_from` (`placewise::Session::get`).
     /// `options`: `{"worldview", "languages", "regions", "geometry"}` (or "").
     pub fn get(&self, ident: &str, options: Option<String>) -> Result<String, JsError> {
         let how = entity_options(options.as_deref().unwrap_or(""))?;

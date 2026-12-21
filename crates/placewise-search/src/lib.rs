@@ -57,7 +57,7 @@ pub use languages::Languages;
 pub use placewise_engine as engine;
 pub use placewise_pack as pack;
 pub use query::{Query, Reading, code_like};
-pub use search::{Answer, CitiesLayer, Found, Search, SearchData, Within};
+pub use search::{Answer, CitiesLayer, Found, Got, Search, SearchData, Within};
 pub use trigram::edit_distance;
 
 /// Why a search failed.

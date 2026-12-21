@@ -15,6 +15,7 @@
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
 
+use placewise_pack::retired::{self, Redirect};
 use placewise_pack::sphere::haversine_km;
 use placewise_pack::{Container, Pack, PointIndex};
 
@@ -80,6 +81,27 @@ pub enum Answer {
     /// Coordinates typed as text: the application names the point.
     Point(f64, f64),
     Found(Found),
+}
+
+/// What [`Search::get`] answers.
+#[derive(Debug, Clone)]
+pub struct Got {
+    /// The id looked up, normalised: the successor's when a retired id was redirected.
+    pub ident: String,
+    /// The place with that id, or nothing when no pack has it or a rule hides it.
+    pub answer: Answer,
+    /// The retired id asked for and what it is now (its successor, or none and why), when one was.
+    pub redirect: Option<Redirect>,
+}
+
+impl Got {
+    fn of(ident: String, answer: Answer) -> Self {
+        Self {
+            ident,
+            answer,
+            redirect: None,
+        }
+    }
 }
 
 /// Forward search over packs, for one query.
@@ -148,9 +170,9 @@ impl<'a, C: Container> Search<'a, C> {
         Ok(Answer::Found(found))
     }
 
-    /// (the id asked for, normalised; the place with that id, or nothing when no pack has it or a
-    /// rule hides it).
-    pub fn get(&self, ident: &str) -> Result<(String, Answer), Error> {
+    /// The place with id `ident` ([`Got`]). An id no open pack has that one of them retired
+    /// answers its successor, and says so in `redirect`.
+    pub fn get(&self, ident: &str) -> Result<Got, Error> {
         let ident = crate::text::strip(ident);
         let (scheme, rest) = ident.split_once(':').unwrap_or((ident, ""));
         if scheme.to_lowercase() == GEO_SCHEME && !rest.is_empty() {
@@ -158,23 +180,57 @@ impl<'a, C: Container> Search<'a, C> {
             let (lat, lon) = q
                 .point
                 .ok_or_else(|| Error::Key(format!("{ident:?} is not a geo: URI (geo:lat,lon)")))?;
-            return Ok((ident.to_string(), Answer::Point(lat, lon)));
+            return Ok(Got::of(ident.to_string(), Answer::Point(lat, lon)));
         }
         let ident = Query::read(ident, self.host)?
             .id
             .unwrap_or_else(|| ident.to_string());
+        let answer = self.by_id(&ident)?;
+        let missing = matches!(&answer, Answer::Found(f) if f.groups.is_empty());
+        if !missing || self.data.hidden.contains(&ident) {
+            return Ok(Got::of(ident, answer));
+        }
+        // an id a release retired: its successor, and that it was redirected (docs/pack-format.md,
+        // "Retired ids")
+        let Some(redirect) = self.retired(&ident)? else {
+            return Ok(Got::of(ident, answer));
+        };
+        let (ident, answer) = match &redirect.to {
+            Some(to) => (to.clone(), self.by_id(to)?),
+            None => (ident, answer),
+        };
+        Ok(Got {
+            ident,
+            answer,
+            redirect: Some(redirect),
+        })
+    }
+
+    /// The place with id `ident` (already normalised), or an empty answer.
+    fn by_id(&self, ident: &str) -> Result<Answer, Error> {
         let mut g = Gatherer::new(self.all());
-        g.ids(&ident, 1.0)?;
+        g.ids(ident, 1.0)?;
         let pool = g.pool;
-        if pool.is_empty() || self.data.hidden.contains(&ident) {
-            return Ok((ident, Answer::Found(Found::default())));
+        if pool.is_empty() || self.data.hidden.contains(ident) {
+            return Ok(Answer::Found(Found::default()));
         }
         let scores: Vec<f64> = pool.iter().map(rank::base_score).collect();
         let order = rank::best_first(&scores, &pool);
         let take = &order[..order.len().min(POOL_FACTOR)];
         let mut groups = dedupe::groups(&self.all(), &pool, take)?;
         groups.truncate(1);
-        Ok((ident, Answer::Found(Found { pool, scores, groups })))
+        Ok(Answer::Found(Found { pool, scores, groups }))
+    }
+
+    /// What retired id `ident` is now, by the open packs' tables of retired ids
+    /// ([`placewise_pack::retired::resolve`]); None when no pack retired it.
+    pub fn retired(&self, ident: &str) -> Result<Option<Redirect>, Error> {
+        let tables = self
+            .packs
+            .iter()
+            .filter_map(|p| p.retired().transpose())
+            .collect::<Result<Vec<_>, _>>()?;
+        Ok(retired::resolve(tables.iter().map(|t| &**t), ident))
     }
 
     /// The place `within=` names (an id, or a name searched for), as a containment test.
