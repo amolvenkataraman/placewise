@@ -12,7 +12,7 @@
 
 /// Each block's script, ascending and disjoint. A block named `""` holds letters every script
 /// shares, which count for none; a letter outside every block is of a script not named here.
-const BLOCKS: [(u32, u32, &str); 78] = [
+const BLOCKS: [(u32, u32, &str); 84] = [
     (0x0000, 0x02AF, "Latn"),
     (0x02B0, 0x036F, ""),
     (0x0370, 0x03FF, "Grek"),
@@ -24,7 +24,7 @@ const BLOCKS: [(u32, u32, &str); 78] = [
     (0x0750, 0x077F, "Arab"),
     (0x0780, 0x07BF, "Thaa"),
     (0x07C0, 0x07FF, "Nkoo"),
-    (0x08A0, 0x08FF, "Arab"),
+    (0x0870, 0x08FF, "Arab"),
     (0x0900, 0x097F, "Deva"),
     (0x0980, 0x09FF, "Beng"),
     (0x0A00, 0x0A7F, "Guru"),
@@ -76,8 +76,11 @@ const BLOCKS: [(u32, u32, &str); 78] = [
     (0xA000, 0xA4CF, "Yiii"),
     (0xA500, 0xA63F, "Vaii"),
     (0xA640, 0xA69F, "Cyrl"),
+    (0xA700, 0xA71F, ""),
     (0xA720, 0xA7FF, "Latn"),
     (0xA980, 0xA9DF, "Java"),
+    (0xA9E0, 0xA9FF, "Mymr"),
+    (0xAA60, 0xAA7F, "Mymr"),
     (0xAB30, 0xAB6F, "Latn"),
     (0xAC00, 0xD7FF, "Hang"),
     (0xF900, 0xFAFF, "Hani"),
@@ -88,9 +91,12 @@ const BLOCKS: [(u32, u32, &str); 78] = [
     (0xFF00, 0xFF65, "Latn"),
     (0xFF66, 0xFF9F, "Kana"),
     (0xFFA0, 0xFFDC, "Hang"),
+    (0x10EC0, 0x10EFF, "Arab"),
+    (0x116D0, 0x116FF, "Mymr"),
+    (0x1AFF0, 0x1B16F, "Kana"),
     (0x1D400, 0x1D7FF, ""),
     (0x1F100, 0x1F1FF, ""),
-    (0x20000, 0x3134F, "Hani"),
+    (0x20000, 0x3347F, "Hani"),
 ];
 
 /// A letter outside every block: of a script not named here, which no text reads as.
@@ -144,6 +150,20 @@ mod tests {
         }
     }
 
+    /// Planes 2 and 3 hold Han ideographs and, from Unicode 18, Small Seal at U+3D000..U+3FC3F,
+    /// a script of its own that the table leaves unnamed. Any other letter there that is not
+    /// `Hani` is a Han extension a newer Unicode added past the table's Han range.
+    #[test]
+    fn every_ideographic_plane_letter_is_han() {
+        for c in (0x20000..0x3D000)
+            .chain(0x3FC40..=0x3FFFF)
+            .filter_map(char::from_u32)
+            .filter(|c| c.is_alphabetic())
+        {
+            assert_eq!(block(c), "Hani", "U+{:X}", u32::from(c));
+        }
+    }
+
     #[test]
     fn scripts() {
         for (text, want) in [
@@ -161,6 +181,15 @@ mod tests {
             ("சென்னை", "Taml"),
             ("ꕙꔤ", "Vaii"),
             ("القاهرة", "Arab"),
+            ("\u{0870}\u{0628}", "Arab"),
+            ("\u{10EC5}\u{0628}", "Arab"),
+            ("မြန်မာ\u{A9E0}\u{AA60}", "Mymr"),
+            ("\u{1B000}\u{1B132}\u{1AFF0}", "Jpan"),
+            ("\u{1B001}東京", "Jpan"),
+            ("\u{31350}", "Hani"),
+            ("\u{323B0}台北", "Hani"),
+            ("\u{3D000}", ""),
+            ("ma\u{A717}", "Latn"),
             ("Hawaiʻi", "Latn"),
             ("ℂ𝐀ⁱ", ""),
             ("𞤀𞤣𞤤𞤢𞤥", ""),

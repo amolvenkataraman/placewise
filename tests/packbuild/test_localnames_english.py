@@ -139,6 +139,7 @@ def test_hanyu_pinyin_place_names():
     assert han.romanize("長安", simplify=lambda t: t.replace("長", "长")) == "Chang'an"
     assert han.romanize("新營區", taiwan=True) == "Xinying District"
     assert han.romanize("Sansha") is None
+    assert han.romanize("\U00031350") is not None  # CJK Extension H is Han
 
 
 @pytest.mark.parametrize(
