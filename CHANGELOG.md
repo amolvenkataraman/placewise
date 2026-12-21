@@ -91,6 +91,8 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - **HTTP.** `Client` has every method a `Geocoder` has; the server gains `/v1/lookup_area` and
   `/v1/parse`, and `near`, `altitude_m` and `languages` on lookups.
 - The same answers, bit for bit, on every platform ([docs/determinism.md](docs/determinism.md)).
+- **`llms.txt`** at the repository's root gives an LLM or coding agent the docs to read and the
+  rules for using placewise correctly ([llmstxt.org](https://llmstxt.org)).
 
 ### Breaking changes
 

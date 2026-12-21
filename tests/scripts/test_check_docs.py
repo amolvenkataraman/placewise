@@ -76,6 +76,12 @@ def test_broken_links(repository, link, what):
     assert repository({"README.md": f"# Readme\n\nSee [it]({link}).\n"}) == [f"README.md:3: {link}: {what}"]
 
 
+def test_llms_txt_is_checked_as_markdown(repository):
+    link = "https://github.com/amolvenkataraman/placewise/blob/master/docs/nowhere.md"
+    page = f"# placewise\n\n- [Guide](docs/guide.md#twice)\n- [Gone]({link}): notes\n"
+    assert repository({"llms.txt": page, "other.txt": page}) == [f"llms.txt:4: {link}: no such file"]
+
+
 def test_html_images_and_reference_links(repository):
     page = '<img src="missing.svg">\n\n[one][a]\n\n[a]: docs/missing.md\n'
     assert repository({"README.md": page}) == [
