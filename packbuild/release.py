@@ -26,17 +26,10 @@ places holding these files, the release's own page on GitHub first (RELEASE_URL)
 `--mirror`. Wherever a copy of index-v3.json is read from, a pack missing beside it is fetched
 from there.
 
-**Only what changed is uploaded** (docs/decisions-0.3.md, "Only what changed is downloaded"). The
-release starts from `--previous`, the last release's index-v3.json. Every pack of the release is
-given as a `.pw`: those rebuilt at this version are uploaded; one at an earlier version must be the
-very file `--previous` lists for it (version and sha256), and is listed again from its own
-release, not uploaded. Each entry names its pack by `path` under a mirror's base
-(`2026.12.1/world-2026.12.1.pw`, never a URL), so a mirror holds `<base>/<version>/` for every
-release. `releases.json` lists every release with its schema and index: `--releases` (the last
-release's) with this one added. The index is refused when it is incomplete or malformed
-(release_checks.index_problems); `publish` refuses a tag other than the packs' version and, for
-real, a pack listed from an earlier release that isn't at its path on GitHub with its size and
-sha256, and once published reads every file the index names back from there.
+**Only what changed is uploaded** (packbuild.release_index): from `--previous`, a `.pw` at an
+earlier version must be the very file it lists, and is listed again by its `path`, not uploaded.
+`releases.json` is `--releases` with this release added. An incomplete or malformed index is
+refused (release_checks.index_problems), and so is publishing it (packbuild.release_publish).
 
 **index.json is frozen at data 2026.11.1** (packbuild.frozen; maintainer decision 2026-12-16).
 placewise 0.1.x and 0.2.x stay on that release, which stays published as it is. They fetch
@@ -74,33 +67,27 @@ this lockfile and placewise-data's datasets, and refuses a missing or stale regi
 import argparse
 import json
 import os
-import re
-import shlex
 import shutil
-import subprocess
 import sys
 from dataclasses import dataclass
 from pathlib import Path
 
 from placewise import attribution
 from placewise.constants import packs as consts
-from placewise.constants.store import PACK_FILE_SUFFIX, PACK_VERSION_PATTERN
+from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.packs import open_pack
 
-from . import build_manifest, datasets, decisions, frozen, lockfile, quality, release_checks, release_coverage
+from . import build_manifest, datasets, decisions, frozen, lockfile, quality, release_coverage, release_index
 from .pack3 import index as pack3_index
 from .planner.units import EXTRA_ASSETS, Policy
-from .release_checks import check_excluded_names, check_plan, check_share_alike, index_problems, pack_path
-from .release_mirrors import PUBLIC_BASE, RELEASES_JSON, release_mirrors, releases_doc, write_releases
+from .release_checks import check_excluded_names, check_plan, check_share_alike, index_problems
+from .release_mirrors import RELEASES_JSON, release_mirrors, releases_doc, write_releases
 from .release_notes import ATTRIBUTION_FILE, DISCLAIMER_FILE, SUMS_FILE, english_notes, notes_markdown
+from .release_publish import ALLOW_PUBLISH_ENV, DATA_REPO, PLAN_FILE, publish
 
-DATA_REPO = "amolvenkataraman/placewise-data"  # GitHub owner/name; releases hold the assets
-ALLOW_PUBLISH_ENV = "PLACEWISE_ALLOW_PUBLISH"  # placewise.constants.config reserves it
 DISCLAIMER = Path(__file__).resolve().parents[1] / DISCLAIMER_FILE  # the repo's; every release ships it
 NOTES_FILE = "release-notes.md"
-_REPO_PATTERN = r"[A-Za-z0-9-]+/[A-Za-z0-9._-]+"
 ASSET_BUDGET = Policy().budget  # release assets at most; the planner holds schema-3 packs to it
-PLAN_FILE = "plan.json"  # the planner's plan-<version>.json the packs were built to
 # the other assets: index-v3.json, releases.json, index.json (the frozen pointer), ATTRIBUTION.md,
 # DISCLAIMER.md, build-manifest.json, SHA256SUMS, plan.json and coverage-<version>.json
 # (packbuild.planner.units EXTRA_ASSETS, the count the plan holds to budget); the attestations live
@@ -146,16 +133,11 @@ def prepare_release(
     `<name>-<version>.pw` per pack directory) into `out_dir`. Everything is checked before anything
     is written; the pack directories and `.pw` files are left as they are.
 
-    The release starts from `previous`, the last release's index-v3 document: a `.pw` in `pw` at an
-    earlier version than the packs' is one that didn't change, and must be the very file `previous`
-    lists for it (version and sha256). It is listed again at its path in its own release's directory,
-    and not uploaded; it needs no pack directory. Every entry is found by `path` under a mirror's
-    base (`<version>/<name>-<version>.pw`), and the index is refused if it is incomplete or
-    malformed (release_checks.index_problems). `releases.json` is `releases` (the last release's
-    document) with this release added, or started from data 2026.11.1 and `previous`'s release.
+    A `.pw` at an earlier version must be the file `previous` (the last release's index-v3 document)
+    lists, and is listed again, not uploaded (release_index.split). `releases.json` is `releases`
+    (the last release's document) with this release added (release_mirrors.releases_doc).
 
-    `lock` is the
-    sources.lock.json whose entries and publish blocks the packs' inputs are checked against
+    `lock` is the sources.lock.json whose entries and publish blocks the packs' inputs are checked against
     (default: placewise-data's, packbuild.lockfile.default_path). A release of more than `budget`
     assets is refused, and so is one that would touch the frozen 2026.11.1 release
     (packbuild.frozen). `provenance`: the manifest's `code` and `data` parts (default: read from
@@ -193,14 +175,9 @@ def prepare_release(
             f"{', '.join(sorted(versions))}"
         )
     version = versions.pop()
-    pw_manifests = {p: _pw_manifest(p) for p in pw}
-    # the files of earlier releases listed again (name -> entry), and this release's own
-    carried = _carried(pw_manifests, version, previous)
-    pw = [p for p in pw if pw_manifests[p]["version"] == version]
-    pw_manifests = {p: pw_manifests[p] for p in pw}
-    if not pw:
-        raise ValueError(f"no pack of version {version} given: a release publishes at least one new pack")
-    assets -= len(carried)
+    pw_manifests, carried = release_index.split({p: _pw_manifest(p) for p in pw}, version, previous)
+    pw = list(pw_manifests)
+    assets -= len(carried)  # listed again from their own releases, not uploaded
     known = attribution.load_sources()
     for path, m in zip(pack_dirs, manifests, strict=True):
         if m["schema"] != consts.SCHEMA:
@@ -257,8 +234,6 @@ def prepare_release(
     if dupes := sorted({n for n in given if given.count(n) > 1}):
         raise ValueError(f"schema-3 pack(s) given more than once: {', '.join(dupes)}")
     every = [m["name"] for m in pw_manifests.values()] + list(carried)
-    if dupes := sorted({n for n in every if every.count(n) > 1}):
-        raise ValueError(f"pack(s) given at two versions: {', '.join(dupes)}")
     computed = release_coverage.computed_path(lock.parent, version)
     if not computed.is_file():
         assets -= 1
@@ -275,7 +250,7 @@ def prepare_release(
     blocked += check_excluded_names(pw, lock.parent, required=plan is not None)
     if blocked:
         raise ValueError("refusing to release:\n" + "\n".join(f"- {p}" for p in blocked))
-    index_doc = _index_doc(pw, carried, version, budget=budget, assets=assets, mirrors=mirrors)
+    index_doc = release_index.index_doc(pw, carried, version, budget=budget, assets=assets, mirrors=mirrors)
     # the credits of exactly the sources its packs name; an unregistered one is a KeyError
     cited = {s for e in index_doc["packs"].values() for s in e["sources"]}
     index_doc["sources"] = attribution.source_records(cited)
@@ -318,119 +293,6 @@ def prepare_release(
         out_dir, version, tuple(names), pw_out, index_v3, index, attr, disclaimer, manifest, sums, notes,
         plan_out, coverage, releases_json, tuple(carried),
     )  # fmt: skip
-
-
-def _carried(pw_manifests, version, previous):
-    """The `.pw` files of `pw_manifests` (path -> manifest) at another version than `version`: each
-    must be the file `previous` (the last release's index-v3 document) lists for its pack, at that
-    version and with that sha256. Their entries as this release lists them again, by name."""
-    out = {}
-    listed = (previous or {}).get("packs", {})
-    for path, m in pw_manifests.items():
-        name, v = m["name"], m["version"]
-        if v == version:
-            continue
-        entry = listed.get(name)
-        at = entry.get("version", previous.get("version")) if entry else None
-        if at != v:
-            raise ValueError(
-                f"{path}: pack {name} {v} is neither of this release ({version}) nor the version the "
-                f"previous release lists it at ({at or 'not listed'}); a pack that changed is rebuilt "
-                f"at {version}"
-            )
-        if (sha := build_manifest.sha256(path)) != entry["sha256"]:
-            raise ValueError(f"{path}: sha256 {sha}, not the {entry['sha256']} the previous release lists")
-        again = {k: e for k, e in entry.items() if k not in ("url", "href", "path", "version")}
-        out[name] = {"path": pack_path(name, v), "version": v, **again}
-    return out
-
-
-def _index_doc(pw, carried, version, *, budget, assets, mirrors):
-    """The index-v3 document: this release's `.pw` files `pw` (packbuild.pack3.index.entry) at
-    their paths in its directory, and the `carried` entries (name -> entry) of earlier releases."""
-    entries = {}
-    for path in pw:
-        e, manifest = pack3_index.entry(path)
-        del e["url"]  # found by path under a mirror's base, never by a URL
-        entries[manifest["name"]] = {"path": pack_path(manifest["name"], version), **e}
-    entries.update(carried)
-    for name, e in entries.items():
-        if missing := [n for n in (*e.get("requires", ()), *e.get("fallback", ())) if n not in entries]:
-            raise ValueError(f"pack {name!r} needs pack(s) the release lacks: {', '.join(missing)}")
-    doc = {"schema": pack3_index.INDEX_V3_SCHEMA, "version": version}
-    if mirrors:
-        doc["mirrors"] = list(mirrors)
-    doc["assets"] = {"count": assets, "budget": budget}
-    doc["packs"] = dict(sorted(entries.items()))
-    return doc
-
-
-def publish(plan, repo=DATA_REPO, tag=None, dry_run=True, prerelease=False, fetch=None):
-    """The `gh release create` command for `plan`. dry_run (the default) prints it and runs
-    nothing; dry_run=False runs it, and only when PLACEWISE_ALLOW_PUBLISH=1 is set. Either way a
-    tag or asset that would touch the frozen 2026.11.1 release is refused (packbuild.frozen), and so
-    is a tag other than the packs' version (their paths name it) or an index that is incomplete or
-    malformed; for real, so is a manifest that names no clean commit, (on the data repository) a
-    frozen release that no longer matches its pins, and a pack listed from an earlier release that
-    isn't at its path under the public base with its size and sha256. Once published, every file
-    the index names is checked there again. `prerelease`: not the latest release until promoted.
-    `fetch(url)`: a binary stream of a URL's body (release_checks.fetch_url)."""
-    tag = plan.version if tag is None else tag
-    if not re.fullmatch(PACK_VERSION_PATTERN, tag):
-        raise ValueError(f"tag {tag!r} must be a CalVer data version like 2026.11 or 2026.11.1")
-    if not re.fullmatch(_REPO_PATTERN, repo):
-        raise ValueError(f"repo {repo!r} must be a GitHub owner/name")
-    problems = frozen.asset_problems(tag, [p.name for p in plan.assets])
-    if tag != plan.version:
-        problems.append(
-            f"tag {tag} isn't the packs' version {plan.version}: the index finds them in {plan.version}/"
-        )
-    doc = json.loads(plan.index_v3.read_text(encoding="utf-8")) if plan.index_v3.is_file() else {}
-    problems += index_problems(doc)
-    if plan.index.is_file():
-        problems += frozen.pointer_problems(plan.index)
-    if problems:
-        raise ValueError("refusing to publish:\n" + "\n".join(f"- {p}" for p in problems))
-    cmd = [
-        "gh", "release", "create", tag,
-        "--repo", repo,
-        "--title", f"placewise data {tag}",
-        "--notes-file", str(plan.notes),
-        # placewise reads releases/latest/download/index-v3.json, which a prerelease never is
-        "--prerelease" if prerelease else "--latest",
-        *[str(p) for p in plan.assets],
-    ]  # fmt: skip
-    print(shlex.join(cmd))
-    if dry_run:
-        return cmd
-    if os.environ.get(ALLOW_PUBLISH_ENV) != "1":
-        raise PermissionError(f"publishing uploads data; set {ALLOW_PUBLISH_ENV}=1 to allow it")
-    if missing := [p.name for p in (plan.notes, *plan.assets) if not p.is_file()]:
-        raise FileNotFoundError(f"release file(s) missing from {plan.out_dir}: {', '.join(missing)}")
-    problems = build_manifest.publish_problems(json.loads(plan.manifest.read_text(encoding="utf-8")))
-    if plan.plan is None:
-        problems.append(f"no {PLAN_FILE}: prepare the release with its plan (--plan)")
-    if repo == DATA_REPO:
-        problems += frozen.view_problems(frozen.view(repo))
-    base = PUBLIC_BASE.format(repo=repo)
-    fetch = fetch or release_checks.fetch_url
-    packs = doc.get("packs", {})
-    # what this release uploads must be the files its index names; what it lists from an earlier
-    # release must be published already, whole
-    for p in plan.pw:
-        name = _pw_manifest(p)["name"]
-        if (sha := build_manifest.sha256(p)) != packs.get(name, {}).get("sha256"):
-            problems.append(f"{p.name}: sha256 {sha} isn't what index-v3.json lists for {name}")
-    problems += release_checks.file_problems({n: packs[n] for n in plan.carried if n in packs}, base, fetch)
-    if problems:
-        raise ValueError("refusing to publish:\n" + "\n".join(f"- {p}" for p in problems))
-    subprocess.run(cmd, check=True)
-    if after := release_checks.file_problems(packs, base, fetch):
-        raise RuntimeError(
-            f"published {tag}, but its index names files that aren't there as listed; fix the release "
-            "before anyone updates from it:\n" + "\n".join(f"- {p}" for p in after)
-        )
-    return cmd
 
 
 def _manifest(path):

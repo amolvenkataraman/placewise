@@ -1,5 +1,5 @@
-"""Publishing a release: the frozen 2026.11.1 release (packbuild.frozen), build-manifest.json
-(packbuild.build_manifest), the `gh release create` command and the CLI. Synthetic packs only;
+"""Publishing a release: the frozen 2026.11.1 release (packbuild.frozen), the `gh release create`
+command and the checks around it (packbuild.release_publish), and the CLI. Synthetic packs only;
 nothing touches the network or runs gh."""
 
 import json
@@ -7,10 +7,10 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from test_release import CLEAN, _pack, _plan_for, _pw, _release, _sha, exclude_names
+from test_release import CLEAN, _pack, _plan_for, _pw, _release, exclude_names
 from test_release_coverage import add_computed_report
 
-from packbuild import build_manifest, frozen, lockfile, release
+from packbuild import frozen, lockfile, release, release_publish
 from packbuild.planner.units import EXTRA_ASSETS
 
 
@@ -102,112 +102,7 @@ def test_view_problems_find_a_changed_missing_or_added_asset():
     assert frozen.view_problems({"tagName": "2026.12"}) == ["expected release 2026.11.1, got '2026.12'"]
 
 
-# --- build-manifest.json -----------------------------------------------------------------------
-
-
-def _entry(source, file, sha):
-    return {
-        "source": source, "download": file.split("/")[0], "file": file, "kind": "file",
-        "url": f"https://example.org/{file}", "sha256": sha, "size": 7, "retrieved": "2026-12-15",
-        "licence": "CC-BY-4.0", "archived": True,
-    }  # fmt: skip
-
-
-def test_the_manifest_names_commits_inputs_and_outputs(tmp_path, lock):
-    lockfile.dump(
-        [_entry("naturalearth", "a/ne.zip", "aa" * 32), _entry("geonames", "b/g.zip", "bb" * 32)], lock
-    )
-    ne = {"source": "naturalearth", "file": "a/ne.zip", "sha256": "aa" * 32}
-    gn = {"source": "geonames", "file": "b/g.zip", "sha256": "bb" * 32}
-    out = tmp_path / "built"
-    packs = [_pack(out, "world", inputs=[ne, gn]), _pack(out, "usa", sources=("uscensus",), inputs=[ne])]
-    plan = _release(packs, tmp_path / "release")
-    doc = json.loads(plan.manifest.read_text())
-    assert list(doc) == ["schema", "release", "code", "data", "inputs", "outputs"]
-    assert doc["schema"] == 1 and doc["release"] == "2026.12"
-    assert doc["code"] == CLEAN["code"] and doc["data"] == CLEAN["data"]
-    assert doc["inputs"] == [
-        {
-            **{k: _entry("geonames", "b/g.zip", "bb" * 32)[k] for k in build_manifest._INPUT_KEYS},
-            "packs": ["world"],
-        },
-        {
-            **{k: _entry("naturalearth", "a/ne.zip", "aa" * 32)[k] for k in build_manifest._INPUT_KEYS},
-            "packs": ["usa", "world"],
-        },
-    ]
-    assert [o["name"] for o in doc["outputs"]] == [
-        "ATTRIBUTION.md",
-        "DISCLAIMER.md",
-        "coverage-2026.12.json",
-        "index-v3.json",
-        "index.json",
-        "releases.json",
-        "usa-2026.12.pw",
-        "world-2026.12.pw",
-    ]
-    for o in doc["outputs"]:
-        path = plan.out_dir / o["name"]
-        assert o == {"name": path.name, "sha256": _sha(path), "size": path.stat().st_size}
-    assert build_manifest.check_files(doc, plan.out_dir) == []
-    assert f"{_sha(plan.manifest)}  build-manifest.json" in plan.sums.read_text().splitlines()
-
-
-def test_check_files_finds_a_changed_or_missing_output(tmp_path, built):
-    plan = _release(built, tmp_path / "release")
-    doc = json.loads(plan.manifest.read_text())
-    plan.pw[0].write_bytes(plan.pw[0].read_bytes() + b"\0")
-    plan.attribution.unlink()
-    assert build_manifest.check_files(doc, plan.out_dir) == [
-        "ATTRIBUTION.md: missing",
-        "world-2026.12.pw: not the bytes the manifest names",
-    ]
-    assert build_manifest.main(["check", str(plan.manifest)]) == 1
-
-
-def test_provenance_reads_the_commits_from_git(tmp_path, monkeypatch):
-    repo = tmp_path / "data"
-    (repo / "datasets").mkdir(parents=True)
-    monkeypatch.setenv("PACKBUILD_DATASETS", str(repo / "datasets"))
-    lock = repo / "sources.lock.json"
-    lockfile.dump([], lock)
-    outside = build_manifest.provenance(lock)
-    assert outside["data"]["commit"] is None and outside["data"]["dirty"] is None
-    git = ["git", "-C", str(repo), "-c", "user.name=t", "-c", "user.email=t@example.org"]
-    subprocess.run([*git, "init", "-q"], check=True)
-    subprocess.run([*git, "add", "sources.lock.json"], check=True)
-    subprocess.run([*git, "commit", "-qm", "lock"], check=True)
-    head = subprocess.run(
-        [*git, "rev-parse", "HEAD"], check=True, capture_output=True, text=True
-    ).stdout.strip()
-    prov = build_manifest.provenance(lock)
-    assert prov["data"]["commit"] == head and prov["data"]["dirty"] is False
-    assert prov["data"]["lockfile"] == {
-        "path": "sources.lock.json",
-        "sha256": _sha(lock),
-        "size": lock.stat().st_size,
-    }
-    assert prov["code"]["repo"] == "amolvenkataraman/placewise"
-    assert prov["data"]["datasets"] == "datasets"
-    lock.write_text(lock.read_text() + " ")
-    assert build_manifest.provenance(lock)["data"]["dirty"] is True
-    monkeypatch.setenv("PACKBUILD_DATASETS", str(tmp_path / "elsewhere"))
-    assert build_manifest.provenance(lock)["data"]["datasets"] is None
-
-
-def test_publish_problems_need_clean_commits():
-    assert build_manifest.publish_problems(CLEAN) == []
-    dirty = {**CLEAN, "code": {**CLEAN["code"], "dirty": True}}
-    assert build_manifest.publish_problems(dirty) == [
-        "build-manifest.json: the code checkout (amolvenkataraman/placewise) has uncommitted changes"
-    ]
-    nogit = {**CLEAN, "data": {**CLEAN["data"], "commit": None}}
-    assert "not a git checkout" in build_manifest.publish_problems(nogit)[0]
-    elsewhere = {**CLEAN, "data": {**CLEAN["data"], "datasets": None}}
-    assert "datasets folder" in build_manifest.publish_problems(elsewhere)[0]
-
-
-# --- publish -----------------------------------------------------------------------------------
+# --- publish (packbuild.release_publish; build-manifest.json is test_build_manifest.py's) ----------
 
 
 @pytest.fixture
@@ -226,7 +121,7 @@ def github(tmp_path, monkeypatch):
         assert rest[:2] == ["releases", "download"], url
         return root.joinpath(owner, repo, *rest[2:]).open("rb")  # FileNotFoundError is an OSError
 
-    monkeypatch.setattr(release.release_checks, "fetch_url", fetch)
+    monkeypatch.setattr(release_publish.release_checks, "fetch_url", fetch)
     return root
 
 
@@ -242,7 +137,7 @@ def runs(monkeypatch, github):
         for asset in cmd[cmd.index("--notes-file") + 3 :]:
             (folder / Path(asset).name).write_bytes(Path(asset).read_bytes())
 
-    monkeypatch.setattr(release.subprocess, "run", run)
+    monkeypatch.setattr(release_publish.subprocess, "run", run)
     return calls
 
 
@@ -310,16 +205,16 @@ def test_publish_checks_the_files_before_and_once_published(
     plan = _release(built, tmp_path / "release", plan=_plan_for(built, tmp_path / "plan-2026.12.json"))
     served = github / release.DATA_REPO
     # an upload that lost a file: published, and refused when read back
-    real = release.subprocess.run
+    real = release_publish.subprocess.run
 
     def lossy(cmd, **kw):
         real(cmd, **kw)
         (served / "2026.12" / "usa-2026.12.pw").unlink()
 
-    monkeypatch.setattr(release.subprocess, "run", lossy)
+    monkeypatch.setattr(release_publish.subprocess, "run", lossy)
     with pytest.raises(RuntimeError, match=r"usa: .*/2026\.12/usa-2026\.12\.pw is not reachable"):
         release.publish(plan, dry_run=False)
-    monkeypatch.setattr(release.subprocess, "run", real)
+    monkeypatch.setattr(release_publish.subprocess, "run", real)
     release.publish(plan, dry_run=False)
     # the next release lists world from 2026.12: it must be there, whole, before anything is uploaded
     add_computed_report(tmp_path, "2026.12.1")
@@ -409,7 +304,7 @@ def test_publish_refuses_a_plan_whose_files_are_gone(plan, runs, views, monkeypa
 
 def test_no_real_subprocess_is_reachable_in_these_tests():
     # guard for the guard: the module calls subprocess.run through its own reference
-    assert release.subprocess is subprocess
+    assert release_publish.subprocess is subprocess
 
 
 # --- CLI ---------------------------------------------------------------------------------------
