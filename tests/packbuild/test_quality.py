@@ -130,6 +130,40 @@ def test_each_view_of_a_disputed_area_answers_the_country_recorded(monkeypatch):
     assert quality.check_areas(geo, areas) == []
 
 
+def test_a_disputed_area_is_found_by_the_name_a_lookup_in_it_gives(monkeypatch):
+    inside = {0: (1.0, 0.0), 1: (2.0, 0.0), 2: (3.0, 0.0)}  # each area: the latitudes about its point
+    layer = SimpleNamespace(
+        count=4,
+        column={"id": ["rockall", "abyei", "belize", "nameless"]}.get,
+        contains=lambda lat, lon, row: row in inside and abs(lat - inside[row][0]) < 0.5,
+    )
+    monkeypatch.setattr(quality, "_inside", lambda layer, row: inside.get(row, (9.0, 0.0)))
+    names = {1.0: "Rockall I.", 2.0: "Abyei", 3.0: "Belize"}
+    # (point, the latitudes its outline holds): Rockwall, Texas; the town of Abyei second; the
+    # country Belize, its point north of the area Guatemala claims
+    found = {
+        "Rockall I.": [((32.9, -96.5), ())],
+        "Abyei": [((5.0, 0.0), ()), ((2.1, 0.0), ())],
+        "Belize": [((3.9, 0.0), (3.0, 3.9))],
+    }
+
+    def entity(point, holds):
+        return SimpleNamespace(
+            point=SimpleNamespace(lat=point[0], lon=point[1]),
+            place=_place("x", "Rockwall"),
+            contains=lambda lat, lon: lat in holds,
+        )
+
+    geo = _Geo(**{"world/worldviews": layer})
+    geo.lookup = lambda lat, lon: SimpleNamespace(
+        disputed=SimpleNamespace(name=names[lat]) if lat in names else None
+    )
+    geo.find = lambda text, limit, geometry: [entity(*e) for e in found[text]]
+    assert _keys(quality.check_search(geo)) == [("search", "rockall")]
+    found["Rockall I."].append(((1.2, 0.0), ()))
+    assert quality.check_search(geo) == []
+
+
 def test_what_the_last_release_had():
     before = {
         "eur-parks": {"layers": {"parks": 100}},

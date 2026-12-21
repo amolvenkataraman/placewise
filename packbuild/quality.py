@@ -17,6 +17,10 @@ over the whole release, not over the place that was reported:
 - `areas`: at a point inside each disputed area, the de facto answer is the holder areas.json
   records, and each of its views answers that view's country. Bassas da India answered TF in
   2026.12.1 although record 0069 gives it no country.
+- `search`: the name a lookup inside each disputed area gives it finds a place in the area, or the
+  place the area is part of. Rockall,
+  Hans Island, the Golan Heights and Bassas da India found nothing of theirs in 2026.12.1: the
+  `worldviews` layer had no names in the search index, so only an area with a namesake inside was found.
 - `label`: an answer that names anything has a label, and no place is named by its id. Scarborough
   Shoal's was empty; Bird Island's admin 1 was called "ne:VEN+99?".
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
@@ -63,6 +67,7 @@ OTHER_SCRIPTS = frozenset(
 )  # fmt: skip
 CATCH_ALL_DECISION = "0049"  # "The other disputed areas (no entry of their own)"
 FEWER_SHARE = 0.02
+SEARCH_LIMIT = 10
 DERIVED_PACKS = ("world-admin-",)  # the world pack's own features again
 
 
@@ -199,6 +204,21 @@ def check_areas(geo, areas):
     return out
 
 
+def check_search(geo):
+    """`search`: the name a lookup inside each disputed area gives it finds a place in that area, or
+    one the area is part of ("Belize" finds Belize, of which Guatemala claims the south)."""
+    layer = geo.layers.layer("world/worldviews")
+    ids, out = layer.column("id"), []
+    for row in range(layer.count):
+        if (point := _inside(layer, row)) is None or (disputed := geo.lookup(*point).disputed) is None:
+            continue
+        found = geo.find(disputed.name, limit=SEARCH_LIMIT, geometry=True)
+        if not any(layer.contains(e.point.lat, e.point.lon, row) or e.contains(*point) for e in found):
+            first = f"{found[0].place.name!r} first" if found else "nothing"
+            out.append(Finding("search", ids[row], f"{disputed.name!r} finds {first}, nothing in the area"))
+    return out
+
+
 def check_against(index, previous):
     """`missing` and `fewer`: this release's index-v3.json (or index.json) against the last one's."""
     out = []
@@ -269,6 +289,7 @@ def run(release, names, data, previous):
         *check_local_names(geo, languages_in(folder / "languages")),
         *check_uninhabited(geo, areas),
         *check_areas(geo, areas),
+        *check_search(geo),
         *check_labels(geo, points),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]

@@ -114,6 +114,7 @@ publishing:
 | `names` | a place that answers without the name the names table has for it |
 | `local-name` | a city of 100,000 people, or a capital, with no name in the script used there |
 | `uninhabited` | a disputed area without a city that no decision record covers by itself |
+| `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
 | `label` | an answer that names something and has an empty label |
 | `missing` | a pack, layer or language the last release had |
 | `fewer` | a layer, or a language's names, down by more than 2% |
