@@ -860,6 +860,11 @@ impl<S: ByteSource> Container for Pw<S> {
         }))
     }
 
+    fn section_sha256(&self, name: &str) -> Option<[u8; 32]> {
+        let &i = self.by_name.get(&*section_name(name))?;
+        Some(self.dir.sections[i].sha256)
+    }
+
     fn strings(&self, layer: &str) -> Result<Option<StringTable<'_>>, Error> {
         if !self.by_name.contains_key(&format!("{layer}/strings")) {
             return Ok(None);

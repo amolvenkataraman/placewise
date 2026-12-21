@@ -66,6 +66,10 @@ impl<F: PackFiles, S: ByteSource> Container for AnyPack<F, S> {
     fn array_info(&self, name: &str) -> Result<Option<placewise_pack::ArrayInfo>, Error> {
         each!(self, c => c.array_info(name))
     }
+
+    fn section_sha256(&self, name: &str) -> Option<[u8; 32]> {
+        each!(self, c => c.section_sha256(name))
+    }
 }
 
 /// A pack on disk, memory-mapped ([`crate::Geocoder::open`]).

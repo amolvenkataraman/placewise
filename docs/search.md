@@ -314,8 +314,10 @@ find Taipei, "Москва" Moscow, "சென்னை" Chennai, "Bruxelles" Br
 A names pack's translations are searched through a search index of its own (`search/*`, the same
 layout as a location pack's) in which each entry names its feature by `fid` (`search/fid`, u8)
 instead of a row, and `layers` are its target's layers (`targets` in the manifest). The search crate
-attaches it to the target's index when both are open (`PackIndex::attach`): when its `search.rows`
-names the open target (name and version), each entry's row is its `search/row`, read as a query
+attaches it to the target's index when both are open (`PackIndex::attach`): when it names the open
+target, by content (`search.rows_fid_sha256`, the hash of each of its layers' `<layer>/fid` section,
+which the target's directory records) or, built before that, by name and version (`search.rows`),
+each entry's row is its `search/row`, read as a query
 reaches it and checked against the target's `<layer>/fid` (`attach.rs`); else it maps each fid to
 the target's row once per session (the target's `<layer>/fid`, or its ids hashed for a schema-2
 pack), as it does when that check fails
@@ -331,7 +333,7 @@ has each matched name looked up in the pack's names table (`<layer>/names/*` by 
 wanted when one of its feature's names in a wanted language has the key matched. Fuzzy matching does
 not read attached indexes. `packbuild.localnames.ship.search.names_pack_sections(target_dir, rows)` writes the
 sections and the manifest's `search` object for the names-pack writer; given the target as published
-(`Target(target_dir, pw=)`) it adds `search/row` and `search.rows`.
+(`Target(target_dir, pw=)`) it adds `search/row`, `search.rows_fid_sha256` and `search.rows`.
 
 ### Each name's languages and script
 

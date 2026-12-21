@@ -118,4 +118,8 @@ impl placewise_pack::Container for AnyContainer {
     fn array_info(&self, name: &str) -> Result<Option<placewise_pack::ArrayInfo>, Error> {
         each!(self, c => c.array_info(name))
     }
+
+    fn section_sha256(&self, name: &str) -> Option<[u8; 32]> {
+        each!(self, c => c.section_sha256(name))
+    }
 }

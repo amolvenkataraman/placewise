@@ -738,20 +738,29 @@ published target also gives each entry's row there:
 - **Width.** u2 when every target layer the names pack's entries are on has fewer than 65,536
   rows, else u4. One width per names pack, not per layer: its entries follow the key order, every
   target layer's mixed, so a width per layer would need an index of its own.
-- **Version.** The manifest's `search` object gains `"rows": "<target name>-<version>"`, the
-  exact target the rows are for. Names packs and their targets are released in lockstep
-  (`requires`, CalVer), so a reader whose open target has that name and version reads the rows;
-  any other target (a mixed install, a newer location pack) joins on `fid` as before. A reader
-  that doesn't know `rows` ignores it, so no format flag or schema bump is needed: the field is
-  additive. A names pack built without the published target (the builder's `Target` without
-  `pw`) has neither.
+- **Which target.** The manifest's `search` object names the exact target the rows are for, by
+  content: `"rows_fid_sha256": {"<layer>": "<hex>"}`, for each of the names pack's `layers` the
+  SHA-256 the target's directory records for its `<layer>/fid` section. Rows are positions, and
+  a layer's `fid` column says which feature is at each, so the same `fid` sections mean the same
+  rows. The section hash is of the raw bytes, so it is the same in the published and the
+  inflated form (unlike `dir_sha256`), and the reader takes it from the directory it has already
+  read, fetching nothing (`Container::section_sha256`). A reader whose open target gives those
+  hashes reads the rows, whatever version a release lists that target at; a target whose hashes
+  differ joins on `fid`, even under the same name and version.
+- **By name, for packs built before.** It also gives `"rows": "<target name>-<version>"`. A names
+  pack without `rows_fid_sha256` (built before it), or a target with no section hashes (a schema-2
+  directory), is matched by that: the rows are read when the open target has that name and
+  version. A reader that knows neither ignores both, so no format flag or schema bump is needed:
+  the fields are additive. A names pack built without the published target (the builder's
+  `Target` without `pw`) has none of them.
 - **Reading.** With rows, attaching reads nothing up front. An entry is read when a query
   reaches it (ranged, a frame at a time, each frame kept for the session): its layer, row and
   rank to order matches, and for a candidate its kind, name kind and fid, and the target layer's
   `fid` at that row. No target fid map is built.
 - **Check.** A candidate's fid must be its row's in the target. Rows for another build of the
-  same name and version would fail it; the names pack is then joined on fid for the rest of the
-  session, and the answer is the join's, so a stale `rows` costs time, never a wrong place.
+  same name and version, in a names pack matched by name, would fail it; the names pack is then
+  joined on fid for the rest of the session, and the answer is the join's, so a stale `rows`
+  costs time, never a wrong place.
 - **Cost.** The names packs grow by 7.3%, and a range reader with every pack open fetches a fifth
   less before its first answer ([benchmarks.md](benchmarks.md#names-packs-read-by-range)).
 
@@ -1051,11 +1060,12 @@ file keeps small.
 
 A set of several releases is read as one: on demand the release in use is the version the index
 lists its base pack at, and `Store::regional` opens each installed pack at the version the cached
-index lists it at when that index's base pack is the one open. A names pack whose `search.rows`
-names its target's name and version reads rows when that exact target is open; a carried target
-keeps its name, version and bytes, so it still matches. The fid check stays: rows for another build
-are never used. Naming the target by content instead is
-[#58](https://github.com/amolvenkataraman/placewise/issues/58).
+index lists it at when that index's base pack is the one open. A names pack names its target by
+content (`search.rows_fid_sha256`, [the target's row](#the-targets-row-in-the-names-pack)), so it
+reads rows whenever the target open has those `fid` sections, whichever release lists it and at
+whatever version; one built before that names it by name and version, which a carried target
+keeps with its bytes, so it still matches. The fid check stays: rows for another build are never
+used.
 
 ### Compatibility and migration
 

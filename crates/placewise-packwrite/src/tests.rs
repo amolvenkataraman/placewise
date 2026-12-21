@@ -243,12 +243,16 @@ fn inflates_to_the_same_sections() {
     for s in pw.sections() {
         let r = raw.section(&s.name).unwrap();
         assert_eq!(r.sha256, s.sha256, "{}", s.name);
+        // read from the directory alone, and the same in both forms
+        assert_eq!(pw.section_sha256(&s.name), Some(s.sha256), "{}", s.name);
+        assert_eq!(raw.section_sha256(&s.name), Some(s.sha256), "{}", s.name);
         assert_eq!(r.codec, Codec::Raw);
         assert_eq!(r.offset % 64, 0);
         assert_eq!(*raw.bytes_of(&s.name).unwrap(), *pw.bytes_of(&s.name).unwrap());
         assert!(matches!(raw.bytes_of(&s.name).unwrap(), Cow::Borrowed(_)));
     }
     assert_eq!(&*raw.bytes_of("inflated_from").unwrap(), report.sha256.as_bytes());
+    assert_eq!(pw.section_sha256("no/such/section"), None);
     // inflating again keeps the record
     let mut again = Vec::new();
     raw.inflate(Some(&report.sha256), &mut again).unwrap();
