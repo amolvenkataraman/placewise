@@ -572,6 +572,37 @@ Every feature has two ids:
 
 Rows are an internal detail of one pack file: nothing outside the pack refers to a row.
 
+### Retired ids
+
+An id a release stops having (its source went, as India's `lgd:` ids did in data 2026.12) is
+redirected for a while: the pack that retired it carries each retired id with its successor, an id
+of the release, or none, and the clients follow it in `get()` and in override rules
+([decisions-0.3.md](decisions-0.3.md#retired-ids-are-redirected)). Readers that don't know the
+sections ignore them. With R retired ids:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `retired/id` | u4, (R,) | offset into `retired/strings` of each retired id, in ascending (UTF-8 byte) order |
+| `retired/to` | u4, (R,) | offset of its successor, 0 (the empty string) for none |
+| `retired/note` | u4, (R,) | offset of the table's note: how the successor was found, or why there is none |
+| `retired/strings` | utf8 | a NUL, then each string followed by a NUL, as a layer's [strings](#strings) |
+
+The manifest's `retired` says which releases the table spans: `{"since": "2026.11.1", "release":
+"2026.12.1", "until": "2027.12", "count": 1773}`, the ids of `since` that `release` no longer had,
+redirected by every release of the pack up to `until`.
+
+- **One successor or none.** An id whose place the release has under two ids, or under none it can
+  be told apart by, has none, and its note says why; a reader never picks one.
+- **Bounded.** A table is written into packs up to its `until` release, twelve months after the one
+  that retired the ids, and then dropped: the ids an app stored keep working through a year of
+  updates, and no pack grows by every id ever retired. A successor retired in turn within the
+  window is followed, up to 8 steps.
+- **Where it comes from.** India's table is `packbuild/ind/retired.json`, derived once from the
+  2026.11.1 pack and the 2026.12.1 release (`packbuild.ind.retired`, whose docstring has the rules);
+  `packbuild.pack3` writes it into the `ind` pack. It is the `ind` pack's because an app that stored
+  an `lgd:` id had it installed. Its 1,773 ids cost 102 KB raw, about 21 KB
+  compressed.
+
 ### Dependencies and versions
 
 The manifest declares:

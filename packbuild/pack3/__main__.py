@@ -9,6 +9,8 @@ tables"), compiled from placewise-data's `datasets/worldviews` (packbuild.datase
 --worldviews DIR); --no-worldviews leaves them out.
 With --names (packbuild.localnames.ship.tables' names-<version>.tsv.gz), each pack's named layers carry
 their location names tables (docs/pack-format.md, "Names tables").
+The `ind` pack carries India's retired ids and their successors (packbuild/ind/retired.json) up to
+the table's `until` release (docs/pack-format.md, "Retired ids").
 With --prebuilt, and for every pack `prebuilt` is given, the packs carry their prebuilt indexes
 (docs/pack-format.md, "Prebuilt indexes"): k-d trees of point layers and the border trees of
 polygon layers, computed from the pack by the reader's own code; every other section keeps its
@@ -53,6 +55,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     if args.command == "prebuilt":
         return _prebuilt(args)
+    from packbuild.ind import retired as retired_ids
+
+    retired = retired_ids.load()
     tables = None
     if not args.no_worldviews:
         from packbuild import worldviews
@@ -86,7 +91,8 @@ def main(argv=None):
         started = time.monotonic()
         write = convert_prebuilt if args.prebuilt else convert
         report = write(src, out, level=args.level, threads=args.threads, compress=not args.inflated,
-                       dictionaries=not args.no_dictionaries, worldviews=tables, names=names)  # fmt: skip
+                       dictionaries=not args.no_dictionaries, worldviews=tables, names=names,
+                       retired=retired)  # fmt: skip
         (args.out / f"{stem}.report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
         print(f"{out}: {report['file_bytes']:,} bytes ({report['raw_bytes']:,} raw), "
               f"{time.monotonic() - started:.1f} s")  # fmt: skip

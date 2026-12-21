@@ -125,13 +125,15 @@ def _strings(blob, idx):
 
 
 class Converter:
-    def __init__(self, src, worldviews=None, names=None):
+    def __init__(self, src, worldviews=None, names=None, retired=None):
         """`worldviews`: packbuild.worldviews.tables.Tables, or None. `names`: (this pack's location
         entries {layer: {id: (region, entries)}}, the language policy, {decision: status}), or None
-        for no names tables."""
+        for no names tables. `retired`: a retired-id table (packbuild.ind.retired), written into the
+        pack it names up to its `until` release, or None."""
         self.src = src
         self.worldviews = worldviews
         self.names = names
+        self.retired = retired
         self.ids = {}  # layer -> its ids, in the new row order
         self.f = dict(src.files)
         self.perm = {}
@@ -162,6 +164,12 @@ class Converter:
             from .names import add_location
 
             add_location(manifest, self.sections, self.manifest_layers, self.ids, self.names)
+        if self.retired is not None:
+            from packbuild.ind.retired import sections
+
+            keys, retired = sections(self.retired, manifest["name"], manifest["version"])
+            manifest.update(keys)
+            self.sections.update(retired)
         return manifest, self.sections
 
     # --- one layer ---------------------------------------------------------------------------
@@ -373,15 +381,13 @@ def section_list(sections):
     return out
 
 
-def convert(
-    src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, worldviews=None, names=None
-):
+def convert(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, **tables):
     """Convert the schema-2 pack at `src_dir` into `out_path` (a new file); returns the writer's
-    report (a dict). `worldviews`: the worldview tables (packbuild.worldviews.tables.Tables) whose
-    entries about the pack's features it carries, or None for none. `names`: as Converter's."""
+    report (a dict). `tables`: Converter's `worldviews` (the worldview tables whose entries about the
+    pack's features it carries), `names` and `retired`, each None or left out for none."""
     from placewise import _core
 
-    manifest, sections = Converter(Source(src_dir), worldviews, names).convert()
+    manifest, sections = Converter(Source(src_dir), **tables).convert()
     report = _core.write_pw(
         json.dumps(manifest, ensure_ascii=False, separators=(",", ":")),
         section_list(sections),

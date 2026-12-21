@@ -160,6 +160,18 @@ impl Pack {
         })
     }
 
+    /// The ids this pack retired (docs/pack-format.md, "Retired ids"), as (id, successor or None,
+    /// note) in id order; None when it carries no table.
+    #[allow(clippy::type_complexity)]
+    fn retired(&self) -> PyResult<Option<Vec<(String, Option<String>, String)>>> {
+        let table = self.inner.retired().map_err(py_err)?;
+        Ok(table.map(|t| {
+            t.iter()
+                .map(|(id, to, note)| (id.to_string(), to.map(str::to_string), note.to_string()))
+                .collect()
+        }))
+    }
+
     /// A JSON document by logical name (`pack.json`, `<layer>/layer.json`, ...), as text.
     fn json(&self, name: &str) -> PyResult<Option<String>> {
         let doc = self.inner.container().json(name).map_err(py_err)?;

@@ -29,8 +29,8 @@ def with_prebuilt(src, out_path, *, level=19, threads=1, compress=True, dictiona
 
 
 def convert_prebuilt(src_dir, out_path, *, level=19, threads=1, compress=True, dictionaries=True, **options):
-    """convert() (worldviews=, names=: `options`), then with_prebuilt, through an inflated first copy
-    beside `out_path` that is removed after. Returns the writer's report (a dict)."""
+    """convert() (worldviews=, names=, retired=: `options`), then with_prebuilt, through an inflated
+    first copy beside `out_path` that is removed after. Returns the writer's report (a dict)."""
     first = Path(out_path).with_name(Path(out_path).name + ".noindex")
     try:
         common = {"level": level, "threads": threads, "dictionaries": dictionaries}
