@@ -13,6 +13,7 @@ from packbuild import names as index_names
 from packbuild import searchnames
 from packbuild.localnames.ship import measure
 from packbuild.localnames.ship import packs as names_packs
+from packbuild.localnames.ship import search as ship_search
 from packbuild.planner import report
 from packbuild.planner.plan import plan
 from packbuild.planner.units import MIB, NAMES_PACK_BYTES, Policy, Thresholds, unit_from_dict
@@ -149,7 +150,7 @@ def test_a_key_several_languages_give_is_shared_among_them(release):
             for t in tags
         ]
         out = {}
-        searchnames.names_pack_sections(loc / f"world-{VERSION}", rows, counts=out)
+        ship_search.names_pack_sections(loc / f"world-{VERSION}", rows, counts=out)
         return out
 
     alone, shared = counts(["de"]), counts(["de", "nl"])

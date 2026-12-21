@@ -19,6 +19,15 @@ TRIGRAM_POSTINGS = "trigram_postings.bin"
 TRIGRAM_KEEP_MIN = 2_000
 TRIGRAM_KEEP_TOTAL = 500_000
 TRIGRAM_FILES = (TRIGRAM_CODES, TRIGRAM_START, TRIGRAM_COUNTS, TRIGRAM_REPEATS, TRIGRAM_POSTINGS)
+# each entry's languages and script (docs/pack-format.md, "Each entry's languages and script"),
+# optional: readers that don't know them ignore them, and an index written before them has none
+LANG = "lang"  # per entry: its language set, an index into the sets (u2, or u4 past LANG_SETS_U2)
+LANG_SETS = "lang_sets"  # every set's languages, indexes into names.json "langs", each set ascending
+LANG_SETS_START = "lang_sets.start"  # set s is lang_sets[start[s]:start[s + 1]] (u4)
+SCRIPT = "script"  # per entry: its key's script, an index into names.json "scripts" (u1)
+LANG_SECTIONS = (LANG, LANG_SETS, LANG_SETS_START, SCRIPT)
+LANG_SETS_U2 = 1 << 16  # `lang` is u2 while there are fewer sets than this
+UND = "und"  # a name no source gives the language of; a code has no language (its set is empty)
 
 # what an entry's text is to its feature; an entry's name_kind is its index here
 NAME_KINDS = ("official", "alias", "former", "abbreviation", "code")

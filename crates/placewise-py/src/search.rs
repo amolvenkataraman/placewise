@@ -268,6 +268,21 @@ impl Search {
             Ok(s.index(pack).map(|x| x.key(entry)).unwrap_or_default())
         })
     }
+
+    /// (BCP-47 tags, ISO 15924 script) of `entry` of the pack at `pack`, an attached names pack's
+    /// included; None when its index records neither.
+    fn entry_languages(
+        &self,
+        py: Python<'_>,
+        pack: u32,
+        entry: i64,
+        host: &Bound<'_, PyAny>,
+    ) -> PyResult<Option<(Vec<String>, String)>> {
+        self.run(py, host, |s| match s.index(pack) {
+            Some(x) => Ok(x.languages(entry)?),
+            None => Ok(None),
+        })
+    }
 }
 
 /// One pack's name index (`placewise.packs.NameIndex`), read by `placewise-search`'s lookups.
@@ -362,6 +377,11 @@ impl NameIndex {
         self.with(py, |x| Ok(x.key(entry)))
     }
 
+    /// (BCP-47 tags, ISO 15924 script) of an entry, None when its index records neither.
+    fn languages(&self, py: Python<'_>, entry: i64) -> PyResult<Option<(Vec<String>, String)>> {
+        self.with(py, |x| x.languages(entry))
+    }
+
     /// (lat, lon, radius_km) of a feature: a point inside it and its size around that point.
     fn locate(&self, py: Python<'_>, layer: u16, row: usize) -> PyResult<(f64, f64, f32)> {
         self.with(py, |x| x.locate(layer, row))
@@ -411,6 +431,14 @@ fn search_keys(form: &str, text: &str, code: bool) -> PyResult<Vec<String>> {
     let f = KeyForm::from_name(form)
         .ok_or_else(|| pyo3::exceptions::PyValueError::new_err(format!("unknown key form {form:?}")))?;
     Ok(f.index_keys(text, code))
+}
+
+/// The script a text is written in, as the name index records it: an ISO 15924 code ("Latn",
+/// "Hani", "Jpan" ...), or "" for no letters, several scripts, or one it names no block for
+/// (placewise_search::script).
+#[pyfunction]
+fn text_script(text: &str) -> &'static str {
+    search::script::script(text)
 }
 
 /// A code's or any text's key ("N.Y." -> "ny").
@@ -532,6 +560,7 @@ pub fn register(m: &Bound<'_, PyModule>) -> PyResult<()> {
     m.add_function(wrap_pyfunction!(city_key, m)?)?;
     m.add_function(wrap_pyfunction!(search_keys, m)?)?;
     m.add_function(wrap_pyfunction!(key, m)?)?;
+    m.add_function(wrap_pyfunction!(text_script, m)?)?;
     m.add_function(wrap_pyfunction!(edit_distance, m)?)?;
     m.add_function(wrap_pyfunction!(search_constants, m)?)?;
     Ok(())

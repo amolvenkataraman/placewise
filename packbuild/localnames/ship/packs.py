@@ -127,13 +127,13 @@ def _write(manifest, sections, out, threads=1):
 def write_packs(names_path, plan_path, index_path, out, threads=4, search_from=None):
     """Write each names pack of the plan into `out` as <name>-<version>.pw; returns the paths.
     `search_from`: a folder of the target packs as schema-2 directories (`<name>-<version>`); each
-    names pack then carries a search index of its names (packbuild.searchnames.names_pack_sections,
+    names pack then carries a search index of its names (packbuild.localnames.ship.search.names_pack_sections,
     docs/search.md "Names packs")."""
     plan = json.loads(Path(plan_path).read_text(encoding="utf-8"))
     version, covers = _covers(index_path)
     if plan["version"] != version:
         raise ValueError(f"plan {plan['version']} and location packs {version} are not one release")
-    from packbuild.searchnames import Target
+    from packbuild.localnames.ship.search import Target
 
     units = gather(names_path, covers)
     out = Path(out)
@@ -197,7 +197,7 @@ def merged(units):
 
 def _search(target_dir, layers, counts=None):
     """(manifest `search`, sections) of a names pack's search index over its names."""
-    from packbuild.searchnames import names_pack_sections
+    from packbuild.localnames.ship.search import names_pack_sections
 
     rows = (
         {"layer": layer, "id": ident, "tag": tag, "text": text, "kind": kind}

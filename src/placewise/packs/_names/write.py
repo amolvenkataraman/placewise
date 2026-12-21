@@ -33,6 +33,14 @@ class NameData:
     keys       the key form ("latin1", every pack before #14; "nfkc1", the multilingual form,
                whose keys the compiled search makes: placewise._core.search_keys). An nfkc1
                index stores each text under every key the form gives it
+    lang       optional, per row: the BCP-47 tag of the language the text is a name in, "" where
+               no source gives one. Given, the index records each entry's languages and script
+               (docs/pack-format.md, "Each entry's languages and script"): an entry's languages
+               are those of every row (and `more_langs` row) giving its feature its key; a name
+               entry none gives a language is "und", a code entry has none
+    more_langs (layer, row, text, tag) rows that add their language to the entries their text's
+               keys give the feature, and no entry of their own: a names-table name the pack's
+               own names already index (its kind and rank stay the pack's)
 
     Every indexed layer's `id` column is indexed too (NameIndex.codes finds rows by id), so ids
     need no entries of their own.
@@ -46,13 +54,15 @@ class NameData:
     name_kind: Sequence[str]
     points: dict = field(default_factory=dict)
     keys: str = nc.KEYS_LATIN1
+    lang: Sequence[str] | None = None
+    more_langs: Sequence[tuple] = ()
 
     @classmethod
-    def from_rows(cls, rows, points=None):
+    def from_rows(cls, rows, points=None, lang=None, more_langs=()):
         """From (text, layer, row, kind, rank, name_kind) tuples: the small-index builder for tests."""
         rows = list(rows)
         columns = list(zip(*rows, strict=True)) if rows else [()] * 6
-        return cls(*columns, points=dict(points or {}))
+        return cls(*columns, points=dict(points or {}), lang=lang, more_langs=more_langs)
 
     def __len__(self):
         return len(self.text)
@@ -91,6 +101,8 @@ def prepare(data, layers):
     columns = ("layer", "row", "kind", "rank", "name_kind")
     if any(len(getattr(data, c)) != n for c in columns):
         raise ValueError("names: text, layer, row, kind, rank and name_kind need the same length")
+    if data.lang is not None and len(data.lang) != n:
+        raise ValueError("names: lang needs one tag per text")
     if data.keys != nc.KEYS_LATIN1:
         return prepare(_expanded(data), layers)
     order = list(dict.fromkeys(data.layer))
@@ -123,9 +135,13 @@ def prepare(data, layers):
     same = np.stack([is_code[keep], key_id[keep], layer[keep], row[keep]])
     first = np.ones(len(keep), dtype=bool)
     first[1:] = (same[:, 1:] != same[:, :-1]).any(axis=0)
+    langs = (
+        None if data.lang is None else _entry_langs(data, keep, first, keys, is_code, layer, row, layer_code)
+    )
     keep = keep[first]
     # within a key: highest rank first, then layer and row, so the order is reproducible
-    keep = keep[np.lexsort((row[keep], layer[keep], -rank[keep], key_id[keep], is_code[keep]))]
+    final = np.lexsort((row[keep], layer[keep], -rank[keep], key_id[keep], is_code[keep]))
+    keep = keep[final]
     split = int(np.count_nonzero(~is_code[keep]))
     name_entries, code_entries = keep[:split], keep[split:]
     entries = {
@@ -135,6 +151,11 @@ def prepare(data, layers):
         "rank": rank[keep].astype(np.float32),
         "name_kind": name_kind[keep].astype(np.uint8),
     }
+    lang_meta = {}
+    if langs is not None:
+        scripts = _scripts(keys[keep])
+        lang_meta, arrays = lang_sections([langs[i] for i in final.tolist()], scripts)
+        entries.update(arrays)
     per_layer = {}
     for i, name in enumerate(order):
         p = layers[name]
@@ -160,6 +181,7 @@ def prepare(data, layers):
         "entries": len(keep),
         "names": 0,
         "codes": 0,
+        **lang_meta,
     }
     names = _table(uniq[key_id[name_entries]], 0)
     codes = _table(uniq[key_id[code_entries]], split)
@@ -181,15 +203,95 @@ def _expanded(data):
     if data.keys not in nc.KEY_FORMS:
         raise ValueError(f"names: unknown key form {data.keys!r}")
     rows = {"text": [], "layer": [], "row": [], "kind": [], "rank": [], "name_kind": []}
+    lang = None if data.lang is None else []
     for i, text in enumerate(data.text):
         code = data.name_kind[i] == nc.CODE_KIND
         for k in _core.search_keys(data.keys, text, code):
             rows["text"].append(k)
             for c in ("layer", "row", "kind", "rank", "name_kind"):
                 rows[c].append(getattr(data, c)[i])
-    out = _Keyed(**rows, points=data.points)
+            if lang is not None:
+                lang.append(data.lang[i])
+    out = _Keyed(**rows, points=data.points, lang=lang, more_langs=data.more_langs)
     out._form = data.keys
     return out
+
+
+def _name_keys(form, text):
+    """The keys a name's text is indexed under in key form `form`."""
+    if form == nc.KEYS_LATIN1:
+        return [city_key(text)]
+    from placewise import _core
+
+    return _core.search_keys(form, text, False)
+
+
+def _entry_langs(data, rows, first, keys, is_code, layer, row, layer_code):
+    """Each kept entry's languages (a set of tags), in the order of `rows[first]`: the tags of
+    every row in its group (`rows`, sorted so that a group's rows follow its first) and of every
+    `more_langs` row whose keys give its feature its key; "und" for a name entry none tags."""
+    group = np.cumsum(first) - 1
+    sets = [set() for _ in range(int(np.count_nonzero(first)))]
+    for g, i in zip(group.tolist(), rows.tolist(), strict=True):
+        if data.lang[i]:
+            sets[g].add(data.lang[i])
+    if data.more_langs:
+        heads = rows[first]
+        where = {
+            (keys[i], int(layer[i]), int(row[i])): g for g, i in enumerate(heads.tolist()) if not is_code[i]
+        }
+        form = getattr(data, "_form", nc.KEYS_LATIN1)
+        for lay, r, text, tag in data.more_langs:
+            if not tag or lay not in layer_code:
+                continue
+            for k in _name_keys(form, text):
+                g = where.get((k, layer_code[lay], int(r)))
+                if g is not None:
+                    sets[g].add(tag)
+    for g, i in enumerate(rows[first].tolist()):
+        if not is_code[i] and not sets[g]:
+            sets[g].add(nc.UND)
+    return sets
+
+
+def _scripts(keys):
+    """Each key's script (placewise._core.text_script), computed once per distinct key."""
+    from placewise import _core
+
+    seen = {}
+    return [seen[k] if k in seen else seen.setdefault(k, _core.text_script(k)) for k in keys]
+
+
+def lang_sections(langs, scripts):
+    """(names.json additions, {section stem: array}) recording each entry's languages and script
+    (docs/pack-format.md, "Each entry's languages and script"). `langs`: per entry, an iterable of
+    BCP-47 tags (empty: none); `scripts`: per entry, an ISO 15924 code or ""."""
+    if len(langs) != len(scripts):
+        raise ValueError("names: one language set and one script per entry")
+    # "und" says no source gives a language: beside one that does, it says nothing
+    langs = [s - {nc.UND} if len(s) > 1 else s for s in map(set, langs)]
+    tags = sorted(set().union(*langs))
+    tag_code = {t: i for i, t in enumerate(tags)}
+    coded = [tuple(sorted(tag_code[t] for t in set(s))) for s in langs]
+    sets = sorted(set(coded))
+    set_code = {s: i for i, s in enumerate(sets)}
+    start = np.zeros(len(sets) + 1, dtype=np.uint32)
+    start[1:] = np.cumsum(np.array([len(s) for s in sets], dtype=np.int64))
+    names = sorted(set(scripts))
+    if len(names) > 256:
+        raise ValueError("names: more than 256 scripts")
+    script_code = {s: i for i, s in enumerate(names)}
+    arrays = {
+        nc.LANG: np.fromiter(
+            (set_code[s] for s in coded),
+            dtype=np.uint16 if len(sets) < nc.LANG_SETS_U2 else np.uint32,
+            count=len(coded),
+        ),
+        nc.LANG_SETS: np.fromiter((t for s in sets for t in s), dtype=np.uint16, count=int(start[-1])),
+        nc.LANG_SETS_START: start,
+        nc.SCRIPT: np.fromiter((script_code[s] for s in scripts), dtype=np.uint8, count=len(scripts)),
+    }
+    return {"langs": tags, "scripts": names}, arrays
 
 
 def write(names_dir, plan, save, write_json):

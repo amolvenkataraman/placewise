@@ -43,6 +43,7 @@ mod languages;
 mod query;
 pub mod rank;
 pub mod reading;
+pub mod script;
 mod search;
 pub mod text;
 mod trigram;

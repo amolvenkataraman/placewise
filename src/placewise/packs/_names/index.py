@@ -76,6 +76,20 @@ class Candidates:
 
 
 @dataclass(frozen=True, slots=True)
+class EntryLanguages:
+    """The languages a name index entry is a name in, and the script of its key.
+
+    tags    BCP-47 tags, ascending: every language a source gives the entry's key to its feature
+            in; ("und",) for a name no source gives the language of; () for a code
+    script  the key's ISO 15924 script ("Latn", "Hani", "Jpan" ...), "" for none: no letters,
+            letters of several scripts, or of a script placewise_search::script names no block for
+    """
+
+    tags: tuple[str, ...]
+    script: str
+
+
+@dataclass(frozen=True, slots=True)
 class Resolved:
     """A candidate's feature, ready to become an Entity.
 
@@ -153,6 +167,12 @@ class NameIndex:
     def key(self, entry) -> str:
         """The normalised key of an entry (what it matched on)."""
         return self._compiled.key(int(entry))
+
+    def languages(self, entry) -> EntryLanguages | None:
+        """What an entry is a name in (docs/pack-format.md, "Each entry's languages and script"),
+        None when the index records it for no entry (written before it)."""
+        found = self._compiled.languages(int(entry))
+        return None if found is None else EntryLanguages(tags=tuple(found[0]), script=found[1])
 
     # --- features -------------------------------------------------------------------------------
 

@@ -725,6 +725,49 @@ The schema-2 string columns `name`, `asciiname`, `aliases`, `former_names` stay 
 **stored name** (`name`) is the last fallback of every lookup, and what every reader without
 names tables shows. The names table is additional.
 
+### Each entry's languages and script
+
+A search index (a location pack's or a names pack's) may record, for each entry, the languages its
+key is a name in and the script of the key, so search can match a name by its language and script
+([decisions-0.3.md](decisions-0.3.md#the-name-index-records-each-entrys-language-and-script)).
+Readers that don't know the sections ignore them, and an index written before them has none: no
+format flag or schema bump. With E entries and S distinct language sets:
+
+| Section | dtype, shape | Meaning |
+|---|---|---|
+| `search/lang` | u2 (u4 from 65,536 sets), (E,) | the entry's language set: s, below |
+| `search/lang_sets.start` | u4, (S + 1,) | set s is `lang_sets[start[s] … start[s + 1]]` |
+| `search/lang_sets` | u2, (`start[S]`,) | each set's languages, ascending: indexes into the manifest's `search.langs` |
+| `search/script` | u1, (E,) | the key's script: index into `search.scripts` |
+
+The manifest's `search` object gains `langs`, every tag the sets hold (BCP-47 as in
+[Names tables](#names-tables), ascending), and `scripts`, every script the entries have (ISO 15924,
+ascending, `""` first when an entry has none). A schema-2 pack writes the same arrays in `names/`
+(`lang.npy` ...) and the two lists in `names.json`; conversion carries them unchanged.
+
+- **Languages.** An entry is one (key, feature): its set is every tag a source gives a name of
+  that feature with that key in, so "Paris" is `de`, `en`, `fr` ... at once, and "Hà Nội" and
+  its folded key "ha noi" are each `vi`. A location pack's own names (its spec's columns) take the
+  tags of the names table's rows giving their feature the same key. `und` is a name no source
+  gives the language of: beside a tag one does give, it is left out. A code is in no language:
+  its set is empty.
+- **Script.** The script of the key's letters, by Unicode block (`placewise_search::script`, which
+  search uses for a query too): `Latn`, `Cyrl`, `Hani` (Han, Simplified or Traditional: that is
+  the tag's), `Jpan` (kana, with or without Han), `Kore` (Hangul with Han), `Hang`, `Deva` ...;
+  `""` for a key with no letters, letters of more than one script ("Paris 巴黎"), or letters of a
+  script the function names no block for (Adlam, Meetei Mayek, Lisu ..., alone or beside another
+  script). Digits, punctuation and the letters every script shares (modifier letters such as the
+  okina, letterlike symbols) are no letters: "台北101" is `Hani`, "Hawaiʻi" `Latn`.
+- **Sets.** Entries share few sets (most hold one language), so each set is stored once.
+- **Not everywhere.** An index `packbuild.searchnames augment` links unchanged (no location names
+  to add: `world-postal` and the postal packs split from it, `usa-zip`) has no sections, and reads
+  as an index written before them.
+- **Cost**, measured on data 2026.12.1 rebuilt with them: `world` grows by 280 KB stored (0.75%,
+  2.0 MB raw, 0.42 bytes an entry), the 229 names packs by 786 KB together (0.33%, 0.10 bytes an
+  entry); the other location packs add about 4 MB raw. Queries don't read the sections, so the
+  first answer costs the same; the first entry's languages decode them, 7 ms on `world`, once
+  per session (then 0.05 ms), and on a range reader fetch them whole (`world`: 280 KB).
+
 ### Worldview tables
 
 The worldview dataset (placewise-data `datasets/worldviews`) compiled

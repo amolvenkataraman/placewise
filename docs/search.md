@@ -329,9 +329,21 @@ is wanted is read from the names pack's `names.tags` (BCP-47 matching both ways:
 `fr-CA` wants `fr`); a pool of many languages (`world-names-misc-2`) of which the query wants some
 has each matched name looked up in the pack's names table (`<layer>/names/*` by fid), the entry
 wanted when one of its feature's names in a wanted language has the key matched. Fuzzy matching does
-not read attached indexes. `packbuild.searchnames.names_pack_sections(target_dir, rows)` writes the
+not read attached indexes. `packbuild.localnames.ship.search.names_pack_sections(target_dir, rows)` writes the
 sections and the manifest's `search` object for the names-pack writer; given the target as published
 (`Target(target_dir, pw=)`) it adds `search/row` and `search.rows`.
+
+### Each name's languages and script
+
+Both writers record, for each entry, the languages its key is a name in and the key's script
+([pack-format.md](pack-format.md#each-entrys-languages-and-script)): a names-table name its tag; a
+location pack's own name the tags of the names table's rows giving its feature the same key, else
+`und`; a code none. The script comes from `placewise_search::script` (`_core.text_script`), the one
+function a query's script will be read with too. `PackIndex::languages(entry)` reads both, for a
+pack's own entries and an attached names pack's, opening the sections on first use
+(`NameIndex.languages` and `Search.entry_languages` in Python). Ranking does not read them yet:
+they are what the matching tiers of 0.3.0 are built on
+([decisions-0.3.md](decisions-0.3.md#which-names-match-and-how)).
 
 ## Speed
 
