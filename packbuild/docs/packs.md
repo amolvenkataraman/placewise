@@ -327,7 +327,7 @@ stay archived and blocked, and `packbuild/ind/lgd/` stays for the tool that comp
   (`packbuild/ind/retired.json`, written by `python -m packbuild.ind.retired derive --old OLD_DIR
   --release RELEASE_DIR` and checked by `... check`), so `get()` and override rules follow it until 2027.12:
   states by ISO code; districts by name in the same state, else the district holding 90% of the
-  old one's PIN areas; cities and neighbourhoods by the nearest GeoNames city of the same name in
+  old one's PIN areas; cities (`lgd:ulb:`) by the nearest GeoNames city of the same name in
   the same state, within 15 km. Where that is ambiguous or nothing matches the successor is none,
   with a note why (184 of 1,773).
 

@@ -578,7 +578,7 @@ An id a release stops having (its source went, as India's `lgd:` ids did in data
 redirected for a while: the pack that retired it carries each retired id with its successor, an id
 of the release, or none, and the clients follow it in `get()` and in override rules
 ([decisions-0.3.md](decisions-0.3.md#retired-ids-are-redirected)). Readers that don't know the
-sections ignore them. With R retired ids:
+sections ignore them. The first packs with the sections are the data release after 2026.12.1's. With R retired ids:
 
 | Section | dtype, shape | Meaning |
 |---|---|---|

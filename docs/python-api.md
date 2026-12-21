@@ -45,10 +45,11 @@ changed since 0.1 is in the [changelog](../CHANGELOG.md).
 
 An id you stored keeps working when a release retires it, for twelve months after
 ([pack-format.md](pack-format.md#retired-ids)): `get` answers its successor and says so, and an
-override rule naming it applies to the successor.
+override rule naming it applies to the successor. The first packs to carry a table are those of the
+data release after 2026.12.1; with 2026.12.1's, a retired id is not found.
 
 ```python
-e = geo.get("lgd:state:29")           # data 2026.11.1's Karnataka, from data 2026.12
+e = geo.get("lgd:state:29")           # data 2026.11.1's Karnataka, with the packs after 2026.12.1
 e.place.id, e.redirected_from         # "iso:IN-KA", "lgd:state:29"
 geo.get("lgd:ulb:305603")             # KeyError: retired with no successor, and why
 ```
