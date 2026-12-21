@@ -162,6 +162,43 @@ def test_the_inputs_record_goes_with_the_rewritten_pack(built, tmp_path):
         record.unlink()
 
 
+def _languages(idx, found):
+    return {(lang.tags, lang.script) for lang in map(idx.languages, found.entry.tolist())}
+
+
+@pytest.mark.parametrize(
+    ("text", "tags", "script"),
+    [
+        # the pack's own name: the table's row giving it adds its language and no entry
+        ("Alpha City", ("en",), "Latn"),
+        ("アルファシティ", ("ja",), "Jpan"),
+        ("Альфа-Сити", ("ru",), "Cyrl"),
+        ("阿爾法灣市", ("zh-Hant",), "Hani"),
+        ("阿尔法湾市", ("zh-Hant",), "Hani"),  # its Han-folded key: the same entry
+        ("Thành phố Anpha", ("vi",), "Latn"),
+        ("Thanh pho Anpha", ("vi",), "Latn"),  # its accent-folded key
+        ("अल्फ़ा नगर", ("hi",), "Deva"),
+        ("Tinyville", ("und",), "Latn"),  # a name of the pack no source gives the language of
+    ],
+)
+def test_each_entry_of_the_augmented_index_says_its_languages_and_script(built, text, tags, script):
+    _, _, _, out = built
+    idx = open_pack(out).names
+    found = idx.exact(text)
+    assert len(found) >= 1
+    assert _languages(idx, found) == {(tags, script)}
+
+
+def test_codes_have_no_language_and_the_original_index_records_none(built):
+    _, world, _, out = built
+    idx = open_pack(out).names
+    assert _languages(idx, idx.codes("XA")) == {((), "Latn")}
+    meta = json.loads((out / "names" / "names.json").read_text())
+    assert meta["langs"] == ["ar", "en", "hi", "ja", "ru", "und", "vi", "zh-Hant"]
+    original = open_pack(world).names
+    assert original.languages(int(original.exact("Alpha City").entry[0])) is None
+
+
 def test_codes_and_ids_still_found(built):
     _, _, _, out = built
     idx = open_pack(out).names
@@ -198,6 +235,21 @@ def test_a_names_pack_index_keys_features_by_fid(built):
     assert meta["keys"] == "nfkc1" and meta["layers"] == ["cities"] and meta["target"] == "world"
     assert set(sections["search/fid"].tolist()) == {searchnames._fid("geonames:3")}
     assert sections["search/fid"].dtype == np.uint64
+
+
+def test_a_names_pack_index_says_each_entrys_languages_and_script(built):
+    _, _, names, out = built
+    rows = list(searchnames.read_names(names, pack="world", where="names"))
+    rows.append({**rows[0], "tag": "nds", "text": "BETASTADT"})  # one key, two languages
+    meta, sections = searchnames.names_pack_sections(out, rows)
+    assert meta["langs"] == ["de", "nds", "zh-Hans"] and meta["scripts"] == ["Hani", "Latn"]
+    keys = sections["search/name_keys"].decode("utf-8")
+    assert keys == "betastadt贝塔镇"  # one entry each
+    start = sections["search/lang_sets.start"].tolist()
+    sets = sections["search/lang_sets"].tolist()
+    entry_sets = [sets[start[s] : start[s + 1]] for s in sections["search/lang"].tolist()]
+    assert [[meta["langs"][t] for t in s] for s in entry_sets] == [["de", "nds"], ["zh-Hans"]]
+    assert [meta["scripts"][s] for s in sections["search/script"].tolist()] == ["Latn", "Hani"]
 
 
 def test_the_names_pack_writer_indexes_its_tables_names(built):
@@ -324,6 +376,21 @@ def test_a_names_pack_by_row_is_attached_without_building_anything(built, publis
     assert _answers(geo) == _answers(_rows_session(tmp_path / "joined", pw, joined))
     assert geo.find("Betastadt")[0].place.id == "geonames:3"
     assert geo.search.core.attach_builds() == 0
+
+
+@pytest.mark.parametrize("by_row", [True, False])
+def test_search_reads_the_languages_of_the_published_and_attached_entries(built, published, tmp_path, by_row):
+    pw, rows = published
+    _, _, _, out = built
+    names_pack = _names_pack(tmp_path, out, rows, target=searchnames.Target(out, pw=pw) if by_row else None)
+    geo = _rows_session(tmp_path, pw, names_pack)
+    core, host, own = geo.search.core, geo.search.host, open_pack(pw).names
+    entry = int(own.exact("アルファシティ").entry[0])
+    assert core.entry_languages(0, entry, host) == (["ja"], "Jpan")
+    # the names pack's entries follow the world pack's own: betastadt, then 贝塔镇
+    assert core.entry_languages(0, len(own), host) == (["de"], "Latn")
+    assert core.entry_languages(0, len(own) + 1, host) == (["zh-Hans"], "Hani")
+    assert core.entry_languages(0, len(own) + 2, host) is None
 
 
 def test_rows_for_another_version_are_joined_on_fid(built, published, tmp_path):

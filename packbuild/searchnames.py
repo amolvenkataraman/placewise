@@ -55,8 +55,9 @@ NAME_KIND = {
 # pack's own names, keep the feature's rank)
 OTHER_NAME_RANK = 0.5
 # a names pack's index entry in raw bytes beside its key's UTF-8: layer 2, fid 8, kind 1, rank 4,
-# name kind 1, and the key's offset and start 4 each; plus its target row (ROW_BYTES)
-INDEX_ENTRY_BYTES = 24
+# name kind 1, its language set 2 and script 1 (the sets themselves are few), and the key's
+# offset and start 4 each; plus its target row (ROW_BYTES)
+INDEX_ENTRY_BYTES = 27
 # `search/row` is u2 when every target layer a names pack's entries are on has fewer rows than
 # this, else u4 (docs/pack-format.md, "The target's row")
 ROW_U2_LIMIT = 1 << 16
@@ -145,6 +146,9 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
             f"has {built['entries']:,}: the build indexed columns the pack lacks"
         )
     rows = {c: list(getattr(base, c)) for c in NAME_COLUMNS}
+    # each name's language: the pack's own names take theirs from the names table's rows giving
+    # their feature the same keys (as `more` rows); a names-table name its tag
+    lang, more = [""] * len(rows["text"]), []
     facts, ids = {}, {}
     for spec in specs:
         cols = shims[spec.layer].columns
@@ -171,6 +175,7 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
                 skipped[layer] += 1
                 continue
             if all((layer, row, k) in own for k in _core.search_keys(form, r["text"], False)):
+                more.append((layer, row, r["text"], r["tag"]))
                 continue
             kinds, rank = facts[layer]
             rows["text"].append(r["text"])
@@ -179,7 +184,8 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
             rows["kind"].append(kinds[row])
             rows["rank"].append(float(rank[row]) * weight)
             rows["name_kind"].append(kind)
-    data = NameData(**rows, points=base.points, keys=form)
+            lang.append(r["tag"])
+    data = NameData(**rows, points=base.points, keys=form, lang=lang, more_langs=more)
     prepared = {
         name: SimpleNamespace(
             name=name,
@@ -286,6 +292,7 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     entries = defaultdict(list)  # key -> [(layer, fid, kind, rank, name_kind)]
     shown = set()
     keyed = defaultdict(lambda: defaultdict(set))  # (layer, id) -> key -> the tags giving it
+    entry_tags = defaultdict(set)  # (key, layer, fid) -> the tags giving it: the entry's languages
     for r in rows:
         layer = r["layer"]
         if layer not in target.layers:
@@ -299,7 +306,10 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
         if pw_row is None:
             raise ValueError(f"{target.rows} has no {layer} row with id {r['id']!r}")
         for k in _core.search_keys(form, r["text"], False):
-            entries[k].append((layer, _fid(r["id"]), kinds[row], float(rank[row]) * weight, kind, pw_row))
+            fid = _fid(r["id"])
+            entries[k].append((layer, fid, kinds[row], float(rank[row]) * weight, kind, pw_row))
+            if r["tag"]:
+                entry_tags[(k, layer, fid)].add(r["tag"])
             keyed[(layer, r["id"])][k].add(r["tag"])
     used = sorted({e[0] for es in entries.values() for e in es})
     row_bytes = _row_bytes(target, used)
@@ -315,6 +325,7 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
     name_kind_code = {k: i for i, k in enumerate(nc.NAME_KINDS)}
     keys, cols = [], {"layer": [], "fid": [], "kind": [], "rank": [], "name_kind": [], "row": []}
     starts = [0]
+    langs, scripts = [], []
     for key in sorted(entries, key=lambda k: k.encode("utf-8")):
         # one entry per (key, feature): the best name kind, then the highest rank
         best = {}
@@ -332,6 +343,8 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
             cols["rank"].append(-neg_rank)
             cols["name_kind"].append(nk)
             cols["row"].append(pw_row)
+            langs.append(entry_tags.get((key, layers[layer], fid)) or {nc.UND})
+        scripts.extend([_core.text_script(key)] * len(ordered))
         starts.append(len(cols["fid"]))
     offsets = np.zeros(len(keys) + 1, dtype=np.int32)
     np.cumsum([len(k) for k in keys], out=offsets[1:])
@@ -359,6 +372,9 @@ def names_pack_sections(target_dir, rows, form=nc.KEYS_MULTI, counts=None):
         "search/rank": np.asarray(cols["rank"], dtype=np.float32),
         "search/name_kind": np.asarray(cols["name_kind"], dtype=np.uint8),
     }
+    lang_meta, lang_arrays = names_write.lang_sections(langs, scripts)
+    meta.update(lang_meta)
+    sections.update({f"search/{stem}": array for stem, array in lang_arrays.items()})
     if target.rows:
         meta["rows"] = target.rows
         sections["search/row"] = np.asarray(cols["row"], dtype=np.uint16 if row_bytes == 2 else np.uint32)
