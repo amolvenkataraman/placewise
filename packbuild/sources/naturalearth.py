@@ -25,6 +25,11 @@ _WORLDVIEW = re.compile(r"^(ADM0_A3|FCLASS)_([A-Z]{2,3})$", re.IGNORECASE)
 _VIEW_UNIT = re.compile(r"^ADM0_A3_([A-Z]{2,3})$", re.IGNORECASE)
 _ISO2 = re.compile(r"^[A-Z]{2}$")
 _ISO3 = re.compile(r"^[A-Z]{3}$")
+# Natural Earth's labels abbreviate Island and Islands ("Rockall I.", "Kuril Is.") and nothing else
+# so regularly; its other abbreviations (N., S., W.) stand for more than one word
+_ISLAND_WORDS = {"I": "Island", "Is": "Islands"}
+_ISLANDS = re.compile(r"\b(Is?)\.(?=[\s)]|$)")
+_ENDING_ISLANDS = re.compile(r"\s+Is?\.$")
 _ISO_3166_2 = re.compile(r"^([A-Z]{2})-(?!X\d+$)([A-Z0-9]{1,3})$")  # NE invents "XX-X01" (often with "~")
 
 
@@ -142,14 +147,17 @@ def disputed_areas(shp_path):
     `worldviews` layer. They overlay the countries polygons (none overlaps another) and say, per
     view, which admin-0 unit each area belongs to; together with the countries' own view columns
     they reproduce Natural Earth's point-of-view countries files. id is "ne:<NE_ID>"; name is the
-    area's (BRK_NAME, Natural Earth's typos corrected); adm0_a3 is the unit that holds it."""
+    area's (BRK_NAME, Natural Earth's typos corrected); aliases are the name as people type it
+    (spelled_out); adm0_a3 is the unit that holds it."""
     raw = read_shapefile(shp_path)
     props = [f.properties for f in raw]
     ids = [f"ne:{int(p.get('NE_ID') or 0)}" for p in props]
     names = [_text(p.get("BRK_NAME")).lstrip("\ufeff") or _text(p.get("NAME")) for p in props]
+    names = [worldview_const.AREA_NAMES.get(n, n) for n in names]
     columns = {
         "id": ids,
-        "name": [worldview_const.AREA_NAMES.get(n, n) for n in names],
+        "name": names,
+        "aliases": ["|".join(spelled_out(n)) for n in names],
         "adm0_a3": [_text(p.get("ADM0_A3")) for p in props],
         "type": [_text(p.get("TYPE")) for p in props],
         "note": [_text(p.get("NOTE_BRK")) for p in props],
@@ -159,6 +167,17 @@ def disputed_areas(shp_path):
     types = {name: "str" for name in columns}
     layer = worldview_const.WORLDVIEWS
     return LayerData(layer, "polygon", columns, (SOURCE,), features=_with_ids(raw, ids), types=types)
+
+
+def spelled_out(name):
+    """A disputed area's name without Natural Earth's map abbreviations of Island and Islands, and
+    the name itself where one of them ends it: "Rockall I." -> ["Rockall Island", "Rockall"],
+    "Kuril Is." -> ["Kuril Islands", "Kuril"]; [] for a name without them."""
+    full = _ISLANDS.sub(lambda m: _ISLAND_WORDS[m.group(1)], name)
+    if full == name:
+        return []
+    bare = _ENDING_ISLANDS.sub("", name)
+    return [full, *([bare] if bare != name else [])]
 
 
 def worldviews(layer):

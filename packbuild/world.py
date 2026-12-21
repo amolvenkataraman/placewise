@@ -38,8 +38,10 @@ from .fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads, fetch, u
 from .layer import write_pack
 from .sources import geonames, naturalearth, ourairports, url
 from .sources.geonames import read_tsv
+from .worldviews import path as worldviews_path
 
 log = logging.getLogger(__name__)
+UNIT = "unit"  # the worldviews column: a country unit is the same place (same_as_units)
 
 
 def build_layers(cache_dir, refresh=False, twn_pack=None):
@@ -84,6 +86,8 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
     )
     log.info("features with aliases: %s", counts)
     country_overrides(countries)
+    area_names(worldviews)
+    same_as_units(worldviews, countries)
     airports = ourairports.airports(get(url("ourairports", "airports")))
     log.info("airports with a served city: %d", served.add(airports, cities, served.load()))
     facts = country_profiles.country_facts(
@@ -135,6 +139,40 @@ def country_overrides(countries):
         if row["rule"] != "2c":
             aliases[i] = "|".join(filter(None, (names_[i], aliases[i])))
         names_[i] = row["name"]
+
+
+def area_names(worldviews):
+    """Add to the disputed areas' `aliases` the names placewise-data's datasets/worldviews/names.json
+    gives them, its `default` (the name a lookup shows: "Southern Kuril Islands" for Natural Earth's
+    "Kuril Is.") and its `aliases`, so search finds an area by every name it is shown under. A view's
+    own names ("Zangnan") stay labels (docs/worldviews.md, "Search")."""
+    found = worldviews_path("names")
+    if not found.is_file():
+        log.warning("no %s: disputed areas are found by Natural Earth's names alone", found)
+        return
+    entries = json.loads(found.read_text(encoding="utf-8"))["names"]
+    names_, aliases = worldviews.columns["name"], worldviews.columns["aliases"]
+    for i, ident in enumerate(worldviews.columns["id"]):
+        if (entry := entries.get(ident)) is not None:
+            texts = (*aliases[i].split("|"), entry["default"], *entry.get("aliases", ()))
+            aliases[i] = "|".join(t for t in dict.fromkeys(texts) if t and t != names_[i])
+
+
+def same_as_units(worldviews, countries):
+    """Mark (`unit` true) each disputed area that a country unit of the same name stands for (Bir
+    Tawil, the Scarborough Shoal, Taiwan): search finds that place as the unit, so the area is not
+    indexed a second time (packbuild/name_specs.py). A name or alias of either counts."""
+
+    def keys(names, aliases):
+        return {city_key(t) for t in (names, *aliases.split("|")) if t}
+
+    columns = countries.columns
+    units = set().union(*map(keys, columns["name"], columns["aliases"]))
+    worldviews.columns[UNIT] = [
+        not keys(n, a).isdisjoint(units)
+        for n, a in zip(worldviews.columns["name"], worldviews.columns["aliases"], strict=True)
+    ]
+    worldviews.types[UNIT] = "bool"
 
 
 def admin1_population(admin1, cities, admin1_codes_path):

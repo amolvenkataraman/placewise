@@ -302,4 +302,7 @@ there keeps the default view's city and locality (0055).
 - **A disputed area's default name** (`Disputed.name`) is English in every language; only a view's
   own name has others.
 - **Search.** The names only a view uses are labels: search for "Nansha Islands" doesn't find the
-  Spratly Islands.
+  Spratly Islands. A disputed area is found by its own name from the data release after
+  2026.12.1; with 2026.12.1, only an area with a namesake inside it is found (Abyei's town,
+  Crimea's republic), and "Rockall" finds Rockwall, Texas. A found area is named as Natural Earth
+  labels it ("Pinnacle Is."); its `disputed.name` is the name the record gives ("Senkaku Islands").

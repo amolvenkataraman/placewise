@@ -42,3 +42,14 @@ def test_disputed_area_spellings_are_corrected(tmp_path):
     layer = naturalearth.disputed_areas(base.with_suffix(".shp"))
     assert _col(layer, "name") == ["Ilemi Triangle"]
     assert _col(layer, "id") == ["ne:7"]
+
+
+def test_an_area_is_found_by_its_name_spelled_out():
+    assert naturalearth.spelled_out("Rockall I.") == ["Rockall Island", "Rockall"]
+    assert naturalearth.spelled_out("Kuril Is.") == ["Kuril Islands", "Kuril"]
+    assert naturalearth.spelled_out("Bajo Nuevo Bank (Petrel Is.)") == ["Bajo Nuevo Bank (Petrel Islands)"]
+    # N., S. and W. stand for more than one word; Island and Ireland are no abbreviations
+    for name in ("Golan Heights", "Hans Island", "N. Cyprus", "W. Sahara", "Isla del Perejil", "Is"):
+        assert naturalearth.spelled_out(name) == [], name
+    layer = naturalearth.disputed_areas(DATA / "ne_disputed_areas.shp")
+    assert _col(layer, "aliases") == ["", ""]

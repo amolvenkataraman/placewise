@@ -216,6 +216,50 @@ def test_curated_country_names_replace_natural_earths(tmp_path, monkeypatch):
     assert columns["aliases"] == ["", "TRNC|North Cyprus", "", ""]  # an error is no alias
 
 
+def test_a_disputed_area_is_searched_by_the_names_placewise_data_shows(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from packbuild import world
+
+    names = {
+        "ne:1159321213": {"default": "Southern Kuril Islands", "views": {"JP": "Northern Territories"}},
+        "ne:1159320765": {"default": "South Georgia", "aliases": ["Georgias del Sur"]},
+        "ne:1159320905": {"default": "Golan Heights"},
+        "wikidata:Q1062": {"default": "Lake Ontario", "aliases": ["Lake America"]},
+    }
+    path = tmp_path / "names.json"
+    path.write_text(json.dumps({"names": names}), encoding="utf-8")
+    monkeypatch.setattr(world, "worldviews_path", lambda key: path)
+    columns = {
+        "id": ["ne:1159321213", "ne:1159320765", "ne:1159320905", "ne:1159320775"],
+        "name": ["Kuril Is.", "S. Georgia", "Golan Heights", "Rockall I."],
+        "aliases": ["Kuril Islands|Kuril", "", "", "Rockall Island|Rockall"],
+    }
+    world.area_names(SimpleNamespace(columns=columns))
+    assert columns["aliases"] == [
+        "Kuril Islands|Kuril|Southern Kuril Islands",  # a view's own name stays a label
+        "South Georgia|Georgias del Sur",
+        "",  # its name already
+        "Rockall Island|Rockall",
+    ]
+
+
+def test_an_area_a_country_unit_stands_for_is_not_searched_twice():
+    from types import SimpleNamespace
+
+    from packbuild import world
+
+    countries = {"name": ["Bir Tawil", "Scarborough Reef", "Israel"], "aliases": ["", "", ""]}
+    columns = {
+        "name": ["Bir Tawil", "Scarborough Reef", "Golan Heights", "Rockall I."],
+        "aliases": ["", "Scarborough Shoal", "", "Rockall Island|Rockall"],
+    }
+    areas = SimpleNamespace(columns=columns, types={})
+    world.same_as_units(areas, SimpleNamespace(columns=countries))
+    assert columns[world.UNIT] == [True, True, False, False]
+    assert areas.types[world.UNIT] == "bool"
+
+
 def test_curated_admin1_english_names():
     from packbuild import datasets
     from packbuild.world import admin1_english

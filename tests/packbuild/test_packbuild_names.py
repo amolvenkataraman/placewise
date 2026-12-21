@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from packbuild import name_specs
+from packbuild import name_specs, world
 from packbuild.names import LayerNames, Rank, Term, build, for_pack, rank_of
 from placewise.constants import names as nc
 from placewise.model import Feature, Outline
@@ -135,6 +135,14 @@ def test_spec_kinds_are_place_kinds():
     for specs in name_specs.SPECS.values():
         for spec in specs:
             assert spec.kind in nc.PLACE_KINDS, spec.layer
+
+
+def test_world_disputed_areas_are_found_by_name_below_countries_and_divisions():
+    layers = {spec.layer: spec for spec in name_specs.SPECS["world"]}
+    areas = layers["worldviews"]
+    assert areas.kind == "region" and areas.aliases == ("aliases",) and areas.skip == world.UNIT
+    assert areas.rank.base < layers["countries"].rank.base
+    assert areas.rank.base <= layers["admin1"].rank.base
 
 
 def test_a_kind_column_sets_each_row_s_kind():

@@ -54,7 +54,11 @@ code (`ne:SOL`, `ne:BIH-4801`); `geonames:<id>`; `ourairports:<ident>`.
 
 Natural Earth's default files draw borders de facto. Its per-worldview attributes (`ADM0_A3_XX`,
 `FCLASS_XX`) are kept as str columns, and its 99 disputed areas, with every view's `ADM0_A3_XX`,
-are the `worldviews` polygon layer (0.95 MB); see `docs/worldviews.md`.
+are the `worldviews` polygon layer (0.95 MB); see `docs/worldviews.md`. Search finds an area by its
+name, by that name with Natural Earth's "I." and "Is." spelled out ("Rockall Island", "Rockall"),
+and by the `default` and `aliases` placewise-data's `worldviews/names.json` gives it (the `aliases`
+column); an area a same-named country unit stands for (Bir Tawil, Taiwan) is found as that unit
+alone (the `unit` column).
 
 ## Time zones
 

@@ -59,6 +59,11 @@ WORLD = (
         # base + span, so a city outranks the same-named unit around it unless that is far bigger
         rank=Rank(base=0.5, span=0.3, column="population", lo=5, hi=8),
     ),
+    # Natural Earth's disputed areas (Rockall, the Golan Heights): found by name as the area itself,
+    # not only through a city or unit inside it, unless a country unit is the same place (Bir Tawil:
+    # packbuild.world.same_as_units); ranked like a small admin 1, so a division of the same name
+    # (Crimea) comes first
+    LayerNames("worldviews", "region", aliases=_ALIASES, skip="unit", rank=Rank(base=0.5)),
     LayerNames(
         "cities",
         "locality",
