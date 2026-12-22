@@ -250,7 +250,7 @@ def check_retired(geo, version, tables):
     return out
 
 
-def _holds(geo):
+def holds_of(geo):
     """holds(ident): whether the compiled search finds a place with id `ident`, as get() does, without
     building its Entity (a tenth of the time, over every feature of a release)."""
     search = geo.search
@@ -266,7 +266,7 @@ def check_ids(geo, holds=None):
     """`ids`: get() answers every feature's id, of every layer of every pack, with that feature. An id
     the search holds is not asked again; one it doesn't, or one get() would read differently (with
     space around it), is asked of get() itself, and is a finding unless it answers that id."""
-    holds, out = holds or _holds(geo), []
+    holds, out = holds or holds_of(geo), []
     for pack in geo.packs:
         for layer in pack:
             for ident in layer.column("id").tolist():
