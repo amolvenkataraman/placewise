@@ -1,13 +1,14 @@
-"""get() over the real packs: every feature's id, of every layer of every pack, answers with that
-feature (#60). get() finds a place only through the search index, so a row the index leaves out
-has an id nothing can ask for: data 2026.12.1 left out about 399,000 (packbuild/quality.py, `ids`),
-India's 320 PIN-area pieces flagged `india_view_only` among them.
+"""get() over the real packs: every place's id, of every layer of every pack, answers with that
+place (#60). get() found a place only through the search index, so a row the index leaves out had
+an id nothing could ask for: data 2026.12.1 left out about 399,000 (packbuild/quality.py, `ids`),
+India's 320 PIN-area pieces flagged `india_view_only` among them. Since #61 get() finds them too.
 
 What placewise-data's known-gaps.json excuses for packbuild.quality's `ids` check passes (a
 checkout beside this repository, or $PACKBUILD_DATASETS's parent); without one, nothing is excused.
-Ids get() finds nothing for are #61's and xfail these tests until it lands; a wrong answer fails.
-The Rust Geocoder, the JSON session and the npm package ask the same compiled `Search::get` that
-Python's get() does here. Skipped when a pack isn't built.
+An id with space around it can't be asked for, since get() strips its input: that is a pack's
+fault (placewise-data#26) and xfails these tests until known-gaps.json lists it; any other finding
+fails. The Rust Geocoder, the JSON session and the npm package ask the same compiled `Search::get`
+that Python's get() does here. Skipped when a pack isn't built.
 """
 
 from functools import cache, lru_cache
@@ -45,19 +46,14 @@ def _excuses():
     return quality.load_excuses(gaps) if (gaps / quality.KNOWN_GAPS).is_file() else {}
 
 
-def _unexcused(findings):
-    return [f"{f.key}: {f.text}" for f in quality.unlisted(findings, _excuses())[0]]
-
-
 def _no_unexcused(findings):
-    """Every finding is excused. Until #61 lands, an id get() finds nothing for is that issue's and
-    marks the test xfail, since no known-gaps.json lists them yet; an id that answers another place
-    still fails it."""
-    left = _unexcused(findings)
-    wrong = [f for f in left if not f.endswith("get() finds nothing")]
+    """Every finding is excused. An id with space around it is placewise-data#26's and marks the
+    test xfail until known-gaps.json lists it; any other finding fails it."""
+    left = quality.unlisted(findings, _excuses())[0]
+    wrong = [f"{f.key}: {f.text}" for f in left if f.key == f.key.strip()]
     assert wrong == []
     if left:
-        pytest.xfail(f"#61: get() finds nothing for {len(left)} ids, such as {left[0]}")
+        pytest.xfail(f"placewise-data#26: {len(left)} ids with space around them, such as {left[0].key!r}")
 
 
 @lru_cache(maxsize=2)  # each Geocoder maps its packs: keep few open (e2e_kit.geocoder)
@@ -81,6 +77,17 @@ def test_the_pin_area_of_the_report_and_its_neighbours():
     office = _pack(geo, "ind")["post_offices"].column("id")[0]
     assert geo.get(office).place.id == office
     assert "pin:400001" in [e.place.id for e in geo.find("400001", limit=5)]
+
+
+def test_the_pieces_the_index_leaves_out_answer_get():
+    """#61: the postal id a lookup in Gilgit gives in India's view is a piece the search index
+    leaves out; get() of it answers it, as the lookup does, and the PIN area with nothing de facto
+    in India is found by its id, though not by its code."""
+    geo = _geocoder("ind")
+    seen = geo.lookup(35.92, 74.31, worldview="IN").postal.id
+    assert seen == "pin:194401#india-view"
+    assert geo.get(seen).place.id == seen
+    assert geo.get("pin:262526").place.kind == "postal_code"
 
 
 def test_every_pin_area_id_answers_get():
