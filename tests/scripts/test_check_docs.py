@@ -1,4 +1,5 @@
-"""scripts/check_docs.py: broken links, anchors and cited headings are found, sound ones are not."""
+"""scripts/check_docs.py: broken links, anchors, cited headings and unpinned install commands are
+found, sound ones are not."""
 
 import importlib.util
 import subprocess
@@ -145,3 +146,69 @@ def test_another_repository_given_is_checked_too(repository, tmp_path_factory):
     assert repository({"a.py": cite}, {"placewise-data": data}) == [
         "a.py:1: research/gone.md: no such document"
     ]
+
+
+CARGO = '[workspace]\nmembers = ["crates/*"]\n\n[workspace.package]\nversion = "{}"\nedition = "2024"\n'
+ASSETS = "https://github.com/amolvenkataraman/placewise/releases/expanded_assets"
+PINNED = f"pip install --pre placewise --find-links {ASSETS}/v0.3.0-rc.4"
+
+
+def test_the_pinned_command_comes_from_cargo_toml(tmp_path):
+    assert check_docs.release(tmp_path) is None
+    (tmp_path / "Cargo.toml").write_text(CARGO.format("0.3.0-rc.4"), encoding="utf-8")
+    assert check_docs.install_command(check_docs.release(tmp_path)) == PINNED
+    assert check_docs.install_command("0.3.0") == "pip install placewise"
+
+
+@pytest.mark.parametrize(
+    "page",
+    [
+        f"```\n{PINNED}\nplacewise data install usa\n```\n",
+        f"1. Install it (`{PINNED}`), then\n",
+        "Extras come from the index: `pip install 'placewise[provenance]'`, `pip install tomli`.\n",
+        "```\npip install placewise[geodesic]\n```\n",
+    ],
+)
+def test_sound_install_commands(repository, page):
+    assert repository({"Cargo.toml": CARGO.format("0.3.0-rc.4"), "README.md": page}) == []
+
+
+@pytest.mark.parametrize(
+    ("name", "page", "line", "command"),
+    [
+        # master before #59: README.md's quick start and docs/use-cases.md's "On a device"
+        (
+            "README.md",
+            "## Quick start\n\n```\npip install --pre placewise\n```\n",
+            4,
+            "pip install --pre placewise",
+        ),
+        (
+            "docs/use-cases.md",
+            "1. Install Python and `placewise` (`pip install --pre placewise`), and copy\n",
+            1,
+            "pip install --pre placewise",
+        ),
+        ("llms.txt", f"- `pip install placewise --find-links {ASSETS}/v0.3.0-rc.4`\n", 1, None),
+        ("README.md", f"```\n{PINNED.replace('rc.4', 'rc.3')}  # the old one\n```\n", 2, None),
+    ],
+)
+def test_unpinned_install_commands(repository, name, page, line, command):
+    found = repository({"Cargo.toml": CARGO.format("0.3.0-rc.4"), name: page})
+    assert [problem.split(": ", 1)[0] for problem in found] == [f"{name}:{line}"]
+    assert found[0].endswith(f": install with `{PINNED}`")
+    if command:
+        assert f": `{command}`: " in found[0]
+
+
+def test_a_template_names_the_release_tag(repository):
+    page = (
+        "<pre><code>pip install --pre placewise --find-links {`${repo}/releases/expanded_assets/v0.3.0-rc.3`}"
+    )
+    found = repository({"Cargo.toml": CARGO.format("0.3.0-rc.4"), "site/index.astro": page})
+    assert found == ["site/index.astro:1: v0.3.0-rc.3: the release candidate is v0.3.0-rc.4"]
+    assert repository({"site/index.astro": page.replace("rc.3", "rc.4")}) == []
+
+
+def test_without_a_cargo_workspace_install_commands_are_not_checked(repository):
+    assert repository({"README.md": "```\npip install --pre placewise\n```\n"}) == []

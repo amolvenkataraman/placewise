@@ -3,14 +3,18 @@
     python3 scripts/check_docs.py                                     # this repository
     python3 scripts/check_docs.py ../placewise-data --with .          # placewise-data, beside it
 
-Three things are checked in every file git tracks (or would track):
+Four things are checked in every file git tracks (or would track):
 
 1. relative links in Markdown name a file or folder that exists;
 2. their `#anchor`, and one within a page, is a heading of that page (as GitHub slugs it) or an
    `<a id>`; absolute links to a checked repository's own files on GitHub are checked the same way;
 3. a citation in code, comments, JSON or prose, `docs/naming.md, "Airports"`, names a document that
    exists and one of its headings, the start of one, or a bold term in it (a quotation of seven
-   words or more, a sentence in it).
+   words or more, a sentence in it);
+4. in placewise's pages (Markdown, llms.txt), every command that installs a pre-release
+   (`pip install ... placewise` with `--pre` or `--find-links`) is the one for the version in
+   Cargo.toml, and every link to a release's wheels (`releases/expanded_assets/v...`, in the site's
+   pages too) names that version's tag.
 
 A citation of a repository that was not given (placewise-data's `research/...` from here) is left
 alone. Standard library only.
@@ -32,6 +36,8 @@ CITING = frozenset(
 )
 # Markdown by another name: llms.txt (llmstxt.org), whose links an LLM follows
 MARKDOWN = frozenset(("llms.txt",))
+# pages whose install link is a template expression: only the release tag in them is checked
+TEMPLATES = frozenset((".astro",))
 MAX_BYTES = 4_000_000
 # a quotation of this many words is the document's text, not a heading of it
 SENTENCE = 7
@@ -51,6 +57,13 @@ BOLD = re.compile(r"\*\*(.+?)\*\*", re.DOTALL)
 WRAP = re.compile(r"',?\n[ \t]*'|[ \t]*\n[ \t]*(?:(?://[/!]?|#+|\*(?!\*)|>)[ \t]*)?")
 DOCUMENT = re.compile(r"(?<![\w/.:-])((?:[\w.-]+/)*[\w.-]+\.md)`?(?:\]\([^)]*\))?")
 QUOTED = re.compile(r"(?:[\s,:(]|and\b|'s\b)*\"([^\"]{2,120})\"")
+# a pip command's words, up to a code span's end, a quote, a comment or the end of the line
+INSTALL = re.compile(r"pip install(?:[ \t]+(?!#)[^\s`'\"]+)*")
+# the package itself, perhaps with a version; not an extra of it (`placewise[provenance]`)
+PACKAGE = re.compile(r"placewise(?:[=<>!~].*)?")
+ASSETS = re.compile(r"releases/expanded_assets/(v[\w.+-]+)")
+WORKSPACE = re.compile(r"^\[workspace\.package\][ \t]*\n(.*?)(?=^\[|\Z)", re.MULTILINE | re.DOTALL)
+VERSION = re.compile(r"^version\s*=\s*\"([^\"]+)\"", re.MULTILINE)
 
 
 def files(root):
@@ -168,14 +181,55 @@ def check_citation(name, quoted, page, others):
     return None
 
 
+def release(root):
+    """The version Cargo.toml gives the workspace at `root`, or None where it gives none."""
+    cargo = root / "Cargo.toml"
+    section = cargo.is_file() and WORKSPACE.search(cargo.read_text(encoding="utf-8"))
+    version = section and VERSION.search(section[1])
+    return version[1] if version else None
+
+
+def install_command(version):
+    """The one command the docs give to install `version`: a release candidate's wheels are on its
+    GitHub release, not on PyPI; a final version is on PyPI."""
+    if "-" not in version:
+        return "pip install placewise"
+    assets = f"{OWNER}placewise/releases/expanded_assets/v{version}"
+    return f"pip install --pre placewise --find-links {assets}"
+
+
+def check_install(text, command, commands=True):
+    """(line, what) of every pre-release install command in a text that is not `command`, and of
+    every link to a release's wheels that is not the one in it."""
+    tag = command.rpartition("/")[2] if "--find-links" in command else None
+    # a wrong command's link to the wheels is said once, with the command
+    said = []
+    if commands:
+        for match in INSTALL.finditer(text):
+            words = match[0].split()
+            if (
+                any(PACKAGE.fullmatch(word) for word in words)
+                and ("--pre" in words or "--find-links" in words)
+                and " ".join(words) != command
+            ):
+                said.append(match.span())
+                yield text.count("\n", 0, match.start()) + 1, f"`{' '.join(words)}`: install with `{command}`"
+    for match in ASSETS.finditer(text):
+        if match[1] != tag and not any(start <= match.start() < end for start, end in said):
+            wanted = f"the release candidate is {tag}" if tag else "a final version installs from PyPI"
+            yield text.count("\n", 0, match.start()) + 1, f"{match[1]}: {wanted}"
+
+
 def check(root, others):
     """Every problem in the repository at `root`, as `path:line: what`."""
     problems = []
+    command = install_command(version) if (version := release(root)) else None
     for path in files(root):
         shown = path.relative_to(root).as_posix()
         markdown = path.suffix == ".md" or path.name in MARKDOWN
+        template = path.suffix in TEMPLATES
         if (
-            not (markdown or path.suffix in CITING)
+            not (markdown or template or path.suffix in CITING)
             or path.stat().st_size > MAX_BYTES
             or shown.startswith(SKIP)
         ):
@@ -187,10 +241,16 @@ def check(root, others):
                 if what := check_link(target, path, root, others):
                     found.setdefault(line, []).append(what)
         broken_links = frozenset(found)
-        for line, name, quoted in citations(text, path.suffix):
+        for line, name, quoted in citations(text, path.suffix) if not template else ():
             # a broken link's target also reads as a citation: said once
             if line not in broken_links and (what := check_citation(name, quoted, path, others)):
                 found.setdefault(line, []).append(what)
+        # what a reader follows: the pages, not the code that builds them (this file's own examples)
+        installs = (
+            check_install(text, command, commands=markdown) if command and (markdown or template) else ()
+        )
+        for line, what in installs:
+            found.setdefault(line, []).append(what)
         problems += [f"{shown}:{line}: {what}" for line in sorted(found) for what in found[line]]
     return problems
 
@@ -221,7 +281,11 @@ def main(argv=None):
     problems = check(root, others)
     for problem in problems:
         print(problem)
-    print(f"{len(problems)} broken links or citations" if problems else "links and cited headings: ok")
+    print(
+        f"{len(problems)} broken links, citations or install commands"
+        if problems
+        else "links, cited headings and install commands: ok"
+    )
     return 1 if problems else 0
 
 
