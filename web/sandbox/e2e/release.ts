@@ -58,9 +58,9 @@ export const test = base.extend<{ sandbox: Sandbox }>({
   },
 });
 
-/** The packs the engine answers from now. */
+/** The packs the engine answers from now; none while the page is still starting (just after a reload). */
 export const openPacks = (page: Page) =>
-  page.evaluate(() => (window as unknown as { __sandbox: { open: string[] } }).__sandbox.open);
+  page.evaluate(() => (window as unknown as { __sandbox?: { open: string[] } }).__sandbox?.open ?? []);
 
 /** Opens `hash`, agrees if asked, and waits for the base packs. */
 export async function enter(page: Page, sandbox: Sandbox, hash = "") {

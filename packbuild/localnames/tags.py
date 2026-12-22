@@ -152,7 +152,9 @@ def detect_script(text):
     found = set()
     for ch in text:
         cp = ord(ch)
-        if not ch.isalpha():
+        # Han newer than this Python's Unicode tables (Extension H on 3.10, J on today's Pythons)
+        # reads as no letter, so a Han block counts whatever isalpha says.
+        if not ch.isalpha() and _block(cp) != "Hani":
             continue
         found.add(_block(cp))
         if len(found) > 2:
