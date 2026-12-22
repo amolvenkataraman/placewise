@@ -59,3 +59,53 @@ export const menuActions = {
 export const settingsActions = {
   resetAll: () => {},
 };
+
+/** The page's spoken status, the toast over the map, and the sketch shown while the world is drawn. */
+export const noticeState = store<{ status: string; toast: string; toastShown: boolean; firstPaint: boolean }>({
+  status: "Loading…",
+  toast: "",
+  toastShown: false,
+  firstPaint: false,
+});
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** Shows `text` over the map for a while. */
+export function toast(text: string) {
+  noticeState.set({ toast: text, toastShown: true });
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => noticeState.set({ toastShown: false }), 8000);
+}
+
+/** A worldview as the pickers offer it: its code, its short name and its full one. */
+export interface ViewOption {
+  code: string;
+  short: string;
+  full: string;
+}
+
+/** The worldview the map shows (`wv`) and the language list of the address (`lang`, route.ts), the
+ * views offered, and the comparison: whether it is on and the view right of the divider. */
+export const worldviewState = store<{ wv: string; lang: string | undefined; options: ViewOption[]; comparing: boolean; right: string }>({
+  wv: "de_facto",
+  lang: undefined,
+  options: [],
+  comparing: false,
+  right: "",
+});
+
+/** What the pickers and the Compare button do: set by sandbox.ts. */
+export const worldviewActions = {
+  choose: (_wv: string) => {},
+  chooseRight: (_wv: string) => {},
+  toggleCompare: () => {},
+};
+
+/** The tool drawing an area (`box`, `polygon` or none) and the hint under the buttons. */
+export const drawState = store<{ mode: "box" | "polygon" | null; hint: string }>({ mode: null, hint: "" });
+
+/** What the area buttons do: set by sandbox.ts. */
+export const drawActions = {
+  start: (_mode: "box" | "polygon") => {},
+  view: () => {},
+  clear: () => {},
+};

@@ -1,7 +1,7 @@
 // The guided tour: a few places, each showing one thing the Sandbox does. It waits for nothing: each
-// step moves the map and opens what it talks about, and can be left at any time.
+// step moves the map and opens what it talks about, and can be left at any time. Tour.tsx draws it.
 
-import { escapeHtml } from "./markdown";
+import { store } from "./lib/store";
 
 export interface TourStep {
   title: string;
@@ -9,45 +9,44 @@ export interface TourStep {
   enter(): void;
 }
 
-export function setupTour(root: HTMLElement, steps: TourStep[], onEnd: () => void) {
-  let at = -1;
+/** The step shown (`at` -1: none), of `steps`. */
+export const tourState = store<{ at: number; steps: { title: string; text: string }[] }>({ at: -1, steps: [] });
+
+/** What the tour's buttons do: set by setupTour. */
+export const tourActions = {
+  start: () => {},
+  next: () => {},
+  back: () => {},
+  end: () => {},
+};
+
+export function setupTour(steps: TourStep[], onEnd: () => void) {
   let before: HTMLElement | null = null;
+  const at = () => tourState.get().at;
   const end = () => {
-    if (at < 0) return;
-    at = -1;
-    root.hidden = true;
-    root.innerHTML = "";
+    if (at() < 0) return;
+    tourState.set({ at: -1 });
     onEnd();
     before?.focus();
   };
   const show = (i: number) => {
-    at = i;
-    const step = steps[i];
-    root.innerHTML = `<p class="muted" id="tour-count">Step ${i + 1} of ${steps.length}</p><h2 id="tour-title">${escapeHtml(step.title)}</h2><p>${escapeHtml(step.text)}</p>
-      <div class="row"><button type="button" class="plain" data-tour="end">End tour</button><span class="grow"></span>
-        ${i ? '<button type="button" data-tour="back">Back</button>' : ""}
-        <button type="button" class="primary" data-tour="next">${i === steps.length - 1 ? "Done" : "Next"}</button></div>`;
-    root.hidden = false;
-    root.querySelector<HTMLElement>('[data-tour="next"]')!.focus();
-    step.enter();
+    tourState.set({ at: i, steps: steps.map(({ title, text }) => ({ title, text })) });
+    steps[i].enter();
   };
-  root.addEventListener("click", (event) => {
-    const to = (event.target as HTMLElement).closest<HTMLElement>("[data-tour]")?.dataset.tour;
-    if (to === "end" || (to === "next" && at === steps.length - 1)) end();
-    else if (to === "next") show(at + 1);
-    else if (to === "back") show(at - 1);
-  });
-  root.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") {
-      event.stopPropagation();
-      end();
-    }
-  });
+  tourActions.next = () => (at() === steps.length - 1 ? end() : show(at() + 1));
+  tourActions.back = () => show(at() - 1);
+  tourActions.end = end;
+  const start = () => {
+    before = document.activeElement as HTMLElement | null;
+    show(0);
+  };
+  tourActions.start = start;
   return {
-    start() {
-      before = document.activeElement as HTMLElement | null;
-      show(0);
-    },
+    start,
     end,
+    /** the title of the step shown, or null */
+    get title() {
+      return at() < 0 ? null : steps[at()].title;
+    },
   };
 }

@@ -18,9 +18,6 @@ export function escapeHtml(text: string): string {
   return text.replace(/[&<>"']/g, (c) => ESCAPES[c]);
 }
 
-/** Grey lines where text is on its way. */
-export const skeleton = (lines: number): string => `<div class="skeleton" aria-hidden="true">${"<span></span>".repeat(lines)}</div>`;
-
 function unescapeHtml(text: string): string {
   return text.replace(/&(amp|lt|gt|quot|#39);/g, (_, name: string) =>
     ({ amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'" })[name]!,
