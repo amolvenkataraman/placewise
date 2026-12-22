@@ -216,7 +216,7 @@ class _Packed(list):
         self.name = name
 
 
-def test_an_id_get_finds_nothing_for():
+def test_every_feature_id_answers_get():
     # data 2026.12.1: India's PIN-area pieces flagged india_view_only had no search entry, so
     # get() of the postal id a lookup in Gilgit gives in India's view found nothing; an India
     # Post office id ending in a no-break space can't be asked for, since get() strips its input
