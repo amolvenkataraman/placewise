@@ -1,7 +1,7 @@
 """get() over the real packs: every feature's id, of every layer of every pack, answers with that
 feature (#60). get() finds a place only through the search index, so a row the index leaves out
-has an id nothing can ask for: data 2026.12.1 left out India's PIN-area pieces flagged
-`india_view_only`, the world pack's `worldviews` layer and a few admin 1 units.
+has an id nothing can ask for: data 2026.12.1 left out about 399,000 (packbuild/quality.py, `ids`),
+India's 320 PIN-area pieces flagged `india_view_only` among them.
 
 What placewise-data's known-gaps.json excuses for packbuild.quality's `ids` check passes (a
 checkout beside this repository, or $PACKBUILD_DATASETS's parent); without one, nothing is excused.
@@ -13,9 +13,9 @@ from functools import cache, lru_cache
 from types import SimpleNamespace
 
 import pytest
-from e2e_kit import packs_dirs, require_packs
+from e2e_kit import packs_dirs, require_packs, with_zip
 
-from packbuild import datasets, quality
+from packbuild import datasets, quality, quality_ids
 from placewise.model.settings import DataSettings, Settings
 from placewise.store.paths import parse_pack_dir
 
@@ -52,7 +52,8 @@ def _unexcused(findings):
 def _geocoder(name):
     from placewise.engine import Geocoder
 
-    names = ("world",) if name == "world" else ("world", name)
+    # usa's postal_cities rows carry their ZIP Code area's id: usa-zip has that place
+    names = ("world",) if name == "world" else with_zip(("world", name))
     return Geocoder(packs=require_packs(*names), settings=SHARE_ALIKE)
 
 
@@ -90,4 +91,4 @@ def test_every_id_of_every_layer_answers_get(name):
     """quality's `ids` check over one pack's layers, opened with the world pack."""
     geo = _geocoder(name)
     only = SimpleNamespace(packs=[_pack(geo, name)], get=geo.get)
-    assert _unexcused(quality.check_ids(only, holds=quality.holds_of(geo))) == []
+    assert _unexcused(quality_ids.check_ids(only, holds=quality_ids.holds_of(geo))) == []

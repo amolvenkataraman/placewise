@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from packbuild import quality
+from packbuild import quality, quality_ids
 
 HERE = np.array([[45.0, 35.0]])
 
@@ -227,14 +227,14 @@ def test_every_feature_id_answers_get():
         _Packed("ind-po", post_offices=["indiapost:826011:NDC DHANBAD\xa0"]),
     ]
     asked = []
-    found = quality.check_ids(geo, holds=lambda i: asked.append(i) or i in indexed)
+    found = quality_ids.check_ids(geo, holds=lambda i: asked.append(i) or i in indexed)
     assert _keys(found) == [("ids", "pin:194401#india-view"), ("ids", "indiapost:826011:NDC DHANBAD\xa0")]
     assert found[0].text == "ind/pincodes: get() finds nothing"
     assert "indiapost:826011:NDC DHANBAD\xa0" not in asked  # get() would ask for another id
     # an id get() answers with another place is a finding too
     geo = _getter({"pin:1": ("pin:2", None)})
     geo.packs = [_Packed("ind", pincodes=["pin:1"])]
-    assert quality.check_ids(geo, holds=lambda _: False)[0].text == "ind/pincodes: get() answers pin:2"
+    assert quality_ids.check_ids(geo, holds=lambda _: False)[0].text == "ind/pincodes: get() answers pin:2"
 
 
 def test_what_the_last_release_had():

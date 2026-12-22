@@ -26,11 +26,12 @@ over the whole release, not over the place that was reported:
 - `retired`: every id a table of retired ids (packbuild/ind/retired.json) redirects in this release
   answers `get()` with its successor, saying it was redirected, or is not found, saying why. Data
   2026.12.1 dropped India's `lgd:` ids, and `get("lgd:state:29")` found nothing.
-- `ids`: get() answers every feature's id, of every layer of every pack, with that feature. get()
-  finds a place only through the search index, and data 2026.12.1 left ids out of it: the
-  `worldviews` layer, admin 1 units with Natural Earth's placeholder codes, and India's PIN-area
-  pieces flagged `india_view_only`, so the postal id a lookup in Gilgit gives in India's view,
-  `pin:194401#india-view`, found nothing.
+- `ids` (packbuild.quality_ids): get() answers every feature's id, of every layer of every pack,
+  with that feature. get() finds a place only through the search index, and data 2026.12.1 left
+  about 399,000 ids out of it: every row a name spec skips (postcodes flagged `secondary`, India's
+  pieces flagged `india_view_only`, so `pin:194401#india-view`, the postal id a lookup in Gilgit
+  gives in India's view, found nothing), the layers its build had no spec for (`towns`, `timezones`,
+  `country_facts`, `worldviews`), and Natural Earth's unnamed admin 1 slivers.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -59,6 +60,7 @@ from placewise.engine import Geocoder
 from . import languages
 from .ind import retired
 from .osm.extract import representative_point
+from .quality_ids import check_ids
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -247,38 +249,6 @@ def check_retired(geo, version, tables):
                 continue
             if (got.place.id, got.redirected_from) != (e["to"], e["id"]):
                 out.append(Finding("retired", e["id"], f"answers {got.place.id}, not {e['to']} redirected"))
-    return out
-
-
-def holds_of(geo):
-    """holds(ident): whether the compiled search finds a place with id `ident`, as get() does, without
-    building its Entity (a tenth of the time, over every feature of a release)."""
-    search = geo.search
-
-    def holds(ident):
-        _, found, _ = search.core.get(ident, search.host)
-        return isinstance(found, dict) and len(found["groups"]) > 0
-
-    return holds
-
-
-def check_ids(geo, holds=None):
-    """`ids`: get() answers every feature's id, of every layer of every pack, with that feature. An id
-    the search holds is not asked again; one it doesn't, or one get() would read differently (with
-    space around it), is asked of get() itself, and is a finding unless it answers that id."""
-    holds, out = holds or holds_of(geo), []
-    for pack in geo.packs:
-        for layer in pack:
-            for ident in layer.column("id").tolist():
-                if ident == ident.strip() and holds(ident):
-                    continue
-                try:
-                    got = geo.get(ident).place.id
-                except KeyError:
-                    got = None
-                if got != ident:
-                    said = f"answers {got}" if got else "finds nothing"
-                    out.append(Finding("ids", ident, f"{pack.name}/{layer.name}: get() {said}"))
     return out
 
 
