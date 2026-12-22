@@ -56,9 +56,11 @@ the same with a root cgroup).
 
 The same measurement on a phone (Termux on Android, or any arm64 Linux board), without CI's cgroup:
 
-1. Install Python and `placewise` (`pip install --pre placewise`), and copy
-   `world-admin-<version>.pw` and one country pack's `.pw` to the device (the `uc2-packs` CI job
-   uploads both as the `uc2-packs` artifact; `python -m packbuild.world_admin` builds world-admin).
+1. Install Python and `placewise`
+   (`pip install --pre placewise --find-links https://github.com/amolvenkataraman/placewise/releases/expanded_assets/v0.3.0-rc.4`),
+   and copy `world-admin-<version>.pw` and one country pack's `.pw` to the device (the `uc2-packs`
+   CI job uploads both as the `uc2-packs` artifact; `python -m packbuild.world_admin` builds
+   world-admin).
 2. Reboot, or drop the page cache (`echo 3 > /proc/sys/vm/drop_caches` as root) for a cold read.
 3. Run `python benchmarks/budgets.py uc2 --packs world-admin-<version>.pw <country>-<version>.pw`.
    The JSON line gives each budget's number, and stderr says pass or fail. Where cgroups are
