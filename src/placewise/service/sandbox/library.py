@@ -52,6 +52,11 @@ def _catalog_entry(entry, name, size, layers):
     }
 
 
+def _folder_size(path):
+    """What a schema-2 pack, a folder, takes: its files' bytes."""
+    return sum(f.stat().st_size for f in path.rglob("*") if f.is_file())
+
+
 class LocalLibrary:
     """Packs on this machine, served as they are."""
 
@@ -62,7 +67,7 @@ class LocalLibrary:
         self._states = {}
         for path in paths:
             pack = open_pack(path)
-            size = path.stat().st_size if path.is_file() else pack.manifest.get("size_bytes")
+            size = path.stat().st_size if path.is_file() else _folder_size(path)
             entry = _catalog_entry(pack.manifest, pack.name, size, pack.layers)
             entry["share_alike"] = pack_is_share_alike(pack)
             self._catalog.setdefault(pack.name, entry)

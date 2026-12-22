@@ -112,6 +112,7 @@ test("packs have names for people", () => {
   assert.equal(title("world-names-fr"), "Names in French");
   assert.equal(bytes(3_140_000), "3.1 MB");
   assert.equal(bytes(640), "1 KB");
+  assert.equal(bytes(0), "0 KB"); // nothing is not "1 KB"
 });
 
 test("a list of languages wants the names packs of each, in its order", () => {

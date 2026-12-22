@@ -335,3 +335,10 @@ def test_the_api_answers_under_v1(sandbox):
     reply = call(sandbox, "GET", f"/v1/lookup?lat={lat}&lon={lon}")
     assert reply.status == 200 and "country" in reply.json
     assert call(sandbox, "GET", "/v1/nope").status == 404
+
+
+def test_a_pack_folder_is_as_big_as_its_files(sandbox, pack):
+    """A schema-2 pack is a folder: its size is what its files take, not none (Data > Packs added
+    the missing sizes up to "1 KB of packs")."""
+    files = sum(f.stat().st_size for f in pack.rglob("*") if f.is_file())
+    assert call(sandbox, "GET", "/sandbox/catalog").json["packs"]["test"]["size"] == files > 0

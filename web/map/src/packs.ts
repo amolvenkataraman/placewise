@@ -190,6 +190,7 @@ export function languageName(tag: string): string {
 /** "3.1 MB", "640 KB". */
 export function bytes(n: number | null | undefined): string {
   if (n === null || n === undefined) return "";
+  if (n === 0) return "0 KB";
   if (n >= 1e6) return `${(n / 1e6).toFixed(n >= 1e8 ? 0 : 1)} MB`;
   return `${Math.max(1, Math.round(n / 1e3))} KB`;
 }
