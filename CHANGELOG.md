@@ -193,6 +193,12 @@ city outlines for now.
 
 ### Fixed
 
+- `get()` finds every place in the open packs by its id, in every client. It found only those
+  search finds, and missed 399,001 ids of data 2026.12.1: postcodes' second points, India's
+  pieces only its view puts in India (`pin:194401#india-view`, the postal id a lookup in Gilgit
+  gives in India's view), world-towns' outlines and the disputed areas. Time zones and country
+  facts are no places, and Natural Earth's unnamed admin-1 slivers no admin1: `get()` finds none
+  (#61).
 - Every disputed area is found by its name, from the data release after 2026.12.1: "Rockall" found
   Rockwall, Texas, "Golan Heights" Rowland Heights and "Bassas da India" nothing. With data
   2026.12.1, 55 of the 99 areas are found only through a place inside them, or not at all
