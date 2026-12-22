@@ -10,15 +10,25 @@ use std::collections::{BTreeMap, HashMap};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, OnceLock};
 
+use placewise_pack::sphere::haversine_km;
 use placewise_pack::{
     Container, ContainerExt, Dtype, EntryLangs, Error, FieldType, Kind, Layer, NameIndex, NamesTable, Pack,
+    PolygonLayer,
 };
 
 use crate::attach::{ByRow, Checked, Col, Rows, TargetFrames, Targets};
-use crate::consts::{self, CODE, PLACE_KINDS};
+use crate::consts::{self, CODE, LOCALITY, PLACE_KINDS};
 use crate::keys::KeyForm;
 use crate::languages::{Languages, Wanted, wanted};
 use crate::trigram::{self, Postings};
+
+/// Layers no name index covers whose rows [`PackIndex::unindexed`] still finds by id, for get(),
+/// and the kind each row is: the world-towns pack's town outlines (a lookup names a town's
+/// locality), and Natural Earth's disputed areas, which the world pack's index leaves out where
+/// each is a country unit's (packbuild/name_specs.py; a lookup names one a `region`). The other
+/// layers no index covers hold facts about an area rather than places (`timezones`,
+/// `country_facts`): no answer gives their ids, and get() finds none of them.
+pub const UNINDEXED_KINDS: [(&str, u8); 2] = [("towns", LOCALITY), ("worldviews", consts::kind("region"))];
 
 /// A candidate: one (matched name, feature) of one pack, and how it was gathered.
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -124,6 +134,9 @@ enum Located<'a> {
         inside: Cow<'a, [i32]>,
         radius: Cow<'a, [f32]>,
     },
+    /// A polygon layer no name index covers: each feature's point found from its outline when
+    /// asked ([`inside_point`]).
+    Outline(Box<PolygonLayer<'a>>),
     Point {
         lat: Cow<'a, [i32]>,
         lon: Cow<'a, [i32]>,
@@ -193,6 +206,19 @@ struct Entries<'a> {
     kind: Cow<'a, [u8]>,
     rank: Cow<'a, [f32]>,
     name_kind: Cow<'a, [u8]>,
+}
+
+impl Entries<'_> {
+    /// A pack without a name index's: none.
+    fn none() -> Self {
+        Self {
+            layer: Num::U1(Cow::Borrowed(&[])),
+            row: Cow::Borrowed(&[]),
+            kind: Cow::Borrowed(&[]),
+            rank: Cow::Borrowed(&[]),
+            name_kind: Cow::Borrowed(&[]),
+        }
+    }
 }
 
 /// An entry's (layer, row, PLACE_KINDS kind, rank, name_kind).
@@ -268,11 +294,15 @@ impl<C: Container> Extra<'_, C> {
     }
 }
 
-/// One pack's name index, opened for a query.
+/// One pack's name index, opened for a query. A pack with none ([`PackIndex::open_all`]) has an
+/// index of no entries, for the layers get() answers without one ([`UNINDEXED_KINDS`]).
 pub struct PackIndex<'a, C: Container> {
     pub(crate) pos: u32,
     pack: &'a Pack<C>,
-    names: NameIndex<'a>,
+    names: Option<NameIndex<'a>>,
+    /// the name index's layers, then the pack's [`UNINDEXED_KINDS`] layers it lacks: a
+    /// candidate's `layer` indexes these
+    layers: Vec<String>,
     cache: &'a IndexCache,
     form: KeyForm,
     /// names.json kinds -> PLACE_KINDS
@@ -290,9 +320,61 @@ pub struct PackIndex<'a, C: Container> {
 impl<'a, C: Container> PackIndex<'a, C> {
     /// The index of the pack at position `pos`, None when it has none.
     pub fn open(pack: &'a Pack<C>, cache: &'a IndexCache, pos: u32) -> Result<Option<Self>, Error> {
-        let Some(names) = pack.names()? else {
-            return Ok(None);
+        match pack.names()? {
+            Some(names) => Self::build(pack, cache, pos, Some(names)).map(Some),
+            None => Ok(None),
+        }
+    }
+
+    /// The index of the pack at position `pos`, or one of no entries for a pack without a name
+    /// index that has a layer get() answers ([`UNINDEXED_KINDS`]); None for any other pack.
+    pub fn open_all(pack: &'a Pack<C>, cache: &'a IndexCache, pos: u32) -> Result<Option<Self>, Error> {
+        let names = pack.names()?;
+        let indexed = names.is_some();
+        let index = Self::build(pack, cache, pos, names)?;
+        Ok((indexed || !index.layers.is_empty()).then_some(index))
+    }
+
+    fn build(
+        pack: &'a Pack<C>,
+        cache: &'a IndexCache,
+        pos: u32,
+        names: Option<NameIndex<'a>>,
+    ) -> Result<Self, Error> {
+        let mut layers: Vec<String> = names.as_ref().map(|n| n.layers().to_vec()).unwrap_or_default();
+        for meta in pack.layers() {
+            if UNINDEXED_KINDS.iter().any(|(l, _)| *l == meta.name) && !layers.contains(&meta.name) {
+                layers.push(meta.name.clone());
+            }
+        }
+        let polygon = layers
+            .iter()
+            .map(|l| Ok(pack.layer(l)?.meta().kind == Kind::Polygon))
+            .collect::<Result<Vec<_>, Error>>()?;
+        let located = layers.iter().map(|_| OnceCell::new()).collect();
+        let (form, kinds, entries) = match &names {
+            Some(names) => Self::entries(pack, names)?,
+            None => (KeyForm::default(), Vec::new(), Entries::none()),
         };
+        Ok(Self {
+            pos,
+            pack,
+            names,
+            layers,
+            cache,
+            form,
+            kinds,
+            entries,
+            polygon,
+            located,
+            langs: OnceCell::new(),
+            extras: Vec::new(),
+            targets: OnceCell::new(),
+        })
+    }
+
+    /// A name index's key form, kinds (as PLACE_KINDS) and entry arrays.
+    fn entries(pack: &'a Pack<C>, names: &NameIndex<'a>) -> Result<(KeyForm, Vec<u8>, Entries<'a>), Error> {
         let form = KeyForm::from_meta(names.meta()).ok_or_else(|| {
             Error::Format(format!(
                 "names.json: unknown key form {:?}",
@@ -329,26 +411,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
             rank: c.vector("names/rank", None)?,
             name_kind: c.vector("names/name_kind", None)?,
         };
-        let polygon = names
-            .layers()
-            .iter()
-            .map(|l| Ok(pack.layer(l)?.meta().kind == Kind::Polygon))
-            .collect::<Result<Vec<_>, Error>>()?;
-        let located = names.layers().iter().map(|_| OnceCell::new()).collect();
-        Ok(Some(Self {
-            pos,
-            pack,
-            names,
-            cache,
-            form,
-            kinds,
-            entries,
-            polygon,
-            located,
-            langs: OnceCell::new(),
-            extras: Vec::new(),
-            targets: OnceCell::new(),
-        }))
+        Ok((form, kinds, entries))
     }
 
     /// Whether `pack` is a names pack (its manifest names `targets`): its search index, if any,
@@ -371,8 +434,11 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// with this index's layers' names): its keys answer [`exact`](Self::exact) and
     /// [`prefix`](Self::prefix) as this pack's own, for the rows whose fid it names. Entries
     /// whose layer this index lacks, or whose fid no row has, are left out. A names pack without
-    /// a search index attaches nothing.
+    /// a search index, or one whose target has none, attaches nothing.
     pub fn attach(&mut self, names_pack: &'a Pack<C>, names_cache: &'a IndexCache) -> Result<(), Error> {
+        if self.names.is_none() {
+            return Ok(());
+        }
         let Some(names) = names_pack.names()? else {
             return Ok(());
         };
@@ -433,7 +499,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         let layer_map = names
             .layers()
             .iter()
-            .map(|l| self.names.layers().iter().position(|m| m == l).map(|m| m as u16))
+            .map(|l| self.indexed().iter().position(|m| m == l).map(|m| m as u16))
             .collect();
         let tags = names_pack.names_meta()?.map(|m| m.tags).unwrap_or_default();
         Rows::open(
@@ -479,8 +545,8 @@ impl<'a, C: Container> PackIndex<'a, C> {
         if let Some(t) = self.targets.get() {
             return Ok(t);
         }
-        let mut targets = Vec::with_capacity(self.names.layers().len());
-        for name in self.names.layers() {
+        let mut targets = Vec::with_capacity(self.indexed().len());
+        for name in self.indexed() {
             let count = self.pack.layer(name)?.count();
             let fid = format!("{name}/fid");
             let col = Col::open(self.pack.container(), &fid, self.cache.target_frames.get(name))?;
@@ -507,7 +573,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
         // each of the names pack's layers: this index's layer and its fid -> row map
         let mut maps = Vec::new();
         for name in names.layers() {
-            let mine = self.names.layers().iter().position(|l| l == name);
+            let mine = self.indexed().iter().position(|l| l == name);
             let map = match mine {
                 Some(_) => Some(self.cache.fid_rows(&self.pack.layer(name)?)?),
                 None => None,
@@ -641,17 +707,23 @@ impl<'a, C: Container> PackIndex<'a, C> {
         self.form
     }
 
-    /// The indexed layers' names.
+    /// The layers a candidate's `layer` indexes: the name index's, then the pack's layers it
+    /// lacks that get() answers ([`UNINDEXED_KINDS`]).
     pub fn layers(&self) -> &[String] {
-        self.names.layers()
+        &self.layers
     }
 
-    /// Indexed layer `layer`.
+    /// The name index's layers (none without one).
+    fn indexed(&self) -> &[String] {
+        self.names.as_ref().map_or(&[], NameIndex::layers)
+    }
+
+    /// Layer `layer` ([`layers`](Self::layers)).
     pub fn layer(&self, layer: u16) -> Result<Layer<'a>, Error> {
-        self.pack.layer(&self.names.layers()[layer as usize])
+        self.pack.layer(&self.layers[layer as usize])
     }
 
-    /// Whether indexed layer `layer` holds polygons.
+    /// Whether layer `layer` holds polygons.
     pub fn is_polygon(&self, layer: u16) -> bool {
         self.polygon[layer as usize]
     }
@@ -666,11 +738,14 @@ impl<'a, C: Container> PackIndex<'a, C> {
 
     /// [`exact`](Self::exact) for a query wanting `langs`.
     pub fn exact_in(&self, text: &str, langs: &Languages) -> Result<Vec<Cand>, Error> {
+        let Some(own) = &self.names else {
+            return Ok(Vec::new());
+        };
         let key = self.form.city_key(text);
         let mut found: Vec<(i64, bool)> = Vec::new();
         let classes = self.classes(langs);
-        let tables = core::iter::once((self.names.names(), 0))
-            .chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
+        let tables =
+            core::iter::once((own.names(), 0)).chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
         for (t, (table, base)) in tables.enumerate() {
             if let Some(k) = table.find(&key) {
                 for e in table.entries(k) {
@@ -699,13 +774,13 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// every other ([`rank_of`](Self::rank_of)).
     pub fn prefix_in(&self, text: &str, limit: usize, langs: &Languages) -> Result<Vec<Cand>, Error> {
         let q = self.form.city_key(text);
-        if q.is_empty() || limit == 0 {
+        let Some(own) = self.names.as_ref().filter(|_| !q.is_empty() && limit > 0) else {
             return Ok(Vec::new());
-        }
+        };
         let classes = self.classes(langs);
         let mut found: Vec<(i64, f64, bool)> = Vec::new();
-        let tables = core::iter::once((self.names.names(), 0))
-            .chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
+        let tables =
+            core::iter::once((own.names(), 0)).chain(self.extras.iter().map(|x| (x.names.names(), x.base)));
         for (t, (table, base)) in tables.enumerate() {
             for k in table.prefix_range(&q) {
                 let key = table.key_bytes(k);
@@ -736,11 +811,20 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// Damerau-Levenshtein), best match_score first, then rank; one per feature.
     pub fn fuzzy(&self, text: &str, limit: usize) -> Result<Vec<Cand>, Error> {
         let q = self.form.city_key(text);
-        let table = self.names.names();
+        let Some(own) = &self.names else {
+            return Ok(Vec::new());
+        };
+        let table = own.names();
         if q.is_empty() || limit == 0 || table.is_empty() {
             return Ok(Vec::new());
         }
-        let near = trigram::near(&q, table, self.lengths(), self.sizes()?, &self.postings()?);
+        let near = trigram::near(
+            &q,
+            table,
+            self.lengths(own),
+            self.sizes(own)?,
+            &self.postings(own)?,
+        );
         let mut found = Vec::new();
         for (k, score) in near {
             found.extend(table.entries(k).map(|e| (e as i64, score, false)));
@@ -751,6 +835,9 @@ impl<'a, C: Container> PackIndex<'a, C> {
     /// Entries whose code equals the text's key, and rows whose id is the text; "wikidata:Q42"
     /// also finds the bare QID. Exact only, highest rank first, one per feature.
     pub fn codes(&self, text: &str) -> Result<Vec<Cand>, Error> {
+        let Some(own) = &self.names else {
+            return Ok(Vec::new());
+        };
         let text = crate::text::strip(text);
         let mut variants = vec![text.to_string()];
         if let Some(q) = wikidata_qid(text) {
@@ -758,16 +845,16 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 variants.push(q.to_string());
             }
         }
-        let table = self.names.codes();
+        let table = own.codes();
         let mut found = Vec::new();
         for v in &variants {
             if let Some(k) = table.find(&self.form.key(v)) {
                 found.extend(table.entries(k).map(|e| (e as i64, 1.0, false)));
             }
         }
-        for name in self.names.layers() {
+        for name in own.layers() {
             let layer = self.pack.layer(name)?;
-            if let Some(row) = self.names.find_id(&layer, text)? {
+            if let Some(row) = own.find_id(&layer, text)? {
                 let entry = self
                     .pack
                     .container()
@@ -782,7 +869,8 @@ impl<'a, C: Container> PackIndex<'a, C> {
         self.best_per_feature(found, n, false, Some(CODE))
     }
 
-    /// The key an entry matched on.
+    /// The key an entry matched on; "" for none (a row found by its id alone, entry -1:
+    /// [`unindexed`](Self::unindexed)).
     pub fn key(&self, entry: i64) -> String {
         if let Some(x) = self
             .extras
@@ -791,16 +879,19 @@ impl<'a, C: Container> PackIndex<'a, C> {
         {
             return key_of(x.names.names(), entry - x.base);
         }
-        let names = self.names.names();
+        let Some(own) = self.names.as_ref().filter(|_| entry >= 0) else {
+            return String::new();
+        };
+        let names = own.names();
         let end = if names.is_empty() {
             0
         } else {
             names.entries(names.len() - 1).end
         };
-        let table = if (entry as usize) < end || self.names.codes().is_empty() {
+        let table = if (entry as usize) < end || own.codes().is_empty() {
             names
         } else {
-            self.names.codes()
+            own.codes()
         };
         key_of(table, entry)
     }
@@ -813,8 +904,12 @@ impl<'a, C: Container> PackIndex<'a, C> {
         if entry < 0 {
             return Ok(None);
         }
-        let (names, cell, e) = if entry < self.entries.row.len() as i64 {
-            (&self.names, &self.langs, entry as usize)
+        let own = self
+            .names
+            .as_ref()
+            .filter(|_| entry < self.entries.row.len() as i64);
+        let (names, cell, e) = if let Some(own) = own {
+            (own, &self.langs, entry as usize)
         } else if let Some((x, i)) = self.extra_of(entry) {
             (&x.names, &x.langs, i)
         } else {
@@ -827,6 +922,85 @@ impl<'a, C: Container> PackIndex<'a, C> {
             let tags = l.languages(e).into_iter().map(String::from).collect();
             (tags, l.script(e).to_string())
         }))
+    }
+
+    /// The feature whose id is `ident` that no entry finds ([`codes`](Self::codes) finds a row
+    /// only through its entries): a row the index leaves out on purpose (a postcode's second
+    /// point, an India-view piece), or one of a layer it doesn't cover that get() answers
+    /// ([`UNINDEXED_KINDS`]). It has its layer's kind, rank 0 (nothing ranks it) and entry -1,
+    /// matched as a code. A row with no name is no place (Natural Earth's unassigned admin-1
+    /// slivers, which no lookup answers either), and is not found.
+    pub fn unindexed(&self, ident: &str) -> Result<Option<Cand>, Error> {
+        let ident = crate::text::strip(ident);
+        for (i, name) in self.layers.iter().enumerate() {
+            let layer = self.pack.layer(name)?;
+            let row = match self.names.as_ref().filter(|_| i < self.indexed().len()) {
+                Some(own) => {
+                    let Some(row) = own.find_id(&layer, ident)? else {
+                        continue;
+                    };
+                    let entry = self
+                        .pack
+                        .container()
+                        .vector::<i32>(&format!("names/entry/{name}"), None)?;
+                    if entry[row] >= 0 {
+                        continue; // codes() finds it
+                    }
+                    row
+                }
+                None => match self.cache.fid_rows(&layer)?.get(&fid_of(ident)) {
+                    Some(&row) if layer.id(row as usize)? == ident => row as usize,
+                    _ => continue,
+                },
+            };
+            let layer_no = i as u16;
+            let named = layer.meta().field("name").is_some() && !layer.string("name", row)?.is_empty();
+            let Some(kind) = self.layer_kind(layer_no)?.filter(|_| named) else {
+                continue;
+            };
+            let (lat, lon, radius_km) = self.locate(layer_no, row)?;
+            return Ok(Some(Cand {
+                pack: self.pos,
+                entry: -1,
+                layer: layer_no,
+                row: row as i64,
+                kind,
+                rank: 0.0,
+                name_kind: CODE,
+                match_score: 1.0,
+                lat,
+                lon,
+                radius_km,
+                fuzzy: false,
+                prefix: false,
+                group: -1,
+                factor: 1.0,
+                translated: false,
+                foreign: false,
+            }));
+        }
+        Ok(None)
+    }
+
+    /// The kind of layer `layer`'s rows that no entry gives one: [`UNINDEXED_KINDS`]'s, else that
+    /// of the layer's first row with an entry (a layer of mixed kinds, such as notable places,
+    /// gives every such row that one); None for a layer neither gives one.
+    fn layer_kind(&self, layer: u16) -> Result<Option<u8>, Error> {
+        let name = &self.layers[layer as usize];
+        if let Some((_, kind)) = UNINDEXED_KINDS.iter().find(|(l, _)| l == name) {
+            return Ok(Some(*kind));
+        }
+        if usize::from(layer) >= self.indexed().len() {
+            return Ok(None);
+        }
+        let entry = self
+            .pack
+            .container()
+            .vector::<i32>(&format!("names/entry/{name}"), None)?;
+        match entry.iter().find(|&&e| e >= 0) {
+            Some(&e) => Ok(self.fields(i64::from(e))?.map(|f| f.2)),
+            None => Ok(None),
+        }
     }
 
     // -- internals -------------------------------------------------------------------------------
@@ -904,8 +1078,9 @@ impl<'a, C: Container> PackIndex<'a, C> {
         }))
     }
 
-    /// (lat, lon, radius_km) of a feature: for polygons the stored inside point and radius, for
-    /// points the point and its radius column, population disc or default.
+    /// (lat, lon, radius_km) of a feature: for polygons the stored inside point and radius (one
+    /// found from the outline in a layer no name index covers: [`inside_point`]), for points the
+    /// point and its radius column, population disc or default.
     pub fn locate(&self, layer: u16, row: usize) -> Result<(f64, f64, f32), Error> {
         let slot = &self.located[layer as usize];
         let located = match slot.get() {
@@ -922,6 +1097,7 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 f64::from(inside[2 * row + 1]) / 1e7,
                 radius[row],
             ),
+            Located::Outline(polygons) => inside_point(polygons, row)?,
             Located::Point { lat, lon, radius } => (
                 f64::from(lat[row]) / 1e7,
                 f64::from(lon[row]) / 1e7,
@@ -931,9 +1107,12 @@ impl<'a, C: Container> PackIndex<'a, C> {
     }
 
     fn open_located(&self, layer: u16) -> Result<Located<'a>, Error> {
-        let name = &self.names.layers()[layer as usize];
+        let name = &self.layers[layer as usize];
         let c = self.pack.container();
         if self.polygon[layer as usize] {
+            if usize::from(layer) >= self.indexed().len() {
+                return Ok(Located::Outline(Box::new(self.pack.polygon_layer(name)?)));
+            }
             return Ok(Located::Polygon {
                 inside: c.typed::<i32>(&format!("names/inside/{name}"))?.1,
                 radius: c.vector(&format!("names/radius/{name}"), None)?,
@@ -957,17 +1136,17 @@ impl<'a, C: Container> PackIndex<'a, C> {
         })
     }
 
-    fn lengths(&self) -> &'a [u32] {
+    fn lengths(&self, own: &NameIndex<'_>) -> &'a [u32] {
         self.cache
             .lengths
-            .get_or_init(|| trigram::char_lengths(self.names.names()))
+            .get_or_init(|| trigram::char_lengths(own.names()))
     }
 
-    fn sizes(&self) -> Result<&'a [u32], Error> {
+    fn sizes(&self, own: &NameIndex<'_>) -> Result<&'a [u32], Error> {
         if let Some(s) = self.cache.sizes.get() {
             return Ok(s);
         }
-        let mut sizes = self.lengths().to_vec();
+        let mut sizes = self.lengths(own).to_vec();
         if self.pack.container().array("names/trigram_repeats")?.is_some() {
             let (_, repeats) = self.pack.container().typed::<i32>("names/trigram_repeats")?;
             for pair in repeats.chunks_exact(2) {
@@ -976,21 +1155,21 @@ impl<'a, C: Container> PackIndex<'a, C> {
                 }
             }
         } else {
-            sizes = self.built().sizes.clone();
+            sizes = self.built(own).sizes.clone();
         }
         Ok(self.cache.sizes.get_or_init(|| sizes))
     }
 
-    fn built(&self) -> &'a trigram::Built {
+    fn built(&self, own: &NameIndex<'_>) -> &'a trigram::Built {
         self.cache
             .built
-            .get_or_init(|| trigram::Built::new(self.names.names(), self.lengths()))
+            .get_or_init(|| trigram::Built::new(own.names(), self.lengths(own)))
     }
 
-    fn postings(&self) -> Result<Postings<'a>, Error> {
+    fn postings(&self, own: &NameIndex<'_>) -> Result<Postings<'a>, Error> {
         let c = self.pack.container();
         if c.array("names/trigram_codes")?.is_none() {
-            return Ok(Postings::Built(self.built()));
+            return Ok(Postings::Built(self.built(own)));
         }
         let start = match c.array("names/trigram_start")? {
             Some((info, _)) if info.dtype == Dtype::I8 => Num::I8(c.vector("names/trigram_start", None)?),
@@ -1068,6 +1247,79 @@ pub fn fid_of(id: &str) -> u64 {
     use sha2::{Digest, Sha256};
     let d = Sha256::digest(id.as_bytes());
     u64::from_be_bytes(d[..8].try_into().expect("8 bytes"))
+}
+
+/// Where the lines across a feature's largest ring cross its latitude span, most central first
+/// (`placewise.packs._names.inside`).
+const INSIDE_FRACTIONS: [f64; 7] = [0.5, 0.37, 0.63, 0.23, 0.77, 0.1, 0.9];
+
+/// (lat, lon, radius_km) of feature `row` of a polygon layer no name index covers, as the index
+/// writer finds a point inside one without a label point (`placewise.packs._names.inside`): the
+/// middle of the widest stretch, inside by even-odd over all its rings, of a few lines across its
+/// largest ring's latitude span, checked inside on the 1e-7 grid (else its first vertex); the
+/// radius reaches its farthest vertex.
+fn inside_point(polygons: &PolygonLayer<'_>, row: usize) -> Result<(f64, f64, f32), Error> {
+    let rings: Vec<Vec<(f64, f64)>> = polygons
+        .rings_of(row)
+        .unwrap_or_default()
+        .into_iter()
+        .filter(|ring| !ring.is_empty())
+        .collect();
+    if rings.is_empty() {
+        let layer = polygons.layer();
+        return Err(Error::Format(format!(
+            "{}: feature {row} has no outline",
+            layer.name()
+        )));
+    }
+    let area = |ring: &[(f64, f64)]| {
+        edges(ring)
+            .map(|((ya, xa), (yb, xb))| xa * yb - xb * ya)
+            .sum::<f64>()
+            .abs()
+    };
+    let largest = rings
+        .iter()
+        .max_by(|a, b| area(a).total_cmp(&area(b)))
+        .expect("a feature with a ring");
+    let lo = largest.iter().map(|p| p.0).fold(f64::INFINITY, f64::min);
+    let hi = largest.iter().map(|p| p.0).fold(f64::NEG_INFINITY, f64::max);
+    let e7 = |v: f64| (v * 1e7).round() / 1e7;
+    // (width, lat, lon) of every stretch between a pair of crossings, widest first
+    let mut stretches = Vec::new();
+    for f in INSIDE_FRACTIONS {
+        let y = lo + f * (hi - lo);
+        let mut xs: Vec<f64> = rings
+            .iter()
+            .flat_map(|r| edges(r))
+            .filter(|((ya, _), (yb, _))| (*ya <= y) != (*yb <= y))
+            .map(|((ya, xa), (yb, xb))| xa + (y - ya) * (xb - xa) / (yb - ya))
+            .collect();
+        xs.sort_by(f64::total_cmp);
+        for pair in xs.chunks_exact(2) {
+            stretches.push((pair[1] - pair[0], e7(y), e7(f64::midpoint(pair[0], pair[1]))));
+        }
+    }
+    stretches.sort_by(|a, b| b.0.total_cmp(&a.0));
+    let mut point = largest[0];
+    for (_, lat, lon) in stretches {
+        if polygons.contains(&[lat], &[lon], &[row as i64])?[0] {
+            point = (lat, lon);
+            break;
+        }
+    }
+    let radius = rings
+        .iter()
+        .flatten()
+        .map(|&(lat, lon)| haversine_km(point.0, point.1, lat, lon))
+        .fold(0.0, f64::max);
+    Ok((point.0, point.1, radius as f32))
+}
+
+/// A ring's edges, its last vertex to its first included.
+fn edges(ring: &[(f64, f64)]) -> impl Iterator<Item = ((f64, f64), (f64, f64))> + '_ {
+    let n = ring.len();
+    (0..n).map(move |i| (ring[i], ring[(i + 1) % n]))
 }
 
 fn point_radius(r: &PointRadius<'_>, row: usize) -> f64 {

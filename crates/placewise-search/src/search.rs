@@ -125,7 +125,7 @@ impl<'a, C: Container> Search<'a, C> {
                 .ok_or_else(|| Error::Value("one cache per pack is needed".into()))?;
             if PackIndex::is_names_pack(pack) {
                 names_packs.push((*pack, cache));
-            } else if let Some(index) = PackIndex::open(pack, cache, pos as u32)? {
+            } else if let Some(index) = PackIndex::open_all(pack, cache, pos as u32)? {
                 indexes.push(index);
             }
         }
@@ -206,11 +206,27 @@ impl<'a, C: Container> Search<'a, C> {
         })
     }
 
-    /// The place with id `ident` (already normalised), or an empty answer.
-    fn by_id(&self, ident: &str) -> Result<Answer, Error> {
+    /// The candidates with id `ident` (already normalised): those the indexes' entries find, else
+    /// the row with that id that none finds ([`PackIndex::unindexed`]: one the index leaves out,
+    /// or of a layer it doesn't cover), so get() answers every place's id, not only those search
+    /// finds.
+    fn with_id(&self, ident: &str) -> Result<Vec<Cand>, Error> {
         let mut g = Gatherer::new(self.all());
         g.ids(ident, 1.0)?;
-        let pool = g.pool;
+        if !g.pool.is_empty() {
+            return Ok(g.pool);
+        }
+        for index in &self.indexes {
+            if let Some(c) = index.unindexed(ident)? {
+                return Ok(vec![c]);
+            }
+        }
+        Ok(Vec::new())
+    }
+
+    /// The place with id `ident` (already normalised), or an empty answer.
+    fn by_id(&self, ident: &str) -> Result<Answer, Error> {
+        let pool = self.with_id(ident)?;
         if pool.is_empty() || self.data.hidden.contains(ident) {
             return Ok(Answer::Found(Found::default()));
         }
@@ -237,14 +253,13 @@ impl<'a, C: Container> Search<'a, C> {
     pub fn within(&self, text: &str) -> Result<Within, Error> {
         let q = Query::read(text, self.host)?;
         let (pool, groups) = if let Some(id) = &q.id {
-            let mut g = Gatherer::new(self.all());
-            g.ids(id, 1.0)?;
-            let groups = if g.pool.is_empty() {
+            let pool = self.with_id(id)?;
+            let groups = if pool.is_empty() {
                 Vec::new()
             } else {
                 vec![vec![0]]
             };
-            (g.pool, groups)
+            (pool, groups)
         } else {
             let f = self.search(&q, &Context::default(), 1, false)?;
             (f.pool, f.groups)

@@ -206,13 +206,20 @@ def test_a_retired_id_answers_its_successor_redirected():
 
 
 class _Packed(list):
-    """A pack named `name` of `layers` ({layer: its ids}), iterated as placewise.packs.Pack is."""
+    """A pack named `name` of `layers` ({layer: its ids}, or {layer: {id: name}}), iterated as
+    placewise.packs.Pack is; a row given only its id has a name."""
 
     def __init__(self, name, **layers):
-        super().__init__(
-            SimpleNamespace(name=k, column=lambda _, ids=ids: np.array(ids, dtype=object))
-            for k, ids in layers.items()
-        )
+        def layer(k, rows):
+            rows = rows if isinstance(rows, dict) else dict.fromkeys(rows, "a name")
+            columns = {"id": list(rows), "name": list(rows.values())}
+
+            def column(field):
+                return np.array(columns[field], dtype=object)
+
+            return SimpleNamespace(name=k, fields=dict.fromkeys(columns, "str"), column=column)
+
+        super().__init__(layer(k, rows) for k, rows in layers.items())
         self.name = name
 
 
@@ -235,6 +242,23 @@ def test_every_feature_id_answers_get():
     geo = _getter({"pin:1": ("pin:2", None)})
     geo.packs = [_Packed("ind", pincodes=["pin:1"])]
     assert quality_ids.check_ids(geo, holds=lambda _: False)[0].text == "ind/pincodes: get() answers pin:2"
+
+
+def test_what_is_no_place_is_not_asked_for():
+    # get() answers no fact about an area (a time zone, a country's facts) and no row without a
+    # name (Natural Earth's unassigned admin 1 slivers, which no lookup answers either; #61)
+    geo = _getter({"iso:XA-N": ("iso:XA-N", None)})
+    geo.packs = [
+        _Packed(
+            "world",
+            admin1={"iso:XA-N": "North", "ne:VEN+99?": ""},
+            timezones=["tz:navajo-nation"],
+            country_facts=["iso:GP"],
+        )
+    ]
+    asked = []
+    assert quality_ids.check_ids(geo, holds=lambda i: asked.append(i) or i == "iso:XA-N") == []
+    assert asked == ["iso:XA-N"]
 
 
 def test_what_the_last_release_had():

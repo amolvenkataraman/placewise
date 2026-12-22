@@ -26,12 +26,13 @@ over the whole release, not over the place that was reported:
 - `retired`: every id a table of retired ids (packbuild/ind/retired.json) redirects in this release
   answers `get()` with its successor, saying it was redirected, or is not found, saying why. Data
   2026.12.1 dropped India's `lgd:` ids, and `get("lgd:state:29")` found nothing.
-- `ids` (packbuild.quality_ids): get() answers every feature's id, of every layer of every pack,
-  with that feature. get() finds a place only through the search index, and data 2026.12.1 left
+- `ids` (packbuild.quality_ids): get() answers every place's id, of every layer of every pack,
+  with that place. get() found a place only through the search index, and data 2026.12.1 left
   about 399,000 ids out of it: every row a name spec skips (postcodes flagged `secondary`, India's
   pieces flagged `india_view_only`, so `pin:194401#india-view`, the postal id a lookup in Gilgit
-  gives in India's view, found nothing), the layers its build had no spec for (`towns`, `timezones`,
-  `country_facts`, `worldviews`), and Natural Earth's unnamed admin 1 slivers.
+  gives in India's view, found nothing) and the layers its build had no spec for (`towns`,
+  `worldviews`); get() finds them since #61. Facts about an area (`timezones`, `country_facts`)
+  and rows with no name (Natural Earth's unassigned admin 1 slivers) are no places, and not asked.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of

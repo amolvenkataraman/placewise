@@ -634,7 +634,8 @@ pub struct Rename {
 pub struct Pick {
     /// the pack's position among the searched packs (the engine's packs, in the same order)
     pub pack: u32,
-    /// index into the pack's name index's layers
+    /// index into the pack's [`crate::PackIndex::layers`]: its name index's, then the layers get()
+    /// answers without one
     pub layer: u16,
     pub row: usize,
     /// index into [`PLACE_KINDS`]
