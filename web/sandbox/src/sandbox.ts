@@ -297,9 +297,11 @@ async function main() {
   const packsOpen = new Promise<void>((resolve) => (firstPacks = resolve));
   const readReport = async () => {
     report ??= await loadReport().catch(() => null);
-    // the colours and the country the address asked for, now that there is a report
-    if (report && ui.color && !data.metric) data.showMap(ui.color);
-    if (report && ui.country && !data.country) data.showCountry(ui.country);
+    // the colours and the country the address asked for, now that there is a report; read both
+    // first, as showing either writes the address (and `ui`) from what is shown so far
+    const { color, country } = ui;
+    if (report && color && !data.metric) data.showMap(color);
+    if (report && country && !data.country) data.showCountry(country);
     data.render();
   };
 

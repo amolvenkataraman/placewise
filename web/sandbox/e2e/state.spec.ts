@@ -80,6 +80,18 @@ test("the address keeps the tab, the data view and the projection", async ({ pag
   await expect(page.locator('[data-metric="depth"]')).toHaveAttribute("aria-checked", "true", { timeout: 30_000 });
 });
 
+test("the address keeps the country open in the Data tab, with its colours", async ({ page, sandbox }) => {
+  await enter(page, sandbox, "#lat=48.5&lon=34&z=4");
+  await page.locator("#tab-data").click();
+  await page.locator('[data-metric="depth"]').click();
+  await page.locator('[data-country="UA"]').click();
+  await expect(page).toHaveURL(/tab=data&color=depth&country=UA/);
+  await reload(page);
+  await expect(page.locator("#country-card")).toHaveAttribute("data-country", "UA", { timeout: 30_000 });
+  await expect(page.locator('[data-metric="depth"]')).toHaveAttribute("aria-checked", "true");
+  await expect(page).toHaveURL(/tab=data&color=depth&country=UA/);
+});
+
 test("a right-click lists every area under the pointer, to open any of them", async ({ page, sandbox }) => {
   await enter(page, sandbox, "#lat=50&lon=34.5&z=6");
   await expect.poll(() => openPacks(page), { timeout: 30_000 }).toContain("ukr");

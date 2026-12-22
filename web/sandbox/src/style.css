@@ -18,7 +18,7 @@
   --differ: #d9581a;
   --violet: #6b3fa0;
   --shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent), var(--shadow-float);
-  --step-0: #8fd1c8; --step-1: #2f9e93; --step-2: #0f6f68; --step-3: #0a3f3b; --step-none: #dedcd6;
+  --step-0: #84b9f3; --step-1: #338ced; --step-2: #2370cd; --step-3: #0e3d7e; --step-none: #dedcd6;
   --gap: 12px;
   --rail-w: 64px;
   /* where the map's controls start: right of the rail, and of the drawer when it is open */
@@ -28,7 +28,7 @@
 :root[data-theme="dark"] {
   --differ: #f47230;
   --violet: #8a5cc0;
-  --step-0: #0f5f58; --step-1: #2f9e93; --step-2: #6fcfc3; --step-3: #c4efe9; --step-none: #33373c;
+  --step-0: #1757ac; --step-1: #338ced; --step-2: #84b9f3; --step-3: #cce3fd; --step-none: #33373c;
 }
 
 * { box-sizing: border-box; }
