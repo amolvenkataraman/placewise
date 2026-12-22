@@ -26,6 +26,12 @@ over the whole release, not over the place that was reported:
 - `retired`: every id a table of retired ids (packbuild/ind/retired.json) redirects in this release
   answers `get()` with its successor, saying it was redirected, or is not found, saying why. Data
   2026.12.1 dropped India's `lgd:` ids, and `get("lgd:state:29")` found nothing.
+- `ids` (packbuild.quality_ids): get() answers every feature's id, of every layer of every pack,
+  with that feature. get() finds a place only through the search index, and data 2026.12.1 left
+  about 399,000 ids out of it: every row a name spec skips (postcodes flagged `secondary`, India's
+  pieces flagged `india_view_only`, so `pin:194401#india-view`, the postal id a lookup in Gilgit
+  gives in India's view, found nothing), the layers its build had no spec for (`towns`, `timezones`,
+  `country_facts`, `worldviews`), and Natural Earth's unnamed admin 1 slivers.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -54,6 +60,7 @@ from placewise.engine import Geocoder
 from . import languages
 from .ind import retired
 from .osm.extract import representative_point
+from .quality_ids import check_ids
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -319,6 +326,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_search(geo),
         *check_labels(geo, points),
         *check_retired(geo, index["version"], [retired.load()]),
+        *check_ids(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 
