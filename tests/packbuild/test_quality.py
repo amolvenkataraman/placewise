@@ -205,6 +205,38 @@ def test_a_retired_id_answers_its_successor_redirected():
     assert quality.check_retired(published, "2026.11.1", [RETIRED]) == []
 
 
+class _Packed(list):
+    """A pack named `name` of `layers` ({layer: its ids}), iterated as placewise.packs.Pack is."""
+
+    def __init__(self, name, **layers):
+        super().__init__(
+            SimpleNamespace(name=k, column=lambda _, ids=ids: np.array(ids, dtype=object))
+            for k, ids in layers.items()
+        )
+        self.name = name
+
+
+def test_an_id_get_finds_nothing_for():
+    # data 2026.12.1: India's PIN-area pieces flagged india_view_only had no search entry, so
+    # get() of the postal id a lookup in Gilgit gives in India's view found nothing; an India
+    # Post office id ending in a no-break space can't be asked for, since get() strips its input
+    indexed = {"pin:400001", "iso:IN-KA"}
+    geo = _getter({i: (i, None) for i in indexed})
+    geo.packs = [
+        _Packed("ind", states=["iso:IN-KA"], pincodes=["pin:400001", "pin:194401#india-view"]),
+        _Packed("ind-po", post_offices=["indiapost:826011:NDC DHANBAD\xa0"]),
+    ]
+    asked = []
+    found = quality.check_ids(geo, holds=lambda i: asked.append(i) or i in indexed)
+    assert _keys(found) == [("ids", "pin:194401#india-view"), ("ids", "indiapost:826011:NDC DHANBAD\xa0")]
+    assert found[0].text == "ind/pincodes: get() finds nothing"
+    assert "indiapost:826011:NDC DHANBAD\xa0" not in asked  # get() would ask for another id
+    # an id get() answers with another place is a finding too
+    geo = _getter({"pin:1": ("pin:2", None)})
+    geo.packs = [_Packed("ind", pincodes=["pin:1"])]
+    assert quality.check_ids(geo, holds=lambda _: False)[0].text == "ind/pincodes: get() answers pin:2"
+
+
 def test_what_the_last_release_had():
     before = {
         "eur-parks": {"layers": {"parks": 100}},

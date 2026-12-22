@@ -26,6 +26,11 @@ over the whole release, not over the place that was reported:
 - `retired`: every id a table of retired ids (packbuild/ind/retired.json) redirects in this release
   answers `get()` with its successor, saying it was redirected, or is not found, saying why. Data
   2026.12.1 dropped India's `lgd:` ids, and `get("lgd:state:29")` found nothing.
+- `ids`: get() answers every feature's id, of every layer of every pack, with that feature. get()
+  finds a place only through the search index, and data 2026.12.1 left ids out of it: the
+  `worldviews` layer, admin 1 units with Natural Earth's placeholder codes, and India's PIN-area
+  pieces flagged `india_view_only`, so the postal id a lookup in Gilgit gives in India's view,
+  `pin:194401#india-view`, found nothing.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -245,6 +250,38 @@ def check_retired(geo, version, tables):
     return out
 
 
+def _holds(geo):
+    """holds(ident): whether the compiled search finds a place with id `ident`, as get() does, without
+    building its Entity (a tenth of the time, over every feature of a release)."""
+    search = geo.search
+
+    def holds(ident):
+        _, found, _ = search.core.get(ident, search.host)
+        return isinstance(found, dict) and len(found["groups"]) > 0
+
+    return holds
+
+
+def check_ids(geo, holds=None):
+    """`ids`: get() answers every feature's id, of every layer of every pack, with that feature. An id
+    the search holds is not asked again; one it doesn't, or one get() would read differently (with
+    space around it), is asked of get() itself, and is a finding unless it answers that id."""
+    holds, out = holds or _holds(geo), []
+    for pack in geo.packs:
+        for layer in pack:
+            for ident in layer.column("id").tolist():
+                if ident == ident.strip() and holds(ident):
+                    continue
+                try:
+                    got = geo.get(ident).place.id
+                except KeyError:
+                    got = None
+                if got != ident:
+                    said = f"answers {got}" if got else "finds nothing"
+                    out.append(Finding("ids", ident, f"{pack.name}/{layer.name}: get() {said}"))
+    return out
+
+
 def check_against(index, previous):
     """`missing` and `fewer`: this release's index-v3.json (or index.json) against the last one's."""
     out = []
@@ -319,6 +356,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_search(geo),
         *check_labels(geo, points),
         *check_retired(geo, index["version"], [retired.load()]),
+        *check_ids(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 
