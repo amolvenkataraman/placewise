@@ -14,8 +14,8 @@ placewise sandbox [--port 8771] [--open] [--packs DIR ...] [--decisions DIR] [--
 
 Open the address it prints. When the port is taken, it uses the next free one; `--port 0` picks any.
 
-![The world at zoom 2: countries, admin 1, water, disputed areas hatched, labels in each place's
-language](images/sandbox-world.png)
+![The world at zoom 2: countries, admin 1, water and rivers, disputed areas
+hatched](images/sandbox-world.png)
 
 ## The first start
 
@@ -90,8 +90,8 @@ shows:
 ![Srinagar, in English: every field with the layer that answered and its sources'
 licences](images/sandbox-inspector.png)
 
-![Aksai Chin: de facto, India's and Taiwan's answers side by side, the views that agree, and China's
-names in every language with their sources](images/sandbox-inspector-views.png)
+![Aksai Chin: de facto, India's and Taiwan's answers side by side, and the views that
+agree](images/sandbox-inspector-views.png)
 
 **Language.** "Names in" at the bottom right names the labels and the answers: local languages
 (each place in its own, the default), your browser's locale, a common language, any a names pack
