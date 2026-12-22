@@ -63,7 +63,7 @@ uv run python -m packbuild.coverage map --redraw   # also redraw the outline fro
 - **Level** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, what a
   lookup answers for 90% of its people, on seven levels, the first rule that holds winning: no data
   (not measured, or admin 1 under 90%); accurate (a city for 90%, official states or provinces,
-  `usa/states` and `can/provinces`, and city boundaries, `usa/places`, `can/csd` and `ind/cities`),
+  `usa/states` and `can/provinces`, and city boundaries, `usa/places` and `can/csd`),
   some extras (accurate and 2 or 3 of the 6 extras: counties and districts, postcode areas, metro
   areas, curated regions, park outlines, city and county parks) and most extras (4 or more); mostly
   accurate (admin 2 units that are municipalities, `MUNICIPAL`: Brazil, Mexico, Japan, Colombia,

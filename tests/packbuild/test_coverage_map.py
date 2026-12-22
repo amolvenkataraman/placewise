@@ -84,7 +84,7 @@ OFFICIAL = ["usa/states", "usa/places"]
         (shares(a2=1.0, city=0.99, postal=1.0), WORLD, 2),  # points only
         (shares(city=1.0), ["usa/places"], 2),  # city boundaries on Natural Earth state lines
         (shares(city=1.0), ["usa/states"], 2),  # official states, city points
-        (shares(city=1.0), ["ind/cities"], 2),  # India: cities on PIN-built states
+        (shares(city=1.0), ["ind/districts", "ind/pincodes"], 2),  # India: PIN-built states, city points
         (shares(city=1.0), OFFICIAL, 4),  # accurate, no extras
         (shares(a2=1.0, city=1.0), [*OFFICIAL, *WORLD], 4),  # 1 extra: worldwide data never counts
         (shares(a2=1.0, city=1.0), [*OFFICIAL, "usa-zip/zcta"], 5),  # 2: some
@@ -106,6 +106,15 @@ def test_grade_levels(share, layers, level):
         ("BR", [], 0.95, 1),  # the share without the municipal layer
         ("FR", ["western-europe/admin2"], 0.95, 1),  # départements are not municipalities
         ("BR", ["bra/admin2", *OFFICIAL], 0.95, 3),  # official boundaries need a city for 90%
+        # placewise-data#14: regional packs whose admin 2 is the municipality
+        ("NL", ["western-europe/admin2"], 0.95, 3),  # gemeenten
+        ("NO", ["northern-europe/admin2"], 0.89, 3),  # kommuner
+        ("PT", ["southern-europe/admin2"], 0.95, 3),  # concelhos
+        ("BG", ["eastern-europe/admin2"], 0.95, 3),  # obshtini
+        ("GT", ["world-country/admin2"], 0.95, 3),  # municipios
+        ("EC", ["south-america/admin2"], 0.95, 3),  # cantones
+        ("NL", ["northern-europe/admin2"], 0.95, 1),  # another pack's layer is not the country's
+        ("DE", ["western-europe/admin2"], 0.95, 1),  # Kreise are not municipalities
     ],
 )
 def test_mostly_accurate_from_municipal_boundaries(code, layers, a2, level):
@@ -113,7 +122,15 @@ def test_mostly_accurate_from_municipal_boundaries(code, layers, a2, level):
     g = grade(doc, code)
     assert g.level == level
     if level == 3:
-        assert g.label == "Mostly accurate" and "bra/admin2" in g.why and f"{round(100 * a2)}%" in g.why
+        assert g.label == "Mostly accurate" and layers[0] in g.why and f"{round(100 * a2)}%" in g.why
+
+
+def test_city_outlines_name_only_layers_a_release_ships():
+    """India's cities left with the Local Government Directory (2026.12); a layer no pack has would
+    grade India from data it doesn't ship."""
+    from packbuild.coverage.grade import CITY_OUTLINES
+
+    assert "ind/cities" not in CITY_OUTLINES
 
 
 def test_extras_need_areas_and_a_real_share():

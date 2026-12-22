@@ -61,10 +61,33 @@ MUNICIPAL = {
     "AU": ("aus/admin2", "local government areas (ABS)"),
     "TW": ("twn/admin2", "townships, cities and districts (NLSC)"),
     "KR": ("asia/admin2", "si, gun and gu (COD-AB)"),
+    # placewise-data#14: COD-AB's admin 2 in the regional packs is the municipality
+    "NL": ("western-europe/admin2", "gemeenten (COD-AB)"),
+    "LU": ("western-europe/admin2", "communes (COD-AB)"),
+    "NO": ("northern-europe/admin2", "kommuner (COD-AB)"),
+    "SE": ("northern-europe/admin2", "kommuner (COD-AB)"),
+    "FI": ("northern-europe/admin2", "kunnat (COD-AB)"),
+    "DK": ("northern-europe/admin2", "kommuner (COD-AB)"),
+    "LT": ("northern-europe/admin2", "savivaldybės (COD-AB)"),
+    "LV": ("northern-europe/admin2", "pagasti and towns (COD-AB)"),
+    "EE": ("northern-europe/admin2", "omavalitsused (COD-AB)"),
+    "IS": ("northern-europe/admin2", "sveitarfélög (COD-AB)"),
+    "PT": ("southern-europe/admin2", "concelhos (COD-AB)"),
+    "HR": ("southern-europe/admin2", "gradovi and općine (COD-AB)"),
+    "RS": ("southern-europe/admin2", "gradovi and opštine (COD-AB)"),
+    "SI": ("southern-europe/admin2", "naselja, the settlements (COD-AB)"),
+    "BG": ("eastern-europe/admin2", "obshtini (COD-AB)"),
+    "GT": ("world-country/admin2", "municipios (COD-AB)"),
+    "CR": ("world-country/admin2", "cantones (COD-AB)"),
+    "PA": ("world-country/admin2", "distritos (COD-AB)"),
+    "HN": ("world-country/admin2", "municipios (COD-AB)"),
+    "EC": ("south-america/admin2", "cantones (COD-AB)"),
+    "PY": ("south-america/admin2", "distritos (COD-AB)"),
 }
 # official boundaries the engine answers from (pack/layer): states or provinces, and cities
 OFFICIAL_ADMIN1 = ("usa/states", "can/provinces")
-CITY_OUTLINES = ("usa/places", "can/csd", "ind/cities")
+# (India's cities left with the Local Government Directory in 2026.12: no pack has them)
+CITY_OUTLINES = ("usa/places", "can/csd")
 _PARKS = ("usa-parks", "can-parks", "eur-parks")
 PARK_OUTLINES = tuple(f"{p}/parks_{tier}" for p in _PARKS for tier in ("national", "state", "regional"))
 LOCAL_PARKS = ("usa-parks-local/parks_local", "can-parks/parks_local")
