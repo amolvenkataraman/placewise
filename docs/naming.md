@@ -436,6 +436,14 @@ themselves) in passes, and ran faster (2,950 points/s instead of 1,900). What re
 the parks, water, notable and postal packs build on first use, per region a batch touches (about 1.5
 GB for all of them), which no batch size changes; `near=False` skips most of them.
 
+The distinct points run in map order (along a Z-order curve) and each Result goes back to its
+point's place in the batch. Neighbours then run one after another, so a compressed pack decodes each
+frame while the features in it are being tested, instead of once more for every later point that
+needs it after the frame cache let it go. On 10,000 points near US and Canada cities with the
+2026.12.1 packs, a cold batch with `near` went from 605 to 1,180 points/s and the next batch of new
+points from 1,300 to 2,460; usa-zip had decoded each of its frames 7.6 times, now 0.9 (most once,
+some never).
+
 ## Labels
 
 `label.style = "locality"` (the default) gives "<locality>, <admin1>, <country>", falling back to

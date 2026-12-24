@@ -325,7 +325,8 @@ def test_lookup_many_looks_up_repeated_points_once(world):
     assert many[0] is many[2] is many[3] and many[1] is many[6]  # one answer, shared (Results are frozen)
     # -0.0 and 0.0 are different inputs: each Result echoes its own
     assert math.copysign(1, many[4].lat) == -1 and math.copysign(1, many[5].lat) == 1
-    assert asked == [(0.75, 1, -139.45), (1.1, 1, -139.5), (0.0, -1, -139.5), (0.0, 1, -139.5)]
+    # each distinct point once, in map order (crates/placewise, points.rs), not the batch's
+    assert sorted(asked) == [(0.0, -1, -139.5), (0.0, 1, -139.5), (0.75, 1, -139.45), (1.1, 1, -139.5)]
 
 
 def test_lookup_many_empty_and_scalar_types(geo):

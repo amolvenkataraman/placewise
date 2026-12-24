@@ -183,6 +183,10 @@ city outlines for now.
   of it: "Yosemite National Park" in the backcountry, not "Yosemite Valley, Yosemite National Park"
   24 km from the valley ([docs/deviations.md](docs/deviations.md#park-and-forest-labels)).
 - **Airports**: "at" reaches 2.5, 1 or 0.5 km by the airport's size; it was 2 km for all.
+- **Batches twice as fast on first use.** `lookup_many` looks up its points in map order, so a
+  compressed pack decodes each part of its file once instead of again for later points that need it.
+  10,000 points near US and Canada cities ran at 1,180 points/s cold instead of 605, with the same
+  answers ([docs/naming.md](docs/naming.md#batches)).
 - **Mirrors** you choose are tried before the index's own address.
 - **`placewise data update` and `install`** replace a pack built again under the same version.
 - **Wheels** are one per platform for every CPython from 3.10, on Linux, macOS and Windows. Building
