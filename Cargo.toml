@@ -38,6 +38,25 @@ unsafe_op_in_unsafe_fn = "deny"
 disallowed_methods = "deny"
 disallowed_types = "deny"
 
+# Everyday builds (cargo test, clippy, check) stay lean on disk: line tables only in our crates, so a
+# backtrace still names the file and line, no debug info in the dependencies, and no incremental
+# cache (8.1 GB of target/debug became about 0.6 GB). Full debug info and incremental rebuilds only
+# when asked for: `cargo test --profile debugging` (in target/debugging).
+[profile.dev]
+debug = "line-tables-only"
+incremental = false
+
+[profile.dev.package."*"]
+debug = false
+
+[profile.debugging]
+inherits = "dev"
+debug = "full"
+incremental = true
+
+[profile.debugging.package."*"]
+debug = "full"
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

@@ -27,6 +27,10 @@ cargo clippy --workspace --all-targets --all-features -- -D warnings
 python3 scripts/check_docs.py      # the docs' links, and the headings code cites
 ```
 
+Rust builds carry line tables only, none for the dependencies, and no incremental cache, so
+`target/` stays small; for a debugger, `cargo test --profile debugging` builds with full debug info
+and incremental rebuilds in `target/debugging`.
+
 `mise run clean` deletes what those commands and the Sandbox build make again (`target/`, `.venv`,
 `node_modules`, the built wasm and pages, caches); never `.cache/` or a fetched pack.
 
