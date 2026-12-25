@@ -3,6 +3,8 @@
 HELD_PAIRS and HELD_PLACES are not decisions about the ground: they keep today's answer until the
 maintainer decides (placewise-data's decision register, the record on land borders)."""
 
+from placewise.constants.countries.countries import BY_ALPHA3
+
 KM = 1 / 111.32  # a kilometre in degrees of latitude; in longitude it is less on the ground, so
 #                  every distance below is an upper bound away from the equator
 GRID = 1e-7  # the packs' coordinates
@@ -18,23 +20,10 @@ MIN_AREA = 1e-7  # square degrees (about 1,000 m2): smaller strips are vertices 
 CRUMB = 1e-5  # square degrees (about 0.1 km2): no smaller exclave is made by a move,
 #               except where the ground beside it is held or undecided
 
-# ISO alpha-3 of the countries whose extent is COD-AB's own file for the country, as its source drew
-# it. The global file the admin2 packs use has its edges matched to FAO GAUL's admin 0, which lies
-# kilometres off in places (Balanbale, A Lưới, Mbamba Bay), so there two neighbours always
-# "agree". Only countries whose COD-AB upstream packbuild.admin2.candidates accepts.
-ORIGIN_LINES = (
-    "AFG", "AGO", "ARM", "BDI", "BFA", "BGD", "BGR", "BHR", "BOL", "BTN", "CHL", "CIV",
-    "CMR", "COD", "COL", "COM", "CRI", "DOM", "ECU", "ERI", "ETH", "GAB", "GIN", "GMB",
-    "GTM", "HND", "HTI", "IDN", "IRQ", "JAM", "KEN", "KGZ", "KHM", "KWT", "LAO", "LBN",
-    "LBR", "LBY", "LKA", "MAR", "MDA", "MDG", "MDV", "MEX", "MLI", "MMR", "MNG", "MRT",
-    "MWI", "NAM", "NER", "NGA", "NPL", "OMN", "PAK", "PAN", "PER", "PHL", "PNG", "POL",
-    "PRK", "PRY", "PSE", "QAT", "ROU", "SAU", "SDN", "SEN", "SLE", "SOM", "SSD", "SVK",
-    "SWZ", "SYR", "TCD", "THA", "TLS", "TUN", "UGA", "UKR", "VEN", "VNM", "VUT", "YEM",
-    "ZAF", "ZMB", "ZWE",
-)  # fmt: skip
 # ISO alpha-2 of the countries no line is taken from, whatever file or pack holds one, and why. Their
 # neighbours' own lines still speak, one-sided. COD-AB's are by the origin its page on
 # data.humdata.org states (read 2026-12-25), which its licence label (CC BY-IGO) doesn't show.
+# To leave a country out, add it here and build again: nothing else lists it.
 GAUL = "from FAO GAUL as it was before 2024, whose terms were non-commercial"
 HUMANITARIAN = "its page says for humanitarian use only"
 NO_LINE = {
@@ -42,6 +31,7 @@ NO_LINE = {
     "BY": GAUL,
     "CF": HUMANITARIAN,
     "CG": GAUL,
+    "CM": "its vertices are OpenStreetMap's (ODbL)",
     "HK": "the units shipped are Natural Earth's own",
     "HU": "from OpenStreetMap (ODbL)",
     "IN": "the units shipped are made of post office areas",
@@ -49,10 +39,26 @@ NO_LINE = {
     "MO": "the units shipped are Natural Earth's own",
     "MY": "acquired from GADM (no commercial use, no redistribution)",
     "MZ": HUMANITARIAN,
+    "OM": "its terms of reuse are not confirmed",
     "TG": GAUL,
     "TR": HUMANITARIAN,
     "TW": "no neighbour by land",
 }
+# ISO alpha-3 of the countries whose extent is COD-AB's own file for the country, as its source drew
+# it, but for those of NO_LINE. The global file the admin2 packs use has its edges matched to FAO
+# GAUL's admin 0, which lies kilometres off in places (Balanbale, A Lưới, Mbamba Bay), so there two
+# neighbours always "agree".
+_ORIGIN = (
+    "AFG", "AGO", "ARM", "BDI", "BFA", "BGD", "BGR", "BHR", "BLR", "BOL", "BTN", "CAF",
+    "CHL", "CIV", "CMR", "COD", "COG", "COL", "COM", "CRI", "DOM", "ECU", "ERI", "ETH",
+    "GAB", "GIN", "GMB", "GTM", "HND", "HTI", "IDN", "IRQ", "JAM", "KEN", "KGZ", "KHM",
+    "KWT", "LAO", "LBN", "LBR", "LBY", "LKA", "MAR", "MDA", "MDG", "MDV", "MEX", "MLI",
+    "MMR", "MNG", "MOZ", "MRT", "MWI", "MYS", "NAM", "NER", "NGA", "NPL", "OMN", "PAK",
+    "PAN", "PER", "PHL", "PNG", "POL", "PRK", "PRY", "PSE", "QAT", "ROU", "SAU", "SDN",
+    "SEN", "SLE", "SOM", "SSD", "SVK", "SWZ", "SYR", "TCD", "THA", "TLS", "TUN", "TUR",
+    "UGA", "UKR", "VEN", "VNM", "VUT", "YEM", "ZAF", "ZMB", "ZWE",
+)  # fmt: skip
+ORIGIN_LINES = tuple(c for c in _ORIGIN if BY_ALPHA3[c].alpha2 not in NO_LINE)
 
 WAR = "the line of control moves with a war"
 UNSETTLED = "the two governments don't agree on the line, or have not marked it on the ground"

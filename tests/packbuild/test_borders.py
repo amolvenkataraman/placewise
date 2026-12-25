@@ -139,7 +139,7 @@ def test_contested_ground_moves_to_no_third_country():
 def test_no_line_is_taken_from_a_country_whose_files_may_not_be_used():
     """COD-AB files whose own page names GADM, OpenStreetMap, the old FAO GAUL or humanitarian use only,
     from the country's file or a shipped layer alike; the neighbour's line speaks alone."""
-    refused = {"MY", "HU", "KZ", "TR", "MZ", "CF", "AZ", "BY", "CG", "TG"}
+    refused = {"MY", "HU", "KZ", "CM", "TR", "MZ", "CF", "AZ", "BY", "CG", "TG", "OM"}
     assert refused <= set(rules.NO_LINE) and all(rules.NO_LINE.values())
     assert not {BY_ALPHA2[c].alpha3 for c in rules.NO_LINE} & set(rules.ORIGIN_LINES)
     line = NE_LINE - 2 * KM
