@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "iso3": "IRL",
+  "status": "refused",
+  "reasons": [
+    "Today's answer stays: the only borders below the county are local electoral areas, which are no towns (Ratoath LEA-7, Borris-in-Ossory-Mountmellick LEA-6). Of 59,848 places (Overture, 2026-12-16), people wrote the name placewise answers today for 70.1% and the electoral area's for 28.4%."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Ordnance Survey Ireland (OSi)",
+    "date": "2015"
+  },
+  "layers": {},
+  "town": "",
+  "known_limits": [
+    "Not measured: the census towns and settlements of the Central Statistics Office and Tailte Éireann (data-osi.opendata.arcgis.com), the level to try next."
+  ]
+}

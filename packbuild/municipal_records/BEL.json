@@ -160,8 +160,9 @@
     "geoboundaries:45533444B94854814812214": ""
   },
   "known_limits": [
+    "A part of a commune answers with the commune (Deurne with Antwerpen, Louvain-la-Neuve with Ottignies-Louvain-la-Neuve), and its own name is not in the answer.",
     "Borders of 2018: a commune merged into another in 2019 or 2025 answers with that one (Nevele with Deinze). Those merged under a new name (Kruisem, Lievegem, Pajottegem, Tongeren-Borgloon) answer under their former names.",
     "A bilingual name shows its French part for a unit without a GeoNames town.",
-    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1."
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
   ]
 }

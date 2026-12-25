@@ -144,10 +144,12 @@
     "geoboundaries:35783486B99847074059729": ""
   },
   "known_limits": [
+    "A place that is a part of a commune answers with the commune (Juan-les-Pins with Antibes, Val Thorens with Les Belleville), and its own name is not in the answer. So does a new town of several communes (Cergy-Pontoise).",
+    "Terminal 1 of Charles de Gaulle airport is in Mauregard by these borders; people write Roissy-en-France.",
     "Borders of 2020: the communes merged since then answer under their former names.",
     "The ids are geoBoundaries', not INSEE codes. A release should take the commune layer of the ADMIN EXPRESS file the project already locks (ign-admin-express).",
     "The overseas communes (Réunion, Guadeloupe, Martinique, French Guiana, Mayotte) answer with their official names, without a GeoNames link: GeoNames files their towns under other country codes.",
     "The source lost the letter œ (it has ½): the names shown have it back.",
-    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1."
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
   ]
 }
