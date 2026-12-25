@@ -30,6 +30,7 @@ pub mod catalog;
 pub mod cities;
 pub mod consts;
 pub mod index;
+pub mod islands;
 pub mod margins;
 pub mod names;
 pub mod naming;
@@ -72,6 +73,7 @@ pub struct Engine<C> {
     parks: OnceLock<Option<parks::Parks>>,
     water: OnceLock<Option<water::Water>>,
     notable: OnceLock<Option<notable::Notable>>,
+    islands: OnceLock<Option<islands::Islands>>,
     pub tables: naming::Tables,
     naming: OnceLock<naming::Naming>,
     /// the countries layer's Place names per row, as Python's maker gives them (ISO short
@@ -186,6 +188,7 @@ impl<C: Container> Engine<C> {
             parks: OnceLock::new(),
             water: OnceLock::new(),
             notable: OnceLock::new(),
+            islands: OnceLock::new(),
             tables,
             naming: OnceLock::new(),
             country_names: Vec::new(),
@@ -500,6 +503,14 @@ impl<C: Container> Engine<C> {
         let mut a = self.admin.places_coast(&self.catalog, lat, lon, coast)?;
         self.borders
             .answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
+        if a.cmode.iter().any(|&m| m != answer::Rule::Polygon) {
+            let made = lazy(&self.islands, || {
+                islands::Islands::new(&self.catalog, &self.admin)
+            })?;
+            if let Some(islands) = made {
+                islands.answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
+            }
+        }
         self.admin.finish(&self.catalog, order, &mut a, lat, lon)?;
         Ok(a)
     }
