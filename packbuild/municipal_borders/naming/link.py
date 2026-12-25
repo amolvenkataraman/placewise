@@ -214,6 +214,10 @@ def _roll(out, level, towns, city, units, rule, what):
     if city < 0 or not units:
         out.problems.append(f"rollups: {what}: " + ("no such town" if units else "no unit matches"))
         return
+    own = set(rule.get("except", ()))
+    if rule.get("unlinked"):  # a town in its own right (Ella) isn't its district's town (Badulla)
+        units = [k for k in units if level.units[k].geonames in ("", towns.ids[city])]
+    units = [k for k in units if level.units[k].id not in own]
     for k in units:
         level.units[k].city_geonames = towns.ids[city]
         if rule.get("as") == rec.AS_TOWN:

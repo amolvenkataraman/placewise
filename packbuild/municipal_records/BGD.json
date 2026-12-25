@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "iso3": "BGD",
+  "status": "draft",
+  "reasons": [
+    "The upazila or the city corporation is what addresses write before the district (zila), and an upazila is named for its town."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Bangladesh Bureau of Statistics (BBS)",
+    "date": "2023-05-21"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "southern-asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/bgd/latest/bgd_admin3/bgd_admin3.parquet",
+      "sha256": "c1c8a582be73f1d0f3538d2d3d7cc75eaae372ea5b79ee77a81fb9a1b7b03d84",
+      "size": 8476711,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2023: changes since then are missing.",
+    "A paurashava (municipality) isn't told apart from the rest of its upazila.",
+    "Names in the source are English only: an upazila that GeoNames doesn't have shows its English name in Bangladesh."
+  ],
+  "clean": {
+    "show_tag": "en",
+    "strip_suffix": [
+      " City Corporation",
+      " Sadar (Kotwali)",
+      " Sadar"
+    ],
+    "spelling": {
+      "Coxs Bazar": "Cox's Bazar",
+      "Adarsha Sadar": "Cumilla Adarsha Sadar",
+      "Sadar Dakkhin": "Cumilla Sadar Dakkhin",
+      "Adarsha": "Cumilla Adarsha Sadar"
+    }
+  },
+  "links": {},
+  "rollups": [
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^(.+)$",
+      "optional": true,
+      "unlinked": true,
+      "why": "people write the zila, whose town has its name, after or instead of the upazila; a town of its own (Savar, Sreemangal) stays its own city"
+    },
+    {
+      "by": "adm2_pcode",
+      "name": "adm3_name",
+      "matches": "^(.+?) (?:Sadar|Sadar \\(Kotwali\\)|City Corporation)$",
+      "optional": true,
+      "as": "town",
+      "why": "a town's sadar upazila and its city corporation are the town"
+    },
+    {
+      "city": "geonames:1185241",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "BD30262000",
+          "BD30262500"
+        ]
+      },
+      "as": "town",
+      "why": "the two city corporations of Dhaka are one city"
+    },
+    {
+      "city": "geonames:1185186",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "BD20190033",
+          "BD20190067"
+        ]
+      },
+      "why": "Cumilla's two sadar upazilas are round its city corporation"
+    },
+    {
+      "city": "geonames:1185099",
+      "where": {
+        "column": "adm3_pcode",
+        "equals": "BD60910031"
+      },
+      "why": "Dakshin Surma is Sylhet south of the river"
+    }
+  ]
+}

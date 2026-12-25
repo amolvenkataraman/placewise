@@ -17,8 +17,13 @@ SMALL = frozenset(
 )  # fmt: skip
 FUZZY = 0.84  # a similarity from here on is the same name in another spelling, given the place agrees
 # a name that says what the place is, as Wikidata's labels do: "Selçuk district", "Mut (ilçe merkezi)",
-# เทศบาลนครนนทบุรี (the city municipality of Nonthaburi)
-QUALIFIED = re.compile(r"\(.*\)|\b(sub-?)?(district|municipality|county)$|^(เทศบาล|ตำบล)", re.I)
+# เทศบาลนครนนทบุรี (the city municipality of Nonthaburi), "Municipio de Azua", সাভার উপজেলা
+# (Savar Upazila)
+QUALIFIED = re.compile(
+    r"\(.*\)|\b(sub-?)?(district|municipality|county|upazila|tehsil)$|^(เทศบาล|ตำบล)"
+    r"|^(municipio|partido) de\b| (জেলা|উপজেলা|जिल्ला|नगरपालिका|දිස්ත්‍රික්කය|மாவட்டம்)$|^(تحصیل|ضلع) ",
+    re.I,
+)
 
 
 def tidy(text):
@@ -46,6 +51,7 @@ class Cleaner:
         self.replace = [(re.compile(a), b) for a, b in rules.get("replace", ())]
         self.title = rules.get("title_case", False)
         self.spelling = rules.get("spelling", {})
+        self.names = rules.get("names", {})
 
     def __call__(self, text):
         out = tidy(text)

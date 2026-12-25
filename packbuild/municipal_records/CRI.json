@@ -1,31 +1,107 @@
 {
   "schema": 1,
   "iso3": "CRI",
-  "status": "refused",
+  "status": "draft",
   "reasons": [
-    "A canton is mostly not the town people and addresses name: they write the district or its town (San Pedro, not Montes de Oca; Guápiles, not Pococí; Tamarindo, not Santa Cruz), so the nearest town stays the better answer.",
-    "Measured on 60,000 places: right for 45.8% as published, 36.1% with the cantons, 44.8% with eighteen of them named after their main town."
+    "The distrito is the last line of a Costa Rican address (provincia, cantón, distrito) and mostly bears the name of its town: Tamarindo, Nosara, Cahuita, Escazú. A canton is mostly not the town (Pococí, not Guápiles) and was refused."
   ],
   "source": {
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Costa Rica National Statistics Office (INEC)",
-    "date": "2022-06-21"
+    "date": "2024-12-03"
   },
   "layers": {
     "admin2": {
       "format": "pack",
       "pack": "world-country",
       "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/cri/latest/cri_admin3/cri_admin3.parquet",
+      "sha256": "d1e267cedd02e6dac214f4971655ce79d651c673115102b2ce28c75ea35d1267",
+      "size": 17364644,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
     }
   },
-  "town": "admin2",
+  "town": "admin3",
   "clean": {
-    "show_tag": "es"
+    "show_tag": "es",
+    "replace": [],
+    "spelling": {}
   },
   "links": {},
-  "rollups": [],
+  "rollups": [
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^(.+)$",
+      "optional": true,
+      "unlinked": true,
+      "why": "people write the canton with its distrito, and mostly its town has its name"
+    },
+    {
+      "city": "geonames:3621849",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^CR1010[1-4]$"
+      },
+      "as": "town",
+      "why": "Carmen, Merced, Hospital and Catedral are the centre of San José"
+    },
+    {
+      "city": "geonames:3621849",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^CR101(0[5-9]|1[01])$"
+      },
+      "why": "the other distritos of the canton of San José are parts of the city"
+    },
+    {
+      "city": "geonames:3624370",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "CR30101",
+          "CR30102"
+        ]
+      },
+      "as": "town",
+      "why": "Oriental and Occidental are the two halves of the city of Cartago"
+    },
+    {
+      "city": "geonames:3621849",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^CR1(02|08|10|13|14|15|18)|^CR103(0[1-57]|1[0-3])$"
+      },
+      "why": "the suburban cantons of Escazú, Goicoechea, Alajuelita, Tibás, Moravia, Montes de Oca and Curridabat and the urban distritos of Desamparados are one built-up area with San José"
+    },
+    {
+      "city": "geonames:3623486",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "CR40102",
+          "CR40103",
+          "CR40104"
+        ]
+      },
+      "why": "Mercedes, San Francisco and Ulloa are parts of the city of Heredia"
+    }
+  ],
   "known_limits": [
-    "District borders would name the town; the published pack holds the cantons only."
+    "Borders of 2024: changes since then are missing.",
+    "A village or resort inside a distrito isn't told apart by it: Santa Teresa is Cóbano, Tortuguero is Colorado, Puerto Viejo de Talamanca is Cahuita, Playas del Coco is Sardinal, Manuel Antonio is Quepos."
   ]
 }

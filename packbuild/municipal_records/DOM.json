@@ -3,8 +3,9 @@
   "iso3": "DOM",
   "status": "draft",
   "reasons": [
-    "The municipio is the municipality and what addresses name.",
-    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+    "The municipio is the municipality, and what addresses name.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Checked on 60,000 places: the municipio or its city is the town written for 92% of the people near them, the published packs' town for 79.6%."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -37,11 +38,42 @@
   },
   "town": "admin3",
   "known_limits": [
-    "Borders of 2017: changes since then are missing."
+    "Borders of 2017: changes since then are missing.",
+    "A distrito municipal isn't told apart: Verón-Punta Cana and Bávaro are Higüey's, Cabarete Sosúa's, Las Galeras Samaná's, Bayahibe San Rafael del Yuma's. The smaller place is named only where the engine keeps it beside its municipio.",
+    "GeoNames has other names for El Cercado (Cercado Abajo), Villa Montellano (Monte Llano) and Azua (Municipio de Azua), so these aren't linked and have no names in other languages."
   ],
   "clean": {
+    "show_tag": "es",
     "strip_prefix": [
       "Municipio "
     ]
-  }
+  },
+  "links": {
+    "codab:DO040304": "geonames:9294278",
+    "codab:DO050203": "",
+    "codab:DO090308": "",
+    "codab:DO090101": ""
+  },
+  "rollups": [
+    {
+      "city": "geonames:3492908",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "DO080201",
+          "DO080202",
+          "DO080203"
+        ]
+      },
+      "why": "Santo Domingo Este, Oeste and Norte were one municipio with the capital until 2001 and are its built-up area; people write either name"
+    },
+    {
+      "city": "geonames:3500957",
+      "where": {
+        "column": "adm3_pcode",
+        "equals": "DO100303"
+      },
+      "why": "Villa Hermosa was cut from La Romana and is one built-up area with it; most places there write La Romana"
+    }
+  ]
 }

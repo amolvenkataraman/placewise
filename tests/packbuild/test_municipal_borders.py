@@ -122,6 +122,48 @@ def test_the_record_decides_links(country):
     assert links.problems == ["links: no unit codab:X009"]
 
 
+def test_a_name_that_says_what_the_place_is_is_unlike_the_towns():
+    assert unlike("Municipio de Azua", ["Azua"])
+    assert unlike("সাভার উপজেলা", ["Savar"])  # Savar Upazila; the source has English names only
+    assert unlike("تحصیل مری", ["Murree"])
+    assert not unlike("সিলেট", ["Sylhet"])
+
+
+def test_a_town_is_shown_by_the_nearest_tag_as_the_engine_does():
+    """GeoNames calls Pucón "Buscarlo" in es-CL, which Chile's `es` finds."""
+    assert towns.resolve({"en": "Pucón", "es-CL": "Buscarlo"}, "es") == "Buscarlo"
+    assert towns.resolve({"es": "Pucón", "es-CL": "Buscarlo"}, "es") == "Pucón"
+    assert towns.resolve({"zh": "普孔"}, "zh-Hant") == "普孔"
+    assert towns.resolve({"en": "Pucón"}, "es") is None
+
+
+def test_a_unit_with_another_units_name_is_listed_and_put_right(country):
+    """Chile's file calls two comunas Tocopilla; one of them is Pozo Almonte."""
+    doc, *rest = country
+    doc["clean"]["names"] = {"codab:X002": "Alpha"}
+    level, _ = linked((doc, *rest))
+    assert agree.shared_names(level) == {"Alpha": 2}
+    doc["clean"]["names"] = {"codab:X001": "Omega"}
+    level, _ = linked((doc, *rest))
+    assert agree.shared_names(level) == {}
+    assert (level.units[0].name, level.units[0].published) == ("Omega", ())  # the wrong one is no alias
+
+
+def test_a_rollup_leaves_towns_in_their_own_right(country):
+    doc, *rest = country
+    doc["links"] = {"codab:X002": ""}
+    doc["rollups"][0]["unlinked"] = True
+    level, _ = linked((doc, *rest))
+    assert [u.city_geonames for u in level.units[:2]] == ["geonames:1", "geonames:1"]
+    doc["links"] = {}  # X002 is a town of GeoNames now
+    level, _ = linked((doc, *rest))
+    assert [u.city_geonames for u in level.units[:2]] == ["geonames:1", ""]
+    del doc["rollups"][0]["unlinked"]
+    doc["rollups"][0]["except"] = ["codab:X001"]
+    level, _ = linked((doc, *rest))
+    assert [u.city_geonames for u in level.units[:2]] == ["", "geonames:1"]
+
+
 def test_a_rollup_without_its_city_is_a_problem(country):
     doc, *rest = country
     doc["rollups"][0]["matches"] = "^(Gamma)$"

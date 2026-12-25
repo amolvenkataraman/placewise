@@ -26,6 +26,6 @@
   "links": {},
   "rollups": [],
   "known_limits": [
-    "The suburb and locality borders of the Australian Bureau of Statistics would name the suburb; not looked into."
+    "The Australian Bureau of Statistics' suburbs and localities (SAL, 2021) would name the suburb; the file is at www.abs.gov.au, which couldn't be reached, so they aren't measured."
   ]
 }

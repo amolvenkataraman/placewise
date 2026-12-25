@@ -1,0 +1,226 @@
+{
+  "schema": 1,
+  "iso3": "NGA",
+  "status": "draft",
+  "reasons": [
+    "The local governments that make up a big city are that city, by its official makeup: Lagos, Kano, Ibadan, Benin City, Port Harcourt, Kaduna and others.",
+    "Elsewhere a local government holds several towns and people write the town: it isn't marked."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Office for the Surveyor General of the Federation of Nigeria (OSGOF), Ehealth, United Nations Cartographic Section (UNCS)",
+    "date": "1996-10-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "western-africa",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The source gives no better date than 1996, when the present 774 local governments were made; its borders are approximate, and some are disputed between states.",
+    "Only the 13 cities listed are answered by borders.",
+    "In Lagos the local government is shown as the town and Lagos as the city: Lekki and Victoria Island are Eti-Osa."
+  ],
+  "rollups": [
+    {
+      "city": "geonames:2339354",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.031.006",
+          "codab:NGA.031.007",
+          "codab:NGA.031.008",
+          "codab:NGA.031.009",
+          "codab:NGA.031.010"
+        ]
+      },
+      "as": "town",
+      "why": "the five urban local governments of Ibadan"
+    },
+    {
+      "city": "geonames:2335727",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.019.009",
+          "codab:NGA.019.010"
+        ]
+      },
+      "as": "town",
+      "why": "Kaduna North and South are the city of Kaduna"
+    },
+    {
+      "city": "geonames:2343279",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.014.003",
+          "codab:NGA.014.004",
+          "codab:NGA.014.005"
+        ]
+      },
+      "as": "town",
+      "why": "Enugu East, North and South are the city of Enugu"
+    },
+    {
+      "city": "geonames:2353151",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.001.001",
+          "codab:NGA.001.002"
+        ]
+      },
+      "as": "town",
+      "why": "Aba North and South are the city of Aba"
+    },
+    {
+      "city": "geonames:2326016",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.004.017",
+          "codab:NGA.004.018"
+        ]
+      },
+      "as": "town",
+      "why": "Onitsha North and South are the city of Onitsha"
+    },
+    {
+      "city": "geonames:2346229",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.009.008",
+          "codab:NGA.009.009"
+        ]
+      },
+      "as": "town",
+      "why": "Calabar Municipal and South are the city of Calabar"
+    },
+    {
+      "city": "geonames:2322911",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.034.016",
+          "codab:NGA.034.017"
+        ]
+      },
+      "as": "town",
+      "why": "Sokoto North and South are the city of Sokoto"
+    },
+    {
+      "city": "geonames:2327735",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.031.021",
+          "codab:NGA.031.022"
+        ]
+      },
+      "as": "town",
+      "why": "Ogbomosho North and South are the city of Ogbomosho"
+    },
+    {
+      "city": "geonames:2347283",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.012.012",
+          "codab:NGA.012.002",
+          "codab:NGA.012.011"
+        ]
+      },
+      "as": "town",
+      "why": "Oredo, Egor and Ikpoba-Okha are the city of Benin"
+    },
+    {
+      "city": "geonames:2324774",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.033.022",
+          "codab:NGA.033.015"
+        ]
+      },
+      "as": "town",
+      "why": "Port Harcourt and Obio/Akpor are the city of Port Harcourt"
+    },
+    {
+      "city": "geonames:2352778",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.015.002"
+        ]
+      },
+      "as": "town",
+      "why": "the Abuja Municipal Area Council holds the federal capital city and its airport"
+    },
+    {
+      "city": "geonames:2335204",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.020.007",
+          "codab:NGA.020.012",
+          "codab:NGA.020.018",
+          "codab:NGA.020.021",
+          "codab:NGA.020.025",
+          "codab:NGA.020.031",
+          "codab:NGA.020.038",
+          "codab:NGA.020.042"
+        ]
+      },
+      "as": "town",
+      "why": "the eight local governments of metropolitan Kano"
+    },
+    {
+      "city": "geonames:2332459",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:NGA.025.017",
+          "codab:NGA.025.018",
+          "codab:NGA.025.003",
+          "codab:NGA.025.010",
+          "codab:NGA.025.001",
+          "codab:NGA.025.011",
+          "codab:NGA.025.013",
+          "codab:NGA.025.019",
+          "codab:NGA.025.016",
+          "codab:NGA.025.014",
+          "codab:NGA.025.005",
+          "codab:NGA.025.015",
+          "codab:NGA.025.020",
+          "codab:NGA.025.004",
+          "codab:NGA.025.002",
+          "codab:NGA.025.008"
+        ]
+      },
+      "why": "the sixteen local governments of metropolitan Lagos; people write the local government (Ikeja, Alimosho) and Lagos"
+    }
+  ],
+  "clean": {
+    "show_tag": "en",
+    "replace": [],
+    "spelling": {
+      "Shomolu": "Somolu",
+      "Ibeju/Lekki": "Ibeju-Lekki"
+    }
+  },
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "id",
+        "matches": "^codab:NGA\\.(?!(031\\.006|031\\.007|031\\.008|031\\.009|031\\.010|019\\.009|019\\.010|014\\.003|014\\.004|014\\.005|001\\.001|001\\.002|004\\.017|004\\.018|009\\.008|009\\.009|034\\.016|034\\.017|031\\.021|031\\.022|012\\.012|012\\.002|012\\.011|033\\.022|033\\.015|015\\.002|020\\.007|020\\.012|020\\.018|020\\.021|020\\.025|020\\.031|020\\.038|020\\.042|025\\.017|025\\.018|025\\.003|025\\.010|025\\.001|025\\.011|025\\.013|025\\.019|025\\.016|025\\.014|025\\.005|025\\.015|025\\.020|025\\.004|025\\.002|025\\.008)$)",
+        "why": "a local government holds several towns, or is named for none (Southern Ijaw): the nearest town answers, as before"
+      }
+    ]
+  }
+}

@@ -26,7 +26,7 @@
   "links": {},
   "rollups": [],
   "known_limits": [
-    "The woonplaats borders of the Dutch address register (BAG, Kadaster) would name the town; their licence and size are not looked into.",
-    "The published borders are of 2020: the mergers since then need a newer file."
+    "The published borders are of 2020: the mergers since then need a newer file.",
+    "The BAG's woonplaatsen, the place names of Dutch addresses, would name the village (Giethoorn, not Steenwijkerland); the file is at service.pdok.nl, which couldn't be reached, so they aren't measured."
   ]
 }

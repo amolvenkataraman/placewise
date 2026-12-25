@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "iso3": "PAK",
+  "status": "draft",
+  "reasons": [
+    "The tehsil bears the name of its town, which people and addresses write; the district is a day wide."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "WFP CO",
+    "date": "2022-09-09"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "southern-asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/pak/latest/pak_admin3/pak_admin3.parquet",
+      "sha256": "7b7ac3b78f905a6058b54284b1adb651c0d83c6c1bbe79bd4f24f7d21b9e116f",
+      "size": 3400664,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2022: districts and tehsils made since then are missing (Punjab's and Karachi's changes of 2022 and later).",
+    "The source names the World Food Programme's country office as its author, not who drew the borders for it.",
+    "Azad Kashmir and Gilgit-Baltistan (Muzaffarabad, Gilgit, Hunza, Skardu) keep today's answers: contested.",
+    "A rural tehsil is named for its town, which can be 30 km away.",
+    "Names in the source are English only."
+  ],
+  "clean": {
+    "show_tag": "en",
+    "spelling": {
+      "Tala Gang": "Talagang",
+      "Bala Kot": "Balakot",
+      "D. I. Khan": "Dera Ismail Khan",
+      "Ali Abad": "Aliabad",
+      "Summundri": "Samundri",
+      "Naushera": "Naushehra",
+      "Town-Ii": "Town-II",
+      "Town-Iii": "Town-III",
+      "Town-Iv": "Town-IV",
+      "Takht-E-Nasrati": "Takht-e-Nasrati"
+    }
+  },
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "adm1_pcode",
+        "in": [
+          "PK1",
+          "PK3"
+        ],
+        "why": "Azad Kashmir and Gilgit-Baltistan are contested ground: the maintainer decides"
+      },
+      {
+        "column": "adm3_pcode",
+        "in": [
+          "PK60701",
+          "PK62903"
+        ],
+        "why": "the tribal areas of Dera Ghazi Khan and Rajanpur districts hold no town of their name"
+      },
+      {
+        "column": "adm3_pcode",
+        "equals": "PK51603",
+        "why": "Harban Basha lies at Diamer-Bhasha, where the line between Khyber Pakhtunkhwa and Gilgit-Baltistan is disputed: left to the maintainer"
+      }
+    ]
+  },
+  "links": {
+    "codab:PK21103": "geonames:1163054",
+    "codab:PK53201": "geonames:1170395",
+    "codab:PK51803": "geonames:1168394",
+    "codab:PK61902": "geonames:1175446",
+    "codab:PK60903": "geonames:1169145",
+    "codab:PK71302": "",
+    "codab:PK20702": ""
+  },
+  "rollups": [
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^(.+)$",
+      "optional": true,
+      "unlinked": true,
+      "why": "a tehsil that is no town of its own is written with its district, whose town has its name: Garhi Kapura, Mardan"
+    },
+    {
+      "city": "geonames:1174872",
+      "where": {
+        "column": "adm2_pcode",
+        "in": [
+          "PK702",
+          "PK704",
+          "PK712",
+          "PK714",
+          "PK721",
+          "PK729"
+        ]
+      },
+      "why": "Karachi's towns are one city"
+    },
+    {
+      "city": "geonames:1172451",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(61701|61702)$"
+      },
+      "why": "Lahore City and Lahore Cantt are Lahore",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1179400",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(60802|60803)$"
+      },
+      "why": "Faisalabad City and Faisalabad Sadar are Faisalabad",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1169825",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(62202|62203)$"
+      },
+      "why": "Multan City and Multan Saddar are Multan",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1168197",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(5280[1-4])$"
+      },
+      "why": "Peshawar's numbered towns are Peshawar",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1167528",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(22602|22603)$"
+      },
+      "why": "Quetta City and Quetta Saddar are Quetta",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1176734",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(70601|70602)$"
+      },
+      "why": "Hyderabad City and the tehsil round it are Hyderabad",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1176734",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(70603|70604)$"
+      },
+      "why": "Latifabad and Qasimabad are Hyderabad's"
+    },
+    {
+      "city": "geonames:1164408",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(72301|72305)$"
+      },
+      "why": "Sukkur and New Sukkur are Sukkur",
+      "as": "town"
+    },
+    {
+      "city": "geonames:1172451",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^PK(63301)$"
+      },
+      "why": "Ferozewala, across the Ravi, is one built-up area with Lahore"
+    }
+  ]
+}

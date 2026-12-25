@@ -30,7 +30,8 @@ OUTCOMES = {
 # words around a town's name in addresses, in the languages that put them there
 _GENERIC = re.compile(
     r"\b(city|town|municipality|district|province|county|kota|kab|kabupaten|kec|kecamatan|ciudad|"
-    r"municipio|distrito|provincia|ville|commune|merkez|cedex)\b\.?",
+    r"municipio|distrito|provincia|ville|commune|merkez|cedex|"
+    r"تحصیل|ضلع|شہر|সদর|উপজেলা|জেলা|daerah|bandar|mukim|sadar|tehsil|upazila)\b\.?",
     re.I,
 )
 SEAT_POPULATION = 5000
