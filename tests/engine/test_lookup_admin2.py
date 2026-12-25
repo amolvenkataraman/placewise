@@ -110,6 +110,16 @@ def test_near_the_edge_of_its_own_units_the_nearest_within_the_shore(geo):
     assert r.admin2.id == "t:xb-s" and r.sources["admin2"] == "alpha-beta/admin2:nearest"
 
 
+def test_a_unit_without_a_name_answers_nothing_and_no_neighbour_does(packs, tmp_path):
+    rows = [("t:xa-n", "Alpha North", "XA", "", (10.5, -150, 11, -149)),
+            ("t:xa-s", "", "XA", "", (10, -150, 10.5, -149))]  # the source names it "n.a349"  # fmt: skip
+    pack = write_pack(tmp_path, "nameless", "2026.11", [_layer(rows)], created=CREATED)
+    geo = Geocoder(packs=[packs[0], pack])
+    r = geo.lookup(10.498, -149.5)  # in the nameless one, 200 m from Alpha North
+    assert r.admin2 is None and "admin2" not in r.sources
+    assert geo.lookup(10.502, -149.5).admin2.id == "t:xa-n"
+
+
 def test_a_disputed_area_answers_while_the_view_reports_its_holder(geo):
     point = (10.9, -148.5)  # North Strip: XB holds it, XA claims it
     assert geo.lookup(*point).admin2.id == "t:xb-strip"

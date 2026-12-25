@@ -40,9 +40,10 @@ over the whole release, not over the place that was reported:
   seat of an admin 2 unit isn't answered as another unit's city. Bad Säckingen (DE) answered
   Switzerland, and Takasago Osaka.
 - `state-line` (packbuild.quality_states): the state answered at a city is the one GeoNames files it under.
-- `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
-  without notice in the release notes.
-- `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
+- `state-name`: no state has the name and code of another one of its country.
+- `missing`: a pack, layer, a country's layer or a language of the previous release is in this one
+  (packbuild.quality_previous). `eur-parks` went without notice in the release notes.
+- `fewer`: no layer lost more than 2% of its features, and no pack that share of
   a language's names, since the previous release.
 
 A finding is fixed, or listed in placewise-data's known-gaps.pkl with the reason it stays (`excuses`:
@@ -71,7 +72,8 @@ from .osm.extract import representative_point
 from .quality_borders import check_borders, check_outlines
 from .quality_ids import check_ids
 from .quality_names import check_shown_names
-from .quality_states import check_state_lines
+from .quality_previous import check_against
+from .quality_states import check_states
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -88,7 +90,6 @@ OTHER_SCRIPTS = frozenset(
      "te", "tg", "th", "ti", "ug", "uk", "ur", "zh")
 )  # fmt: skip
 CATCH_ALL_DECISION = "0049"  # "The other disputed areas (no entry of their own)"
-FEWER_SHARE = 0.02
 SEARCH_LIMIT = 10
 DERIVED_PACKS = ("world-admin-",)  # the world pack's own features again
 
@@ -263,46 +264,6 @@ def check_retired(geo, version, tables):
     return out
 
 
-def check_against(index, previous):
-    """`missing` and `fewer`: this release's index-v3.json (or index.json) against the last one's."""
-    out = []
-    now, before = index["packs"], previous["packs"]
-    layers, old_layers = _layers(now), _layers(before)
-    for name in sorted(set(before) - set(now)):
-        # a pack split or merged by the planner is no loss while its layers are still somewhere
-        if lost := sorted(k for k in before[name].get("layers") or [name] if k not in layers):
-            out.append(Finding("missing", name, f"the pack is gone, and with it {', '.join(lost)}"))
-    for layer in sorted(set(layers) & set(old_layers)):
-        if layers[layer] < old_layers[layer] * (1 - FEWER_SHARE):
-            text = f"{layers[layer]:,} features, {old_layers[layer]:,} before"
-            out.append(Finding("fewer", layer, text))
-    spoken, old_spoken = _languages(now), _languages(before)
-    for tag, n in sorted(old_spoken.items()):
-        if spoken.get(tag, 0) < n * (1 - FEWER_SHARE):
-            check = "fewer" if tag in spoken else "missing"
-            out.append(Finding(check, f"names:{tag}", f"{spoken.get(tag, 0):,} names, {n:,} before"))
-    return out
-
-
-def _layers(packs):
-    total = defaultdict(int)
-    for p in packs.values():
-        layers = p.get("layers") or {}
-        for k, n in layers.items() if isinstance(layers, dict) else ((k, 1) for k in layers):
-            total[k] += n
-    return total
-
-
-def _languages(packs):
-    total = defaultdict(int)
-    for p in packs.values():
-        languages = p.get("languages") or {}
-        if isinstance(languages, dict):
-            for tag, n in languages.items():
-                total[tag] += n
-    return total
-
-
 def unlisted(findings, excuses):
     """(the findings no excuse covers, the excuses that cover nothing)."""
     used, left = set(), []
@@ -333,7 +294,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_names(geo, points, table, LANGUAGES),
         *check_local_names(geo, languages_in(folder / "languages")),
         *check_shown_names(geo),
-        *check_state_lines(geo),
+        *check_states(geo),
         *check_uninhabited(geo, areas),
         *check_areas(geo, areas),
         *check_search(geo),

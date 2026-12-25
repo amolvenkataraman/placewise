@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "iso3": "YEM",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap.",
+    "Socotra is a governorate of its own since December 2013; the world pack has it in Hadhramaut."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Central Statistical Organization (CSO)",
+    "date": "2023-10-09"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-asia",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:YEM\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:YE-IB"
+    },
+    "002": {
+      "id": "iso:YE-AB"
+    },
+    "003": {
+      "id": "iso:YE-SA"
+    },
+    "004": {
+      "id": "iso:YE-BA"
+    },
+    "005": {
+      "id": "iso:YE-TA"
+    },
+    "006": {
+      "id": "iso:YE-JA"
+    },
+    "007": {
+      "id": "iso:YE-HJ"
+    },
+    "008": {
+      "id": "iso:YE-HU"
+    },
+    "009": {
+      "id": "iso:YE-HD"
+    },
+    "010": {
+      "id": "iso:YE-DH"
+    },
+    "011": {
+      "id": "iso:YE-SH"
+    },
+    "012": {
+      "id": "iso:YE-SD"
+    },
+    "013": {
+      "id": "iso:YE-SN"
+    },
+    "014": {
+      "id": "iso:YE-AD"
+    },
+    "015": {
+      "id": "iso:YE-LA"
+    },
+    "016": {
+      "id": "iso:YE-MA"
+    },
+    "017": {
+      "id": "iso:YE-MW"
+    },
+    "018": {
+      "id": "iso:YE-MR"
+    },
+    "019": {
+      "id": "iso:YE-AM"
+    },
+    "020": {
+      "id": "iso:YE-DA"
+    },
+    "021": {
+      "id": "iso:YE-RA"
+    },
+    "022": {
+      "id": "iso:YE-SU",
+      "name": "Socotra",
+      "code": "SU"
+    }
+  },
+  "known_limits": [],
+  "type": "Governorate"
+}

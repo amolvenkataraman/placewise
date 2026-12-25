@@ -33,6 +33,7 @@ from . import (
     names,
     offshore_islands,
     served,
+    state_names,
     timezones,
     world_aliases,
 )
@@ -73,6 +74,8 @@ def build_layers(cache_dir, refresh=False, twn_pack=None, border_packs=None):
     country_info = get(url("geonames", "country_info"))
     admin1_codes = get(url("geonames", "admin1_codes"))
     cities = geonames.cities(cities_txt, admin1_codes, country_info, excluded_places())
+    admin1, moved = state_names.relabel(admin1, state_names.read_witness(admin1, cities))
+    log.info("states Natural Earth labels as one another, put right: %s", moved)
     admin1 = admin1_population(admin1, cities, admin1_codes)
     country_ids = {
         code: int(facts["geonameid"])

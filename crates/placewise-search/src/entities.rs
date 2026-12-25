@@ -849,13 +849,27 @@ impl<C: Container> Builder<'_, C> {
         place.point = Some((lat, lon));
         place.bbox = Some(bbox);
         place.tier = cat.number(id, "tier", row)?.map(|t| t as i64);
-        place.source = cat.source(id).map(String::from);
+        place.source = self.source_of(id, row)?;
         self.named(&mut place, id, row)?;
         let mut e = blank(place, (lat, lon), bbox, radius.max(0.0), 0.0);
         if self.geometry && polygon {
             e.outline = cat.polygons(id)?.rings_of(row).filter(|r| !r.is_empty());
         }
         Ok(e)
+    }
+
+    /// What the row is from: its own `source` where the layer mixes several, as lookups give it
+    /// (Hyndburn is the ONS's, in a layer whose first source is OCHA), else the layer's first.
+    fn source_of(&self, id: LayerId, row: usize) -> Result<Option<String>, Error> {
+        let cat = &self.engine.catalog;
+        if cat.has_field(id, "source") {
+            if let Some(own) = text(self.engine, id, "source", row)? {
+                if cat.sources(id).contains(&own) {
+                    return Ok(Some(own));
+                }
+            }
+        }
+        Ok(cat.source(id).map(String::from))
     }
 
     /// A post office's place (consts::OFFICE_SOURCES) is named for its area, as lookups name it
@@ -892,7 +906,7 @@ impl<C: Container> Builder<'_, C> {
         let mut place = Place::new(own_id, name, PLACE_KINDS[usize::from(p.kind)]);
         place.aliases.extend(office);
         place.point = Some((p.lat, p.lon));
-        place.source = cat.source(id).map(String::from);
+        place.source = self.source_of(id, p.row)?;
         self.named(&mut place, id, p.row)?;
         Ok(place)
     }

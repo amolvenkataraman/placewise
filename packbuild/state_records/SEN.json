@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "iso3": "SEN",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Government of Senegal, 2009, updated by OCHA/ROWCA in 2018",
+    "date": "2019-04-30"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:SEN\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:SN-DK"
+    },
+    "002": {
+      "id": "iso:SN-DB"
+    },
+    "003": {
+      "id": "iso:SN-FK"
+    },
+    "004": {
+      "id": "iso:SN-KA"
+    },
+    "005": {
+      "id": "iso:SN-KL"
+    },
+    "006": {
+      "id": "iso:SN-KE"
+    },
+    "007": {
+      "id": "iso:SN-KD"
+    },
+    "008": {
+      "id": "iso:SN-LG"
+    },
+    "009": {
+      "id": "iso:SN-MT"
+    },
+    "010": {
+      "id": "iso:SN-SL"
+    },
+    "011": {
+      "id": "iso:SN-SE"
+    },
+    "012": {
+      "id": "iso:SN-TC"
+    },
+    "013": {
+      "id": "iso:SN-TH"
+    },
+    "014": {
+      "id": "iso:SN-ZG"
+    }
+  },
+  "known_limits": [],
+  "type": "Region"
+}

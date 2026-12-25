@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "iso3": "TZA",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap.",
+    "Songwe is a region since 2016 (Vwawa, Tunduma); the world pack has it in Mbeya."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Tanzania National Bureau of Statistics / UN OCHA ROSA",
+    "date": "2018-10-19"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "eastern-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:TZA\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:TZ-03"
+    },
+    "002": {
+      "id": "iso:TZ-01"
+    },
+    "003": {
+      "id": "iso:TZ-09"
+    },
+    "004": {
+      "id": "iso:TZ-25"
+    },
+    "005": {
+      "id": "iso:TZ-16"
+    },
+    "006": {
+      "id": "iso:TZ-19"
+    },
+    "007": {
+      "id": "iso:TZ-02"
+    },
+    "008": {
+      "id": "iso:TZ-12"
+    },
+    "009": {
+      "id": "iso:TZ-17"
+    },
+    "010": {
+      "id": "iso:TZ-21"
+    },
+    "011": {
+      "id": "iso:TZ-04"
+    },
+    "012": {
+      "id": "iso:TZ-14"
+    },
+    "013": {
+      "id": "iso:TZ-23"
+    },
+    "014": {
+      "id": "iso:TZ-24"
+    },
+    "015": {
+      "id": "iso:TZ-20"
+    },
+    "016": {
+      "id": "iso:TZ-08"
+    },
+    "017": {
+      "id": "iso:TZ-22"
+    },
+    "018": {
+      "id": "iso:TZ-05"
+    },
+    "019": {
+      "id": "iso:TZ-18"
+    },
+    "020": {
+      "id": "iso:TZ-13"
+    },
+    "021": {
+      "id": "iso:TZ-26"
+    },
+    "022": {
+      "id": "iso:TZ-29"
+    },
+    "023": {
+      "id": "iso:TZ-28"
+    },
+    "024": {
+      "id": "iso:TZ-30"
+    },
+    "025": {
+      "id": "iso:TZ-27"
+    },
+    "026": {
+      "id": "iso:TZ-31",
+      "name": "Songwe",
+      "code": "31"
+    },
+    "027": {
+      "id": "iso:TZ-07"
+    },
+    "028": {
+      "id": "iso:TZ-11"
+    },
+    "029": {
+      "id": "iso:TZ-15"
+    },
+    "030": {
+      "id": "iso:TZ-06"
+    },
+    "031": {
+      "id": "iso:TZ-10"
+    }
+  },
+  "known_limits": [],
+  "type": "Region"
+}

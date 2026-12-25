@@ -31,6 +31,7 @@ from pathlib import Path
 from placewise.constants.countries.countries import BY_ALPHA3
 
 from .. import lockfile
+from ..clean_names import real
 from ..osm import attr
 from . import candidates as cand
 from . import study
@@ -119,7 +120,8 @@ def _record(source, download, cache_dir):
 
 
 def _names_first(names):
-    return {k: v for k, v in names.items() if v}
+    """The names that are names (packbuild.clean_names): a unit called "n.a349" has none."""
+    return {k: name for k, v in names.items() if (name := real(v))}
 
 
 # --- COD-AB ---------------------------------------------------------------------------------------

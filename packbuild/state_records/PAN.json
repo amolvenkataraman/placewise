@@ -1,0 +1,71 @@
+{
+  "schema": 1,
+  "iso3": "PAN",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap.",
+    "Panamá Oeste is a province since 2014 (La Chorrera, Arraiján); the world pack has it in Panamá."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Nacional de Estadística y Censo",
+    "date": "2023-04-15"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "world-country",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:PAN\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:PA-1"
+    },
+    "002": {
+      "id": "iso:PA-2"
+    },
+    "003": {
+      "id": "iso:PA-3"
+    },
+    "004": {
+      "id": "iso:PA-4"
+    },
+    "005": {
+      "id": "iso:PA-5"
+    },
+    "006": {
+      "id": "iso:PA-6"
+    },
+    "007": {
+      "id": "iso:PA-7"
+    },
+    "008": {
+      "id": "iso:PA-8"
+    },
+    "009": {
+      "id": "iso:PA-10",
+      "name": "Panamá Oeste",
+      "code": "10"
+    },
+    "010": {
+      "id": "iso:PA-9"
+    },
+    "011": {
+      "id": "iso:PA-KY"
+    },
+    "012": {
+      "id": "iso:PA-EM"
+    },
+    "013": {
+      "id": "iso:PA-NB"
+    }
+  },
+  "known_limits": [],
+  "type": "Province"
+}

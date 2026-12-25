@@ -137,10 +137,11 @@ publishing:
 | `uninhabited` | a disputed area without a city that no decision record covers by itself |
 | `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
 | `state-line` | a country where 3 cities and 1% of them answer in another state than GeoNames files them under ([states.md](states.md)) |
+| `state-name` | a state whose cities say it is another one of its country (Georgetown in "East Berbice-Corentyne") |
 | `label` | an answer that names something and has an empty label |
 | `border` | a city that answers another country than its own, outside the disputed areas |
 | `outline` | a built-up outline names a point of an official municipality, or gives the seat of an admin 2 unit to a city outside its metro area, over 10 km away |
-| `missing` | a pack, layer or language the last release had |
+| `missing` | a pack, layer or language the last release had, or a country's layer (`admin2:IT`) |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 
 Fix each finding, or list it with its reason in placewise-data's `known-gaps.pkl`. A listed finding

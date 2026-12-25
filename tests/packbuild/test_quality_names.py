@@ -29,7 +29,7 @@ def _geo(rows):
         layer={"world/cities": cities}.get,
         places=lambda refs, prefs: [SimpleNamespace(name=shown[r[1]]) for r in refs],
     )
-    return SimpleNamespace(layers=layers, names=SimpleNamespace(prefs=lambda: None))
+    return SimpleNamespace(layers=layers, names=SimpleNamespace(prefs=lambda languages: None))
 
 
 def test_a_town_shown_under_its_neighbours_name():
@@ -57,7 +57,19 @@ def test_a_town_shown_under_a_title_of_it():
         ("tsu", "Tsu", 34.7, "津"),
         ("seville", "Seville", 37.4, "Sevilla"),
         ("mexico", "Ciudad de México", 19.4, "Mexico City"),
+        ("cuenca", "Cuenca", -2.9, "Cuenca, Ecuador"),
+        ("huaniqueo", "Huaniqueo de Morales", 19.9, "Municipio de Huaniqueo"),
+        ("washington", "Washington", 38.9, "Washington, D.C."),
     ]
     found = quality_names.check_described_names(_geo(rows))
-    assert [f.key for f in found] == ["zumpango", "ston", "bagcilar", "utica"]
+    assert [f.key for f in found] == ["zumpango", "ston", "bagcilar", "utica", "cuenca", "huaniqueo"]
     assert found[0].text == "Zumpango (XX, 100 people) is shown as 'Municipio de Zumpango'"
+
+
+def test_a_title_in_english_alone_is_found_too():
+    geo = _geo([("temamatla", "Temamatla", 19.2, "Temamatla")])
+    shown = {None: "Temamatla", ("en",): "Temamatla Municipality"}
+    geo.names.prefs = lambda languages: languages
+    geo.layers.places = lambda refs, prefs: [SimpleNamespace(name=shown[prefs]) for _ in refs]
+    (found,) = quality_names.check_described_names(geo)
+    assert found.text == "Temamatla (XX, 100 people) is shown as 'Temamatla Municipality' in English"

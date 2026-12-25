@@ -49,6 +49,10 @@ IATA code: of the cities of its country within 60 km, the highest population / (
 Attribution records (`placewise.model.Source`) are in `packbuild/sources/__init__.py`; building
 them checks each licence against `placewise.constants.licences`.
 
+Natural Earth labels some states as one another (eight of Guyana's ten regions, four of Eritrea's,
+Ecuador's Napo and Tungurahua, a Slovenian pair): `packbuild.state_names` finds them by the cities in
+them and gives each its own code and name.
+
 Ids: `iso:CA`, `iso:CA-ON` where the ISO code is real and unique, otherwise Natural Earth's own
 code (`ne:SOL`, `ne:BIH-4801`); `geonames:<id>`; `ourairports:<ident>`.
 
@@ -503,10 +507,29 @@ uv run python -m packbuild.planner plan m.json --out <plan>
 uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<version>.json --out <out>
 ```
 
+A country leaves without the raw archive, when its source may no longer be used:
+
+```
+uv run python -m packbuild.admin2.without <release>/*.pw --held \
+    --inputs <release>/build-manifest.json --version <new> --out <out>
+```
+
+`--held` takes COD-AB's units of every country the licence gate refuses or holds (`COD_REFUSED`,
+`COD_HELD` in `candidates.py`) and leaves its units from another source; `--countries KAZ MYS` takes
+all of the countries named. Packs without such a unit are skipped. A pack with nothing left is not
+written and leaves the release: all of `southern-europe` was COD-AB's. Installed copies of it stay
+until the user removes them, and `placewise data update` passes over them.
+
+The other units keep their ids, names, outlines, order and search entries: the pack is the one
+assembling without the country gives. Its inputs record names what is left, and `rebuilt_from` the
+pack and the countries left out. The next `prepare` from the raw archive takes the country again
+unless its source is refused or blocked (`candidates.py`, `sources.lock.json`).
+
 - **Layer.** One `admin2` polygon layer per pack, with these columns:
   - `id`: `codab:<pcode>`, `n03:`, `vg250:`, `insee:dep:`, `ons:`, `abs:lga:` or
     `gb:<ISO3>:<shapeID>`;
-  - `name`: English where the source has it;
+  - `name`: English where the source has it; empty where its name only says it has none ("n.a349",
+    `packbuild.clean_names`), and then the unit answers nothing;
   - `name_<tag>`: every language the source tags;
   - `country`: ISO alpha-2;
   - `type`;

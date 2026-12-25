@@ -31,7 +31,7 @@ class _Geo:
         self.layers = SimpleNamespace(
             layer=layers.get, places=lambda refs, prefs: [self.shown[r[1]] for r in refs]
         )
-        self.names = SimpleNamespace(prefs=lambda: None)
+        self.names = SimpleNamespace(prefs=lambda languages=None: None)
 
     def lookup_many(self, lat, lon, languages=None):
         return [self.result] * len(lat)
@@ -260,17 +260,6 @@ def test_what_is_no_place_is_not_asked_for():
     asked = []
     assert quality_ids.check_ids(geo, holds=lambda i: asked.append(i) or i == "iso:XA-N") == []
     assert asked == ["iso:XA-N"]
-
-
-def test_what_the_last_release_had():
-    before = {
-        "eur-parks": {"layers": {"parks": 100}},
-        "can": {"layers": {"fsa": 1000}, "languages": {"fr": 100, "iu": 5}},
-    }
-    now = {"canada": {"layers": {"fsa": 900}, "languages": {"fr": 99}}}  # renamed: its layer is there
-    found = quality.check_against({"packs": now}, {"packs": before})
-    assert _keys(found) == [("missing", "eur-parks"), ("fewer", "fsa"), ("missing", "names:iu")]
-    assert quality.check_against({"packs": before}, {"packs": before}) == []
 
 
 def test_a_listed_finding_passes_and_a_stale_listing_does_not(tmp_path, monkeypatch):

@@ -296,13 +296,15 @@ impl<C: Container> Catalog<C> {
 
     /// The layer's first source, as `Place.source` has it.
     pub fn source(&self, id: LayerId) -> Option<&str> {
+        self.sources(id).first().map(String::as_str)
+    }
+
+    /// The layer's sources, as its pack lists them.
+    pub fn sources(&self, id: LayerId) -> &[String] {
         let e = &self.entries[id.index()];
-        self.packs[e.pack]
-            .layers()
-            .iter()
-            .find(|m| m.name == e.name)
-            .and_then(|m| m.sources.first())
-            .map(String::as_str)
+        let layers = self.packs[e.pack].layers();
+        let found = layers.iter().find(|m| m.name == e.name);
+        found.map_or(&[], |m| m.sources.as_slice())
     }
 
     pub fn polygons(&self, id: LayerId) -> Result<PolygonLayer<'_>, Error> {

@@ -30,7 +30,7 @@ The `admin2` layer (the engine answers it for points the world pack places in th
 | Column | |
 |---|---|
 | `id` | the source's code under its prefix (packbuild.admin2.units) |
-| `name` | the English name where the source gives one, else its primary name |
+| `name` | the English name where the source gives one, else its primary name; empty where it has none |
 | `name_<tag>` | the name in each language the source tags (`name_zh_Hant_TW`: BCP-47, `-` as `_`) |
 | `country` | ISO 3166-1 alpha-2 |
 | `type` | the unit's kind where the source says (Taiwan's district, township, city) |
@@ -89,7 +89,7 @@ def layer_data(countries, name=LAYER, tolerance_m=TOLERANCE_M, prepared=None):
     tags = sorted({t for u in rows for t in u.names})
     columns = {
         "id": [u.id for u in rows],
-        "name": [u.names.get("en") or next(iter(u.names.values()), u.id) for u in rows],
+        "name": [u.names.get("en") or next(iter(u.names.values()), "") for u in rows],
         "country": [u.country for u in rows],
         "type": [u.type for u in rows],
     }

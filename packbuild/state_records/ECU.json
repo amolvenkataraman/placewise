@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "iso3": "ECU",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap.",
+    "Natural Earth labels Napo and Tungurahua as each other; the world build puts that right (packbuild.state_names), and this record needs a world pack with it."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "INEC - Instituto Nacional de Estadística y Censos",
+    "date": "2017-05-30"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "south-america",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:ECU\\.(\\d+)\\."
+  },
+  "moves": [
+    {
+      "units": [
+        "codab:ECU.008.008"
+      ],
+      "to": "023",
+      "why": "La Concordia is a canton of Santo Domingo de los Tsáchilas since 2013, after the referendum of 2012; the file still has it in Esmeraldas."
+    }
+  ],
+  "states": {
+    "001": {
+      "id": "iso:EC-A"
+    },
+    "002": {
+      "id": "iso:EC-B"
+    },
+    "003": {
+      "id": "iso:EC-F"
+    },
+    "004": {
+      "id": "iso:EC-C"
+    },
+    "005": {
+      "id": "iso:EC-X"
+    },
+    "006": {
+      "id": "iso:EC-H"
+    },
+    "007": {
+      "id": "iso:EC-O"
+    },
+    "008": {
+      "id": "iso:EC-E"
+    },
+    "009": {
+      "id": "iso:EC-G"
+    },
+    "010": {
+      "id": "iso:EC-I"
+    },
+    "011": {
+      "id": "iso:EC-L"
+    },
+    "012": {
+      "id": "iso:EC-R"
+    },
+    "013": {
+      "id": "iso:EC-M"
+    },
+    "014": {
+      "id": "iso:EC-S"
+    },
+    "015": {
+      "id": "iso:EC-N"
+    },
+    "016": {
+      "id": "iso:EC-Y"
+    },
+    "017": {
+      "id": "iso:EC-P"
+    },
+    "018": {
+      "id": "iso:EC-T"
+    },
+    "019": {
+      "id": "iso:EC-Z"
+    },
+    "020": {
+      "id": "iso:EC-W"
+    },
+    "021": {
+      "id": "iso:EC-U"
+    },
+    "022": {
+      "id": "iso:EC-D"
+    },
+    "023": {
+      "id": "iso:EC-SD"
+    },
+    "024": {
+      "id": "iso:EC-SE"
+    }
+  },
+  "known_limits": [
+    "The three zones without a province in the file answer as the world pack draws them. Whatever settled them since is not in the file."
+  ],
+  "type": "Province",
+  "left_out": {
+    "025": "Manga del Cura, El Piedrero and Las Golondrinas: ground no province's border had settled when the file was made; the world pack's outline stands there."
+  }
+}

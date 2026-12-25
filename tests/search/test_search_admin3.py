@@ -46,3 +46,18 @@ def test_a_lookup_there_answers_admin3_and_names_the_licence(geo):
     r = geo.lookup(0.75, -139.5)
     assert r.admin3.id == "osm:r7" and r.sources["admin3"] == "xa-sa/admin3:polygon"
     assert r.sources["licence"] == "ODbL-1.0"
+
+
+def test_a_result_names_the_source_of_its_own_row(tmp_path):
+    """British districts are the ONS's, in a layer whose first source is OCHA: data 2026.12.1's find()
+    credited OCHA with all of them. A `source` the pack doesn't list is no source to name."""
+    ids, names = ["o:1", "o:2", "o:3"], ["Hyndburn", "Rossendale", "Pendle"]
+    columns = {"id": ids, "name": names, "country": ["XA"] * 3, "source": ["ocha", "ons", "elsewhere"]}
+    boxes = [box_feature(k, -139, k + 0.5, -138) for k in range(3)]
+    layer = LayerData("admin2", "polygon", columns, ("ocha", "ons"), features=boxes)
+    rows = [(n, "admin2", i, "admin2", 0.45, "official") for i, n in enumerate(names)]
+    rows += [(i, "admin2", n, "admin2", 0.45, "code") for n, i in enumerate(ids)]
+    mixed = write_pack(tmp_path, "mixed", "2026.11", [layer], created=CREATED, names=NameData.from_rows(rows))
+    geo = Geocoder(packs=[open_pack(mixed)])
+    assert [geo.find(n)[0].place.source for n in names] == ["ocha", "ons", "ocha"]
+    assert geo.get("o:2").place.source == "ons"

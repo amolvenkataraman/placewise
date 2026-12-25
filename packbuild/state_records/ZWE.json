@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "iso3": "ZWE",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Zimbabwe National Statistics Agency (ZIMSTAT)",
+    "date": "2018-08-31"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "eastern-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:ZWE\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:ZW-BU"
+    },
+    "002": {
+      "id": "iso:ZW-MA"
+    },
+    "003": {
+      "id": "iso:ZW-MC"
+    },
+    "004": {
+      "id": "iso:ZW-ME"
+    },
+    "005": {
+      "id": "iso:ZW-MW"
+    },
+    "006": {
+      "id": "iso:ZW-MN"
+    },
+    "007": {
+      "id": "iso:ZW-MS"
+    },
+    "008": {
+      "id": "iso:ZW-MI"
+    },
+    "009": {
+      "id": "iso:ZW-MV"
+    },
+    "010": {
+      "id": "iso:ZW-HA"
+    }
+  },
+  "known_limits": [],
+  "type": "Province"
+}

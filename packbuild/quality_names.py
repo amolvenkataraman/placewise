@@ -12,9 +12,11 @@ renamed and is in the source twice, under both names, is found too: list it.
 
 `described-name`: a city is shown under its name alone, without the word for the body that governs it
 ("Municipio de Zumpango", "Općina Ston", "Ciudad de Sevilla") or a remark in brackets that tells
-namesakes apart ("Bağcılar (şehir)", "Humaitá (Bairro)"), and never as a single Latin letter (Útica in
-Colombia was "v"). Data 2026.12.1 showed all of these. Such a name is a title of the source's, not
-what an address says.
+namesakes apart ("Bağcılar (şehir)", "Humaitá (Bairro)"), without the wider place after a comma
+("Cuenca, Ecuador", "बाड़ी, रायसेन"), and never as a single Latin letter (Útica in Colombia was "v"). Data
+2026.12.1 showed all of these, in the language of the place and, more often, in English: both are
+asked. Such a name is a title of the source's, not what an address says
+(packbuild.localnames.ship.titles gives the bare name).
 """
 
 import re
@@ -34,10 +36,14 @@ KM_PER_DEGREE = 111.2
 CHUNK = 20_000
 BODY = re.compile(
     r"(municipio( de)?|munic[ií]pio( de)?|municipality of|delegación|ayuntamiento( de)?|općina|distrito( de)?"
+    r"|municipal(ity)? seat of|gemeindeverwaltung (von|der gemeinde)"
     r"|ciudad de|cidade de|city of) ",
     re.IGNORECASE,
 )
+BODY_ALONE = re.compile(r"(municipios?|munic[ií]pios?|municipality|općina)( de| of)? ", re.IGNORECASE)
+MUNICIPALITY = re.compile(r" municipality$", re.IGNORECASE)
 BRACKET = re.compile(r"[(\[]")
+QUALIFIER = re.compile(r"[,،，]\s+(?!([A-Z]\.? ?)+$)")  # not the "D.C." of Washington
 
 
 def alike(a, b):
@@ -85,36 +91,40 @@ def described(shown, name):
     """Whether `shown` is a title of the place `name` and not its name."""
     if len(shown) == 1:
         return shown.isascii()
-    if BRACKET.search(shown) and not BRACKET.search(name):
+    if any(p.search(shown) and not p.search(name) for p in (BRACKET, QUALIFIER)):
+        return True
+    if BODY_ALONE.match(shown) and not BODY.match(name):
+        return True
+    if (cut := MUNICIPALITY.sub("", shown)) != shown and city_key(cut) == city_key(name):
         return True
     body = BODY.match(shown)
     return bool(body) and not BODY.match(name) and city_key(shown[body.end() :]) == city_key(name)
 
 
 def check_described_names(geo):
-    """`described-name`: over every city of the world pack, in the language a lookup shows."""
+    """`described-name`: over every city of the world pack, in the language a lookup shows and in
+    English; one finding a city."""
     from .quality import Finding  # quality runs this check
 
     layer = geo.layers.layer("world/cities")
     ids, names, country = (layer.column(c) for c in ("id", "name", "country"))
     people = np.nan_to_num(np.asarray(layer.column("population"), dtype=float))
-    return [
-        Finding(
-            "described-name",
-            ids[i],
-            f"{names[i]} ({country[i]}, {int(people[i]):,} people) is shown as {shown!r}",
-        )
-        for i, shown in _shown_otherwise(geo, layer)
-        if described(shown, names[i])
-    ]
+    found = {}
+    for languages, said in ((None, ""), (("en",), " in English")):
+        for i, shown in _shown_otherwise(geo, layer, languages):
+            if i not in found and described(shown, names[i]):
+                who = f"{names[i]} ({country[i]}, {int(people[i]):,} people)"
+                found[i] = Finding("described-name", ids[i], f"{who} is shown as {shown!r}{said}")
+    return [found[i] for i in sorted(found)]
 
 
-def _shown_otherwise(geo, layer):
-    """(row, the name a lookup shows) of each city whose shown name is not its `name`."""
-    names = layer.column("name")
+def _shown_otherwise(geo, layer, languages=None):
+    """(row, the name a lookup shows) of each city whose shown name is not its `name`; `languages`: a
+    lookup's (None: the language of the place)."""
+    names, prefs = layer.column("name"), geo.names.prefs(languages)
     for start in range(0, layer.count, CHUNK):
         rows = range(start, min(start + CHUNK, layer.count))
-        places = geo.layers.places([("world/cities", i, "", None) for i in rows], geo.names.prefs())
+        places = geo.layers.places([("world/cities", i, "", None) for i in rows], prefs)
         yield from ((i, p.name) for i, p in zip(rows, places, strict=True) if p.name != names[i])
 
 
