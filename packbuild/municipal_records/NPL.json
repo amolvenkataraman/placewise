@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "iso3": "NPL",
+  "status": "draft",
+  "reasons": [
+    "The palika (municipality or rural municipality) is the local government since 2017."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Survey Department of Nepal (http://ngiip.gov.np/index.php), UN Resident Coordinators Office in Nepal (https://un.org.np/)",
+    "date": "2024-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "southern-asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/npl/latest/npl_admin3/npl_admin3.parquet",
+      "sha256": "1201c7687b43c50fd0054134485ec7534060ba753fe30ab1d094fe3086a7165d",
+      "size": 8008812,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2024: changes since then are missing.",
+    "A rural unit is named for the unit, not for each village in it."
+  ]
+}

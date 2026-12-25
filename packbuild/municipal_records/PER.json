@@ -1,0 +1,257 @@
+{
+  "schema": 1,
+  "iso3": "PER",
+  "status": "draft",
+  "reasons": [
+    "The distrito is the municipality and the town people and addresses name; the shipped provincia (admin2) is not."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Geográfico Nacional (IGN)",
+    "date": "2015-07-24"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "south-america",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/per/latest/per_admin3/per_admin3.parquet",
+      "sha256": "63af827138c6fdea9d84ee6a59720b766e8dda056c7fcf10772e9ce5fbda5f1c",
+      "size": 10554779,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2015: districts made since then are missing.",
+    "The source's names have no accents; a district linked to a GeoNames town takes that town's spelling."
+  ],
+  "rollups": [
+    {
+      "city": "geonames:3936456",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "PE1501"
+      },
+      "why": "the 43 districts of Lima province are one city; addresses there write the district or Lima"
+    },
+    {
+      "city": "geonames:3947322",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE040102",
+          "PE040103",
+          "PE040104",
+          "PE040107",
+          "PE040109",
+          "PE040110",
+          "PE040112",
+          "PE040116",
+          "PE040117",
+          "PE040122",
+          "PE040123",
+          "PE040124",
+          "PE040126",
+          "PE040129"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3691175",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE130102",
+          "PE130103",
+          "PE130105",
+          "PE130106",
+          "PE130111"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3698350",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE140105",
+          "PE140106",
+          "PE140112"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3693528",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE200104",
+          "PE200115"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3941584",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE080104",
+          "PE080105",
+          "PE080106",
+          "PE080108"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3939459",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE120107",
+          "PE120114"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3928128",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE230102",
+          "PE230104",
+          "PE230108",
+          "PE230110"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3938527",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE110102",
+          "PE110106",
+          "PE110112"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3696417",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE100102",
+          "PE100111"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3696378",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE020105"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3691474",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE220909",
+          "PE220910"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3691674",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE200602"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3947019",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE050104",
+          "PE050110",
+          "PE050115",
+          "PE050116"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3696183",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE160108",
+          "PE160112",
+          "PE160113"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3693345",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE250105",
+          "PE250107"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    },
+    {
+      "city": "geonames:3698304",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "PE021809"
+        ]
+      },
+      "why": "part of the city's continuous urban area (INEI counts the city over these districts); addresses there also write the city"
+    }
+  ],
+  "clean": {
+    "accents_from_geonames": true
+  },
+  "links": {
+    "codab:PE250101": "geonames:3693345",
+    "codab:PE250301": "geonames:3699831",
+    "codab:PE100604": "geonames:3699516"
+  }
+}

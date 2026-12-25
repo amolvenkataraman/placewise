@@ -1,0 +1,153 @@
+"""The border files a record names: downloaded once into the cache, checked against the record's
+SHA-256, and read as rows (`Table`). GeoParquet is read with pyarrow, everything else with pyogrio
+(GDAL), and a published pack's layer with placewise itself.
+"""
+
+import json
+import logging
+import os
+import urllib.request
+from dataclasses import dataclass
+from functools import cache
+from pathlib import Path
+
+import numpy as np
+
+from placewise.constants.countries.countries import BY_ALPHA3
+
+from .. import archive, gpkg
+from ..osm import attr
+from . import record as rec
+
+log = logging.getLogger(__name__)
+_SUFFIX = {
+    "geoparquet": ".parquet", "geojson": ".geojson", "topojson": ".topojson", "flatgeobuf": ".fgb",
+    "geopackage": ".gpkg", "shapefile": ".shp.zip", "filegdb": ".gdb.zip",
+}  # fmt: skip
+_LON_LAT = ("CRS84", "WGS 84", "WGS84", "GCS_WGS_1984")
+
+
+@dataclass
+class Table:
+    """Rows of a border file: `columns` {name: [value, ...]}, `polys` per row its polygons, each a
+    list of (n, 2) (lon, lat) rings, shell first."""
+
+    columns: dict
+    polys: list
+
+    def __len__(self):
+        return len(self.polys)
+
+
+def local(layer, folder):
+    """The path of a layer's file in the cache, downloaded if need be and checked (RecordError when
+    the bytes are not the ones the record was checked with)."""
+    path = Path(folder) / "files" / (layer["sha256"][:16] + _SUFFIX[layer["format"]])
+    if not path.exists():
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
+        log.info("downloading %s", layer["url"])
+        with urllib.request.urlopen(layer["url"], timeout=600) as r, open(tmp, "wb") as f:
+            while chunk := r.read(1 << 20):
+                f.write(chunk)
+        sha, size = archive.digest(tmp)
+        if (sha, size) != (layer["sha256"], layer["size"]):
+            tmp.unlink()
+            raise rec.RecordError(
+                f"{layer['url']} has SHA-256 {sha} and {size} bytes, not the record's: the publisher "
+                "changed it. Look at what changed, then put the new values in the record"
+            )
+        tmp.replace(path)
+    return path
+
+
+def wanted(layer, extra=()):
+    """The columns a build reads of a layer: id, names, type and the record's `extra`."""
+    out = [layer["id"]["column"], *(n["column"] for n in layer["names"]), *extra]
+    if "column" in layer.get("type", {}):
+        out.append(layer["type"]["column"])
+    return list(dict.fromkeys(out))
+
+
+def read(layer, folder, columns):
+    """The Table of a downloaded layer (every format but `pack`)."""
+    path = local(layer, folder)
+    if layer["format"] == "geoparquet":
+        return geoparquet(path, columns)
+    source = str(path)
+    if layer["format"] in ("shapefile", "filegdb"):
+        source = f"/vsizip/{path}"
+    values, polys = attr._ogr(source, layer.get("layer"), columns)
+    if missing := sorted(set(columns) - set(values)):
+        raise rec.RecordError(f"{layer['url']} has no column {', '.join(missing)}")
+    return Table({c: [_plain(v) for v in values[c].tolist()] for c in columns}, polys)
+
+
+def geoparquet(path, columns):
+    """A GeoParquet file (1.0 or 1.1, WKB geometry in longitude/latitude) as a Table."""
+    import pyarrow.parquet as pq
+
+    f = pq.ParquetFile(path)
+    if missing := sorted(set(columns) - set(f.schema_arrow.names)):
+        raise rec.RecordError(f"{Path(path).name} has no column {', '.join(missing)}")
+    geo = json.loads((f.schema_arrow.metadata or {}).get(b"geo", b"{}"))
+    key = geo.get("primary_column", "geometry")
+    about = geo.get("columns", {}).get(key, {})
+    crs = about.get("crs")
+    if crs is not None and not any(n in json.dumps(crs)[:400] for n in _LON_LAT):
+        raise rec.RecordError(f"{Path(path).name} is not in WGS 84 longitude/latitude: {str(crs)[:120]}")
+    if about.get("encoding", "WKB") != "WKB":
+        raise rec.RecordError(f"{Path(path).name}: geometry encoding {about['encoding']} is not read")
+    out, polys = {c: [] for c in columns}, []
+    for batch in f.iter_batches(batch_size=2000, columns=[*columns, key]):
+        for c in columns:
+            out[c] += [_plain(v) for v in batch.column(c).to_pylist()]
+        for wkb in batch.column(key):
+            blob = wkb.as_buffer() if wkb.is_valid else None
+            polys.append(gpkg._wkb(memoryview(blob), 0)[0] if blob else [])
+    return Table(out, polys)
+
+
+def _plain(v):
+    """A column's value as text; missing ones as ""."""
+    if v is None or (isinstance(v, float) and v != v):
+        return ""
+    if isinstance(v, float) and v.is_integer():
+        v = int(v)
+    text = str(v).strip()
+    return "" if text in ("None", "<Null>", "NULL") else text
+
+
+def pack_path(packs, name):
+    """The published pack `name` in the folder `packs`."""
+    found = sorted(p for p in Path(packs).glob(f"{name}-2*.pw") if p.name[len(name) + 1 :][:1].isdigit())
+    if not found:
+        raise FileNotFoundError(f"no pack {name} in {packs} (--packs, or $MUNICIPAL_PACKS)")
+    return found[-1]
+
+
+def pack_rows(layer_spec, level, packs, iso3):
+    """(the open layer, the row numbers of country `iso3`) of a published pack's layer."""
+    from placewise.packs import open_pack
+
+    layer = open_pack(pack_path(packs, layer_spec["pack"]))[layer_spec.get("layer") or level]
+    rows = np.flatnonzero(layer.column("country") == BY_ALPHA3[iso3].alpha2)
+    return layer, rows
+
+
+def shipped(packs, iso2):
+    """The name of the published pack whose `admin2` layer has units of a country, or None."""
+    doc = json.loads((Path(packs) / "index-v3.json").read_text(encoding="utf-8"))
+    for name, entry in sorted(doc["packs"].items()):
+        if "admin2" not in entry["layers"] or iso2 not in entry["covers"] or name.endswith("-sa"):
+            continue
+        if iso2 in _countries(pack_path(packs, name)):
+            return name
+    return None
+
+
+@cache
+def _countries(path):
+    from placewise.packs import open_pack
+
+    return frozenset(open_pack(path)["admin2"].column("country").tolist())

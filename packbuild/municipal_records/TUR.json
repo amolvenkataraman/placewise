@@ -1,0 +1,389 @@
+{
+  "schema": 1,
+  "iso3": "TUR",
+  "status": "draft",
+  "reasons": [
+    "The ilçe is the municipality and the town addresses name; the published pack already holds it, so its rows are marked."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "General Command of Mapping (Harita Genel Komutanlığı), obtained by the Regional IM Working Group - Europe",
+    "date": "2014-03-30"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "western-asia",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2014: districts made since then are missing.",
+    "A rural ilçe is named for its seat town, also in its villages."
+  ],
+  "rollups": [
+    {
+      "city": "geonames:745044",
+      "where": {
+        "column": "id",
+        "matches": "^codab:TUR\\.034\\."
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:323786",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.006.002",
+          "codab:TUR.006.007",
+          "codab:TUR.006.010",
+          "codab:TUR.006.017",
+          "codab:TUR.006.019",
+          "codab:TUR.006.022",
+          "codab:TUR.006.023",
+          "codab:TUR.006.025",
+          "codab:TUR.006.012"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:311046",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.035.002",
+          "codab:TUR.035.004",
+          "codab:TUR.035.007",
+          "codab:TUR.035.008",
+          "codab:TUR.035.010",
+          "codab:TUR.035.013",
+          "codab:TUR.035.014",
+          "codab:TUR.035.015",
+          "codab:TUR.035.017",
+          "codab:TUR.035.021",
+          "codab:TUR.035.024"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:750269",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.016.012",
+          "codab:TUR.016.015",
+          "codab:TUR.016.017",
+          "codab:TUR.016.003",
+          "codab:TUR.016.009"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:325363",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.001.012",
+          "codab:TUR.001.015",
+          "codab:TUR.001.003",
+          "codab:TUR.001.011"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:323777",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.007.002",
+          "codab:TUR.007.005",
+          "codab:TUR.007.013",
+          "codab:TUR.007.014",
+          "codab:TUR.007.018"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:306571",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.042.022",
+          "codab:TUR.042.024",
+          "codab:TUR.042.026"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:308464",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.038.007",
+          "codab:TUR.038.008",
+          "codab:TUR.038.013",
+          "codab:TUR.038.005",
+          "codab:TUR.038.006"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:304531",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.033.001",
+          "codab:TUR.033.008",
+          "codab:TUR.033.012",
+          "codab:TUR.033.013"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:314830",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.027.007",
+          "codab:TUR.027.008"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:315202",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.026.010",
+          "codab:TUR.026.014"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:316541",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.021.001",
+          "codab:TUR.021.011",
+          "codab:TUR.021.016",
+          "codab:TUR.021.017"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:740264",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.055.004",
+          "codab:TUR.055.007",
+          "codab:TUR.055.010",
+          "codab:TUR.055.014"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:315368",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.025.002",
+          "codab:TUR.025.013",
+          "codab:TUR.025.020"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:317109",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.020.015",
+          "codab:TUR.020.016"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:745028",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.041.011",
+          "codab:TUR.041.001"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:752850",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.054.004",
+          "codab:TUR.054.014",
+          "codab:TUR.054.003"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:298333",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.063.005",
+          "codab:TUR.063.007",
+          "codab:TUR.063.010"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:304922",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.044.004",
+          "codab:TUR.044.013"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:310859",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.046.004",
+          "codab:TUR.046.009"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:298117",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.065.009",
+          "codab:TUR.065.013",
+          "codab:TUR.065.005"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:322165",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.010.001",
+          "codab:TUR.010.014"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:304827",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.045.015",
+          "codab:TUR.045.017"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:323779",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.031.005"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:738648",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.061.013"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:322830",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.009.005"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:304184",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.048.008"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:738927",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.059.010"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:304797",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.047.001"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    },
+    {
+      "city": "geonames:741100",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TUR.052.002"
+        ]
+      },
+      "why": "a district of the city's metropolitan municipality; people name the district and the city"
+    }
+  ],
+  "clean": {
+    "show_tag": "tr"
+  }
+}

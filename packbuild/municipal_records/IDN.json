@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "iso3": "IDN",
+  "status": "draft",
+  "reasons": [
+    "The kecamatan is the place addresses name below the kabupaten; a kota's or Jakarta's kecamatan also gives its city."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Badan Pusat Statistik (BPS, Statistics Indonesia)",
+    "date": "2020-04-08"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "idn",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/idn/latest/idn_admin3/idn_admin3.parquet",
+      "sha256": "912ac20dd7efba3bd60d9016fd0a9f779af6392831430d9d10d152066fd3681b",
+      "size": 50034308,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "id"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2020: kecamatan made since then are missing."
+  ],
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "adm3_pcode",
+        "matches": "(888|999|555)$",
+        "why": "BPS's codes for lakes and forest without a kecamatan"
+      }
+    ]
+  },
+  "rollups": [
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^Kota (?!Jakarta|Baru$)(.+)$",
+      "why": "a kecamatan of a kota: the kota is the city"
+    },
+    {
+      "city": "geonames:1642911",
+      "where": {
+        "column": "adm1_name",
+        "matches": "Jakarta"
+      },
+      "why": "Jakarta's kotas are one city"
+    }
+  ]
+}
