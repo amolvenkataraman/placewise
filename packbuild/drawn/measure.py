@@ -13,7 +13,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import blocks, threshold
+from . import blocks, codes, threshold
 from . import cells as cl
 from . import draw as dr
 from . import gazetteer as gz
@@ -95,9 +95,10 @@ def sample(tested, most=MOST_ASKED):
     )
 
 
-def released(packs, p, tested):
+def released(packs, p, tested, what=dr.TOWNS):
     """Whether the released packs name the town each tested point's text means: the same GeoNames city, or
-    any of the answer's names in any language."""
+    any of the answer's names in any language; for postcodes, whether they answer the code (or, where
+    areas are drawn from its first characters, a code that starts so)."""
     from placewise import Geocoder
 
     geocoder = Geocoder([str(path) for path in packs])
@@ -107,9 +108,13 @@ def released(packs, p, tested):
     for s in range(0, len(town), 5000):
         rows = tested.rows[s : s + 5000]
         for i, answer in enumerate(geocoder.lookup_many(p.lat[rows], p.lon[rows])):
+            unit = town[s + i]
+            if what != dr.TOWNS:
+                code = codes.clean(answer.postal.name) if answer.postal is not None else ""
+                out[s + i] = code.startswith(p.units.ids[unit])
+                continue
             place = answer.locality
             if place is not None:
-                unit = town[s + i]
                 named = {gz.key(n.text) for n in place.names} | {gz.key(place.name or "")}
                 named |= {gz.bare(k) for k in named}
                 same = bool(p.units.ids[unit]) and place.id == p.units.ids[unit]

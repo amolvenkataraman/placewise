@@ -133,7 +133,7 @@ def _measure(args):
         result["units"], result["cut"] = len(drawing.features), round(float(drawing.table.cut), 4)
         if args.today:
             some = measure.sample(tested)
-            today = measure.released(args.today, p, some)
+            today = measure.released(args.today, p, some, args.what)
             result["today"] = measure.summary(some, some.town == p.names[some.rows], today)
         out["tests"].append(result)
         log.info("%s", json.dumps(result))
