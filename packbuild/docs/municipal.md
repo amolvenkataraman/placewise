@@ -121,7 +121,10 @@ from borders and addresses the builder never saw: don't tune a record until this
 
 **Licences.** Public domain or attribution only. The upstream decides, not the label: COD-AB's files of
 Hungary and Kazakhstan say CC BY-IGO and come from OpenStreetMap. `validate` refuses an upstream that
-names OpenStreetMap, GADM or UN SALB, and a licence without an analysis ([sources.md](sources.md)).
+names OpenStreetMap, GADM or UN SALB, a COD-AB country HDX says comes from one of them
+(`COD_REFUSED` in `packbuild/admin2/candidates.py`: Malaysia's upstream reads "UNHCR", its methodology
+"from www.gadm.org"), and a licence without an analysis ([sources.md](sources.md)). Read the methodology
+and the caveats of the dataset's page, not only its source.
 Without a stated upstream, find it before anything else.
 
 **Contested ground.** A border or a name that is contested is the maintainer's to decide: mark the units
