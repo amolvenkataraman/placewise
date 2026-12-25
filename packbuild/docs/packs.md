@@ -496,6 +496,18 @@ uv run python -m packbuild.planner plan m.json --out <plan>
 uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<version>.json --out <out>
 ```
 
+A country leaves without the raw archive, when its source may no longer be used:
+
+```
+uv run python -m packbuild.admin2.without <release>/asia-<version>.pw ... --countries KAZ MYS \
+    --inputs <release>/build-manifest.json --version <new> --out <out>
+```
+
+The other units keep their ids, names, outlines, order and search entries: the pack is the one
+assembling without the country gives. Its inputs record names what is left, and `rebuilt_from` the
+pack and the countries left out. The next `prepare` from the raw archive takes the country again
+unless its source is refused or blocked (`candidates.py`, `sources.lock.json`).
+
 - **Layer.** One `admin2` polygon layer per pack, with these columns:
   - `id`: `codab:<pcode>`, `n03:`, `vg250:`, `insee:dep:`, `ons:`, `abs:lga:` or
     `gb:<ISO3>:<shapeID>`;
