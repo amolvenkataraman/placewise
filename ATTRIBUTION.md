@@ -29,8 +29,9 @@ should still read each licence for its own obligations.
 | [All India Pincode Directory (Department of Posts, Open Government Data Platform India)](https://www.data.gov.in/catalog/all-india-pincode-directory) | LicenseRef-GODL-India | ind/states, ind/districts, ind/pincodes, ind/post_offices, ind/regions |
 | [placewise curated datasets: names and airports (datasets/names, datasets/airports)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | ind/states, ind/districts, hkg/districts, world/cities (alias columns), world/admin1 (alias columns), world/countries (alias columns), world/airports (served_city), package: constants/countries/city_aliases.py (generated) |
 | [National Land Numerical Information: Administrative Areas (N03), MLIT Japan](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html) | CC-BY-4.0 | jpn/admin2, jpn/prefectures, jpn/municipalities |
+| [Statistical sectors of Belgium 2026, Statbel](https://statbel.fgov.be/en/open-data/statistical-sectors-2026) | CC-BY-4.0 | bel-municipal/admin4, bel-states/states |
 | [Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG](https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html) | DL-DE-BY-2.0 | deu/admin2, deu/laender, deu/kreise, deu/gemeinden, world/countries, world/admin1 |
-| [ADMIN EXPRESS COG CARTO, IGN](https://geoservices.ign.fr/adminexpress) | etalab-2.0 | fra/admin2, fra/regions, fra/departements, fra/communes, world/countries, world/admin1 |
+| [ADMIN EXPRESS COG CARTO, IGN](https://geoservices.ign.fr/adminexpress) | etalab-2.0 | fra/admin2, fra/regions, fra/departements, fra/communes, fra-municipal/admin4, fra-states/states, world/countries, world/admin1 |
 | [Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography](https://geoportal.statistics.gov.uk/) | OGL-UK-3.0 | gbr/admin2, gbr/lad, world/countries, world/admin1 |
 | [Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files) | CC-BY-4.0 | aus/admin2, aus/states, aus/lga |
 | [Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI](https://data.gov.tw/dataset/7441) | OGDL-Taiwan-1.0 | twn/counties, twn/admin2, twn/villages |
@@ -68,6 +69,7 @@ should still read each licence for its own obligations.
 | airports | world | OurAirports |
 | boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
+| boundaries | bel | Statistical sectors of Belgium 2026, Statbel |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
 | boundaries | chn | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
@@ -180,7 +182,60 @@ should still read each licence for its own obligations.
 - [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
 - [Community Data License Agreement - Permissive - Version 2.0](https://cdla.dev/permissive-2-0/) (`CDLA-Permissive-2.0`): attribution; analysis: [research/licences/CDLA-Permissive-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CDLA-Permissive-2.0.md)
-  - Notice: The full text of the agreement travels with the data.
+
+  ```
+  Community Data License Agreement - Permissive - Version 2.0
+
+  This is the Community Data License Agreement - Permissive, Version 2.0 (the "agreement"). Data
+  Provider(s) and Data Recipient(s) agree as follows:
+
+  1. Provision of the Data
+
+  1.1. A Data Recipient may use, modify, and share the Data made available by Data Provider(s) under
+  this agreement if that Data Recipient follows the terms of this agreement.
+
+  1.2. This agreement does not impose any restriction on a Data Recipient's use, modification, or
+  sharing of any portions of the Data that are in the public domain or that may be used, modified, or
+  shared under any other legal exception or limitation.
+
+  2. Conditions for Sharing Data
+
+  2.1. A Data Recipient may share Data, with or without modifications, so long as the Data Recipient
+  makes available the text of this agreement with the shared Data.
+
+  3. No Restrictions on Results
+
+  3.1. This agreement does not impose any restriction or obligations with respect to the use,
+  modification, or sharing of Results.
+
+  4. No Warranty; Limitation of Liability
+
+  4.1. All Data Recipients receive the Data subject to the following terms:
+
+  THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS, WARRANTIES OR CONDITIONS OF ANY
+  KIND, EITHER EXPRESS OR IMPLIED INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF
+  TITLE, NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+  NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+  OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+  OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+  DAMAGES.
+
+  5. Definitions
+
+  5.1. "Data" means the material received by a Data Recipient under this agreement.
+
+  5.2. "Data Provider" means any person who is the source of Data provided under this agreement and in
+  reliance on a Data Recipient's agreement to its terms.
+
+  5.3. "Data Recipient" means any person who receives Data directly or indirectly from a Data Provider
+  and agrees to the terms of this agreement.
+
+  5.4. "Results" means any outcome obtained by computational analysis of Data, including for example
+  machine learning models and models' insights.
+  ```
+
 
 ## OurAirports
 
@@ -348,6 +403,14 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 Licence per the dataset page: 'このデータの使用許諾条件: オープンデータ（CC_BY_4.0）'. Prefectures and municipalities (市区町村, wards of designated cities separately), reference date 2026-01-01, JGD2011 geographic. Built from GSI's Digital Map (Fundamental Geospatial Data) administrative boundaries (測量法に基づく国土地理院長承認（複製）). Includes the Northern Territories municipalities and Takeshima under Okinoshima town as Japan administers on paper: Japan's official view, usable for the official-boundary view as well as for admin2.
 
 Names: the official Japanese names of Japan's 47 prefectures (N03_001) and municipalities and wards (N03_003, N03_004), keyed by the 5-digit municipal code (N03_007); the attribute table only, read from the zip. Japan's national names authority for these units, so its names rank first for them.
+
+## Statistical sectors of Belgium 2026, Statbel
+
+- Credit: Statbel (Directorate-general Statistics - Statistics Belgium), Statistical sectors 2026, file of 2026-06-23, https://statbel.fgov.be/en/open-data/statistical-sectors-2026, CC BY 4.0; municipal borders by the General Administration of Patrimonial Documentation (FPS Finance); joined into communes and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://statbel.fgov.be/en/open-data/statistical-sectors-2026
+
+Licence per https://statbel.fgov.be/en/open-data (read 2026-12-25): "Statbel's open data are published under the Creative Commons Attribution 4.0 license (CC BY 4.0)." The zip's own "Licence open data" (2015) asks for the source and the date of the last update. 20,781 statistical sectors, each with its commune, province and region; 565 communes joined from them (packbuild/municipal_borders/read/members.py). Belgian Lambert 2008 (EPSG:3812), accuracy 1/10,000.
 
 ## Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG
 

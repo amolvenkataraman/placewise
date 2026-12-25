@@ -31,7 +31,7 @@ it): local builds and coverage still read it. `parts` (ISO 3166-1 alpha-3 codes)
 to those countries of a multi-country input; without it the whole input is blocked. `verify`
 records what this process read (`read`), each builder's pack gets that record in its output folder
 (`.inputs/<name>-<version>.json`, packbuild.layer.write_pack), and packbuild.release refuses a pack
-whose record is missing, names an input the lockfile no longer accepts, or meets a block
+whose record is missing or empty, names an input the lockfile no longer accepts, or meets a block
 (`release_problems`). A builder that takes only some countries of a multi-country input says so
 with `narrow`, so the record does not claim the whole file.
 """
@@ -271,6 +271,18 @@ def copy_inputs(pack_dir, target):
         dst.write_bytes(record.read_bytes())
 
 
+def input_row(source, file, sha256, parts=None, lock=None):
+    """A row of an inputs record for bytes a build checked itself: under the lockfile's name for them if
+    it lists them (`source` and SHA-256 agree), else under `file`, which a release refuses."""
+    named = [e["file"] for e in load(lock) if e["source"] == source and e.get("sha256") == sha256]
+    return {
+        "source": source,
+        "file": named[0] if named else file,
+        "sha256": sha256,
+        "parts": None if parts is None else sorted(parts),
+    }
+
+
 def write_inputs(pack_dir, inputs=None):
     """Write the inputs record of the pack at `pack_dir` (default: what this process read)."""
     target = inputs_path(pack_dir)
@@ -282,7 +294,7 @@ def write_inputs(pack_dir, inputs=None):
 
 def release_problems(pack_dir, entries):
     """Why the pack at `pack_dir` may not be published, given the lockfile `entries` ([] if it may):
-    no inputs record, an input the lockfile does not accept (any more), or a publish block."""
+    no inputs record or an empty one, an input the lockfile does not accept (any more), or a publish block."""
     record = inputs_path(pack_dir)
     if not record.is_file():
         return [
@@ -290,6 +302,8 @@ def release_problems(pack_dir, entries):
             "with this packbuild"
         ]
     inputs = json.loads(record.read_text(encoding="utf-8")).get("inputs", [])
+    if not inputs:
+        return [f"{pack_dir}: its inputs record is empty, so what it was built from is unknown"]
     locked = {(e["source"], e["file"]): e for e in entries}
     problems = []
     for item in inputs:

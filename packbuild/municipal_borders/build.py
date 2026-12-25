@@ -100,4 +100,4 @@ def _input(doc, level):
     spec = doc["layers"][level]
     file = f"{doc['iso3'].lower()}/{spec['url'].rsplit('/', 1)[1]}"
     source = spec.get("source", doc["source"])["id"]
-    return {"source": source, "file": file, "sha256": spec["sha256"], "parts": [doc["iso3"]]}
+    return lockfile.input_row(source, file, spec["sha256"], [doc["iso3"]])
