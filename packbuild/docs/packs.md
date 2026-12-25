@@ -49,6 +49,10 @@ IATA code: of the cities of its country within 60 km, the highest population / (
 Attribution records (`placewise.model.Source`) are in `packbuild/sources/__init__.py`; building
 them checks each licence against `placewise.constants.licences`.
 
+Natural Earth labels some states as one another (nine of Guyana's ten regions, four of Eritrea's,
+Ecuador's Napo and Tungurahua, a Slovenian pair): `packbuild.state_names` finds them by the cities in
+them and gives each its own code and name.
+
 Ids: `iso:CA`, `iso:CA-ON` where the ISO code is real and unique, otherwise Natural Earth's own
 code (`ne:SOL`, `ne:BIH-4801`); `geonames:<id>`; `ourairports:<ident>`.
 
@@ -511,7 +515,8 @@ unless its source is refused or blocked (`candidates.py`, `sources.lock.json`).
 - **Layer.** One `admin2` polygon layer per pack, with these columns:
   - `id`: `codab:<pcode>`, `n03:`, `vg250:`, `insee:dep:`, `ons:`, `abs:lga:` or
     `gb:<ISO3>:<shapeID>`;
-  - `name`: English where the source has it;
+  - `name`: English where the source has it; empty where its name only says it has none ("n.a349",
+    `packbuild.clean_names`), and then the unit answers nothing;
   - `name_<tag>`: every language the source tags;
   - `country`: ISO alpha-2;
   - `type`;

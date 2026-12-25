@@ -13,6 +13,8 @@
 //! pick's rule is "polygon" or "nearest"; "derived" for a row whose `method` says its outline was
 //! drawn from other data, which answers only the points it holds.
 //!
+//! A unit whose source gives it no name answers nothing, and no neighbour answers in its place.
+//!
 //! Admin 3 (the share-alike packs' `admin3` layers) is answered by the same rules into its own
 //! field.
 
@@ -87,9 +89,11 @@ impl Admin2 {
             if pts.is_empty() {
                 continue;
             }
+            let names = cat.strs_or_empty(layer.key, "name")?;
+            let named = |r: i64| r >= 0 && !names.get(r as usize).is_empty();
             let row = layer.holding(cat, lat, lon, &code, &pts, |_| true)?.row;
             for (j, &r) in row.iter().enumerate() {
-                if r >= 0 {
+                if named(r) {
                     out.put(
                         field,
                         pts[j],
@@ -108,7 +112,7 @@ impl Admin2 {
                 .collect();
             let near = layer.nearest(cat, lat, lon, &code, &miss, shore_km, |r| !layer.is_derived(r))?;
             for (&p, (_, r)) in miss.iter().zip(near) {
-                if r >= 0 {
+                if named(r) {
                     out.put(field, p, layer.key, r, Rule::Nearest, Make::Own);
                 }
             }
