@@ -4,11 +4,16 @@ states, governorates or districts where a pack has one.
 `Higher(lat, lon)` gives each point's unit, a number from 0, or -1 outside the country. Without an
 official layer the whole country is unit 0 (Natural Earth's own states are 1:10m, up to a few km off, so
 they are not used). Ground the country's official layer leaves out is a unit of its own.
+
+Contested ground (the world pack's `worldviews` areas) is outside unless the official layer has it: a row
+drawn there would name one country's town where the answer depends on whom you ask.
 """
 
 import numpy as np
 
 from ..towns import country_codes
+
+CONTESTED = ("Disputed", "Indeterminate", "Breakaway")
 
 
 class Higher:
@@ -18,6 +23,9 @@ class Higher:
         self.country, self._code = country, country_codes(world)
         self.layer, self.names = layer, [country]
         self.sources = tuple(layer.sources) if layer is not None else ()  # credited by what is clipped to it
+        self._views = world["worldviews"]
+        kinds = self._views.column("type").tolist()
+        self._contested = np.array([k in CONTESTED for k in kinds] + [False])  # the last: in no area
         if layer is not None:
             keep = np.ones(len(layer.column("id")), dtype=bool)
             if "country" in layer.fields:
@@ -33,9 +41,11 @@ class Higher:
     def __call__(self, lat, lon):
         lat, lon = np.asarray(lat, dtype=np.float64), np.asarray(lon, dtype=np.float64)
         out = np.where(self._code(lon, lat) == self.country, 0, -1).astype(np.int64)
+        here = np.flatnonzero(out == 0)
+        contested = self._contested[np.asarray(self._views.query(lat[here], lon[here]), dtype=np.int64)]
         if self.layer is not None:
-            here = np.flatnonzero(out == 0)
             out[here] = self._unit[np.asarray(self.layer.query(lat[here], lon[here]), dtype=np.int64)]
+        out[here[contested & (out[here] == 0)]] = -1
         return out
 
 

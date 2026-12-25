@@ -168,3 +168,10 @@ def test_a_taluk_s_name_never_takes_a_bigger_town():
     lat, lon, texts = places(("Domchanch", 24.43, 85.64, 300, 1), ("Domchanch", 24.47, 85.69, 50, 1))
     town, _, rural = refined(g, lat, lon, texts)
     assert (town[:300] == rural).all() and (town[300:] == 0).all()
+
+
+def test_one_town_in_two_scripts_is_one():
+    same = {"بوسكورة": "Bouskoura", "برشيد": "Berrechid", "عين حرودة": "Aïn Harrouda", "الخفجي": "Al Khafji",
+            "ورزازات": "Ouarzazate", "القنفذة": "Al Qunfudhah"}  # fmt: skip
+    for arabic, latin in same.items():
+        assert refine.skeleton(gz.bare(gz.key(arabic))) == refine.skeleton(gz.bare(gz.key(latin))), latin

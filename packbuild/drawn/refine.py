@@ -14,6 +14,7 @@ Corrections by where the points of a name lie:
 
 import itertools
 import re
+from collections import Counter
 from dataclasses import replace
 
 import numpy as np
@@ -39,6 +40,9 @@ _AREA = re.compile(
     r"|\b(sub[ -]?dist(rict)?|tehsil|tahsil|taluka?|mandal|block|rural|sadar)\b.*)$"
 )
 COUNTRYSIDE = "countryside"
+SCATTERED = 3  # a name with this many towns of its own is a region's
+_ARTICLES = frozenset(("al", "el", "ad", "ar", "as", "ash", "at", "az", "an"))
+_LATIN = str.maketrans(dict(zip("بتثجدذرزسشصضطظغفقكلمنخ", "bttjddrzsssdtzgfkklmnk", strict=True)))
 # parts of a city that GeoNames has no row for, by the city they are in. Only official parts: Ernakulam is in
 # the Kochi Municipal Corporation; the others are districts (ahya') of the cities of Giza and Cairo
 ALSO = {
@@ -70,9 +74,15 @@ def whole_city(country):
 
 
 def skeleton(key):
-    """A name's consonants, doubled ones once, h left out: how it sounds more than how it is spelled."""
-    key = re.sub(r"[^a-z]", "", key).replace("w", "v").replace("ph", "f").replace("q", "k").replace("c", "k")
-    return key[:1] + re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiouyh]", "", key[1:]))
+    """A name's consonants, doubled ones once, h left out: how it sounds more than how it is spelled. Arabic
+    letters are read as Latin ones; the article and the letters that may be vowels (w, y) are left out."""
+    words = [w[2:] if w.startswith("ال") and len(w) > 4 else w for w in key.split()]
+    words = [w for w in words if w not in _ARTICLES]
+    text = "".join(words).translate(_LATIN)
+    text = (
+        re.sub(r"[^a-z]", "", text).replace("ch", "s").replace("ph", "f").replace("q", "k").replace("c", "k")
+    )
+    return re.sub(r"(.)\1+", r"\1", re.sub(r"[aeiouyhwv]", "", text))
 
 
 def sections(gazetteer, lat, lon, texts):
@@ -113,7 +123,8 @@ def parents(gazetteer):
 
 
 def spellings(gazetteer, town, towns):
-    """`town` with the towns of their own that a city in reach spells otherwise given to that city."""
+    """`town` with the towns of their own that a city in reach spells otherwise given to that city, and
+    the ones whose name is all over the country (Al Dhafra, a region) given up."""
     first = len(gazetteer)
     by_bones = {}
     for k, rows in gazetteer.by_key.items():
@@ -127,6 +138,10 @@ def spellings(gazetteer, town, towns):
             away = km(towns.lat[own], towns.lon[own], gazetteer.lat[rows], gazetteer.lon[rows]) / limit[rows]
             if away.min() <= 1.0:
                 move[own] = rows[int(np.argmin(away))]
+    many = Counter(gz.key(name) for name in towns.names[first:])
+    for own in range(first, len(towns)):
+        if move[own] == own and many[gz.key(towns.names[own])] >= SCATTERED:
+            move[own] = NONE
     return np.where(town == NONE, NONE, move[np.maximum(town, 0)])
 
 
