@@ -48,7 +48,10 @@
         "^Oyón-Oion$",
         "Oyón"
       ]
-    ]
+    ],
+    "spelling": {
+      "Villanueva de Castellón": "Castelló"
+    }
   },
   "links": {
     "geoboundaries:28895703B10303272353837": "",
@@ -93,7 +96,6 @@
     "geoboundaries:28895703B49038192837344": "",
     "geoboundaries:28895703B49460965038302": "",
     "geoboundaries:28895703B50739230707465": "",
-    "geoboundaries:28895703B51827246995206": "",
     "geoboundaries:28895703B52011294719496": "",
     "geoboundaries:28895703B52385539828520": "",
     "geoboundaries:28895703B5259231655304": "",
@@ -167,9 +169,10 @@
     "geoboundaries:28895703B99637008116541": ""
   },
   "known_limits": [
+    "A resort that is a part of a municipio of another name answers with the municipio (Magaluf with Calvià, Maspalomas with San Bartolomé de Tirajana, Corralejo with La Oliva), and its own name is not in the answer.",
     "Borders of 2018: the few municipios made or merged since then are missing.",
     "Where the official name has two languages (Alicante/Alacant), the first is shown for a unit without a GeoNames town; the whole name stays an alias.",
     "Some municipios are named after no town in them (Calvià, Santa Lucía de Tirajana, Getxo): people there may write the town (Magaluf, Vecindario, Algorta).",
-    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1."
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
   ]
 }

@@ -232,9 +232,10 @@
     "geoboundaries:92750298B99295095623800": ""
   },
   "known_limits": [
+    "A frazione answers with its comune (Burano and Mestre with Venezia, Ostia with Roma, Porto Cervo with Arzachena), and its own name is not in the answer.",
     "Borders of 2023: the few comuni merged since then (Setteville, Santa Caterina d'Este) answer under their former names.",
     "The file has only the Italian names. In South Tyrol the German and Ladin ones come from GeoNames, for units linked to it.",
     "One unit has no name and names no town.",
-    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1."
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
   ]
 }

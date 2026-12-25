@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "iso3": "GRC",
+  "status": "refused",
+  "reasons": [
+    "The only file of the 326 dimoi within reach (geoBoundaries ADM3, 2010) cites \"Wikimedia Commons\" without naming a file or an author, under a CC0 label: who drew the borders is not known, so the licence is not either."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC0-1.0",
+    "upstream": "Wikimedia Commons, file not named",
+    "date": "2010"
+  },
+  "layers": {},
+  "town": "",
+  "known_limits": [
+    "The dimos of 2011 is a wide municipality (Thira for the whole of Santorini): whether it or its community is the town is still to be settled, once there is a file with a known origin (geodata.gov.gr, or the Greek COD-AB on data.humdata.org)."
+  ]
+}
