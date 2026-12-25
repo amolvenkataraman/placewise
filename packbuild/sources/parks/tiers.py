@@ -11,6 +11,8 @@ import unicodedata
 from placewise.constants.parks import LOCAL, NATIONAL, REGIONAL, STATE
 from placewise.engine.naming.rules import generic_park_name as generic_name  # the name rule the engine shares
 
+from ...garbled import repair
+
 # NPS UNIT_TYPE (plural, as the service has it) -> (tier, designation). Flagship types are
 # national; the rest (historic sites, memorials, battlefields) are small sites a person names only
 # nearby; linear units (trails, rivers, parkways) only from inside, their outline being a corridor.
@@ -264,8 +266,9 @@ def _eea_designation(english):
 
 
 def eea_name(site_name):
-    """A site's name without Sweden's id prefix or Latvia's zone code; ALL CAPS in title case."""
-    name = " ".join((site_name or "").split())
+    """A site's name without Sweden's id prefix or Latvia's zone code; ALL CAPS in title case, and
+    accents that were garbled (packbuild.garbled) repaired."""
+    name = " ".join(repair(site_name or "").split())
     name = _EEA_ZONE_SUFFIX.sub("", _EEA_ID_PREFIX.sub("", name)).strip()
     if name.isdigit():
         return ""

@@ -71,6 +71,9 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   the names it has and what is known to be missing.
 - **Credits in the index.** `index-v3.json` has the title, licence, credit line and notice of every
   source ([docs/pack-format.md](docs/pack-format.md#index-v3json)).
+- **European park outlines return**, from the data release after 2026.12.1: 13,473 parks in 36
+  countries, carried over from 2026.11.1 while the EEA's server is down
+  ([docs/parks.md](docs/parks.md#europe-eur-parks)).
 - **Mirrors.** `data.mirrors` and `--mirror` name copies to try first. Each copy is checked against
   the index's SHA-256.
 - **Updates download only what changed.** A release lists every pack with the release it was
