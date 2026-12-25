@@ -20,6 +20,7 @@ def area(poly):
 
 
 def test_pieces_of_one_unit_become_one_outline():
+    pytest.importorskip("shapely")
     table = Table(
         {"town": ["a", "b", "a", ""], "name": ["A", "B", "A", "sea"]},
         [[square(0, 50)], [square(0.2, 50)], [square(0.1, 50)], [square(0.3, 50)]],
@@ -31,6 +32,7 @@ def test_pieces_of_one_unit_become_one_outline():
 
 
 def test_a_seam_between_pieces_is_filled_and_a_lake_is_not():
+    pytest.importorskip("shapely")
     ring = np.array([(0, 50), (0.3, 50), (0.3, 50.3), (0, 50.3), (0, 50)])
     seam, lake = square(0.05, 50.05, 0.1, 0.0001)[0], square(0.05, 50.1)[0]
     out = members.join(Table({"town": ["a"]}, [[[ring, seam, lake]]]), "town")
@@ -38,6 +40,7 @@ def test_a_seam_between_pieces_is_filled_and_a_lake_is_not():
 
 
 def test_pieces_that_overlap_are_refused():
+    pytest.importorskip("shapely")
     with pytest.raises(rec.RecordError, match="overlap"):
         members.join(Table({"town": ["a", "a"]}, [[square(0, 50)], [square(0.05, 50)]]), "town")
 

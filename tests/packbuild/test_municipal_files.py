@@ -97,6 +97,7 @@ def test_unless_names_columns_of_the_layer():
 
 
 def test_geojson_a_service_gives_in_pages(tmp_path, monkeypatch):
+    pytest.importorskip("pyogrio")
     geojson(tmp_path / "units.geojson")
     whole = json.loads((tmp_path / "units.geojson").read_text(encoding="utf-8"))
     half = len(whole["features"]) // 2

@@ -152,6 +152,7 @@ def test_a_unit_without_a_code_goes_to_the_parent_holding_most_of_it():
 
 
 def test_a_parent_is_known_by_its_column_or_its_id(monkeypatch):
+    pytest.importorskip("shapely")
     from types import SimpleNamespace as Row
 
     parents = [Row(id="Ogre", attributes={"name": "1 Ogre"}), Row(id="Riga", attributes={"name": "2 Riga"})]
