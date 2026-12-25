@@ -1,0 +1,342 @@
+{
+  "schema": 1,
+  "iso3": "LVA",
+  "status": "draft",
+  "reasons": [
+    "The parishes and towns of the file carry no municipality, so each goes to the one of the publisher's own municipalities that holds it. The 42 of today (35 novadi and seven state cities) take the place of the world pack's 119, which are those of 2011.",
+    "The file is of 2021, with 43: the merger of Varakļānu novads into Madonas novads is made here from its parishes. FAO's list of 2025 has the same 42 names."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Valsts zemes dienests (VZD), State Land Service of Latvia",
+    "date": "2021"
+  },
+  "units": {
+    "level": "admin2",
+    "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM2/geoBoundaries-LVA-ADM2.geojson",
+    "sha256": "1233852cf0893311357e7fae5da3092aec10e68f60f575f969d9e62b562dc825",
+    "size": 35169981,
+    "format": "geojson",
+    "id": {
+      "column": "shapeID",
+      "prefix": "geoboundaries:"
+    },
+    "names": [
+      {
+        "column": "shapeName",
+        "tag": "lv"
+      }
+    ],
+    "type": {
+      "value": "pagasts"
+    }
+  },
+  "state": {
+    "within": {
+      "level": "admin1",
+      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM1/geoBoundaries-LVA-ADM1.geojson",
+      "sha256": "2966ba92efbac546c8a4135a02c8b471b4de5a3fd24310cf41c18e8fecf3c9c1",
+      "size": 11543719,
+      "format": "geojson",
+      "id": {
+        "column": "shapeName"
+      },
+      "names": [
+        {
+          "column": "shapeName",
+          "tag": "lv"
+        }
+      ],
+      "type": {
+        "value": "novads"
+      },
+      "source": {
+        "id": "geoboundaries",
+        "licence": "CC-BY-4.0",
+        "upstream": "Valsts zemes dienests (VZD), State Land Service of Latvia",
+        "date": "2021"
+      }
+    }
+  },
+  "states": {
+    "Aizkraukles novads": {
+      "id": "iso:LV-002",
+      "name": "Aizkraukles novads"
+    },
+    "Alūksnes novads": {
+      "id": "iso:LV-007",
+      "name": "Alūksnes novads"
+    },
+    "Augšdaugavas novads": {
+      "id": "iso:LV-111",
+      "name": "Augšdaugavas novads"
+    },
+    "Balvu novads": {
+      "id": "iso:LV-015",
+      "name": "Balvu novads"
+    },
+    "Bauskas novads": {
+      "id": "iso:LV-016",
+      "name": "Bauskas novads"
+    },
+    "Cēsu novads": {
+      "id": "iso:LV-022",
+      "name": "Cēsu novads"
+    },
+    "Daugavpils": {
+      "id": "iso:LV-DGV",
+      "name": "Daugavpils",
+      "type": "City",
+      "why": "The world pack calls the city (ne:LVA-4850) \"Daugavpils novads\" in Latvian, the municipality around it."
+    },
+    "Dienvidkurzemes novads": {
+      "id": "iso:LV-112",
+      "name": "Dienvidkurzemes novads"
+    },
+    "Dobeles novads": {
+      "id": "iso:LV-026",
+      "name": "Dobeles novads"
+    },
+    "Gulbenes novads": {
+      "id": "iso:LV-033",
+      "name": "Gulbenes novads"
+    },
+    "Jelgavas": {
+      "id": "ne:LVA-4849",
+      "name": "Jelgava",
+      "type": "City"
+    },
+    "Jelgavas novads": {
+      "id": "ne:LVA-1084",
+      "name": "Jelgavas novads"
+    },
+    "Jēkabpils novads": {
+      "id": "iso:LV-042",
+      "name": "Jēkabpils novads"
+    },
+    "Jūrmalas": {
+      "id": "iso:LV-JUR",
+      "name": "Jūrmala",
+      "type": "City"
+    },
+    "Krāslavas novads": {
+      "id": "iso:LV-047",
+      "name": "Krāslavas novads"
+    },
+    "Kuldīgas novads": {
+      "id": "iso:LV-050",
+      "name": "Kuldīgas novads"
+    },
+    "Liepājas": {
+      "id": "iso:LV-LPX",
+      "name": "Liepāja",
+      "type": "City"
+    },
+    "Limbažu novads": {
+      "id": "iso:LV-054",
+      "name": "Limbažu novads"
+    },
+    "Ludzas novads": {
+      "id": "iso:LV-058",
+      "name": "Ludzas novads"
+    },
+    "Līvānu novads": {
+      "id": "iso:LV-056",
+      "name": "Līvānu novads"
+    },
+    "Madonas novads": {
+      "id": "iso:LV-059",
+      "name": "Madonas novads"
+    },
+    "Mārupes novads": {
+      "id": "iso:LV-062",
+      "name": "Mārupes novads"
+    },
+    "Ogres novads": {
+      "id": "iso:LV-067",
+      "name": "Ogres novads"
+    },
+    "Olaines novads": {
+      "id": "iso:LV-068",
+      "name": "Olaines novads"
+    },
+    "Preiļu novads": {
+      "id": "iso:LV-073",
+      "name": "Preiļu novads"
+    },
+    "Ropažu novads": {
+      "id": "iso:LV-080",
+      "name": "Ropažu novads"
+    },
+    "Rēzeknes": {
+      "id": "ne:LVA-4851",
+      "name": "Rēzekne",
+      "type": "City"
+    },
+    "Rēzeknes novads": {
+      "id": "ne:LVA-1066",
+      "name": "Rēzeknes novads"
+    },
+    "Rīga": {
+      "id": "iso:LV-RIX",
+      "name": "Rīga",
+      "type": "City"
+    },
+    "Salaspils novads": {
+      "id": "iso:LV-087",
+      "name": "Salaspils novads"
+    },
+    "Saldus novads": {
+      "id": "iso:LV-088",
+      "name": "Saldus novads"
+    },
+    "Saulkrastu novads": {
+      "id": "iso:LV-089",
+      "name": "Saulkrastu novads"
+    },
+    "Siguldas novads": {
+      "id": "iso:LV-091",
+      "name": "Siguldas novads"
+    },
+    "Smiltenes novads": {
+      "id": "iso:LV-094",
+      "name": "Smiltenes novads"
+    },
+    "Talsu novads": {
+      "id": "iso:LV-097",
+      "name": "Talsu novads"
+    },
+    "Tukuma novads": {
+      "id": "iso:LV-099",
+      "name": "Tukuma novads"
+    },
+    "Valkas novads": {
+      "id": "iso:LV-101",
+      "name": "Valkas novads"
+    },
+    "Valmieras novads": {
+      "id": "iso:LV-113",
+      "name": "Valmieras novads"
+    },
+    "Ventspils": {
+      "id": "ne:LVA-4852",
+      "name": "Ventspils",
+      "type": "City"
+    },
+    "Ventspils novads": {
+      "id": "ne:LVA-934",
+      "name": "Ventspils novads"
+    },
+    "Ādažu novads": {
+      "id": "iso:LV-011",
+      "name": "Ādažu novads"
+    },
+    "Ķekavas novads": {
+      "id": "iso:LV-052",
+      "name": "Ķekavas novads"
+    }
+  },
+  "type": "Municipality",
+  "known_limits": [
+    "Borders of 2021, with the merger of 2025. The ids of the municipalities that kept their name and code are the world pack's."
+  ],
+  "moves": [
+    {
+      "units": [
+        "geoboundaries:27541924B78395496310678",
+        "geoboundaries:27541924B80476747550323",
+        "geoboundaries:27541924B76444733337107"
+      ],
+      "to": "Madonas novads",
+      "why": "Varakļānu novads became a part of Madonas novads on 1 July 2025"
+    }
+  ],
+  "replaced": {
+    "ids": [
+      "iso:LV-001",
+      "iso:LV-003",
+      "iso:LV-004",
+      "iso:LV-005",
+      "iso:LV-006",
+      "iso:LV-008",
+      "iso:LV-009",
+      "iso:LV-010",
+      "iso:LV-012",
+      "iso:LV-013",
+      "iso:LV-014",
+      "iso:LV-017",
+      "iso:LV-018",
+      "iso:LV-019",
+      "iso:LV-020",
+      "iso:LV-021",
+      "iso:LV-023",
+      "iso:LV-024",
+      "iso:LV-027",
+      "iso:LV-028",
+      "iso:LV-029",
+      "iso:LV-030",
+      "iso:LV-031",
+      "iso:LV-032",
+      "iso:LV-034",
+      "iso:LV-035",
+      "iso:LV-036",
+      "iso:LV-037",
+      "iso:LV-038",
+      "iso:LV-039",
+      "iso:LV-040",
+      "iso:LV-043",
+      "iso:LV-044",
+      "iso:LV-045",
+      "iso:LV-046",
+      "iso:LV-048",
+      "iso:LV-049",
+      "iso:LV-051",
+      "iso:LV-053",
+      "iso:LV-055",
+      "iso:LV-057",
+      "iso:LV-060",
+      "iso:LV-061",
+      "iso:LV-063",
+      "iso:LV-064",
+      "iso:LV-065",
+      "iso:LV-066",
+      "iso:LV-069",
+      "iso:LV-070",
+      "iso:LV-071",
+      "iso:LV-072",
+      "iso:LV-074",
+      "iso:LV-075",
+      "iso:LV-076",
+      "iso:LV-078",
+      "iso:LV-079",
+      "iso:LV-081",
+      "iso:LV-082",
+      "iso:LV-083",
+      "iso:LV-084",
+      "iso:LV-085",
+      "iso:LV-086",
+      "iso:LV-090",
+      "iso:LV-092",
+      "iso:LV-093",
+      "iso:LV-095",
+      "iso:LV-096",
+      "iso:LV-098",
+      "iso:LV-100",
+      "iso:LV-102",
+      "iso:LV-103",
+      "iso:LV-104",
+      "iso:LV-105",
+      "iso:LV-107",
+      "iso:LV-108",
+      "iso:LV-109",
+      "iso:LV-110",
+      "iso:LV-VMR",
+      "ne:LVA-1081",
+      "ne:LVA-1085",
+      "ne:LVA-4850",
+      "ne:LVA-5725"
+    ],
+    "why": "the municipalities of 2011 joined into fewer on 1 July 2021 (and Varakļāni into Madona in 2025); the city of Daugavpils has its ISO code here"
+  }
+}

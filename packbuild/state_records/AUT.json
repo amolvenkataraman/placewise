@@ -1,58 +1,84 @@
 {
   "schema": 1,
   "iso3": "AUT",
-  "status": "needs-decision",
+  "status": "draft",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-aut, read 2026-12-25) says \"Boundaries from Federal Office of Metrology and Surveying, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 131 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
-    "Dissolved from the publisher's own second level, which carry the first level's code."
+    "The first digit of a Gemeinde's number is its Land. The nine Länder are the world pack's admin 1."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
-    "upstream": "Federal Office of Metrology and Surveying (BEV)",
-    "date": "2024-12-02"
+    "id": "statistik-austria-gemeinden",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistik Austria, Gliederung Österreichs in Gemeinden",
+    "date": "2021-01-01"
   },
   "units": {
-    "level": "admin2",
-    "format": "pack",
-    "pack": "western-europe",
-    "layer": "admin2"
+    "level": "admin3",
+    "url": "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/81df08cced08b02a873f6375e17424e053a99ac0/2021/simplified-95/gemeinden_95_geo.json",
+    "sha256": "bc9aefd4c0c08920107b5bbcab1eebff2c027812ee444b64387caf33317cd5ae",
+    "size": 9698971,
+    "format": "geojson",
+    "id": {
+      "column": "iso",
+      "prefix": "gkz:"
+    },
+    "names": [
+      {
+        "column": "name",
+        "tag": "de"
+      }
+    ],
+    "type": {
+      "value": "Gemeinde"
+    },
+    "merged": {
+      "70330": "70327",
+      "70341": "70327"
+    }
+  },
+  "filter": {
+    "drop": [
+      {
+        "column": "iso",
+        "matches": "^9(?!0001$)",
+        "why": "the 23 districts of Vienna, drawn over the city"
+      }
+    ]
   },
   "state": {
-    "column": "id",
-    "matches": "^codab:AUT\\.(\\d+)\\."
+    "column": "iso",
+    "matches": "^(\\d)"
   },
   "states": {
-    "001": {
+    "1": {
       "id": "iso:AT-1"
     },
-    "002": {
+    "2": {
       "id": "iso:AT-2"
     },
-    "003": {
+    "3": {
       "id": "iso:AT-3"
     },
-    "004": {
+    "4": {
       "id": "iso:AT-4"
     },
-    "005": {
+    "5": {
       "id": "iso:AT-5"
     },
-    "006": {
+    "6": {
       "id": "iso:AT-6"
     },
-    "007": {
+    "7": {
       "id": "iso:AT-7"
     },
-    "008": {
+    "8": {
       "id": "iso:AT-8"
     },
-    "009": {
+    "9": {
       "id": "iso:AT-9"
     }
   },
+  "type": "State",
   "known_limits": [
-    "Borders of December 2024."
-  ],
-  "type": "State"
+    "Borders of 1 January 2021, simplified to 5% of the publisher's vertices by the copy's author: no border of a Land has moved since."
+  ]
 }

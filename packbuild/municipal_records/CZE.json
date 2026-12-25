@@ -1,34 +1,32 @@
 {
   "schema": 1,
   "iso3": "CZE",
-  "status": "needs-decision",
+  "status": "draft",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-cze, read 2026-12-25) says \"Boundaries from Land Survey Office, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 135 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "The obec is the municipality and the town addresses name: Český Krumlov, Karlovy Vary, Brno.",
-    "Prague is one obec: its districts (Praha 1) are not in the file, and addresses write Praha.",
-    "Measured on 60,000 places: right for 96.7%, 78.2% as published."
+    "ČÚZK's own file takes the place of COD-AB's, whose borders came through EuroGeographics.",
+    "Prague is one obec: its districts (Praha 1) are not in the answer, and addresses write Praha."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
-    "upstream": "Český úřad zeměměřický a katastrální (ČÚZK), Land Survey Office, published by EuroGeographics",
-    "date": "2022-10-01",
-    "note": "ČÚZK's own file (RÚIAN) is at services.cuzk.gov.cz, to which services.cuzk.cz now sends every request and which couldn't be reached."
+    "id": "cuzk-ruian",
+    "licence": "CC-BY-4.0",
+    "upstream": "Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN",
+    "date": "2026-12-24"
   },
   "layers": {
     "admin3": {
-      "url": "https://data.humdata.org/dataset/8d38d926-22ae-4ab8-9822-0f8824a6f594/resource/4628be6f-a127-4364-bb2d-7b42d4bf3ba1/download/cze_admin_boundaries.gdb.zip",
-      "sha256": "08d1eb08c5efa963763c0c3caa8fb3435a1c3ab8721e462b40ef14487e4338b3",
-      "size": 8924807,
-      "format": "filegdb",
-      "layer": "cze_admin3",
+      "url": "https://services.cuzk.cz/shp/stat/epsg-5514/1.zip",
+      "sha256": "38386bc3d9a303c93c81cf1b341581ffea45c7bf479b45a1e33584d678ca2578",
+      "size": 252713220,
+      "format": "shapefile",
+      "member": "1/OBCE_P.shp",
       "id": {
-        "column": "adm3_pcode",
-        "prefix": "codab:"
+        "column": "KOD",
+        "prefix": "ruian:obec:"
       },
       "names": [
         {
-          "column": "adm3_name",
+          "column": "NAZEV",
           "tag": "cs"
         }
       ],
@@ -42,17 +40,18 @@
     "show_tag": "cs",
     "town_names": true,
     "english": [
-      "codab:CZE.004.002.054",
-      "codab:CZE.008.005.070",
-      "codab:CZE.014.003.006"
+      "ruian:obec:598917",
+      "ruian:obec:579815",
+      "ruian:obec:556751",
+      "ruian:obec:559717"
     ]
   },
   "links": {},
   "rollups": [],
   "known_limits": [
     "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it.",
-    "Borders of October 2022: what changed since then is missing.",
+    "Borders of 24 December 2026.",
     "The military areas (vojenské újezdy) are units of the file like any other.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
+    "The okres of a place is the world pack's or none: this pack has only the obce."
   ]
 }

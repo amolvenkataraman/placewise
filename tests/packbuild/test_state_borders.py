@@ -44,7 +44,8 @@ def test_records_are_sound(iso3):
     )
     code = BY_ALPHA3[iso3].alpha2
     for entry in doc["states"].values():
-        assert entry["id"].startswith((f"iso:{code}-", f"ne:{iso3}", "codab:"))
+        own = entry["id"].startswith(("istat:", "rpe:")) and entry.get("why")  # the publisher's, and why
+        assert own or entry["id"].startswith((f"iso:{code}-", f"ne:{iso3}", "codab:"))
     assert not set(doc["states"]) & set(doc.get("left_out", {}))
 
 
@@ -148,6 +149,24 @@ def test_a_unit_without_a_code_goes_to_the_parent_holding_most_of_it():
     parents = [square(0, 0), square(1, 0)]
     shapes = [square(0.7, 0.2, 0.5), square(0.9, 0.2, 0.5), square(8, 8)]
     assert dissolve._within(shapes, parents) == [0, 1, None]
+
+
+def test_a_parent_is_known_by_its_column_or_its_id(monkeypatch):
+    from types import SimpleNamespace as Row
+
+    parents = [Row(id="Ogre", attributes={"name": "1 Ogre"}), Row(id="Riga", attributes={"name": "2 Riga"})]
+    feats = [feature((0, 0, 1, 1)), feature((1, 0, 2, 1))]
+    monkeypatch.setattr(dissolve, "units", lambda *a: (parents, feats))
+    shapes = [dissolve.polygon(feature((1.2, 0.2, 1.4, 0.4)))]
+    for rule, key in (({}, "Riga"), ({"column": "name", "matches": r"^(\d)"}, "2")):
+        doc = {"state": {"within": {"level": "admin1"}} | rule}
+        assert dissolve.state_of(doc, [Row(id="u", attributes={})], shapes, None, None) == [key]
+
+
+def test_the_ids_a_state_may_have():
+    good = ("iso:SI-092", "ne:LVA-4850", "codab:VN75", "istat:113", "rpe:obcina:92")
+    assert all(rec.STATE_ID.fullmatch(i) for i in good)
+    assert not any(rec.STATE_ID.fullmatch(i) for i in ("iso:92", "ne:92", "istat:", "Genova"))
 
 
 # --- which admin1 a state is

@@ -1,39 +1,40 @@
 {
   "schema": 1,
   "iso3": "AUT",
-  "status": "needs-decision",
+  "status": "draft",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-aut, read 2026-12-25) says \"Boundaries from Federal Office of Metrology and Surveying, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 131 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "The Gemeinde is the municipality and the town addresses name: Hallstatt, Kitzbühel, Schwechat.",
-    "Vienna is one Gemeinde: the file has no Bezirke, and addresses write Wien.",
-    "Measured on 60,000 places: right for 96.8%, 79.0% as published."
+    "Statistik Austria's borders of 2021 take the place of COD-AB's, which came through EuroGeographics. Matrei am Brenner, the one merger since, is joined here from its three former Gemeinden.",
+    "Vienna is one Gemeinde: its 23 districts are left out, and addresses write Wien."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
-    "upstream": "Bundesamt für Eich- und Vermessungswesen (BEV), published by EuroGeographics",
-    "date": "2024-12-02",
-    "note": "Statistik Austria's own file (CC BY 4.0, 2026) is listed at data.statistik.gv.at but served from www.statistik.gv.at, which wasn't among the hosts allowed and wasn't tried."
+    "id": "statistik-austria-gemeinden",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistik Austria, Gliederung Österreichs in Gemeinden",
+    "date": "2021-01-01"
   },
   "layers": {
     "admin3": {
-      "url": "https://data.humdata.org/dataset/19b7af89-3629-4de5-96f0-60b25be4b963/resource/c2158c56-8bd0-4232-958e-b5472dfe6283/download/aut_admin_boundaries.gdb.zip",
-      "sha256": "e3b25f93c0c77fc89f091df0cf653688b1508cad922e57420fd23e7c20ffa4c5",
-      "size": 6074040,
-      "format": "filegdb",
-      "layer": "aut_admin3",
+      "url": "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/81df08cced08b02a873f6375e17424e053a99ac0/2021/simplified-95/gemeinden_95_geo.json",
+      "sha256": "bc9aefd4c0c08920107b5bbcab1eebff2c027812ee444b64387caf33317cd5ae",
+      "size": 9698971,
+      "format": "geojson",
       "id": {
-        "column": "adm3_pcode",
-        "prefix": "codab:"
+        "column": "iso",
+        "prefix": "gkz:"
       },
       "names": [
         {
-          "column": "adm3_name",
+          "column": "name",
           "tag": "de"
         }
       ],
       "type": {
         "value": "Gemeinde"
+      },
+      "merged": {
+        "70330": "70327",
+        "70341": "70327"
       }
     }
   },
@@ -41,45 +42,60 @@
   "clean": {
     "show_tag": "de",
     "town_names": true,
+    "spelling": {
+      "Zwettl-Niederösterreich": "Zwettl"
+    },
+    "english": [
+      "gkz:70406",
+      "gkz:32530",
+      "gkz:41343",
+      "gkz:20643",
+      "gkz:31836",
+      "gkz:20605",
+      "gkz:20414"
+    ],
     "replace": [
       [
         "\\ba\\.d\\.\\s*",
         "an der "
+      ],
+      [
+        "\\ba\\.M\\.$",
+        "am Manhartsberg"
       ]
-    ],
-    "spelling": {
-      "Lenzing an der Ager": "Lenzing",
-      "Zwettl-Niederösterreich": "Zwettl"
-    },
-    "english": [
-      "codab:AUT.002.006.005",
-      "codab:AUT.002.006.032",
-      "codab:AUT.003.018.031",
-      "codab:AUT.007.004.006"
+    ]
+  },
+  "filter": {
+    "drop": [
+      {
+        "column": "iso",
+        "matches": "^9(?!0001$)",
+        "why": "the 23 districts of Vienna, drawn over the city"
+      }
     ]
   },
   "links": {
-    "codab:AUT.002.003.002": "geonames:2776497",
-    "codab:AUT.002.004.016": "geonames:2766010",
-    "codab:AUT.002.005.019": "geonames:2761547",
-    "codab:AUT.003.019.020": "geonames:2771882",
-    "codab:AUT.004.007.004": "geonames:2780547",
-    "codab:AUT.004.007.015": "geonames:2767249",
-    "codab:AUT.004.013.035": "geonames:2767280",
-    "codab:AUT.004.017.002": "geonames:2782287",
-    "codab:AUT.005.003.036": "geonames:2761941",
-    "codab:AUT.006.003.030": "geonames:2778079",
-    "codab:AUT.006.003.035": "geonames:2765207",
-    "codab:AUT.006.004.011": "geonames:2772800",
-    "codab:AUT.006.004.019": "geonames:2780316",
-    "codab:AUT.006.004.024": "geonames:2772564",
-    "codab:AUT.003.020.008": "geonames:2768236"
+    "gkz:20305": "geonames:2776497",
+    "gkz:20432": "geonames:2766010",
+    "gkz:20531": "geonames:2761547",
+    "gkz:31922": "geonames:2771882",
+    "gkz:40704": "geonames:2780547",
+    "gkz:40715": "geonames:2767249",
+    "gkz:41344": "geonames:2767280",
+    "gkz:41702": "geonames:2782287",
+    "gkz:50338": "geonames:2761941",
+    "gkz:60664": "geonames:2778079",
+    "gkz:60669": "geonames:2765207",
+    "gkz:61021": "geonames:2772800",
+    "gkz:61049": "geonames:2780316",
+    "gkz:61054": "geonames:2772564",
+    "gkz:32008": "geonames:2768236"
   },
   "rollups": [],
   "known_limits": [
+    "Simplified by the copy's author to 5% of the vertices: about one place in 37 of those tested, all beside a border, is in another Gemeinde than with COD-AB's finer file.",
     "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Igls answers Innsbruck.",
-    "Borders of December 2024: later mergers are missing.",
     "A Bezirk of Vienna is not in the answer as a town: the town is Wien.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
+    "The Bezirk of a place is the world pack's or none: this pack has only the Gemeinden."
   ]
 }

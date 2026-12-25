@@ -1,0 +1,716 @@
+{
+  "schema": 1,
+  "iso3": "SVN",
+  "status": "draft",
+  "reasons": [
+    "The občina is Slovenia's only level of self-government, the ISO 3166-2 code and the world pack's admin 1: the ISO code is GURS's number of the občina.",
+    "The world pack has 193 units. It lacks 22 of the 212 občine (Cirkulane, Ankaran and the others set up since 2006 among them), and its outlines of Podčetrtek and Bistrica ob Sotli are the wrong way round."
+  ],
+  "source": {
+    "id": "gurs-rpe",
+    "licence": "CC-BY-4.0",
+    "upstream": "Geodetska uprava Republike Slovenije (GURS), Register prostorskih enot",
+    "date": "2026-12-20"
+  },
+  "units": {
+    "level": "admin2",
+    "url": "https://raw.githubusercontent.com/stefanb/gurs-rpe/8e3f906d072182e7e87222d912f3511b45262d63/data/OBCINE.geojson",
+    "sha256": "0c71e5e5a0c922d3e1f3c98fc2f8d4f5b6fc1218718fe11d12104ab0e6193b0e",
+    "size": 14034960,
+    "format": "geojson",
+    "id": {
+      "column": "SIFRA",
+      "prefix": "rpe:obcina:"
+    },
+    "names": [
+      {
+        "column": "NAZIV",
+        "tag": "sl"
+      }
+    ],
+    "type": {
+      "value": "občina"
+    }
+  },
+  "state": {
+    "column": "SIFRA"
+  },
+  "states": {
+    "1": {
+      "id": "iso:SI-001"
+    },
+    "2": {
+      "id": "iso:SI-002"
+    },
+    "3": {
+      "id": "iso:SI-003"
+    },
+    "4": {
+      "id": "iso:SI-004"
+    },
+    "5": {
+      "id": "iso:SI-005"
+    },
+    "6": {
+      "id": "iso:SI-006"
+    },
+    "7": {
+      "id": "iso:SI-007"
+    },
+    "8": {
+      "id": "iso:SI-008"
+    },
+    "9": {
+      "id": "iso:SI-009"
+    },
+    "10": {
+      "id": "iso:SI-010",
+      "name": "Tišina"
+    },
+    "11": {
+      "id": "iso:SI-011"
+    },
+    "12": {
+      "id": "iso:SI-012"
+    },
+    "13": {
+      "id": "iso:SI-013"
+    },
+    "14": {
+      "id": "iso:SI-014"
+    },
+    "15": {
+      "id": "iso:SI-015"
+    },
+    "16": {
+      "id": "iso:SI-016"
+    },
+    "17": {
+      "id": "iso:SI-017"
+    },
+    "18": {
+      "id": "iso:SI-018"
+    },
+    "19": {
+      "id": "iso:SI-019"
+    },
+    "20": {
+      "id": "iso:SI-020"
+    },
+    "21": {
+      "id": "iso:SI-021"
+    },
+    "22": {
+      "id": "iso:SI-022"
+    },
+    "23": {
+      "id": "iso:SI-023"
+    },
+    "24": {
+      "id": "iso:SI-024"
+    },
+    "25": {
+      "id": "iso:SI-025"
+    },
+    "26": {
+      "id": "iso:SI-026"
+    },
+    "27": {
+      "id": "iso:SI-027",
+      "name": "Gorenja vas-Poljane"
+    },
+    "28": {
+      "id": "iso:SI-028"
+    },
+    "29": {
+      "id": "iso:SI-029"
+    },
+    "30": {
+      "id": "iso:SI-030"
+    },
+    "31": {
+      "id": "iso:SI-031"
+    },
+    "32": {
+      "id": "iso:SI-032"
+    },
+    "33": {
+      "id": "iso:SI-033"
+    },
+    "34": {
+      "id": "iso:SI-034"
+    },
+    "35": {
+      "id": "iso:SI-035"
+    },
+    "36": {
+      "id": "iso:SI-036"
+    },
+    "37": {
+      "id": "iso:SI-037"
+    },
+    "38": {
+      "id": "iso:SI-038"
+    },
+    "39": {
+      "id": "iso:SI-039"
+    },
+    "40": {
+      "id": "iso:SI-040"
+    },
+    "41": {
+      "id": "iso:SI-041"
+    },
+    "42": {
+      "id": "iso:SI-042"
+    },
+    "43": {
+      "id": "iso:SI-043"
+    },
+    "44": {
+      "id": "iso:SI-044"
+    },
+    "45": {
+      "id": "iso:SI-045"
+    },
+    "46": {
+      "id": "iso:SI-046"
+    },
+    "47": {
+      "id": "iso:SI-047"
+    },
+    "48": {
+      "id": "iso:SI-048"
+    },
+    "49": {
+      "id": "iso:SI-049"
+    },
+    "50": {
+      "id": "iso:SI-050"
+    },
+    "51": {
+      "id": "iso:SI-051"
+    },
+    "52": {
+      "id": "iso:SI-052"
+    },
+    "53": {
+      "id": "iso:SI-053"
+    },
+    "54": {
+      "id": "iso:SI-054",
+      "name": "Krško"
+    },
+    "55": {
+      "id": "iso:SI-055"
+    },
+    "56": {
+      "id": "iso:SI-056"
+    },
+    "57": {
+      "id": "iso:SI-057"
+    },
+    "58": {
+      "id": "iso:SI-058"
+    },
+    "59": {
+      "id": "iso:SI-059"
+    },
+    "60": {
+      "id": "iso:SI-060"
+    },
+    "61": {
+      "id": "iso:SI-061"
+    },
+    "62": {
+      "id": "iso:SI-062"
+    },
+    "63": {
+      "id": "iso:SI-063"
+    },
+    "64": {
+      "id": "iso:SI-064"
+    },
+    "65": {
+      "id": "iso:SI-065"
+    },
+    "66": {
+      "id": "iso:SI-066"
+    },
+    "67": {
+      "id": "iso:SI-067"
+    },
+    "68": {
+      "id": "iso:SI-068"
+    },
+    "69": {
+      "id": "iso:SI-069"
+    },
+    "70": {
+      "id": "iso:SI-070"
+    },
+    "71": {
+      "id": "iso:SI-071"
+    },
+    "72": {
+      "id": "iso:SI-072"
+    },
+    "73": {
+      "id": "iso:SI-073"
+    },
+    "74": {
+      "id": "iso:SI-074"
+    },
+    "75": {
+      "id": "iso:SI-075"
+    },
+    "76": {
+      "id": "iso:SI-076"
+    },
+    "77": {
+      "id": "iso:SI-077"
+    },
+    "78": {
+      "id": "iso:SI-078"
+    },
+    "79": {
+      "id": "iso:SI-079"
+    },
+    "80": {
+      "id": "iso:SI-080"
+    },
+    "81": {
+      "id": "iso:SI-081"
+    },
+    "82": {
+      "id": "iso:SI-082"
+    },
+    "83": {
+      "id": "iso:SI-083"
+    },
+    "84": {
+      "id": "iso:SI-084"
+    },
+    "85": {
+      "id": "iso:SI-085"
+    },
+    "86": {
+      "id": "iso:SI-086"
+    },
+    "87": {
+      "id": "iso:SI-087"
+    },
+    "88": {
+      "id": "iso:SI-088",
+      "name": "Osilnica"
+    },
+    "89": {
+      "id": "iso:SI-089"
+    },
+    "90": {
+      "id": "iso:SI-090"
+    },
+    "91": {
+      "id": "iso:SI-091"
+    },
+    "92": {
+      "id": "rpe:obcina:92",
+      "name": "Podčetrtek",
+      "code": "092",
+      "why": "The world pack calls iso:SI-092 \"Občina Bistrica ob Sotli\" in Slovene, its neighbour's name. Link it when that is corrected."
+    },
+    "93": {
+      "id": "iso:SI-093"
+    },
+    "94": {
+      "id": "iso:SI-094"
+    },
+    "95": {
+      "id": "iso:SI-095"
+    },
+    "96": {
+      "id": "iso:SI-096"
+    },
+    "97": {
+      "id": "iso:SI-097"
+    },
+    "98": {
+      "id": "iso:SI-098"
+    },
+    "99": {
+      "id": "iso:SI-099"
+    },
+    "100": {
+      "id": "iso:SI-100"
+    },
+    "101": {
+      "id": "iso:SI-101"
+    },
+    "102": {
+      "id": "iso:SI-102"
+    },
+    "103": {
+      "id": "iso:SI-103"
+    },
+    "104": {
+      "id": "iso:SI-104"
+    },
+    "105": {
+      "id": "iso:SI-105"
+    },
+    "106": {
+      "id": "iso:SI-106"
+    },
+    "107": {
+      "id": "iso:SI-107"
+    },
+    "108": {
+      "id": "iso:SI-108"
+    },
+    "109": {
+      "id": "iso:SI-109"
+    },
+    "110": {
+      "id": "iso:SI-110"
+    },
+    "111": {
+      "id": "iso:SI-111"
+    },
+    "112": {
+      "id": "iso:SI-112"
+    },
+    "113": {
+      "id": "iso:SI-113"
+    },
+    "114": {
+      "id": "iso:SI-114"
+    },
+    "115": {
+      "id": "iso:SI-115"
+    },
+    "116": {
+      "id": "iso:SI-116"
+    },
+    "117": {
+      "id": "iso:SI-117"
+    },
+    "118": {
+      "id": "iso:SI-118"
+    },
+    "119": {
+      "id": "iso:SI-119"
+    },
+    "120": {
+      "id": "iso:SI-120"
+    },
+    "121": {
+      "id": "iso:SI-121"
+    },
+    "122": {
+      "id": "iso:SI-122"
+    },
+    "123": {
+      "id": "iso:SI-123"
+    },
+    "124": {
+      "id": "iso:SI-124"
+    },
+    "125": {
+      "id": "iso:SI-125"
+    },
+    "126": {
+      "id": "iso:SI-126"
+    },
+    "127": {
+      "id": "iso:SI-127"
+    },
+    "128": {
+      "id": "iso:SI-128"
+    },
+    "129": {
+      "id": "iso:SI-129"
+    },
+    "130": {
+      "id": "iso:SI-130"
+    },
+    "131": {
+      "id": "iso:SI-131"
+    },
+    "132": {
+      "id": "iso:SI-132"
+    },
+    "133": {
+      "id": "iso:SI-133"
+    },
+    "134": {
+      "id": "iso:SI-134"
+    },
+    "135": {
+      "id": "iso:SI-135"
+    },
+    "136": {
+      "id": "iso:SI-136"
+    },
+    "137": {
+      "id": "iso:SI-137"
+    },
+    "138": {
+      "id": "iso:SI-138"
+    },
+    "139": {
+      "id": "iso:SI-139"
+    },
+    "140": {
+      "id": "iso:SI-140"
+    },
+    "141": {
+      "id": "iso:SI-141"
+    },
+    "142": {
+      "id": "iso:SI-142",
+      "name": "Zagorje ob Savi"
+    },
+    "143": {
+      "id": "iso:SI-143"
+    },
+    "144": {
+      "id": "iso:SI-144"
+    },
+    "146": {
+      "id": "iso:SI-146"
+    },
+    "147": {
+      "id": "iso:SI-147"
+    },
+    "148": {
+      "id": "iso:SI-148"
+    },
+    "149": {
+      "id": "iso:SI-149"
+    },
+    "150": {
+      "id": "iso:SI-150"
+    },
+    "151": {
+      "id": "iso:SI-151"
+    },
+    "152": {
+      "id": "iso:SI-152"
+    },
+    "153": {
+      "id": "iso:SI-153"
+    },
+    "154": {
+      "id": "iso:SI-154"
+    },
+    "155": {
+      "id": "iso:SI-155"
+    },
+    "156": {
+      "id": "iso:SI-156"
+    },
+    "157": {
+      "id": "iso:SI-157"
+    },
+    "158": {
+      "id": "iso:SI-158"
+    },
+    "159": {
+      "id": "iso:SI-159"
+    },
+    "160": {
+      "id": "iso:SI-160"
+    },
+    "161": {
+      "id": "iso:SI-161"
+    },
+    "162": {
+      "id": "iso:SI-162"
+    },
+    "163": {
+      "id": "iso:SI-163"
+    },
+    "164": {
+      "id": "iso:SI-164"
+    },
+    "165": {
+      "id": "iso:SI-165"
+    },
+    "166": {
+      "id": "iso:SI-166"
+    },
+    "167": {
+      "id": "iso:SI-167"
+    },
+    "168": {
+      "id": "iso:SI-168"
+    },
+    "169": {
+      "id": "iso:SI-169"
+    },
+    "170": {
+      "id": "iso:SI-170"
+    },
+    "171": {
+      "id": "iso:SI-171"
+    },
+    "172": {
+      "id": "iso:SI-172"
+    },
+    "173": {
+      "id": "iso:SI-173"
+    },
+    "174": {
+      "id": "iso:SI-174"
+    },
+    "175": {
+      "id": "iso:SI-175"
+    },
+    "176": {
+      "id": "iso:SI-176"
+    },
+    "177": {
+      "id": "iso:SI-177"
+    },
+    "178": {
+      "id": "iso:SI-178"
+    },
+    "179": {
+      "id": "iso:SI-179"
+    },
+    "180": {
+      "id": "iso:SI-180"
+    },
+    "181": {
+      "id": "iso:SI-181"
+    },
+    "182": {
+      "id": "iso:SI-182"
+    },
+    "183": {
+      "id": "iso:SI-183"
+    },
+    "184": {
+      "id": "iso:SI-184"
+    },
+    "185": {
+      "id": "iso:SI-185"
+    },
+    "186": {
+      "id": "iso:SI-186"
+    },
+    "187": {
+      "id": "iso:SI-187"
+    },
+    "188": {
+      "id": "iso:SI-188"
+    },
+    "189": {
+      "id": "iso:SI-189"
+    },
+    "190": {
+      "id": "iso:SI-190"
+    },
+    "191": {
+      "id": "iso:SI-191"
+    },
+    "192": {
+      "id": "iso:SI-192"
+    },
+    "193": {
+      "id": "iso:SI-193"
+    },
+    "194": {
+      "id": "iso:SI-194"
+    },
+    "195": {
+      "id": "iso:SI-195"
+    },
+    "196": {
+      "id": "iso:SI-196",
+      "name": "Cirkulane"
+    },
+    "197": {
+      "id": "iso:SI-197",
+      "name": "Kostanjevica na Krki"
+    },
+    "198": {
+      "id": "iso:SI-198",
+      "name": "Makole"
+    },
+    "199": {
+      "id": "iso:SI-199",
+      "name": "Mokronog-Trebelno"
+    },
+    "200": {
+      "id": "iso:SI-200",
+      "name": "Poljčane"
+    },
+    "201": {
+      "id": "iso:SI-201",
+      "name": "Renče-Vogrsko"
+    },
+    "202": {
+      "id": "iso:SI-202",
+      "name": "Središče ob Dravi"
+    },
+    "203": {
+      "id": "iso:SI-203",
+      "name": "Straža"
+    },
+    "204": {
+      "id": "iso:SI-204",
+      "name": "Sveta Trojica v Slovenskih goricah"
+    },
+    "205": {
+      "id": "iso:SI-205",
+      "name": "Sveti Tomaž"
+    },
+    "206": {
+      "id": "iso:SI-206",
+      "name": "Šmarješke Toplice"
+    },
+    "207": {
+      "id": "iso:SI-207",
+      "name": "Gorje"
+    },
+    "208": {
+      "id": "iso:SI-208",
+      "name": "Log-Dragomer"
+    },
+    "209": {
+      "id": "iso:SI-209",
+      "name": "Rečica ob Savinji"
+    },
+    "210": {
+      "id": "iso:SI-210",
+      "name": "Sveti Jurij v Slovenskih goricah"
+    },
+    "211": {
+      "id": "iso:SI-211",
+      "name": "Šentrupert"
+    },
+    "212": {
+      "id": "iso:SI-212",
+      "name": "Mirna"
+    },
+    "213": {
+      "id": "iso:SI-213",
+      "name": "Ankaran"
+    }
+  },
+  "type": "Municipality",
+  "known_limits": [
+    "Borders of 20 December 2026.",
+    "The občina is also the town's unit, so town and admin 1 mostly have the same name."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:SI-05",
+      "iso:SI-092",
+      "ne:SVN-939",
+      "ne:SVN-958"
+    ],
+    "why": "Krško twice, once under a statistical region, and the Zasavska statistical region: the občine Krško and Zagorje ob Savi stand there; Podčetrtek, which the world pack has under its neighbour's name, is a unit of its own here"
+  }
+}

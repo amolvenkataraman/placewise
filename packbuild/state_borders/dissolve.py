@@ -47,7 +47,8 @@ def state_of(doc, found, shapes, cache, packs):
     rule = doc["state"]
     if "within" in rule:
         parents, feats = units(doc, cache, packs, rule["within"])
-        code = [_code(rule, p.attributes[rule.get("column", "id")]) for p in parents]
+        own = rule.get("column")  # else the id: a file may have no code but the state's name
+        code = [_code(rule, p.attributes[own] if own else p.attributes.get("id") or p.id) for p in parents]
         keys = [None if k is None else code[k] for k in _within(shapes, [polygon(f) for f in feats])]
     else:
         keys = [_code(rule, u.attributes[rule["column"]]) for u in found]

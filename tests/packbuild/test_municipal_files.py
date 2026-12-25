@@ -117,3 +117,65 @@ def test_geojson_a_service_gives_in_pages(tmp_path, monkeypatch):
         files.read(layer, tmp_path / "other", ["code"])
     layer["format"] = "flatgeobuf"
     assert any("only geojson" in p for p in rec.problems(doc))
+
+
+# --- a shapefile among others in one zip, units merged since, two names in one column
+
+
+def test_a_shapefile_is_read_in_its_zip(tmp_path):
+    pyogrio = pytest.importorskip("pyogrio")
+    geojson(tmp_path / "units.geojson")
+    _, _, wkb, values = pyogrio.raw.read(tmp_path / "units.geojson", columns=["code", "name"])
+    pyogrio.raw.write(
+        tmp_path / "TOWNS.shp", wkb, values, ["code", "name"], geometry_type="Polygon", crs="EPSG:4326"
+    )
+    (tmp_path / "files").mkdir()
+    raw = tmp_path / "files" / f"{'0' * 16}.zip"
+    with zipfile.ZipFile(raw, "w") as z:
+        for part in tmp_path.glob("TOWNS.*"):
+            z.write(part, f"1/{part.name}")
+        z.writestr("1/OTHER.shp", b"not read")
+    layer = record()["layers"]["admin3"] | {"format": "shapefile", "member": "1/TOWNS.shp"}
+    layer |= {"url": "https://example.com/1.zip", "size": raw.stat().st_size}
+    assert rec.problems(record(layers={"admin3": layer}), "IDN") == []
+    assert files.read(layer, tmp_path, ["code"]).columns["code"] == [u[0] for u in UNITS]
+
+
+@pytest.fixture
+def local(tmp_path):
+    """(a record of the kit's units read from a file, cache folder)."""
+    (tmp_path / "files").mkdir()
+    sha, size = geojson(tmp_path / "units.geojson")
+    (tmp_path / "units.geojson").rename(tmp_path / "files" / f"{sha[:16]}.geojson")
+    doc = record()
+    doc["layers"]["admin3"] |= {"sha256": sha, "size": size}
+    return doc, tmp_path
+
+
+def test_units_a_later_law_merged_are_one(local):
+    pytest.importorskip("shapely")
+    doc, cache = local
+    layer = doc["layers"]["admin3"] | {"merged": {"X001": "X002"}}
+    table = files.read(layer, cache, ["code", "name"])
+    assert table.columns == {"code": ["X002", "X003", "X004"], "name": ["Beta Lama", "San Jose", "Hutan"]}
+    ring = np.vstack([p[0] for p in table.polys[0]])
+    assert np.allclose((ring.min(axis=0), ring.max(axis=0)), ((-1, -1), (1, 0)), atol=1e-4)
+    with pytest.raises(rec.RecordError, match="X009"):
+        files.read(layer | {"merged": {"X001": "X009"}}, cache, ["code", "name"])
+    chain = record(layers={"admin3": layer | {"merged": {"X001": "X002", "X002": "X003"}}})
+    assert any("merged" in p for p in rec.problems(chain, "IDN"))
+
+
+def test_two_names_in_one_column():
+    names = [{"column": "name", "tag": "it", "matches": "^([^/]+)"}]
+    names += [{"column": "name", "tag": "de", "matches": "/(.+)$"}]
+    spec, clean = {"names": names}, Cleaner({"show_tag": "it"})
+    both = units._unit("a:1", spec, {"name": "Merano/Meran"}, clean, {}, "it")
+    assert (both.name, both.names["de"]) == ("Merano", "Meran")
+    one = units._unit("a:2", spec, {"name": "Roma"}, clean, {}, "it")
+    assert one.name == "Roma" and not one.names.get("de")
+
+
+def test_a_name_that_reads_as_none_is_the_records_to_give():
+    spec, clean = {"names": [{"column": "name", "tag": "it"}]}, Cleaner({"names": {"a:1": "None"}})
+    assert units._unit("a:1", spec, {"name": ""}, clean, {}, "it").name == "None"

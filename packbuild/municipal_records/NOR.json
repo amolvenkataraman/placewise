@@ -1,34 +1,66 @@
 {
   "schema": 1,
   "iso3": "NOR",
-  "status": "needs-decision",
+  "status": "draft",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-nor, read 2026-12-25) says \"Boundaries from Norwegian Mapping Authority, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 121 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "A kommune often holds several towns or is named for none (Ullensaker: Jessheim and Kløfta), and people write the town. Only the kommuner that are one town are marked, Oslo among them.",
-    "Measured on 60,000 places: right for 67.6% as published, 53.0% with every kommune marked; with this record 67.4% before and 68.1% after, through the engine. Counting the smaller place the engine gives beside the town, every kommune marked would be right for 72.7%."
+    "Kartverket's borders of 2024 take the place of COD-AB's, which came through EuroGeographics.",
+    "Asked at 15,000 places through the engine, the town is right for 68.6%, against 67.6% as published."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
-    "upstream": "Norwegian Mapping Authority",
-    "date": "2024-12-31"
+    "id": "kartverket-administrative-enheter",
+    "licence": "CC-BY-4.0",
+    "upstream": "Kartverket, Administrative enheter 2024",
+    "date": "2024-01-01"
   },
   "layers": {
     "admin2": {
-      "format": "pack",
-      "pack": "northern-europe",
-      "layer": "admin2"
+      "url": "https://raw.githubusercontent.com/robhop/fylker-og-kommuner/ae8782500090144c2b74d6bb2a89365a7ff2236d/Kommuner-L.geojson",
+      "sha256": "cbaa800120130c881c607f8834852b4b9abbea75d767bed795a5781b21cf736f",
+      "size": 10356332,
+      "format": "geojson",
+      "id": {
+        "column": "kommunenummer",
+        "prefix": "kommune:"
+      },
+      "names": [
+        {
+          "column": "name",
+          "tag": "nb"
+        }
+      ],
+      "type": {
+        "value": "kommune"
+      }
     }
   },
   "town": "admin2",
-  "known_limits": [
-    "A bydel (Grünerløkka) isn't told apart by the borders.",
-    "Sandvika still answers Oslo: Bærum, where it is, holds several towns.",
-    "Svalbard and Jan Mayen have no kommune and no unit."
-  ],
   "clean": {
     "show_tag": "nb",
-    "replace": []
+    "spelling": {
+      "Nordreisa - Ráisa - Raisi": "Nordreisa",
+      "Hábmer - Hamarøy": "Hamarøy",
+      "Raarvihke - Røyrvik": "Røyrvik",
+      "Evenes - Evenášši": "Evenes",
+      "Unjárga - Nesseby": "Nesseby",
+      "Rosse - Røros": "Røros",
+      "Loabák - Lavangen": "Lavangen",
+      "Harstad - Hárstták": "Harstad",
+      "Hammerfest - Hámmerfeasta": "Hammerfest",
+      "Trondheim - Tråante": "Trondheim",
+      "Storfjord - Omasvuotna - Omasvuono": "Storfjord",
+      "Aarborte - Hattfjelldal": "Hattfjelldal",
+      "Sortland - Suortá": "Sortland",
+      "Namsos - Nåavmesjenjaelmie": "Namsos",
+      "Snåase - Snåsa": "Snåsa",
+      "Porsanger - Porsáŋgu - Porsanki": "Porsanger",
+      "Kárášjohka - Karasjok": "Karasjok",
+      "Gáivuotna - Kåfjord - Kaivuono": "Kåfjord",
+      "Deatnu - Tana": "Tana",
+      "Fauske - Fuossko": "Fauske",
+      "Guovdageaidnu - Kautokeino": "Kautokeino",
+      "Dielddanuorri - Tjeldsund": "Tjeldsund"
+    }
   },
   "filter": {
     "one_town": {
@@ -37,9 +69,18 @@
     "not_municipal": [
       {
         "column": "id",
-        "equals": "codab:NOR.005.004",
+        "equals": "kommune:4614",
         "why": "Lervik, on its shore, is a town of its own"
       }
     ]
-  }
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "A bydel (Grünerløkka) isn't told apart by the borders.",
+    "Clipped to the coast and simplified by the copy's author: a point on the water or a quay is in no kommune, and takes the nearest one within 1 km.",
+    "Svalbard and Jan Mayen have no kommune and no unit.",
+    "The suburbs of Oslo (Lillestrøm, Lørenskog, much of Bærum) mostly answer Oslo, as in data 2026.12.1: their kommuner hold several towns or are linked to none.",
+    "Arendal and Gjøvik answer \"Arendal Municipality\" and \"Gjøvik Municipality\" in English, as GeoNames has them, as in data 2026.12.1."
+  ]
 }

@@ -45,7 +45,7 @@
         "name": "geoBoundaries gbOpen (William & Mary geoLab)",
         "url": "https://www.geoboundaries.org",
         "licence": "CC-BY-4.0",
-        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata.",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata (Latvia: Valsts zemes dienests, State Land Service, 2021).",
         "used_in": [
           "world-admin2/admin2",
           "world/countries",
@@ -83,7 +83,7 @@
         "name": "geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)",
         "url": "https://www.geoboundaries.org",
         "licence": "LicenseRef-public-domain",
-        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER; Luxembourg: Administration du cadastre et de la topographie, 2018), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
         "used_in": [
           "world-admin2/admin2",
           "world/countries",
@@ -662,6 +662,125 @@
           "dza-sa/admin2",
           "dza-sa/admin3"
         ]
+      }
+    ],
+    "ita": [
+      {
+        "id": "istat-confini",
+        "name": "Confini delle unità amministrative a fini statistici, 1 January 2026, Istat",
+        "url": "https://www.istat.it/it/archivio/222527",
+        "licence": "CC-BY-4.0",
+        "credit": "Istat (Istituto Nazionale di Statistica), Confini delle unità amministrative a fini statistici al 1° gennaio 2026, generalised edition, https://www.istat.it/it/archivio/222527, CC BY 4.0; GeoJSON by the guglielmo/geojson-italy project; joined into provinces and simplified by placewise",
+        "used_in": [
+          "ita-municipal/admin3",
+          "ita-states/states"
+        ],
+        "downloads": {
+          "comuni": "https://raw.githubusercontent.com/guglielmo/geojson-italy/ba3347df3a53352891109f8198c597a0273684c0/geojson/limits_IT_municipalities.geojson"
+        },
+        "notes": "Read from a copy on GitHub (guglielmo/geojson-italy, commit ba3347d of 2026-08-17), as www.istat.it resets our connections. The copy's README: \"The administrative limits are copyrighted by ISTAT and released under CC-BY (4.0)\". Istat's own legal notes were read second hand only. 7,896 comuni with the 110 units of the second level as of the Sardinian reform of 1 January 2026."
+      }
+    ],
+    "cze": [
+      {
+        "id": "cuzk-ruian",
+        "name": "RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK",
+        "url": "https://services.cuzk.cz/shp/stat/",
+        "licence": "CC-BY-4.0",
+        "credit": "Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0; joined into kraje and simplified by placewise",
+        "used_in": [
+          "cze-municipal/admin3",
+          "cze-states/states"
+        ],
+        "downloads": {
+          "stat": "https://services.cuzk.cz/shp/stat/epsg-5514/1.zip"
+        },
+        "notes": "The publisher's own file (S-JTSK, EPSG:5514): 6,258 obce, each with its okres and kraj. The service writes the file again every day, so the locked one can't be downloaded again. ČÚZK's terms (https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx) were read second hand only."
+      }
+    ],
+    "nor": [
+      {
+        "id": "kartverket-administrative-enheter",
+        "name": "Administrative enheter 2024, Kartverket",
+        "url": "https://kartkatalog.geonorge.no",
+        "licence": "CC-BY-4.0",
+        "credit": "© Kartverket, Administrative enheter (kommuner) 2024, https://kartkatalog.geonorge.no, CC BY 4.0; clipped to the coast and simplified by the robhop/fylker-og-kommuner project; joined into fylker and simplified by placewise",
+        "used_in": [
+          "nor-municipal/admin2",
+          "nor-states/states"
+        ],
+        "downloads": {
+          "kommuner": "https://raw.githubusercontent.com/robhop/fylker-og-kommuner/ae8782500090144c2b74d6bb2a89365a7ff2236d/Kommuner-L.geojson"
+        },
+        "notes": "Read from a copy on GitHub (robhop/fylker-og-kommuner, commit ae87825 of 2025-04-08, made from Kartverket's file of January 2024). Its README: based on Kartverket's data under CC BY 4.0, clipped to the coast (\"Klippet etter kystlinje\"). Kartverket's own pages could not be opened. 357 kommuner of 15 fylker, 1 January 2024."
+      }
+    ],
+    "svn": [
+      {
+        "id": "gurs-rpe",
+        "name": "Register prostorskih enot (register of spatial units), GURS",
+        "url": "https://www.e-prostor.gov.si",
+        "licence": "CC-BY-4.0",
+        "credit": "Geodetska uprava Republike Slovenije, Register prostorskih enot, 20. 12. 2026, https://www.e-prostor.gov.si, CC BY 4.0; GeoJSON by the stefanb/gurs-rpe project; simplified by placewise",
+        "used_in": [
+          "svn-municipal/admin2",
+          "svn-states/states"
+        ],
+        "downloads": {
+          "obcine": "https://raw.githubusercontent.com/stefanb/gurs-rpe/8e3f906d072182e7e87222d912f3511b45262d63/data/OBCINE.geojson"
+        },
+        "notes": "Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. GURS's own terms (Preberi_me.docx, 11 November 2026, copied there) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication. 212 občine."
+      }
+    ],
+    "aut": [
+      {
+        "id": "statistik-austria-gemeinden",
+        "name": "Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria",
+        "url": "https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1",
+        "licence": "CC-BY-4.0",
+        "credit": "Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2021, CC BY 4.0; simplified GeoJSON by Flooh Perlot (ginseng666/GeoJSON-TopoJSON-Austria), CC BY 4.0; joined into Länder and simplified by placewise",
+        "used_in": [
+          "aut-municipal/admin3",
+          "aut-states/states"
+        ],
+        "downloads": {
+          "gemeinden": "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/81df08cced08b02a873f6375e17424e053a99ac0/2021/simplified-95/gemeinden_95_geo.json"
+        },
+        "notes": "Licence per the publisher's page (read 2026-12-25): \"Lizenz Creative Commons Namensnennung 4.0 International\". Read from a copy on GitHub (ginseng666/GeoJSON-TopoJSON-Austria, commit 81df08c of 2021-08-18) that keeps 5% of the vertices. 2,095 Gemeinden of 2021; Matrei am Brenner is made here from its three former Gemeinden (1 January 2022)."
+      }
+    ],
+    "lva": [
+      {
+        "id": "geoboundaries",
+        "name": "geoBoundaries gbOpen (William & Mary geoLab)",
+        "url": "https://www.geoboundaries.org",
+        "licence": "CC-BY-4.0",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata (Latvia: Valsts zemes dienests, State Land Service, 2021).",
+        "used_in": [
+          "lva-municipal/admin2",
+          "lva-states/states"
+        ],
+        "downloads": {
+          "lva_adm2": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM2/geoBoundaries-LVA-ADM2.geojson",
+          "lva_adm1": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM1/geoBoundaries-LVA-ADM1.geojson"
+        },
+        "notes": "geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The licence is geoBoundaries' label; the State Land Service's own page on data.gov.lv could not be opened. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json."
+      }
+    ],
+    "lux": [
+      {
+        "id": "geoboundaries-pd",
+        "name": "geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)",
+        "url": "https://www.geoboundaries.org",
+        "licence": "LicenseRef-public-domain",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER; Luxembourg: Administration du cadastre et de la topographie, 2018), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
+        "used_in": [
+          "lux-municipal/admin2"
+        ],
+        "downloads": {
+          "lux_adm3": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LUX/ADM3/geoBoundaries-LUX-ADM3.geojson"
+        },
+        "notes": "geoBoundaries' file of Luxembourg (GitHub commit 8ce2700): the 102 communes of 2018. geoBoundaries says public domain, the INSPIRE record CC0 1.0 (read second hand; data.public.lu could not be opened). Seven names are put right and the mergers of 2023 made in packbuild/municipal_records/LUX.json."
       }
     ]
   },

@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "iso3": "LVA",
+  "status": "draft",
+  "reasons": [
+    "The pagasts (parish) or town is what addresses name in Latvia; the novads is above it, in lva-states.",
+    "The State Land Service's units of 2021, as geoBoundaries copied them, take the place of COD-AB's, which came through EuroGeographics. Their names are whole: \"pag.\" is written out as pagasts."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Valsts zemes dienests (VZD), State Land Service of Latvia",
+    "date": "2021"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM2/geoBoundaries-LVA-ADM2.geojson",
+      "sha256": "1233852cf0893311357e7fae5da3092aec10e68f60f575f969d9e62b562dc825",
+      "size": 35169981,
+      "format": "geojson",
+      "id": {
+        "column": "shapeID",
+        "prefix": "geoboundaries:"
+      },
+      "names": [
+        {
+          "column": "shapeName",
+          "tag": "lv"
+        }
+      ],
+      "type": {
+        "value": "pagasts"
+      }
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "lv",
+    "stem": 4,
+    "replace": [
+      [
+        " pag\\.$",
+        " pagasts"
+      ]
+    ],
+    "ignore": [
+      "pagasts",
+      "novads"
+    ]
+  },
+  "links": {
+    "geoboundaries:27541924B33018865841873": ""
+  },
+  "rollups": [],
+  "known_limits": [
+    "Units of 2021. The merger of Varakļāni into Madona (2025) moved no parish border.",
+    "A town that is the seat of a parish of the same name (Ādaži, Ķekava) answers for the whole parish.",
+    "Two pairs of parishes have one name each (Pilskalnes pagasts, Salas pagasts): the novads tells them apart."
+  ]
+}
