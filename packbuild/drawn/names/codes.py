@@ -11,7 +11,7 @@ from collections import Counter
 
 import numpy as np
 
-from .evidence import encode
+from ..sources.evidence import encode
 from .link import NONE, Towns, km
 
 MIN_POINTS = 5

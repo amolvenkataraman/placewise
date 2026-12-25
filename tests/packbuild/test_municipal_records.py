@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from municipal_kit import record
+from municipal_country_kit import record
 
 from packbuild.municipal_borders import record as rec
 from packbuild.municipal_borders.survey import draft

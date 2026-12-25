@@ -5,8 +5,8 @@ import json
 
 import numpy as np
 import pytest
-from municipal_kit import geojson, record
-from municipal_kit import world as town_world
+from municipal_country_kit import geojson, record
+from municipal_country_kit import world as town_world
 
 from packbuild.municipal_borders import record as municipal
 from packbuild.state_borders import build, dissolve, match

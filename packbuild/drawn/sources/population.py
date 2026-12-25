@@ -11,8 +11,8 @@ from pathlib import Path
 import numpy as np
 import pyarrow.parquet as pq
 
-from ..projection import WORLD_MOLLWEIDE
-from ..towns import country_codes
+from ...projection import WORLD_MOLLWEIDE
+from ...towns import country_codes
 from .remote import Ranges
 
 log = logging.getLogger(__name__)

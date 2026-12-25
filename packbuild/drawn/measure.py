@@ -13,11 +13,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from . import blocks, codes, threshold
-from . import cells as cl
 from . import draw as dr
-from . import gazetteer as gz
-from .link import NONE
+from .map import blocks, threshold
+from .map import cells as cl
+from .names import codes
+from .names import gazetteer as gz
+from .names.link import NONE
 
 log = logging.getLogger(__name__)
 TEST = 1  # not one of threshold.LEARN

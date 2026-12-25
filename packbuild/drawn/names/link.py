@@ -12,8 +12,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..sources.evidence import encode
 from . import gazetteer as gz
-from .evidence import encode
 
 EARTH_KM = 6371.0088
 REACH_KM, REACH_PER_ROOT = 4.0, 0.025  # reach = 4 km + 0.025 km x sqrt(population): 1 M people, 29 km

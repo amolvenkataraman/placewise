@@ -17,9 +17,12 @@ import numpy as np
 
 from placewise.packs import open_pack
 
-from . import blocks, draw, gazetteer, higher, measure, overture, packs, population
-from . import cells as cl
-from . import evidence as ev
+from . import draw, measure, packs
+from .map import blocks
+from .map import cells as cl
+from .names import gazetteer, higher
+from .sources import evidence as ev
+from .sources import overture, population
 
 log = logging.getLogger(__name__)
 

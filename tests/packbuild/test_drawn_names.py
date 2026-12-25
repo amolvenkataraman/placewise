@@ -6,9 +6,10 @@ import pytest
 pytest.importorskip("scipy")
 pytest.importorskip("pyarrow")
 
-from packbuild.drawn import address_licences, codes, evidence, link, refine
-from packbuild.drawn import gazetteer as gz
-from packbuild.drawn import licences as lic
+from packbuild.drawn.names import codes, link, refine
+from packbuild.drawn.names import gazetteer as gz
+from packbuild.drawn.sources import address_licences, evidence
+from packbuild.drawn.sources import licences as lic
 from placewise.constants import licences as gate
 
 

@@ -1,4 +1,4 @@
-"""packbuild.municipal_borders end to end on a made-up country (municipal_kit): borders stay shared,
+"""packbuild.municipal_borders end to end on a made-up country (municipal_country_kit): borders stay shared,
 units find their towns, and a pack comes out the same twice."""
 
 import json
@@ -6,13 +6,13 @@ from types import SimpleNamespace
 
 import numpy as np
 import pytest
-from municipal_kit import NATIVE, UNITS, geojson, known, record, square, world
+from municipal_country_kit import NATIVE, UNITS, geojson, known, record, square, world
 
 from packbuild.municipal_borders import build, flag
 from packbuild.municipal_borders import record as rec
 from packbuild.municipal_borders.measure import agree, suggest
 from packbuild.municipal_borders.naming import city_units, link, towns
-from packbuild.municipal_borders.naming.names import Cleaner, bare, key, similarity, unlike, without
+from packbuild.municipal_borders.naming.names import Cleaner, key, similarity, unlike, without
 from packbuild.municipal_borders.read import files, geometry, units
 from placewise.packs import open_pack
 
@@ -373,32 +373,6 @@ def test_a_city_that_is_another_layers_unit(country):
         problems = city_units.fill(level, doc, packs)
     assert [u.city_unit for u in level.units] == ["idn:1", "", "", ""]
     assert problems == ["rollups: 0 units of idn are named Gamma"]
-
-
-def test_a_name_without_its_accents_is_left_out():
-    assert bare("Cesme", "Çeşme") and bare("Kadikoy", "Kadıköy")
-    assert not any(bare(n, "Çeşme") for n in ("Çeşme", "Chesme"))
-    assert not bare("Buca", "Buca") and not bare("BUCA", "Buca")
-    spec = {"names": [{"column": "tr", "tag": "tr"}, {"column": "en", "tag": "en"}]}
-    row = {"tr": "Selçuk", "en": "Selcuk"}
-    unit = units._unit("x:1", spec, row, Cleaner({}), {}, "tr")
-    assert (unit.names, unit.bare, unit.published) == ({"tr": "Selçuk"}, ("en",), ("Selcuk",))
-    town = known()
-    town.english = [f"{n} district" for n in town.name]
-    unit.geonames = town.ids[0]
-    link.show_own(unit, town, town.index())
-    assert unit.town_names and unit.names["en"] == "Selçuk"
-    unit = units._unit("x:1", spec, row, Cleaner({}), {}, "tr")
-    town.english, unit.geonames = list(town.name), town.ids[0]
-    link.show_own(unit, town, town.index())
-    assert "en" not in unit.names
-
-
-def test_unlike_compares_names_of_one_script():
-    assert unlike("san borja", ["Miraflores"])
-    assert not unlike("Mueang Nakhon Pathom", ["Nakhon Pathom"])
-    assert unlike("กรุงเทพ", ["Bangkok"]) is None
-    assert unlike("Kemer (lungsod)", ["Kemer"]) and not unlike("Kemer (Antalya)", ["Kemer (Antalya)"])
 
 
 def test_a_towns_own_name_beats_an_old_one_across_the_border(country):

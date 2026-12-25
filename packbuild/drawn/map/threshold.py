@@ -13,8 +13,8 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from ..names.link import NONE
 from . import blocks
-from .link import NONE
 
 TARGET = 0.95
 FLOOR = 0.75

@@ -69,3 +69,13 @@ def test_every_wide_package_still_needs_its_exemption():
     packages = _packages()
     stale = [p for p in WIDE if len(packages.get(p, ())) <= MAX_MODULES]
     assert not stale, f"no longer over {MAX_MODULES} modules, drop from WIDE: {stale}"
+
+
+def test_no_two_test_modules_share_a_name():
+    """Test directories are no packages, so a second module of one name stops the whole run at
+    collection, though each directory still runs alone."""
+    seen = {}
+    for path in sorted((ROOT / "tests").rglob("*.py")):
+        if path.stem not in ("__init__", "conftest"):
+            seen.setdefault(path.stem, []).append(str(path.relative_to(ROOT)))
+    assert {name: paths for name, paths in seen.items() if len(paths) > 1} == {}

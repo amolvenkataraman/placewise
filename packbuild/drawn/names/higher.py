@@ -11,7 +11,7 @@ drawn there would name one country's town where the answer depends on whom you a
 
 import numpy as np
 
-from ..towns import country_codes
+from ...towns import country_codes
 
 CONTESTED = ("Disputed", "Indeterminate", "Breakaway")
 

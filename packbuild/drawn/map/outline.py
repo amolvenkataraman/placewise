@@ -10,8 +10,8 @@ import numpy as np
 
 from placewise.model import Feature
 
-from .. import polygons
-from ..pack3.topology import Arcs, Rings
+from ... import polygons
+from ...pack3.topology import Arcs, Rings
 from .cells import KM_PER_DEGREE, STEP
 
 SMOOTH_M = 160.0  # a stair's corners are 110 m off the line through it

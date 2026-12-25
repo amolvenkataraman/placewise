@@ -20,8 +20,8 @@ from dataclasses import replace
 import numpy as np
 from scipy.spatial import cKDTree
 
+from ..sources.evidence import encode
 from . import gazetteer as gz
-from .evidence import encode
 from .link import NONE, km, reach
 from .vote import sphere
 

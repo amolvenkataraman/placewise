@@ -20,7 +20,7 @@ own blocks removed (`draw --polygons` writes WKB instead of a pack). The same in
 
 ## What may be read
 
-`packbuild/drawn/licences.py` and `address_licences.py` hold a verdict on every dataset in the release, by
+`packbuild/drawn/sources/licences.py` and `address_licences.py` hold a verdict on every dataset in the release, by
 the licence each row states and by its upstream. Only `usable` rows are read: public domain, or attribution
 with an accepted analysis. OpenStreetMap and other share-alike data is refused. Foursquare (Apache 2.0)
 waits for an analysis; AllThePlaces waits because its CC0 label covers sources with other terms. `extract

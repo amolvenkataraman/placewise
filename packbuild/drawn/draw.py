@@ -13,12 +13,13 @@ import numpy as np
 
 from placewise.model import Feature
 
-from . import cells as cl
-from . import codes as cd
-from . import evidence as ev
-from . import link as lk
-from . import outline, refine, threshold
-from .vote import Evidence
+from .map import cells as cl
+from .map import outline, threshold
+from .names import codes as cd
+from .names import link as lk
+from .names import refine
+from .names.vote import Evidence
+from .sources import evidence as ev
 
 log = logging.getLogger(__name__)
 TOWNS, POSTCODES = "towns", "postcodes"

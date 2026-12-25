@@ -6,9 +6,9 @@ import pytest
 pytest.importorskip("scipy")
 pytest.importorskip("pyarrow")
 
-from packbuild.drawn import blocks, cells, outline, threshold
-from packbuild.drawn.link import NONE, Towns
-from packbuild.drawn.vote import Evidence
+from packbuild.drawn.map import blocks, cells, outline, threshold
+from packbuild.drawn.names.link import NONE, Towns
+from packbuild.drawn.names.vote import Evidence
 
 GRID = cells.Grid.at(10.0)
 

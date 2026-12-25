@@ -21,8 +21,8 @@ import pyarrow.parquet as pq
 from ..layer import LayerData, write_pack
 from ..names import LayerNames, Rank
 from ..names import build as build_names
-from . import gazetteer as gz
 from .draw import TOWNS
+from .names import gazetteer as gz
 
 LAYERS = {"towns": "municipalities", "postcodes": "postal_areas"}
 METHOD = "derived"
