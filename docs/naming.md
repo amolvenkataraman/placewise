@@ -17,7 +17,9 @@ always `near`: `docs/postal.md`) and `regions`
 (`"usa/places:metro"`, `"can/csd:nearest"`). `Place.type` says what sort of unit a region or admin2
 is, so callers needn't read id prefixes: a region is `"metro"` or `"micro"` (US core-based
 statistical areas), `"combined"` (US combined statistical areas), `"cma"` or `"ca"` (Canadian census
-metropolitan areas and agglomerations) or `"curated"` (GTA, Bay Area, Delhi NCR); an admin2 is the
+metropolitan areas and agglomerations), `"curated"` (GTA, Bay Area, Delhi NCR), elsewhere the kind its
+publisher gives it (`"métropole"`, `"zona metropolitana"`) or `"functional urban area"` for a modelled
+metro area; an admin2 is the
 US county's legal description in lower case (`"county"`, `"parish"`, `"borough"`, `"census area"`
 ...), the Canadian census division's type (`"census division"`, `"regional municipality"`,
 `"county"`, `"regional district"` ...) or `"district"` in India.
@@ -281,6 +283,20 @@ the statistical metro areas beside them (US CBSA and CSA, Canada's CMA or CA), w
 metro, curated or not. Fort Erie: St. Catharines - Niagara (CMA), Greater Golden Horseshoe.
 Pearson: Toronto (CMA), Greater Toronto Area, GTHA, Greater Golden Horseshoe. The roll-up rules
 below always read the CBSA and CMA, whichever region comes first.
+
+In other countries they come from two optional packs, `world-metro` and `world-regions`, by the country
+that holds the point on de facto ground (a contested point gets none):
+
+- **An official metro area** is one the country's own list or law names, under its published name:
+  "Métropole de Lyon", "Àrea Metropolitana de Barcelona". Its rule is `polygon`.
+- **A modelled one** is the European Commission's functional urban area (GHS-FUA, 2015: a city with
+  the places most people would commute from). Nobody declared it. Its type is "functional urban
+  area", its rule `derived` (`"world-metro/metros:derived"`) and `Match.derived` is True. It answers
+  only where no official area holds its city, so just outside an official border there may be none:
+  Versailles is not in the Métropole du Grand Paris.
+- **A curated region** (Kansai, Isan, Alsace) is a union of official units with a cited definition.
+
+How they are made: `packbuild/docs/metros.md`.
 
 The rules live in `crates/placewise-engine`, `naming/` (one module per country, pure rules in
 `rules.rs`) and their thresholds in `placewise.constants.naming`. They are starting points, tuned

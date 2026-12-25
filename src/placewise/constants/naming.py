@@ -38,6 +38,7 @@ MUNICIPALITIES_LAYER = "municipalities"
 # `regions` layers of packs without rules of their own, they join Result.regions
 # (crates/placewise-engine, naming/regions.rs)
 METROS_LAYER = "metros"
+REGION_PACKS = ("world-metro", "world-regions")  # packs that hold only those two layers
 # which units name a point's locality and city (crates/placewise-engine, naming/municipal.rs):
 # MUNICIPAL "1" marks a unit that is a municipality (every row of MUNICIPALITIES_LAYER is one),
 # METHOD METHOD_DERIVED an outline drawn from other data, ACCURACY how often such outlines were
