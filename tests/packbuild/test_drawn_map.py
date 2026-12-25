@@ -184,3 +184,14 @@ def test_measuring_withholds_what_it_asks_about(drawing):
     assert result["points"] == len(tested.rows) and result["right_where_drawn"] > 0.9
     low, high = measure.spread(tested, right, made.points.lat[tested.rows], made.points.lon[tested.rows])
     assert low <= result["right_where_drawn"] <= high
+
+
+def test_polygons_carry_the_linked_city_s_other_names(drawing, tmp_path):
+    import pyarrow.parquet as pq
+
+    from packbuild.drawn import packs
+
+    first = drawing[0].points.units.ids[0]
+    path = packs.write_polygons(tmp_path / "t.parquet", drawing[0], "XX", "towns", {first: ["b", "a"]})
+    names = pq.read_table(path)["names"].to_pylist()
+    assert ["a", "b"] in names and all(isinstance(n, list) for n in names)

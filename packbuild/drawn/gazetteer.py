@@ -87,6 +87,14 @@ class Gazetteer:
     def __len__(self):
         return len(self.ids)
 
+    def names_by_id(self):
+        """{id: the keys of every name the city has}."""
+        out = {}
+        for key, rows in self.by_key.items():
+            for row in rows:
+                out.setdefault(self.ids[row], []).append(key)
+        return out
+
 
 def load(world, country):
     """The Gazetteer of `country` (alpha-2) from an opened world pack."""

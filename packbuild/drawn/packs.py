@@ -66,14 +66,17 @@ def layer(drawing, country, what, also=()):
     )
 
 
-def write_polygons(path, drawing, country, what):
-    """The units as parquet: iso2, name (towns) or postcode, geometry as WKB in lon/lat."""
+def write_polygons(path, drawing, country, what, names=None):
+    """The units as parquet: iso2, name (towns) or postcode, geometry as WKB in lon/lat. `names`: {GeoNames
+    id: other names}, as `names`: what the engine finds by the pack's `geonames` link."""
     rows = sorted(drawing.features, key=lambda r: drawing.features[r].id)
     units = drawing.points.units
     Path(path).parent.mkdir(parents=True, exist_ok=True)
     pq.write_table(pa.table({
         "iso2": pa.array([country] * len(rows), pa.string()),
         "name" if what == TOWNS else "postcode": pa.array([units.names[r] for r in rows], pa.string()),
+        **({"names": pa.array([sorted(names.get(units.ids[r], ())) for r in rows], pa.list_(pa.string()))}
+           if names is not None else {}),
         "geometry": pa.array([_wkb(drawing.features[r]) for r in rows], pa.binary()),
     }), path)  # fmt: skip
     return Path(path)

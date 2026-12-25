@@ -98,9 +98,11 @@ def _draw(args):
         log.info("nothing reaches the threshold: no pack")
         return 1
     if args.polygons:
-        log.info(
-            "%s", packs.write_polygons(args.out / f"{args.what}.parquet", drawing, args.country, args.what)
-        )
+        names = None
+        if args.what == draw.TOWNS:
+            names = gazetteer.load(open_pack(args.world), args.country).names_by_id()
+        path = args.out / f"{args.what}.parquet"
+        log.info("%s", packs.write_polygons(path, drawing, args.country, args.what, names))
         return 0
     layer = packs.layer(drawing, args.country, args.what, part.sources)
     share, people = measure.covered(drawing, squares)
