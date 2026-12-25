@@ -67,10 +67,10 @@ def points(paths, gazetteer, what, part, cut=None, countryside=False):
     never = lk.NONE
     if what == TOWNS:
         gazetteer = refine.sections(gazetteer, lat, lon, texts)
+        texts = ev.respell(texts, refine.whole_city(gazetteer.country))
         if countryside:
-            also = refine.ALSO.get(gazetteer.country, {})
-            texts = ev.respell(texts, lambda t: refine.without_area_word(also.get(t, t)))
-        names, units = lk.link(gazetteer, lat, lon, texts)
+            texts = ev.respell(texts, refine.without_area_word)
+        names, units = lk.link(gazetteer, lat, lon, texts, refine.parents(gazetteer))
         names = refine.twins(refine.spellings(gazetteer, names, units), units, texts)
         units = refine.respelled(names, units, texts)
         if countryside:

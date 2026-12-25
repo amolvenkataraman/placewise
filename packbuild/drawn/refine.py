@@ -2,8 +2,8 @@
 
 Corrections by where the points of a name lie:
 
-- `sections`: a "section of a city" in GeoNames that most points of its ground name (Navi Mumbai) is a
-  town; the others (Andheri, in Mumbai) go on saying nothing.
+- `sections`: a "section of a city" in GeoNames with over a million people that most points of its
+  ground name (Navi Mumbai) is a town; the others (Dayrah) mean their city (`parents`: Dubai).
 - `spellings`: a town GeoNames has under another spelling (Kothamangalam, Kotamangalam) is that one:
   same consonants in the same order, in reach.
 - `countryside`, for countries whose address fields name the sub-district as often as the town (India's
@@ -23,7 +23,7 @@ from .evidence import encode
 from .link import NONE, km, reach
 
 BIN = 0.01  # degrees
-SECTION_POINTS, SECTION_SHARE = 50, 0.5
+SECTION_POINTS, SECTION_SHARE, SECTION_PEOPLE = 50, 0.5, 1_000_000
 CORE_KM, CORE_PER_ROOT = 3.0, 0.0125  # 20,000 people: 4.8 km; 1 M: 15.5 km; 8 M: 38 km
 OWN_CORE_KM, OWN_PER_ROOT = 2.5, 0.05  # a town of its own, by its points: 1,000: 4.1 km; 10,000: 7.5 km
 AREA_TOWNS, AREA_POINTS = 2, 20  # an own name around this many other towns, each named this often,
@@ -34,9 +34,34 @@ _AREA = re.compile(
     r"|\b(sub[ -]?dist(rict)?|tehsil|tahsil|taluka?|mandal|block|rural|sadar)\b.*)$"
 )
 COUNTRYSIDE = "countryside"
-# another name for the same city, where GeoNames has no row for it: Ernakulam is the mainland half of the
-# city of Kochi (one Municipal Corporation since 1967)
-ALSO = {"IN": {"Ernakulam": "Kochi"}}
+# parts of a city that GeoNames has no row for, by the city they are in. Only official parts: Ernakulam is in
+# the Kochi Municipal Corporation; the others are districts (ahya') of the cities of Giza and Cairo
+ALSO = {
+    "IN": {"Kochi": ("Ernakulam",)},
+    "EG": {
+        "الجيزة": ("الهرم", "العمرانية", "العجوزة", "الدقى", "بولاق الدكرور", "إمبابة", "الوراق", "الطالبية"),
+        "القاهرة": (
+            "المعادى",
+            "المعادي الجديدة",
+            "المقطم",
+            "شبرا",
+            "الزمالك",
+            "البساتين",
+            "المطرية",
+            "عين شمس",
+        ),
+    },
+}
+
+
+def whole_city(country):
+    """text -> text: a part of a city (ALSO) as its city, anything else as it is."""
+    city = {gz.key(p): c for c, parts in ALSO.get(country, {}).items() for p in parts}
+
+    def change(text):
+        return next((city[f] for f in gz.forms(text) if f in city), text)
+
+    return change
 
 
 def skeleton(key):
@@ -46,31 +71,40 @@ def skeleton(key):
 
 
 def sections(gazetteer, lat, lon, texts):
-    """The gazetteer with the sections that hold their own ground made towns."""
+    """The gazetteer with the big sections that hold their own ground made towns."""
     texts = encode(texts)
-    rows = {k: [r for r in gazetteer.by_key[k] if gazetteer.section[r]] for k in gazetteer.by_key}
-    names, at = [], {}
+    at, names = {}, []
     for code, text in enumerate(texts.table):
-        found = [r for f in gz.forms(text) for r in rows.get(f, ())]
-        named = [r for f in gz.forms(text) for r in gazetteer.by_key.get(f, ())]
-        if found and gazetteer.section[named].all():
+        named = sorted({r for f in gz.forms(text) for r in gazetteer.by_key.get(f, ())})
+        if named and gazetteer.section[named].all() and gazetteer.population[named].max() > SECTION_PEOPLE:
             at[code] = len(names)
-            names.append(found)
+            names.append(named)
     which = np.array([at.get(c, NONE) for c in range(len(texts.table))], dtype=np.int64)[texts.codes]
     r, c = np.floor(lat / BIN).astype(np.int64), np.floor(lon / BIN).astype(np.int64)
     _, cell, total = np.unique(r * 100_003 + c, return_inverse=True, return_counts=True)
-    mine = np.flatnonzero(which != NONE)
     section = gazetteer.section.copy()
-    pair, n = np.unique(np.stack([which[mine], cell.ravel()[mine]], 1), axis=0, return_counts=True)
-    for i, found in enumerate(names):
-        here = pair[:, 0] == i
-        points = int(n[here].sum())
-        share = float((n[here] * (n[here] / total[pair[here, 1]])).sum()) / max(points, 1)
-        if points >= SECTION_POINTS and share >= SECTION_SHARE:
-            middle = float(np.median(lat[which == i])), float(np.median(lon[which == i]))
-            away = km(*middle, gazetteer.lat[found], gazetteer.lon[found])
-            section[found[int(np.argmin(away))]] = False
+    for i, named in enumerate(names):
+        mine = np.flatnonzero(which == i)
+        cells, n = np.unique(cell.ravel()[mine], return_counts=True)
+        if len(mine) >= SECTION_POINTS and (n * (n / total[cells])).sum() >= SECTION_SHARE * len(mine):
+            away = km(np.median(lat[mine]), np.median(lon[mine]), gazetteer.lat[named], gazetteer.lon[named])
+            section[named[int(np.argmin(away))]] = False
     return replace(gazetteer, section=section)
+
+
+def parents(gazetteer):
+    """Per city its own row; per section the city it is a section of: the nearest bigger one of its
+    admin-1 unit, counted in cores; NONE where it is in no core."""
+    out = np.arange(len(gazetteer), dtype=np.int64)
+    core = CORE_KM + CORE_PER_ROOT * np.sqrt(gazetteer.population)
+    whole = np.flatnonzero(~gazetteer.section)
+    for s in np.flatnonzero(gazetteer.section).tolist():
+        rows = whole[gazetteer.population[whole] > gazetteer.population[s]]
+        if gazetteer.admin1 is not None:
+            rows = rows[gazetteer.admin1[rows] == gazetteer.admin1[s]]
+        away = km(gazetteer.lat[s], gazetteer.lon[s], gazetteer.lat[rows], gazetteer.lon[rows]) / core[rows]
+        out[s] = rows[int(np.argmin(away))] if len(rows) and away.min() <= 1.0 else NONE
+    return out
 
 
 def spellings(gazetteer, town, towns):

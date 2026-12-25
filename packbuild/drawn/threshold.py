@@ -4,7 +4,8 @@ Every withheld point (packbuild.drawn.blocks, both sizes) is asked with its bloc
 answers fall into cells of a table: the winner's share of the votes, and how far the evidence was. The
 share of right answers in each, made to grow with the vote's share, is how often an answer of that kind
 is right. A map cell is drawn when its kind reaches the lowest cut that keeps all drawn ground, weighted by
-people, at TARGET; a kind right less than FLOOR of the time is never drawn, whatever the total allows.
+people, at TARGET for the small blocks and for the big ones; a kind right less than FLOOR of the time is
+never drawn, whatever the total allows.
 "Right" is what the withheld point's own text says, so typing errors in the texts count against the map.
 """
 
@@ -86,13 +87,17 @@ def learn(sample, target=TARGET, floor=FLOOR):
     rate = np.stack([_rising(r, c + PRIOR) for r, c in zip(rate, count, strict=True)])
     table = Table(rate, 1.1)
     chance = table.chance(sample.vote)
-    weight = np.maximum(sample.people, 1e-9)
-    for cut in np.unique(chance)[::-1].tolist():  # lower and lower, while the whole stays right enough
+    weight, sizes = np.maximum(sample.people, 1e-9), np.unique(sample.size_km).tolist()
+    for cut in np.unique(chance)[::-1].tolist():  # lower and lower, while each size stays right enough
         inside = chance >= cut
-        if cut < floor or (weight[inside] * right[inside]).sum() < target * weight[inside].sum():
+        if cut < floor or any(_short(weight, right, inside & (sample.size_km == s), target) for s in sizes):
             break
         table.cut = cut
     return table
+
+
+def _short(weight, right, rows, target):
+    return float((weight[rows] * right[rows]).sum()) < target * float(weight[rows].sum())
 
 
 def _rising(values, weights):

@@ -16,10 +16,12 @@ import numpy as np
 from . import blocks, threshold
 from . import cells as cl
 from . import draw as dr
+from . import gazetteer as gz
 from .link import NONE
 
 log = logging.getLogger(__name__)
 LEARN, TEST = 0, 1
+MOST_ASKED = 40_000
 DENSITIES = (("under 300", 0, 300), ("300 to 1,500", 300, 1500), ("over 1,500", 1500, np.inf))
 
 
@@ -81,6 +83,37 @@ def summary(tested, right, today=None):
     everything = np.ones(len(drawn), dtype=bool)
     out = {"size_km": tested.size_km, **line(everything)}
     out["by_density"] = {name: line((tested.density >= a) & (tested.density < b)) for name, a, b in DENSITIES}
+    return out
+
+
+def sample(tested, most=MOST_ASKED):
+    """At most `most` of the tested points, evenly over the (sorted) evidence: for asking a geocoder."""
+    step = max(1, -(-len(tested.rows) // most))
+    pick = slice(None, None, step)
+    return Tested(
+        tested.size_km, *(a[pick] for a in (tested.rows, tested.town, tested.people, tested.density))
+    )
+
+
+def released(packs, p, tested):
+    """Whether the released packs name the town each tested point's text means: the same GeoNames city, or
+    any of the answer's names in any language."""
+    from placewise import Geocoder
+
+    geocoder = Geocoder([str(path) for path in packs])
+    town = p.names[tested.rows]
+    out = np.zeros(len(town), dtype=bool)
+    keys = [{gz.key(n), gz.bare(gz.key(n))} for n in p.units.names]
+    for s in range(0, len(town), 5000):
+        rows = tested.rows[s : s + 5000]
+        for i, answer in enumerate(geocoder.lookup_many(p.lat[rows], p.lon[rows])):
+            place = answer.locality
+            if place is not None:
+                unit = town[s + i]
+                named = {gz.key(n.text) for n in place.names} | {gz.key(place.name or "")}
+                named |= {gz.bare(k) for k in named}
+                same = bool(p.units.ids[unit]) and place.id == p.units.ids[unit]
+                out[s + i] = same or bool(keys[unit] & named)
     return out
 
 

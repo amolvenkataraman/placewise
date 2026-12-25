@@ -29,6 +29,10 @@ _AROUND = re.compile(
     r"municipal corporation|governorate|emirate|province|region|county|prefecture|shi|city council|"
     r"north|south|east|west|central)$"
 )
+# Arabic: city, governorate, emirate, markaz (a town with its villages), police section; the letters whose
+# two forms people mix
+_AROUND_ARABIC = re.compile(r"^(?:مدينه|محافظه|اماره|مركز|قسم|بلديه) | (?:قسم|اول|ثان|ثاني|ثالث)$")
+_ARABIC = str.maketrans({"ى": "ي", "ی": "ي", "ې": "ي", "ة": "ه", "ک": "ك", "ـ": None, "ٱ": "ا"})
 _NUMBERS = re.compile(r"\b\d[\d ]*\b")
 _SPLIT = re.compile(r"[,;/|()\[\]\n،]+| - ")
 _APOSTROPHES = re.compile(r"[’'`ʻʼʿʾ‘´ʹʺ]")
@@ -39,7 +43,7 @@ def key(text):
     """The folded form two spellings of one name share ("" for a text with no letters)."""
     text = unicodedata.normalize("NFKD", _APOSTROPHES.sub("", text)).casefold()
     text = text.replace("ı", "i").replace("ł", "l").replace("đ", "d").replace("ø", "o").replace("ß", "ss")
-    text = text.replace("æ", "ae").replace("ё", "е")
+    text = text.replace("æ", "ae").replace("ё", "е").translate(_ARABIC)
     text = "".join(c for c in text if not unicodedata.combining(c) or "\u0900" <= c <= "\u0dff")
     text = "".join(c if c.isalnum() or unicodedata.category(c)[0] == "M" else " " for c in text)
     return " ".join(text.split())
@@ -61,7 +65,7 @@ def bare(folded):
     """`folded` without numbers and without the words countries put around a town's name."""
     folded = " ".join(_NUMBERS.sub(" ", folded).split())
     for _ in range(3):  # "caloocan city north"
-        folded = _AROUND.sub("", folded).strip()
+        folded = _AROUND_ARABIC.sub("", _AROUND.sub("", folded)).strip()
     return folded
 
 
@@ -77,6 +81,7 @@ class Gazetteer:
     section: np.ndarray  # a neighbourhood of a bigger place
     by_key: dict  # key -> rows, ascending
     states: frozenset  # keys of the country's admin-1 names
+    admin1: np.ndarray | None = None
     country: str = ""
 
     def __len__(self):
@@ -104,11 +109,17 @@ def load(world, country):
     by_key.pop("", None)
     population = np.asarray(cities.column("population"), dtype=np.float64)[rows]
     return Gazetteer(
-        ids=_take(cities, "id", rows), names=names,
-        lat=np.asarray(cities.lat)[rows], lon=np.asarray(cities.lon)[rows],
-        population=np.maximum(population, 0.0), section=np.isin(feature[rows], SECTIONS),
-        by_key={k: sorted(v) for k, v in by_key.items()}, states=_states(world, country), country=country,
-    )  # fmt: skip
+        ids=_take(cities, "id", rows),
+        names=names,
+        lat=np.asarray(cities.lat)[rows],
+        lon=np.asarray(cities.lon)[rows],
+        population=np.maximum(population, 0.0),
+        section=np.isin(feature[rows], SECTIONS),
+        by_key={k: sorted(v) for k, v in by_key.items()},
+        states=_states(world, country),
+        admin1=np.asarray(_take(cities, "admin1", rows)),
+        country=country,
+    )
 
 
 def _take(layer, column, rows):

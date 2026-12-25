@@ -40,7 +40,7 @@ def places(*groups):
 def refined(g, lat, lon, texts):
     texts = evidence.respell(texts, refine.without_area_word)
     g = refine.sections(g, lat, lon, texts)
-    town, towns = link.link(g, lat, lon, texts)
+    town, towns = link.link(g, lat, lon, texts, refine.parents(g))
     town = refine.twins(refine.spellings(g, town, towns), towns, texts)
     towns = refine.respelled(town, towns, texts)
     return refine.countryside(g, lat, lon, town, towns, texts)
@@ -50,8 +50,8 @@ def said(town, towns):
     return sorted({towns.names[t] for t in town if t != link.NONE})
 
 
-def test_a_section_that_holds_its_own_ground_is_a_town_and_another_is_not():
-    g = cities([("Mumbai", 19.07, 72.88, 1e7, False), ("Navi Mumbai", 19.03, 73.03, 1e6, True),
+def test_a_big_section_that_holds_its_ground_is_a_town_and_another_means_its_city():
+    g = cities([("Mumbai", 19.07, 72.88, 1e7, False), ("Navi Mumbai", 19.03, 73.03, 2.6e6, True),
                 ("Andheri", 19.12, 72.85, 1e5, True)])  # fmt: skip
     lat, lon, texts = places(
         ("Mumbai", 19.12, 72.85, 900, 3),
@@ -59,7 +59,7 @@ def test_a_section_that_holds_its_own_ground_is_a_town_and_another_is_not():
         ("Navi Mumbai", 19.03, 73.03, 400, 4),
     )
     town, towns, _ = refined(g, lat, lon, texts)
-    assert "Navi Mumbai" in said(town, towns) and "Andheri" not in said(town, towns)
+    assert said(town, towns) == ["Mumbai", "Navi Mumbai"]
 
 
 def test_a_taluk_that_holds_other_towns_is_countryside():
@@ -153,3 +153,11 @@ def test_every_usable_licence_passes_the_gate_and_the_switch_does_not_skip_it():
             gate.check(verdict.licence, "x")
     assert not lic.usable("places", "Foursquare", "Apache-2.0")
     assert not lic.usable("places", "OpenStreetMap", "ODbL-1.0", also=frozenset({"openstreetmap"}))
+
+
+def test_arabic_spellings_and_words_around_a_town():
+    same = [
+        gz.bare(gz.key(t))
+        for t in ("مركز شبرا الخيمة", "شبرا الخيمه", "شبرا الخيمة قسم 2", "مدينة شبرا الخيمة")
+    ]
+    assert len(set(same)) == 1

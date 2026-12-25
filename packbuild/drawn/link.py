@@ -48,9 +48,10 @@ def reach(population):
     return REACH_KM + REACH_PER_ROOT * np.sqrt(population)
 
 
-def link(gazetteer, lat, lon, texts):
+def link(gazetteer, lat, lon, texts, sections=None):
     """(town row per point, NONE where the text names none; Towns). `texts`: evidence.Texts, a
-    pyarrow string column or a list."""
+    pyarrow string column or a list. `sections`: the city a section's name means, by row (refine.parents);
+    without it a section's name says nothing."""
     texts = encode(texts)
     codes, table = texts.codes, texts.table
     town = _cities(gazetteer, lat, lon, codes, table)
@@ -69,7 +70,10 @@ def link(gazetteer, lat, lon, texts):
     at = at[home == NONE]
     label = _labels(codes[left], clusters, table, len(at))
     linked = np.flatnonzero((town >= 0) & (town < len(gazetteer)))
-    town[linked] = np.where(gazetteer.section[town[linked]], NONE, town[linked])
+    if sections is not None:
+        town[linked] = sections[town[linked]]
+    else:
+        town[linked] = np.where(gazetteer.section[town[linked]], NONE, town[linked])
     towns = Towns(
         ids=[*gazetteer.ids, *([""] * len(label))],
         names=[*gazetteer.names, *label],

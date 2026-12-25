@@ -48,6 +48,7 @@ def main(argv=None):
         command.add_argument("--target", type=float, default=draw.threshold.TARGET)
         command.add_argument("--out", type=Path, required=True, help="a folder (draw) or a .json (measure)")
         command.add_argument("--polygons", action="store_true", help="draw: write parquet polygons, no pack")
+        command.add_argument("--today", nargs="+", help="measure: released packs to ask at the same points")
         command.add_argument("--name", help="the pack's name; default <country>-<what>")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -115,6 +116,10 @@ def _measure(args):
         result["range"] = measure.spread(tested, right, p.lat[tested.rows], p.lon[tested.rows])
         result["people_covered"] = round(measure.covered(drawing, squares)[0], 4)
         result["units"], result["cut"] = len(drawing.features), round(float(drawing.table.cut), 4)
+        if args.today:
+            some = measure.sample(tested)
+            today = measure.released(args.today, p, some)
+            result["today"] = measure.summary(some, some.town == p.names[some.rows], today)
         out["tests"].append(result)
         log.info("%s", json.dumps(result))
     args.out.parent.mkdir(parents=True, exist_ok=True)
