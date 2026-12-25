@@ -1,0 +1,41 @@
+{
+  "schema": 1,
+  "iso3": "CHL",
+  "status": "draft",
+  "reasons": [
+    "The comuna is the municipality and what addresses name."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "La Biblioteca del Congreso Nacional de Chile (BCN)",
+    "date": "2018-09-05"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "chl",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/chl/latest/chl_admin3/chl_admin3.parquet",
+      "sha256": "45f32d96f3fc2531779da93e16f76a9727be42d9d456b94601ef762ef569c40a",
+      "size": 37689349,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2018: changes since then are missing."
+  ]
+}

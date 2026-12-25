@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "iso3": "DOM",
+  "status": "draft",
+  "reasons": [
+    "The municipio is the municipality and what addresses name.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Oficina Nacional de Estadística",
+    "date": "2017-09-06"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/dom/latest/dom_admin3/dom_admin3.parquet",
+      "sha256": "dcd4736987e467d809d3afd1945f0ba379fdb94d1654a7703991043e99a63b56",
+      "size": 3377368,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2017: changes since then are missing."
+  ],
+  "clean": {
+    "strip_prefix": [
+      "Municipio "
+    ]
+  }
+}
