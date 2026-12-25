@@ -1,32 +1,105 @@
 {
   "schema": 1,
   "iso3": "NLD",
-  "status": "refused",
+  "status": "draft",
   "reasons": [
-    "A gemeente is not the town people and addresses name: they write the woonplaats (Hoofddorp, not Haarlemmermeer; Sneek, not Súdwest-Fryslân; Zaandam, not Zaanstad), so the nearest town stays the better answer.",
-    "Measured on 60,000 places: right for 78.7% as published, 55.8% with the gemeenten, 62.9% with forty of them named after their main town."
+    "The woonplaats is the place name of Dutch addresses, set by each gemeente in the BAG: Hoofddorp, Giethoorn, Zaandam.",
+    "The gemeente isn't: people write Hoofddorp, not Haarlemmermeer, and Sneek, not Súdwest-Fryslân. Measured with the gemeenten: right for 55.8%.",
+    "Measured on 60,000 places: right for 97.2%, 78.7% as published."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
+    "id": "bag-woonplaats",
+    "licence": "CC0-1.0",
     "upstream": "Cadastre, Land Registry and Mapping Agency (Kadaster)",
-    "date": "2020-01-01"
+    "date": "2026-12-25",
+    "note": "The BAG WFS of PDOK, whose capabilities state CC0 1.0. It is a live service: a release takes these bytes from an archive."
   },
   "layers": {
-    "admin2": {
-      "format": "pack",
-      "pack": "western-europe",
-      "layer": "admin2"
+    "admin3": {
+      "url": "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=bag:woonplaats&outputFormat=application/json&srsName=EPSG:4326&sortBy=identificatie&count=1000&startIndex=0",
+      "pages": [
+        "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=bag:woonplaats&outputFormat=application/json&srsName=EPSG:4326&sortBy=identificatie&count=1000&startIndex=1000",
+        "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=bag:woonplaats&outputFormat=application/json&srsName=EPSG:4326&sortBy=identificatie&count=1000&startIndex=2000"
+      ],
+      "sha256": "f66ccd4a2ffcb8dc40d4bd7ccdcaf1e90946c8d009629376412eb6db624d59cc",
+      "size": 83810124,
+      "format": "geojson",
+      "id": {
+        "column": "identificatie",
+        "prefix": "bag:"
+      },
+      "names": [
+        {
+          "column": "woonplaats",
+          "tag": "nl"
+        }
+      ],
+      "type": {
+        "value": "woonplaats"
+      }
     }
   },
-  "town": "admin2",
+  "town": "admin3",
   "clean": {
-    "show_tag": "nl"
+    "show_tag": "nl",
+    "town_names": true,
+    "replace": [
+      [
+        "(?<=\\w) (L|Gn|GN|Ut|NB|NH|Gld|AC)$",
+        ""
+      ],
+      [
+        " \\((Gld|GLD|NH|NB)\\)$",
+        ""
+      ],
+      [
+        "^(.+) Rotterdam$",
+        "\\1"
+      ]
+    ],
+    "spelling": {
+      "'s-Gravenhage": "Den Haag",
+      "de Lutte": "De Lutte",
+      "de Wijk": "De Wijk",
+      "de Woude": "De Woude",
+      "de Hoef": "De Hoef",
+      "Bleskensgraaf ca": "Bleskensgraaf"
+    },
+    "english": [
+      "bag:1270",
+      "bag:1707",
+      "bag:1976",
+      "bag:2061",
+      "bag:2216",
+      "bag:2654"
+    ]
   },
-  "links": {},
-  "rollups": [],
+  "links": {
+    "bag:1245": "geonames:2747373"
+  },
+  "rollups": [
+    {
+      "city": "geonames:2747891",
+      "where": {
+        "column": "woonplaats",
+        "matches": "^(Botlek|Europoort|Hoogvliet|Maasvlakte|Pernis|Vondelingenplaat) Rotterdam$|^Rotterdam-"
+      },
+      "why": "the port and two boroughs of Rotterdam, which carry its name in addresses"
+    },
+    {
+      "city": "geonames:2759794",
+      "where": {
+        "column": "woonplaats",
+        "matches": "^Amsterdam-"
+      },
+      "why": "Amsterdam-Duivendrecht is a part of Amsterdam's addresses"
+    }
+  ],
   "known_limits": [
-    "The published borders are of 2020: the mergers since then need a newer file.",
-    "The BAG's woonplaatsen, the place names of Dutch addresses, would name the village (Giethoorn, not Steenwijkerland); the file is at service.pdok.nl, which couldn't be reached, so they aren't measured."
+    "A quarter of a woonplaats answers with it (Scheveningen with Den Haag, Almere-Buiten with Almere); its own name is the sublocality where GeoNames has it.",
+    "The letters that tell two places apart are left out: Bergen for Bergen L and Bergen (NH), Elst for Elst Ut. The published name finds them in a search.",
+    "In Fryslân the official name is shown, which is often the Frisian one: Burgum for Bergum, Damwâld for Damwoude.",
+    "Den Haag is officially 's-Gravenhage; addresses write Den Haag.",
+    "The Caribbean Netherlands are not in the file."
   ]
 }

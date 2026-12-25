@@ -78,6 +78,8 @@ def load(doc, name, cache, packs, tolerance_m=geometry.TOLERANCE_M):
     rules, parents = doc.get("filter", {}), []
     for r in (*rules.get("drop", ()), *rules.get("not_municipal", ())):
         parents.append(r["column"])
+    lands = doc.get("clean", {}).get("show_tags", ())  # a country whose regions speak apart
+    parents += [r["column"] for r in lands]
     for r in doc.get("rollups", ()):
         parents += [r["where"]["column"]] if "where" in r else [r[c] for c in ("by", "name") if c in r]
     known = [c for c in dict.fromkeys(parents) if _belongs(c, name, doc)]
@@ -96,7 +98,8 @@ def load(doc, name, cache, packs, tolerance_m=geometry.TOLERANCE_M):
             continue
         ident = spec["id"].get("prefix", "") + attributes[spec["id"]["column"]]
         n = seen[ident] = seen.get(ident, 0) + 1
-        units.append(_unit(f"{ident}#{n}" if n > 1 else ident, spec, attributes, clean, rules, tag))
+        shown = next((r["tag"] for r in lands if rec.matches(r, attributes[r["column"]])), tag)
+        units.append(_unit(f"{ident}#{n}" if n > 1 else ident, spec, attributes, clean, rules, shown))
         polys.append(shape)
     del table
     feats = _outlines(spec, units, polys, cache, tolerance_m)
@@ -130,7 +133,7 @@ def _unit(ident, spec, attributes, clean, rules, tag):
     lead = tag if any(n["tag"] == tag for n in spec["names"]) else spec["names"][0]["tag"]
     for n in spec["names"]:
         raw = attributes[n["column"]]
-        if not raw:
+        if not raw or raw in (attributes[c] for c in n.get("unless", ())):
             continue
         shown = clean(raw)
         if n["tag"] == lead and ident in clean.names:

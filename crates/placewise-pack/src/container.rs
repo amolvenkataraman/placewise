@@ -72,6 +72,22 @@ pub trait Container {
         Ok(None)
     }
 
+    /// Section `name` read a frame at a time, each frame decoded on first use and kept: a
+    /// compressed schema-3 section of a pack held in place (memory-mapped or in memory), for a
+    /// caller that reads a few elements of a big section (a names table's strings). None when the
+    /// container has none to give (a raw section, a directory, a range reader, a section decoded
+    /// whole already): read it with [`Container::shared`] or [`Container::blob`] then.
+    fn lazy(&self, name: &str) -> Result<Option<crate::pw::Lazy>, Error> {
+        let _ = name;
+        Ok(None)
+    }
+
+    /// The first read that failed inside a [`Container::lazy`] section since the last call (its
+    /// readers can't return an error: they read nothing instead).
+    fn take_read_error(&self) -> Option<Error> {
+        None
+    }
+
     /// Whether array `name` is read in place, its bytes borrowed from the source without decoding,
     /// fetching or copying them (a raw section of a memory-mapped or in-memory pack): a reader
     /// may then use a large prebuilt section a little at a time. False when the pack has no such

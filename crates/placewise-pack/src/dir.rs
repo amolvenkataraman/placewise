@@ -65,6 +65,16 @@ impl ByteSource for Arc<[u8]> {
     fn bytes(&self, offset: u64, len: usize) -> Result<Cow<'_, [u8]>, crate::ReadError> {
         (**self).bytes(offset, len)
     }
+
+    fn in_place(&self) -> bool {
+        true
+    }
+
+    fn shared(&self, offset: u64, len: usize) -> Option<crate::Shared> {
+        let start = usize::try_from(offset).ok()?;
+        let owner: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(Arc::clone(self));
+        crate::Shared::new(owner, start, start.checked_add(len)?)
+    }
 }
 
 struct Opened<S> {

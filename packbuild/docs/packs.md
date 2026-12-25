@@ -73,10 +73,15 @@ Natural Earth's line and the official one to the country it belongs to, and to t
 first-level unit, in both layers, so the two agree. Time zones and postcodes follow the country.
 
 **The evidence** is what a country publishes as its own extent: COD-AB's file of the country as its
-source drew it (`rules.ORIGIN_LINES`), else the units placewise ships (`admin2`, the US states, Canada's
-provinces). COD-AB's global file, which most `admin2` layers come from, isn't enough by itself: OCHA
-matches its edges to one common admin 0, so two neighbours always agree there, also where that line
-is kilometres off. India's units are made of post office areas and are not used.
+source drew it (`rules.ORIGIN_LINES`), else the units placewise ships (`admin2`, the US states,
+Canada's provinces). COD-AB's global file, which most `admin2` layers come from, isn't enough by
+itself: OCHA matches its edges to one common admin 0, so two neighbours always agree there, also
+where that line is kilometres off. No line is taken from the
+countries of `rules.NO_LINE`, from any file. India's units are made of post office areas. Some COD-AB
+files have an origin their licence label doesn't show, by their own page or their vertices: Malaysia's
+is GADM, Hungary's, Kazakhstan's and Cameroon's OpenStreetMap, that of Azerbaijan, Belarus, Congo and
+Togo the FAO GAUL of before 2024; Türkiye's, Mozambique's and the Central African Republic's are for
+humanitarian use only, and Oman's terms aren't confirmed. There a neighbour's own line speaks alone.
 
 **What moves.** Per border one line is taken: a country's own before a matched one, then the one
 drawn with more vertices. Ground changes country only where the other country's outline covers it, or
@@ -86,9 +91,11 @@ where that country has none and the ground is within 5 km of Natural Earth's lin
 
 - ground within 5 km of Natural Earth's disputed areas, and the borders and places of
   `rules.HELD_PAIRS` and `HELD_PLACES` (Russia - Ukraine, Armenia - Azerbaijan, Ethiopia - Somalia,
-  Preah Vihear, Sir Creek ...): packbuild decides no contested ground;
+  Preah Vihear, Sir Creek ...): packbuild decides no contested ground,
+  and none of it goes to a third country either;
 - ground where the two countries' own lines are more than 500 m apart;
 - ground neither outline covers, such as a river both stop at;
+- ground two countries' outlines would both gain;
 - ground a move would leave cut off from its new country, under 0.1 km²;
 - 3 km around a town GeoNames has in the country that would lose it.
 

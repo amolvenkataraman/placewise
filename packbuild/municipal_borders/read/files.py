@@ -6,6 +6,7 @@ SHA-256, and read as rows (`Table`). GeoParquet is read with pyarrow, everything
 import json
 import logging
 import os
+import shutil
 import urllib.request
 from dataclasses import dataclass
 from functools import cache
@@ -18,11 +19,12 @@ from placewise.constants.countries.countries import BY_ALPHA3
 from ... import archive, gpkg
 from ...osm import attr
 from .. import record as rec
+from . import members
 
 log = logging.getLogger(__name__)
 _SUFFIX = {
     "geoparquet": ".parquet", "geojson": ".geojson", "topojson": ".topojson", "flatgeobuf": ".fgb",
-    "geopackage": ".gpkg", "shapefile": ".shp.zip", "filegdb": ".gdb.zip",
+    "geopackage": ".gpkg", "sqlite": ".sqlite", "shapefile": ".shp.zip", "filegdb": ".gdb.zip",
 }  # fmt: skip
 _LON_LAT = ("CRS84", "WGS 84", "WGS84", "GCS_WGS_1984")
 
@@ -42,14 +44,16 @@ class Table:
 def local(layer, folder):
     """The path of a layer's file in the cache, downloaded if need be and checked (RecordError when
     the bytes are not the ones the record was checked with)."""
-    path = Path(folder) / "files" / (layer["sha256"][:16] + _SUFFIX[layer["format"]])
+    suffix = Path(layer["url"]).suffix if "member" in layer else _SUFFIX[layer["format"]]
+    path = Path(folder) / "files" / (layer["sha256"][:16] + suffix)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
-        log.info("downloading %s", layer["url"])
-        with urllib.request.urlopen(layer["url"], timeout=600) as r, open(tmp, "wb") as f:
-            while chunk := r.read(1 << 20):
-                f.write(chunk)
+        with open(tmp, "wb") as f:
+            for url in (layer["url"], *layer.get("pages", ())):
+                log.info("downloading %s", url)
+                with urllib.request.urlopen(url, timeout=600) as r:
+                    shutil.copyfileobj(r, f, 1 << 20)
         sha, size = archive.digest(tmp)
         if (sha, size) != (layer["sha256"], layer["size"]):
             tmp.unlink()
@@ -57,8 +61,20 @@ def local(layer, folder):
                 f"{layer['url']} has SHA-256 {sha} and {size} bytes, not the record's: the publisher "
                 "changed it. Look at what changed, then put the new values in the record"
             )
+        if "pages" in layer:
+            _join(tmp)
         tmp.replace(path)
     return path
+
+
+def _join(path):
+    """Make one GeoJSON file of the pages written one after another in `path`."""
+    text, at, features = path.read_text(encoding="utf-8").strip(), 0, []
+    while at < len(text):
+        page, at = json.JSONDecoder().raw_decode(text, at)
+        features += page["features"]
+        at += len(text[at : at + 80]) - len(text[at : at + 80].lstrip())
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
 
 
 def wanted(layer, extra=()):
@@ -72,15 +88,21 @@ def wanted(layer, extra=()):
 def read(layer, folder, columns):
     """The Table of a downloaded layer (every format but `pack`)."""
     path = local(layer, folder)
+    if "member" in layer:
+        path = members.extract(path, layer["member"])
     if layer["format"] == "geoparquet":
-        return geoparquet(path, columns)
+        return _joined(layer, geoparquet(path, columns))
     source = str(path)
-    if layer["format"] in ("shapefile", "filegdb"):
+    if layer["format"] in ("shapefile", "filegdb") and "member" not in layer:
         source = f"/vsizip/{path}"
     values, polys = attr._ogr(source, layer.get("layer"), columns)
     if missing := sorted(set(columns) - set(values)):
         raise rec.RecordError(f"{layer['url']} has no column {', '.join(missing)}")
-    return Table({c: [_plain(v) for v in values[c].tolist()] for c in columns}, polys)
+    return _joined(layer, Table({c: [_plain(v) for v in values[c].tolist()] for c in columns}, polys))
+
+
+def _joined(layer, table):
+    return members.join(table, layer["id"]["column"]) if layer.get("join") else table
 
 
 def geoparquet(path, columns):

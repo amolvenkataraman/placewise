@@ -141,12 +141,38 @@ def test_a_drawing_says_it_is_derived_and_how_right_it_is(drawing, tmp_path):
     layer = packs.layer(drawing[0], "XX", "towns", also=("naturalearth",))
     assert layer.columns["method"] == ["derived", "derived"]
     assert all(isinstance(a, str) and 90 <= float(a) <= 100 for a in layer.columns["accuracy"])
-    path = packs.write(tmp_path / "a", "xx-towns", "2026.12", [layer])
-    again = packs.write(tmp_path / "b", "xx-towns", "2026.12", [layer])
+    path = packs.write(tmp_path / "a", "xx-towns", "2026.12", [layer], [])
+    again = packs.write(tmp_path / "b", "xx-towns", "2026.12", [layer], [])
     assert path.read_bytes() == again.read_bytes()
     towns = open_pack(path)["municipalities"]
     names = towns.column("name").tolist()
     assert [names[r] for r in towns.query(np.array([10.1, 10.1]), np.array([20.03, 20.17]))] == ["A", "B"]
+
+
+def test_a_drawn_pack_is_released_only_with_its_evidence_locked(drawing, tmp_path, monkeypatch):
+    import pyarrow as pa
+    import pyarrow.parquet as pq
+
+    from packbuild import lockfile
+    from packbuild.drawn import packs
+
+    evidence, people = tmp_path / "places-HU.parquet", tmp_path / "people-HU.npz"
+    pq.write_table(pa.table({"kind": ["place", "place"]}), evidence)
+    np.savez(people, lat=[47.5])
+    rows = packs.inputs("HU", [evidence], people)
+    assert [(r["source"], r["file"], r["parts"]) for r in rows] == [
+        ("overture-places", "extract/places-HU.parquet", ["HUN"]),
+        ("ghsl-pop", "squares/people-HU.npz", ["HUN"]),
+    ]
+    layer = packs.layer(drawing[0], "HU", "towns")
+    packs.write(tmp_path, "hu-towns", "2026.12", [layer], rows)
+    pack = tmp_path / "schema2" / "hu-towns-2026.12"
+    locked = [{**r, "archived": True} for r in rows]
+    assert lockfile.release_problems(pack, locked) == []
+    assert "does not accept" in lockfile.release_problems(pack, locked[:1])[0]  # the people aren't locked
+    pq.write_table(pa.table({"town": ["Buda"]}), evidence)
+    with pytest.raises(ValueError, match="no kind column"):
+        packs.inputs("HU", [evidence], people)
 
 
 def test_polygons_are_written_in_lon_lat(drawing, tmp_path):

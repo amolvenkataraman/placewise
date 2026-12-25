@@ -1,0 +1,180 @@
+{
+  "schema": 1,
+  "iso3": "DEU",
+  "status": "draft",
+  "reasons": [
+    "The Gemeinde is the municipality and the town addresses name: Garmisch-Partenkirchen, Rothenburg ob der Tauber, Schwangau.",
+    "A Kreis or a Verbandsgemeinde is a district nobody gives as their town. Berlin, Hamburg and München are one Gemeinde each: a Bezirk or Stadtteil is not in the file.",
+    "Measured on 60,000 places: right for 98.2%, 83.9% as published."
+  ],
+  "source": {
+    "id": "bkg-vg250",
+    "licence": "DL-DE-BY-2.0",
+    "upstream": "Bundesamt für Kartographie und Geodäsie (BKG)",
+    "date": "2026-01-01"
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip",
+      "sha256": "6b096eb4862b4eafda9294e425fb5a6d0e7773eb5815a4d4edc78b639ec2728f",
+      "size": 70630747,
+      "format": "geopackage",
+      "member": "vg250_ebenen_0101/DE_VG250.gpkg",
+      "layer": "vg250_gem",
+      "id": {
+        "column": "ARS",
+        "prefix": "ars:"
+      },
+      "names": [
+        {
+          "column": "GEN",
+          "tag": "de"
+        }
+      ],
+      "type": {
+        "column": "BEZ"
+      }
+    }
+  },
+  "town": "admin3",
+  "filter": {
+    "drop": [
+      {
+        "column": "GF",
+        "equals": "2",
+        "why": "the water parts of units on the coast and Lake Constance, whose borders no treaty settles"
+      }
+    ],
+    "not_municipal": [
+      {
+        "column": "BEZ",
+        "equals": "Gemeindefreies Gebiet",
+        "why": "a forest, lake or training ground that belongs to no town"
+      }
+    ]
+  },
+  "clean": {
+    "show_tag": "de",
+    "town_names": true,
+    "replace": [
+      [
+        "^(?!Frankfurt)(.*\\S)\\s*\\(.*\\)$",
+        "\\1"
+      ],
+      [
+        "/(?!Eggersdorf|Lichtenhagen|Quitzöbel|Vatterode).*$",
+        ""
+      ],
+      [
+        "^Hann\\.\\s*",
+        "Hann. "
+      ],
+      [
+        "\\bb\\.\\s*Hl\\.\\s*Blut",
+        "beim Heiligen Blut"
+      ],
+      [
+        "\\ba\\.d\\.\\s*Eigen",
+        "auf dem Eigen"
+      ],
+      [
+        "\\ba\\.d\\.\\s*",
+        "an der "
+      ],
+      [
+        "\\bv\\.d\\.\\s*",
+        "vor der "
+      ],
+      [
+        "\\bi\\.d\\.\\s*",
+        "in der "
+      ],
+      [
+        "\\bi\\.\\s*OB$",
+        "in Oberbayern"
+      ],
+      [
+        "\\bi\\.\\s*NB$",
+        "in Niederbayern"
+      ],
+      [
+        "\\bi\\.\\s*OFr\\.$",
+        "in Oberfranken"
+      ],
+      [
+        "\\bi\\.\\s*UFr\\.$",
+        "in Unterfranken"
+      ],
+      [
+        "\\bi\\.\\s*Bay\\.$",
+        "in Bayern"
+      ],
+      [
+        "\\bi\\.\\s*Schw\\.$",
+        "in Schwaben"
+      ],
+      [
+        "\\bi\\.\\s*Odw\\.$",
+        "im Odenwald"
+      ],
+      [
+        "\\bOPf\\.$",
+        "Oberpfalz"
+      ],
+      [
+        "\\bO\\.L\\.$",
+        "Oberlausitz"
+      ],
+      [
+        "\\ba\\.\\s*(?=[A-ZÄÖÜ])",
+        "am "
+      ],
+      [
+        "\\bb\\.\\s*(?=[A-ZÄÖÜ])",
+        "bei "
+      ],
+      [
+        "\\bi\\.\\s*(?=[A-ZÄÖÜ])",
+        "im "
+      ]
+    ],
+    "spelling": {
+      "Berka vor der Hainich": "Berka vor dem Hainich"
+    },
+    "english": [
+      "ars:010585895009",
+      "ars:081175003019",
+      "ars:081365001021",
+      "ars:083165003011",
+      "ars:091820114114",
+      "ars:091895169146",
+      "ars:097800128128",
+      "ars:120725204053",
+      "ars:130715163049",
+      "ars:150860005005"
+    ]
+  },
+  "links": {
+    "ars:031580039039": "geonames:2839010",
+    "ars:034590015015": "geonames:2936787",
+    "ars:064340009009": "geonames:2837706",
+    "ars:064360005005": "geonames:2909240",
+    "ars:083155001048": "geonames:2910108",
+    "ars:083155012074": "geonames:2867770",
+    "ars:084165003036": "geonames:2843729",
+    "ars:093630000000": "geonames:2813040",
+    "ars:097735713136": "geonames:2913711",
+    "ars:120640336336": "geonames:2865716",
+    "ars:120670440440": "geonames:2836746",
+    "ars:150830411411": "geonames:2857985"
+  },
+  "rollups": [],
+  "known_limits": [
+    "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Westerland answers Sylt, and Hohenschwangau Schwangau.",
+    "The names are shown without the addition that tells two towns apart (Halle for Halle (Saale), Auerbach for Auerbach/Vogtl.) and with abbreviations written out (Lohr am Main for Lohr a.Main). The published name finds them in a search. Frankfurt (Oder) keeps its own.",
+    "The borders are drawn for 1:250,000: a point close to one may fall on the wrong side.",
+    "192 areas that belong to no Gemeinde (forests, lakes, training grounds) name no town.",
+    "The water parts of the units on the coast and on Lake Constance are left out: no treaty draws the border in the lake, and the one in the Ems estuary is disputed with the Netherlands.",
+    "The file is in a folder the publisher overwrites each year: a release takes it from the archive (bkg-vg250 is locked with these bytes)."
+  ]
+}

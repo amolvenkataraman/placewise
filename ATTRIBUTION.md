@@ -29,8 +29,9 @@ should still read each licence for its own obligations.
 | [All India Pincode Directory (Department of Posts, Open Government Data Platform India)](https://www.data.gov.in/catalog/all-india-pincode-directory) | LicenseRef-GODL-India | ind/states, ind/districts, ind/pincodes, ind/post_offices, ind/regions |
 | [placewise curated datasets: names and airports (datasets/names, datasets/airports)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | ind/states, ind/districts, hkg/districts, world/cities (alias columns), world/admin1 (alias columns), world/countries (alias columns), world/airports (served_city), package: constants/countries/city_aliases.py (generated) |
 | [National Land Numerical Information: Administrative Areas (N03), MLIT Japan](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html) | CC-BY-4.0 | jpn/admin2, jpn/prefectures, jpn/municipalities |
+| [Statistical sectors of Belgium 2026, Statbel](https://statbel.fgov.be/en/open-data/statistical-sectors-2026) | CC-BY-4.0 | bel-municipal/admin4, bel-states/states |
 | [Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG](https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html) | DL-DE-BY-2.0 | deu/admin2, deu/laender, deu/kreise, deu/gemeinden, world/countries, world/admin1 |
-| [ADMIN EXPRESS COG CARTO, IGN](https://geoservices.ign.fr/adminexpress) | etalab-2.0 | fra/admin2, fra/regions, fra/departements, fra/communes, world/countries, world/admin1 |
+| [ADMIN EXPRESS COG CARTO, IGN](https://geoservices.ign.fr/adminexpress) | etalab-2.0 | fra/admin2, fra/regions, fra/departements, fra/communes, fra-municipal/admin4, fra-states/states, world/countries, world/admin1 |
 | [Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography](https://geoportal.statistics.gov.uk/) | OGL-UK-3.0 | gbr/admin2, gbr/lad, world/countries, world/admin1 |
 | [Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files) | CC-BY-4.0 | aus/admin2, aus/states, aus/lga |
 | [Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI](https://data.gov.tw/dataset/7441) | OGDL-Taiwan-1.0 | twn/counties, twn/admin2, twn/villages |
@@ -50,6 +51,7 @@ should still read each licence for its own obligations.
 | [Protected Areas Database of the United States (PAD-US) 4.1](https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e) | LicenseRef-public-domain | usa-parks/parks_state, usa-parks/parks_regional, usa-parks-local/parks_local |
 | [Canadian Protected and Conserved Areas Database (CPCAD), December 2025](https://open.canada.ca/data/en/dataset/6c343726-1e92-451a-876a-76e17d398a1c) | OGL-Canada-2.0 | can-parks/parks_national, can-parks/parks_state, can-parks/parks_regional, can-parks/parks_local |
 | [Nationally designated areas for public access (vector data), July 2026 (version 24)](https://sdi.eea.europa.eu/catalogue/srv/eng/catalog.search#/metadata/028003e7-7585-4d69-92fc-7f81e0cc2340) | CC-BY-4.0 | eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional |
+| [Overture Maps places: business and public places with their address text](https://overturemaps.org) | CDLA-Permissive-2.0 | world-drawn/municipalities, world-drawn/postal_areas |
 | [GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre](https://human-settlement.emergency.copernicus.eu/ghs_smod2023.php) | CC-BY-4.0 | world-towns/towns |
 | [Statistics Canada, 2021 Census of Population, population and dwelling counts](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810000201) | LicenseRef-StatCan-Open-Licence | can/provinces, can/cd, can/csd, can/cma, can/fsa |
 | [Canadian Geographical Names Database (CGNDB), Natural Resources Canada](https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c) | OGL-Canada-2.0 | can/populated_places |
@@ -67,6 +69,7 @@ should still read each licence for its own obligations.
 | airports | world | OurAirports |
 | boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
+| boundaries | bel | Statistical sectors of Belgium 2026, Statbel |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
 | boundaries | chn | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
@@ -99,7 +102,7 @@ should still read each licence for its own obligations.
 | parks | gbr | none: The EEA's Nationally designated areas have no United Kingdom sites since 2021, and the UK agencies' own outlines (Natural England, NatureScot, NRW, DAERA; OGL v3) aren't read yet. UK national parks are Wikidata points in world-parks. |
 | parks | ind | none: No openly licensed outlines: WII/ENVIS publishes lists marked All Rights Reserved, and Bhuvan, PARIVESH and NTCA maps are view-only; OpenStreetMap's outlines are ODbL (share-alike pack only, not built yet). India's national parks, tiger reserves and sanctuaries are Wikidata points in world-parks. |
 | parks | usa | National Park Service Administrative Boundaries of National Park System Units, USDA Forest Service Administrative Forest Boundaries, Protected Areas Database of the United States (PAD-US) 4.1 |
-| places | world | GeoNames, GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
+| places | world | GeoNames, Overture Maps places: business and public places with their address text, GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
 | places | can | Statistics Canada, 2021 Census of Population, population and dwelling counts, Canadian Geographical Names Database (CGNDB), Natural Resources Canada |
 | places | ind | none: No accepted source links India's cities (urban local bodies) to PIN areas: packs up to 2026.11.1 drew cities and neighbourhoods from the Local Government Directory, whose lgdirectory.gov.in reports' terms the licence gate refuses (placewise-data research/sources/lgd-directory.md). India's cities and towns are GeoNames points in the world pack. |
 | places | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
@@ -178,6 +181,61 @@ should still read each licence for its own obligations.
 
 - [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
+- [Community Data License Agreement - Permissive - Version 2.0](https://cdla.dev/permissive-2-0/) (`CDLA-Permissive-2.0`): attribution; analysis: [research/licences/CDLA-Permissive-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CDLA-Permissive-2.0.md)
+
+  ```
+  Community Data License Agreement - Permissive - Version 2.0
+
+  This is the Community Data License Agreement - Permissive, Version 2.0 (the "agreement"). Data
+  Provider(s) and Data Recipient(s) agree as follows:
+
+  1. Provision of the Data
+
+  1.1. A Data Recipient may use, modify, and share the Data made available by Data Provider(s) under
+  this agreement if that Data Recipient follows the terms of this agreement.
+
+  1.2. This agreement does not impose any restriction on a Data Recipient's use, modification, or
+  sharing of any portions of the Data that are in the public domain or that may be used, modified, or
+  shared under any other legal exception or limitation.
+
+  2. Conditions for Sharing Data
+
+  2.1. A Data Recipient may share Data, with or without modifications, so long as the Data Recipient
+  makes available the text of this agreement with the shared Data.
+
+  3. No Restrictions on Results
+
+  3.1. This agreement does not impose any restriction or obligations with respect to the use,
+  modification, or sharing of Results.
+
+  4. No Warranty; Limitation of Liability
+
+  4.1. All Data Recipients receive the Data subject to the following terms:
+
+  THE DATA IS PROVIDED ON AN "AS IS" BASIS, WITHOUT REPRESENTATIONS, WARRANTIES OR CONDITIONS OF ANY
+  KIND, EITHER EXPRESS OR IMPLIED INCLUDING, WITHOUT LIMITATION, ANY WARRANTIES OR CONDITIONS OF
+  TITLE, NON-INFRINGEMENT, MERCHANTABILITY OR FITNESS FOR A PARTICULAR PURPOSE.
+
+  NO DATA PROVIDER SHALL HAVE ANY LIABILITY FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY,
+  OR CONSEQUENTIAL DAMAGES (INCLUDING WITHOUT LIMITATION LOST PROFITS), HOWEVER CAUSED AND ON ANY
+  THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR
+  OTHERWISE) ARISING IN ANY WAY OUT OF THE DATA OR RESULTS, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH
+  DAMAGES.
+
+  5. Definitions
+
+  5.1. "Data" means the material received by a Data Recipient under this agreement.
+
+  5.2. "Data Provider" means any person who is the source of Data provided under this agreement and in
+  reliance on a Data Recipient's agreement to its terms.
+
+  5.3. "Data Recipient" means any person who receives Data directly or indirectly from a Data Provider
+  and agrees to the terms of this agreement.
+
+  5.4. "Results" means any outcome obtained by computational analysis of Data, including for example
+  machine learning models and models' insights.
+  ```
+
 
 ## OurAirports
 
@@ -345,6 +403,14 @@ Curated by the placewise project and licensed CC BY 4.0 (datasets/LICENSE.md in 
 Licence per the dataset page: 'このデータの使用許諾条件: オープンデータ（CC_BY_4.0）'. Prefectures and municipalities (市区町村, wards of designated cities separately), reference date 2026-01-01, JGD2011 geographic. Built from GSI's Digital Map (Fundamental Geospatial Data) administrative boundaries (測量法に基づく国土地理院長承認（複製）). Includes the Northern Territories municipalities and Takeshima under Okinoshima town as Japan administers on paper: Japan's official view, usable for the official-boundary view as well as for admin2.
 
 Names: the official Japanese names of Japan's 47 prefectures (N03_001) and municipalities and wards (N03_003, N03_004), keyed by the 5-digit municipal code (N03_007); the attribute table only, read from the zip. Japan's national names authority for these units, so its names rank first for them.
+
+## Statistical sectors of Belgium 2026, Statbel
+
+- Credit: Statbel (Directorate-general Statistics - Statistics Belgium), Statistical sectors 2026, file of 2026-06-23, https://statbel.fgov.be/en/open-data/statistical-sectors-2026, CC BY 4.0; municipal borders by the General Administration of Patrimonial Documentation (FPS Finance); joined into communes and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://statbel.fgov.be/en/open-data/statistical-sectors-2026
+
+Licence per https://statbel.fgov.be/en/open-data (read 2026-12-25): "Statbel's open data are published under the Creative Commons Attribution 4.0 license (CC BY 4.0)." The zip's own "Licence open data" (2015) asks for the source and the date of the last update. 20,781 statistical sectors, each with its commune, province and region; 565 communes joined from them (packbuild/municipal_borders/read/members.py). Belgian Lambert 2008 (EPSG:3812), accuracy 1/10,000.
 
 ## Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG
 
@@ -535,6 +601,14 @@ The Open Government Portal record and the map service's copyright text give the 
 - Website: https://sdi.eea.europa.eu/catalogue/srv/eng/catalog.search#/metadata/028003e7-7585-4d69-92fc-7f81e0cc2340
 
 The record's licence: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: European Environment Agency (EEA).' The nationally designated areas (formerly CDDA) the 38 Eionet countries report, the official European source behind the WDPA; the public version leaves out sites the EEA may not publish (some or all of Estonia's, Ireland's and Türkiye's: Türkiye has none) and has no United Kingdom since 2021. The continental-Europe GeoPackage (1.7 GB, EPSG:3035 ETRS89-LAEA, read with sqlite3 and unprojected by packbuild/projection.py, ETRS89 used as WGS84), its ProtectedSite outlines joined to DesignatedArea and DesignationType; simplified by the build to 10 m. Each new version has a new catalogue record and share link (look up 'Nationally designated areas for public access (vector data)'). Ids are eea:<natDAId> (the site code, which is also its WDPA id); names are the national ones as reported, English where Wikidata has an English label for the WDPA id (docs/parks.md). Natura 2000 is not used: it repeats these sites under habitat names, and NatDA already holds the national parks, nature parks and reserves people name.
+
+## Overture Maps places: business and public places with their address text
+
+- Credit: Overture Maps Foundation (overturemaps.org), places from Meta, Microsoft, BrightQuery, Uberall, PinMeTo and others, CDLA Permissive 2.0
+- Licence: [Community Data License Agreement - Permissive - Version 2.0](https://cdla.dev/permissive-2-0/) (`CDLA-Permissive-2.0`)
+- Website: https://overturemaps.org
+
+Read in place from the release's public files, a few columns of a country's rows. Only rows whose every source is under CDLA Permissive 2.0 (packbuild/drawn/licences.py): Foursquare and AllThePlaces rows are left out. No row reaches a pack: only borders inferred from many of them.
 
 ## GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre
 

@@ -87,21 +87,29 @@ def link(level, towns, doc):
     if doc.get("clean", {}).get("unlink_misnamed"):
         _unlink_misnamed(out, level, towns, doc["clean"].get("town_names", False))
     if doc["town"] == level.name:
+        lost = sorted(set(doc.get("clean", {}).get("english", ())) - set(unit_of))
+        out.problems += [f"clean.english: no unit {ident}" for ident in lost]
         _rollups(out, level, towns, inside, doc, index)
         one_town.keep(level, towns, doc, inside)
     if doc.get("clean", {}).get("town_names"):
         for unit in level.units:
-            show_own(unit, towns, index)
+            show_own(unit, towns, index, doc["clean"].get("english", ()))
     return out
 
 
-def show_own(unit, towns, index):
-    """Let a linked town show the unit's names first (`clean.town_names`)."""
+def show_own(unit, towns, index, english=()):
+    """Let a linked town show the unit's names first (`clean.town_names`). Where the world pack's English
+    name is only a label ("Selçuk district"), or the record says it is wrong (`clean.english`: Karviná is
+    "Fryštát"), the unit's own name is the English one too."""
     tagged = any(tag != "und" for tag in unit.names)
     unit.town_names = bool(tagged and unit.geonames and unit.geonames != unit.city_geonames)
     town = index.get(unit.geonames) if towns.english else None
-    if unit.town_names and "en" in unit.bare and town is not None and QUALIFIED.search(towns.english[town]):
-        unit.names["en"] = unit.name  # not the world pack's "Selçuk district"
+    if not unit.town_names or town is None or "en" in unit.names or script(unit.name) != "LATIN":
+        return
+    given = towns.english[town]
+    label = QUALIFIED.search(given) and unlike(given, (unit.name, *unit.names.values(), *unit.published))
+    if label or unit.id in english:
+        unit.names["en"] = unit.name
 
 
 def _accents(level, towns, index):

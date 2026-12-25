@@ -36,7 +36,12 @@ def state_record(**changes):
 @pytest.mark.parametrize("iso3", RECORDS)
 def test_records_are_sound(iso3):
     doc = rec.load(iso3)
-    assert doc["status"] == "draft"  # only the maintainer approves
+    # only the maintainer approves
+    assert doc["status"] in (
+        municipal.DRAFT,
+        municipal.REFUSED,
+        municipal.DECISION,
+    )
     code = BY_ALPHA3[iso3].alpha2
     for entry in doc["states"].values():
         assert entry["id"].startswith((f"iso:{code}-", f"ne:{iso3}", "codab:"))
@@ -49,6 +54,15 @@ def test_states_are_made_of_the_units_that_name_the_towns(iso3):
     layers = json.loads((municipal.FOLDER / f"{iso3}.json").read_text(encoding="utf-8"))["layers"]
     if units["level"] in layers and "sha256" in units:
         assert units["sha256"] == layers[units["level"]].get("sha256")
+
+
+@pytest.mark.parametrize("status", [municipal.REFUSED, municipal.DECISION])
+def test_a_refused_record_is_not_built(tmp_path, status):
+    # Türkiye's borders, "for humanitarian use only", would have been built
+    doc = state_record(status=status, reasons=["no licence"])
+    with pytest.raises(rec.RecordError, match="no licence"):
+        build.run([doc], tmp_path / "out", tmp_path, tmp_path)
+    assert not (tmp_path / "out").exists()
 
 
 def test_problems_are_listed():

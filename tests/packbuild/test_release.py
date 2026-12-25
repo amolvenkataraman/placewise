@@ -29,7 +29,12 @@ CLEAN = {
 }
 
 
-def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=(), about=None):
+LOCKED_INPUT = {"source": "example", "file": "data/data.csv", "sha256": "0a" * 32}
+LOCKED = LOCKED_INPUT | {"download": "data", "kind": "file", "url": "https://example.org/data.csv", "size": 1}
+LOCKED |= {"retrieved": "2026-12-15", "licence": "CC0-1.0", "archived": True}
+
+
+def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=None, about=None):
     layer = LayerData(
         name="spots",
         kind="point",
@@ -39,7 +44,8 @@ def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=(), ab
         lon=np.array([30.25, -40.0]),
     )
     path = write_pack(out, name, version, [layer], created=CREATED, about=about)
-    lockfile.write_inputs(path, inputs)  # what packbuild's write_pack records
+    # what packbuild's write_pack records; by default one input every `lock` lists
+    lockfile.write_inputs(path, [LOCKED_INPUT] if inputs is None else inputs)
     return path
 
 
@@ -84,11 +90,11 @@ def exclude_names(data, *rows):
 
 @pytest.fixture(autouse=True)
 def lock(tmp_path, monkeypatch):
-    """An empty sources.lock.json as placewise-data's, beside an overrides.json that excludes no
-    name; tests add entries with lockfile.dump."""
+    """placewise-data's sources.lock.json, with the one input _pack records, beside an overrides.json
+    that excludes no name; tests dump their own entries with lockfile.dump."""
     path = tmp_path / "sources.lock.json"
     exclude_names(tmp_path)
-    lockfile.dump([], path)
+    lockfile.dump([LOCKED], path)
     monkeypatch.setenv(lockfile.ENV_LOCKFILE, str(path))
     return path
 

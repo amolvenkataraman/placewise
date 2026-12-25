@@ -9,8 +9,11 @@
 
 pub mod codec;
 pub mod format;
+mod lazy;
 pub mod lookup;
 mod reader;
+
+pub use lazy::Lazy;
 
 pub use reader::{
     DEFAULT_FRAME_CACHE, DEFAULT_HEAD_GUESS, DEFAULT_PREFETCH_LIMIT, INFLATED_FROM, INSTALLED_FRAME_CACHE,

@@ -199,6 +199,11 @@ city outlines for now.
   compressed pack decodes each part of its file once instead of again for later points that need it.
   10,000 points near US and Canada cities ran at 1,180 points/s cold instead of 605, with the same
   answers ([docs/naming.md](docs/naming.md#batches)).
+- **Less memory for the names of cities and notable places.** A compressed pack decodes the parts
+  of its names tables that lookups read instead of the whole tables: about 35 MB less per process
+  (Rust heap after the first lookup 158 → 125 MB with every 2026.12.1 pack; peak 283 → 246 MB for
+  lookups around Toronto), with the same answers
+  ([docs/pack-format.md](docs/pack-format.md#opening)).
 - **Mirrors** you choose are tried before the index's own address.
 - **`placewise data update` and `install`** replace a pack built again under the same version.
 - **Wheels** are one per platform for every CPython from 3.10, on Linux, macOS and Windows. Building
