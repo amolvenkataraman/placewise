@@ -39,8 +39,9 @@ _KEYS = {
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
               "show_tag", "spelling", "stem", "ignore",
-              "unlink_misnamed", "town_names"},
-    "rollup": {"city", "where", "by", "name", "matches", "as", "why", "optional", "unit"},
+              "unlink_misnamed", "town_names", "names"},
+    "rollup": {"city", "where", "by", "name", "matches", "as", "why", "optional", "unit",
+               "unlinked", "except"},
 }  # fmt: skip
 _REQUIRED = {
     "record": {"schema", "iso3", "status", "reasons", "source", "layers", "town", "known_limits"},

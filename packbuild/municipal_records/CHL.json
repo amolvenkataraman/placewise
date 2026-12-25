@@ -3,7 +3,8 @@
   "iso3": "CHL",
   "status": "draft",
   "reasons": [
-    "The comuna is the municipality and what addresses name."
+    "The comuna is the municipality, and what Chileans write in an address and say when asked where they live: Providencia, Maipú or Viña del Mar.",
+    "Checked on 60,000 places: the comuna or its city is the town written for 95.9% of the people near them, the published packs' town for 68.8%."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -36,6 +37,37 @@
   },
   "town": "admin3",
   "known_limits": [
-    "Borders of 2018: changes since then are missing."
+    "Borders of 2018: changes since then are missing.",
+    "The source's file names comuna 01401 (Pozo Almonte) Tocopilla, another comuna's name; the record puts it right.",
+    "A resort or village inside a comuna isn't told apart by it: Reñaca is Viña del Mar.",
+    "GeoNames has a wrong name for four towns (Pucón is \"Buscarlo\", Paine \"Villa Alegre de Paine\", Malloa \"Rinconada de Malloa\", Olivar \"Olivar Alto\"): they aren't linked, so they have no names in other languages until placewise-data has the right ones. Hualañé is shown as Hualañe."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "names": {
+      "codab:CL01401": "Pozo Almonte"
+    },
+    "spelling": {
+      "Los Angeles": "Los Ángeles",
+      "Los Alamos": "Los Álamos",
+      "Ranquil": "Ránquil"
+    }
+  },
+  "links": {
+    "codab:CL06117": "geonames:3871276",
+    "codab:CL09115": "",
+    "codab:CL13404": "",
+    "codab:CL06109": "",
+    "codab:CL06111": ""
+  },
+  "rollups": [
+    {
+      "city": "geonames:3871336",
+      "where": {
+        "column": "adm3_pcode",
+        "matches": "^CL13(1..|201|401)$"
+      },
+      "why": "Gran Santiago: the 32 comunas of Santiago province, Puente Alto and San Bernardo are one city (INE)"
+    }
   ]
 }

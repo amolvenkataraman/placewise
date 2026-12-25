@@ -86,9 +86,17 @@ def _table_names(layer, rows):
             if first and meta["kinds"][kind[e]] in DISPLAY:
                 display[meta["tags"][tag[e]]] = words
         languages = _policy(meta, meta["regions"][region[r]])
-        shown = next((display[t] for t in languages if t in display), stored[r])
+        shown = next((n for t in languages if (n := resolve(display, t))), stored[r])
         out.append((texts, shown, display.get("en", "")))
     return out
+
+
+def resolve(display, tag):
+    """The display name an answer takes for a requested tag: its own, then a more specific tag's (`es`
+    finds `es-CL`, where Chile's Pucón is "Buscarlo"), then a less specific one's; or None."""
+    nearer = (t for t in display if t.startswith(tag + "-"))
+    wider = (t for t in display if tag.startswith(t + "-"))
+    return next((display[t] for t in (tag, *nearer, *wider) if t in display), None)
 
 
 def _policy(meta, region):

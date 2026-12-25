@@ -1,0 +1,193 @@
+{
+  "schema": 1,
+  "iso3": "LKA",
+  "status": "draft",
+  "reasons": [
+    "The divisional secretariat is the unit under the district; most are named for the town in them, and people write that town or the district's."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Survey Department of Sri Lanka (http://www.survey.gov.lk)",
+    "date": "2022-08-02"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "southern-asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/lka/latest/lka_admin3/lka_admin3.parquet",
+      "sha256": "f4302a39a7b1545de09b53a382d35c3222790e10379e97c397e4672f3ab9d76b",
+      "size": 10254178,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        },
+        {
+          "column": "adm3_name1",
+          "tag": "si"
+        },
+        {
+          "column": "adm3_name2",
+          "tag": "ta"
+        }
+      ]
+    },
+    "admin4": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/lka/latest/lka_admin4/lka_admin4.parquet",
+      "sha256": "e3e0733cafafd042c0676352a2bbb0cf29b599c99a2d9088da492f9d05c13d03",
+      "size": 49190042,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm4_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm4_name",
+          "tag": "en"
+        },
+        {
+          "column": "adm4_name1",
+          "tag": "si"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2022: changes since then are missing.",
+    "A village or resort inside a division isn't told apart by it: Sigiriya is Dambulla's, Mirissa Weligama's, Unawatuna Habaraduwa's, Arugam Bay Pottuvil's.",
+    "Bandaranaike airport's division, Katana, is linked to Katunayake, its biggest town."
+  ],
+  "clean": {
+    "show_tag": "en",
+    "replace": [
+      [
+        "^.+ \\((.+)\\)$",
+        "\\1"
+      ],
+      [
+        " Town$",
+        ""
+      ]
+    ],
+    "spelling": {
+      "Ambagamuwa Korale": "Ambagamuwa",
+      "Thllippalai": "Tellippalai",
+      "Mihinthale": "Mihintale",
+      "Sri Jayawardanapura Kotte": "Sri Jayawardenepura Kotte",
+      "Thissamaharama": "Tissamaharama",
+      "Katharagama": "Kataragama",
+      "Kahawattha": "Kahawatta"
+    }
+  },
+  "links": {
+    "codab:LK7133": "geonames:1251081",
+    "codab:LK7215": "geonames:1229901",
+    "codab:LK5118": "geonames:1250161",
+    "codab:LK4509": "geonames:1240372",
+    "codab:LK4415": "geonames:1234393",
+    "codab:LK2151": "geonames:1246000",
+    "codab:LK1206": "geonames:1240935",
+    "codab:LK2330": "geonames:1244596",
+    "codab:LK2130": "geonames:1241622",
+    "codab:LK3139": "geonames:1246294",
+    "codab:LK3242": "geonames:1235846",
+    "codab:LK5315": "geonames:1226260",
+    "codab:LK1309": ""
+  },
+  "rollups": [
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^(.+)$",
+      "optional": true,
+      "unlinked": true,
+      "except": [
+        "codab:LK1115",
+        "codab:LK3218",
+        "codab:LK3248",
+        "codab:LK3254",
+        "codab:LK3309",
+        "codab:LK5236",
+        "codab:LK5124",
+        "codab:LK5306",
+        "codab:LK5324",
+        "codab:LK6203",
+        "codab:LK8103",
+        "codab:LK8130",
+        "codab:LK8133",
+        "codab:LK9118",
+        "codab:LK9148",
+        "codab:LK9206"
+      ],
+      "why": "people write the district, whose town has its name, more often than the division; a town of its own (Ella, Bandarawela) stays its own city"
+    },
+    {
+      "city": "geonames:1248991",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "LK1103",
+          "LK1127"
+        ]
+      },
+      "as": "town",
+      "why": "Colombo and Thimbirigasyaya are the two halves of the city of Colombo"
+    },
+    {
+      "city": "geonames:1251081",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "LK7115",
+          "LK7133"
+        ]
+      },
+      "as": "town",
+      "why": "Nuwaragam Palatha Central and East are the two halves of Anuradhapura"
+    },
+    {
+      "city": "geonames:1248991",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "LK1106",
+          "LK1109",
+          "LK1112",
+          "LK1121",
+          "LK1124",
+          "LK1130",
+          "LK1133",
+          "LK1136"
+        ]
+      },
+      "why": "the suburbs of Colombo in its own district are one built-up area with it"
+    },
+    {
+      "city": "geonames:1234569",
+      "where": {
+        "column": "adm3_pcode",
+        "equals": "LK1131"
+      },
+      "why": "Ratmalana is part of the municipal council of Dehiwala-Mount Lavinia"
+    },
+    {
+      "city": "geonames:1242833",
+      "where": {
+        "column": "adm3_pcode",
+        "equals": "LK4133"
+      },
+      "why": "Nallur is a part of the city of Jaffna"
+    }
+  ]
+}

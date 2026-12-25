@@ -126,11 +126,14 @@ def _dropped(rules, attributes):
 
 def _unit(ident, spec, attributes, clean, rules, tag):
     names, published = {}, []
+    lead = tag if any(n["tag"] == tag for n in spec["names"]) else spec["names"][0]["tag"]
     for n in spec["names"]:
         raw = attributes[n["column"]]
         if not raw:
             continue
         shown = clean(raw)
+        if n["tag"] == lead and ident in clean.names:
+            shown = raw = clean.names[ident]  # the source has another unit's name: no alias either
         names.setdefault(n["tag"], shown)
         if raw != shown:
             published.append(raw)

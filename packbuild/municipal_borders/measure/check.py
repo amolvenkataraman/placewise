@@ -216,6 +216,9 @@ def _details(v, worst):
         big = sorted(v["respelled"], key=lambda x: -x[4])[:worst]
         more = "; ".join(f"{shown} for {name}" for _, name, shown, *_ in big)
         lines.append(f"\nShown in another spelling ({len(v['respelled'])}): {more}")
+    if v["shared_names"]:
+        more = ", ".join(f"{n} ({c})" for n, c in v["shared_names"].items())
+        lines.append(f"\nNames of several units (a mistake, or two places?): {more}")
     if v["suggested_detail"]:
         lines.append("\nPerhaps roll up (city: unit, its places, writing its own name / the city):")
         for city, us in v["suggested_detail"][:worst]:
