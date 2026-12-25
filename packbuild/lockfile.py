@@ -283,6 +283,12 @@ def input_row(source, file, sha256, parts=None, lock=None):
     }
 
 
+def recorded(pack):
+    """The inputs a pack was built from, if its record sits beside it (`inputs_path`), else None."""
+    record = inputs_path(Path(pack).with_suffix("") if Path(pack).suffix == ".pw" else pack)
+    return json.loads(record.read_text(encoding="utf-8"))["inputs"] if record.is_file() else None
+
+
 def write_inputs(pack_dir, inputs=None):
     """Write the inputs record of the pack at `pack_dir` (default: what this process read)."""
     target = inputs_path(pack_dir)

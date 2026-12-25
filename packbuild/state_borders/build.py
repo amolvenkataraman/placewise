@@ -145,7 +145,7 @@ def write(doc, data, counts, out, packs, version=VERSION):
     shutil.rmtree(folder / f"{name}-{version}", ignore_errors=True)
     index = build_names([data], [name_spec(data)])
     path = write_pack(folder, name, version, [data], created=CREATED, names=index, about=about)
-    lockfile.write_inputs(path, [_input(doc, packs)])
+    lockfile.write_inputs(path, _inputs(doc, packs))
     target = out / f"{name}-{version}.pw"
     target.unlink(missing_ok=True)
     report = convert(path, target, level=19, threads=1)
@@ -154,12 +154,16 @@ def write(doc, data, counts, out, packs, version=VERSION):
     return target
 
 
-def _input(doc, packs):
-    """The pack's inputs record (packbuild.lockfile): the units' border file, or the published pack."""
-    spec = doc["units"]
+def _inputs(doc, packs):
+    """The pack's inputs record (packbuild.lockfile): the units' border file; for units of a pack, that
+    pack's own inputs, or the pack itself if it has no record, which a release refuses."""
+    spec, source, parts = doc["units"], doc["source"]["id"], [doc["iso3"]]
+    folder = doc["iso3"].lower()
     if "url" in spec:
-        file, sha = spec["url"].rsplit("/", 1)[1], spec["sha256"]
-    else:
-        path = files.pack_path(packs, spec["pack"])
-        file, sha = path.name, archive.digest(path)[0]
-    return lockfile.input_row(doc["source"]["id"], f"{doc['iso3'].lower()}/{file}", sha, [doc["iso3"]])
+        return [
+            lockfile.input_row(source, f"{folder}/{spec['url'].rsplit('/', 1)[1]}", spec["sha256"], parts)
+        ]
+    path = files.pack_path(packs, spec["pack"])
+    if (known := lockfile.recorded(path)) is not None:
+        return [{**row, "parts": parts} for row in known if row["source"] == source]
+    return [lockfile.input_row(source, f"{folder}/{path.name}", archive.digest(path)[0], parts)]
