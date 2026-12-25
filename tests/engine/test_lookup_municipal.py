@@ -7,7 +7,6 @@ from towns_kit import write_towns
 
 from placewise.engine import Geocoder
 from placewise.model import Match, PlaceKind, Relation
-from placewise.overrides import OverrideEngine
 
 SOURCE = "xaa/admin2:polygon"
 TAKASAGO = (0.75, -139.365)  # in Tinyville Cho, and in Alpha City's outline, which crosses its limit
@@ -221,9 +220,10 @@ def test_the_village_people_name_is_the_towns_sublocality(villages):
     assert town(r) == ("xaa:3", "geonames:1")
     assert (r.sublocality.id, r.sublocality.kind) == ("geonames:20", PlaceKind.SUBLOCALITY)
     assert r.sources["sublocality"] == "world/cities:score"
-    assert old.label == "Big Quay, North Province, Alphaland"  # and what people read stays first
-    assert r.label == "Big Quay, Dock Ward, North Province, Alphaland"
-    assert [p.field for p in r.label_parts] == ["sublocality", "locality", "admin1", "country"]
+    assert old.label == "Big Quay, North Province, Alphaland"
+    # and with it the town; not where a city follows, which would be four places before the country
+    assert r.label == "Dock Ward, Alpha City, North Province, Alphaland"
+    assert [p.field for p in r.label_parts] == ["locality", "city", "admin1", "country"]
     m = r.matches["sublocality"]  # a point near, not an outline
     assert m.relation is Relation.NEAR and not m.derived and m.accuracy is None
     assert m.distance_km == pytest.approx(0.834, abs=0.01)
@@ -234,7 +234,7 @@ def test_the_answer_without_the_unit_stays_up_to_6_km_off(villages):
     old, r = (geo.lookup(*p) for geo in villages)
     assert r.sublocality.name == old.city.name == "Big Quay" and r.locality.id == "xaa:3"
     assert r.matches["sublocality"].distance_km == pytest.approx(5.0, abs=0.05)
-    assert r.label.startswith("Big Quay, Dock Ward, ")
+    assert r.sources["sublocality"] == "world/cities:score"
 
 
 def test_the_village_an_outline_names_comes_first(tmp_path, pack):
@@ -243,14 +243,6 @@ def test_the_village_an_outline_names_comes_first(tmp_path, pack):
     old, r = Geocoder(packs=packs).lookup(*p), Geocoder(packs=[*packs, pack]).lookup(*p)
     assert old.locality.name == r.sublocality.name == "Small Quay"
     assert town(r) == ("xaa:3", "geonames:1") and r.sources["sublocality"] == "world/cities:score"
-    assert r.label == "Small Quay, Dock Ward, North Province, Alphaland"
-
-
-def test_a_rename_keeps_the_village_in_the_label(tmp_path, pack):
-    renames = {"rename": [{"id": "geonames:20", "name": "Grand Quay"}]}
-    rules = OverrideEngine.from_documents([("local", renames, "test", None)])
-    geo = Geocoder(packs=[write_named_world(tmp_path, SMALLER), pack], overrides=rules)
-    assert geo.lookup(0.8075, -139.65).label == "Grand Quay, Dock Ward, North Province, Alphaland"
 
 
 def test_without_the_scores_village_the_nearest_answers(geo):
@@ -317,7 +309,7 @@ def test_the_city_can_be_another_unit(world, tmp_path):
     assert (r.locality.name, r.city.id, r.city.name) == ("Dock Ward", "xaa:c", "Dock County")
     assert r.city.kind is PlaceKind.LOCALITY and r.admin2.id == "xaa:c"
     assert r.sources["city"] == "xaa/admin3:polygon" and r.matches["city"] == Match(Relation.WITHIN, 0.0)
-    assert r.label == "Dock Ward, North Province, Alphaland"
+    assert r.label == "Dock Ward, Dock County, North Province, Alphaland"
     assert geo.get("xaa:c").place.name == "Dock County"
     for p in ((0.65, -139.55), TAKASAGO):
         r = geo.lookup(*p)

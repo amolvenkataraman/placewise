@@ -67,6 +67,69 @@
         ]
       },
       "why": "the parroquias of the Distrito Metropolitano de Quito are the city of Quito"
+    },
+    {
+      "city": "geonames:3658666",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "EC010151",
+          "EC010154",
+          "EC010155",
+          "EC010156",
+          "EC010158",
+          "EC010159",
+          "EC010160",
+          "EC010162",
+          "EC010163",
+          "EC010164",
+          "EC010165",
+          "EC010167",
+          "EC010168",
+          "EC010169",
+          "EC010170",
+          "EC010171"
+        ]
+      },
+      "why": "rural parroquias around Cuenca where a fifth of the places or more write Cuenca"
+    },
+    {
+      "city": "geonames:3660689",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "EC180152",
+          "EC180153",
+          "EC180154",
+          "EC180155",
+          "EC180156",
+          "EC180157",
+          "EC180159",
+          "EC180160",
+          "EC180161",
+          "EC180163",
+          "EC180165",
+          "EC180166",
+          "EC180167",
+          "EC180168"
+        ]
+      },
+      "why": "rural parroquias around Ambato where a fifth of the places or more write Ambato"
+    },
+    {
+      "city": "geonames:3653693",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "EC100451",
+          "EC100452",
+          "EC100453",
+          "EC100455",
+          "EC100456",
+          "EC100458"
+        ]
+      },
+      "why": "rural parroquias around Otavalo where a fifth of the places or more write Otavalo"
     }
   ]
 }

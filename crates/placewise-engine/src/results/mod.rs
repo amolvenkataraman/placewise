@@ -950,13 +950,17 @@ impl<C: Container> Engine<C> {
         } else {
             None
         };
+        let cities = self.cities()?.map(|c| c.layer);
         let mut fields = Fields {
             disputed: disputed.as_deref(),
             country_en: country_en.as_deref(),
             region: region.as_deref(),
             airport: airport.as_deref(),
             water: water.as_deref(),
-            sublocality_leads: label::sublocality_leads(p.sources.get("sublocality")),
+            leading: label::Leading::of(
+                ["sublocality", "locality", "city"].map(|f| p.sources.get(f)),
+                p.fields[CITY].is_some_and(|c| cities != Some(c.layer)),
+            ),
             ..Fields::default()
         };
         for (k, name) in names.iter().enumerate() {

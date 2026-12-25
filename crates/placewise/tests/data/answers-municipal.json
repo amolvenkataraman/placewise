@@ -184,11 +184,15 @@
    "result": {
     "lat": 0.75,
     "lon": -139.65,
-    "label": "Dock Ward, North Province, Alphaland",
+    "label": "Dock Ward, Alpha City, North Province, Alphaland",
     "label_parts": [
      {
       "field": "locality",
       "name": "Dock Ward"
+     },
+     {
+      "field": "city",
+      "name": "Alpha City"
      },
      {
       "field": "admin1",

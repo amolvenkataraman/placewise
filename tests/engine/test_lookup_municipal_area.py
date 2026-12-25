@@ -12,10 +12,14 @@ from towns_kit import write_towns
 from placewise.engine import Geocoder
 
 
-@pytest.fixture(scope="module")
-def geo(tmp_path_factory):
+# the ward's city is a place of the world pack, none, or another unit: the label has other names
+@pytest.fixture(scope="module", params=["city", "none", "unit"])
+def geo(tmp_path_factory, request):
     out = tmp_path_factory.mktemp("municipal-area")
-    layers = [official(), drawn(), areas()]
+    given = {} if request.param == "city" else {"city_geonames": {}}
+    if request.param == "unit":
+        given["city_unit"] = {"xaa:3": "xaa:6"}
+    layers = [official(**given), drawn(), areas()]
     return Geocoder(
         packs=[
             write_named_world(out, SMALLER),

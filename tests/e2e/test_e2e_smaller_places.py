@@ -51,7 +51,29 @@ def test_the_place_people_name_stays_in_the_answer(pack, lat, lon, place, town):
     assert r.locality.name_en == town or r.locality.name == town or town in r.locality.aliases
     assert r.sources["sublocality"].endswith(":score")
     assert r.matches["sublocality"].relation is Relation.NEAR  # a point, not a border
-    assert [p.field for p in r.label_parts[:2]] == ["sublocality", "locality"]
+    # Pemenang's city is a regency, whose name people write rather than the district's
+    then = "locality" if r.city == r.locality else "city"
+    assert [p.field for p in r.label_parts[:2]] == ["sublocality", then]
+
+
+@pytest.mark.parametrize(
+    ("pack", "lat", "lon", "unit", "city"),
+    [
+        ("idn-municipal", -6.9147, 107.6098, "Sumur Bandung", "Bandung"),
+        ("idn-municipal", -7.2575, 112.7521, "Genteng", "Surabaya"),
+        ("pak-municipal", 24.8560, 67.0270, "Saddar Town", "Karachi"),
+        ("western-asia", 40.7680, 30.3560, "Serdivan", "Adapazarı"),
+        ("nld-municipal", 51.8870, 4.3880, "Pernis", "Rotterdam"),
+        ("ecu-municipal", -0.2020, -78.4300, "Cumbayá", "Quito"),
+    ],
+)
+def test_a_label_names_the_unit_and_the_city_it_is_a_part_of(pack, lat, lon, unit, city):
+    world, towns, path = require_packs("world", "world-towns", pack)
+    if not marked(open_pack(path)):
+        pytest.skip(f"{path.name} marks no municipal units")
+    r = Geocoder(packs=[world, towns, path], settings=english()).lookup(lat, lon)
+    assert (r.locality.name, r.city.name) == (unit, city)
+    assert r.label.startswith(f"{unit}, {city}, ")
 
 
 @pytest.mark.parametrize(("pack", "lat", "lon"), [("tha", 7.7407, 98.7784), ("tha", 10.0956, 99.8404)])
