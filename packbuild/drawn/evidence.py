@@ -46,20 +46,35 @@ def write(path, table):
 
 def read(paths, column):
     """(lat, lon, texts) of evidence files: degrees, and `column` ("town" or "postcode") as Texts. Rows
-    without a text are left out; the order depends on the rows alone."""
+    without a text are left out; the order depends on the rows alone. Files with `lat`, `lon` in degrees
+    and the town as `city` read the same."""
     parts = []
     for path in paths:
         file = pq.ParquetFile(path)
-        if column in file.schema_arrow.names:
-            table = file.read(columns=["lat_e7", "lon_e7", column])
-            parts.append(table.filter(pc.not_equal(pc.fill_null(table[column], ""), "")))
+        there = file.schema_arrow.names
+        if column == "town" and column not in there:
+            column = "city"
+        if column in there:
+            table = file.read(
+                columns=["lat_e7", "lon_e7", column] if "lat_e7" in there else ["lat", "lon", column]
+            )
+            table = table.filter(pc.not_equal(pc.fill_null(table[column], ""), ""))
+            parts.append(
+                pa.table([_e7(table[0]), _e7(table[1]), table[2]], names=["lat_e7", "lon_e7", "text"])
+            )
     if not parts:
         raise ValueError(f"no evidence file has a {column} column")
     table = pa.concat_tables(parts)
     lat, lon = table["lat_e7"].to_numpy(), table["lon_e7"].to_numpy()
-    texts = encode(table[column])
+    texts = encode(table["text"])
     order = np.lexsort((texts.codes, lon, lat))
     return lat[order] / 1e7, lon[order] / 1e7, Texts(texts.codes[order], texts.table)
+
+
+def _e7(column):
+    if pa.types.is_integer(column.type):
+        return column
+    return pa.array(np.rint(column.to_numpy() * 1e7).astype(np.int32))
 
 
 @dataclass

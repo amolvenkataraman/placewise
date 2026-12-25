@@ -8,13 +8,15 @@
 | `method` | `derived`, always: a shape inferred from addresses and places, not an official border |
 | `accuracy` | the share of people the drawing was right for on withheld blocks, 0 to 1 |
 | `geonames`, `city_geonames` | the world pack's city this town is; the bigger city people name (empty) |
-| `population` | people inside (GHS-POP 2025), for ranking |
 """
 
 import json
+import struct
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
+import pyarrow.parquet as pq
 
 from ..layer import LayerData, write_pack
 from ..names import LayerNames, Rank
@@ -26,7 +28,7 @@ LAYERS = {"towns": "municipalities", "postcodes": "postal_areas"}
 METHOD = "derived"
 VERSION = "2026.12"
 CREATED = "2026-12-16T00:00:00Z"
-SOURCE_PLACES, SOURCE_ADDRESSES, GEONAMES = "overture-places", "overture-addresses", "geonames"
+SOURCE_PLACES, GEONAMES = "overture-places", "geonames"
 
 
 def unit_id(country, what, units, row):
@@ -38,11 +40,10 @@ def unit_id(country, what, units, row):
     return f"drawn:{country}:{slug}@{units.lat[row]:.2f},{units.lon[row]:.2f}"
 
 
-def layer(drawing, country, what, squares=None, sources=(SOURCE_PLACES, GEONAMES)):
-    """The LayerData of a Drawing, by id."""
+def layer(drawing, country, what, also=()):
+    """The LayerData of a Drawing, by id. `also`: source ids to credit besides its own."""
     units = drawing.points.units
     rows = sorted(drawing.features, key=lambda r: drawing.features[r].id)
-    people = _people(drawing, squares)
     columns = {
         "id": [drawing.features[r].id for r in rows],
         "name": [units.names[r] for r in rows],
@@ -59,20 +60,40 @@ def layer(drawing, country, what, squares=None, sources=(SOURCE_PLACES, GEONAMES
     else:
         columns["code"] = [units.ids[r] for r in rows]
         types["code"] = "str"
-    columns["population"] = np.array([round(people.get(r, 0.0)) for r in rows], dtype=np.int32)
-    types["population"] = "i4"
+    sources = [SOURCE_PLACES, *([GEONAMES] if what == TOWNS else []), *also]
     return LayerData(
-        LAYERS[what], "polygon", columns, sources, features=[drawing.features[r] for r in rows], types=types
+        LAYERS[what],
+        "polygon",
+        columns,
+        tuple(dict.fromkeys(sources)),
+        features=[drawing.features[r] for r in rows],
+        types=types,
     )
 
 
-def _people(drawing, squares):
-    if squares is None:
-        return {}
-    owner = drawing.owner_at(squares[0], squares[1])
-    ok = owner >= 0
-    total = np.bincount(owner[ok], squares[2][ok]) if ok.any() else np.zeros(0)
-    return dict(enumerate(total.tolist()))
+def write_polygons(path, drawing, country, what):
+    """The units as parquet: iso2, name (towns) or postcode, geometry as WKB in lon/lat."""
+    rows = sorted(drawing.features, key=lambda r: drawing.features[r].id)
+    units = drawing.points.units
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    pq.write_table(pa.table({
+        "iso2": pa.array([country] * len(rows), pa.string()),
+        "name" if what == TOWNS else "postcode": pa.array([units.names[r] for r in rows], pa.string()),
+        "geometry": pa.array([_wkb(drawing.features[r]) for r in rows], pa.binary()),
+    }), path)  # fmt: skip
+    return Path(path)
+
+
+def _wkb(feature):
+    """A MultiPolygon, little-endian."""
+    out = [struct.pack("<BII", 1, 6, len(feature.outlines))]
+    for outline in feature.outlines:
+        rings = [np.asarray(r, dtype="<f8")[:, ::-1] for r in outline.rings]
+        out.append(struct.pack("<BII", 1, 3, len(rings)))
+        for ring in rings:
+            ring = ring if (ring[0] == ring[-1]).all() else np.concatenate([ring, ring[:1]])
+            out += [struct.pack("<I", len(ring)), ring.tobytes()]
+    return b"".join(out)
 
 
 def write(out_dir, name, version, layers, about=None):
@@ -81,8 +102,8 @@ def write(out_dir, name, version, layers, about=None):
 
     out_dir = Path(out_dir)
     folder = out_dir / "schema2"
-    specs = [LayerNames(la.name, "postal" if la.name == LAYERS["postcodes"] else "city", rank=Rank(base=0.4))
-             for la in layers]  # fmt: skip
+    kinds = {LAYERS["towns"]: "locality", LAYERS["postcodes"]: "postal_code"}
+    specs = [LayerNames(la.name, kinds[la.name], rank=Rank(base=0.4)) for la in layers]
     path = write_pack(folder, name, version, layers, created=CREATED, names=build_names(layers, specs),
                       about={"kind": "drawn", **(about or {})})  # fmt: skip
     out = out_dir / f"{name}-{version}.pw"

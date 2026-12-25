@@ -120,3 +120,66 @@ def test_withheld_blocks_are_whole():
     fold = blocks.fold(number)
     for n in np.unique(number)[:50]:
         assert len(np.unique(fold[number == n])) == 1
+
+
+@pytest.fixture
+def drawing():
+    from packbuild.drawn import draw
+
+    lat, lon, town, towns = two_towns()
+    points = draw.Points(lat, lon, town, towns, one_part(lat, lon))
+    squares = lat, lon, np.ones(len(lat))
+    table, sample = draw.learn(points, squares)
+    return draw.draw(points, table, sample, GRID, one_part, lambda r: f"drawn:XX:{r}"), squares
+
+
+def test_a_drawing_says_it_is_derived_and_how_right_it_is(drawing, tmp_path):
+    from packbuild.drawn import packs
+    from placewise.packs import open_pack
+
+    layer = packs.layer(drawing[0], "XX", "towns", also=("naturalearth",))
+    assert layer.columns["method"] == ["derived", "derived"]
+    assert all(0.9 <= a <= 1 for a in layer.columns["accuracy"])
+    path = packs.write(tmp_path / "a", "xx-towns", "2026.12", [layer])
+    again = packs.write(tmp_path / "b", "xx-towns", "2026.12", [layer])
+    assert path.read_bytes() == again.read_bytes()
+    towns = open_pack(path)["municipalities"]
+    names = towns.column("name").tolist()
+    assert [names[r] for r in towns.query(np.array([10.1, 10.1]), np.array([20.03, 20.17]))] == ["A", "B"]
+
+
+def test_polygons_are_written_in_lon_lat(drawing, tmp_path):
+    import pyarrow.parquet as pq
+
+    from packbuild.drawn import packs
+
+    table = pq.read_table(
+        packs.write_polygons(tmp_path / "towns.parquet", drawing[0], "XX", "towns")
+    ).to_pylist()
+    assert [r["name"] for r in table] == ["A", "B"]
+    first = np.frombuffer(table[0]["geometry"], "<f8", 2, offset=9 + 9 + 4)
+    assert 19.9 < first[0] < 20.3 and 9.9 < first[1] < 10.3
+
+
+def test_countryside_takes_ground_but_is_never_drawn():
+    from packbuild.drawn import draw
+
+    lat, lon, town, towns = two_towns()
+    points = draw.Points(lat, lon, town, towns, one_part(lat, lon), never=1)
+    squares = lat, lon, np.ones(len(lat))
+    table, sample = draw.learn(points, squares)
+    made = draw.draw(points, table, sample, GRID, one_part, str)
+    assert list(made.features) == [0]
+    assert made.owner_at(np.array([10.1]), np.array([20.15])).tolist() == [cells.NOBODY]
+
+
+def test_measuring_withholds_what_it_asks_about(drawing):
+    from packbuild.drawn import measure
+
+    made, squares = drawing
+    tested, _ = measure.test(made.points, squares, GRID, one_part, str, 1.0)
+    right = tested.town == made.points.names[tested.rows]
+    result = measure.summary(tested, right)
+    assert result["points"] == len(tested.rows) and result["right_where_drawn"] > 0.9
+    low, high = measure.spread(tested, right, made.points.lat[tested.rows], made.points.lon[tested.rows])
+    assert low <= result["right_where_drawn"] <= high

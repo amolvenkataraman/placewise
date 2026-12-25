@@ -17,6 +17,7 @@ class Higher:
         are one unit (the India pack's states and their `#india-view` rows)."""
         self.country, self._code = country, country_codes(world)
         self.layer, self.names = layer, [country]
+        self.sources = tuple(layer.sources) if layer is not None else ()  # credited by what is clipped to it
         if layer is not None:
             keep = np.ones(len(layer.column("id")), dtype=bool)
             if "country" in layer.fields:

@@ -47,6 +47,7 @@ def main(argv=None):
                              help="a town's name counts only inside its core")  # fmt: skip
         command.add_argument("--target", type=float, default=draw.threshold.TARGET)
         command.add_argument("--out", type=Path, required=True, help="a folder (draw) or a .json (measure)")
+        command.add_argument("--polygons", action="store_true", help="draw: write parquet polygons, no pack")
         command.add_argument("--name", help="the pack's name; default <country>-<what>")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(message)s")
@@ -86,7 +87,12 @@ def _draw(args):
     if not drawing.features:
         log.info("nothing reaches the threshold: no pack")
         return 1
-    layer = packs.layer(drawing, args.country, args.what, squares)
+    if args.polygons:
+        log.info(
+            "%s", packs.write_polygons(args.out / f"{args.what}.parquet", drawing, args.country, args.what)
+        )
+        return 0
+    layer = packs.layer(drawing, args.country, args.what, part.sources)
     name = args.name or f"{args.country.lower()}-{args.what}"
     share, people = measure.covered(drawing, squares)
     about = {
