@@ -64,6 +64,9 @@ STATE = "state"  # admin1 from the state or province a country-pack feature belo
 # Census and StatCan shapes are clipped to the shoreline, so a pier, a falls or a harbour point can
 # miss every one of them; within this distance it takes the nearest (rule "nearest").
 SHORE_KM = 1.0
+# how far from the official states a point still takes the nearest of them where the world pack's
+# admin 1 is one they replaced: Natural Earth's border runs kilometres outside a country's own
+REPLACED_KM = 10.0
 
 # sublocality: the nearest GeoNames place within this distance that lies in the same locality
 # (Mission District in San Francisco, Rouge in Toronto) and isn't named like it

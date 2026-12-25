@@ -53,6 +53,10 @@ pub const IND_VIEW_ONLY: &str = "india_view_only";
 /// (placewise.constants.naming.STATES_LAYER). The usa and ind packs' own `states` have none and go
 /// by their packs' rules.
 pub const STATES_LAYER: &str = "states";
+/// How far from the official states a point still takes the nearest of them where the world pack's
+/// admin 1 is one they replaced (a `replaces` column): the strips where Natural Earth's border runs
+/// outside the country's own (placewise.constants.naming.REPLACED_KM).
+pub const REPLACED_KM: f64 = 10.0;
 /// The admin 2 layer of the country packs #25 and #24 add (naming::admin2): any pack, a `country`
 /// column per row (placewise.constants.naming.ADMIN2_LAYER)
 pub const ADMIN2_LAYER: &str = "admin2";

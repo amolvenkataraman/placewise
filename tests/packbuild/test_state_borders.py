@@ -211,6 +211,22 @@ def test_a_law_moves_units_and_a_state_can_be_left_out(country):
     assert counts[None] == 1
 
 
+def test_the_admin1s_a_state_replaced(country):
+    doc, cache, packs = country
+    doc["states"]["P1"]["id"] = "iso:ID-NEW"
+    assert rec.problems(doc | {"replaced": {"ids": ["iso:ID-P2"], "why": "x"}}) == [
+        "replaced: 'iso:ID-P2' is still a state"
+    ]
+    doc["replaced"] = {"ids": ["iso:ID-P1"], "why": "a law"}
+    outlines, _ = build.states(doc, cache, packs)
+    world = World()
+    world["admin1"].feature = lambda row: feature((-1, -1, 1, 0.005))  # P1's ground, and a strip of P2's
+    assert build.layer(doc, outlines, world).columns["replaces"] == ["iso:ID-P1", ""]
+    world["admin1"].feature = lambda row: feature((50, 50, 51, 51))
+    with pytest.raises(rec.RecordError, match="no state took the ground of iso:ID-P1"):
+        build.layer(doc, outlines, world)
+
+
 def test_a_state_the_world_lacks_needs_a_name(country):
     doc, cache, packs = country
     outlines, _ = build.states(doc, cache, packs)

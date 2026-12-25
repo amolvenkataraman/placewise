@@ -4,7 +4,7 @@ Natural Earth's approximate line."""
 from dataclasses import replace
 
 import pytest
-from states_kit import SOURCE, UNITS, UNUSABLE, WORLDVIEW_UNITS, write, write_named_world
+from states_kit import SINCE, SOURCE, UNITS, UNUSABLE, WORLDVIEW_UNITS, write, write_named_world
 from worldview_kit import write_world as write_disputed
 
 from placewise.engine import Geocoder
@@ -98,6 +98,24 @@ def test_a_batch_an_area_and_a_table_agree_with_lookup(geo):
     assert over_the_old_line.result.admin1 is None and "admin1" in over_the_old_line.straddles
     assert geo.lookup_area(0.5, -139.6, 0.6, -139.5).result.admin1 is None  # over the official one
     assert geo.lookup_area(0.7, -139.35, 0.8, -139.25).result.admin1 is None  # North and East
+
+
+def test_a_state_that_is_gone_never_answers_beside_the_border(world, before, tmp_path):
+    """Busia, 1.1 km outside Kenya's own outline, was in Western, a province ended in 2013."""
+    strip, west = (0.99, -139.6), (0.8, -139.98)  # 2 and 9 km from the Midlands
+    assert before.lookup(*strip).admin1.id == before.lookup(*west).admin1.id == "iso:XA-N"
+    plain = Geocoder(packs=[world, write(tmp_path / "a", "xaa-states", SINCE, ["XA"])])
+    assert plain.lookup(*strip).admin1.id == "iso:XA-N"  # nothing says it is gone
+    gone = write(tmp_path / "b", "xaa-states", SINCE, ["XA"], replaces=["iso:XA-N", ""])
+    geo = Geocoder(packs=[world, gone])
+    for p in (strip, west):
+        r = geo.lookup(*p)
+        assert r.admin1.id == "iso:XA-M" and r.sources["admin1"] == "xaa-states/states:nearest"
+    assert "admin1" in geo.lookup_area(0.98, -139.6, 0.99, -139.5).straddles  # as off a shore: not proven
+    # a state that still is one keeps its ground there, and nothing reaches 10 km out
+    for p in ((0.2, -139.25), (0.9, -139.19)):
+        assert same(geo.lookup(*p), before.lookup(*p))
+    assert geo.get("iso:XA-N").place.name == "North Province"  # an old id still opens
 
 
 def test_no_order_of_packs_matters(world, pack):

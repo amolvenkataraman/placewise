@@ -262,7 +262,9 @@ country (`crates/placewise-engine`, `states.rs`), as the US, Canada and India pa
   itself, in the languages of its country. `sources["admin1"]` names the units either way
   (`"tur-states/states:polygon"`).
 - **Off the shore** the units are clipped to, the nearest within `SHORE_KM` answers (rule `nearest`), but
-  only where that is another state than the world pack's.
+  only where that is another state than the world pack's. Where the world pack's state no longer
+  exists (Kenya's provinces, ended in 2013) and the units say they replaced it, the nearest within
+  `REPLACED_KM` answers instead: Natural Earth's borders run kilometres outside some countries' own.
 - **The country never moves.** A national file's idea of its own border is one side's, so its states
   answer only where the point is in that country already.
 - **Disputed ground is left as it was**: no unit answers in a worldviews area, for an admin1 the

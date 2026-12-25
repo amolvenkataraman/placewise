@@ -59,6 +59,12 @@ def test_who_is_in_no_official_state():
     assert check.uncovered(held, answers, cells) == [{"state": "Hyogo", "people": 12, "at": [2.0, 0.0]}]
 
 
+def test_who_is_answered_a_state_that_is_gone():
+    cells = SimpleNamespace(people=np.array([5.0, 7.0, 1.0, 2.0]))
+    answers = [("iso:KE-800", "Western"), ("iso:KE-110", "Nairobi"), ("04/Busia", "Busia"), ("", "")]
+    assert check.unknown(answers, cells, {"iso:KE-110", "iso:KE-04"}) == {"Western (iso:KE-800)": 5}
+
+
 def test_who_changes_state():
     cells = SimpleNamespace(people=np.array([5.0, 7.0, 1.0]), lat=np.array([1.0, 2.0, 3.0]), lon=np.zeros(3))
     north, south = ("n", "North"), ("s", "South")

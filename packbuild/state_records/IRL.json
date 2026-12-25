@@ -123,5 +123,14 @@
   "known_limits": [
     "The units are the local electoral areas of 2025."
   ],
-  "type": "County"
+  "type": "County",
+  "replaced": {
+    "ids": [
+      "ne:IRL-724",
+      "ne:IRL-5570",
+      "ne:IRL-5571",
+      "ne:IRL-5572"
+    ],
+    "why": "merged in 2014: North and South Tipperary, and the cities of Limerick and Waterford with their counties"
+  }
 }

@@ -14,15 +14,17 @@ STATE_ID = re.compile(r"(iso:[A-Z]{2}-[A-Z0-9]{1,3}|ne:[A-Z]{3}[-+0-9?]+|codab:[
 
 _KEYS = {
     "record": {"schema", "iso3", "status", "reasons", "source", "units", "state", "moves", "states",
-               "type", "left_out", "contested", "known_limits"},
+               "type", "left_out", "replaced", "contested", "known_limits"},
     "state": {"column", "matches", "within"},
     "move": {"units", "to", "why"},
+    "replaced": {"ids", "why"},
     "entry": {"id", "name", "names", "code", "type", "why"},
 }  # fmt: skip
 _REQUIRED = {
     "record": {"schema", "iso3", "status", "reasons", "source", "units", "state", "states", "known_limits"},
     "state": set(),
     "move": {"units", "to", "why"},
+    "replaced": {"ids", "why"},
     "entry": {"id"},
 }
 
@@ -80,6 +82,10 @@ def problems(doc, iso3=None):
         if other := seen.get(entry["id"]):
             out.append(f"states.{key} and {other} are both {entry['id']}")
         seen[entry["id"]] = key
+    if "replaced" in doc and _keys(out, doc["replaced"], "replaced", "replaced"):
+        for ident in doc["replaced"]["ids"]:
+            if not STATE_ID.fullmatch(ident) or ident in seen:
+                out.append(f"replaced: {ident!r} is {'still a state' if ident in seen else 'no id'}")
     for k, move in enumerate(doc.get("moves", ())):
         if _keys(out, move, "move", f"moves[{k}]") and move["to"] not in doc["states"]:
             out.append(f"moves[{k}].to {move['to']!r} is not one of the states")

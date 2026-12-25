@@ -27,6 +27,7 @@ The cache, the people (GHS-POP) and the dependencies are those of the town borde
 | `state` | how a unit says its state: `column`, and `matches` with one group for a code inside it; or `within`, a layer of the publisher's states or provinces, for units that carry no code (each goes to the one holding most of it) |
 | `moves` | units a newer law gives to another state: `units` (id prefixes), `to`, `why` |
 | `left_out` | states not built, and why: the world pack's outline stands there |
+| `replaced` | `ids` of the world pack's `admin1`s that no longer exist, and `why`: beside the border, where Natural Earth's outline runs outside the file's, the nearest state answers and not the old one |
 | `states` | per code the `id`, and where useful `name`, `names`, `type`; `why` where most of its people were elsewhere before |
 | `contested`, `known_limits` | what a reader must know |
 
@@ -59,6 +60,8 @@ worldview tables have entries about, to them, whatever a file says. List what th
   city on the country's border, or GeoNames' own mistake. It says nothing where GeoNames' first level is
   another one than ours (the Philippines' regions).
 
+- **Who is answered an admin 1 that is none of the states**: one left out (Sardinia's), or an old one missing
+  from `replaced`.
 - **Who is in no official state**: the people outside every outline of the pack, where the old line still
   answers. A coast's cells are normal; a town's worth inland is ground the build lost. The build itself
   refuses a unit or a state that comes out smaller than the outlines it was made of.

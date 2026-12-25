@@ -75,5 +75,24 @@
   "type": "Province",
   "contested": [
     "Kalapani, Limpiyadhura, Lipulekh and Susta stay with the worldview tables."
-  ]
+  ],
+  "replaced": {
+    "ids": [
+      "iso:NP-BA",
+      "iso:NP-BH",
+      "iso:NP-DH",
+      "iso:NP-GA",
+      "iso:NP-JA",
+      "iso:NP-KA",
+      "iso:NP-KO",
+      "iso:NP-LU",
+      "iso:NP-MA",
+      "iso:NP-ME",
+      "iso:NP-NA",
+      "iso:NP-RA",
+      "iso:NP-SA",
+      "iso:NP-SE"
+    ],
+    "why": "the zones ended with the constitution of 2015, which made the seven provinces"
+  }
 }

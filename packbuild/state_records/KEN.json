@@ -263,5 +263,17 @@
   "type": "County",
   "contested": [
     "The Ilemi triangle and Migingo stay with the worldview tables."
-  ]
+  ],
+  "replaced": {
+    "ids": [
+      "iso:KE-200",
+      "iso:KE-300",
+      "iso:KE-400",
+      "iso:KE-500",
+      "iso:KE-600",
+      "iso:KE-700",
+      "iso:KE-800"
+    ],
+    "why": "the provinces ended with the 47 counties of 2013"
+  }
 }
