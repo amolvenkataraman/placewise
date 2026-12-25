@@ -29,6 +29,8 @@ def check_against(index, previous):
         if COVERS_WORLD in covers[layer]:
             continue
         for code in sorted(set(old_covers[layer]) - set(covers[layer]) - {COVERS_WORLD}):
+            if all(_count(now, p, layer) == _count(before, p, layer) for p in old_covers[layer][code]):
+                continue  # another country's layer: asia lost Kazakhstan, and none of China's provinces
             country = countries.BY_ALPHA2[code].name if code in countries.BY_ALPHA2 else code
             text = f"no pack has {layer} of {country}; {', '.join(old_covers[layer][code])} did"
             out.append(Finding("missing", f"{layer}:{code}", text))
@@ -53,9 +55,14 @@ def _layers(packs):
     return total
 
 
+def _count(packs, name, layer):
+    layers = packs.get(name, {}).get("layers") or {}
+    return layers.get(layer) if isinstance(layers, dict) else layer in layers
+
+
 def _covers(packs):
-    """{layer: {country, or COVERS_WORLD: the packs with it}}. A pack says what it covers as a whole, so
-    a country only one of its layers has counts for all of them: a loss may go unseen, none is made up."""
+    """{layer: {country, or COVERS_WORLD: the packs with it}}. A pack says what it covers as a whole, not
+    layer by layer, so a loss may go unseen where another layer of the pack still has the country."""
     out = defaultdict(lambda: defaultdict(list))
     for name, p in sorted(packs.items()):
         for layer in p.get("layers") or ():
