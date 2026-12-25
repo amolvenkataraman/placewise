@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("scipy")
+pytest.importorskip("pyarrow")
 
 from packbuild.drawn import address_licences, codes, evidence, link, refine
 from packbuild.drawn import gazetteer as gz

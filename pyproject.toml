@@ -58,6 +58,13 @@ dev = [
 names = [
     "pypinyin==0.55.0",
 ]
+# packbuild.drawn: evidence files, the vote's neighbour search, the population tiles (LERC)
+drawn = [
+    "imagecodecs>=2025.3.30",
+    "pyarrow>=18",
+    "scipy>=1.14",
+    "tifffile>=2025.3.30",
+]
 osm = [
     "osmium>=4.0",
     "pyogrio>=0.10",

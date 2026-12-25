@@ -38,12 +38,12 @@ def shape(code):
 
 def link(lat, lon, texts, cut=None):
     """(code row per point or NONE, the codes as Towns: id and name the code, at its points' median).
-    `cut(code)` shortens or refuses ("") a code, for countries whose areas are drawn from its first part."""
+    `cut`: keep this many leading characters of a code (4 in the Netherlands, whose full code is a street)."""
     texts = encode(texts)
     rows, table = texts.codes, texts.table
     codes = [clean(t) for t in table]
     if cut is not None:
-        codes = [cut(c) for c in codes]
+        codes = [c[:cut].strip() if len(c) > cut else c for c in codes]
     used = Counter()
     for code, n in zip(codes, np.bincount(rows, minlength=len(table)).tolist(), strict=True):
         if any(ch.isdigit() for ch in code) and not filler(code):

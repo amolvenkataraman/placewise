@@ -48,6 +48,7 @@ def main(argv=None):
             choices=("names", "words"),
             help="names: a town's name counts only inside its core; words: only texts that say sub-district",
         )
+        command.add_argument("--code-length", type=int, help="postcodes: draw areas of this many characters")
         command.add_argument("--target", type=float, default=draw.threshold.TARGET)
         command.add_argument("--out", type=Path, required=True, help="a folder (draw) or a .json (measure)")
         command.add_argument("--polygons", action="store_true", help="draw: write parquet polygons, no pack")
@@ -76,7 +77,7 @@ def _ready(args):
     world = open_pack(args.world)
     towns = gazetteer.load(world, args.country)
     part = higher.open_higher(world, args.country, args.higher)
-    p = draw.points(args.evidence, towns, args.what, part, countryside=args.countryside)
+    p = draw.points(args.evidence, towns, args.what, part, args.code_length, args.countryside)
     if not len(p.lat):
         raise SystemExit("no point of the evidence names a unit")
     squares = population.of_country(world, args.country, _box(args, towns), args.cache)

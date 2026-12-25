@@ -55,14 +55,17 @@ class Evidence:
         ok = town != NONE
         lat, lon, town, part = lat[ok], lon[ok], town[ok], part[ok]
         r, c = np.floor(lat / SPOT).astype(np.int64), np.floor(lon / SPOT).astype(np.int64)
-        keys, inverse, count = np.unique(
-            np.stack([part, r, c, town], 1), axis=0, return_inverse=True, return_counts=True
-        )
-        inverse = inverse.ravel()
-        self.count = count
-        self.lat = np.bincount(inverse, lat, len(keys)) / count
-        self.lon = np.bincount(inverse, lon, len(keys)) / count
-        self.town, self.part = keys[:, 3], keys[:, 0]
+        place = ((part + 1) << 42) + ((r + (1 << 20)) << 21) + c + (1 << 20)
+        order = np.lexsort((town, place))
+        fresh = np.ones(len(order), dtype=bool)
+        fresh[1:] = (np.diff(place[order]) != 0) | (np.diff(town[order]) != 0)
+        inverse = np.empty(len(order), dtype=np.int64)
+        inverse[order] = np.cumsum(fresh) - 1
+        first = order[fresh]
+        self.count = count = np.bincount(inverse, minlength=len(first))
+        self.lat = np.bincount(inverse, lat, len(first)) / count
+        self.lon = np.bincount(inverse, lon, len(first)) / count
+        self.town, self.part = town[first], part[first]
         self.weight = np.sqrt(np.minimum(count, CAP))
         self.trees = {}
         for p in np.unique(self.part).tolist():

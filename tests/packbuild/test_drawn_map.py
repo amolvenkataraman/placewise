@@ -4,6 +4,7 @@ import numpy as np
 import pytest
 
 pytest.importorskip("scipy")
+pytest.importorskip("pyarrow")
 
 from packbuild.drawn import blocks, cells, outline, threshold
 from packbuild.drawn.link import NONE, Towns
