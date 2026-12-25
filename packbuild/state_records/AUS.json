@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "iso3": "AUS",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "abs-asgs",
+    "licence": "CC-BY-4.0",
+    "upstream": "Australian Bureau of Statistics (ABS)",
+    "date": "2025-07-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "aus",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^abs:lga:(\\d)"
+  },
+  "states": {
+    "1": {
+      "id": "ne:AUS-2654"
+    },
+    "2": {
+      "id": "iso:AU-VIC"
+    },
+    "3": {
+      "id": "iso:AU-QLD"
+    },
+    "4": {
+      "id": "iso:AU-SA"
+    },
+    "5": {
+      "id": "iso:AU-WA"
+    },
+    "6": {
+      "id": "iso:AU-TAS"
+    },
+    "7": {
+      "id": "iso:AU-NT"
+    },
+    "8": {
+      "id": "iso:AU-ACT"
+    },
+    "9": {
+      "id": "ne:AUS-1932"
+    }
+  },
+  "known_limits": [
+    "Lord Howe Island, Macquarie Island and the Ashmore and Cartier Islands are world admin1s of their own: they follow the bureau's division, New South Wales, Tasmania and none."
+  ],
+  "type": "State or territory"
+}

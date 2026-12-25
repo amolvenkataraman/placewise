@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "iso3": "NLD",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Cadastre, Land Registry and Mapping Agency (Kadaster)",
+    "date": "2020-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:NLD\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:NL-GR"
+    },
+    "002": {
+      "id": "iso:NL-FR"
+    },
+    "003": {
+      "id": "iso:NL-DR"
+    },
+    "004": {
+      "id": "iso:NL-OV"
+    },
+    "005": {
+      "id": "iso:NL-FL"
+    },
+    "006": {
+      "id": "iso:NL-GE"
+    },
+    "007": {
+      "id": "iso:NL-UT"
+    },
+    "008": {
+      "id": "iso:NL-NH"
+    },
+    "009": {
+      "id": "iso:NL-ZH"
+    },
+    "010": {
+      "id": "iso:NL-ZE"
+    },
+    "011": {
+      "id": "iso:NL-NB"
+    },
+    "012": {
+      "id": "iso:NL-LI"
+    }
+  },
+  "known_limits": [
+    "Municipalities of 2020.",
+    "Bonaire, Saba and Sint Eustatius are not in the file and keep the world pack's outlines."
+  ],
+  "type": "Province"
+}

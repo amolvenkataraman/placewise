@@ -63,11 +63,13 @@ uv run python -m packbuild.coverage map --redraw   # also redraw the outline fro
 - **Level** (`packbuild/coverage/grade.py`, the one definition): per country, de facto, what a
   lookup answers for 90% of its people, on seven levels, the first rule that holds winning: no data
   (not measured, or admin 1 under 90%); accurate (a city for 90%, official states or provinces,
-  `usa/states` and `can/provinces`, and city boundaries, `usa/places` and `can/csd`),
+  `usa/states` and `can/provinces`, and city boundaries, `usa/places` and `can/csd`; or, in any
+  country, official states and official municipalities that each hold 90% of its people: the
+  `official_state:*` and `official_town:*` shares, which leave out every outline drawn from other data),
   some extras (accurate and 2 or 3 of the 6 extras: counties and districts, postcode areas, metro
   areas, curated regions, park outlines, city and county parks) and most extras (4 or more); mostly
   accurate (admin 2 units that are municipalities, `MUNICIPAL`: Brazil, Mexico, Japan, Colombia,
-  Australia, Taiwan, South Korea, answering for 70%); region only (a city under 90%); approximate
+  Australia, Taiwan, South Korea, or units a pack marks `municipal`, answering for 70%); region only (a city under 90%); approximate
   (a city, with the limits the README lists: the nearest GeoNames point, Natural Earth state lines,
   India's PIN-built states). Lakes and rivers, landmarks, airports, postcode points and time zones
   come from the world packs nearly everywhere, so they are named on the map, not counted. Metro

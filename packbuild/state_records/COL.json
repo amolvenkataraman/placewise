@@ -1,0 +1,132 @@
+{
+  "schema": 1,
+  "iso3": "COL",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Departamento Administrativo Nacional de Estadística (DANE)",
+    "date": "2019-12-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "col",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:COL\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:CO-ANT"
+    },
+    "002": {
+      "id": "iso:CO-ATL"
+    },
+    "003": {
+      "id": "ne:COL-1399"
+    },
+    "004": {
+      "id": "iso:CO-BOL"
+    },
+    "005": {
+      "id": "iso:CO-BOY"
+    },
+    "006": {
+      "id": "iso:CO-CAL"
+    },
+    "007": {
+      "id": "iso:CO-CAQ"
+    },
+    "008": {
+      "id": "iso:CO-CAU"
+    },
+    "009": {
+      "id": "iso:CO-CES"
+    },
+    "010": {
+      "id": "iso:CO-COR"
+    },
+    "011": {
+      "id": "ne:COL-1398"
+    },
+    "012": {
+      "id": "iso:CO-CHO"
+    },
+    "013": {
+      "id": "iso:CO-HUI"
+    },
+    "014": {
+      "id": "iso:CO-LAG"
+    },
+    "015": {
+      "id": "iso:CO-MAG"
+    },
+    "016": {
+      "id": "iso:CO-MET"
+    },
+    "017": {
+      "id": "iso:CO-NAR"
+    },
+    "018": {
+      "id": "iso:CO-NSA"
+    },
+    "019": {
+      "id": "iso:CO-QUI"
+    },
+    "020": {
+      "id": "iso:CO-RIS"
+    },
+    "021": {
+      "id": "iso:CO-SAN"
+    },
+    "022": {
+      "id": "iso:CO-SUC"
+    },
+    "023": {
+      "id": "iso:CO-TOL"
+    },
+    "024": {
+      "id": "iso:CO-VAC"
+    },
+    "025": {
+      "id": "iso:CO-ARA"
+    },
+    "026": {
+      "id": "iso:CO-CAS"
+    },
+    "027": {
+      "id": "iso:CO-PUT"
+    },
+    "028": {
+      "id": "iso:CO-SAP"
+    },
+    "029": {
+      "id": "iso:CO-AMA"
+    },
+    "030": {
+      "id": "iso:CO-GUA"
+    },
+    "031": {
+      "id": "iso:CO-GUV"
+    },
+    "032": {
+      "id": "iso:CO-VAU"
+    },
+    "033": {
+      "id": "iso:CO-VID"
+    }
+  },
+  "known_limits": [
+    "Borders of 2019."
+  ],
+  "type": "Department",
+  "contested": [
+    "Waters and cays off San Andrés: the country never moves."
+  ]
+}

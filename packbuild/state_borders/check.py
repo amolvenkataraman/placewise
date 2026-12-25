@@ -11,6 +11,7 @@ from pathlib import Path
 import numpy as np
 
 from placewise.constants.countries.countries import BY_ALPHA3
+from placewise.constants.naming import STATES_LAYER
 
 from .. import quality_states
 from ..municipal_borders.measure import people
@@ -31,12 +32,14 @@ def run(iso3, pack, cache, packs):
     before, after = at(old, cells.lat, cells.lon), at(new, cells.lat, cells.lon)
     cities = _cities(open_pack(world)["cities"], code)
     ground = compare(before, after, cells)
+    held = np.asarray(open_pack(pack)[STATES_LAYER].query(cells.lat, cells.lon)) >= 0
     names = dict([*before, *after])
     town_before, town_after = (at(x, cities["lat"], cities["lon"]) for x in (old, new))
     return {
         "iso3": iso3,
         "people": round(float(cells.people.sum())),
         "change_state": round(sum(g["people"] for g in ground)),
+        "uncovered": [g | _place(g, cities) for g in uncovered(held, after, cells)],
         "borders": [g | _named(g, names) | _place(g, cities) for g in ground],
         "cities": witness(cities, town_before, town_after),
     }
@@ -73,6 +76,24 @@ def compare(before, after, cells):
         at = [round(float(cells.lat[i]), 4), round(float(cells.lon[i]), 4)]
         out.append({"from": a, "to": b, "people": round(total), "at": at})
     return out
+
+
+def uncovered(held, answers, cells):
+    """The people no official state holds, by the state answered (a coast's cells, or a hole in the
+    pack: ground whose units the build lost), most first, with the cell most of them live in."""
+    found = defaultdict(lambda: [0.0, 0.0, 0])
+    for i in np.flatnonzero(~held).tolist():
+        g, p = found[answers[i][1]], float(cells.people[i])
+        g[0] += p
+        if p > g[1]:
+            g[1], g[2] = p, i
+    return [
+        {
+            "state": name, "people": round(total),
+            "at": [round(float(cells.lat[i]), 4), round(float(cells.lon[i]), 4)],
+        }
+        for name, (total, _, i) in sorted(found.items(), key=lambda x: (-x[1][0], x[0]))
+    ][:ROWS]  # fmt: skip
 
 
 def _named(g, names):
@@ -156,6 +177,10 @@ def lines(report, rows=8):
         f"  GeoNames files a city under another state: {c['disagree_before']} of {c['asked_before']} "
         f"before, {c['disagree_after']} of {c['asked_after']} after",
     ]
+    if none := report["uncovered"]:
+        most = ", ".join(f"{g['people']:,} in {g['state'] or 'no state'} near {g['near']}" for g in none[:3])
+        total = sum(g["people"] for g in none)
+        out.append(f"  {total:,} are in no official state ({total / max(report['people'], 1):.2%}): {most}")
     for g in report["borders"][:rows]:
         out.append(f"  {g['people']:>10,}  {g['from_name']} -> {g['to_name']}, near {g['near']} {g['at']}")
     for m in c["moved"][:rows]:

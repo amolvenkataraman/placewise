@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "iso3": "CZE",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Land Survey Office",
+    "date": "2022-10-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "eastern-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:CZE\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:CZ-PR"
+    },
+    "002": {
+      "id": "iso:CZ-ST"
+    },
+    "003": {
+      "id": "iso:CZ-JC"
+    },
+    "004": {
+      "id": "iso:CZ-PL"
+    },
+    "005": {
+      "id": "iso:CZ-KA"
+    },
+    "006": {
+      "id": "iso:CZ-US"
+    },
+    "007": {
+      "id": "iso:CZ-LI"
+    },
+    "008": {
+      "id": "iso:CZ-KR"
+    },
+    "009": {
+      "id": "iso:CZ-PA"
+    },
+    "010": {
+      "id": "iso:CZ-VY"
+    },
+    "011": {
+      "id": "iso:CZ-JM"
+    },
+    "012": {
+      "id": "iso:CZ-OL"
+    },
+    "013": {
+      "id": "iso:CZ-ZL"
+    },
+    "014": {
+      "id": "iso:CZ-MO"
+    }
+  },
+  "known_limits": [
+    "Borders of October 2022."
+  ],
+  "type": "Region"
+}

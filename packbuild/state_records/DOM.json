@@ -1,0 +1,168 @@
+{
+  "schema": 1,
+  "iso3": "DOM",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the units that name its towns, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Oficina Nacional de Estadística",
+    "date": "2017-09-06"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/dom/latest/dom_admin3/dom_admin3.parquet",
+    "sha256": "dcd4736987e467d809d3afd1945f0ba379fdb94d1654a7703991043e99a63b56",
+    "size": 3377368,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "es"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm2_pcode"
+  },
+  "states": {
+    "DO0101": {
+      "id": "iso:DO-06",
+      "name": "Provincia Duarte"
+    },
+    "DO0102": {
+      "id": "iso:DO-19",
+      "name": "Provincia Hermanas Mirabal"
+    },
+    "DO0103": {
+      "id": "iso:DO-14",
+      "name": "Provincia María Trinidad Sánchez"
+    },
+    "DO0104": {
+      "id": "iso:DO-20",
+      "name": "Provincia Samaná"
+    },
+    "DO0201": {
+      "id": "iso:DO-05",
+      "name": "Provincia Dajabón"
+    },
+    "DO0202": {
+      "id": "iso:DO-15",
+      "name": "Provincia Monte Cristi"
+    },
+    "DO0203": {
+      "id": "iso:DO-26",
+      "name": "Provincia Santiago Rodríguez"
+    },
+    "DO0204": {
+      "id": "iso:DO-27",
+      "name": "Provincia Valverde"
+    },
+    "DO0301": {
+      "id": "iso:DO-09",
+      "name": "Provincia Espaillat"
+    },
+    "DO0302": {
+      "id": "iso:DO-18",
+      "name": "Provincia Puerto Plata"
+    },
+    "DO0303": {
+      "id": "iso:DO-25",
+      "name": "Provincia Santiago"
+    },
+    "DO0401": {
+      "id": "iso:DO-13",
+      "name": "Provincia La Vega"
+    },
+    "DO0402": {
+      "id": "iso:DO-28",
+      "name": "Provincia Monseñor Nouel"
+    },
+    "DO0403": {
+      "id": "iso:DO-24",
+      "name": "Provincia Sánchez Ramírez"
+    },
+    "DO0501": {
+      "id": "iso:DO-07",
+      "name": "Provincia Elías Piña"
+    },
+    "DO0502": {
+      "id": "iso:DO-22",
+      "name": "Provincia San Juan"
+    },
+    "DO0601": {
+      "id": "iso:DO-03",
+      "name": "Provincia Baoruco"
+    },
+    "DO0602": {
+      "id": "iso:DO-04",
+      "name": "Provincia Barahona"
+    },
+    "DO0603": {
+      "id": "iso:DO-10",
+      "name": "Provincia Independencia"
+    },
+    "DO0604": {
+      "id": "iso:DO-16",
+      "name": "Provincia Pedernales"
+    },
+    "DO0701": {
+      "id": "iso:DO-30",
+      "name": "Provincia Hato Mayor"
+    },
+    "DO0702": {
+      "id": "iso:DO-29",
+      "name": "Provincia Monte Plata"
+    },
+    "DO0703": {
+      "id": "iso:DO-23",
+      "name": "Provincia San Pedro de Macorís"
+    },
+    "DO0801": {
+      "id": "iso:DO-01",
+      "name": "Distrito Nacional"
+    },
+    "DO0802": {
+      "id": "iso:DO-32",
+      "name": "Provincia Santo Domingo"
+    },
+    "DO0901": {
+      "id": "iso:DO-02",
+      "name": "Provincia Azua"
+    },
+    "DO0902": {
+      "id": "iso:DO-17",
+      "name": "Provincia Peravia"
+    },
+    "DO0903": {
+      "id": "iso:DO-21",
+      "name": "Provincia San Cristóbal"
+    },
+    "DO0904": {
+      "id": "iso:DO-31",
+      "name": "Provincia San José de Ocoa"
+    },
+    "DO1001": {
+      "id": "iso:DO-08",
+      "name": "Provincia El Seibo"
+    },
+    "DO1002": {
+      "id": "iso:DO-11",
+      "name": "Provincia La Altagracia"
+    },
+    "DO1003": {
+      "id": "iso:DO-12",
+      "name": "Provincia La Romana"
+    }
+  },
+  "known_limits": [
+    "Borders of September 2017."
+  ],
+  "type": "Province"
+}

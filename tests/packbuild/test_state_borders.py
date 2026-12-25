@@ -12,6 +12,7 @@ from packbuild.municipal_borders import record as municipal
 from packbuild.state_borders import build, dissolve, match
 from packbuild.state_borders import record as rec
 from placewise.constants.countries.countries import BY_ALPHA3
+from placewise.model import Feature, Outline
 
 RECORDS = sorted(p.stem for p in rec.FOLDER.glob("*.json"))
 MUNICIPAL = {p.stem for p in municipal.FOLDER.glob("*.json")}
@@ -87,6 +88,45 @@ def test_a_seam_is_filled_and_a_lake_is_not():
     lake = shapely.box(4_000_000, 4_000_000, 6_000_000, 6_000_000)
     (outline,) = dissolve.dissolve([whole.difference(sliver).difference(lake)], ["A"])["A"]
     assert len(outline.rings) == 2
+
+
+def feature(*boxes):
+    """A placewise Feature with one outline per (west, south, east, north), in degrees."""
+    rings = [((s, w), (s, e), (n, e), (n, w)) for w, s, e, n in boxes]
+    return Feature(tuple(Outline((r,)) for r in rings), {}, "codab:X")
+
+
+def test_a_city_given_as_its_wards_keeps_its_ground():
+    """Yokohama lost a fifth of its ground: mended as one shape, a ward ringed by others is a hole."""
+    pytest.importorskip("shapely")
+    wards = [(x, y, x + 1, y + 1) for x in range(3) for y in range(3)]
+    assert dissolve.polygon(feature(*wards)).area == pytest.approx(9e14)
+
+
+def test_a_unit_whose_outlines_lose_ground_is_refused():
+    pytest.importorskip("shapely")
+    with pytest.raises(rec.RecordError, match=r"codab:X: 90\.0% of its outlines' ground"):
+        dissolve.polygon(feature((0, 0, 3, 3), (1, 1, 2, 2)))
+
+
+def test_an_island_with_a_narrow_neck_is_kept():
+    """Awaji was dropped from Hyogo: rounding cut the island in two at a neck, and beside a stray line
+    the union held the two halves as one part, a MultiPolygon."""
+    shapely = pytest.importorskip("shapely")
+    u = 10_000_000
+    neck = [(u, 5.0), (2 * u, 5.0), (2 * u, u), (3 * u, u), (3 * u, 0), (2 * u, 0), (2 * u, 4.7), (u, 4.7)]
+    island = shapely.Polygon([(0, 0), (0, u), (u, u), *neck, (u, 0)])
+    line = shapely.LineString([(9 * u, 0), (9 * u, u)])
+    out = dissolve.dissolve([shapely.GeometryCollection([island, line])], ["A"])["A"]
+    assert len(out) == 2
+
+
+def test_a_state_that_lost_ground_is_refused(monkeypatch):
+    pytest.importorskip("shapely")
+    whole = dissolve._polygons
+    monkeypatch.setattr(dissolve, "_polygons", lambda shape: whole(shape)[:1])
+    with pytest.raises(rec.RecordError, match=r"50\.0% of its units' ground"):
+        dissolve.dissolve([square(0, 0), square(5, 5)], ["A", "A"])
 
 
 def test_a_unit_without_a_code_goes_to_the_parent_holding_most_of_it():

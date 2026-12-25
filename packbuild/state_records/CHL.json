@@ -1,0 +1,107 @@
+{
+  "schema": 1,
+  "iso3": "CHL",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the units that name its towns, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "La Biblioteca del Congreso Nacional de Chile (BCN)",
+    "date": "2018-09-05"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/chl/latest/chl_admin3/chl_admin3.parquet",
+    "sha256": "45f32d96f3fc2531779da93e16f76a9727be42d9d456b94601ef762ef569c40a",
+    "size": 37689349,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "es"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm1_pcode"
+  },
+  "states": {
+    "CL01": {
+      "id": "iso:CL-TA",
+      "name": "Región de Tarapacá"
+    },
+    "CL02": {
+      "id": "iso:CL-AN",
+      "name": "Región de Antofagasta"
+    },
+    "CL03": {
+      "id": "iso:CL-AT",
+      "name": "Región de Atacama"
+    },
+    "CL04": {
+      "id": "iso:CL-CO",
+      "name": "Región de Coquimbo"
+    },
+    "CL05": {
+      "id": "iso:CL-VS",
+      "name": "Región de Valparaíso"
+    },
+    "CL06": {
+      "id": "iso:CL-LI",
+      "name": "Región del Libertador Bernardo O'Higgins"
+    },
+    "CL07": {
+      "id": "iso:CL-ML",
+      "name": "Región del Maule"
+    },
+    "CL08": {
+      "id": "iso:CL-BI",
+      "name": "Región del Bío-Bío"
+    },
+    "CL09": {
+      "id": "iso:CL-AR",
+      "name": "Región de La Araucanía"
+    },
+    "CL10": {
+      "id": "iso:CL-LL",
+      "name": "Región de Los Lagos"
+    },
+    "CL11": {
+      "id": "iso:CL-AI",
+      "name": "Región de Aysén del Gral. Ibañez del Campo"
+    },
+    "CL12": {
+      "id": "iso:CL-MA",
+      "name": "Región de Magallanes y Antártica Chilena"
+    },
+    "CL13": {
+      "id": "iso:CL-RM",
+      "name": "Región Metropolitana de Santiago"
+    },
+    "CL14": {
+      "id": "iso:CL-LR",
+      "name": "Región de Los Ríos"
+    },
+    "CL15": {
+      "id": "iso:CL-AP",
+      "name": "Región de Arica y Parinacota"
+    },
+    "CL16": {
+      "id": "iso:CL-NB",
+      "name": "Región de Ñuble"
+    }
+  },
+  "known_limits": [
+    "Borders of September 2018, with Ñuble."
+  ],
+  "type": "Region",
+  "contested": [
+    "The Southern Patagonian Ice Field and the Antarctic claim: the country never moves."
+  ]
+}

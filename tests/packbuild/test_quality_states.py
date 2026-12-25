@@ -52,6 +52,13 @@ def test_a_city_answered_in_another_country_is_not_asked(monkeypatch):
     assert quality_states.disagreements(_geo(CITIES)) == {"XX": (35, [])}
 
 
+def test_who_is_in_no_official_state():
+    cells = SimpleNamespace(people=np.array([5.0, 7.0, 1.0]), lat=np.array([1.0, 2.0, 3.0]), lon=np.zeros(3))
+    answers = [("h", "Hyogo"), ("h", "Hyogo"), ("k", "Kyoto")]
+    held = np.array([False, False, True])
+    assert check.uncovered(held, answers, cells) == [{"state": "Hyogo", "people": 12, "at": [2.0, 0.0]}]
+
+
 def test_who_changes_state():
     cells = SimpleNamespace(people=np.array([5.0, 7.0, 1.0]), lat=np.array([1.0, 2.0, 3.0]), lon=np.zeros(3))
     north, south = ("n", "North"), ("s", "South")
