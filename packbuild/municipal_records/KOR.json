@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "KOR",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The si, gun and gu with a government of their own are the municipalities addresses name; the published pack already holds them, so its rows are marked.",
     "Seoul, Busan, Daegu, Incheon, Gwangju, Daejeon and Ulsan are cities of districts: the gu is the locality, the metropolitan city the city.",
     "The gu of Suwon, Seongnam, Goyang and ten more cities have no government of their own: the town is the si, and the gu stays in admin2."

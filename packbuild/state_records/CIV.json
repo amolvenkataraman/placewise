@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "CIV",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The departments of the file, put together as the districts of 2011: ISO 3166-2's first level, and GeoNames'. The file's own first level is the 31 regions below them.",
     "Bas-Sassandra, Denguélé, Savanes, Vallée du Bandama and Zanzan have the ground of the old regions of the same name and keep their ids."
   ],

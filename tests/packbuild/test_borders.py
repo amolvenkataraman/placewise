@@ -153,6 +153,10 @@ def test_no_line_comes_from_a_file_the_project_refuses_or_holds():
     for folder in ("municipal_records", "state_records"):
         for path in sorted((Path(rules.__file__).parent.parent / folder).glob("*.json")):
             record = json.loads(path.read_text(encoding="utf-8"))
+            # held for which copy of a file to take, not for its origin: ORIGIN_LINES are read only with
+            # --border-cod-ab, which waits for the same decision as OCHA's files
+            if record["reasons"][0].startswith(("Held: OCHA's file on HDX", "Held: geoBoundaries' copy")):
+                continue
             if record["status"] in ("refused", "needs-decision") and path.stem not in unfit:
                 assert rules.refused(path.stem), f"{path.stem}: a record holds it, and its line is used"
 

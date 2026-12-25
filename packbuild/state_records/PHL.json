@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "PHL",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The province of each city and municipality is in its row. The cities independent of any province (33 highly urbanized, five independent component cities) and Pateros are states of their own, as in the world pack; those of Metro Manila have no province at all."
   ],
   "source": {

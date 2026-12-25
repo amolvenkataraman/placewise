@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "ROU",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: geoBoundaries' copy; the publisher's own licence page hasn't been read at the source.",
     "The municipality (comună, oraș or municipiu) is the town addresses name: Brașov, Sinaia, Otopeni.",
     "A sat is a part of its comună, and a județ is a district.",
     "The six sectors are parts of Bucharest, which addresses name."

@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "YEM",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "Dissolved from the publisher's own second level, which carries the first level's code.",
     "Each state was checked by name against its units, not only by overlap.",
     "Socotra is a governorate of its own since December 2013; the world pack has it in Hadhramaut."

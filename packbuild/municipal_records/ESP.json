@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "ESP",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: geoBoundaries' copy; the publisher's own licence page hasn't been read at the source.",
     "The municipio is the municipality and the town addresses name: Sitges, Benidorm, El Prat de Llobregat.",
     "A parish, pedanía or district is a part of it, and a comarca or provincia is a district."
   ],

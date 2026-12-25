@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "LKA",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The divisional secretariat is the unit under the district; most are named for the town in them, and people write that town or the district's."
   ],
   "source": {

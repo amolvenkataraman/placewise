@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "MLI",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: geoBoundaries' copy; the publisher's own licence page hasn't been read at the source.",
     "The commune is the municipality.",
     "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
   ],

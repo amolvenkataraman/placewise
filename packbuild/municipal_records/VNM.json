@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "VNM",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The commune (phường, xã, đặc khu) is the only level below the province since July 2025.",
     "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
     "Measured on 2026-12-25 with places visible to anybody: 51% right against 44% with the packs of 2026.12.1; 63% with either once places that write a quận or huyện abolished in 2025 are left out."

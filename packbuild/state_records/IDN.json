@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "IDN",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The province of each kecamatan is in its row. The file is of 2020, so the kabupaten that the laws of 2022 gave to four new provinces of Papua are moved to them, whole, as those laws do. North Kalimantan (2012) is new to the world pack too."
   ],
   "source": {

@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "KOR",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The si or do of each unit is in its number. The 17 are the world pack's."
   ],
   "source": {

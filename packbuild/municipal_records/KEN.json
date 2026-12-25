@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "KEN",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "Nairobi and Mombasa are counties that are one city each: all their sub-counties are that city.",
     "Everywhere else a sub-county is a constituency (Kitutu Chache North, Emgwen), which nobody writes as their town, so it isn't marked and the nearest town answers, as before."
   ],

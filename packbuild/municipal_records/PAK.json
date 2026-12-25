@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "PAK",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The tehsil bears the name of its town, which people and addresses write; the district is a day wide."
   ],
   "source": {

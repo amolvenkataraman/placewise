@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "BRA",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The município is the municipality and the town people and addresses name; the published pack already holds it, so its rows are marked."
   ],
   "source": {

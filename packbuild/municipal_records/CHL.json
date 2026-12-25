@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "CHL",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The comuna is the municipality, and what Chileans write in an address and say when asked where they live: Providencia, Maipú or Viña del Mar.",
     "Checked on 60,000 places: the comuna or its city is the town written for 95.9% of the people near them, the published packs' town for 68.8%."
   ],

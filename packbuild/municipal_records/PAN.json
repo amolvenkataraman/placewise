@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "PAN",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The corregimiento is what people name, with the city in Panama City, San Miguelito and Colón. Those that hold one town are marked.",
     "Measured through the engine on 20,000 places, weighted by people: right for 52.4% as published, 60.2% with this record, 62.5% with every unit marked, where 66 towns would lose their name.",
     "The 76 distritos were right for 53.5% of 60,000 places."

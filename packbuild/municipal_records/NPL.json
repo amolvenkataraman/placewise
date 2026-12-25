@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "NPL",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The palika (city, municipality or rural municipality) has been the local government since 2017 and is what an address writes: Pokhara, Birtamod, Budhanilkantha. In the Kathmandu valley people write the city as well, so its palikas roll up to Kathmandu, Lalitpur or Bhaktapur."
   ],
   "source": {

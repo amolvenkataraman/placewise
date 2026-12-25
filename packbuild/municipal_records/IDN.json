@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "IDN",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The kecamatan is the place, and the kota or kabupaten it is in the city: Ubud, Gianyar.",
     "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
     "Measured on 2026-12-25 with places visible to anybody: 10% write the kecamatan and 80% its kota or kabupaten, 90% right together, against 47% with the packs of 2026.12.1."

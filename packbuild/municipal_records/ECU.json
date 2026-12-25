@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "ECU",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
     "The parroquia is the unit people name: a cabecera is its canton's town, a rural parroquia is its own (Vilcabamba, Cumbayá, Mindo).",
     "Measured through the engine on 20,000 places, weighted by people: right for 79.8% as published, 89.7% with this record; 88.0% with only those that hold one town or none.",
     "The 224 cantons were right for 78.5% of 60,000 places, the 1,040 parroquias for 84.8%, today's packs for 79.9%."
