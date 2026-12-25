@@ -3,7 +3,7 @@
   "iso3": "DEU",
   "status": "draft",
   "reasons": [
-    "Dissolved from the publisher's own second level, which carry the first level's code."
+    "Each Gemeinde's key starts with its Land's number. The 16 are the world pack's."
   ],
   "source": {
     "id": "bkg-vg250",
@@ -12,14 +12,39 @@
     "date": "2026-01-01"
   },
   "units": {
-    "level": "admin2",
-    "format": "pack",
-    "pack": "western-europe",
-    "layer": "admin2"
+    "level": "admin3",
+    "url": "https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip",
+    "sha256": "6b096eb4862b4eafda9294e425fb5a6d0e7773eb5815a4d4edc78b639ec2728f",
+    "size": 70630747,
+    "format": "geopackage",
+    "member": "vg250_ebenen_0101/DE_VG250.gpkg",
+    "layer": "vg250_gem",
+    "id": {
+      "column": "ARS",
+      "prefix": "ars:"
+    },
+    "names": [
+      {
+        "column": "GEN",
+        "tag": "de"
+      }
+    ],
+    "type": {
+      "column": "BEZ"
+    }
+  },
+  "filter": {
+    "drop": [
+      {
+        "column": "GF",
+        "equals": "2",
+        "why": "the water parts of units on the coast and Lake Constance, whose borders no treaty settles"
+      }
+    ]
   },
   "state": {
-    "column": "id",
-    "matches": "^vg250:(\\d\\d)"
+    "column": "ARS",
+    "matches": "^(\\d\\d)"
   },
   "states": {
     "01": {

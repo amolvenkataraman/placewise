@@ -225,6 +225,13 @@ def test_a_law_moves_units_and_a_state_can_be_left_out(country):
     assert counts[None] == 1
 
 
+def test_units_a_record_filters_out_are_in_no_state(country):
+    doc, cache, packs = country
+    doc["filter"] = {"drop": [{"column": "code", "equals": "X002", "why": "water"}]}
+    assert rec.problems(doc) == []
+    assert build.states(doc, cache, packs)[1] == {"P1": 1, "P2": 2}
+
+
 def test_the_admin1s_a_state_replaced(country):
     doc, cache, packs = country
     doc["states"]["P1"]["id"] = "iso:ID-NEW"
