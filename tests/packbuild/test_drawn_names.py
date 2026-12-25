@@ -179,8 +179,9 @@ def test_one_town_in_two_scripts_is_one():
 
 def test_with_words_only_the_texts_that_say_so_are_countryside():
     g = cities([("Sharm", 27.92, 34.33, 70000, False)])
-    lat, lon, texts = places(("Sharm", 28.02, 34.43, 100, 1), ("مركز Sharm", 28.02, 34.43, 40, 1))
+    lat, lon, texts = places(
+        ("Sharm", 27.92, 34.33, 200, 1), ("Sharm", 28.02, 34.43, 100, 1), ("مركز Sharm", 28.02, 34.43, 40, 1)
+    )
     town, towns = link.link(g, lat, lon, texts)
-    said = refine.names_area(texts)
-    town, _, rural = refine.countryside(g, lat, lon, town, towns, texts, said)
-    assert (town[:100] == 0).all() and (town[100:] == rural).all()
+    town, _, rural = refine.countryside(g, lat, lon, town, towns, texts, refine.names_area(texts))
+    assert (town[:300] == 0).all() and (town[300:] == rural).all()
