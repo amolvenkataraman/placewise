@@ -50,7 +50,7 @@ _NAME_COLUMN = re.compile(r"name_\w+")
 
 
 class NothingLeftError(ValueError):
-    """The pack has no unit to remove, or none that would be left."""
+    """The pack has no unit to remove, or would have none left."""
 
 
 def _order(layer):
@@ -214,7 +214,7 @@ def without(path, countries, out, inputs, version=None, source=None):
     pack = Pack(path)
     name = pack.pack.name
     if LAYER not in pack.pack:
-        raise ValueError(f"{name} has no {LAYER} layer")
+        raise NothingLeftError(f"{name} has no {LAYER} layer")
     leaving = _leaving(pack.pack[LAYER], drop, source)
     drop = set(pack.pack[LAYER].column("country")[leaving].tolist())
     if not drop:
