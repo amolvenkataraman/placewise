@@ -27,7 +27,8 @@ def units(rows=ISLES):
     from placewise.model import Feature
 
     features = [
-        Feature(tuple(o for box in boxes for o in box_feature(*box).outlines), id=i) for i, _, _, boxes in rows
+        Feature(tuple(o for box in boxes for o in box_feature(*box).outlines), id=i)
+        for i, _, _, boxes in rows
     ]
     named = [(None, i, name, country, "district") for i, name, country, _ in rows]
     return municipal.official(layer("admin2", named, features=features))
