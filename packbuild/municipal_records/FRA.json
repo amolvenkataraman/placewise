@@ -5,29 +5,29 @@
   "reasons": [
     "The commune is the municipality and the town addresses name: Versailles, Montreuil, Chamonix-Mont-Blanc.",
     "An intercommunalité (Métropole du Grand Paris) or an arrondissement is a district nobody gives as their town.",
-    "The file has the municipal arrondissements of Paris, Lyon and Marseille instead of the three communes: each is a part of its city, so its town is the city.",
     "The approval of the commune as the town level was passed on by the coordinating session on 2026-12-25, for the level only: the licence, the names, contested ground, golden deviations and the release are pending."
   ],
   "source": {
-    "id": "geoboundaries",
+    "id": "ign-admin-express",
     "licence": "etalab-2.0",
-    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS, republished by Arcep on data.gouv.fr",
-    "date": "2020",
-    "note": "geoBoundaries labels it ODC-By 1.0, but the licence it links is the Licence Ouverte, which is ADMIN EXPRESS's own."
+    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS COG CARTO 4.0",
+    "date": "2026-01-01"
   },
   "layers": {
     "admin4": {
-      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/FRA/ADM5/geoBoundaries-FRA-ADM5.geojson",
-      "sha256": "c9988d2589080c8746a89c5433fa4a436e297f0b8545ae118c71ebc22cbcb12e",
-      "size": 317739910,
-      "format": "geojson",
+      "url": "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG-CARTO/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01.7z",
+      "sha256": "40269cb76a80c144a7b6ad247e122ccf911d10b039d07eb054ae93770b90de28",
+      "size": 125711568,
+      "format": "geopackage",
+      "member": "ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO/1_DONNEES_LIVRAISON_2026-06-00515/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01.gpkg",
+      "layer": "commune",
       "id": {
-        "column": "shapeID",
-        "prefix": "geoboundaries:"
+        "column": "code_insee",
+        "prefix": "insee:com:"
       },
       "names": [
         {
-          "column": "shapeName",
+          "column": "nom_officiel",
           "tag": "fr"
         }
       ],
@@ -37,119 +37,78 @@
     }
   },
   "town": "admin4",
-  "clean": {
-    "replace": [
-      [
-        "½",
-        "œ"
-      ],
-      [
-        "¼",
-        "Œ"
-      ]
-    ]
-  },
-  "rollups": [
-    {
-      "city": "geonames:2988507",
-      "where": {
-        "column": "shapeName",
-        "matches": "^Paris [0-9]+er? Arrondissement$"
-      },
-      "as": "town",
-      "why": "an arrondissement is a part of the city, which addresses name"
-    },
-    {
-      "city": "geonames:2996944",
-      "where": {
-        "column": "shapeName",
-        "matches": "^Lyon [0-9]+er? Arrondissement$"
-      },
-      "as": "town",
-      "why": "an arrondissement is a part of the city, which addresses name"
-    },
-    {
-      "city": "geonames:2995469",
-      "where": {
-        "column": "shapeName",
-        "matches": "^Marseille [0-9]+er? Arrondissement$"
-      },
-      "as": "town",
-      "why": "an arrondissement is a part of the city, which addresses name"
-    }
-  ],
   "links": {
-    "geoboundaries:35783486B14517849668991": "",
-    "geoboundaries:35783486B1560720975682": "",
-    "geoboundaries:35783486B15746742449777": "",
-    "geoboundaries:35783486B18484224597985": "",
-    "geoboundaries:35783486B19128417852832": "",
-    "geoboundaries:35783486B20415920593798": "",
-    "geoboundaries:35783486B22214580387488": "",
-    "geoboundaries:35783486B24197117680499": "",
-    "geoboundaries:35783486B26170654215279": "",
-    "geoboundaries:35783486B27198045082481": "",
-    "geoboundaries:35783486B27537709044040": "",
-    "geoboundaries:35783486B2951587999822": "",
-    "geoboundaries:35783486B30820997996189": "",
-    "geoboundaries:35783486B31162365857167": "",
-    "geoboundaries:35783486B32076350516682": "",
-    "geoboundaries:35783486B32173410419689": "",
-    "geoboundaries:35783486B3283122724533": "",
-    "geoboundaries:35783486B33845355159919": "",
-    "geoboundaries:35783486B3543976380748": "",
-    "geoboundaries:35783486B35444299203541": "",
-    "geoboundaries:35783486B35588629931631": "",
-    "geoboundaries:35783486B35620104666240": "",
-    "geoboundaries:35783486B3816849395887": "",
-    "geoboundaries:35783486B40192171357397": "",
-    "geoboundaries:35783486B40439768403680": "",
-    "geoboundaries:35783486B41238722990995": "",
-    "geoboundaries:35783486B4175148858928": "",
-    "geoboundaries:35783486B43193838881005": "",
-    "geoboundaries:35783486B44041071469069": "",
-    "geoboundaries:35783486B46239864822833": "",
-    "geoboundaries:35783486B49321531160816": "",
-    "geoboundaries:35783486B50424094276258": "",
-    "geoboundaries:35783486B50836625719594": "",
-    "geoboundaries:35783486B51711517816635": "",
-    "geoboundaries:35783486B54938365074628": "",
-    "geoboundaries:35783486B58845281877599": "",
-    "geoboundaries:35783486B60577215928661": "",
-    "geoboundaries:35783486B60876237152820": "",
-    "geoboundaries:35783486B62350221328064": "",
-    "geoboundaries:35783486B62712050319902": "",
-    "geoboundaries:35783486B62959002168299": "",
-    "geoboundaries:35783486B65267364146311": "",
-    "geoboundaries:35783486B69197463886640": "",
-    "geoboundaries:35783486B69699904650082": "",
-    "geoboundaries:35783486B70744617069774": "",
-    "geoboundaries:35783486B71331029627894": "",
-    "geoboundaries:35783486B72079737350715": "",
-    "geoboundaries:35783486B78031900191935": "",
-    "geoboundaries:35783486B79303348838431": "",
-    "geoboundaries:35783486B79362040894632": "",
-    "geoboundaries:35783486B81337279437421": "",
-    "geoboundaries:35783486B82936295208838": "",
-    "geoboundaries:35783486B85627328999365": "",
-    "geoboundaries:35783486B86483759736474": "",
-    "geoboundaries:35783486B88392420295117": "",
-    "geoboundaries:35783486B89667366955466": "",
-    "geoboundaries:35783486B90084736054818": "",
-    "geoboundaries:35783486B90245266395451": "",
-    "geoboundaries:35783486B90988096452288": "",
-    "geoboundaries:35783486B9230372048200": "",
-    "geoboundaries:35783486B92459835445124": "",
-    "geoboundaries:35783486B98283001612875": "",
-    "geoboundaries:35783486B99847074059729": ""
+    "insee:com:03106": "",
+    "insee:com:07338": "",
+    "insee:com:08105": "",
+    "insee:com:24091": "",
+    "insee:com:27105": "",
+    "insee:com:29003": "",
+    "insee:com:29046": "",
+    "insee:com:29048": "",
+    "insee:com:29077": "",
+    "insee:com:29086": "",
+    "insee:com:29165": "",
+    "insee:com:29184": "",
+    "insee:com:29190": "",
+    "insee:com:29198": "",
+    "insee:com:29273": "",
+    "insee:com:29284": "",
+    "insee:com:2A271": "",
+    "insee:com:30042": "",
+    "insee:com:33049": "",
+    "insee:com:33483": "",
+    "insee:com:35206": "",
+    "insee:com:38238": "",
+    "insee:com:38247": "",
+    "insee:com:38320": "",
+    "insee:com:38507": "",
+    "insee:com:38524": "",
+    "insee:com:41194": "",
+    "insee:com:42069": "",
+    "insee:com:42270": "",
+    "insee:com:45155": "",
+    "insee:com:47179": "",
+    "insee:com:49015": "",
+    "insee:com:49180": "",
+    "insee:com:49339": "",
+    "insee:com:50129": "",
+    "insee:com:54138": "",
+    "insee:com:54254": "",
+    "insee:com:56251": "",
+    "insee:com:59279": "",
+    "insee:com:59656": "",
+    "insee:com:61189": "",
+    "insee:com:66025": "",
+    "insee:com:66058": "",
+    "insee:com:66093": "",
+    "insee:com:66115": "",
+    "insee:com:66182": "",
+    "insee:com:66224": "",
+    "insee:com:66228": "",
+    "insee:com:67122": "",
+    "insee:com:67347": "",
+    "insee:com:69248": "",
+    "insee:com:69293": "",
+    "insee:com:71137": "",
+    "insee:com:72025": "",
+    "insee:com:72071": "",
+    "insee:com:72080": "",
+    "insee:com:73089": "",
+    "insee:com:74293": "",
+    "insee:com:79013": "",
+    "insee:com:87110": "",
+    "insee:com:87174": "",
+    "insee:com:91228": "",
+    "insee:com:92020": "",
+    "insee:com:92032": "",
+    "insee:com:95313": ""
   },
   "known_limits": [
     "A place that is a part of a commune answers with the commune (Juan-les-Pins with Antibes, Val Thorens with Les Belleville), and its own name is not in the answer. So does a new town of several communes (Cergy-Pontoise).",
     "Terminal 1 of Charles de Gaulle airport is in Mauregard by these borders; people write Roissy-en-France.",
-    "Borders of 2020: the communes merged since then answer under their former names.",
-    "The ids are geoBoundaries', not INSEE codes. A release should take the commune layer of the ADMIN EXPRESS file the project already locks (ign-admin-express).",
+    "Borders of 1 January 2026 at the CARTO edition's generalised scale. The communes déléguées, former communes inside a merged one, are parts of it and not in the answer.",
     "The overseas communes (Réunion, Guadeloupe, Martinique, French Guiana, Mayotte) answer with their official names, without a GeoNames link: GeoNames files their towns under other country codes.",
-    "The source lost the letter œ (it has ½): the names shown have it back.",
     "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
   ]
 }

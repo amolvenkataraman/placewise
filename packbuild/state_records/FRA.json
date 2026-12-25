@@ -3,28 +3,29 @@
   "iso3": "FRA",
   "status": "draft",
   "reasons": [
-    "The communes carry no département, so each goes to the one of IGN's own départements that holds most of it. The 101 départements are the world pack's admin 1 (its regions are above them)."
+    "Each commune carries the code of its département. The 101 départements are the world pack's admin 1 (its regions are above them)."
   ],
   "source": {
-    "id": "geoboundaries",
+    "id": "ign-admin-express",
     "licence": "etalab-2.0",
-    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS, republished by Arcep on data.gouv.fr",
-    "date": "2020",
-    "note": "geoBoundaries labels it ODC-By 1.0, but the licence it links is the Licence Ouverte, which is ADMIN EXPRESS's own."
+    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS COG CARTO 4.0",
+    "date": "2026-01-01"
   },
   "units": {
     "level": "admin4",
-    "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/FRA/ADM5/geoBoundaries-FRA-ADM5.geojson",
-    "sha256": "c9988d2589080c8746a89c5433fa4a436e297f0b8545ae118c71ebc22cbcb12e",
-    "size": 317739910,
-    "format": "geojson",
+    "url": "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG-CARTO/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01.7z",
+    "sha256": "40269cb76a80c144a7b6ad247e122ccf911d10b039d07eb054ae93770b90de28",
+    "size": 125711568,
+    "format": "geopackage",
+    "member": "ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO/1_DONNEES_LIVRAISON_2026-06-00515/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01.gpkg",
+    "layer": "commune",
     "id": {
-      "column": "shapeID",
-      "prefix": "geoboundaries:"
+      "column": "code_insee",
+      "prefix": "insee:com:"
     },
     "names": [
       {
-        "column": "shapeName",
+        "column": "nom_officiel",
         "tag": "fr"
       }
     ],
@@ -33,19 +34,7 @@
     }
   },
   "state": {
-    "within": {
-      "level": "admin2",
-      "format": "pack",
-      "pack": "western-europe",
-      "layer": "admin2",
-      "source": {
-        "id": "ign-admin-express",
-        "licence": "etalab-2.0",
-        "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS COG CARTO",
-        "date": "2026-01-01"
-      }
-    },
-    "matches": "^insee:dep:(\\w+)$"
+    "column": "code_insee_du_departement"
   },
   "type": "Department",
   "states": {
@@ -354,7 +343,10 @@
     }
   },
   "known_limits": [
-    "Communes of 2020, each in its département of 2026.",
-    "Rhône and the Métropole de Lyon are one département here, as in the world pack."
-  ]
+    "Rhône and the Métropole de Lyon are one département here, as in the world pack.",
+    "Borders of 1 January 2026."
+  ],
+  "left_out": {
+    "NR": "Saint-Pierre-et-Miquelon is no département, and a country code of its own in the world pack."
+  }
 }

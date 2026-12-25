@@ -114,7 +114,8 @@ def _draw(args):
         "threshold": round(float(table.cut), 4),
         "people_covered": round(share, 4),
     }
-    log.info("%s", packs.write(args.out, name, packs.VERSION, [layer], about))
+    inputs = packs.inputs(args.country, args.evidence, population.kept(args.country, args.cache))
+    log.info("%s", packs.write(args.out, name, packs.VERSION, [layer], inputs, about))
     log.info("%d units, %.1f%% of %.1f M people", len(layer.features), 100 * share, people / 1e6)
     return 0
 

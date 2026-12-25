@@ -18,6 +18,9 @@ import numpy as np
 import pyarrow as pa
 import pyarrow.parquet as pq
 
+from placewise.constants.countries.countries import BY_ALPHA2
+
+from .. import archive, lockfile
 from ..layer import LayerData, write_pack
 from ..names import LayerNames, Rank
 from ..names import build as build_names
@@ -28,7 +31,8 @@ LAYERS = {"towns": "municipalities", "postcodes": "postal_areas"}
 METHOD = "derived"
 VERSION = "2026.12"
 CREATED = "2026-12-16T00:00:00Z"
-SOURCE_PLACES, GEONAMES = "overture-places", "geonames"
+SOURCE_PLACES, GEONAMES, PEOPLE = "overture-places", "geonames", "ghsl-pop"
+SOURCE_OF_KIND = {"place": SOURCE_PLACES, "address": "overture-addresses"}  # evidence's `kind`
 
 
 def unit_id(country, what, units, row):
@@ -98,8 +102,27 @@ def path(out_dir, name, version):
     return Path(out_dir) / f"{name}-{version}.pw"
 
 
-def write(out_dir, name, version, layers, about=None):
-    """The layers as `<out_dir>/<name>-<version>.pw`, through the schema-2 folder pack3 converts."""
+def inputs(country, evidence, people):
+    """The rows of the inputs record (packbuild.lockfile): the evidence files, each under the source of
+    every kind of point in it, and the country's population squares, which set where a border is drawn.
+    A release takes the pack only if sources.lock.json lists these very bytes."""
+    parts, rows = [BY_ALPHA2[country].alpha3], []
+    for file in evidence:
+        sha = archive.digest(file)[0]
+        if "kind" not in pq.read_schema(file).names:
+            raise ValueError(
+                f"{file}: no kind column, so its source is unknown (packbuild.drawn.sources.evidence)"
+            )
+        for kind in sorted(set(pq.read_table(file, columns=["kind"])["kind"].to_pylist())):
+            source = SOURCE_OF_KIND[kind]
+            rows.append(lockfile.input_row(source, f"extract/{Path(file).name}", sha, parts))
+    sha = archive.digest(people)[0]
+    return [*rows, lockfile.input_row(PEOPLE, f"squares/{Path(people).name}", sha, parts)]
+
+
+def write(out_dir, name, version, layers, inputs, about=None):
+    """The layers as `<out_dir>/<name>-<version>.pw`, through the schema-2 folder pack3 converts, with
+    the record of its `inputs`."""
     from ..pack3.convert import convert
 
     out_dir = Path(out_dir)
@@ -108,6 +131,7 @@ def write(out_dir, name, version, layers, about=None):
     specs = [LayerNames(la.name, kinds[la.name], rank=Rank(base=0.4)) for la in layers]
     made = write_pack(folder, name, version, layers, created=CREATED, names=build_names(layers, specs),
                       about={"kind": "drawn", **(about or {})})  # fmt: skip
+    lockfile.write_inputs(made, inputs)
     out = path(out_dir, name, version)
     report = convert(made, out, level=19, threads=2)
     (out.with_suffix(".report.json")).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")

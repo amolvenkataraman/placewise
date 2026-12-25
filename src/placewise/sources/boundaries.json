@@ -460,6 +460,23 @@
         "notes": "Licence per the dataset page: 'このデータの使用許諾条件: オープンデータ（CC_BY_4.0）'. Prefectures and municipalities (市区町村, wards of designated cities separately), reference date 2026-01-01, JGD2011 geographic. Built from GSI's Digital Map (Fundamental Geospatial Data) administrative boundaries (測量法に基づく国土地理院長承認（複製）). Includes the Northern Territories municipalities and Takeshima under Okinoshima town as Japan administers on paper: Japan's official view, usable for the official-boundary view as well as for admin2."
       }
     ],
+    "bel": [
+      {
+        "id": "statbel-statistical-sectors",
+        "name": "Statistical sectors of Belgium 2026, Statbel",
+        "url": "https://statbel.fgov.be/en/open-data/statistical-sectors-2026",
+        "licence": "CC-BY-4.0",
+        "credit": "Statbel (Directorate-general Statistics - Statistics Belgium), Statistical sectors 2026, file of 2026-06-23, https://statbel.fgov.be/en/open-data/statistical-sectors-2026, CC BY 4.0; municipal borders by the General Administration of Patrimonial Documentation (FPS Finance); joined into communes and simplified by placewise",
+        "used_in": [
+          "bel-municipal/admin4",
+          "bel-states/states"
+        ],
+        "downloads": {
+          "sectors": "https://statbel.fgov.be/sites/default/files/files/opendata/Statistische%20sectoren/sh_statbel_statistical_sectors_3812_20260101.sqlite.zip"
+        },
+        "notes": "Licence per https://statbel.fgov.be/en/open-data (read 2026-12-25): \"Statbel's open data are published under the Creative Commons Attribution 4.0 license (CC BY 4.0).\" The zip's own \"Licence open data\" (2015) asks for the source and the date of the last update. 20,781 statistical sectors, each with its commune, province and region; 565 communes joined from them (packbuild/municipal_borders/read/members.py). Belgian Lambert 2008 (EPSG:3812), accuracy 1/10,000."
+      }
+    ],
     "deu": [
       {
         "id": "bkg-vg250",
@@ -493,6 +510,8 @@
           "fra/regions",
           "fra/departements",
           "fra/communes",
+          "fra-municipal/admin4",
+          "fra-states/states",
           "world/countries",
           "world/admin1"
         ],

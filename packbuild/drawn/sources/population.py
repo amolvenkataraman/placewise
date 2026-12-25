@@ -23,9 +23,14 @@ BAND = 100 * BLOCK  # rows
 MIN_PEOPLE = 0.5  # a square with fewer is empty
 
 
+def kept(country, cache_dir):
+    """Where `of_country` keeps a country's squares."""
+    return Path(cache_dir) / f"people-{country}.npz"
+
+
 def of_country(world, country, box, cache_dir):
     """`squares` of one country, kept as `<cache_dir>/people-<country>.npz` between runs."""
-    path = Path(cache_dir) / f"people-{country}.npz"
+    path = kept(country, cache_dir)
     if not path.is_file():
         lat, lon, people = squares(box, cache_dir)
         keep = country_codes(world)(lon, lat) == country

@@ -1,10 +1,12 @@
 {
   "schema": 1,
   "iso3": "BGR",
-  "status": "draft",
+  "status": "refused",
   "reasons": [
-    "The obshtina is the municipality, named for its town. All are marked; a smaller town in it stays the smaller place beside it (Golden Sands in Varna, Bankya in Sofia).",
-    "Measured through the engine on 20,000 places, weighted by people: right for 80.9% as published, 85.8% with this record; 83.2% with only those that are one town."
+    "The source names no one who drew the borders: OCHA's page says only \"Prepared by UNICEF\" (read 2026-12-25).",
+    "Of 20,000 vertices sampled from its obshtini, 2,400 lie within about 0.1 m of a vertex of OpenStreetMap's Bulgaria. Which lines they are on isn't known, so a share-alike origin can't be ruled out.",
+    "The only other file within reach (geoBoundaries ADM2, 2019) cites Wikimedia Commons without a file or an author.",
+    "Before the refusal, asked through the engine on 20,000 places, weighted by people: right for 80.9% as published, 85.8% with this record, 83.2% with only those that are one town."
   ],
   "source": {
     "id": "ocha-cod-ab",
