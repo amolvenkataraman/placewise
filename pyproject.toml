@@ -66,6 +66,11 @@ municipal = [
     "rasterio>=1.4",
     "shapely>=2.0",
 ]
+# packbuild.borders: shapely pinned, because its GEOS decides the vertices the world pack gets
+borders = [
+    "shapely==2.2.0; python_version >= '3.11'",
+    "pyarrow>=24; python_version >= '3.11'",
+]
 osm = [
     "osmium>=4.0",
     "pyogrio>=0.10",

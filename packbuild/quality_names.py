@@ -25,6 +25,8 @@ import numpy as np
 
 from placewise.constants._keys import city_key
 
+from .quality_garbled import check_garbled_names
+
 NEAR_KM = 30.0
 ALIKE = 0.6  # difflib's ratio of two spellings of one name (Biliri, Billiri); Motril, Salobreña: 0.27
 KM_PER_DEGREE = 111.2
@@ -118,3 +120,8 @@ def _shown_otherwise(geo, layer):
 def _km(lat, lon, i, j):
     east = (lon[i] - lon[j]) * np.cos(np.radians(lat[i]))
     return float(KM_PER_DEGREE * np.hypot(lat[i] - lat[j], east))
+
+
+def check_shown_names(geo):
+    """All three checks of names: `borrowed-name`, `described-name` and `garbled-name`."""
+    return [*check_borrowed_names(geo), *check_described_names(geo), *check_garbled_names(geo)]

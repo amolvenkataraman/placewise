@@ -964,6 +964,10 @@ provenance = [
 ]
 
 [package.dev-dependencies]
+borders = [
+    { name = "pyarrow", version = "27.0.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+    { name = "shapely", version = "2.2.0", source = { registry = "https://pypi.org/simple" }, marker = "python_full_version >= '3.11'" },
+]
 browser = [
     { name = "playwright" },
 ]
@@ -1006,6 +1010,10 @@ requires-dist = [
 provides-extras = ["geodesic", "provenance"]
 
 [package.metadata.requires-dev]
+borders = [
+    { name = "pyarrow", marker = "python_full_version >= '3.11'", specifier = ">=24" },
+    { name = "shapely", marker = "python_full_version >= '3.11'", specifier = "==2.2.0" },
+]
 browser = [{ name = "playwright", specifier = ">=1.66.0" }]
 dev = [
     { name = "fitdecode", specifier = ">=0.11.0" },

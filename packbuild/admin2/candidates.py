@@ -26,7 +26,10 @@ KEYS = (*CLASSES, "attr", "attr+blocked", "all")
 
 # COD-AB upstreams (global metadata, column `source`) the gate refuses, and FAO's unattested one
 REFUSED_UPSTREAM = re.compile(
-    r"GADM|SALB|Second Administrative Level Boundaries|OpenStreetMap|geoBoundaries", re.I
+    # OpenStreetMap however the table spells it: Hungary's row says "OSM", Kazakhstan's "UNHCR from
+    # Open Street Map", and both shipped as CC BY up to 2026.12.1
+    r"GADM|SALB|Second Administrative Level Boundaries|Open\s*Street\s*Map|\bOSM\b|geoBoundaries",
+    re.I,
 )
 FAO_UNATTESTED = "HDX COD-AB (OCHA)"
 # FAO's unattested contributions the maintainer signed off on 2026-12-16: they ship on OCHA's

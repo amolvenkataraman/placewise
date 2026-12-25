@@ -28,7 +28,7 @@ def write(source, target, version, marked, languages):
     manifest = _manifest(pack)
     sections = {}  # name -> [name, dtype code, shape, bytes]
     for name, code, _, shape, *_ in pack.sections():
-        if name != "manifest" and "/edges/" not in name:  # the writer makes the border trees again
+        if _copied(name):
             sections[name] = [name, code, list(shape), bytes(pack.section(name))]
     for layer in sorted({level.name for _, level in marked}):
         _mark(manifest, sections, layer, [level for _, level in marked if level.name == layer])
@@ -119,3 +119,9 @@ def _renamed(level, unit, row):
     if unit.name and str(level.layer.column("name")[row]) != unit.name:
         out["name"] = unit.name
     return out
+
+
+def _copied(name):
+    """Whether a section is handed on: the writer makes the border trees and the dictionaries of common
+    values (southern-europe has them) again, and refuses them under their names."""
+    return name != "manifest" and "/edges/" not in name and not name.startswith("dict/")

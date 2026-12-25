@@ -217,6 +217,11 @@ def test_a_published_layer_is_marked_not_copied(country, tmp_path):
     assert set(after.fields) >= set(flag.ENGINE_KEYS)
 
 
+def test_what_the_writer_makes_itself_is_not_copied():
+    names = ["manifest", "admin2/edges/x", "dict/rows-u4", "dict/strings", "admin2/id"]
+    assert [n for n in names if flag._copied(n)] == ["admin2/id"]
+
+
 def test_a_refused_record_builds_nothing(country, tmp_path):
     doc, cache, packs = country
     with pytest.raises(rec.RecordError, match="refused"):
