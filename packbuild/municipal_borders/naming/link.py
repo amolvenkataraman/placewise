@@ -84,7 +84,7 @@ def link(level, towns, doc):
         _accents(level, towns, index)
     _review(out, level, towns, inside, by_unit, index)
     if doc.get("clean", {}).get("unlink_misnamed"):
-        _unlink_misnamed(out, level, towns)
+        _unlink_misnamed(out, level, towns, doc["clean"].get("town_names", False))
     if doc["town"] == level.name:
         _rollups(out, level, towns, inside, doc, index)
     if doc.get("clean", {}).get("town_names"):
@@ -226,9 +226,14 @@ def summary(out):
     return dict(sorted(Counter(out.how.values()).items()))
 
 
-def _unlink_misnamed(out, level, towns):
-    """Drop the links that would show a wrong name; the record's own stay."""
+def _unlink_misnamed(out, level, towns, town_names):
+    """Drop the links that would show a wrong name; the record's own stay, and so does, where the
+    unit's names are shown (`town_names`), one that only has a label ("Buca district")."""
     for k, shown, _, t in misnamed(out, level, towns)[0]:
+        unit = level.units[k]
+        plain = QUALIFIED.sub("", shown).strip()
+        if town_names and plain and unlike(plain, (unit.name, *unit.names.values())) is False:
+            continue
         if out.how[k] != "record":
             out.dropped.append((k, shown, t))
             out.how.pop(k)

@@ -23,7 +23,8 @@
   "town": "admin2",
   "known_limits": [
     "Since July 2025 there are only communes and wards. Addresses still name the districts, cities and towns abolished then; where a commune was made from a city or town, that is its city here. Which commune came from where was worked out from the district borders of 2020 (OCHA COD-AB, by way of geoBoundaries, CC BY 3.0 IGO), not taken from the law.",
-    "A rural commune gives no former district: Diễn Châu, Củ Chi."
+    "A rural commune gives no former district: Diễn Châu, Củ Chi.",
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
   ],
   "rollups": [
     {
@@ -1933,6 +1934,7 @@
     }
   ],
   "clean": {
-    "unlink_misnamed": true
+    "unlink_misnamed": true,
+    "town_names": true
   }
 }

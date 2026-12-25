@@ -39,8 +39,8 @@
   "town": "admin3",
   "known_limits": [
     "Borders of 2020: kecamatan made since then are missing.",
-    "A town whose name in the world pack is wrong or says what it is (\"Selçuk district\") isn't linked to it: it answers with its official name and has no names in other languages.",
-    "The city of a kecamatan whose kabupaten has no town of its name is the kabupaten itself, a unit of the idn pack: without that pack open there is none (Kuta, Badung; Cibinong, Bogor)."
+    "The city of a kecamatan whose kabupaten has no town of its name is the kabupaten itself, a unit of the idn pack: without that pack open there is none (Kuta, Badung; Cibinong, Bogor).",
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
   ],
   "filter": {
     "not_municipal": [
@@ -83,6 +83,7 @@
     }
   ],
   "clean": {
-    "unlink_misnamed": true
+    "unlink_misnamed": true,
+    "town_names": true
   }
 }

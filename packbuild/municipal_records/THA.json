@@ -43,7 +43,7 @@
   "known_limits": [
     "Borders of 2022: changes since then are missing.",
     "A city municipality (thesaban) has no border here: its amphoe Mueang answers.",
-    "A town whose name in the world pack is wrong or says what it is (\"Selçuk district\") isn't linked to it: it answers with its official name and has no names in other languages."
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
   ],
   "clean": {
     "strip_prefix": [
@@ -51,7 +51,8 @@
       "เมือง"
     ],
     "unlink_misnamed": true,
-    "show_tag": "th"
+    "show_tag": "th",
+    "town_names": true
   },
   "rollups": [
     {
