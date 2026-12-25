@@ -70,8 +70,10 @@ pub mod stage {
     pub const DISTRICTS: usize = 23;
     /// the municipal units, which name the town
     pub const MUNICIPAL: usize = 24;
+    /// the metro areas and curated regions of packs without rules of their own
+    pub const REGIONS: usize = 25;
 
-    pub const NAMES_ALL: [&str; 25] = [
+    pub const NAMES_ALL: [&str; 26] = [
         "country",
         "bounds",
         "zones",
@@ -97,6 +99,7 @@ pub mod stage {
         "near_order",
         "districts",
         "municipal",
+        "regions",
     ];
 }
 
@@ -307,9 +310,10 @@ fn needs(f: &str, b: Basis) -> u64 {
         "admin2" | "admin3" if b.answered => bounds | bit(DISTRICTS) | bit(ADMIN2),
         "admin2" | "admin3" => bounds | bit(ADMIN2),
         "borough" if b.answered => bounds,
-        "borough" | "sublocality" | "regions" if !b.answered => admin,
+        "borough" | "sublocality" if !b.answered => admin,
+        "regions" if !b.answered => bounds | bit(REGIONS),
         "sublocality" => town | bit(SUBLOCALITY),
-        "regions" => names,
+        "regions" => names | bit(REGIONS),
         "city" | "locality" if !b.land => admin,
         "city" | "locality" if b.answered => town,
         // the municipal unit's, whatever the score or an outline would say
@@ -329,7 +333,7 @@ fn needs(f: &str, b: Basis) -> u64 {
             // notable cities (but the point's own, by its names and the score) and places, parks
             // and water near: every step but those only other fields read
             let mut unread = bit(SUBLOCALITY) | bit(DISTRICTS) | bit(ADMIN2) | bit(POSTAL);
-            unread |= bit(AIRPORTS) | bit(CITY_TZ) | bit(RESULTS);
+            unread |= bit(AIRPORTS) | bit(CITY_TZ) | bit(RESULTS) | bit(REGIONS);
             if !b.by_zip {
                 unread |= bit(UNITS);
             }

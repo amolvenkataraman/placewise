@@ -211,6 +211,7 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("water.THE", c::WATER_THE),
         ("naming.IND_PINCODE_NAME", c::IND_PINCODE_NAME),
         ("naming.ADMIN2_LAYER", c::ADMIN2_LAYER),
+        ("naming.METROS_LAYER", c::METROS_LAYER),
     ] {
         d.set_item(k, v)?;
     }

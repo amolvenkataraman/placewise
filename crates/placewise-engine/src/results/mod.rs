@@ -541,19 +541,19 @@ impl<C: Container> Engine<C> {
                 if let Some((id, rule)) = m.admin1[i] {
                     src.set("admin1", source(key(id), rule));
                 }
+            }
+            if let Some(m) = named {
                 let mut regions = m.regions[i].clone();
                 if !regions.is_empty() {
                     let mut by_area = Vec::with_capacity(regions.len());
-                    for &(l, r) in &regions {
-                        by_area.push((facts.area(l, r)?, l, r));
+                    for &(l, r, rule) in &regions {
+                        by_area.push((facts.area(l, r)?, l, r, rule));
                     }
                     by_area.sort_by(|x, y| x.0.total_cmp(&y.0)); // stable: ties keep the order found
-                    regions = by_area.into_iter().map(|(_, l, r)| (l, r)).collect();
-                    src.set("regions", source(key(regions[0].0), Rule::Polygon));
-                    p.regions = regions.into_iter().map(|(l, r)| PlaceRef::own(l, r)).collect();
+                    regions = by_area.into_iter().map(|(_, l, r, rule)| (l, r, rule)).collect();
+                    src.set("regions", source(key(regions[0].0), regions[0].2));
+                    p.regions = regions.into_iter().map(|(l, r, _)| PlaceRef::own(l, r)).collect();
                 }
-            }
-            if let Some(m) = named {
                 if let Some(t) = m.town[i].as_ref().filter(|_| !m.answered[i]) {
                     // the municipal unit the point is in, over the score and the outlines
                     city = Some(place_of(&t.city));
