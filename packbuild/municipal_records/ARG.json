@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "iso3": "ARG",
+  "status": "draft",
+  "reasons": [
+    "A departamento is no town: it holds several municipios, and people write the localidad. Measured on 60,000 places, all departamentos: right for 29.6%, the published packs 72.3%.",
+    "Marked are only those that are one city: the fifteen comunas of Buenos Aires, and the Capital departments of Córdoba, Mendoza, San Juan and Tucumán, each the municipality of its city."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Geográfico Nacional (IGN) and UNHCR",
+    "date": "2020-05-04"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "south-america",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2020.",
+    "The municipios' own borders are IGN's (wms.ign.gob.ar) and georef's (infra.datos.gob.ar); neither could be reached.",
+    "A barrio (Palermo, Recoleta) isn't told apart by the borders."
+  ],
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "id",
+        "matches": "^codab:ARG\\.(?!(001\\.001|001\\.002|001\\.003|001\\.004|001\\.005|001\\.006|001\\.007|001\\.008|001\\.009|001\\.010|001\\.011|001\\.012|001\\.013|001\\.014|001\\.015|004\\.002|013\\.001|018\\.004|023\\.012)$)",
+        "why": "a departamento or partido holds several towns: the nearest town answers, as before"
+      }
+    ]
+  },
+  "links": {
+    "codab:ARG.004.002": "geonames:3860259",
+    "codab:ARG.013.001": "geonames:3844421",
+    "codab:ARG.018.004": "geonames:3837213",
+    "codab:ARG.023.012": "geonames:3836873"
+  },
+  "rollups": [
+    {
+      "city": "geonames:3435910",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:ARG.001.001",
+          "codab:ARG.001.002",
+          "codab:ARG.001.003",
+          "codab:ARG.001.004",
+          "codab:ARG.001.005",
+          "codab:ARG.001.006",
+          "codab:ARG.001.007",
+          "codab:ARG.001.008",
+          "codab:ARG.001.009",
+          "codab:ARG.001.010",
+          "codab:ARG.001.011",
+          "codab:ARG.001.012",
+          "codab:ARG.001.013",
+          "codab:ARG.001.014",
+          "codab:ARG.001.015"
+        ]
+      },
+      "as": "town",
+      "why": "the comunas are the Ciudad Autónoma de Buenos Aires"
+    }
+  ]
+}

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "iso3": "KEN",
+  "status": "draft",
+  "reasons": [
+    "Nairobi and Mombasa are counties that are one city each: all their sub-counties are that city.",
+    "Everywhere else a sub-county is a constituency (Kitutu Chache North, Emgwen), which nobody writes as their town, so it isn't marked and the nearest town answers, as before."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Independent Electoral and Boundaries Commission (IEBC)",
+    "date": "2018-07-03"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "eastern-africa",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Only Nairobi and Mombasa are answered by their borders; other towns have no official border in the source.",
+    "A suburb (Westlands, Karen, Nyali) isn't told apart by the borders."
+  ],
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "id",
+        "matches": "^codab:KEN\\.(?!(047\\.001|047\\.002|047\\.003|047\\.004|047\\.005|047\\.006|047\\.007|047\\.008|047\\.009|047\\.010|047\\.011|047\\.012|047\\.013|047\\.014|047\\.015|047\\.016|047\\.017|001\\.001|001\\.002|001\\.003|001\\.004|001\\.005|001\\.006)$)",
+        "why": "a constituency isn't a town: people name the town in it"
+      }
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:184745",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:KEN.047.001",
+          "codab:KEN.047.002",
+          "codab:KEN.047.003",
+          "codab:KEN.047.004",
+          "codab:KEN.047.005",
+          "codab:KEN.047.006",
+          "codab:KEN.047.007",
+          "codab:KEN.047.008",
+          "codab:KEN.047.009",
+          "codab:KEN.047.010",
+          "codab:KEN.047.011",
+          "codab:KEN.047.012",
+          "codab:KEN.047.013",
+          "codab:KEN.047.014",
+          "codab:KEN.047.015",
+          "codab:KEN.047.016",
+          "codab:KEN.047.017"
+        ]
+      },
+      "as": "town",
+      "why": "the county of Nairobi is the city of Nairobi"
+    },
+    {
+      "city": "geonames:186301",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:KEN.001.001",
+          "codab:KEN.001.002",
+          "codab:KEN.001.003",
+          "codab:KEN.001.004",
+          "codab:KEN.001.005",
+          "codab:KEN.001.006"
+        ]
+      },
+      "as": "town",
+      "why": "the county of Mombasa is the city of Mombasa"
+    }
+  ]
+}

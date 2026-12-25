@@ -74,6 +74,11 @@
           "PK62903"
         ],
         "why": "the tribal areas of Dera Ghazi Khan and Rajanpur districts hold no town of their name"
+      },
+      {
+        "column": "adm3_pcode",
+        "equals": "PK51603",
+        "why": "Harban Basha lies at Diamer-Bhasha, where the line between Khyber Pakhtunkhwa and Gilgit-Baltistan is disputed: left to the maintainer"
       }
     ]
   },

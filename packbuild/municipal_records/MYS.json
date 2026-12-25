@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "iso3": "MYS",
+  "status": "refused",
+  "reasons": [
+    "A district (daerah) is an administrative area, and people write the town in it: Petaling district is Petaling Jaya, Shah Alam and Subang Jaya, Kinta is Ipoh and Batu Gajah. The nearest town stays the better answer.",
+    "Measured on 60,000 places: right for 34.8% with all 144 districts, 54.8% as published. Through the engine on 20,000 places, with only the 25 districts that are one town, an island or a federal territory marked: 54.9%, against 56.3% as published."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "UNHCR",
+    "date": "2021-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "asia",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The record holds those 25 districts. They may be worth another try once the engine keeps a smaller place beside its town: Setapak, Kuah and Tioman's Tekek lose their name without that.",
+    "The source names UNHCR as its author, not who drew the borders for it.",
+    "Mukim, the level below, exist only in files of doubtful origin (geoBoundaries, from Wikimedia Commons)."
+  ],
+  "clean": {
+    "show_tag": "ms",
+    "replace": [],
+    "spelling": {
+      "WP. Kuala Lumpur": "Kuala Lumpur",
+      "W.P. Putrajaya": "Putrajaya",
+      "W.P. Labuan": "Labuan"
+    }
+  },
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "id",
+        "matches": "^codab:MYS\\.(?!(004\\.001|015\\.001|005\\.001|002\\.007|011\\.005|006\\.003|002\\.003|014\\.005|003\\.004|008\\.005|013\\.011|013\\.027|013\\.019|013\\.005|012\\.006|012\\.018|012\\.022|012\\.019|012\\.011|007\\.004|001\\.007|001\\.003|001\\.010|012\\.009|012\\.017)$)",
+        "why": "the district holds several towns that people name apart: the nearest town answers, as before"
+      }
+    ]
+  },
+  "links": {
+    "codab:MYS.002.007": "",
+    "codab:MYS.005.001": "",
+    "codab:MYS.011.005": "geonames:1735106",
+    "codab:MYS.002.003": "geonames:1736309",
+    "codab:MYS.006.003": "geonames:1734759"
+  }
+}
