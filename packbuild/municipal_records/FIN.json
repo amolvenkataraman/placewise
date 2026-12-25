@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "iso3": "FIN",
+  "status": "draft",
+  "reasons": [
+    "The kunta is what Finns name as their town and what most addresses say: Espoo, Vantaa, Rovaniemi, Kittilä. All are marked; a smaller town in it stays the smaller place beside it (Klaukkala in Nurmijärvi, Tapiola in Espoo).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 75.7% as published, 90.2% with this record; 83.7% with only the kunta that are one town, and Espoo and Vantaa."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "National Land Survey of Finland",
+    "date": "2021-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "northern-europe",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2021. Åland isn't in the source.",
+    "A marked town is shown by the municipality's own name (Espoo, Kittilä), not GeoNames' for its centre (Espoon keskus, Kittilän kirkonkylä).",
+    "Kyrkostrand, Kallahti, Merimasku and Siikajoenkylä no longer answer at their own GeoNames point."
+  ],
+  "clean": {
+    "show_tag": "fi",
+    "replace": [],
+    "town_names": true
+  }
+}

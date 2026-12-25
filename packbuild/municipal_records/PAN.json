@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "iso3": "PAN",
+  "status": "draft",
+  "reasons": [
+    "The corregimiento is what people name, with the city in Panama City, San Miguelito and Colón. Those that hold one town are marked.",
+    "Measured through the engine on 20,000 places, weighted by people: right for 52.4% as published, 60.2% with this record, 62.5% with every unit marked, where 66 towns would lose their name.",
+    "The 76 distritos were right for 53.5% of 60,000 places."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Nacional de Estadística y Censo",
+    "date": "2023-04-15"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/pan/latest/pan_admin3/pan_admin3.parquet",
+      "sha256": "ae867f9f4ef71f4cbf1d9d611871003de2ff10b28e04e64fdec114f75cb0bd20",
+      "size": 1243337,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "El Valle de Antón still answers Alto de La Estancia, and Gamboa Chilibre: their corregimientos hold several towns.",
+    "La Chorrera's two barrios aren't marked."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": [
+    {
+      "city": "geonames:3703443",
+      "where": {
+        "column": "adm3_name",
+        "in": [
+          "San Felipe",
+          "El Chorrillo",
+          "Santa Ana",
+          "La Exposición o Calidonia",
+          "Curundú",
+          "Betania",
+          "Bella Vista",
+          "Pueblo Nuevo",
+          "San Francisco",
+          "Parque Lefevre",
+          "Río Abajo",
+          "Juan Díaz"
+        ]
+      },
+      "why": "the corregimientos of the city proper; Ancón, Tocumen, Las Cumbres and the others stay themselves"
+    },
+    {
+      "city": "geonames:3701329",
+      "where": {
+        "column": "adm2_name",
+        "equals": "San Miguelito"
+      },
+      "as": "town",
+      "why": "the district is one city, and people write San Miguelito"
+    },
+    {
+      "city": "geonames:3712076",
+      "where": {
+        "column": "adm3_name",
+        "in": [
+          "Barrio Norte",
+          "Barrio Sur"
+        ]
+      },
+      "as": "town",
+      "why": "the two barrios are the city of Colón"
+    }
+  ]
+}

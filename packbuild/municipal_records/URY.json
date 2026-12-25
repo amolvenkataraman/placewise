@@ -1,0 +1,30 @@
+{
+  "schema": 1,
+  "iso3": "URY",
+  "status": "refused",
+  "reasons": [
+    "The source doesn't name its units: all 203 are \"n.a349\" and the like, so there is nothing to answer with."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Nacional de Estadistica",
+    "date": "2023-04-15"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "south-america",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The municipios of INE with their names would be another file; none was found with stated terms.",
+    "The published pack answers these names as admin 2: placewise-data's to mend (packbuild.quality, placeholder-name)."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": []
+  }
+}

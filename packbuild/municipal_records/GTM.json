@@ -1,0 +1,49 @@
+{
+  "schema": 1,
+  "iso3": "GTM",
+  "status": "draft",
+  "reasons": [
+    "The municipio is the municipality, named for its town, and what an address says. Those that hold one town are marked.",
+    "Measured through the engine on 20,000 places, weighted by people: right for 75.2% as published, 80.9% with this record, 81.8% with every unit marked, where 4 towns would lose their name."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Coordinadora Nacional Para La Reducción De Desastres",
+    "date": "2019-02-15"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The border of Malacatancito runs through the centre of Huehuetenango in the source, so it isn't marked.",
+    "The two lakes, Atitlán and Amatitlán, are units of the source and not marked.",
+    "A zone of Guatemala City isn't told apart."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    },
+    "not_municipal": [
+      {
+        "column": "name",
+        "matches": "^Lago ",
+        "why": "a lake"
+      },
+      {
+        "column": "id",
+        "equals": "codab:GTM.013.003",
+        "why": "its border in the source runs through the centre of Huehuetenango"
+      }
+    ]
+  }
+}

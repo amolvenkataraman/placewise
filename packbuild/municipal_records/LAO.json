@@ -1,0 +1,54 @@
+{
+  "schema": 1,
+  "iso3": "LAO",
+  "status": "refused",
+  "reasons": [
+    "A muang holds many villages and mostly has another name than its town (Xay, Samakkhixay). Measured through the engine on 20,000 places: right for 33.1% as published, 30.0% with every district marked and Vientiane's inner four as Vientiane, 33.4% with the one-town districts: no gain that matters."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "National Geographic Department (NGD)",
+    "date": "2019-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "asia",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Names in the source are in English only."
+  ],
+  "clean": {
+    "show_tag": "lo",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": [
+    {
+      "city": "geonames:1651944",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:LAO.001.001",
+          "codab:LAO.001.002",
+          "codab:LAO.001.003",
+          "codab:LAO.001.004"
+        ]
+      },
+      "as": "town",
+      "why": "the four inner districts are the capital, Vientiane"
+    }
+  ],
+  "links": {
+    "codab:LAO.017.002": "geonames:1665046",
+    "codab:LAO.004.001": "geonames:1655078"
+  }
+}

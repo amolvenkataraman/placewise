@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "iso3": "UZB",
+  "status": "refused",
+  "reasons": [
+    "A tuman is the country around a town, not the town. Measured through the engine: right for 73.5% as published, 55.9% with every unit marked and Tashkent's districts as Tashkent, 72.6% with the one-town units."
+  ],
+  "source": {
+    "id": "geoboundaries-igo",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "OCHA ROCCA",
+    "date": "2020"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "asia",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Names in the source are in English only.",
+    "The borders in the Fergana valley weren't checked."
+  ],
+  "clean": {
+    "show_tag": "uz",
+    "replace": [],
+    "strip_suffix": [
+      " city"
+    ]
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": [
+    {
+      "city": "geonames:1512569",
+      "where": {
+        "column": "name",
+        "in": [
+          "Bektemir",
+          "Yashnobod",
+          "Mirabad",
+          "Mirzo Ulugbek",
+          "Shaykhantokhur",
+          "Uchtepa",
+          "Chilanzar",
+          "Yakkasaray",
+          "Sergeli",
+          "Almazar",
+          "Yunusabad"
+        ]
+      },
+      "as": "town",
+      "why": "the eleven districts of the city of Tashkent"
+    }
+  ],
+  "links": {
+    "gb:UZB:79887680B72544223780666": "",
+    "gb:UZB:79887680B75726526377189": ""
+  }
+}

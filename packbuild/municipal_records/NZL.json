@@ -1,0 +1,53 @@
+{
+  "schema": 1,
+  "iso3": "NZL",
+  "status": "draft",
+  "reasons": [
+    "A district holds several towns or is named for none (Queenstown-Lakes, Southland, Far North), and people write the town: only those that are one town are marked. Auckland is one city since 2010, and its urban local boards are Auckland.",
+    "Measured through the engine on 20,000 places, weighted by people: right for 76.5% as published, 81.3% with this record, 66.3% with every unit marked."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Stats NZ",
+    "date": "2021"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Nearly all of the gain is one entry of GeoNames: Manukau City, part of Auckland since 2010, is listed as a city of 362,000.",
+    "Manurewa, Howick, Favona and Pāremoremo no longer answer at their own GeoNames point, only Auckland.",
+    "The official urban areas and suburbs (datafinder.stats.govt.nz) need a login, so they aren't measured."
+  ],
+  "clean": {
+    "show_tag": "en",
+    "replace": [],
+    "strip_suffix": [
+      " District",
+      " City",
+      " Local Board Area"
+    ]
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": [
+    {
+      "city": "geonames:2193733",
+      "where": {
+        "column": "name",
+        "matches": "^(Manurewa|Howick|Ōtara-Papatoetoe|Māngere-Ōtāhuhu|Puketāpapa|Whau|Henderson-Massey|Kaipātiki|Upper Harbour|Devonport-Takapuna|Waitematā|Albert-Eden|Maungakiekie-Tāmaki|Ōrākei) Local Board Area$"
+      },
+      "as": "town",
+      "why": "the local boards of urban Auckland are the city of Auckland; the suburb stays the smaller place"
+    }
+  ]
+}
