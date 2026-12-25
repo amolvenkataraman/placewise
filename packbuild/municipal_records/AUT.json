@@ -3,7 +3,7 @@
   "iso3": "AUT",
   "status": "needs-decision",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-aut, read 2026-12-25) says \"Boundaries from Federal Office of Metrology and Surveying, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's.",
+    "Held: the publisher's page (data.humdata.org, cod-ab-aut, read 2026-12-25) says \"Boundaries from Federal Office of Metrology and Surveying, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 131 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "The Gemeinde is the municipality and the town addresses name: Hallstatt, Kitzbühel, Schwechat.",
     "Vienna is one Gemeinde: the file has no Bezirke, and addresses write Wien.",
     "Measured on 60,000 places: right for 96.8%, 79.0% as published."

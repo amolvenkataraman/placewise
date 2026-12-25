@@ -11,7 +11,8 @@
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Badan Pusat Statistik (BPS, Statistics Indonesia)",
-    "date": "2020-04-08"
+    "date": "2020-04-08",
+    "note": "Obtained by WFP from the government's ArcGIS services, says HDX. 5.5% of the vertices are also OpenStreetMap's (37% in Riau, none in Jakarta); which took them from the other isn't shown."
   },
   "layers": {
     "admin2": {

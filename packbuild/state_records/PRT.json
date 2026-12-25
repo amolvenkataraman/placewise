@@ -3,7 +3,7 @@
   "iso3": "PRT",
   "status": "needs-decision",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-prt, read 2026-12-25) says \"Boundaries from Directorate General for Territory, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's.",
+    "Held: the publisher's page (data.humdata.org, cod-ab-prt, read 2026-12-25) says \"Boundaries from Directorate General for Territory, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 78 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "Dissolved from the publisher's own second level, which carry the first level's code.",
     "The islands' own districts are gone since 1976: the Azores and Madeira are one autonomous region each, as in the world pack."
   ],
