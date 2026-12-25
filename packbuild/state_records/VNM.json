@@ -1,0 +1,198 @@
+{
+  "schema": 1,
+  "iso3": "VNM",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The 34 provinces since 1 July 2025: each new one is the world pack's province whose name and number it kept, now with its neighbours' ground."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Department of Surveying, Mapping and Geographic Information, Ministry of Agriculture and Environment",
+    "date": "2026-02-18"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "vnm",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:VNM\\.(\\d+)\\."
+  },
+  "type": "Province",
+  "states": {
+    "001": {
+      "id": "iso:VN-04"
+    },
+    "002": {
+      "id": "iso:VN-71"
+    },
+    "003": {
+      "id": "iso:VN-HN"
+    },
+    "004": {
+      "id": "iso:VN-23"
+    },
+    "005": {
+      "id": "iso:VN-01"
+    },
+    "006": {
+      "id": "iso:VN-09"
+    },
+    "007": {
+      "id": "iso:VN-22"
+    },
+    "008": {
+      "id": "iso:VN-13"
+    },
+    "009": {
+      "id": "iso:VN-05"
+    },
+    "010": {
+      "id": "iso:VN-21"
+    },
+    "011": {
+      "id": "iso:VN-26"
+    },
+    "012": {
+      "id": "iso:VN-44",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "013": {
+      "id": "iso:VN-56",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "014": {
+      "id": "iso:VN-59"
+    },
+    "015": {
+      "id": "iso:VN-CT",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "016": {
+      "id": "iso:VN-DN",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "017": {
+      "id": "iso:VN-33"
+    },
+    "018": {
+      "id": "codab:VN75",
+      "name": "Đồng Nai",
+      "names": {
+        "vi": "Đồng Nai"
+      },
+      "why": "The world pack calls iso:VN-39 \"Đông Nam Bộ\", a region's name. Link it when that is corrected."
+    },
+    "019": {
+      "id": "iso:VN-45",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "020": {
+      "id": "iso:VN-30",
+      "why": "Gia Lai took in Bình Định in 2025."
+    },
+    "021": {
+      "id": "iso:VN-HP",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "022": {
+      "id": "codab:VN33",
+      "name": "Hưng Yên",
+      "names": {
+        "vi": "Hưng Yên"
+      },
+      "why": "The world pack calls iso:VN-66 \"Red River Delta\", a region's name. Link it when that is corrected."
+    },
+    "023": {
+      "id": "iso:VN-34"
+    },
+    "024": {
+      "id": "iso:VN-35",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "025": {
+      "id": "iso:VN-02",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "026": {
+      "id": "iso:VN-18",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "027": {
+      "id": "iso:VN-68",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "028": {
+      "id": "iso:VN-29"
+    },
+    "029": {
+      "id": "iso:VN-25",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "030": {
+      "id": "iso:VN-37",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "031": {
+      "id": "iso:VN-69",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    },
+    "032": {
+      "id": "iso:VN-SG"
+    },
+    "033": {
+      "id": "iso:VN-07"
+    },
+    "034": {
+      "id": "iso:VN-49",
+      "why": "Merged on 1 July 2025 under this name, with more people from the others."
+    }
+  },
+  "contested": [
+    "The file has units on the Paracel and Spratly Islands (Hoàng Sa in Đà Nẵng, Trường Sa in Khánh Hòa). They answer nowhere the worldview tables have a disputed area: those keep their own rules."
+  ],
+  "known_limits": [
+    "The 29 provinces merged away in 2025 are still written in addresses: Thái Bình answers Hưng Yên.",
+    "The merged provinces of Hưng Yên and Đồng Nai answer with their Vietnamese name only, as units of their own, because the world pack has a region's name for them."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:VN-03",
+      "iso:VN-06",
+      "iso:VN-14",
+      "iso:VN-20",
+      "iso:VN-24",
+      "iso:VN-27",
+      "iso:VN-28",
+      "iso:VN-31",
+      "iso:VN-32",
+      "iso:VN-36",
+      "iso:VN-39",
+      "iso:VN-40",
+      "iso:VN-41",
+      "iso:VN-43",
+      "iso:VN-46",
+      "iso:VN-47",
+      "iso:VN-50",
+      "iso:VN-51",
+      "iso:VN-52",
+      "iso:VN-53",
+      "iso:VN-54",
+      "iso:VN-55",
+      "iso:VN-57",
+      "iso:VN-58",
+      "iso:VN-61",
+      "iso:VN-63",
+      "iso:VN-66",
+      "iso:VN-67",
+      "iso:VN-70",
+      "iso:VN-72",
+      "iso:VN-73"
+    ],
+    "why": "merged into other provinces on 1 July 2025; Hưng Yên and Đồng Nai, which the world pack has under other names, are units of their own here"
+  }
+}

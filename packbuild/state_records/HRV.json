@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "iso3": "HRV",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-hrv, read 2026-12-25) says \"Boundaries from State Geodetic Administration of the Republic of Croatia, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 273 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "State Geodetic Administration of the Republic of Croatia",
+    "date": "2026-12-06"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "southern-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:HRV\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:HR-01"
+    },
+    "002": {
+      "id": "iso:HR-02"
+    },
+    "003": {
+      "id": "iso:HR-03"
+    },
+    "004": {
+      "id": "iso:HR-04"
+    },
+    "005": {
+      "id": "iso:HR-05"
+    },
+    "006": {
+      "id": "iso:HR-06"
+    },
+    "007": {
+      "id": "iso:HR-07"
+    },
+    "008": {
+      "id": "iso:HR-08"
+    },
+    "009": {
+      "id": "iso:HR-09"
+    },
+    "010": {
+      "id": "iso:HR-10"
+    },
+    "011": {
+      "id": "ne:HRV-1604"
+    },
+    "012": {
+      "id": "ne:HRV-1602"
+    },
+    "013": {
+      "id": "iso:HR-13"
+    },
+    "014": {
+      "id": "iso:HR-14"
+    },
+    "015": {
+      "id": "iso:HR-15"
+    },
+    "016": {
+      "id": "iso:HR-16"
+    },
+    "017": {
+      "id": "iso:HR-17"
+    },
+    "018": {
+      "id": "iso:HR-18"
+    },
+    "019": {
+      "id": "iso:HR-19"
+    },
+    "020": {
+      "id": "iso:HR-20"
+    },
+    "021": {
+      "id": "iso:HR-21"
+    }
+  },
+  "known_limits": [
+    "Borders of 2026."
+  ],
+  "type": "County",
+  "contested": [
+    "The Danube border with Serbia and the Bay of Piran with Slovenia stay as they are: the country never moves."
+  ]
+}

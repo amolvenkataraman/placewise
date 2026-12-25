@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "iso3": "AUS",
+  "status": "refused",
+  "reasons": [
+    "A council is not the town people and addresses name: they write the suburb or the city (Bondi Beach or Sydney, not Waverley; St Kilda or Melbourne, not Port Phillip), so the nearest town stays the better answer.",
+    "Measured on 60,000 places: right for 54.3% as published, 21.4% with the councils, 33.7% with 43 metropolitan councils rolled up to their city."
+  ],
+  "source": {
+    "id": "abs-asgs",
+    "licence": "CC-BY-4.0",
+    "upstream": "Australian Bureau of Statistics (ABS)",
+    "date": "2025-07-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "aus",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "en"
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "The Australian Bureau of Statistics' suburbs and localities (SAL, 2021) would name the suburb; the file is at www.abs.gov.au, which couldn't be reached, so they aren't measured."
+  ]
+}

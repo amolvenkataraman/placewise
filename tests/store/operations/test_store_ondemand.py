@@ -84,6 +84,7 @@ def test_a_pack_for_a_group_of_countries_serves_the_countries_it_covers(data_dir
     from placewise.constants.lookup import OPTIONAL_PACKS
 
     assert "eur-parks" in OPTIONAL_PACKS  # the Geocoder reads it, so auto mode may fetch it
+    assert {"aus-parks", "world-metro", "world-regions"} <= set(OPTIONAL_PACKS)
 
 
 def test_installed_and_unusable_packs_are_not_planned(data_dir, full_release):

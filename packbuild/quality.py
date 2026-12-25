@@ -12,6 +12,9 @@ over the whole release, not over the place that was reported:
   only, whatever the language.
 - `local-name`: a city of LOCAL_NAME_POPULATION or more, or a capital, where people write in
   another script has a name in it. Hong Kong's Central was "Victoria", in English alone.
+- `borrowed-name`, `described-name`, `garbled-name`, `placeholder-name` (packbuild.quality_names,
+  quality_garbled, quality_placeholder): no place is shown under its neighbour's name, a title, a broken
+  spelling or a source's "no name" (Miraflores as "san borja", Uruguay's municipios as "n.a349").
 - `uninhabited`: a disputed area no city of the world pack lies in is decided by a record of its own,
   not by the one that takes whatever no other record covers. Nine islands were never looked at.
 - `areas`: at a point inside each disputed area, the de facto answer is the holder areas.json
@@ -33,9 +36,15 @@ over the whole release, not over the place that was reported:
   gives in India's view, found nothing) and the layers its build had no spec for (`towns`,
   `worldviews`); get() finds them since #61. Facts about an area (`timezones`, `country_facts`)
   and rows with no name (Natural Earth's unassigned admin 1 slivers) are no places, and not asked.
-- `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
-  without notice in the release notes.
-- `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
+- `border` and `outline` (packbuild.quality_borders, quality_points): a city, or a place people know
+  beside a border, answers its own country, and the seat of an admin 2 unit isn't in another's city.
+- `state-line` (packbuild.quality_states): the state answered at a city is the one GeoNames files it under.
+- `state-name`: no state has the name and code of another one of its country.
+- `garbled` (packbuild.garbled): no name is UTF-8 read as Latin-1. The EEA's file has nine, all Italian:
+  "Parco naturale dellâ€™Alta Val Borbera", in `eur-parks` 2026.11.1.
+- `missing`: a pack, layer, a country's layer or a language of the previous release is in this one
+  (packbuild.quality_previous). `eur-parks` went without notice in the release notes.
+- `fewer`: no layer lost more than 2% of its features, and no pack that share of
   a language's names, since the previous release.
 
 A finding is fixed, or listed in placewise-data's known-gaps.pkl with the reason it stays (`excuses`:
@@ -59,9 +68,15 @@ from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.engine import Geocoder
 
 from . import languages
+from .garbled import check_garbled
 from .ind import retired
 from .osm.extract import representative_point
+from .quality_borders import check_borders, check_outlines
 from .quality_ids import check_ids
+from .quality_names import check_shown_names
+from .quality_points import check_points
+from .quality_previous import check_against
+from .quality_states import check_states
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -78,7 +93,6 @@ OTHER_SCRIPTS = frozenset(
      "te", "tg", "th", "ti", "ug", "uk", "ur", "zh")
 )  # fmt: skip
 CATCH_ALL_DECISION = "0049"  # "The other disputed areas (no entry of their own)"
-FEWER_SHARE = 0.02
 SEARCH_LIMIT = 10
 DERIVED_PACKS = ("world-admin-",)  # the world pack's own features again
 
@@ -253,46 +267,6 @@ def check_retired(geo, version, tables):
     return out
 
 
-def check_against(index, previous):
-    """`missing` and `fewer`: this release's index-v3.json (or index.json) against the last one's."""
-    out = []
-    now, before = index["packs"], previous["packs"]
-    layers, old_layers = _layers(now), _layers(before)
-    for name in sorted(set(before) - set(now)):
-        # a pack split or merged by the planner is no loss while its layers are still somewhere
-        if lost := sorted(k for k in before[name].get("layers") or [name] if k not in layers):
-            out.append(Finding("missing", name, f"the pack is gone, and with it {', '.join(lost)}"))
-    for layer in sorted(set(layers) & set(old_layers)):
-        if layers[layer] < old_layers[layer] * (1 - FEWER_SHARE):
-            text = f"{layers[layer]:,} features, {old_layers[layer]:,} before"
-            out.append(Finding("fewer", layer, text))
-    spoken, old_spoken = _languages(now), _languages(before)
-    for tag, n in sorted(old_spoken.items()):
-        if spoken.get(tag, 0) < n * (1 - FEWER_SHARE):
-            check = "fewer" if tag in spoken else "missing"
-            out.append(Finding(check, f"names:{tag}", f"{spoken.get(tag, 0):,} names, {n:,} before"))
-    return out
-
-
-def _layers(packs):
-    total = defaultdict(int)
-    for p in packs.values():
-        layers = p.get("layers") or {}
-        for k, n in layers.items() if isinstance(layers, dict) else ((k, 1) for k in layers):
-            total[k] += n
-    return total
-
-
-def _languages(packs):
-    total = defaultdict(int)
-    for p in packs.values():
-        languages = p.get("languages") or {}
-        if isinstance(languages, dict):
-            for tag, n in languages.items():
-                total[tag] += n
-    return total
-
-
 def unlisted(findings, excuses):
     """(the findings no excuse covers, the excuses that cover nothing)."""
     used, left = set(), []
@@ -322,12 +296,18 @@ def run(release, names, data, previous, unchanged=()):
     return [
         *check_names(geo, points, table, LANGUAGES),
         *check_local_names(geo, languages_in(folder / "languages")),
+        *check_shown_names(geo),
+        *check_states(geo),
         *check_uninhabited(geo, areas),
         *check_areas(geo, areas),
         *check_search(geo),
         *check_labels(geo, points),
         *check_retired(geo, index["version"], [retired.load()]),
         *check_ids(geo),
+        *check_borders(geo),
+        *check_points(geo),
+        *check_outlines(geo),
+        *check_garbled(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 

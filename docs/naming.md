@@ -10,13 +10,16 @@ One "city" field can't serve both "where in town" and "where in the world", so a
 | `city` | what you'd tell someone far away | Toronto for Pickering, San Francisco for SFO |
 
 Beside them: `admin2` (county, census division), `borough` (New York City), `postal` (ZIP Code area,
-from the optional `usa-zip` pack; forward sortation area, PIN code area; elsewhere the nearest
-postcode point of the optional `world-postal` pack, always `near`: `docs/postal.md`) and `regions`
+from the optional `usa-zip` pack; forward sortation area, PIN code area; elsewhere a drawn postcode
+area where a pack has one, else the nearest postcode point of the optional `world-postal` pack,
+always `near`: `docs/postal.md`) and `regions`
 (smallest first). `Result.sources` names the layer and rule behind every field
 (`"usa/places:metro"`, `"can/csd:nearest"`). `Place.type` says what sort of unit a region or admin2
 is, so callers needn't read id prefixes: a region is `"metro"` or `"micro"` (US core-based
 statistical areas), `"combined"` (US combined statistical areas), `"cma"` or `"ca"` (Canadian census
-metropolitan areas and agglomerations) or `"curated"` (GTA, Bay Area, Delhi NCR); an admin2 is the
+metropolitan areas and agglomerations), `"curated"` (GTA, Bay Area, Delhi NCR), elsewhere the kind its
+publisher gives it (`"métropole"`, `"zona metropolitana"`) or `"functional urban area"` for a modelled
+metro area; an admin2 is the
 US county's legal description in lower case (`"county"`, `"parish"`, `"borough"`, `"census area"`
 ...), the Canadian census division's type (`"census division"`, `"regional municipality"`,
 `"county"`, `"regional district"` ...) or `"district"` in India.
@@ -208,9 +211,14 @@ name, a source romanisation, the build's romanisation, a Latin-script name only,
 
 | `Match.relation` | Meaning | `distance_km` | Rules (`sources`) |
 |---|---|---|---|
-| `within` | the place's outline holds the point | 0.0 | `polygon`, `state`, `name`, `worldview` |
+| `within` | the place's outline holds the point | 0.0 | `polygon`, `state`, `name`, `worldview`, `derived` |
 | `near` | a fallback chosen by distance or score: the nearest well-known town, a metro's principal city, a postal city, a GeoNames or CGNDB place standing for a rural subdivision, the polygon beside a shore gap | great-circle km to the place's point; to its bounding box where it has none or was taken across a shore gap (within the 1 km margin that is the distance to the polygon) | `score`, `metro`, `postal`, `inside`, `nearest` ... |
 | `offshore` | a country or state whose territorial sea (12 nmi) holds the point | km to its box | `offshore` |
+
+`Match.derived` is True (and in the JSON only then) where the outline was drawn from open addresses
+and places because its country publishes none: near its edge the answer may be the neighbouring
+town's. The source's rule is then `derived`
+(`"xyz-towns/municipalities:derived"`), also for a point `near` such an outline.
 
 `distance_km` is None where it can't be known (a box holding the point but not the outline).
 `r.city_within`, `r.locality_within` and `r.city_km` are shortcuts: at the CN Tower the city is
@@ -219,14 +227,17 @@ Toronto, `within`, 0 km; on the Alberta prairie it is the nearest town, `near`, 
 fallback); forward search's `Entity.context_certain` also flags points near a coarse border
 (`docs/search.md`, "How sure the context is"). A field an override rule filled with another place
 has no match; a renamed place keeps its own. The card (`print(r)`) adds "· 21 km away, not inside"
-to such lines.
+to such lines, and "· approximate border" where the match is `derived`.
 
 ## Borders and islands
 
-The country comes from Natural Earth's 1:10m polygons, which are drawn to about a kilometre: its
-Canada takes in downtown Niagara Falls, New York, its Bangladesh the Petrapole checkpoint, and it
-has no Treasure Island in San Francisco Bay. Where a country pack is open, its first-level units
-decide instead (the compiled engine's `borders.rs`, crates/placewise-engine):
+The country comes from the world pack's polygons: Natural Earth's at 1:10m, whose land borders lie a
+kilometre or two off, corrected by the countries' own published lines, except on contested ground and
+where two of them disagree (packbuild/docs/packs.md, "Land borders"). Packs up to 2026.12.1 are not corrected: there Bad
+Säckingen, Germany, answers Switzerland, downtown Niagara Falls, New York, is in Canada and the
+Petrapole checkpoint, India, in Bangladesh. Natural Earth also has no Treasure Island in San Francisco
+Bay. Where a country pack is open, its first-level units decide instead (the compiled engine's
+`borders.rs`, crates/placewise-engine):
 
 - a point inside a US state (Census cartographic boundary, 1:500k), a Canadian province (StatCan
   cartographic boundary) or an Indian state (the India pack's) that belongs to another country than
@@ -244,6 +255,31 @@ decide instead (the compiled engine's `borders.rs`, crates/placewise-engine):
 - disputed areas are left exactly as before (`docs/worldviews.md`): no correction inside a
   worldviews area, and none from units only India's view gives India (`india_view_only`).
 
+Elsewhere an official municipal unit does this for islands only: [Municipal units](#municipal-units).
+
+### Official states
+
+Natural Earth's state lines are as coarse as its borders: they put Tuzla in Kocaeli rather than
+İstanbul, and most of Gwangju in South Jeolla. Where a pack holds a country's official states (a
+`states` layer, `docs/pack-format.md`, "Official states"), they decide the `admin1` of a point in that
+country (`crates/placewise-engine`, `states.rs`), as the US, Canada and India packs' own units do:
+
+- **The place is the world pack's** where the unit has its id (`iso:TR-34`), so it keeps its id, codes
+  and names in every language. A unit the world pack doesn't have, a province made since, answers
+  itself, in the languages of its country. `sources["admin1"]` names the units either way
+  (`"tur-states/states:polygon"`).
+- **Off the shore** the units are clipped to, the nearest within `SHORE_KM` answers (rule `nearest`), but
+  only where that is another state than the world pack's. Where the world pack's state no longer
+  exists (Kenya's provinces, ended in 2013) and the units say they replaced it, the nearest within
+  `REPLACED_KM` answers instead: Natural Earth's borders run kilometres outside some countries' own.
+- **The country never moves.** A national file's idea of its own border is one side's, so its states
+  answer only where the point is in that country already.
+- **Disputed ground is left as it was**: no unit answers in a worldviews area, for an admin1 the
+  worldview tables have entries about, or over the admin1 a view gives.
+- The city score's factor for cities of another admin1 reads the official states too, for the point and
+  the city.
+- An outline drawn from other data (`method` `derived`) is never read as a state.
+
 ## Regions
 
 `regions` lists every region containing the point, smallest first by area: the pack's curated
@@ -252,6 +288,20 @@ the statistical metro areas beside them (US CBSA and CSA, Canada's CMA or CA), w
 metro, curated or not. Fort Erie: St. Catharines - Niagara (CMA), Greater Golden Horseshoe.
 Pearson: Toronto (CMA), Greater Toronto Area, GTHA, Greater Golden Horseshoe. The roll-up rules
 below always read the CBSA and CMA, whichever region comes first.
+
+In other countries they come from two optional packs, `world-metro` and `world-regions`, by the country
+that holds the point on de facto ground (a contested point gets none):
+
+- **An official metro area** is one the country's own list or law names, under its published name:
+  "Métropole de Lyon", "Àrea Metropolitana de Barcelona". Its rule is `polygon`.
+- **A modelled one** is the European Commission's functional urban area (GHS-FUA, 2015: a city with
+  the places most people would commute from). Nobody declared it. Its type is "functional urban
+  area", its rule `derived` (`"world-metro/metros:derived"`) and `Match.derived` is True. It answers
+  only where no official area holds its city, so just outside an official border there may be none:
+  Versailles is not in the Métropole du Grand Paris.
+- **A curated region** (Kansai, Isan, Alsace) is a union of official units with a cited definition.
+
+How they are made: `packbuild/docs/metros.md`.
 
 The rules live in `crates/placewise-engine`, `naming/` (one module per country, pure rules in
 `rules.rs`) and their thresholds in `placewise.constants.naming`. They are starting points, tuned
@@ -265,8 +315,70 @@ else, and with no country pack installed, the answer is the world one: `locality
 both the GeoNames city score (`crates/placewise-engine`, `cities.rs`), with no sublocality. So a US
 county that spills across the Niagara River never names a point on the Canadian side.
 
-**Town and city outlines** (the optional `world-towns` pack, `crates/placewise-engine`,
-`naming/towns.rs`). Outside the US, Canada and India (whose packs win, and which the pack leaves
+### Municipal units
+
+Where a pack holds a country's municipalities, the town is the one whose borders hold the point,
+whatever the city score or a `world-towns` outline says (`crates/placewise-engine`,
+`naming/municipal.rs`). Its units are the rows of an `admin2`, `admin3` or `admin4` layer marked
+`municipal`, or any row of a `municipalities` layer: the towns drawn from open addresses and places
+where no borders are published (columns: `docs/pack-format.md`, "Municipal units and postcode areas").
+
+- **Which units.** As for admin2: only those of the country the point lies in on de facto ground, and
+  in a disputed area only while the view reports that holder's whole country.
+- **Which of several.** An official unit beats a derived one, then the finer level wins (`admin4`,
+  `admin3`, `admin2`), then the first listed in the layer. A share-alike pack's units come first
+  within a level: the user opted in.
+- **Off the coast.** A point in no unit takes the nearest within `SHORE_KM`, in the same order
+  (rule `nearest`, `matches` near, with the km to the unit's border). A unit that is no municipality
+  and holds the point stops the snap in its layer: that ground is in no town, and the world answer
+  stands. A drawn unit reaches only points by water: outside every country's outline, within
+  `SHORE_KM` of the border of one country only, or on a lake. Inland, drawn towns don't cover the
+  country, so a gap between two of them keeps the world answer.
+- **`locality`** is the world pack's place the unit names in `geonames`, so a town keeps its id,
+  point, population and names in every language; without one it is the unit itself (kind `locality`,
+  its own id and names).
+- **`city`** is the place `city_geonames` names (a ward of Tokyo: Tokyo), else the unit of any pack
+  `city_unit` names (Badung for Kuta: the world pack has no city Badung), else the locality. It takes
+  the unit's match, so a point in the ward is `within` the city.
+- **`sublocality`** is the smaller place people name inside the town: Göreme in Nevşehir, Arashiyama
+  in Kyoto, Murano in Venice. The town is the municipality you are in, so it stays the `locality`;
+  the smaller place is what a local would add, as in the US and Canada. It is a GeoNames place whose
+  own point lies in the same unit: the place the point answers without the unit (its world-towns
+  outline's, else the city score's) within `SUBLOCALITY_SCORED_KM` (6 km), else the nearest within
+  `SUBLOCALITY_KM` (2 km). It is never the town or city itself under another spelling, language or
+  type word ("Mandaluyong" in Mandaluyong City), nor the town of another unit, whose GeoNames point
+  lies over the border. With none, the field is empty. It is a point, not an outline: `matches` says
+  `near`, with the km to it. Its source is `world/cities:score` for the former, which also leads the
+  [label](#labels), and `world/cities:inside` for the nearest.
+- **A town with its own government inside another unit** (Pattaya, in Bang Lamung district) can be
+  listed in the unit's `own_towns`. Where the point answers it without the unit, the unit says
+  nothing; `admin2` or `admin3` still names the district.
+- **Names.** A linked town has the world pack's names in every language. Where the unit's
+  `town_names` says that its names, in all or some languages, are the town's official ones, those
+  come first ("Buca", not GeoNames' "Buca district"), as a national pack's own names do ([Where
+  names come from](#where-names-come-from)); curated names still win, and a name that is only the
+  town's without its accents ("Nevsehir") is left out. They hold wherever the place is named:
+  lookups, `get`, `find`.
+- **`sources`** name the unit's layer for both (`"jpn/admin3:polygon"`), also where the place is the
+  world pack's. A drawn unit's rule is `derived`, and `Match.derived` is True. Where such units were
+  measured, `Match.accuracy` is how often they were right, in percent, also where the place is the
+  world pack's; the unit's own Place has it in `codes["accuracy"]`, in lookups and from `get()`.
+- **`near`** leaves out the town and city the answer names, and the notable cities inside the unit.
+- **Islands the world pack doesn't draw.** An official municipal unit that holds a point outside every
+  country polygon is land of its country (Phi Phi and Koh Tao answered "Offshore"): `country` is
+  `within`, with the unit's layer as its source, and `admin1` is the one holding most of the unit's
+  outline (`near`). Not for a drawn unit, nor where another country is the nearest within the
+  territorial sea, units of two countries hold the point, or a disputed area lies within the
+  territorial sea's 12 nautical miles (`crates/placewise-engine`, `islands.rs`).
+- An `admin4` layer only names the town. `admin2` and `admin3` keep answering their own fields.
+
+The US and Canada packs' rules keep every point they name. India's keep a city they found by its
+outline; where they had only the city score, a municipal unit answers.
+
+### Town and city outlines
+
+These name a point no municipal unit names (the optional `world-towns` pack,
+`crates/placewise-engine`, `naming/towns.rs`). Outside the US, Canada and India (whose packs win, and which the pack leaves
 out), a point inside one of its GHS-SMOD outlines (an urban centre or a town, cut at the borders,
 named after the most populous GeoNames place inside: packbuild/docs/packs.md, "World-towns pack") in
 the outline's own country (as the worldview reports it) takes its names from it:
@@ -280,6 +392,8 @@ the outline's own country (as the worldview reports it) takes its names from it:
 
 A field the outline names comes from `world-towns/towns:polygon` (`matches`: within); the others
 keep the score's. Outside the outlines, and without the pack, the answer is the city score's.
+
+### Shorelines
 
 Census and StatCan shapes are clipped to the shoreline. A point within `SHORE_KM` (1 km) of a
 shape but in none (a pier, Horseshoe Falls) takes the nearest one, with rule `nearest`.
@@ -361,8 +475,8 @@ pack built before the states falls back to the PIN areas alone.
 - **admin2**: the district, with the name in use (Gurugram, Mysuru, Chhatrapati Sambhajinagar);
   India Post's directory still files 56 newer districts (Andhra Pradesh's of 2022, Ladakh's of
   2024) under the ones they came from.
-- **locality** and **city**: the world rules' GeoNames score (packs since 2026.12 have no
-  `cities`). In packs that have it, the `cities` feature, an urban local body drawn as its PIN
+- **locality** and **city**: the municipal unit holding the point where a pack has one, else the
+  world rules' GeoNames score (packs since 2026.12 have no `cities`). In packs that have it, the `cities` feature, an urban local body drawn as its PIN
   areas (Bengaluru as the former BBMP area, Delhi's reunified corporation, New Delhi's NDMC, Navi
   Mumbai); a point in no city polygon takes the GeoNames score.
 - **sublocality**: in packs that have them, the nearest `neighbourhoods` point of the point's city
@@ -448,6 +562,18 @@ some never).
 
 `label.style = "locality"` (the default) gives "<locality>, <admin1>, <country>", falling back to
 the city ("San Francisco, California, United States" at SFO); `"city"` leads with the city.
+In a [municipal unit](#municipal-units) the sublocality comes before the locality where it is the
+place the point answers without the unit (`sources["sublocality"]` ends in `:score`): "Göreme,
+Nevşehir, Türkiye". Any other sublocality is only in its field, as in the US and Canada.
+Where the unit is only a part of its city, the city comes after it, since it is the name most people
+write: "Sumur Bandung, Bandung, Jawa Barat, Indonesia". It is left out where the locality, the state
+or the country has the same name ("Hoàn Kiếm, Hà Nội, Việt Nam", 日本東京都渋谷区). A name with more words
+is another place's ("Kaduwela, Colombo, Colombo District, Sri Lanka"). A label never has the smaller
+place, the town and the city together. Beside a city that is a town the smaller place is left out
+("Serdivan, Adapazarı, Sakarya", without the village Kazımpaşa); beside one that is only a unit
+(`city_unit`, a regency) the town is ("Gili Trawangan, Lombok Utara, Nusa Tenggara Barat", without
+the district Pemenang). What people write in addresses decided both; each name stays in its field.
+Answers that no municipal unit decided never add the city.
 Consecutive repeats drop ("New York, United States"), and so does an admin 1 named as the country is
 in English: one that is the whole country (Antarctica's) may have no name in the label's language
 where the country has ("南极洲", not "Antarctica, 南极洲"). `label.template` can use `{sublocality}`,
@@ -461,12 +587,13 @@ Rules on top of that, in order:
 
 1. **Parks.** Inside a national or state-level park (tier 1 or 2, docs/parks.md) the park says more
    than the state and country, so the label is "<locality>, <park>" ("Yosemite Valley, Yosemite
-   National Park", "Lake Louise, Banff National Park"). The locality leads only when the point is
-   in it or within 5 km of it (`Result.matches`; `parks.LABEL_LOCAL_KM`), else the city does on
-   the same terms when its point lies in the park's box, else the park stands alone ("Yosemite
-   National Park" in the backcountry, 24 km from Yosemite Valley): a town farther away would name
-   a place the point is not in. With `label.style = "city"` the city leads instead. The park is
-   the most significant one the point is in (`within[0]`).
+   National Park", "Lake Louise, Banff National Park"); a sublocality that comes before the locality
+   leads here too, and a city that follows it is left out. The locality leads only when the point is
+   in it or within 5 km of it (`Result.matches`; `parks.LABEL_LOCAL_KM`), else the city does on the
+   same terms when its point lies in the park's box, else the park stands alone ("Yosemite National
+   Park" in the backcountry, 24 km from Yosemite Valley): a town farther away would name a place the
+   point is not in. With `label.style = "city"` the city leads instead. The park is the most
+   significant one the point is in (`within[0]`).
 
    National forests and grasslands (and Europe's nature parks, biosphere reserves and protected
    landscapes) take in whole towns (South Lake Tahoe lies in the Lake Tahoe Basin Management
@@ -512,7 +639,8 @@ a `label.template` is written as it says.
 
 ## Known gaps
 
-- Outside the US, Canada and India the admin1 is Natural Earth's unit. Its level isn't always
+- Outside the US, Canada and India the admin1 is Natural Earth's unit, on official borders where a pack
+  has them ("Official states"). Its level isn't always
   ISO 3166-2's first level: France's departments (Seine-et-Marne) and Italy's provinces (Milan)
   stand where the regions (Île-de-France, Lombardy) are the first level, and the UK and Ireland
   have counties. World packs since 2026.12 carry each unit's `region` and `region_code`

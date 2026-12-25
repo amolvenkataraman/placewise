@@ -7,8 +7,8 @@ order is in [release.md](release.md). Counts and sizes are data 2026.11.1's unle
 
 | Layer | Kind | Source | Licence |
 |---|---|---|---|
-| `countries` | polygon | Natural Earth 1:10m admin-0 countries | public domain |
-| `admin1` | polygon | Natural Earth 1:10m admin-1 states/provinces | public domain |
+| `countries` | polygon | Natural Earth 1:10m admin-0 countries, land borders from official outlines ([Land borders](#land-borders)) | public domain + the outlines' (attribution) |
+| `admin1` | polygon | Natural Earth 1:10m admin-1 states/provinces, their outer land borders as `countries` | the same |
 | `cities` | point | GeoNames cities1000, without placewise-data's `datasets/names/excluded_places.json`, + admin1CodesASCII + countryInfo | CC BY 4.0 |
 | `airports` | point | OurAirports airports.csv (large, medium, scheduled small) | public domain |
 | `timezones` | polygon | the hand-drawn shapes of `datasets/timezones/world.json`; every unit's zone is the `tz` column of `countries` and `admin1` (see [Time zones](#time-zones)) | CC BY 4.0 + public domain |
@@ -49,6 +49,10 @@ IATA code: of the cities of its country within 60 km, the highest population / (
 Attribution records (`placewise.model.Source`) are in `packbuild/sources/__init__.py`; building
 them checks each licence against `placewise.constants.licences`.
 
+Natural Earth labels some states as one another (eight of Guyana's ten regions, four of Eritrea's,
+Ecuador's Napo and Tungurahua, a Slovenian pair): `packbuild.state_names` finds them by the cities in
+them and gives each its own code and name.
+
 Ids: `iso:CA`, `iso:CA-ON` where the ISO code is real and unique, otherwise Natural Earth's own
 code (`ne:SOL`, `ne:BIH-4801`); `geonames:<id>`; `ourairports:<ident>`.
 
@@ -59,6 +63,49 @@ name, by that name with Natural Earth's "I." and "Is." spelled out ("Rockall Isl
 and by the `default` and `aliases` placewise-data's `worldviews/names.json` gives it (the `aliases`
 column); an area a same-named country unit stands for (Bir Tawil, Taiwan) is found as that unit
 alone (the `unit` column).
+
+### Land borders
+
+Natural Earth is drawn for maps at 1:10,000,000: its land borders lie one or two kilometres from the
+real ones, in places more. Bad Säckingen (Germany) answered Switzerland and Gamboru (Nigeria)
+Cameroon until data 2026.12.1. `packbuild.borders` (`world --border-packs`) moves the ground between
+Natural Earth's line and the official one to the country it belongs to, and to that country's nearest
+first-level unit, in both layers, so the two agree. Time zones and postcodes follow the country.
+
+**The evidence** is what a country publishes as its own extent: the units of built packs that come from
+its own agency (`states` before `admin2` before the towns; the US states, Canada's provinces), and only
+with `--border-cod-ab` COD-AB's original file of the country, from Source Cooperative
+(`rules.ORIGIN_LINES`), whose use the maintainer decides. COD-AB's units in a pack are no evidence:
+OCHA gives them the outer edge of FAO GAUL's admin 0, so two neighbours always agree there, also where
+that line is kilometres off. No line comes from a file `packbuild.admin2.candidates` refuses or holds
+for its origin (GADM, OpenStreetMap, EuroGeographics ...), nor from the countries of `rules.NO_LINE`.
+There a neighbour's own line speaks alone.
+
+**What moves.** Per border one line is taken, the one drawn with more vertices. Ground changes country
+where the other country's outline covers it. Where only one of the two has a line, ground it claims
+moves within 5 km of Natural Earth's; ground it leaves to the neighbour moves at any distance, to a
+country whose own line has it before one without a line. A lake such a line leaves out stays, as many
+outlines stop at the shore (Malawi's): one of the packs given must be `world-water`.
+
+**What keeps today's answer**, and is written to `--report`:
+
+- ground within 5 km of Natural Earth's disputed areas, and the borders and places of
+  `rules.HELD_PAIRS` and `HELD_PLACES` (Russia - Ukraine, Armenia - Azerbaijan, Ethiopia - Somalia,
+  Preah Vihear, Sir Creek ...): packbuild decides no contested ground,
+  and none of it goes to a third country either;
+- ground where the two countries' own lines are more than 500 m apart;
+- ground neither outline covers, such as a river both stop at;
+- ground two countries' outlines would both gain;
+- ground a move would leave cut off from its new country, under 0.1 km²;
+- 3 km around a town GeoNames has in the country that would lose it.
+
+A worldview's answers don't change: the disputed areas and every view's columns are as before. The
+vertices depend on GEOS, so shapely is pinned in the `borders` dependency group. The world pack grows
+by 2%, or 11% with COD-AB's original files; `world-admin` may then need a coarser `--tolerance-m` to
+stay under its 8 MB.
+
+`python -m packbuild.borders WORLD.pw` does the same to a published pack, for a trial without the raw
+sources: its names, search and worldview tables stay the published ones.
 
 ## Time zones
 
@@ -461,10 +508,29 @@ uv run python -m packbuild.planner plan m.json --out <plan>
 uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<version>.json --out <out>
 ```
 
+A country leaves without the raw archive, when its source may no longer be used:
+
+```
+uv run python -m packbuild.admin2.without <release>/*.pw --held \
+    --inputs <release>/build-manifest.json --version <new> --out <out>
+```
+
+`--held` takes COD-AB's units of every country the licence gate refuses or holds (`COD_REFUSED`,
+`COD_HELD` in `candidates.py`) and leaves its units from another source; `--countries KAZ MYS` takes
+all of the countries named. Packs without such a unit are skipped. A pack with nothing left is not
+written and leaves the release: all of `southern-europe` was COD-AB's. Installed copies of it stay
+until the user removes them, and `placewise data update` passes over them.
+
+The other units keep their ids, names, outlines, order and search entries: the pack is the one
+assembling without the country gives. Its inputs record names what is left, and `rebuilt_from` the
+pack and the countries left out. The next `prepare` from the raw archive takes the country again
+unless its source is refused or blocked (`candidates.py`, `sources.lock.json`).
+
 - **Layer.** One `admin2` polygon layer per pack, with these columns:
   - `id`: `codab:<pcode>`, `n03:`, `vg250:`, `insee:dep:`, `ons:`, `abs:lga:` or
     `gb:<ISO3>:<shapeID>`;
-  - `name`: English where the source has it;
+  - `name`: English where the source has it; empty where its name only says it has none ("n.a349",
+    `packbuild.clean_names`), and then the unit answers nothing;
   - `name_<tag>`: every language the source tags;
   - `country`: ISO alpha-2;
   - `type`;
@@ -633,8 +699,9 @@ European countries) as one polygon layer per tier, Wikidata points elsewhere; th
 (`parks_local`, tier 4) are the optional `usa-parks-local` pack, whose pack.json says `kind` parks,
 `covers` US, `requires` usa-parks. `eur-parks` is optional too: `kind` parks, `covers` the
 countries with sites (its name names no country: `constants.packs.MULTI_COUNTRY_REGIONS`, which
-also lets the source registry list sources under `eur`). Tiers, ids, sources and gaps in
-`docs/parks.md`.
+also lets the source registry list sources under `eur`). While the EEA's server is down, build it from
+the published 2026.11.1 pack: `packbuild.parks eur --from-pack eur-parks-2026.11.1.tar.xz`. Tiers, ids,
+sources and gaps in `docs/parks.md`.
 
 ## Notable pack
 

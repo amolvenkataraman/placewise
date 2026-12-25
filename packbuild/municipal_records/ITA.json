@@ -1,0 +1,131 @@
+{
+  "schema": 1,
+  "iso3": "ITA",
+  "status": "draft",
+  "reasons": [
+    "The comune is the municipality and the town addresses name: Positano, Fiumicino, Sesto San Giovanni.",
+    "Istat's borders of 1 January 2026 take the place of geoBoundaries' copy of 2023: the comuni merged since then and the codes of Sardinia's reform are in.",
+    "A frazione (Murano, Mestre) is a part of its comune, and a provincia or città metropolitana is a district."
+  ],
+  "source": {
+    "id": "istat-confini",
+    "licence": "CC-BY-4.0",
+    "upstream": "Istituto Nazionale di Statistica (Istat), confini delle unità amministrative",
+    "date": "2026-01-01"
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip",
+      "sha256": "a9075f8d839dcb2b409099703da7bdd37cc214f8967fa7372b32305875ad046f",
+      "size": 98536297,
+      "format": "shapefile",
+      "id": {
+        "column": "PRO_COM_T",
+        "prefix": "istat:"
+      },
+      "names": [
+        {
+          "column": "COMUNE",
+          "tag": "it",
+          "matches": "^([^/]+)"
+        },
+        {
+          "column": "COMUNE",
+          "tag": "de",
+          "matches": "/(.+)$"
+        }
+      ],
+      "type": {
+        "value": "comune"
+      },
+      "member": "Com01012026/Com01012026_WGS84.shp",
+      "encoding": "utf-8"
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "show_tag": "it",
+    "town_names": true,
+    "spelling": {
+      "Leini": "Leinì",
+      "Montecatini-Terme": "Montecatini Terme",
+      "Giardini-Naxos": "Giardini Naxos",
+      "San Giovanni di Fassa-Sèn Jan": "San Giovanni di Fassa",
+      "Doberdò del Lago-Doberdob": "Doberdò del Lago",
+      "Savogna d'Isonzo-Sovodnje ob Soči": "Savogna d'Isonzo",
+      "Duino Aurisina-Devin Nabrežina": "Duino Aurisina",
+      "Monrupino-Repentabor": "Monrupino",
+      "San Dorligo della Valle-Dolina": "San Dorligo della Valle",
+      "Sgonico-Zgonik": "Sgonico"
+    },
+    "names": {
+      "istat:001168": "None"
+    },
+    "english": [
+      "istat:063024",
+      "istat:043013",
+      "istat:021051",
+      "istat:020030",
+      "istat:063006",
+      "istat:058029",
+      "istat:021011",
+      "istat:026091",
+      "istat:021013",
+      "istat:062043",
+      "istat:048008",
+      "istat:001270",
+      "istat:021108",
+      "istat:001006",
+      "istat:017206",
+      "istat:021061",
+      "istat:021110",
+      "istat:096002",
+      "istat:098021",
+      "istat:021086",
+      "istat:015185",
+      "istat:019081",
+      "istat:021106",
+      "istat:013152",
+      "istat:025030",
+      "istat:021117",
+      "istat:013098",
+      "istat:022231",
+      "istat:013211",
+      "istat:069073",
+      "istat:009067",
+      "istat:097067",
+      "istat:103001",
+      "istat:053008",
+      "istat:009066",
+      "istat:030092",
+      "istat:071026",
+      "istat:016215",
+      "istat:021082",
+      "istat:097060",
+      "istat:021049",
+      "istat:007032",
+      "istat:009041",
+      "istat:043017",
+      "istat:025049",
+      "istat:004053",
+      "istat:004083",
+      "istat:007003",
+      "istat:027038",
+      "istat:087007",
+      "istat:087009",
+      "istat:086005",
+      "istat:012045",
+      "istat:070076",
+      "istat:032002",
+      "istat:001281"
+    ]
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "A frazione answers with its comune (Burano and Mestre with Venezia, Ostia with Roma, Porto Cervo with Arzachena), and its own name is not in the answer.",
+    "Istat's detailed edition, simplified to 25 m: a point closer than that to a border may answer the neighbour.",
+    "The file has German names for South Tyrol only. Ladin and Slovene ones come from GeoNames, for units linked to it.",
+    "Where GeoNames shows a comune's town under the name of a frazione or in a wrong spelling (Merano: Altstadt), the English name is the official one too."
+  ]
+}

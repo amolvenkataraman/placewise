@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "iso3": "FRA",
+  "status": "draft",
+  "reasons": [
+    "The commune is the municipality and the town addresses name: Versailles, Montreuil, Chamonix-Mont-Blanc.",
+    "An intercommunalité (Métropole du Grand Paris) or an arrondissement is a district nobody gives as their town.",
+    "The approval of the commune as the town level was passed on by the coordinating session on 2026-12-25, for the level only: the licence, the names, contested ground, golden deviations and the release are pending."
+  ],
+  "source": {
+    "id": "ign-admin-express",
+    "licence": "etalab-2.0",
+    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS COG CARTO 4.0",
+    "date": "2026-01-01"
+  },
+  "layers": {
+    "admin4": {
+      "url": "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG-CARTO/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01.7z",
+      "sha256": "40269cb76a80c144a7b6ad247e122ccf911d10b039d07eb054ae93770b90de28",
+      "size": 125711568,
+      "format": "geopackage",
+      "member": "ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO/1_DONNEES_LIVRAISON_2026-06-00515/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01.gpkg",
+      "layer": "commune",
+      "id": {
+        "column": "code_insee",
+        "prefix": "insee:com:"
+      },
+      "names": [
+        {
+          "column": "nom_officiel",
+          "tag": "fr"
+        }
+      ],
+      "type": {
+        "value": "commune"
+      }
+    }
+  },
+  "town": "admin4",
+  "links": {
+    "insee:com:03106": "",
+    "insee:com:07338": "",
+    "insee:com:08105": "",
+    "insee:com:24091": "",
+    "insee:com:27105": "",
+    "insee:com:29003": "",
+    "insee:com:29046": "",
+    "insee:com:29048": "",
+    "insee:com:29077": "",
+    "insee:com:29086": "",
+    "insee:com:29165": "",
+    "insee:com:29184": "",
+    "insee:com:29190": "",
+    "insee:com:29198": "",
+    "insee:com:29273": "",
+    "insee:com:29284": "",
+    "insee:com:2A271": "",
+    "insee:com:30042": "",
+    "insee:com:33049": "",
+    "insee:com:33483": "",
+    "insee:com:35206": "",
+    "insee:com:38238": "",
+    "insee:com:38247": "",
+    "insee:com:38320": "",
+    "insee:com:38507": "",
+    "insee:com:38524": "",
+    "insee:com:41194": "",
+    "insee:com:42069": "",
+    "insee:com:42270": "",
+    "insee:com:45155": "",
+    "insee:com:47179": "",
+    "insee:com:49015": "",
+    "insee:com:49180": "",
+    "insee:com:49339": "",
+    "insee:com:50129": "",
+    "insee:com:54138": "",
+    "insee:com:54254": "",
+    "insee:com:56251": "",
+    "insee:com:59279": "",
+    "insee:com:59656": "",
+    "insee:com:61189": "",
+    "insee:com:66025": "",
+    "insee:com:66058": "",
+    "insee:com:66093": "",
+    "insee:com:66115": "",
+    "insee:com:66182": "",
+    "insee:com:66224": "",
+    "insee:com:66228": "",
+    "insee:com:67122": "",
+    "insee:com:67347": "",
+    "insee:com:69248": "",
+    "insee:com:69293": "",
+    "insee:com:71137": "",
+    "insee:com:72025": "",
+    "insee:com:72071": "",
+    "insee:com:72080": "",
+    "insee:com:73089": "",
+    "insee:com:74293": "",
+    "insee:com:79013": "",
+    "insee:com:87110": "",
+    "insee:com:87174": "",
+    "insee:com:91228": "",
+    "insee:com:92020": "",
+    "insee:com:92032": "",
+    "insee:com:95313": ""
+  },
+  "known_limits": [
+    "A place that is a part of a commune answers with the commune (Juan-les-Pins with Antibes, Val Thorens with Les Belleville), and its own name is not in the answer. So does a new town of several communes (Cergy-Pontoise).",
+    "Terminal 1 of Charles de Gaulle airport is in Mauregard by these borders; people write Roissy-en-France.",
+    "Borders of 1 January 2026 at the CARTO edition's generalised scale. The communes déléguées, former communes inside a merged one, are parts of it and not in the answer.",
+    "The overseas communes (Réunion, Guadeloupe, Martinique, French Guiana, Mayotte) answer with their official names, without a GeoNames link: GeoNames files their towns under other country codes.",
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
+  ]
+}

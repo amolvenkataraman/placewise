@@ -10,7 +10,9 @@ use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::area::Effect;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
-use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
+use placewise_engine::results::label::{
+    self, Fields, Label, Leading, Named, OnWater, PLACE_FIELDS, Park, Template,
+};
 use placewise_engine::results::places::{PlaceRef, Seen};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
@@ -165,6 +167,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
     let (sources, labels, matches) = (PyList::empty(py), PyList::empty(py), PyList::empty(py));
     let empty = PyTuple::empty(py);
     for p in points {
+        let accuracy: [Option<f64>; PLACE_FIELDS.len()] = std::array::from_fn(|k| p.accuracy_of(k));
         refs.at(e.point_at(&p));
         let f: Vec<i64> = p.fields.iter().map(|&f| refs.of(f)).collect();
         fields.append(PyTuple::new(py, f)?)?;
@@ -211,7 +214,17 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
         let m = p
             .matches
             .iter()
-            .map(|&(k, rel, km)| (s.get(PLACE_FIELDS[k]), s.get(rel.as_str()), km).into_pyobject(py))
+            .map(|&(k, rel, km)| {
+                let derived = p.sources.derived(PLACE_FIELDS[k]);
+                (
+                    s.get(PLACE_FIELDS[k]),
+                    s.get(rel.as_str()),
+                    km,
+                    derived,
+                    accuracy[k],
+                )
+                    .into_pyobject(py)
+            })
             .collect::<PyResult<Vec<_>>>()?;
         matches.append(PyTuple::new(py, m)?)?;
     }
@@ -381,9 +394,11 @@ type ParkArg = (String, Option<i64>, Option<String>, Option<(f64, f64, f64, f64)
 /// results/label.rs). `places`: per place field (country, admin1, admin2, city, locality,
 /// sublocality, borough, postal, admin3) None or (name, point or None, km from the point or None:
 /// `Result.matches`); `within`: per park (name, tier,
-/// designation, bbox), most significant first.
+/// designation, bbox), most significant first; `sources`: those of the sublocality, the locality and
+/// the city, which with the city's id and the first field of the label as it was say which names it
+/// has (`Leading::read`).
 #[pyfunction]
-#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None))]
+#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None, sources=(None, None, None), city_id=None, first_part=None))]
 #[allow(clippy::too_many_arguments)]
 pub fn compose_label(
     style: &str,
@@ -395,6 +410,9 @@ pub fn compose_label(
     airport: Option<String>,
     water: Option<String>,
     country_en: Option<String>,
+    sources: (Option<String>, Option<String>, Option<String>),
+    city_id: Option<String>,
+    first_part: Option<String>,
 ) -> PyResult<(String, Vec<(&'static str, String)>)> {
     if places.len() != PLACE_FIELDS.len() {
         return Err(PyValueError::new_err(format!(
@@ -405,6 +423,11 @@ pub fn compose_label(
     }
     let settings = label_settings(style, template, parks)?;
     let mut f = Fields {
+        leading: Leading::read(
+            [&sources.0, &sources.1, &sources.2].map(|s| s.as_deref()),
+            city_id.as_deref(),
+            first_part.as_deref(),
+        ),
         country_en: country_en.as_deref(),
         region: region.as_deref(),
         airport: airport.as_deref(),

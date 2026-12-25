@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "iso3": "PRT",
+  "status": "draft",
+  "reasons": [
+    "Joined from the municípios, whose number starts with the distrito's.",
+    "The islands' own districts are gone since 1976: the Azores and Madeira are one autonomous region each, as in the world pack."
+  ],
+  "source": {
+    "id": "dgt-caop",
+    "licence": "CC-BY-4.0",
+    "upstream": "Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal",
+    "date": "2025-12-31"
+  },
+  "units": {
+    "level": "admin2",
+    "url": "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_continente:cont_municipios",
+    "pages": [
+      "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_cen_ori_municipios",
+      "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_oci_municipios",
+      "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_ram:ram_municipios"
+    ],
+    "sha256": "a9e3432a453c1ccda5d0f69f0dd74ddc3230ec6096c4bb412c3dda4415c2aee2",
+    "size": 44662635,
+    "format": "geojson",
+    "id": {
+      "column": "dtmn",
+      "prefix": "dtmn:"
+    },
+    "names": [
+      {
+        "column": "municipio",
+        "tag": "pt"
+      }
+    ],
+    "type": {
+      "value": "município"
+    }
+  },
+  "state": {
+    "column": "dtmn",
+    "matches": "^(\\d\\d)"
+  },
+  "states": {
+    "01": {
+      "id": "iso:PT-01"
+    },
+    "02": {
+      "id": "iso:PT-02"
+    },
+    "03": {
+      "id": "iso:PT-03"
+    },
+    "04": {
+      "id": "iso:PT-04"
+    },
+    "05": {
+      "id": "iso:PT-05"
+    },
+    "06": {
+      "id": "iso:PT-06"
+    },
+    "07": {
+      "id": "iso:PT-07"
+    },
+    "08": {
+      "id": "iso:PT-08"
+    },
+    "09": {
+      "id": "iso:PT-09"
+    },
+    "10": {
+      "id": "iso:PT-10"
+    },
+    "11": {
+      "id": "iso:PT-11"
+    },
+    "12": {
+      "id": "iso:PT-12"
+    },
+    "13": {
+      "id": "iso:PT-13"
+    },
+    "14": {
+      "id": "iso:PT-14"
+    },
+    "15": {
+      "id": "iso:PT-15"
+    },
+    "16": {
+      "id": "iso:PT-16"
+    },
+    "17": {
+      "id": "iso:PT-17"
+    },
+    "18": {
+      "id": "iso:PT-18"
+    },
+    "31": {
+      "id": "iso:PT-30"
+    },
+    "41": {
+      "id": "iso:PT-20"
+    }
+  },
+  "known_limits": [
+    "Borders of 31 December 2025."
+  ],
+  "type": "District",
+  "moves": [
+    {
+      "units": [
+        "dtmn:4"
+      ],
+      "to": "41",
+      "why": "the nine islands of the Azores are one autonomous region"
+    },
+    {
+      "units": [
+        "dtmn:3"
+      ],
+      "to": "31",
+      "why": "Madeira and Porto Santo are one autonomous region"
+    }
+  ]
+}

@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "iso3": "HND",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Sistema Nacional de Información Territorial (SINIT), SEPLAN",
+    "date": "2015-06-25"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "world-country",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:HND\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:HN-AT"
+    },
+    "002": {
+      "id": "iso:HN-CL"
+    },
+    "003": {
+      "id": "iso:HN-CM"
+    },
+    "004": {
+      "id": "iso:HN-CP"
+    },
+    "005": {
+      "id": "iso:HN-CR"
+    },
+    "006": {
+      "id": "iso:HN-CH"
+    },
+    "007": {
+      "id": "iso:HN-EP"
+    },
+    "008": {
+      "id": "iso:HN-FM"
+    },
+    "009": {
+      "id": "iso:HN-GD"
+    },
+    "010": {
+      "id": "iso:HN-IN"
+    },
+    "011": {
+      "id": "iso:HN-IB"
+    },
+    "012": {
+      "id": "iso:HN-LP"
+    },
+    "013": {
+      "id": "iso:HN-LE"
+    },
+    "014": {
+      "id": "iso:HN-OC"
+    },
+    "015": {
+      "id": "iso:HN-OL"
+    },
+    "016": {
+      "id": "iso:HN-SB"
+    },
+    "017": {
+      "id": "iso:HN-VA"
+    },
+    "018": {
+      "id": "iso:HN-YO"
+    }
+  },
+  "known_limits": [],
+  "type": "Department"
+}

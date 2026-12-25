@@ -118,7 +118,7 @@ def map_block(doc, report_name, countries):
         "",
         f"A country's colour is what a lookup answers there (de facto) for at least {pct}% of its people. "
         f"Below the greens, light-green stripes mark {grading.SOME} or more of the {len(grading.EXTRAS)} "
-        f"extras and dark-green stripes {grading.MOST} or more; {_worldwide()} are available worldwide, "
+        f"extras and dark-green stripes {grading.MOST} or more; {_worldwide(doc)} are available worldwide, "
         "so not counted. "
         f"How each level is decided, admin depth, names in local languages and every country's row are in "
         f"[`{DETAILS}`]({DETAILS}). The rules are placewise's `packbuild/coverage/grade.py`.",
@@ -165,6 +165,16 @@ def _share(value):
     return "–" if value is None else f"{100 * value:.0f}%"
 
 
+def _official(doc):
+    """The rule for official borders of any pack, where the report measures them."""
+    if not {grading.STATE_SHARE, grading.TOWN_SHARE} & set(doc.get("keys", ())):
+        return ""
+    return (
+        " In any other country, official states and official municipalities must each answer for "
+        f"{round(100 * grading.THRESHOLD)}% or more of its people; borders drawn from other data don't count."
+    )
+
+
 ADMIN = {0: "country", 1: "admin 1", 2: "admin 2", 3: "admin 3"}
 LOCAL = (("admin 1", "admin1:local"), ("admin 2", "admin2:local"), ("city", "locality:local"))
 
@@ -207,7 +217,7 @@ def details(doc, report_name, countries):
         + "`) and the city (`"
         + "`, `".join(grading.CITY_OUTLINES)
         + f"`). **Some extras** with {grading.SOME} or {grading.MOST - 1} of the {len(grading.EXTRAS)} "
-        f"extras below, **Most extras** with {grading.MOST} or more.",
+        f"extras below, **Most extras** with {grading.MOST} or more." + _official(doc),
         f"3. **Mostly accurate**: the country's admin 2 units are municipalities, the city, town or "
         f"village a person would name, and they answer for {round(100 * grading.MOSTLY)}% or more of its "
         "people. A nearest-point geocoder names the wrong one near their edges; these boundaries don't. "
@@ -232,7 +242,7 @@ def details(doc, report_name, countries):
         "any in the country. Below the greens, a country's extras show as stripes over its colour: "
         f"light green for {grading.SOME} or {grading.MOST - 1}, dark green for {grading.MOST} or more.",
         "",
-        f"Available worldwide, so not counted: {_worldwide()}. The world packs hold them for nearly every "
+        f"Available worldwide, so not counted: {_worldwide(doc)}. The world packs hold them for nearly every "
         "country; postcode points give the nearest code, not the area a place is in.",
         "",
         "Not counted as city boundaries: `world-towns`' built-up outlines (GHS-SMOD), which trace where "
@@ -294,8 +304,8 @@ def details(doc, report_name, countries):
     return "\n".join(w) + "\n"
 
 
-def _worldwide():
-    return ", ".join(grading.WORLDWIDE)
+def _worldwide(doc):
+    return ", ".join(grading.worldwide(doc))
 
 
 def replace_block(text, name, body):

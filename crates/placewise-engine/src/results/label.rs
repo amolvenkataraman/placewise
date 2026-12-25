@@ -1,7 +1,10 @@
 //! Labels (docs/naming.md, "Labels"): the parts a label is made of ([`Composed::parts`]) and their
 //! text, written as their script does ([`written`]): "<name>, <admin1>, <country>" with repeats
 //! dropped, where <name> is the locality (style "locality") or the city (style "city"), each
-//! falling back to the other; in a national or state park "<name>, <park>" when the point is in
+//! falling back to the other; a sublocality that is the city score's place, which the locality
+//! itself was without the municipal unit ([`SUBLOCALITY_LEADS`]), comes before the locality
+//! ("Göreme, Nevşehir, Türkiye"), and the city follows a locality that is only a part of it
+//! ("Sumur Bandung, Bandung, Jawa Barat, Indonesia"; [`Leading`]); in a national or state park "<name>, <park>" when the point is in
 //! or beside <name>, else the park alone; in a national forest (or another park that takes in
 //! whole towns) outside every town "<forest>, <admin1>, <country>"; a template formats any field
 //! instead. Far offshore "Offshore, 15 km S of Toronto"; on water
@@ -10,9 +13,9 @@
 //! [`compose`] reads plain names, so the Python overrides' relabel composes with the same rule.
 
 use crate::consts::{
-    COMPASS_POINTS, PARK_LABEL_LOCAL_KM, PARK_LABEL_MAX_TIER, PARK_LABEL_SKIP_DESIGNATIONS, WATER_AIRBORNE_M,
-    WATER_ON_WORD, WATER_OVER_HEIGHT_M, WATER_OVER_WORD, WATER_THE, WATER_THE_PREFIXES, WATER_THE_SUFFIXES,
-    WATER_THE_TYPES,
+    ADMIN2_LAYER, ADMIN3_LAYER, ADMIN4_LAYER, COMPASS_POINTS, MUNICIPALITIES_LAYER, PARK_LABEL_LOCAL_KM,
+    PARK_LABEL_MAX_TIER, PARK_LABEL_SKIP_DESIGNATIONS, WATER_AIRBORNE_M, WATER_ON_WORD, WATER_OVER_HEIGHT_M,
+    WATER_OVER_WORD, WATER_THE, WATER_THE_PREFIXES, WATER_THE_SUFFIXES, WATER_THE_TYPES,
 };
 use crate::naming::rules::same_name;
 
@@ -33,6 +36,13 @@ pub const COUNTRY: usize = 0;
 pub const ADMIN1: usize = 1;
 pub const CITY: usize = 3;
 pub const LOCALITY: usize = 4;
+pub const SUBLOCALITY: usize = 5;
+/// How `Result.sources` ends for a sublocality that comes before the locality in a label.
+const SUBLOCALITY_LEADS: &str = ":score";
+/// The layers of a country's own units, which name a locality only as its municipalities.
+const UNIT_LAYERS: [&str; 4] = [ADMIN2_LAYER, ADMIN3_LAYER, ADMIN4_LAYER, MUNICIPALITIES_LAYER];
+/// How the id of a place the world pack's cities have begins.
+const CITIES_ID: &str = "geonames:";
 
 /// What a template may name besides the place fields.
 const REGION: &str = "region";
@@ -70,10 +80,47 @@ pub struct Park<'a> {
     pub bbox: Option<[f64; 4]>,
 }
 
+/// Which names a label by locality puts before the state's, from where the answer's fields come
+/// from: false, false for every answer no municipal unit decided.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct Leading {
+    /// the sublocality comes before the locality: it is the city score's place
+    pub sublocality_leads: bool,
+    /// the city comes after the locality: a municipal unit decided them
+    pub city_follows: bool,
+    /// the city is itself a unit that no town is named after (Lombok Utara, a regency)
+    pub city_is_unit: bool,
+}
+
+impl Leading {
+    /// From `Result.sources` of the sublocality, the locality and the city.
+    pub fn of([sublocality, locality, city]: [Option<&str>; 3], city_is_unit: bool) -> Self {
+        let by_unit = |source: Option<&str>| {
+            let layer = source.and_then(|s| s.rsplit_once(':')?.0.rsplit_once('/'));
+            layer.is_some_and(|(_, l)| UNIT_LAYERS.contains(&l))
+        };
+        Self {
+            sublocality_leads: sublocality.is_some_and(|s| s.ends_with(SUBLOCALITY_LEADS)),
+            city_follows: by_unit(locality) || by_unit(city),
+            city_is_unit,
+        }
+    }
+
+    /// The same from a Result's own values: the city's id tells what it is, and the first field of
+    /// the label as it was (`label_parts`) that the sublocality led it, since a rename cites its
+    /// rule as the source.
+    pub fn read(sources: [Option<&str>; 3], city_id: Option<&str>, first_part: Option<&str>) -> Self {
+        let mut leading = Self::of(sources, city_id.is_some_and(|id| !id.starts_with(CITIES_ID)));
+        leading.sublocality_leads |= first_part == Some(PLACE_FIELDS[SUBLOCALITY]);
+        leading
+    }
+}
+
 /// A Result's fields as a label reads them: None where a field is empty.
 #[derive(Clone, Debug, Default)]
 pub struct Fields<'a> {
     pub places: [Option<Named<'a>>; 9],
+    pub leading: Leading,
     /// the country's English name, whatever language the label is in
     pub country_en: Option<&'a str>,
     /// the first (smallest) region's name
@@ -249,10 +296,14 @@ pub fn compose(settings: &Label, f: &Fields<'_>) -> Composed {
     if let Some(template) = &settings.template {
         return format(template, f);
     }
+    let smaller = f.places[SUBLOCALITY]
+        .filter(|p| settings.by_locality && f.leading.sublocality_leads && !p.name.is_empty())
+        .map(|p| (PLACE_FIELDS[SUBLOCALITY], p));
     if let Some((park, lived_in)) = label_park(&f.within).filter(|_| settings.parks) {
         if !lived_in {
             // "Yosemite Valley, Yosemite National Park"
-            return match park_local(first, &park) {
+            let local = smaller.filter(|(_, p)| p.local() && !same_name(p.name, park.name));
+            return match local.or_else(|| park_local(first, &park)) {
                 Some((field, local)) if !same_name(local.name, park.name) => {
                     Composed::of(vec![(field, local.name.into()), (WITHIN, park.name.into())])
                 }
@@ -269,25 +320,61 @@ pub fn compose(settings: &Label, f: &Fields<'_>) -> Composed {
             name: park.name,
             ..Named::default()
         };
-        return plain(Some(town.unwrap_or((WITHIN, forest))), f);
+        let smaller = smaller.filter(|(_, p)| p.local() && town.is_some());
+        return plain(
+            before_state(smaller, Some(town.unwrap_or((WITHIN, forest))), f),
+            f,
+        );
     }
-    let label = plain(first.0.or(first.1), f);
+    let label = plain(before_state(smaller, first.0.or(first.1), f), f);
     match f.disputed {
         Some(name) if label.parts.is_empty() && !name.is_empty() => Composed::one(DISPUTED, name),
         _ => label,
     }
 }
 
-/// The name, admin 1 and country, consecutive repeats dropped.
-fn plain(name: Option<(&'static str, Named<'_>)>, f: &Fields<'_>) -> Composed {
-    let mut parts: Vec<(&'static str, String)> = Vec::with_capacity(3);
+/// The one or two names before the state's: the smaller place that leads (if any) and the town, or
+/// the town and the city it is a part of. Never all three, which would be a line of four places
+/// before the country: beside a city the smaller place is left out, since people write the town
+/// ("Serdivan, Adapazarı", not Kazımpaşa); beside a city that is only a unit (a regency, which has
+/// no town of its name) the town is, a district people write least ("Gili Trawangan, Lombok
+/// Utara", not Pemenang).
+fn before_state<'a>(
+    smaller: Option<Town<'a>>,
+    town: Option<Town<'a>>,
+    f: &Fields<'a>,
+) -> [Option<Town<'a>>; 2] {
+    // named as the town is in this language: once, as the town
+    let smaller = smaller.filter(|(_, s)| town.is_none_or(|(_, t)| !same_name(s.name, t.name)));
+    match (smaller, city_after(town, f)) {
+        (None, city) => [town, city],
+        (Some(_), Some(city)) if !f.leading.city_is_unit => [town, Some(city)],
+        (Some(s), Some(city)) if !same_name(s.1.name, city.1.name) => [Some(s), Some(city)],
+        (smaller, _) => [smaller, town],
+    }
+}
+
+/// The city, where a municipal unit decided that `town` is only a part of it; None where the label
+/// has its name anyway, as the town's, the state's or the country's ("Hoàn Kiếm, Hà Nội, Việt Nam").
+/// A name with more words is another place's: "Sumur Bandung, Bandung", "Colombo, Colombo District".
+fn city_after<'a>(town: Option<Town<'a>>, f: &Fields<'a>) -> Option<Town<'a>> {
+    let (field, town) = town.filter(|_| f.leading.city_follows)?;
+    let city = f.places[CITY].filter(|c| !c.name.is_empty())?;
+    let has_its_name = |k: usize| f.places[k].is_some_and(|p| same_name(p.name, city.name));
+    let said = [LOCALITY, ADMIN1, COUNTRY].into_iter().any(has_its_name);
+    (field == PLACE_FIELDS[LOCALITY] && !town.name.is_empty() && !said).then_some((PLACE_FIELDS[CITY], city))
+}
+
+/// The names, admin 1 and country, consecutive repeats dropped.
+fn plain(names: [Option<Town<'_>>; 2], f: &Fields<'_>) -> Composed {
+    let mut parts: Vec<(&'static str, String)> = Vec::with_capacity(4);
     let country = f.places[COUNTRY];
     // an admin 1 that is the whole country (Natural Earth's Antarctica, Gibraltar, Monaco) often has
     // only the English name where the country has the label's language: still a repeat
     let admin1 = f.places[ADMIN1].filter(|a| country.is_none() || Some(a.name) != f.country_en);
     let of = |k: usize, p: Option<Named<'_>>| p.map(|p| (PLACE_FIELDS[k], p.name.to_string()));
-    let name = name.map(|(field, p)| (field, p.name.to_string()));
-    for p in [name, of(ADMIN1, admin1), of(COUNTRY, country)]
+    let [first, second] = names.map(|n| n.map(|(field, p)| (field, p.name.to_string())));
+    for p in [first, second, of(ADMIN1, admin1), of(COUNTRY, country)]
         .into_iter()
         .flatten()
     {
@@ -555,6 +642,153 @@ mod tests {
         f.places[LOCALITY] = locality;
         f.places[CITY] = city;
         f
+    }
+
+    #[test]
+    fn the_scores_place_in_a_municipal_unit_leads() {
+        let leads = |source| Leading::of([source, None, None], false).sublocality_leads;
+        assert!(leads(Some("world/cities:score")));
+        assert!(!leads(Some("world/cities:inside")) && !leads(None));
+        let (s, by_city) = (
+            Label::default(),
+            Label {
+                by_locality: false,
+                ..Label::default()
+            },
+        );
+        let mut f = fields(at_km("Nevşehir", 0.0), at_km("Nevşehir", 0.0));
+        f.places[ADMIN1] = named("Nevşehir");
+        f.places[COUNTRY] = named("Türkiye");
+        f.places[SUBLOCALITY] = at_km("Göreme", 0.4);
+        assert_eq!(compose(&s, &f).text, "Nevşehir, Türkiye"); // another place near is no lead
+        f.leading.sublocality_leads = true;
+        let label = compose(&s, &f);
+        assert_eq!(label.text, "Göreme, Nevşehir, Türkiye");
+        assert_eq!(label.parts[0], ("sublocality", "Göreme".into()));
+        assert_eq!(label.parts[1], ("locality", "Nevşehir".into()));
+        assert_eq!(compose(&by_city, &f).text, "Nevşehir, Türkiye");
+        // in a park, as the locality does: only beside the place, and not the park again
+        f.within = vec![park("Kapadokya", 1, None)];
+        assert_eq!(compose(&s, &f).text, "Göreme, Kapadokya");
+        f.places[SUBLOCALITY] = at_km("Göreme", 5.5);
+        assert_eq!(compose(&s, &f).text, "Nevşehir, Kapadokya");
+        f.places[SUBLOCALITY] = at_km("Kapadokya", 0.4);
+        assert_eq!(compose(&s, &f).text, "Nevşehir, Kapadokya");
+    }
+
+    #[test]
+    fn the_city_follows_a_unit_that_is_a_part_of_it() {
+        let by = |locality, city| Leading::of([None, Some(locality), Some(city)], false).city_follows;
+        assert!(by("idn/admin3:polygon", "idn/admin3:polygon") && by("override:mine", "x/admin2:nearest"));
+        assert!(by("xx/municipalities:derived", "override:mine"));
+        assert!(
+            !by("world/cities:score", "world/cities:score") && !by("usa/places:polygon", "override:mine")
+        );
+        let read = |id, first| Leading::read([None; 3], Some(id), first);
+        assert!(read("codab:ID5203", None).city_is_unit && !read("geonames:1650357", None).city_is_unit);
+        assert!(
+            read("x", Some("sublocality")).sublocality_leads && !read("x", Some("city")).sublocality_leads
+        );
+
+        let (s, by_city) = (
+            Label::default(),
+            Label {
+                by_locality: false,
+                ..Label::default()
+            },
+        );
+        let place = |locality: &'static str, city: &'static str, state: &'static str| {
+            let mut f = fields(at_km(locality, 0.0), at_km(city, 0.0));
+            f.places[ADMIN1] = named(state);
+            f.places[COUNTRY] = named("Indonesia");
+            f.leading.city_follows = true;
+            f
+        };
+        let mut f = place("Sumur Bandung", "Cimahi", "Jawa Barat");
+        let label = compose(&s, &f);
+        assert_eq!(label.text, "Sumur Bandung, Cimahi, Jawa Barat, Indonesia");
+        assert_eq!(label.parts[1], ("city", "Cimahi".into()));
+        assert_eq!(compose(&by_city, &f).text, "Cimahi, Jawa Barat, Indonesia");
+        f.leading.city_follows = false; // any other answer's label is the locality's, as it was
+        assert_eq!(compose(&s, &f).text, "Sumur Bandung, Jawa Barat, Indonesia");
+        // the town's, the state's or the country's own name isn't said twice; one with more words is another's
+        for (locality, city, state, want) in [
+            (
+                "Semarang Selatan",
+                "Semarang",
+                "Jawa Tengah",
+                "Semarang Selatan, Semarang, Jawa Tengah, Indonesia",
+            ),
+            ("Siak", "Siak", "Riau", "Siak, Riau, Indonesia"),
+            ("Hoàn Kiếm", "Ha Noi", "Hà Nội", "Hoàn Kiếm, Hà Nội, Indonesia"),
+            (
+                "Pasar Baru",
+                "Indonesia",
+                "Jakarta",
+                "Pasar Baru, Jakarta, Indonesia",
+            ),
+            (
+                "Kaduwela",
+                "Colombo",
+                "Colombo District",
+                "Kaduwela, Colombo, Colombo District, Indonesia",
+            ),
+            (
+                "Pasaman",
+                "Pasaman Barat",
+                "Sumatera Barat",
+                "Pasaman, Pasaman Barat, Sumatera Barat, Indonesia",
+            ),
+            ("Kuta", "", "Bali", "Kuta, Bali, Indonesia"),
+        ] {
+            assert_eq!(compose(&s, &place(locality, city, state)).text, want);
+        }
+        // largest first in Chinese characters
+        let mut f = place("区", "市", "省");
+        f.places[COUNTRY] = named("国");
+        assert_eq!(compose(&s, &f).text, "国省市区");
+        // no locality: the city once
+        f.places[LOCALITY] = None;
+        assert_eq!(compose(&s, &f).text, "国省市");
+        // in a park the park stands for the rest, in a forest the town's label is the town's
+        let mut f = place("Kuta", "Badung", "Bali");
+        f.within = vec![park("Taman", 1, None)];
+        assert_eq!(compose(&s, &f).text, "Kuta, Taman");
+        f.within = vec![park("Taman", 1, Some(PARK_LABEL_SKIP_DESIGNATIONS[0]))];
+        assert_eq!(compose(&s, &f).text, "Kuta, Badung, Bali, Indonesia");
+        f.places[LOCALITY] = at_km("Kuta", 9.0);
+        f.places[CITY] = at_km("Badung", 9.0);
+        assert_eq!(compose(&s, &f).text, "Taman, Bali, Indonesia");
+    }
+
+    #[test]
+    fn a_label_never_has_the_smaller_place_the_town_and_the_city() {
+        let s = Label::default();
+        let mut f = fields(at_km("Serdivan", 0.0), at_km("Adapazarı", 0.0));
+        f.places[ADMIN1] = named("Sakarya");
+        f.places[COUNTRY] = named("Türkiye");
+        f.places[SUBLOCALITY] = at_km("Kazımpaşa", 1.0);
+        f.leading = Leading {
+            sublocality_leads: true,
+            city_follows: true,
+            city_is_unit: false,
+        };
+        assert_eq!(compose(&s, &f).text, "Serdivan, Adapazarı, Sakarya, Türkiye");
+        f.leading.city_is_unit = true;
+        let label = compose(&s, &f);
+        assert_eq!(label.text, "Kazımpaşa, Adapazarı, Sakarya, Türkiye");
+        assert_eq!((label.parts[0].0, label.parts[1].0), ("sublocality", "city"));
+        // a smaller place with the town's name is the town
+        f.places[SUBLOCALITY] = at_km("SERDIVAN", 1.0);
+        let label = compose(&s, &f);
+        assert_eq!(label.text, "Serdivan, Adapazarı, Sakarya, Türkiye");
+        assert_eq!(label.parts[0].0, "locality");
+        f.places[SUBLOCALITY] = at_km("Kazımpaşa", 1.0);
+        // where the city isn't named, there is room for the town
+        f.places[CITY] = at_km("Sakarya", 0.0);
+        assert_eq!(compose(&s, &f).text, "Kazımpaşa, Serdivan, Sakarya, Türkiye");
+        f.places[CITY] = at_km("Kazımpaşa", 0.0);
+        assert_eq!(compose(&s, &f).text, "Kazımpaşa, Serdivan, Sakarya, Türkiye");
     }
 
     #[test]

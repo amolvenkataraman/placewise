@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "iso3": "VEN",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Nacional de Estadística",
+    "date": "2018-05-02"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "south-america",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:VEN\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:VE-A"
+    },
+    "002": {
+      "id": "iso:VE-Z"
+    },
+    "003": {
+      "id": "iso:VE-B"
+    },
+    "004": {
+      "id": "iso:VE-C"
+    },
+    "005": {
+      "id": "iso:VE-D"
+    },
+    "006": {
+      "id": "iso:VE-E"
+    },
+    "007": {
+      "id": "iso:VE-F"
+    },
+    "008": {
+      "id": "iso:VE-G"
+    },
+    "009": {
+      "id": "iso:VE-H"
+    },
+    "010": {
+      "id": "iso:VE-Y"
+    },
+    "011": {
+      "id": "iso:VE-I"
+    },
+    "012": {
+      "id": "iso:VE-J"
+    },
+    "013": {
+      "id": "iso:VE-K"
+    },
+    "014": {
+      "id": "iso:VE-L"
+    },
+    "015": {
+      "id": "iso:VE-M"
+    },
+    "016": {
+      "id": "iso:VE-N"
+    },
+    "017": {
+      "id": "iso:VE-O"
+    },
+    "018": {
+      "id": "iso:VE-P"
+    },
+    "019": {
+      "id": "iso:VE-R"
+    },
+    "020": {
+      "id": "iso:VE-S"
+    },
+    "021": {
+      "id": "iso:VE-T"
+    },
+    "022": {
+      "id": "iso:VE-U"
+    },
+    "023": {
+      "id": "iso:VE-V"
+    },
+    "024": {
+      "id": "iso:VE-X"
+    },
+    "025": {
+      "id": "iso:VE-W"
+    }
+  },
+  "known_limits": [],
+  "type": "State"
+}

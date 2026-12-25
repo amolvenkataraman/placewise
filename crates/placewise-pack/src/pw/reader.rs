@@ -788,7 +788,7 @@ impl Counting<'_> {
 }
 
 /// Schema 2's logical name of the search index (`names/...`) is `search/...` in schema 3.
-fn section_name(name: &str) -> Cow<'_, str> {
+pub fn section_name(name: &str) -> Cow<'_, str> {
     match name.strip_prefix("names/") {
         Some(rest) => Cow::Owned(format!("search/{rest}")),
         None => Cow::Borrowed(name),

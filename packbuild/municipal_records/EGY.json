@@ -1,0 +1,233 @@
+{
+  "schema": 1,
+  "iso3": "EGY",
+  "status": "needs-decision",
+  "reasons": [
+    "Held on 2026-12-25: the publisher's page (data.humdata.org, cod-ab-egy) now names \"CAPMAS; SALB\" as the source of its Egyptian borders, and UN SALB's terms are non-commercial. This older file (geoBoundaries, 2020, from OCHA) names CAPMAS alone, and the page it was taken from is gone, so where its lines come from can't be checked.",
+    "The qisms of Cairo, Giza, Alexandria, Port Said, Suez, Ismailia, Tanta, Zagazig, Mansoura and Shubra El Kheima are that city. Elsewhere a markaz holds several towns: only those with one are marked.",
+    "Measured through the engine on 20,000 places, weighted by people: right for 51.3% as published, 52.1% with this record, 40.9% with every unit marked."
+  ],
+  "source": {
+    "id": "geoboundaries-igo",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "OCHA ROMENA/HDX, Central Agency for Public Mobilization and Statistics (CAPMAS)",
+    "date": "2020"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Names in the source are in English only, and 14 units are called \"Zemam Out\".",
+    "Halaib and Shalateen are left as they were.",
+    "6th of October City still answers Giza: GeoNames has no town of its own for it."
+  ],
+  "clean": {
+    "show_tag": "ar",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    },
+    "not_municipal": [
+      {
+        "column": "name",
+        "in": [
+          "Halayib",
+          "Shallatin"
+        ],
+        "why": "Egypt and Sudan both claim it: it answers as before"
+      },
+      {
+        "column": "name",
+        "equals": "Zemam Out",
+        "why": "the source's word for land outside the cadastre, no name"
+      }
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:360630",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B34541492244214",
+          "gb:EGY:37247803B41278628102289",
+          "gb:EGY:37247803B66957331642315",
+          "gb:EGY:37247803B62139513677683",
+          "gb:EGY:37247803B35159038955302",
+          "gb:EGY:37247803B10880133914548",
+          "gb:EGY:37247803B52731964573716",
+          "gb:EGY:37247803B72756565577460",
+          "gb:EGY:37247803B29547542469056",
+          "gb:EGY:37247803B92272311463105",
+          "gb:EGY:37247803B22012205190656",
+          "gb:EGY:37247803B54164801772616",
+          "gb:EGY:37247803B37865224267935",
+          "gb:EGY:37247803B1921003738807",
+          "gb:EGY:37247803B46837021628067",
+          "gb:EGY:37247803B2980274366801",
+          "gb:EGY:37247803B6267278220516",
+          "gb:EGY:37247803B36275264085145",
+          "gb:EGY:37247803B28746183260819",
+          "gb:EGY:37247803B62499095418831",
+          "gb:EGY:37247803B70915432571750",
+          "gb:EGY:37247803B21469576264473",
+          "gb:EGY:37247803B66210800118153",
+          "gb:EGY:37247803B27962965783351",
+          "gb:EGY:37247803B51665438591487",
+          "gb:EGY:37247803B59541002076203",
+          "gb:EGY:37247803B60267904610722",
+          "gb:EGY:37247803B64528254011318",
+          "gb:EGY:37247803B15392203431980",
+          "gb:EGY:37247803B92056872151518",
+          "gb:EGY:37247803B90563077233192",
+          "gb:EGY:37247803B1884066406604"
+        ]
+      },
+      "as": "town",
+      "why": "the qisms of the city of Cairo; New Cairo, Helwan, Badr, El Shorouk and 15 May stay themselves"
+    },
+    {
+      "city": "geonames:360995",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B9687639154335",
+          "gb:EGY:37247803B30889137034133",
+          "gb:EGY:37247803B55829024150134",
+          "gb:EGY:37247803B46347292779018",
+          "gb:EGY:37247803B34210539192827",
+          "gb:EGY:37247803B78325352338503",
+          "gb:EGY:37247803B56780050438943",
+          "gb:EGY:37247803B14597497558400"
+        ]
+      },
+      "as": "town",
+      "why": "the qisms of the city of Giza"
+    },
+    {
+      "city": "geonames:361058",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B18141858630320",
+          "gb:EGY:37247803B60489712487225",
+          "gb:EGY:37247803B27556754464057",
+          "gb:EGY:37247803B2309887607754",
+          "gb:EGY:37247803B47768996612794",
+          "gb:EGY:37247803B76316502393625",
+          "gb:EGY:37247803B50327552497363",
+          "gb:EGY:37247803B61972877463363",
+          "gb:EGY:37247803B98787115048764",
+          "gb:EGY:37247803B59433804182787",
+          "gb:EGY:37247803B3923529194747",
+          "gb:EGY:37247803B6072823038125",
+          "gb:EGY:37247803B81947016112808"
+        ]
+      },
+      "as": "town",
+      "why": "the qisms of the city of Alexandria; Montaza (with Abu Qir), Borg El Arab and Amreya stay themselves"
+    },
+    {
+      "city": "geonames:358619",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B70757387881176",
+          "gb:EGY:37247803B90790546702269",
+          "gb:EGY:37247803B56705679670206",
+          "gb:EGY:37247803B61340660401138",
+          "gb:EGY:37247803B10876030245945",
+          "gb:EGY:37247803B87412130883557",
+          "gb:EGY:37247803B91562573257971"
+        ]
+      },
+      "as": "town",
+      "why": "the qisms of the city of Port Said; Port Fuad stays itself"
+    },
+    {
+      "city": "geonames:359796",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B66278795403604",
+          "gb:EGY:37247803B22529416419300",
+          "gb:EGY:37247803B57319556498410"
+        ]
+      },
+      "as": "town",
+      "why": "the qisms of the city of Suez"
+    },
+    {
+      "city": "geonames:361055",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B86792300989473",
+          "gb:EGY:37247803B84345161552096",
+          "gb:EGY:37247803B16335235875864"
+        ]
+      },
+      "as": "town",
+      "why": "the three qisms of the city of Ismailia"
+    },
+    {
+      "city": "geonames:347497",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B50363997957176",
+          "gb:EGY:37247803B26296956455174"
+        ]
+      },
+      "as": "town",
+      "why": "the two qisms of the city of Tanta"
+    },
+    {
+      "city": "geonames:359493",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B90697971403179",
+          "gb:EGY:37247803B33284186287576"
+        ]
+      },
+      "as": "town",
+      "why": "the two qisms of the city of Zagazig"
+    },
+    {
+      "city": "geonames:360761",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B85247487045844",
+          "gb:EGY:37247803B17472786437270"
+        ]
+      },
+      "as": "town",
+      "why": "the two qisms of the city of Mansoura"
+    },
+    {
+      "city": "geonames:349076",
+      "where": {
+        "column": "id",
+        "in": [
+          "gb:EGY:37247803B87868406017087",
+          "gb:EGY:37247803B84983151070332"
+        ]
+      },
+      "as": "town",
+      "why": "the two qisms of the city of Shubra El Kheima"
+    }
+  ],
+  "links": {
+    "gb:EGY:37247803B59036266241246": "",
+    "gb:EGY:37247803B79184551516010": ""
+  }
+}

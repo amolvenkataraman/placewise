@@ -320,6 +320,19 @@ jobs:
       # tests/e2e skips itself here (no packs); the e2e job runs it
       - run: uv run pytest -q
 
+  # The border builders' tests skip in the jobs above, which have no geometry libraries: they run here
+  border-builders:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2 # setup-uv publishes no floating major tag
+        with:
+          python-version: "3.13"
+      - run: uv sync --group municipal --group borders --group drawn
+      - run: >-
+          uv run --no-sync pytest -q -rs tests/packbuild/test_borders*.py tests/packbuild/test_drawn*.py
+          tests/packbuild/test_municipal*.py tests/packbuild/test_state*.py
+
   # The packs UC2 is checked on: world and can converted to schema 3 from the latest data release,
   # and world-admin built from world, which must fit 8 MB and pass its golden check (no difference
   # beyond its outline tolerance). The use cases' timing and memory budgets are not run in CI

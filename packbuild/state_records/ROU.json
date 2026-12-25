@@ -1,0 +1,158 @@
+{
+  "schema": 1,
+  "iso3": "ROU",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-rou, read 2026-12-25) says \"Boundaries from CNGCFT (National Center of Geodesie, Cartography, Fotogrametry and Remote Sensing), published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 186 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
+    "Dissolved from the publisher's own second level, which carry the first level's code.",
+    "The file's first level is the eight development regions; the 41 counties and Bucharest, its second, are the world pack's admin 1."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "CNGCFT (National Center of Geodesie, Cartography, Fotogrametry and Remote Sensing), published by EuroGeographics",
+    "date": "2015-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "eastern-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:ROU\\.(\\d+\\.\\d+)$"
+  },
+  "states": {
+    "001.001": {
+      "id": "iso:RO-BC"
+    },
+    "001.002": {
+      "id": "iso:RO-BT"
+    },
+    "001.003": {
+      "id": "iso:RO-IS"
+    },
+    "001.004": {
+      "id": "iso:RO-NT"
+    },
+    "001.005": {
+      "id": "iso:RO-SV"
+    },
+    "001.006": {
+      "id": "iso:RO-VS"
+    },
+    "002.001": {
+      "id": "iso:RO-BR"
+    },
+    "002.002": {
+      "id": "iso:RO-BZ"
+    },
+    "002.003": {
+      "id": "iso:RO-CT"
+    },
+    "002.004": {
+      "id": "iso:RO-GL"
+    },
+    "002.005": {
+      "id": "iso:RO-TL"
+    },
+    "002.006": {
+      "id": "iso:RO-VN"
+    },
+    "003.001": {
+      "id": "iso:RO-AG"
+    },
+    "003.002": {
+      "id": "iso:RO-DB"
+    },
+    "003.003": {
+      "id": "iso:RO-IL"
+    },
+    "003.004": {
+      "id": "iso:RO-PH"
+    },
+    "003.005": {
+      "id": "iso:RO-TR"
+    },
+    "003.006": {
+      "id": "iso:RO-CL"
+    },
+    "003.007": {
+      "id": "iso:RO-GR"
+    },
+    "004.001": {
+      "id": "iso:RO-DJ"
+    },
+    "004.002": {
+      "id": "iso:RO-GJ"
+    },
+    "004.003": {
+      "id": "iso:RO-MH"
+    },
+    "004.004": {
+      "id": "iso:RO-OT"
+    },
+    "004.005": {
+      "id": "iso:RO-VL"
+    },
+    "005.001": {
+      "id": "iso:RO-AR"
+    },
+    "005.002": {
+      "id": "iso:RO-CS"
+    },
+    "005.003": {
+      "id": "iso:RO-HD"
+    },
+    "005.004": {
+      "id": "iso:RO-TM"
+    },
+    "006.001": {
+      "id": "iso:RO-BH"
+    },
+    "006.002": {
+      "id": "iso:RO-BN"
+    },
+    "006.003": {
+      "id": "iso:RO-CJ"
+    },
+    "006.004": {
+      "id": "iso:RO-MM"
+    },
+    "006.005": {
+      "id": "iso:RO-SM"
+    },
+    "006.006": {
+      "id": "iso:RO-SJ"
+    },
+    "007.001": {
+      "id": "iso:RO-AB"
+    },
+    "007.002": {
+      "id": "iso:RO-BV"
+    },
+    "007.003": {
+      "id": "iso:RO-CV"
+    },
+    "007.004": {
+      "id": "iso:RO-HR"
+    },
+    "007.005": {
+      "id": "iso:RO-MS"
+    },
+    "007.006": {
+      "id": "iso:RO-SB"
+    },
+    "008.001": {
+      "id": "iso:RO-IF"
+    },
+    "008.002": {
+      "id": "iso:RO-B"
+    }
+  },
+  "known_limits": [
+    "Borders of March 2022."
+  ],
+  "type": "County"
+}

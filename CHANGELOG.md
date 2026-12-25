@@ -24,6 +24,19 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   the settings, asks for others ([docs/naming.md](docs/naming.md#names-in-local-languages)).
 - **Counties and districts worldwide.** `Result.admin2` answers for about 170 more countries, beside
   the US, Canada and India, from packs by region.
+- **Towns by their borders.** Where a pack marks a country's municipalities, `locality` and `city`
+  are the town whose borders hold the point, not the best-scoring town near it or an urban outline
+  that crosses its limits. Towns and postcode areas drawn from open addresses, where no official
+  borders exist, say so: rule `derived` in `sources`, and `Match.derived`, with `Match.accuracy`
+  where they were measured. A smaller place inside the town is the `sublocality`, and leads the
+  label where the point answered it before ("Göreme, Nevşehir, Türkiye"). A town that is only a part
+  of its city is followed by it ("Sumur Bandung, Bandung, Jawa Barat, Indonesia"). Islands the world pack
+  doesn't draw take their country from the unit that holds them. Data without such units answers as
+  before ([docs/naming.md](docs/naming.md#municipal-units)).
+- **States by their borders.** Where a pack holds a country's official states or provinces, they decide
+  `admin1` in place of Natural Earth's line, which is off by a kilometre and more. The state keeps its
+  id and names, `sources["admin1"]` names the layer, and data without such units answers as before
+  ([docs/naming.md](docs/naming.md#official-states)).
 - **`Result.label_parts`**: the names a label is made of, smallest place first, each with its field,
   for a layout of your own ([docs/naming.md](docs/naming.md#the-parts-of-a-label)).
 - `Place.type`, such as "county" or "census division".
@@ -71,6 +84,9 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   the names it has and what is known to be missing.
 - **Credits in the index.** `index-v3.json` has the title, licence, credit line and notice of every
   source ([docs/pack-format.md](docs/pack-format.md#index-v3json)).
+- **European park outlines return**, from the data release after 2026.12.1: 13,473 parks in 36
+  countries, carried over from 2026.11.1 while the EEA's server is down
+  ([docs/parks.md](docs/parks.md#europe-eur-parks)).
 - **Mirrors.** `data.mirrors` and `--mirror` name copies to try first. Each copy is checked against
   the index's SHA-256.
 - **Updates download only what changed.** A release lists every pack with the release it was

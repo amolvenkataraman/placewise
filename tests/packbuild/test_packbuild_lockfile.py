@@ -161,3 +161,27 @@ def test_an_optional_input_archived_but_not_locked_is_left_out(lock, monkeypatch
     monkeypatch.setattr(inputs, "url", lambda source, download: CSV)
     monkeypatch.setattr(inputs, "path", lambda *a, **k: pytest.fail("an unlocked input was read"))
     assert inputs.optional("alpha", "table") is None
+
+
+def test_an_input_row_takes_the_lockfile_s_name_for_the_same_bytes(tmp_path, lock):
+    _locked(lock, _lock_entry("alpha", "table", "table/table.csv", CSV, sha=_sha(TABLE)))
+    row = lockfile.input_row("alpha", "xxx/table.csv", _sha(TABLE), ["XXX"])
+    assert row == {"source": "alpha", "file": "table/table.csv", "sha256": _sha(TABLE), "parts": ["XXX"]}
+    pack = tmp_path / "xxx-2026.12"
+    lockfile.write_inputs(pack, [row])
+    assert lockfile.release_problems(pack, lockfile.load(lock)) == []
+    other = lockfile.input_row("alpha", "xxx/table.csv", "ab" * 32)
+    assert other["file"] == "xxx/table.csv" and other["parts"] is None
+    lockfile.write_inputs(pack, [other])
+    assert "does not accept" in lockfile.release_problems(pack, lockfile.load(lock))[0]
+
+
+def test_states_of_a_pack_are_made_from_that_pack_s_own_inputs(tmp_path, lock):
+    from packbuild.state_borders import build
+
+    (tmp_path / "xxx-2026.12.pw").write_bytes(b"pack")
+    doc = {"iso3": "XXX", "source": {"id": "alpha"}, "units": {"format": "pack", "pack": "xxx"}}
+    assert [r["file"] for r in build._inputs(doc, tmp_path)] == ["xxx/xxx-2026.12.pw"]  # refused: not raw
+    rows = [{"source": s, "file": f"{s}.csv", "sha256": "0a" * 32} for s in ("alpha", "beta")]
+    lockfile.write_inputs(tmp_path / "xxx-2026.12", rows)
+    assert build._inputs(doc, tmp_path) == [{**rows[0], "parts": ["XXX"]}]

@@ -65,15 +65,6 @@ pub struct Entity {
     pub disputed: Value,
 }
 
-fn match_json(m: &Match) -> Value {
-    let mut o = Map::new();
-    o.insert("relation".into(), json!(m.relation));
-    if let Some(km) = m.distance_km {
-        o.insert("distance_km".into(), json!(km));
-    }
-    Value::Object(o)
-}
-
 impl Entity {
     /// `Entity.to_dict()`: fields in order, None and empty values left out.
     pub fn to_json(&self) -> Value {
@@ -107,7 +98,7 @@ impl Entity {
             let ms = self
                 .context_matches
                 .iter()
-                .map(|(k, v)| ((*k).to_string(), match_json(v)))
+                .map(|(k, v)| ((*k).to_string(), v.to_json()))
                 .collect();
             m.insert("context_matches".into(), Value::Object(ms));
         }
@@ -213,6 +204,8 @@ fn json_match(v: &Value) -> Option<Match> {
     Some(Match {
         relation: v.get("relation")?.as_str()?.to_string(),
         distance_km: v.get("distance_km").and_then(Value::as_f64),
+        derived: v.get("derived").and_then(Value::as_bool).unwrap_or(false),
+        accuracy: v.get("accuracy").and_then(Value::as_f64),
     })
 }
 
@@ -406,10 +399,7 @@ pub fn de_facto<C: Container>(
     let order = Order::new(&[DE_FACTO]);
     let a = engine.admin_answer(&order, lat, lon)?;
     let cat = &engine.catalog;
-    let columns = match admin.admin1 {
-        Some(id) => Some((cat.strs_or_empty(id, "code")?, cat.strs_or_empty(id, "name")?)),
-        None => None,
-    };
+    let states = engine.admin1_named(&a)?;
     let facts = engine.facts(None)?;
     let mut named = engine.facts(Some(prefs))?;
     let text = |s: &str| (!s.is_empty()).then(|| s.to_string());
@@ -420,11 +410,8 @@ pub fn de_facto<C: Container>(
         } else {
             None
         };
-        let (mut admin1, mut region) = (None, None);
-        if let (Some((codes, names)), Ok(row)) = (&columns, usize::try_from(a.aidx[i])) {
-            admin1 = text(codes.get(row));
-            region = text(names.get(row));
-        }
+        let state = &states[i];
+        let (admin1, region) = (text(&state.code), text(&state.name));
         let mut found = Vec::new();
         if country.is_some() {
             let mut fields: [Option<PlaceRef>; PLACE_FIELDS.len()] = [None; PLACE_FIELDS.len()];
@@ -436,22 +423,22 @@ pub fn de_facto<C: Container>(
                     format!("{}:{}", cat.key(countries), a.cmode[i].as_str()),
                 ));
             }
-            if let (Some(id), Ok(row), true) = (admin.admin1, usize::try_from(a.aidx[i]), admin1.is_some()) {
-                fields[ADMIN1] = Some(PlaceRef::own(id, row));
-                sources
-                    .0
-                    .push(("admin1", format!("{}:{}", cat.key(id), a.amode[i].as_str())));
+            if let Some((layer, row)) = state.at.filter(|_| admin1.is_some() || state.official) {
+                fields[ADMIN1] = Some(PlaceRef::own(layer, row));
+                sources.0.push(("admin1", state.source.clone()));
             }
-            for (k, rel, km) in matches::matches(&facts, &fields, &sources, lat[i], lon[i], None)? {
+            for (k, rel, km) in matches::matches(&facts, &fields, &sources, lat[i], lon[i], None, None)? {
                 let field = if k == COUNTRY { "country" } else { "region" };
                 let m = Match {
                     relation: rel.as_str().to_string(),
                     distance_km: km,
+                    derived: false,
+                    accuracy: None,
                 };
                 found.push((field, m));
             }
         }
-        let unsure = unsure(&found, near[i], true);
+        let unsure = unsure(&found, near[i], !state.official);
         out.push(Whereabouts {
             city: None,
             region,
@@ -862,13 +849,27 @@ impl<C: Container> Builder<'_, C> {
         place.point = Some((lat, lon));
         place.bbox = Some(bbox);
         place.tier = cat.number(id, "tier", row)?.map(|t| t as i64);
-        place.source = cat.source(id).map(String::from);
+        place.source = self.source_of(id, row)?;
         self.named(&mut place, id, row)?;
         let mut e = blank(place, (lat, lon), bbox, radius.max(0.0), 0.0);
         if self.geometry && polygon {
             e.outline = cat.polygons(id)?.rings_of(row).filter(|r| !r.is_empty());
         }
         Ok(e)
+    }
+
+    /// What the row is from: its own `source` where the layer mixes several, as lookups give it
+    /// (Hyndburn is the ONS's, in a layer whose first source is OCHA), else the layer's first.
+    fn source_of(&self, id: LayerId, row: usize) -> Result<Option<String>, Error> {
+        let cat = &self.engine.catalog;
+        if cat.has_field(id, "source") {
+            if let Some(own) = text(self.engine, id, "source", row)? {
+                if cat.sources(id).contains(&own) {
+                    return Ok(Some(own));
+                }
+            }
+        }
+        Ok(cat.source(id).map(String::from))
     }
 
     /// A post office's place (consts::OFFICE_SOURCES) is named for its area, as lookups name it
@@ -905,7 +906,7 @@ impl<C: Container> Builder<'_, C> {
         let mut place = Place::new(own_id, name, PLACE_KINDS[usize::from(p.kind)]);
         place.aliases.extend(office);
         place.point = Some((p.lat, p.lon));
-        place.source = cat.source(id).map(String::from);
+        place.source = self.source_of(id, p.row)?;
         self.named(&mut place, id, p.row)?;
         Ok(place)
     }
@@ -1035,6 +1036,8 @@ mod tests {
                 Match {
                     relation: "offshore".into(),
                     distance_km: Some(1.0),
+                    derived: false,
+                    accuracy: None,
                 },
             )],
             unsure: (false, true),

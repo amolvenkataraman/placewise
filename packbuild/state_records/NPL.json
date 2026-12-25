@@ -1,0 +1,99 @@
+{
+  "schema": 1,
+  "iso3": "NPL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the units that name its towns, which carry the first level's code.",
+    "The seven provinces, not the world pack's old zones."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Survey Department of Nepal (http://ngiip.gov.np/index.php), UN Resident Coordinators Office in Nepal (https://un.org.np/)",
+    "date": "2024-01-01"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/npl/latest/npl_admin3/npl_admin3.parquet",
+    "sha256": "1201c7687b43c50fd0054134485ec7534060ba753fe30ab1d094fe3086a7165d",
+    "size": 8008812,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "en"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm1_pcode"
+  },
+  "states": {
+    "NP01": {
+      "id": "iso:NP-P1",
+      "name": "Koshi Province",
+      "code": "P1"
+    },
+    "NP02": {
+      "id": "iso:NP-P2",
+      "name": "Madhesh Province",
+      "code": "P2"
+    },
+    "NP03": {
+      "id": "iso:NP-P3",
+      "name": "Bagmati Province",
+      "code": "P3"
+    },
+    "NP04": {
+      "id": "iso:NP-P4",
+      "name": "Gandaki Province",
+      "code": "P4"
+    },
+    "NP05": {
+      "id": "iso:NP-P5",
+      "name": "Lumbini Province",
+      "code": "P5"
+    },
+    "NP06": {
+      "id": "iso:NP-P6",
+      "name": "Karnali Province",
+      "code": "P6"
+    },
+    "NP07": {
+      "id": "iso:NP-P7",
+      "name": "Sudur Paschim Province",
+      "code": "P7"
+    }
+  },
+  "known_limits": [
+    "The world pack still has the 14 zones the constitution of 2015 ended, so each province answers itself, in the file's Latin spelling: its names in Nepali are to come from a source."
+  ],
+  "type": "Province",
+  "contested": [
+    "Kalapani, Limpiyadhura, Lipulekh and Susta stay with the worldview tables."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:NP-BA",
+      "iso:NP-BH",
+      "iso:NP-DH",
+      "iso:NP-GA",
+      "iso:NP-JA",
+      "iso:NP-KA",
+      "iso:NP-KO",
+      "iso:NP-LU",
+      "iso:NP-MA",
+      "iso:NP-ME",
+      "iso:NP-NA",
+      "iso:NP-RA",
+      "iso:NP-SA",
+      "iso:NP-SE"
+    ],
+    "why": "the zones ended with the constitution of 2015, which made the seven provinces"
+  }
+}

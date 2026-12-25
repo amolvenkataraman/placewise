@@ -55,7 +55,8 @@ def build(geo, lat, lon, found, locked, prefs=None):
                 near=tuple(nearby(e) for e in near[i]), airport=nearby(airport[i]), water=nearby(water[i]),
                 disputed=None if d is None else admin.disputed(*d, locked, view_prefs), sources=sources[i],
                 matches={
-                    k: _WITHIN if rel == "within" else Match(_RELATIONS[rel], km) for k, rel, km in matches[i]
+                    k: _WITHIN if rel == "within" and not drawn[0] else Match(_RELATIONS[rel], km, *drawn)
+                    for k, rel, km, *drawn in matches[i]
                 },
                 data_version=data_version,
             )
@@ -70,6 +71,18 @@ def _places(geo, spec, prefs):
     "", "sublocality" or "admin2"; a borough, a post office's area or a view's unit or name keeps
     the name its rule gives it)."""
     return geo.layers.places(spec, prefs if geo.names.any else None)
+
+
+def _leading(get):
+    """What tells which names the label has before the state's (results/label.rs, Leading::read): the
+    sources of the smaller place, the town and the city, the city's id, and the first field of the
+    label as it was, since a rename cites its rule as the source."""
+    sources, city, parts = get("sources") or {}, get("city"), get("label_parts")
+    return (
+        tuple(sources.get(f) for f in ("sublocality", "locality", "city")),
+        city.id if city else None,
+        parts[0].field if parts else None,
+    )
 
 
 def compose(label_settings, fields):
@@ -99,5 +112,6 @@ def compose(label_settings, fields):
         label_settings.style, label_settings.template, bool(label_settings.parks), places,
         regions[0].name if regions else None, parks, airport.place.name if airport else None,
         water.place.name if water else None, country.name_en if country else None,
+        *_leading(get),
     )  # fmt: skip
     return label, tuple(LabelPart(*p) for p in made_of)

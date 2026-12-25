@@ -126,7 +126,9 @@ def test_eea_code_overrides():
     [("2001221 Sarek", "Sarek"), ("Gaujas Nacionālais parks NZ 3822", "Gaujas Nacionālais parks"),
      ("P N DELLE DOLOMITI BELLUNESI", "P N Delle Dolomiti Bellunesi"),
      ("  Plitvička   jezera ", "Plitvička jezera"),
-     ("Ecrins", "Ecrins"), ("12345", "")],
+     ("Ecrins", "Ecrins"), ("12345", ""),
+     # the EEA's file has some Italian names in UTF-8 read as Latin-1, twice
+     ("Rocciavr\u00c3\u0192\u00c2\u00a8", "Rocciavrè")],
 )  # fmt: skip
 def test_eea_names(raw, clean):
     assert tiers.eea_name(raw) == clean

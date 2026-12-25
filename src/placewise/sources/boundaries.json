@@ -29,9 +29,12 @@
         "credit": "OCHA, Common Operational Datasets - Administrative Boundaries (COD-AB), Humanitarian Data Exchange: https://data.humdata.org/dataset/cod-ab-global (global admin 2) and https://data.humdata.org/dataset/cod-ab-<ISO 3166-1 alpha-3 code> (each country's file), CC BY 3.0 IGO; each country's original source is named in the dataset's metadata.",
         "caveat": "CHN, CUB, MAR and TJK: the upstream national source is not named by OCHA or FAO (FAO contributed these files, edge-matched to FAO GAUL; China's likely derives from NGCC data); licensed by OCHA under CC BY 3.0 IGO, on whose published licence placewise relies (maintainer decision, 2026-12-16; placewise-data research/sources/ocha-cod-ab.md).",
         "used_in": [
-          "world-admin2/admin2"
+          "world-admin2/admin2",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
+          "origin_admin0": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/{iso3}/latest/{iso3}_admin0/{iso3}_admin0.parquet",
           "global_admin2": "https://data.humdata.org/dataset/70f1cb54-a30c-43b2-a751-44e77d8f5ade/resource/ccb21eb7-0a2e-4518-beee-e131317a3b47/download/global_admin2.gdb.zip",
           "global_metadata": "https://data.humdata.org/dataset/70f1cb54-a30c-43b2-a751-44e77d8f5ade/resource/6f58b11a-89f3-4ebe-b352-5e08b728d34f/download/global_admin_boundaries_metadata_latest.csv"
         },
@@ -42,9 +45,11 @@
         "name": "geoBoundaries gbOpen (William & Mary geoLab)",
         "url": "https://www.geoboundaries.org",
         "licence": "CC-BY-4.0",
-        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata.",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata (Latvia: Valsts zemes dienests, State Land Service, 2021).",
         "used_in": [
-          "world-admin2/admin2"
+          "world-admin2/admin2",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "metadata": "https://www.geoboundaries.org/api/current/gbOpen/ALL/ALL/",
@@ -62,7 +67,9 @@
         "licence": "CC-BY-3.0-IGO",
         "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org, from OCHA's Common Operational Datasets on the Humanitarian Data Exchange (Egypt: OCHA ROMENA and CAPMAS; Uzbekistan: OCHA ROCCA; Cabo Verde: OCHA ROWCA), CC BY 3.0 IGO; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
         "used_in": [
-          "world-admin2/admin2"
+          "world-admin2/admin2",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "egy_adm2": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/EGY/ADM2/geoBoundaries-EGY-ADM2-all.zip",
@@ -78,7 +85,9 @@
         "licence": "LicenseRef-public-domain",
         "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
         "used_in": [
-          "world-admin2/admin2"
+          "world-admin2/admin2",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "ben_adm2": "https://www.geoboundaries.org/data/snapshots/1c423398df24ddf6e730b116567d2181c9782778d0459c3f3b76ca2f9f12b6bc/gbOpen/BEN/ADM2/geoBoundaries-BEN-ADM2-all.zip",
@@ -157,7 +166,9 @@
           "usa/cbsa",
           "usa/csa",
           "usa/postal_cities",
-          "usa-zip/zcta"
+          "usa-zip/zcta",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "state": "https://www2.census.gov/geo/tiger/GENZ2025/shp/cb_2025_us_state_500k.zip",
@@ -178,7 +189,9 @@
           "can/provinces",
           "can/cd",
           "can/csd",
-          "can/cma"
+          "can/cma",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "provinces": "https://www12.statcan.gc.ca/census-recensement/2021/geo/sip-pis/boundary-limites/files-fichiers/lpr_000b21a_e.zip",
@@ -439,12 +452,30 @@
         "used_in": [
           "jpn/admin2",
           "jpn/prefectures",
-          "jpn/municipalities"
+          "jpn/municipalities",
+          "jpn-states/states"
         ],
         "downloads": {
           "n03": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2026/N03-20260101_GML.zip"
         },
         "notes": "Licence per the dataset page: 'このデータの使用許諾条件: オープンデータ（CC_BY_4.0）'. Prefectures and municipalities (市区町村, wards of designated cities separately), reference date 2026-01-01, JGD2011 geographic. Built from GSI's Digital Map (Fundamental Geospatial Data) administrative boundaries (測量法に基づく国土地理院長承認（複製）). Includes the Northern Territories municipalities and Takeshima under Okinoshima town as Japan administers on paper: Japan's official view, usable for the official-boundary view as well as for admin2."
+      }
+    ],
+    "bel": [
+      {
+        "id": "statbel-statistical-sectors",
+        "name": "Statistical sectors of Belgium 2026, Statbel",
+        "url": "https://statbel.fgov.be/en/open-data/statistical-sectors-2026",
+        "licence": "CC-BY-4.0",
+        "credit": "Statbel (Directorate-general Statistics - Statistics Belgium), Statistical sectors 2026, file of 2026-06-23, https://statbel.fgov.be/en/open-data/statistical-sectors-2026, CC BY 4.0; municipal borders by the General Administration of Patrimonial Documentation (FPS Finance); joined into communes and simplified by placewise",
+        "used_in": [
+          "bel-municipal/admin4",
+          "bel-states/states"
+        ],
+        "downloads": {
+          "sectors": "https://statbel.fgov.be/sites/default/files/files/opendata/Statistische%20sectoren/sh_statbel_statistical_sectors_3812_20260101.sqlite.zip"
+        },
+        "notes": "Licence per https://statbel.fgov.be/en/open-data (read 2026-12-25): \"Statbel's open data are published under the Creative Commons Attribution 4.0 license (CC BY 4.0).\" The zip's own \"Licence open data\" (2015) asks for the source and the date of the last update. 20,781 statistical sectors, each with its commune, province and region; 565 communes joined from them (packbuild/municipal_borders/read/members.py). Belgian Lambert 2008 (EPSG:3812), accuracy 1/10,000."
       }
     ],
     "deu": [
@@ -453,12 +484,16 @@
         "name": "Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG",
         "url": "https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html",
         "licence": "DL-DE-BY-2.0",
-        "credit": "© BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Daten geändert",
+        "credit": "© BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf; Daten geändert",
         "used_in": [
           "deu/admin2",
           "deu/laender",
           "deu/kreise",
-          "deu/gemeinden"
+          "deu/gemeinden",
+          "deu-municipal/admin3",
+          "deu-states/states",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "vg250": "https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip"
@@ -477,12 +512,46 @@
           "fra/admin2",
           "fra/regions",
           "fra/departements",
-          "fra/communes"
+          "fra/communes",
+          "fra-municipal/admin4",
+          "fra-states/states",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "admin_express": "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG-CARTO/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01.7z"
         },
         "notes": "Régions, départements (101 incl. overseas), arrondissements, EPCI and communes matching the Code officiel géographique of 1 January 2026; CARTO is the generalised edition for maps, WGS84 for all of France incl. overseas. IGN data are open under the Licence Ouverte 2.0 since 2021."
+      }
+    ],
+    "nld": [
+      {
+        "id": "bag-woonplaats",
+        "name": "Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster",
+        "url": "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&request=GetCapabilities",
+        "licence": "CC0-1.0",
+        "credit": "Kadaster, Basisregistratie Adressen en Gebouwen (BAG), woonplaatsen of 2026-12-25, PDOK, CC0 1.0",
+        "used_in": [
+          "nld-municipal/admin3"
+        ],
+        "downloads": {
+          "woonplaats": "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=bag:woonplaats&outputFormat=application/json&srsName=EPSG:4326&sortBy=identificatie&count=1000&startIndex=0"
+        },
+        "notes": "The service's capabilities (read 2026-12-25): AccessConstraints \"https://creativecommons.org/publicdomain/zero/1.0/deed.nl\", Fees \"none\". 2,503 woonplaatsen, the place names of Dutch addresses, each designated by its gemeente. The service is live and answers 1,000 rows at a time: the locked file is three pages one after another, as answered on 2026-12-25, and can't be downloaded again."
+      },
+      {
+        "id": "kadaster-bestuurlijke-gebieden",
+        "name": "Bestuurlijke Gebieden 2026, Kadaster",
+        "url": "https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml",
+        "licence": "CC-BY-4.0",
+        "credit": "Kadaster, Bestuurlijke Gebieden 2026 (Basisregistratie Kadaster), PDOK, https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml, CC BY 4.0; joined into provinces and simplified by placewise",
+        "used_in": [
+          "nld-states/states"
+        ],
+        "downloads": {
+          "gebieden": "https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/downloads/BestuurlijkeGebieden_2026.gpkg"
+        },
+        "notes": "The feed's rights (read 2026-12-25): \"https://creativecommons.org/licenses/by/4.0/deed.nl\". 342 gemeenten of 2026, each with its province's code; Dutch national grid (EPSG:28992). Without Bonaire, Saba and Sint Eustatius."
       }
     ],
     "gbr": [
@@ -494,7 +563,9 @@
         "credit": "Source: Office for National Statistics licensed under the Open Government Licence v.3.0. Contains OS data © Crown copyright and database right 2025",
         "used_in": [
           "gbr/admin2",
-          "gbr/lad"
+          "gbr/lad",
+          "world/countries",
+          "world/admin1"
         ],
         "downloads": {
           "lad": "https://open-geography-portalx-ons.hub.arcgis.com/api/download/v1/items/54b2a8f849f743aea669488cab415c8f/geojson?layers=0"
@@ -591,6 +662,180 @@
           "dza-sa/admin2",
           "dza-sa/admin3"
         ]
+      }
+    ],
+    "ita": [
+      {
+        "id": "istat-confini",
+        "name": "Confini delle unità amministrative a fini statistici, 1 January 2026, Istat",
+        "url": "https://www.istat.it/it/archivio/222527",
+        "licence": "CC-BY-4.0",
+        "credit": "Istat (Istituto Nazionale di Statistica), Confini delle unità amministrative a fini statistici al 1° gennaio 2026, https://www.istat.it/it/archivio/222527, CC BY 4.0; joined into provinces and simplified by placewise",
+        "used_in": [
+          "ita-municipal/admin3",
+          "ita-states/states"
+        ],
+        "downloads": {
+          "comuni": "https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip"
+        },
+        "notes": "The publisher's own file, the detailed edition (EPSG:32632). Its legal notes (https://www.istat.it/note-legali/, read 2026-12-25): \"Salvo diversa indicazione, tutti i contenuti pubblicati su questo sito sono soggetti alla licenza Creative Commons – Attribuzione – versione 4.0\". 7,896 comuni with the 110 units of the second level as of the Sardinian reform of 1 January 2026."
+      }
+    ],
+    "cze": [
+      {
+        "id": "cuzk-ruian",
+        "name": "RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK",
+        "url": "https://services.cuzk.cz/shp/stat/",
+        "licence": "CC-BY-4.0",
+        "credit": "© ČÚZK, 2026: Český úřad zeměměřický a katastrální, RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0, terms: https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx; joined into kraje and simplified by placewise",
+        "used_in": [
+          "cze-municipal/admin3",
+          "cze-states/states"
+        ],
+        "downloads": {
+          "stat": "https://services.cuzk.cz/shp/stat/epsg-5514/1.zip"
+        },
+        "notes": "The publisher's own file (S-JTSK, EPSG:5514): 6,258 obce, each with its okres and kraj. The service writes the file again every day, so the locked one can't be downloaded again. ČÚZK's terms: https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx (read 2026-12-25)."
+      }
+    ],
+    "nor": [
+      {
+        "id": "kartverket-administrative-enheter",
+        "name": "Administrative enheter kommuner, Kartverket",
+        "url": "https://www.kartverket.no",
+        "licence": "CC-BY-4.0",
+        "credit": "© Kartverket (https://www.kartverket.no), Administrative enheter kommuner, 17 December 2026, CC BY 4.0; joined into fylker and simplified by placewise",
+        "used_in": [
+          "nor-municipal/admin2",
+          "nor-states/states"
+        ],
+        "downloads": {
+          "kommuner": "https://nedlasting.geonorge.no/geonorge/Basisdata/Kommuner/FGDB/Basisdata_0000_Norge_25833_Kommuner_FGDB.zip"
+        },
+        "notes": "The publisher's own file (EPSG:25833): 357 kommuner of 15 fylker, out to the territorial limit. The service writes it again from time to time under the same address, so the locked one can't be downloaded again later. Terms: https://www.kartverket.no/api-og-data/vilkar-for-bruk (read 2026-12-25)."
+      }
+    ],
+    "svn": [
+      {
+        "id": "gurs-rpe",
+        "name": "Register prostorskih enot (register of spatial units), GURS",
+        "url": "https://www.e-prostor.gov.si",
+        "licence": "CC-BY-4.0",
+        "credit": "Geodetska uprava Republike Slovenije, Register prostorskih enot, 20. 12. 2026, https://www.e-prostor.gov.si, CC BY 4.0; GeoJSON by the stefanb/gurs-rpe project; simplified by placewise",
+        "used_in": [
+          "svn-municipal/admin2",
+          "svn-states/states"
+        ],
+        "downloads": {
+          "obcine": "https://raw.githubusercontent.com/stefanb/gurs-rpe/8e3f906d072182e7e87222d912f3511b45262d63/data/OBCINE.geojson"
+        },
+        "notes": "Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. Compared with GURS's own service (ipi.eprostor.gov.si) on 2026-12-25: all 212 občine have the same borders. GURS's terms (https://www.e-prostor.gov.si/fileadmin/struktura/Preberi_me.docx, read 2026-12-25) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication."
+      }
+    ],
+    "aut": [
+      {
+        "id": "statistik-austria-gemeinden",
+        "name": "Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria",
+        "url": "https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1",
+        "licence": "CC-BY-4.0",
+        "credit": "Datenquelle: Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2026, CC BY 4.0; joined into Länder and simplified by placewise",
+        "used_in": [
+          "aut-municipal/admin3",
+          "aut-states/states"
+        ],
+        "downloads": {
+          "gemeinden": "https://www.statistik.gv.at/gs-open/GEODATA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GEODATA:STATISTIK_AUSTRIA_GEM_20260101&outputFormat=SHAPE-ZIP&format_options=CHARSET:UTF-8"
+        },
+        "notes": "Licence per the publisher's page (read 2026-12-25): \"Lizenz Creative Commons Namensnennung 4.0 International\". The publisher's own file (EPSG:31287), 2,114 units: 2,091 Gemeinden and the 23 districts of Vienna, joined here into the city. The service writes the time into every zip it sends, so only an archived copy has the checksum in the lock; the borders in it are the same each time."
+      }
+    ],
+    "lva": [
+      {
+        "id": "geoboundaries",
+        "name": "geoBoundaries gbOpen (William & Mary geoLab)",
+        "url": "https://www.geoboundaries.org",
+        "licence": "CC-BY-4.0",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata (Latvia: Valsts zemes dienests, State Land Service, 2021).",
+        "used_in": [
+          "lva-municipal/admin2",
+          "lva-states/states"
+        ],
+        "downloads": {
+          "lva_adm2": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM2/geoBoundaries-LVA-ADM2.geojson",
+          "lva_adm1": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM1/geoBoundaries-LVA-ADM1.geojson"
+        },
+        "notes": "geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The State Land Service (VZD) publishes its address register, with these borders, under CC BY 4.0 (https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati, read 2026-12-25). Compared with its file of 2026-12-25: 562 of 587 names have the same borders, 25 changed since 2021. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json."
+      }
+    ],
+    "lux": [
+      {
+        "id": "act-limites-administratives",
+        "name": "Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie",
+        "url": "https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/",
+        "licence": "CC0-1.0",
+        "credit": "Administration du cadastre et de la topographie (Luxembourg), Limites administratives, 5 December 2026, https://data.public.lu, CC0 1.0",
+        "used_in": [
+          "lux-municipal/admin2"
+        ],
+        "downloads": {
+          "limadmin": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20261205-041955/limadmin-shp.zip"
+        },
+        "notes": "The publisher's own file (EPSG:2169), written again every month: the 100 communes since 1 September 2023. The portal gives its licence as Creative Commons Zero (CC0)."
+      }
+    ],
+    "fin": [
+      {
+        "id": "statfin-municipalities",
+        "name": "Municipality-based statistical units 2026, Statistics Finland",
+        "url": "https://stat.fi/en/services/statistical-data-services/open-data-and-interfaces/interface-use-of-geographic-data",
+        "licence": "CC-BY-4.0",
+        "credit": "Source: Statistics Finland, municipalities and regions of 1 January 2026 (1:1,000,000), downloaded from its interface service (geo.stat.fi) on 25 December 2026 with the licence CC BY 4.0; simplified by placewise",
+        "used_in": [
+          "fin-municipal/admin2",
+          "fin-states/states"
+        ],
+        "downloads": {
+          "kunta": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:kunta1000k_2026",
+          "maakunta": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:maakunta1000k_2026"
+        },
+        "notes": "The publisher's own service (EPSG:3067): 308 kunta and 19 maakunta; Åland's 16 kunta are left out, as Åland has a country code of its own. The service writes the time into every answer, so the locked file can't be downloaded again. Terms: https://stat.fi/en/about-us/get-to-know-statistics-finland/legislation/terms-of-use (read 2026-12-25)."
+      }
+    ],
+    "prt": [
+      {
+        "id": "dgt-caop",
+        "name": "Carta Administrativa Oficial de Portugal 2025 (CAOP2025), Direção-Geral do Território",
+        "url": "https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop",
+        "licence": "CC-BY-4.0",
+        "credit": "Fonte: Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal 2025 (CAOP2025), https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); joined into distritos and simplified by placewise",
+        "used_in": [
+          "prt-municipal/admin2",
+          "prt-states/states"
+        ],
+        "downloads": {
+          "continente": "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_continente:cont_municipios",
+          "acores_central_oriental": "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_cen_ori_municipios",
+          "acores_ocidental": "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_oci_municipios",
+          "madeira": "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_ram:ram_municipios"
+        },
+        "notes": "The publisher's own services: 308 municípios, the Azores and Madeira among them, on 31 December 2025. They write the time into every answer, so the locked files can't be downloaded again. Terms: the metadata of its three parts, https://snig.dgterritorio.gov.pt/rndg/srv/por/catalog.search#/metadata/198497815bf647ecaa990c34c42e932e (mainland), d9ca5eef-9860-4f5b-99a8-10661208d727 (Azores), 78aef3be-0232-43ad-9dd5-fcdce15da03f (Madeira) (read 2026-12-25)."
+      }
+    ],
+    "isl": [
+      {
+        "id": "natt-is50v",
+        "name": "IS 50V Mörk (boundaries), Náttúrufræðistofnun",
+        "url": "https://gatt.natt.is/geonetwork/srv/eng/catalog.search#/metadata/A1919501-BA1F-4AEE-ABB8-00A3217258AA",
+        "licence": "CC-BY-4.0",
+        "credit": "\"IS 50V Mörk\" (18 December 2026) by Náttúrufræðistofnun (Natural Science Institute of Iceland), https://www.natt.is, is licensed under CC BY 4.0; joined into regions and simplified by placewise",
+        "used_in": [
+          "isl-municipal/admin2",
+          "isl-states/states"
+        ],
+        "downloads": {
+          "sveitarfelog": "https://gis.natt.is/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3057&typeNames=IS_50V:mork_sveitarf_svaedi"
+        },
+        "notes": "The publisher's own service (EPSG:3057): 61 municipalities. It writes the time into every answer, so the locked file can't be downloaded again. Terms: https://www.natt.is/en/resources/open-data and the dataset's metadata (read 2026-12-25)."
       }
     ]
   },

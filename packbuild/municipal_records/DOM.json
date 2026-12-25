@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "iso3": "DOM",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The distrito municipal is the finest unit with its own local government; it bears the name people say where they live: Punta Cana, Cabarete, Bayahíbe, Las Galeras. Its municipio is the city.",
+    "Level choice only: on 2026-12-25 the maintainer, asked \"Should I switch the Dominican Republic to the finer borders?\", answered \"Use finer borders\", as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Checked on 60,000 places: the distrito or its municipio is the town written for 91.1% of the people near them, the municipio alone for 88.8%, the published packs' town for 79.6%."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Oficina Nacional de Estadística",
+    "date": "2017-09-06"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/dom/latest/dom_admin3/dom_admin3.parquet",
+      "sha256": "dcd4736987e467d809d3afd1945f0ba379fdb94d1654a7703991043e99a63b56",
+      "size": 3377368,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    },
+    "admin4": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/dom/latest/dom_admin4/dom_admin4.parquet",
+      "sha256": "c790e4fa58992908317f128283dffca5afd47bc4c6d46f62b60582e26f955795",
+      "size": 5295856,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm4_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm4_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin4",
+  "known_limits": [
+    "Borders of 2017: changes since then are missing.",
+    "The source calls the distrito municipal of Punta Cana Verón Punta Cana; Punta Cana is shown. This name isn't approved yet.",
+    "GeoNames has other names for El Cercado (Cercado Abajo), Villa Montellano (Monte Llano) and Azua (Municipio de Azua), so these aren't linked and have no names in other languages.",
+    "Pantoja, Palmarejo-Villa Linda and La Guáyiga aren't put under their municipio (Los Alcarrizos, Pedro Brand), which GeoNames' world pack doesn't have as a town."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "strip_prefix": [
+      "Municipio "
+    ],
+    "replace": [
+      [
+        " \\(D\\.M\\.\\)$",
+        ""
+      ]
+    ],
+    "spelling": {
+      "Verón Punta Cana": "Punta Cana"
+    }
+  },
+  "links": {
+    "codab:DO09010101": "",
+    "codab:DO04030401": "geonames:9294278",
+    "codab:DO05020301": "",
+    "codab:DO09030801": "",
+    "codab:DO07020102": "",
+    "codab:DO10010102": ""
+  },
+  "rollups": [
+    {
+      "by": "adm3_pcode",
+      "name": "adm3_name",
+      "matches": "^Municipio (.+)$",
+      "optional": true,
+      "why": "a distrito municipal is part of its municipio"
+    },
+    {
+      "city": "geonames:3492908",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "DO080201",
+          "DO080202",
+          "DO080203"
+        ]
+      },
+      "why": "Santo Domingo Este, Oeste and Norte were one municipio with the capital until 2001 and are its built-up area; people write either name"
+    },
+    {
+      "city": "geonames:3500957",
+      "where": {
+        "column": "adm3_pcode",
+        "equals": "DO100303"
+      },
+      "why": "Villa Hermosa was cut from La Romana and is one built-up area with it; most places there write La Romana"
+    }
+  ]
+}

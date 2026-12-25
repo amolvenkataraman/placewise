@@ -97,8 +97,15 @@ def _far(n):
 
 
 def _how(match):
-    """ "" inside the place; " · 3.1 km away, not inside" for a fallback (Result.matches)."""
-    if match is None or match.relation.value == "within":
+    """ "" inside the place; " · 3.1 km away, not inside" for a fallback (Result.matches);
+    " · approximate border" after either where the place's border was drawn, not published."""
+    if match is None:
+        return ""
+    return _far_off(match) + (f"{const.SEPARATOR}{const.DERIVED}" if match.derived else "")
+
+
+def _far_off(match):
+    if match.relation.value == "within":
         return ""
     far = f"{km(match.distance_km)} " if match.distance_km is not None else ""
     if match.relation.value == "offshore":

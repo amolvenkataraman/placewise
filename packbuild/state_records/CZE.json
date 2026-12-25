@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "iso3": "CZE",
+  "status": "draft",
+  "reasons": [
+    "Each obec carries the code of its kraj. The 13 kraje and Prague are the world pack's admin 1."
+  ],
+  "source": {
+    "id": "cuzk-ruian",
+    "licence": "CC-BY-4.0",
+    "upstream": "Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN",
+    "date": "2026-12-24"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://services.cuzk.cz/shp/stat/epsg-5514/1.zip",
+    "sha256": "38386bc3d9a303c93c81cf1b341581ffea45c7bf479b45a1e33584d678ca2578",
+    "size": 252713220,
+    "format": "shapefile",
+    "member": "1/OBCE_P.shp",
+    "id": {
+      "column": "KOD",
+      "prefix": "ruian:obec:"
+    },
+    "names": [
+      {
+        "column": "NAZEV",
+        "tag": "cs"
+      }
+    ],
+    "type": {
+      "value": "obec"
+    }
+  },
+  "state": {
+    "column": "VUSC_KOD"
+  },
+  "states": {
+    "108": {
+      "id": "iso:CZ-VY"
+    },
+    "116": {
+      "id": "iso:CZ-JM"
+    },
+    "124": {
+      "id": "iso:CZ-OL"
+    },
+    "132": {
+      "id": "iso:CZ-MO"
+    },
+    "141": {
+      "id": "iso:CZ-ZL"
+    },
+    "19": {
+      "id": "iso:CZ-PR"
+    },
+    "27": {
+      "id": "iso:CZ-ST"
+    },
+    "35": {
+      "id": "iso:CZ-JC"
+    },
+    "43": {
+      "id": "iso:CZ-PL"
+    },
+    "51": {
+      "id": "iso:CZ-KA"
+    },
+    "60": {
+      "id": "iso:CZ-US"
+    },
+    "78": {
+      "id": "iso:CZ-LI"
+    },
+    "86": {
+      "id": "iso:CZ-KR"
+    },
+    "94": {
+      "id": "iso:CZ-PA"
+    }
+  },
+  "type": "Region",
+  "known_limits": [
+    "Borders of 24 December 2026."
+  ]
+}

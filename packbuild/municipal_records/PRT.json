@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "iso3": "PRT",
+  "status": "draft",
+  "reasons": [
+    "The município (concelho) is the municipality and the town addresses and people name: Lisboa, Sintra, Cascais, Funchal.",
+    "The freguesia below it is a parish, which few people name on its own.",
+    "DGT's own official map of 2025 (CAOP2025), with the Azores and Madeira: 308 municípios. COD-AB's borders came through EuroGeographics."
+  ],
+  "source": {
+    "id": "dgt-caop",
+    "licence": "CC-BY-4.0",
+    "upstream": "Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal",
+    "date": "2025-12-31"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_continente:cont_municipios",
+      "pages": [
+        "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_cen_ori_municipios",
+        "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_oci_municipios",
+        "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_ram:ram_municipios"
+      ],
+      "sha256": "a9e3432a453c1ccda5d0f69f0dd74ddc3230ec6096c4bb412c3dda4415c2aee2",
+      "size": 44662635,
+      "format": "geojson",
+      "id": {
+        "column": "dtmn",
+        "prefix": "dtmn:"
+      },
+      "names": [
+        {
+          "column": "municipio",
+          "tag": "pt"
+        }
+      ],
+      "type": {
+        "value": "município"
+      }
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "pt",
+    "town_names": true,
+    "english": [
+      "dtmn:1506",
+      "dtmn:4206",
+      "dtmn:0206",
+      "dtmn:1401",
+      "dtmn:0314",
+      "dtmn:0310",
+      "dtmn:0403"
+    ]
+  },
+  "links": {
+    "dtmn:4501": "geonames:3373251"
+  },
+  "rollups": [],
+  "known_limits": [
+    "A concelho answers with one town, also in its other towns: Fátima answers Ourém, Ericeira Mafra, Queluz Sintra, Estoril Cascais, Rio Tinto Gondomar, Ermesinde Valongo, Quarteira and Vilamoura Loulé, Sagres Vila do Bispo, as their addresses mostly do."
+  ]
+}

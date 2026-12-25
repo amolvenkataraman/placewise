@@ -1,0 +1,216 @@
+{
+  "schema": 1,
+  "iso3": "ESP",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: the provinces the units are matched to are the published pack's, from COD-AB, whose file of Spain is published by EuroGeographics (data.humdata.org, cod-ab-esp, read 2026-12-25). EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 204 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
+    "The municipios carry no province, so each goes to the province that holds most of it. The 50 provinces, Ceuta and Melilla are the world pack's."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Instituto Geográfico Nacional (IGN), by Esri España's open data",
+    "date": "2018"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/ESP/ADM3/geoBoundaries-ESP-ADM3.geojson",
+    "sha256": "ccce612ee6275d91e2d2fcccf7912087dcc72377abec6c8e20c65089ecb48564",
+    "size": 149105849,
+    "format": "geojson",
+    "id": {
+      "column": "shapeID",
+      "prefix": "geoboundaries:"
+    },
+    "names": [
+      {
+        "column": "shapeName",
+        "tag": "und"
+      }
+    ],
+    "type": {
+      "value": "municipio"
+    }
+  },
+  "state": {
+    "within": {
+      "level": "admin2",
+      "format": "pack",
+      "pack": "southern-europe",
+      "layer": "admin2",
+      "source": {
+        "id": "ocha-cod-ab",
+        "licence": "CC-BY-3.0-IGO",
+        "upstream": "Centro Nacional de Información Geográfica (CNIG)",
+        "date": "2024-12-31"
+      }
+    },
+    "matches": "^codab:ESP\\.(\\d+\\.\\d+)$"
+  },
+  "type": "Province",
+  "states": {
+    "001.001": {
+      "id": "iso:ES-AL"
+    },
+    "001.002": {
+      "id": "iso:ES-CA"
+    },
+    "001.003": {
+      "id": "iso:ES-CO"
+    },
+    "001.004": {
+      "id": "iso:ES-GR"
+    },
+    "001.005": {
+      "id": "iso:ES-H"
+    },
+    "001.006": {
+      "id": "iso:ES-J"
+    },
+    "001.007": {
+      "id": "iso:ES-MA"
+    },
+    "001.008": {
+      "id": "iso:ES-SE"
+    },
+    "002.001": {
+      "id": "iso:ES-HU"
+    },
+    "002.002": {
+      "id": "iso:ES-TE"
+    },
+    "002.003": {
+      "id": "iso:ES-Z"
+    },
+    "003.001": {
+      "id": "iso:ES-O"
+    },
+    "004.001": {
+      "id": "iso:ES-PM"
+    },
+    "005.001": {
+      "id": "iso:ES-GC"
+    },
+    "005.002": {
+      "id": "iso:ES-TF"
+    },
+    "006.001": {
+      "id": "iso:ES-S"
+    },
+    "007.001": {
+      "id": "iso:ES-AV"
+    },
+    "007.002": {
+      "id": "iso:ES-BU"
+    },
+    "007.003": {
+      "id": "iso:ES-LE"
+    },
+    "007.004": {
+      "id": "iso:ES-P"
+    },
+    "007.005": {
+      "id": "iso:ES-SA"
+    },
+    "007.006": {
+      "id": "iso:ES-SG"
+    },
+    "007.007": {
+      "id": "iso:ES-SO"
+    },
+    "007.008": {
+      "id": "iso:ES-VA"
+    },
+    "007.009": {
+      "id": "iso:ES-ZA"
+    },
+    "008.001": {
+      "id": "iso:ES-AB"
+    },
+    "008.002": {
+      "id": "iso:ES-CR"
+    },
+    "008.003": {
+      "id": "iso:ES-CU"
+    },
+    "008.004": {
+      "id": "iso:ES-GU"
+    },
+    "008.005": {
+      "id": "iso:ES-TO"
+    },
+    "009.001": {
+      "id": "iso:ES-B"
+    },
+    "009.002": {
+      "id": "iso:ES-GI"
+    },
+    "009.003": {
+      "id": "iso:ES-L"
+    },
+    "009.004": {
+      "id": "iso:ES-T"
+    },
+    "010.001": {
+      "id": "iso:ES-A"
+    },
+    "010.002": {
+      "id": "iso:ES-CS"
+    },
+    "010.003": {
+      "id": "iso:ES-V"
+    },
+    "011.001": {
+      "id": "iso:ES-BA"
+    },
+    "011.002": {
+      "id": "iso:ES-CC"
+    },
+    "012.001": {
+      "id": "iso:ES-C"
+    },
+    "012.002": {
+      "id": "iso:ES-LU"
+    },
+    "012.003": {
+      "id": "iso:ES-OR"
+    },
+    "012.004": {
+      "id": "iso:ES-PO"
+    },
+    "013.001": {
+      "id": "iso:ES-M"
+    },
+    "014.001": {
+      "id": "iso:ES-MU"
+    },
+    "015.001": {
+      "id": "iso:ES-NA"
+    },
+    "016.001": {
+      "id": "iso:ES-VI"
+    },
+    "016.002": {
+      "id": "iso:ES-SS"
+    },
+    "016.003": {
+      "id": "iso:ES-BI"
+    },
+    "017.001": {
+      "id": "iso:ES-LO"
+    },
+    "018.001": {
+      "id": "iso:ES-CE"
+    },
+    "019.001": {
+      "id": "iso:ES-ML"
+    }
+  },
+  "contested": [
+    "Ceuta, Melilla, Olivenza and the plazas de soberanía stay with the worldview tables."
+  ],
+  "known_limits": [
+    "Municipios of 2018.",
+    "Ground shared by several municipios (faceries, communal woods) that the file gives to none keeps the world pack's line."
+  ]
+}

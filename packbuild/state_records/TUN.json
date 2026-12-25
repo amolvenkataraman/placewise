@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "iso3": "TUN",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap.",
+    "Natural Earth draws Ariana and Manouba as one, called Manouba: Ariana city answered in Manouba, Manouba city in Tunis."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Institut National de la Statistique Tunisie",
+    "date": "2022-08-15"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "world-country",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:TUN\\.(\\d+\\.\\d+)$"
+  },
+  "states": {
+    "001.001": {
+      "id": "iso:TN-11"
+    },
+    "001.002": {
+      "id": "iso:TN-12",
+      "name": "Ariana",
+      "code": "12"
+    },
+    "001.003": {
+      "id": "iso:TN-13"
+    },
+    "001.004": {
+      "id": "iso:TN-14"
+    },
+    "001.005": {
+      "id": "iso:TN-21"
+    },
+    "001.006": {
+      "id": "iso:TN-22"
+    },
+    "001.007": {
+      "id": "iso:TN-23"
+    },
+    "002.001": {
+      "id": "iso:TN-31"
+    },
+    "002.002": {
+      "id": "iso:TN-32"
+    },
+    "002.003": {
+      "id": "iso:TN-33"
+    },
+    "002.004": {
+      "id": "iso:TN-34"
+    },
+    "003.001": {
+      "id": "iso:TN-51"
+    },
+    "003.002": {
+      "id": "iso:TN-52"
+    },
+    "003.003": {
+      "id": "iso:TN-53"
+    },
+    "003.004": {
+      "id": "iso:TN-61"
+    },
+    "004.001": {
+      "id": "iso:TN-41"
+    },
+    "004.002": {
+      "id": "iso:TN-42"
+    },
+    "004.003": {
+      "id": "iso:TN-43"
+    },
+    "005.001": {
+      "id": "iso:TN-81"
+    },
+    "005.002": {
+      "id": "iso:TN-82"
+    },
+    "005.003": {
+      "id": "iso:TN-83"
+    },
+    "006.001": {
+      "id": "iso:TN-71"
+    },
+    "006.002": {
+      "id": "iso:TN-72"
+    },
+    "006.003": {
+      "id": "iso:TN-73"
+    }
+  },
+  "known_limits": [],
+  "type": "Governorate"
+}

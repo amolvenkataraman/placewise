@@ -1,0 +1,1975 @@
+{
+ "lookup": [
+  {
+   "at": [
+    0.75,
+    -139.365
+   ],
+   "result": {
+    "lat": 0.75,
+    "lon": -139.365,
+    "label": "Tinyville, North Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Tinyville"
+     },
+     {
+      "field": "admin1",
+      "name": "North Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-N",
+     "name": "North Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.5,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-N",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "admin2": {
+     "id": "xaa:2",
+     "name": "Tinyville Cho",
+     "kind": "admin2",
+     "bbox": {
+      "south": 0.6,
+      "west": -139.4,
+      "north": 0.9,
+      "east": -139.3
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "town"
+    },
+    "city": {
+     "id": "geonames:2",
+     "name": "Tinyville",
+     "kind": "locality",
+     "point": {
+      "lat": 0.75,
+      "lon": -139.35
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:2",
+     "name": "Tinyville",
+     "kind": "locality",
+     "point": {
+      "lat": 0.75,
+      "lon": -139.35
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "near": [
+     {
+      "place": {
+       "id": "geonames:1",
+       "name": "Alpha City",
+       "kind": "locality",
+       "point": {
+        "lat": 0.75,
+        "lon": -139.5
+       },
+       "codes": {
+        "country": "XA"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 15.010049773372947,
+      "bearing_deg": 270.00088354810975,
+      "compass": "W"
+     }
+    ],
+    "airport": {
+     "place": {
+      "id": "ourairports:XAAA",
+      "name": "Alpha International",
+      "kind": "airport",
+      "point": {
+       "lat": 0.7,
+       "lon": -139.6
+      },
+      "codes": {
+       "iata": "XAI",
+       "icao": "XAAA",
+       "country": "XA",
+       "region": "XA-N"
+      },
+      "source": "synthetic"
+     },
+     "relation": "near",
+     "distance_km": 26.7137136693614,
+     "bearing_deg": 257.9890913619306,
+     "compass": "W"
+    },
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "xaa/admin2:polygon",
+     "locality": "xaa/admin2:polygon",
+     "tz": "world/cities:nearest",
+     "admin2": "xaa/admin2:polygon",
+     "airport": "world/airports:nearest",
+     "near": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin2": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "locality": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.75,
+    -139.65
+   ],
+   "result": {
+    "lat": 0.75,
+    "lon": -139.65,
+    "label": "Dock Ward, Alpha City, North Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Dock Ward"
+     },
+     {
+      "field": "city",
+      "name": "Alpha City"
+     },
+     {
+      "field": "admin1",
+      "name": "North Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-N",
+     "name": "North Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.5,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-N",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "admin2": {
+     "id": "xaa:3",
+     "name": "Dock Ward",
+     "kind": "admin2",
+     "bbox": {
+      "south": 0.6,
+      "west": -139.7,
+      "north": 0.9,
+      "east": -139.6
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "ward"
+    },
+    "city": {
+     "id": "geonames:1",
+     "name": "Alpha City",
+     "kind": "locality",
+     "point": {
+      "lat": 0.75,
+      "lon": -139.5
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "xaa:3",
+     "name": "Dock Ward",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.6,
+      "west": -139.7,
+      "north": 0.9,
+      "east": -139.6
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "ward"
+    },
+    "tz": "Pacific/Alpha",
+    "airport": {
+     "place": {
+      "id": "ourairports:XAAA",
+      "name": "Alpha International",
+      "kind": "airport",
+      "point": {
+       "lat": 0.7,
+       "lon": -139.6
+      },
+      "codes": {
+       "iata": "XAI",
+       "icao": "XAAA",
+       "country": "XA",
+       "region": "XA-N"
+      },
+      "source": "synthetic"
+     },
+     "relation": "near",
+     "distance_km": 7.862364680148949,
+     "bearing_deg": 135.0019744733045,
+     "compass": "SE"
+    },
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "xaa/admin2:polygon",
+     "locality": "xaa/admin2:polygon",
+     "tz": "world/cities:nearest",
+     "admin2": "xaa/admin2:polygon",
+     "airport": "world/airports:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin2": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "locality": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.52,
+    -139.95
+   ],
+   "result": {
+    "lat": 0.52,
+    "lon": -139.95,
+    "label": "Port Commune, North Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Port Commune"
+     },
+     {
+      "field": "admin1",
+      "name": "North Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-N",
+     "name": "North Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.5,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-N",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "admin2": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "admin2",
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "commune"
+    },
+    "city": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "commune"
+    },
+    "locality": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "commune"
+    },
+    "tz": "Pacific/Alpha",
+    "near": [
+     {
+      "place": {
+       "id": "geonames:7",
+       "name": "Northam",
+       "kind": "locality",
+       "point": {
+        "lat": 0.53,
+        "lon": -139.8
+       },
+       "codes": {
+        "country": "XA"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 16.715587307035417,
+      "bearing_deg": 86.18508048030554,
+      "compass": "E"
+     },
+     {
+      "place": {
+       "id": "geonames:8",
+       "name": "Southam",
+       "kind": "locality",
+       "point": {
+        "lat": 0.45,
+        "lon": -139.8
+       },
+       "codes": {
+        "country": "XA"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 18.40551843228954,
+      "bearing_deg": 115.01703136204412,
+      "compass": "SE"
+     }
+    ],
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "xaa/admin2:polygon",
+     "locality": "xaa/admin2:polygon",
+     "tz": "world/cities:nearest",
+     "admin2": "xaa/admin2:polygon",
+     "near": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin2": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "locality": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.52,
+    -139.999
+   ],
+   "result": {
+    "lat": 0.52,
+    "lon": -139.999,
+    "label": "Port Commune, North Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Port Commune"
+     },
+     {
+      "field": "admin1",
+      "name": "North Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-N",
+     "name": "North Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.5,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-N",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "admin2": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "admin2",
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "commune"
+    },
+    "city": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "commune"
+    },
+    "locality": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "commune"
+    },
+    "tz": "Pacific/Alpha",
+    "near": [
+     {
+      "place": {
+       "id": "geonames:7",
+       "name": "Northam",
+       "kind": "locality",
+       "point": {
+        "lat": 0.53,
+        "lon": -139.8
+       },
+       "codes": {
+        "country": "XA"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 22.154814033921745,
+      "bearing_deg": 87.12220554778881,
+      "compass": "E"
+     },
+     {
+      "place": {
+       "id": "geonames:8",
+       "name": "Southam",
+       "kind": "locality",
+       "point": {
+        "lat": 0.45,
+        "lon": -139.8
+       },
+       "codes": {
+        "country": "XA"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 23.45614228406391,
+      "bearing_deg": 109.37955226596884,
+      "compass": "E"
+     }
+    ],
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "xaa/admin2:nearest",
+     "locality": "xaa/admin2:nearest",
+     "tz": "world/cities:nearest",
+     "admin2": "xaa/admin2:nearest",
+     "near": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin2": {
+      "relation": "near",
+      "distance_km": 0.445
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 0.445
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 0.445
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.4,
+    -139.8
+   ],
+   "result": {
+    "lat": 0.4,
+    "lon": -139.8,
+    "label": "Southam, South Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Southam"
+     },
+     {
+      "field": "admin1",
+      "name": "South Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-S",
+     "name": "South Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 0.5,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-S",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "admin2": {
+     "id": "xaa:6",
+     "name": "Lake District",
+     "kind": "admin2",
+     "bbox": {
+      "south": 0.3,
+      "west": -139.9,
+      "north": 0.5,
+      "east": -139.7
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "district"
+    },
+    "city": {
+     "id": "geonames:8",
+     "name": "Southam",
+     "kind": "locality",
+     "point": {
+      "lat": 0.45,
+      "lon": -139.8
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:8",
+     "name": "Southam",
+     "kind": "locality",
+     "point": {
+      "lat": 0.45,
+      "lon": -139.8
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "near": [
+     {
+      "place": {
+       "id": "geonames:7",
+       "name": "Northam",
+       "kind": "locality",
+       "point": {
+        "lat": 0.53,
+        "lon": -139.8
+       },
+       "codes": {
+        "country": "XA"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 14.45536043035928,
+      "bearing_deg": 0.0,
+      "compass": "N"
+     }
+    ],
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "world/cities:score",
+     "locality": "world/cities:score",
+     "tz": "world/cities:nearest",
+     "admin2": "xaa/admin2:polygon",
+     "near": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin2": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 5.56
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 5.56
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.2,
+    -139.5
+   ],
+   "result": {
+    "lat": 0.2,
+    "lon": -139.5,
+    "label": "Hand Drawn, South Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Hand Drawn"
+     },
+     {
+      "field": "admin1",
+      "name": "South Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-S",
+     "name": "South Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 0.5,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-S",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "drawn:XA:2",
+     "name": "Hand Drawn",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.1,
+      "west": -139.6,
+      "north": 0.3,
+      "east": -139.4
+     },
+     "codes": {
+      "country": "XA",
+      "accuracy": "93.5"
+     },
+     "source": "synthetic",
+     "type": "town"
+    },
+    "locality": {
+     "id": "drawn:XA:2",
+     "name": "Hand Drawn",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.1,
+      "west": -139.6,
+      "north": 0.3,
+      "east": -139.4
+     },
+     "codes": {
+      "country": "XA",
+      "accuracy": "93.5"
+     },
+     "source": "synthetic",
+     "type": "town"
+    },
+    "postal": {
+     "id": "postal:XA:A900",
+     "name": "A900",
+     "kind": "postal_code",
+     "bbox": {
+      "south": 0.1,
+      "west": -139.6,
+      "north": 0.3,
+      "east": -139.4
+     },
+     "codes": {
+      "place": "Hand Drawn",
+      "country": "XA",
+      "accuracy": "88"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "tz": "world/cities:nearest",
+     "city": "xaa/municipalities:derived",
+     "locality": "xaa/municipalities:derived",
+     "postal": "xaa/postal_areas:derived"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 93.5
+     },
+     "locality": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 93.5
+     },
+     "postal": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 88.0
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.095,
+    -139.5
+   ],
+   "result": {
+    "lat": 0.095,
+    "lon": -139.5,
+    "label": "South Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "admin1",
+      "name": "South Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-S",
+     "name": "South Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 0.5,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-S",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.002,
+    -139.5
+   ],
+   "result": {
+    "lat": 0.002,
+    "lon": -139.5,
+    "label": "Drawn Beach, South Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Drawn Beach"
+     },
+     {
+      "field": "admin1",
+      "name": "South Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-S",
+     "name": "South Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 0.5,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-S",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "drawn:XA:4",
+     "name": "Drawn Beach",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.005,
+      "west": -139.6,
+      "north": 0.05,
+      "east": -139.4
+     },
+     "codes": {
+      "country": "XA",
+      "accuracy": "93.5"
+     },
+     "source": "synthetic",
+     "type": "town"
+    },
+    "locality": {
+     "id": "drawn:XA:4",
+     "name": "Drawn Beach",
+     "kind": "locality",
+     "bbox": {
+      "south": 0.005,
+      "west": -139.6,
+      "north": 0.05,
+      "east": -139.4
+     },
+     "codes": {
+      "country": "XA",
+      "accuracy": "93.5"
+     },
+     "source": "synthetic",
+     "type": "town"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "tz": "world/cities:nearest",
+     "city": "xaa/municipalities:derived",
+     "locality": "xaa/municipalities:derived"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "near",
+      "distance_km": 0.334,
+      "derived": true,
+      "accuracy": 93.5
+     },
+     "locality": {
+      "relation": "near",
+      "distance_km": 0.334,
+      "derived": true,
+      "accuracy": 93.5
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.765,
+    -139.5
+   ],
+   "result": {
+    "lat": 0.765,
+    "lon": -139.5,
+    "label": "Alpha City, North Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Alpha City"
+     },
+     {
+      "field": "admin1",
+      "name": "North Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-N",
+     "name": "North Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.5,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-N",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "admin2": {
+     "id": "xaa:1",
+     "name": "Alpha City Ku",
+     "kind": "admin2",
+     "bbox": {
+      "south": 0.6,
+      "west": -139.6,
+      "north": 0.9,
+      "east": -139.4
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic",
+     "type": "city"
+    },
+    "city": {
+     "id": "geonames:1",
+     "name": "Alpha City",
+     "kind": "locality",
+     "point": {
+      "lat": 0.75,
+      "lon": -139.5
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:1",
+     "name": "Alpha City",
+     "kind": "locality",
+     "point": {
+      "lat": 0.75,
+      "lon": -139.5
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "sublocality": {
+     "id": "geonames:9",
+     "name": "Alpha Docks",
+     "kind": "sublocality",
+     "point": {
+      "lat": 0.77,
+      "lon": -139.5
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "postal": {
+     "id": "postal:XA:A100",
+     "name": "A100",
+     "kind": "postal_code",
+     "bbox": {
+      "south": 0.7,
+      "west": -139.55,
+      "north": 0.8,
+      "east": -139.45
+     },
+     "codes": {
+      "place": "Alpha City",
+      "country": "XA",
+      "accuracy": "88"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "airport": {
+     "place": {
+      "id": "ourairports:XAAA",
+      "name": "Alpha International",
+      "kind": "airport",
+      "point": {
+       "lat": 0.7,
+       "lon": -139.6
+      },
+      "codes": {
+       "iata": "XAI",
+       "icao": "XAAA",
+       "country": "XA",
+       "region": "XA-N"
+      },
+      "source": "synthetic"
+     },
+     "relation": "near",
+     "distance_km": 13.261319654411158,
+     "bearing_deg": 236.974640054028,
+     "compass": "SW"
+    },
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "xaa/admin2:polygon",
+     "locality": "xaa/admin2:polygon",
+     "tz": "world/cities:nearest",
+     "admin2": "xaa/admin2:polygon",
+     "sublocality": "world/cities:inside",
+     "postal": "xaa/postal_areas:derived",
+     "airport": "world/airports:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin2": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "locality": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "sublocality": {
+      "relation": "near",
+      "distance_km": 0.556
+     },
+     "postal": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 88.0
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  },
+  {
+   "at": [
+    0.2,
+    -139.2
+   ],
+   "result": {
+    "lat": 0.2,
+    "lon": -139.2,
+    "label": "Southby, South Province, Alphaland",
+    "label_parts": [
+     {
+      "field": "locality",
+      "name": "Southby"
+     },
+     {
+      "field": "admin1",
+      "name": "South Province"
+     },
+     {
+      "field": "country",
+      "name": "Alphaland"
+     }
+    ],
+    "country": {
+     "id": "iso:XA",
+     "name": "Alphaland",
+     "kind": "country",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 1.0,
+      "east": -139.0
+     },
+     "codes": {
+      "iso2": "XA",
+      "iso3": "XAA"
+     },
+     "source": "synthetic"
+    },
+    "admin1": {
+     "id": "iso:XA-S",
+     "name": "South Province",
+     "kind": "admin1",
+     "bbox": {
+      "south": 0.0,
+      "west": -140.0,
+      "north": 0.5,
+      "east": -139.0
+     },
+     "codes": {
+      "iso": "XA-S",
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "city": {
+     "id": "geonames:4",
+     "name": "Southby",
+     "kind": "locality",
+     "point": {
+      "lat": 0.2,
+      "lon": -139.2
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "locality": {
+     "id": "geonames:4",
+     "name": "Southby",
+     "kind": "locality",
+     "point": {
+      "lat": 0.2,
+      "lon": -139.2
+     },
+     "codes": {
+      "country": "XA"
+     },
+     "source": "synthetic"
+    },
+    "tz": "Pacific/Alpha",
+    "sources": {
+     "country": "world/countries:polygon",
+     "admin1": "world/admin1:polygon",
+     "city": "xaa/municipalities:derived",
+     "locality": "xaa/municipalities:derived",
+     "tz": "world/cities:nearest"
+    },
+    "matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "admin1": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 93.5
+     },
+     "locality": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 93.5
+     }
+    },
+    "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+   }
+  }
+ ],
+ "area": [
+  {
+   "box": [
+    0.7,
+    -139.39,
+    0.8,
+    -139.31
+   ],
+   "result": {
+    "result": {
+     "lat": 0.75,
+     "lon": -139.35,
+     "label": "Tinyville, North Province, Alphaland",
+     "label_parts": [
+      {
+       "field": "locality",
+       "name": "Tinyville"
+      },
+      {
+       "field": "admin1",
+       "name": "North Province"
+      },
+      {
+       "field": "country",
+       "name": "Alphaland"
+      }
+     ],
+     "country": {
+      "id": "iso:XA",
+      "name": "Alphaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -140.0,
+       "north": 1.0,
+       "east": -139.0
+      },
+      "codes": {
+       "iso2": "XA",
+       "iso3": "XAA"
+      },
+      "source": "synthetic"
+     },
+     "admin1": {
+      "id": "iso:XA-N",
+      "name": "North Province",
+      "kind": "admin1",
+      "bbox": {
+       "south": 0.5,
+       "west": -140.0,
+       "north": 1.0,
+       "east": -139.0
+      },
+      "codes": {
+       "iso": "XA-N",
+       "country": "XA"
+      },
+      "source": "synthetic"
+     },
+     "admin2": {
+      "id": "xaa:2",
+      "name": "Tinyville Cho",
+      "kind": "admin2",
+      "bbox": {
+       "south": 0.6,
+       "west": -139.4,
+       "north": 0.9,
+       "east": -139.3
+      },
+      "codes": {
+       "country": "XA"
+      },
+      "source": "synthetic",
+      "type": "town"
+     },
+     "city": {
+      "id": "geonames:2",
+      "name": "Tinyville",
+      "kind": "locality",
+      "point": {
+       "lat": 0.75,
+       "lon": -139.35
+      },
+      "codes": {
+       "country": "XA"
+      },
+      "source": "synthetic"
+     },
+     "locality": {
+      "id": "geonames:2",
+      "name": "Tinyville",
+      "kind": "locality",
+      "point": {
+       "lat": 0.75,
+       "lon": -139.35
+      },
+      "codes": {
+       "country": "XA"
+      },
+      "source": "synthetic"
+     },
+     "tz": "Pacific/Alpha",
+     "airport": {
+      "place": {
+       "id": "ourairports:XAAA",
+       "name": "Alpha International",
+       "kind": "airport",
+       "point": {
+        "lat": 0.7,
+        "lon": -139.6
+       },
+       "codes": {
+        "iata": "XAI",
+        "icao": "XAAA",
+        "country": "XA",
+        "region": "XA-N"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 18.339841316572844
+     },
+     "sources": {
+      "country": "world/countries:polygon",
+      "admin1": "world/admin1:polygon",
+      "city": "xaa/admin2:polygon",
+      "locality": "xaa/admin2:polygon",
+      "tz": "world/cities:nearest",
+      "admin2": "xaa/admin2:polygon",
+      "airport": "world/airports:nearest"
+     },
+     "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+    },
+    "straddles": [
+     "sublocality",
+     "near"
+    ],
+    "distances": {
+     "airport": [
+      18.339841316572844,
+      38.35438085161817
+     ]
+    }
+   }
+  },
+  {
+   "box": [
+    0.7,
+    -139.42,
+    0.72,
+    -139.38
+   ],
+   "result": {
+    "result": {
+     "lat": 0.71,
+     "lon": -139.4,
+     "label": "North Province, Alphaland",
+     "label_parts": [
+      {
+       "field": "admin1",
+       "name": "North Province"
+      },
+      {
+       "field": "country",
+       "name": "Alphaland"
+      }
+     ],
+     "country": {
+      "id": "iso:XA",
+      "name": "Alphaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -140.0,
+       "north": 1.0,
+       "east": -139.0
+      },
+      "codes": {
+       "iso2": "XA",
+       "iso3": "XAA"
+      },
+      "source": "synthetic"
+     },
+     "admin1": {
+      "id": "iso:XA-N",
+      "name": "North Province",
+      "kind": "admin1",
+      "bbox": {
+       "south": 0.5,
+       "west": -140.0,
+       "north": 1.0,
+       "east": -139.0
+      },
+      "codes": {
+       "iso": "XA-N",
+       "country": "XA"
+      },
+      "source": "synthetic"
+     },
+     "tz": "Pacific/Alpha",
+     "airport": {
+      "place": {
+       "id": "ourairports:XAAA",
+       "name": "Alpha International",
+       "kind": "airport",
+       "point": {
+        "lat": 0.7,
+        "lon": -139.6
+       },
+       "codes": {
+        "iata": "XAI",
+        "icao": "XAAA",
+        "country": "XA",
+        "region": "XA-N"
+       },
+       "source": "synthetic"
+      },
+      "relation": "near",
+      "distance_km": 18.929385117851496
+     },
+     "sources": {
+      "country": "world/countries:polygon",
+      "admin1": "world/admin1:polygon",
+      "tz": "world/cities:nearest",
+      "airport": "world/airports:nearest"
+     },
+     "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+    },
+    "straddles": [
+     "admin2",
+     "admin3",
+     "city",
+     "locality",
+     "sublocality",
+     "near"
+    ],
+    "distances": {
+     "airport": [
+      18.929385117851496,
+      25.600846952407913
+     ]
+    }
+   }
+  },
+  {
+   "box": [
+    0.2,
+    -139.41,
+    0.21,
+    -139.39
+   ],
+   "result": {
+    "result": {
+     "lat": 0.205,
+     "lon": -139.4,
+     "label": "South Province, Alphaland",
+     "label_parts": [
+      {
+       "field": "admin1",
+       "name": "South Province"
+      },
+      {
+       "field": "country",
+       "name": "Alphaland"
+      }
+     ],
+     "country": {
+      "id": "iso:XA",
+      "name": "Alphaland",
+      "kind": "country",
+      "bbox": {
+       "south": 0.0,
+       "west": -140.0,
+       "north": 1.0,
+       "east": -139.0
+      },
+      "codes": {
+       "iso2": "XA",
+       "iso3": "XAA"
+      },
+      "source": "synthetic"
+     },
+     "admin1": {
+      "id": "iso:XA-S",
+      "name": "South Province",
+      "kind": "admin1",
+      "bbox": {
+       "south": 0.0,
+       "west": -140.0,
+       "north": 0.5,
+       "east": -139.0
+      },
+      "codes": {
+       "iso": "XA-S",
+       "country": "XA"
+      },
+      "source": "synthetic"
+     },
+     "tz": "Pacific/Alpha",
+     "sources": {
+      "country": "world/countries:polygon",
+      "admin1": "world/admin1:polygon",
+      "tz": "world/cities:nearest"
+     },
+     "data_version": "world-2026.11+world-towns-2026.11+xaa-2026.11"
+    },
+    "straddles": [
+     "city",
+     "locality",
+     "sublocality",
+     "postal",
+     "near"
+    ]
+   }
+  }
+ ],
+ "get": [
+  {
+   "id": "xaa:4",
+   "result": {
+    "place": {
+     "id": "xaa:4",
+     "name": "Port Commune",
+     "kind": "admin2",
+     "point": {
+      "lat": 0.525,
+      "lon": -139.9475
+     },
+     "bbox": {
+      "south": 0.5,
+      "west": -139.995,
+      "north": 0.55,
+      "east": -139.9
+     },
+     "codes": {
+      "iso2": "XA",
+      "admin1": "N"
+     },
+     "source": "synthetic"
+    },
+    "point": {
+     "lat": 0.525,
+     "lon": -139.9475
+    },
+    "bbox": {
+     "south": 0.5,
+     "west": -139.995,
+     "north": 0.55,
+     "east": -139.9
+    },
+    "radius_km": 5.968461990356445,
+    "region": "North Province",
+    "country": "XA",
+    "score": 0.5325,
+    "context_matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "region": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "context_certain": false
+   }
+  },
+  {
+   "id": "drawn:XA:2",
+   "result": {
+    "place": {
+     "id": "drawn:XA:2",
+     "name": "Hand Drawn",
+     "kind": "locality",
+     "point": {
+      "lat": 0.2,
+      "lon": -139.5
+     },
+     "bbox": {
+      "south": 0.1,
+      "west": -139.6,
+      "north": 0.3,
+      "east": -139.4
+     },
+     "codes": {
+      "accuracy": "93.5",
+      "iso2": "XA",
+      "admin1": "S"
+     },
+     "source": "synthetic"
+    },
+    "point": {
+     "lat": 0.2,
+     "lon": -139.5
+    },
+    "bbox": {
+     "south": 0.1,
+     "west": -139.6,
+     "north": 0.3,
+     "east": -139.4
+    },
+    "radius_km": 15.72533130645752,
+    "region": "South Province",
+    "country": "XA",
+    "score": 0.5325,
+    "context_matches": {
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "region": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "context_certain": true
+   }
+  },
+  {
+   "id": "postal:XA:A900",
+   "result": {
+    "place": {
+     "id": "postal:XA:A900",
+     "name": "A900",
+     "kind": "postal_code",
+     "point": {
+      "lat": 0.2,
+      "lon": -139.5
+     },
+     "bbox": {
+      "south": 0.1,
+      "west": -139.6,
+      "north": 0.3,
+      "east": -139.4
+     },
+     "codes": {
+      "accuracy": "88",
+      "iso2": "XA",
+      "admin1": "S"
+     },
+     "source": "synthetic"
+    },
+    "point": {
+     "lat": 0.2,
+     "lon": -139.5
+    },
+    "bbox": {
+     "south": 0.1,
+     "west": -139.6,
+     "north": 0.3,
+     "east": -139.4
+    },
+    "radius_km": 15.72533130645752,
+    "city": "Hand Drawn",
+    "region": "South Province",
+    "country": "XA",
+    "score": 0.5325,
+    "context_matches": {
+     "city": {
+      "relation": "within",
+      "distance_km": 0.0,
+      "derived": true,
+      "accuracy": 93.5
+     },
+     "region": {
+      "relation": "within",
+      "distance_km": 0.0
+     },
+     "country": {
+      "relation": "within",
+      "distance_km": 0.0
+     }
+    },
+    "context_certain": true
+   }
+  }
+ ]
+}

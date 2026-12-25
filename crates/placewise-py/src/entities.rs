@@ -26,7 +26,7 @@ struct PyLookups {
     failed: Mutex<Option<PyErr>>,
 }
 
-type PyMatch = Option<(String, Option<f64>)>;
+type PyMatch = Option<(String, Option<f64>, bool, Option<f64>)>;
 /// (city, its match, region, its match, admin1 code, cc, its match, admin1 source, label,
 /// disputed as JSON, "" for none)
 type PySeen = (
@@ -44,9 +44,11 @@ type PySeen = (
 
 fn seen_of(t: PySeen) -> Seen {
     let m = |m: PyMatch| {
-        m.map(|(relation, distance_km)| Match {
+        m.map(|(relation, distance_km, derived, accuracy)| Match {
             relation,
             distance_km,
+            derived,
+            accuracy,
         })
     };
     let (city, cm, region, rm, admin1, cc, ccm, admin1_source, label, disputed) = t;

@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "iso3": "THA",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The amphoe is what people and addresses name; a tambon is a part of it. (Measured against the tambon.)",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Royal Thai Survey Department",
+    "date": "2022-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "tha",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/tha/latest/tha_admin3/tha_admin3.parquet",
+      "sha256": "2a219d2a93d49bd8798078f4af3b28acbb17b2974d25d6b373fbf7738fdc00da",
+      "size": 107779199,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        },
+        {
+          "column": "adm3_name1",
+          "tag": "th"
+        }
+      ]
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2022: changes since then are missing.",
+    "A city municipality (thesaban) has no border here: its amphoe Mueang answers.",
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
+  ],
+  "clean": {
+    "strip_prefix": [
+      "Mueang ",
+      "เมือง"
+    ],
+    "unlink_misnamed": true,
+    "show_tag": "th",
+    "town_names": true
+  },
+  "rollups": [
+    {
+      "city": "geonames:1609350",
+      "where": {
+        "column": "id",
+        "matches": "^codab:THA\\.001\\."
+      },
+      "why": "Bangkok's khet are one city"
+    }
+  ]
+}

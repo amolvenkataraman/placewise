@@ -1,0 +1,394 @@
+{
+  "schema": 1,
+  "iso3": "ITA",
+  "status": "draft",
+  "reasons": [
+    "Each comune carries the code of its province (Istat's second level: provinces, metropolitan cities, Sicily's liberi consorzi, and Aosta, Gorizia, Pordenone, Trieste and Udine as units without a government). They are the world pack's admin 1; its regions are above them.",
+    "Sardinia is as the reform of 1 January 2026 has it: Gallura Nord-Est Sardegna, Medio Campidano, Ogliastra and Sulcis Iglesiente are provinces again, and Sud Sardegna is gone. The world pack still has the provinces of 2005 to 2016: Medio Campidano and Ogliastra keep its ids, the two with a new name have Istat's codes."
+  ],
+  "source": {
+    "id": "istat-confini",
+    "licence": "CC-BY-4.0",
+    "upstream": "Istituto Nazionale di Statistica (Istat), confini delle unità amministrative",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://www.istat.it/storage/cartografia/confini_amministrativi/non_generalizzati/2026/Limiti01012026.zip",
+    "sha256": "a9075f8d839dcb2b409099703da7bdd37cc214f8967fa7372b32305875ad046f",
+    "size": 98536297,
+    "format": "shapefile",
+    "id": {
+      "column": "PRO_COM_T",
+      "prefix": "istat:"
+    },
+    "names": [
+      {
+        "column": "COMUNE",
+        "tag": "it",
+        "matches": "^([^/]+)"
+      },
+      {
+        "column": "COMUNE",
+        "tag": "de",
+        "matches": "/(.+)$"
+      }
+    ],
+    "type": {
+      "value": "comune"
+    },
+    "member": "Com01012026/Com01012026_WGS84.shp",
+    "encoding": "utf-8"
+  },
+  "state": {
+    "column": "COD_PROV"
+  },
+  "states": {
+    "1": {
+      "id": "iso:IT-TO"
+    },
+    "2": {
+      "id": "iso:IT-VC"
+    },
+    "3": {
+      "id": "iso:IT-NO"
+    },
+    "4": {
+      "id": "iso:IT-CN"
+    },
+    "5": {
+      "id": "iso:IT-AT"
+    },
+    "6": {
+      "id": "iso:IT-AL"
+    },
+    "7": {
+      "id": "iso:IT-AO"
+    },
+    "8": {
+      "id": "iso:IT-IM"
+    },
+    "9": {
+      "id": "iso:IT-SV"
+    },
+    "10": {
+      "id": "iso:IT-GE"
+    },
+    "11": {
+      "id": "iso:IT-SP"
+    },
+    "12": {
+      "id": "iso:IT-VA"
+    },
+    "13": {
+      "id": "iso:IT-CO"
+    },
+    "14": {
+      "id": "iso:IT-SO"
+    },
+    "15": {
+      "id": "iso:IT-MI"
+    },
+    "16": {
+      "id": "iso:IT-BG"
+    },
+    "17": {
+      "id": "iso:IT-BS"
+    },
+    "18": {
+      "id": "iso:IT-PV"
+    },
+    "19": {
+      "id": "iso:IT-CR"
+    },
+    "20": {
+      "id": "iso:IT-MN"
+    },
+    "21": {
+      "id": "iso:IT-BZ"
+    },
+    "22": {
+      "id": "iso:IT-TN"
+    },
+    "23": {
+      "id": "iso:IT-VR"
+    },
+    "24": {
+      "id": "iso:IT-VI"
+    },
+    "25": {
+      "id": "iso:IT-BL"
+    },
+    "26": {
+      "id": "iso:IT-TV"
+    },
+    "27": {
+      "id": "iso:IT-VE"
+    },
+    "28": {
+      "id": "iso:IT-PD"
+    },
+    "29": {
+      "id": "iso:IT-RO"
+    },
+    "30": {
+      "id": "iso:IT-UD"
+    },
+    "31": {
+      "id": "iso:IT-GO"
+    },
+    "32": {
+      "id": "iso:IT-TS"
+    },
+    "33": {
+      "id": "iso:IT-PC"
+    },
+    "34": {
+      "id": "iso:IT-PR"
+    },
+    "35": {
+      "id": "iso:IT-RE"
+    },
+    "36": {
+      "id": "iso:IT-MO"
+    },
+    "37": {
+      "id": "iso:IT-BO"
+    },
+    "38": {
+      "id": "iso:IT-FE"
+    },
+    "39": {
+      "id": "iso:IT-RA"
+    },
+    "40": {
+      "id": "iso:IT-FC"
+    },
+    "41": {
+      "id": "iso:IT-PU"
+    },
+    "42": {
+      "id": "iso:IT-AN"
+    },
+    "43": {
+      "id": "iso:IT-MC"
+    },
+    "44": {
+      "id": "iso:IT-AP"
+    },
+    "45": {
+      "id": "iso:IT-MS"
+    },
+    "46": {
+      "id": "iso:IT-LU"
+    },
+    "47": {
+      "id": "iso:IT-PT"
+    },
+    "48": {
+      "id": "iso:IT-FI"
+    },
+    "49": {
+      "id": "iso:IT-LI"
+    },
+    "50": {
+      "id": "iso:IT-PI"
+    },
+    "51": {
+      "id": "iso:IT-AR"
+    },
+    "52": {
+      "id": "iso:IT-SI"
+    },
+    "53": {
+      "id": "iso:IT-GR"
+    },
+    "54": {
+      "id": "iso:IT-PG"
+    },
+    "55": {
+      "id": "iso:IT-TR"
+    },
+    "56": {
+      "id": "iso:IT-VT"
+    },
+    "57": {
+      "id": "iso:IT-RI"
+    },
+    "58": {
+      "id": "iso:IT-RM"
+    },
+    "59": {
+      "id": "iso:IT-LT"
+    },
+    "60": {
+      "id": "iso:IT-FR"
+    },
+    "61": {
+      "id": "iso:IT-CE"
+    },
+    "62": {
+      "id": "iso:IT-BN"
+    },
+    "63": {
+      "id": "iso:IT-NA"
+    },
+    "64": {
+      "id": "iso:IT-AV"
+    },
+    "65": {
+      "id": "iso:IT-SA"
+    },
+    "66": {
+      "id": "iso:IT-AQ"
+    },
+    "67": {
+      "id": "iso:IT-TE"
+    },
+    "68": {
+      "id": "iso:IT-PE"
+    },
+    "69": {
+      "id": "iso:IT-CH"
+    },
+    "70": {
+      "id": "iso:IT-CB"
+    },
+    "71": {
+      "id": "iso:IT-FG"
+    },
+    "72": {
+      "id": "iso:IT-BA"
+    },
+    "73": {
+      "id": "iso:IT-TA"
+    },
+    "74": {
+      "id": "iso:IT-BR"
+    },
+    "75": {
+      "id": "iso:IT-LE"
+    },
+    "76": {
+      "id": "iso:IT-PZ"
+    },
+    "77": {
+      "id": "iso:IT-MT"
+    },
+    "78": {
+      "id": "iso:IT-CS"
+    },
+    "79": {
+      "id": "iso:IT-CZ"
+    },
+    "80": {
+      "id": "iso:IT-RC"
+    },
+    "81": {
+      "id": "iso:IT-TP"
+    },
+    "82": {
+      "id": "iso:IT-PA"
+    },
+    "83": {
+      "id": "iso:IT-ME"
+    },
+    "84": {
+      "id": "iso:IT-AG"
+    },
+    "85": {
+      "id": "iso:IT-CL"
+    },
+    "86": {
+      "id": "iso:IT-EN"
+    },
+    "87": {
+      "id": "iso:IT-CT"
+    },
+    "88": {
+      "id": "iso:IT-RG"
+    },
+    "89": {
+      "id": "iso:IT-SR"
+    },
+    "93": {
+      "id": "iso:IT-PN"
+    },
+    "94": {
+      "id": "iso:IT-IS"
+    },
+    "96": {
+      "id": "iso:IT-BI"
+    },
+    "97": {
+      "id": "iso:IT-LC"
+    },
+    "98": {
+      "id": "iso:IT-LO"
+    },
+    "99": {
+      "id": "iso:IT-RN"
+    },
+    "100": {
+      "id": "iso:IT-PO"
+    },
+    "101": {
+      "id": "iso:IT-KR"
+    },
+    "102": {
+      "id": "iso:IT-VV"
+    },
+    "103": {
+      "id": "iso:IT-VB"
+    },
+    "108": {
+      "id": "iso:IT-MB"
+    },
+    "109": {
+      "id": "iso:IT-FM"
+    },
+    "110": {
+      "id": "iso:IT-BT"
+    },
+    "112": {
+      "id": "iso:IT-SS"
+    },
+    "113": {
+      "id": "istat:113",
+      "name": "Gallura Nord-Est Sardegna",
+      "why": "Olbia-Tempio (iso:IT-OT) until 2016, set up again under this name on 1 January 2026; ISO 3166-2 has no code for it."
+    },
+    "114": {
+      "id": "iso:IT-NU"
+    },
+    "115": {
+      "id": "iso:IT-OR"
+    },
+    "116": {
+      "id": "iso:IT-OG"
+    },
+    "117": {
+      "id": "iso:IT-VS"
+    },
+    "118": {
+      "id": "iso:IT-CA"
+    },
+    "119": {
+      "id": "istat:119",
+      "name": "Sulcis Iglesiente",
+      "why": "Carbonia-Iglesias (iso:IT-CI) until 2016, set up again under this name on 1 January 2026; ISO 3166-2 has no code for it."
+    }
+  },
+  "type": "Province",
+  "known_limits": [
+    "Borders of 1 January 2026, Istat's detailed edition.",
+    "The world pack's names stay: in the country's languages it calls the province of Genoa \"Liguria\" and South Tyrol \"Trentino-Südtirol\", their regions' names."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:IT-CI",
+      "iso:IT-OT"
+    ],
+    "why": "set up again under another name in 2026, as Sulcis Iglesiente and Gallura Nord-Est Sardegna"
+  }
+}

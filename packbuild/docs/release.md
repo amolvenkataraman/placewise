@@ -14,17 +14,23 @@ whole build takes about 45 minutes on a 16-core machine (2026.12 dry run).
 export PACKBUILD_ARCHIVE=~/placewise-raw
 V=2026.12; B=~/build-$V; OUT=$B/out; PREV=~/packs/world-postal-2026.11.1
 
-# 1. the location packs. twn first: the world pack takes Matsu's outline from it
+# 1. the location packs. twn first: the world pack takes Matsu's outline from it, and its land borders
+#    from every country's official units (packs.md, "Land borders"), so us, ca, water and admin2 come before it.
+#    --border-cod-ab adds COD-AB's original files, only if the maintainer allows it
 uv run --group osm python -m packbuild.china twn --version $V --out $B/china --pw
-uv run python -m packbuild.world --version $V --out $OUT --twn-pack $B/china/pw/twn-$V.pw
-for p in us ca india us_zip water notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
-uv run python -m packbuild.towns --version $V --out $OUT --world $OUT/world-$V
-uv run python -m packbuild.parks usa usa-local can world --version $V --out $OUT
-uv run python -m packbuild.postal --version $V --out $OUT --previous $PREV
-
-# 2. sizes of the packs whose boundaries the planner decides
+for p in us ca water; do uv run python -m packbuild.$p --version $V --out $OUT; done
 uv run python -m packbuild.admin2.packs prepare --work $B/admin2
 uv run python -m packbuild.admin2.packs measure --work $B/admin2
+uv run --group borders python -m packbuild.world --version $V --out $OUT \
+    --twn-pack $B/china/pw/twn-$V.pw \
+    --border-packs $OUT/usa-$V $OUT/can-$V $OUT/world-water-$V $B/admin2/units-pw/*.pw
+for p in india us_zip notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
+uv run python -m packbuild.towns --version $V --out $OUT --world $OUT/world-$V
+uv run python -m packbuild.parks usa usa-local can world --version $V --out $OUT
+uv run python -m packbuild.parks eur --from-pack eur-parks-2026.11.1.tar.xz --version $V --out $OUT
+uv run python -m packbuild.postal --version $V --out $OUT --previous $PREV
+
+# 2. sizes of the packs whose boundaries the planner decides (admin2's: step 1)
 uv run --group osm python -m packbuild.china twn hkg chn --version $V --out $B/china --pw
 uv run --group osm python -m packbuild.osm.sa prepare --work $B/sa --world $OUT/world-$V
 uv run python -m packbuild.osm.sa measure --work $B/sa
@@ -132,8 +138,13 @@ publishing:
 | `local-name` | a city of 100,000 people, or a capital, with no name in the script used there |
 | `uninhabited` | a disputed area without a city that no decision record covers by itself |
 | `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
+| `state-line` | a country where 3 cities and 1% of them answer in another state than GeoNames files them under ([states.md](states.md)) |
+| `state-name` | a state whose cities say it is another one of its country (Georgetown in "East Berbice-Corentyne") |
 | `label` | an answer that names something and has an empty label |
-| `missing` | a pack, layer or language the last release had |
+| `border` | a city that answers another country than its own, outside the disputed areas; a place of `quality_points.py` (St Peter's Basilica, Everest Base Camp) that does |
+| `outline` | a built-up outline names a point of an official municipality, or gives the seat of an admin 2 unit to a city outside its metro area, over 10 km away |
+| `garbled` | a name in UTF-8 read as Latin-1 ("dellâ€™Alta") |
+| `missing` | a pack, layer or language the last release had, or a country's layer (`admin2:IT`) |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 
 Fix each finding, or list it with its reason in placewise-data's `known-gaps.pkl`. A listed finding

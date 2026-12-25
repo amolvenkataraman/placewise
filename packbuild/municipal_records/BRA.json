@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "iso3": "BRA",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The município is the municipality and the town people and addresses name; the published pack already holds it, so its rows are marked."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+    "date": "2020-09-30"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "bra",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "pt"
+  },
+  "links": {
+    "codab:BRA.003.026": "",
+    "codab:BRA.007.126": "",
+    "codab:BRA.017.661": "",
+    "codab:BRA.018.055": "",
+    "codab:BRA.019.077": "",
+    "codab:BRA.020.065": "",
+    "codab:BRA.026.231": ""
+  },
+  "known_limits": [
+    "Borders of 2020.",
+    "GeoNames shows seven of them under another place's or a garbled name (Barueri is \"Tamboré\", Sacramento \"assentamento em Sacramento (MG)\"): they answer with the official one.",
+    "Brasília is one municipality: its administrative regions (Taguatinga, Ceilândia) are not named."
+  ],
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "id",
+        "in": [
+          "codab:BRA.023.001",
+          "codab:BRA.023.002"
+        ],
+        "why": "the lagoons Lagoa Mirim and Lagoa dos Patos, which IBGE lists beside the municípios"
+      }
+    ]
+  }
+}

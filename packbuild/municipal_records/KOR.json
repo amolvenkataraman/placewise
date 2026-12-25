@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "iso3": "KOR",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The si, gun and gu with a government of their own are the municipalities addresses name; the published pack already holds them, so its rows are marked.",
+    "Seoul, Busan, Daegu, Incheon, Gwangju, Daejeon and Ulsan are cities of districts: the gu is the locality, the metropolitan city the city.",
+    "The gu of Suwon, Seongnam, Goyang and ten more cities have no government of their own: the town is the si, and the gu stays in admin2."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "gisdeveloper.co.kr, a redistribution of the Korean government's administrative borders",
+    "date": "2023-04-15"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "asia",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "en",
+    "ignore": [
+      "si",
+      "gun",
+      "gu"
+    ]
+  },
+  "links": {
+    "codab:KOR.013.006": "",
+    "codab:KOR.015.008": "",
+    "codab:KOR.016.007": "",
+    "codab:KOR.015.019": ""
+  },
+  "rollups": [
+    {
+      "city": "geonames:1835848",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.001\\."
+      },
+      "why": "the districts of Seoul, a metropolitan city"
+    },
+    {
+      "city": "geonames:1838524",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.002\\."
+      },
+      "why": "the districts of Busan, a metropolitan city"
+    },
+    {
+      "city": "geonames:1835329",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.003\\.(?!009$)"
+      },
+      "why": "the districts of Daegu, a metropolitan city (Gunwi, a county 40 km away, keeps its name)"
+    },
+    {
+      "city": "geonames:1843564",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.004\\.(?!009$|010$)"
+      },
+      "why": "the districts of Incheon, a metropolitan city (Ganghwa and Ongjin, counties of islands, keep their names)"
+    },
+    {
+      "city": "geonames:1841811",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.005\\."
+      },
+      "why": "the districts of Gwangju, a metropolitan city"
+    },
+    {
+      "city": "geonames:1835235",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.006\\."
+      },
+      "why": "the districts of Daejeon, a metropolitan city"
+    },
+    {
+      "city": "geonames:1833747",
+      "where": {
+        "column": "id",
+        "matches": "^codab:KOR\\.007\\."
+      },
+      "why": "the districts of Ulsan, a metropolitan city"
+    },
+    {
+      "by": "type",
+      "name": "name",
+      "matches": ", (?!Yongin)(.+)-si$",
+      "as": "town",
+      "why": "a gu without a government of its own: people and addresses name the si"
+    }
+  ],
+  "known_limits": [
+    "The districts of the metropolitan cities have no GeoNames town: their locality is the romanised name (Gangnam-gu), also in Korean answers. The city has every language.",
+    "Yongin has no GeoNames town: its three gu answer as published (\"Suji-gu, Yongin-si\"). Namwon, Yeongcheon, Tongyeong and Chilgok have an old or another town's name there and answer with the official one.",
+    "Ganghwa, Ongjin and Gunwi are counties of Incheon and Daegu but far from them: they are their own city."
+  ]
+}

@@ -66,6 +66,7 @@ fn naming_tables(obj: Option<&Bound<'_, PyAny>>) -> PyResult<NamingTables> {
     Ok(NamingTables {
         shore_km: f("shore_km")?,
         sublocality_km: f("sublocality_km")?,
+        sublocality_scored_km: f("sublocality_scored_km")?,
         rural_place_km: f("rural_place_km")?,
         postal_city_km: f("postal_city_km")?,
         metro_city_km: f("metro_city_km")?,
@@ -101,6 +102,7 @@ pub fn engine_naming_defaults(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     for (k, v) in [
         ("shore_km", t.shore_km),
         ("sublocality_km", t.sublocality_km),
+        ("sublocality_scored_km", t.sublocality_scored_km),
         ("rural_place_km", t.rural_place_km),
         ("postal_city_km", t.postal_city_km),
         ("metro_city_km", t.metro_city_km),
@@ -172,9 +174,19 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("lookup.TZ_NONE", c::TZ_NONE),
         ("lookup.TZ_SEPARATOR", c::TZ_SEPARATOR),
         ("naming.REGIONS", c::REGIONS),
+        ("naming.STATES_LAYER", c::STATES_LAYER),
         ("naming.USA_STATES", c::USA_STATES),
         ("naming.CAN_PROVINCES", c::CAN_PROVINCES),
         ("worldviews.IND_VIEW_ONLY", c::IND_VIEW_ONLY),
+        ("naming.MUNICIPAL_FIELD", c::MUNICIPAL_FIELD),
+        ("naming.METHOD_FIELD", c::METHOD_FIELD),
+        ("naming.METHOD_DERIVED", c::METHOD_DERIVED),
+        ("naming.GEONAMES_FIELD", c::GEONAMES_FIELD),
+        ("naming.CITY_GEONAMES_FIELD", c::CITY_GEONAMES_FIELD),
+        ("naming.CITY_UNIT_FIELD", c::CITY_UNIT_FIELD),
+        ("naming.OWN_TOWNS_FIELD", c::OWN_TOWNS_FIELD),
+        ("naming.TOWN_NAMES_FIELD", c::TOWN_NAMES_FIELD),
+        ("naming.ACCURACY_FIELD", c::ACCURACY_FIELD),
         ("naming.USA_LAYERS[county]", c::USA_COUNTIES),
         ("naming.USA_LAYERS[place]", c::USA_PLACES),
         ("naming.USA_LAYERS[postal]", c::USA_ZCTA),
@@ -211,12 +223,14 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("water.THE", c::WATER_THE),
         ("naming.IND_PINCODE_NAME", c::IND_PINCODE_NAME),
         ("naming.ADMIN2_LAYER", c::ADMIN2_LAYER),
+        ("naming.METROS_LAYER", c::METROS_LAYER),
     ] {
         d.set_item(k, v)?;
     }
     d.set_item("lookup.VIEW_COLUMN", format!("{}{{view}}", c::VIEW_COLUMN_PREFIX))?;
     for (k, v) in [
         ("lookup.TERRITORIAL_KM", c::TERRITORIAL_KM),
+        ("naming.REPLACED_KM", c::REPLACED_KM),
         ("lookup.WATER_SEARCH_KM", c::WATER_SEARCH_KM),
         ("lookup.BORDER_DEPTH_KM", c::BORDER_DEPTH_KM),
         ("lookup.TZ_SEARCH_KM", c::TZ_SEARCH_KM),
@@ -352,8 +366,9 @@ impl Engine {
     }
 
     /// Country, disputed area, worldview and admin1 of each point: (cidx, cmode, area, csrc,
-    /// view, applied, aidx, amode, foreign); csrc names the country pack's unit layer that
-    /// decided the country (else None).
+    /// view, applied, aidx, amode, foreign, own); csrc names the country pack's unit layer that
+    /// decided the country (else None); own is {point: (code, stored name)} of the points whose
+    /// admin1 is an official state the world pack doesn't have.
     fn admin_answer<'py>(
         &self,
         py: Python<'py>,
@@ -377,7 +392,7 @@ impl Engine {
     /// `regions` and `within` tuples of place indexes; `near` a tuple of (place, relation, km,
     /// bearing or None, compass or None), `airport` and `water` one or None; `tz` a zone or None;
     /// `disputed` (cidx, area, aidx, foreign, applied) on land, else None; `sources` a dict;
-    /// `labels` a str; `matches` a tuple of (field, relation, km or None). `altitude`: metres
+    /// `labels` a str; `matches` a tuple of (field, relation, km or None, derived, accuracy or None). `altitude`: metres
     /// above mean sea level per point (NaN: unknown); `names`: how Places are named (None: `local`).
     #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, names=None))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]
@@ -754,6 +769,15 @@ fn admin_tuple<'py>(
 ) -> PyResult<Bound<'py, PyTuple>> {
     let csrc: Vec<Option<&str>> = a.csrc.iter().map(|s| s.map(|id| e.catalog.key(id))).collect();
     let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
+    let own = PyDict::new(py);
+    if (0..a.len()).any(|i| a.own_state(i).is_some()) {
+        let named = e.admin1_named(&a).map_err(py_err)?;
+        for (i, s) in named.into_iter().enumerate() {
+            if a.own_state(i).is_some() {
+                own.set_item(i, (s.code, s.name))?;
+            }
+        }
+    }
     (
         arr(py, a.cidx),
         PyList::new(py, rule_names(&a.cmode))?,
@@ -764,6 +788,7 @@ fn admin_tuple<'py>(
         arr(py, a.aidx),
         PyList::new(py, rule_names(&a.amode))?,
         arr(py, a.foreign),
+        own,
     )
         .into_pyobject(py)
 }

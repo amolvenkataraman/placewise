@@ -1,0 +1,137 @@
+{
+  "schema": 1,
+  "iso3": "IRL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-irl, read 2026-12-25) says \"Boundaries from Lands Ireland, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 118 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
+    "Dissolved from the publisher's own second level, which carry the first level's code.",
+    "The counties and cities as the 2014 reform left them: Tipperary is one county, and Limerick and Waterford include their cities. The world pack has the older division."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Lands Ireland",
+    "date": "2025-06-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "northern-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:IRL\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "ne:IRL-5575"
+    },
+    "002": {
+      "id": "ne:IRL-5576"
+    },
+    "003": {
+      "id": "ne:IRL-5574"
+    },
+    "004": {
+      "id": "iso:IE-KE"
+    },
+    "005": {
+      "id": "iso:IE-LS"
+    },
+    "006": {
+      "id": "iso:IE-LD"
+    },
+    "007": {
+      "id": "iso:IE-LH"
+    },
+    "008": {
+      "id": "iso:IE-MH"
+    },
+    "009": {
+      "id": "iso:IE-OY"
+    },
+    "010": {
+      "id": "ne:IRL-5573"
+    },
+    "011": {
+      "id": "iso:IE-WH"
+    },
+    "012": {
+      "id": "iso:IE-WW"
+    },
+    "013": {
+      "id": "iso:IE-CN"
+    },
+    "014": {
+      "id": "iso:IE-DL"
+    },
+    "015": {
+      "id": "ne:IRL-5568"
+    },
+    "016": {
+      "id": "ne:IRL-713"
+    },
+    "017": {
+      "id": "iso:IE-LM"
+    },
+    "018": {
+      "id": "iso:IE-MO"
+    },
+    "019": {
+      "id": "iso:IE-MN"
+    },
+    "020": {
+      "id": "iso:IE-RN"
+    },
+    "021": {
+      "id": "iso:IE-SO"
+    },
+    "022": {
+      "id": "iso:IE-CW"
+    },
+    "023": {
+      "id": "iso:IE-CE"
+    },
+    "024": {
+      "id": "ne:IRL-5569"
+    },
+    "025": {
+      "id": "ne:IRL-78"
+    },
+    "026": {
+      "id": "iso:IE-KY"
+    },
+    "027": {
+      "id": "iso:IE-KK"
+    },
+    "028": {
+      "id": "ne:IRL-726"
+    },
+    "029": {
+      "id": "iso:IE-TA",
+      "name": "Tipperary",
+      "code": "TA",
+      "why": "the counties North and South Tipperary merged in 2014; the world pack has them apart"
+    },
+    "030": {
+      "id": "ne:IRL-1444"
+    },
+    "031": {
+      "id": "iso:IE-WX"
+    }
+  },
+  "known_limits": [
+    "The units are the local electoral areas of 2025."
+  ],
+  "type": "County",
+  "replaced": {
+    "ids": [
+      "ne:IRL-724",
+      "ne:IRL-5570",
+      "ne:IRL-5571",
+      "ne:IRL-5572"
+    ],
+    "why": "merged in 2014: North and South Tipperary, and the cities of Limerick and Waterford with their counties"
+  }
+}

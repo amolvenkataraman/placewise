@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "iso3": "MLI",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: geoBoundaries' copy; the publisher's own licence page hasn't been read at the source.",
+    "The commune is the municipality.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Direction Nationale des Collectivités Territoriales (DNCT), Direction Nationale de la Population, OCHA Mali",
+    "date": "2017"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "western-africa",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/MLI/ADM3/geoBoundaries-MLI-ADM3.geojson",
+      "sha256": "1e3e8706b224181815052ee0d8a17a385298240dbd2158a390854ac91a9f7aeb",
+      "size": 2309825,
+      "format": "geojson",
+      "id": {
+        "column": "shapeID",
+        "prefix": "geoboundaries:"
+      },
+      "names": [
+        {
+          "column": "shapeName",
+          "tag": "und"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2017: changes since then are missing.",
+    "A rural unit is named for the unit, not for each village in it."
+  ],
+  "clean": {
+    "strip_suffix": [
+      " Commune"
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:2460596",
+      "where": {
+        "column": "shapeName",
+        "matches": "^Commune (I|II|III|IV|V|VI)$"
+      },
+      "as": "town",
+      "why": "the six numbered communes of Bamako: people name the city"
+    }
+  ]
+}

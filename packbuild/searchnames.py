@@ -138,6 +138,24 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
             f"{pack.name}: its spec gives {len(base.text):,} entries from the pack's columns, its index "
             f"has {built['entries']:,}: the build indexed columns the pack lacks"
         )
+    named = None if names_file is None else read_names(names_file, pack=pack.name, where=LOCATION)
+    data, skipped = with_names(base, specs, shims, named, form)
+    prepared = {
+        name: SimpleNamespace(
+            name=name,
+            kind=pack[name].kind,
+            count=len(pack[name]),
+            ids=list(shims[name].columns["id"]),
+            geom=_geom(pack_dir, name) if pack[name].kind == "polygon" else {},
+        )
+        for name in shims
+    }
+    return data, prepared, skipped
+
+
+def with_names(base, specs, shims, named, form=nc.KEYS_MULTI):
+    """(NameData, {layer: rows of `named` left out}): `base` (packbuild.names.build of the layers
+    `shims` with `specs`) with the names-table rows `named` added (None: none)."""
     rows = {c: list(getattr(base, c)) for c in NAME_COLUMNS}
     # each name's language: the pack's own names take theirs from the names table's rows giving
     # their feature the same keys (as `more` rows); a names-table name its tag
@@ -149,7 +167,7 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
         facts[spec.layer] = _row_facts(spec, cols, n)
         ids[spec.layer] = {v: i for i, v in enumerate(cols["id"])}
     skipped = defaultdict(int)
-    if names_file is not None:
+    if named is not None:
         from placewise import _core
 
         # the pack's own names keep their kind and rank: a names-table name under the same keys
@@ -160,7 +178,7 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
             for k in _core.search_keys(form, text, False)
         }
         shown = set()
-        for r in read_names(names_file, pack=pack.name, where=LOCATION):
+        for r in named:
             layer = r["layer"]
             row = ids.get(layer, {}).get(r["id"])
             kind, weight = _searched(r, shown)
@@ -179,17 +197,7 @@ def index_data(pack_dir, names_file, form=nc.KEYS_MULTI):
             rows["name_kind"].append(kind)
             lang.append(r["tag"])
     data = NameData(**rows, points=base.points, keys=form, lang=lang, more_langs=more)
-    prepared = {
-        name: SimpleNamespace(
-            name=name,
-            kind=pack[name].kind,
-            count=len(pack[name]),
-            ids=list(shims[name].columns["id"]),
-            geom=_geom(pack_dir, name) if pack[name].kind == "polygon" else {},
-        )
-        for name in shims
-    }
-    return data, prepared, dict(skipped)
+    return data, dict(skipped)
 
 
 def augment(pack_dir, names_file, out_dir, form=nc.KEYS_MULTI):

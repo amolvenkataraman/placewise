@@ -17,7 +17,7 @@ pub use lazy::Lazy;
 
 pub use reader::{
     DEFAULT_FRAME_CACHE, DEFAULT_HEAD_GUESS, DEFAULT_PREFETCH_LIMIT, INFLATED_FROM, INSTALLED_FRAME_CACHE,
-    Options, Pw, ReadStats,
+    Options, Pw, ReadStats, section_name,
 };
 
 /// Bytes kept 64-byte aligned, so a pack compiled into a program reads its raw sections in place

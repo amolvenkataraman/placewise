@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "iso3": "BEL",
+  "status": "draft",
+  "reasons": [
+    "Each commune carries the NUTS 2 code of its province. The ten provinces and the Brussels region are the world pack's."
+  ],
+  "source": {
+    "id": "statbel-statistical-sectors",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistics Belgium (Statbel), on the municipal borders of the General Administration of Patrimonial Documentation (FPS Finance)",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin4",
+    "url": "https://statbel.fgov.be/sites/default/files/files/opendata/Statistische%20sectoren/sh_statbel_statistical_sectors_3812_20260101.sqlite.zip",
+    "sha256": "0c5998f4df9408fb22ab4748983c1551e5db6e934395309d73cf1d088e3527a9",
+    "size": 38213276,
+    "format": "sqlite",
+    "member": "sh_statbel_statistical_sectors_3812_20260101.sqlite/sh_statbel_statistical_sectors_3812_20260101.sqlite",
+    "join": true,
+    "id": {
+      "column": "cd_munty_refnis",
+      "prefix": "nis:"
+    },
+    "names": [
+      {
+        "column": "tx_munty_descr_nl",
+        "tag": "nl"
+      },
+      {
+        "column": "tx_munty_descr_fr",
+        "tag": "fr"
+      },
+      {
+        "column": "tx_munty_descr_de",
+        "tag": "de"
+      }
+    ],
+    "type": {
+      "value": "commune"
+    }
+  },
+  "state": {
+    "column": "cd_nuts_lvl2"
+  },
+  "type": "Province",
+  "states": {
+    "BE10": {
+      "id": "iso:BE-BRU"
+    },
+    "BE21": {
+      "id": "iso:BE-VAN"
+    },
+    "BE22": {
+      "id": "iso:BE-VLI"
+    },
+    "BE23": {
+      "id": "iso:BE-VOV"
+    },
+    "BE24": {
+      "id": "iso:BE-VBR"
+    },
+    "BE25": {
+      "id": "iso:BE-VWV"
+    },
+    "BE31": {
+      "id": "iso:BE-WBR"
+    },
+    "BE32": {
+      "id": "iso:BE-WHT"
+    },
+    "BE33": {
+      "id": "iso:BE-WLG"
+    },
+    "BE34": {
+      "id": "iso:BE-WLX"
+    },
+    "BE35": {
+      "id": "iso:BE-WNA"
+    }
+  },
+  "known_limits": [
+    "Borders of 1 January 2026."
+  ]
+}

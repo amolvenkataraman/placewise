@@ -39,15 +39,17 @@ CPCAD gets the same rule. The engine and search skip such rows in older packs.
 | `usa-parks` | `parks_national`, `parks_state`, `parks_regional` (polygons) | NPS boundaries, USFS administrative forests, PAD-US 4.1 (all public domain) |
 | `usa-parks-local` | `parks_local` (polygons): city and county parks, optional beside usa-parks | PAD-US 4.1 (public domain) |
 | `can-parks` | the same four | CPCAD December 2025 (OGL-Canada 2.0) |
-| `eur-parks` | `parks_national`, `parks_state`, `parks_regional`: 36 European countries, optional; in data 2026.11.1 only | EEA Nationally designated areas, July 2026 (CC BY 4.0); English names from Wikidata (CC0) |
+| `eur-parks` | `parks_national`, `parks_state`, `parks_regional`: 36 European countries, optional; not in data 2026.12 and 2026.12.1 | EEA Nationally designated areas, July 2026 (CC BY 4.0); English names from Wikidata (CC0) |
+| `aus-parks` | the same three: Australia, optional; not released, its licence is not settled (below) | CAPAD 2024 (DCCEEW) |
 | `world-parks` | `park_points` (points) | Wikidata (CC0) |
 
 - Without `usa-parks-local`, city and county parks (Central Park) are neither in `within` nor found
   by search; the national, state and regional answers are the same.
 - Without `eur-parks`, Europe's national parks are `world-parks` points. With it, a point named like
   an outline park found for the same place is not listed again.
-- **Data 2026.12 has no `eur-parks`**: the EEA's service was down when it was built. The pack
-  returns when the service does.
+- **Data 2026.12 and 2026.12.1 have no `eur-parks`**: the EEA's service has been down since they were
+  built. Until it is back, `packbuild.parks eur --from-pack` reads the outlines from the 2026.11.1 pack,
+  whose hash is in the lockfile: the same sites, shapes, tiers and ids.
 
 Columns: `id` (unique per row), `park` (the Place id, shared by a park's parcels or zones), `name`,
 `tier`, `designation`, `area_km2` (the whole park's), `aliases` (pipe-separated: short name,
@@ -84,7 +86,8 @@ simplified to 10 m); sites reported only as a point are skipped.
   case; English where Wikidata has an English label for an item whose WDPA id (P809) is the site's
   natDAId ("Plitvice Lakes National Park", "Swiss National Park", "Cinque Terre National Park"),
   the oldest item when several share one id. The national names are then aliases. Most national
-  parks have an English name this way; most reserves keep their national one.
+  parks have an English name this way; most reserves keep their national one. Names reported with
+  garbled accents ("RocciavrÃ¨") are repaired (`packbuild/garbled.py`).
 - **One park, several sites.** Some parks are reported as zones (Hohe Tauern: a core and an outer
   zone in each of three states; Latvia's national parks: dozens of zones). Tier 1 and 2 sites of one
   country and designation type whose boxes come within 1 km, one of whose (folded) names holds the
@@ -97,6 +100,13 @@ simplified to 10 m); sites reported only as a point are skipped.
 - **Natura 2000** is not used: it repeats NatDA's protected land under habitat-directive names
   (often in the national language), and the places people name (national parks, nature parks,
   reserves) are national designations already.
+
+## Australia (aus-parks)
+
+`packbuild/sources/parks/capad.py` reads the Collaborative Australian Protected Areas Database 2024:
+2,940 parks. Its areas agree with CAPAD's own within 2% for all but three parks under 1 km². **Not
+released:** the national portal gives the 2024 edition's licence as "Not Specified", and only a copy of
+it says CC BY 4.0. The source is not in the registry until that is settled.
 
 ## Points without outlines (India and the rest of the world)
 

@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "iso3": "NLD",
+  "status": "draft",
+  "reasons": [
+    "Each gemeente carries the code of its province. The twelve are the world pack's."
+  ],
+  "source": {
+    "id": "kadaster-bestuurlijke-gebieden",
+    "licence": "CC-BY-4.0",
+    "upstream": "Cadastre, Land Registry and Mapping Agency (Kadaster), Basisregistratie Kadaster",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "url": "https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/downloads/BestuurlijkeGebieden_2026.gpkg",
+    "sha256": "1efa5bbed78bb5aa9d918d48bcabcd9a3c0e816671545e42cd68be057b8423e6",
+    "size": 14495744,
+    "format": "geopackage",
+    "layer": "gemeentegebied",
+    "id": {
+      "column": "identificatie",
+      "prefix": "cbs:"
+    },
+    "names": [
+      {
+        "column": "naam",
+        "tag": "nl"
+      }
+    ],
+    "type": {
+      "value": "gemeente"
+    }
+  },
+  "state": {
+    "column": "ligt_in_provincie_code"
+  },
+  "states": {
+    "20": {
+      "id": "iso:NL-GR"
+    },
+    "21": {
+      "id": "iso:NL-FR"
+    },
+    "22": {
+      "id": "iso:NL-DR"
+    },
+    "23": {
+      "id": "iso:NL-OV"
+    },
+    "24": {
+      "id": "iso:NL-FL"
+    },
+    "25": {
+      "id": "iso:NL-GE"
+    },
+    "26": {
+      "id": "iso:NL-UT"
+    },
+    "27": {
+      "id": "iso:NL-NH"
+    },
+    "28": {
+      "id": "iso:NL-ZH"
+    },
+    "29": {
+      "id": "iso:NL-ZE"
+    },
+    "30": {
+      "id": "iso:NL-NB"
+    },
+    "31": {
+      "id": "iso:NL-LI"
+    }
+  },
+  "known_limits": [
+    "Municipalities of 2026.",
+    "Bonaire, Saba and Sint Eustatius are not in the file and keep the world pack's outlines."
+  ],
+  "type": "Province"
+}

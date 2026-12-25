@@ -52,9 +52,29 @@ def test_each_side_of_the_border(geo, name, point, country, admin1):
     assert r.matches["country"].relation is Relation.WITHIN and r.disputed is None
 
 
+# where no country pack corrects the world pack's border: Natural Earth's line was a kilometre or two off
+CORRECTED = [
+    ("Bad Säckingen", (47.5524, 7.9468), "Germany", "Baden-Württemberg"),
+    ("Stein (Aargau)", (47.5445, 7.9480), "Switzerland", "Aargau"),
+    ("Konstanz", (47.6603, 9.1758), "Germany", "Baden-Württemberg"),
+    ("Kreuzlingen", (47.6450, 9.1720), "Switzerland", "Thurgau"),
+    ("Gamboru", (12.3720, 14.2050), "Nigeria", "Borno"),
+]
+
+
+@pytest.mark.parametrize(("name", "point", "country", "admin1"), CORRECTED, ids=[s[0] for s in CORRECTED])
+def test_a_corrected_border(geo, name, point, country, admin1):
+    if "ocha-cod-ab" not in geo.packs[0]["countries"].sources:
+        pytest.skip("a world pack from before packbuild.borders")
+    r = geo.lookup(*point)
+    assert (r.country.name, r.admin1.name) == (country, admin1), name
+
+
 def test_niagara_falls_ny_is_named_in_the_us(geo):
     r = geo.lookup(43.0875, -79.0620)
-    assert r.sources["country"] == "usa/states:polygon" and r.city.name == "Niagara Falls"
+    # the world pack's own border since it is corrected (packbuild.borders), the US pack's before
+    assert r.sources["country"] in ("usa/states:polygon", "world/countries:polygon")
+    assert r.city.name == "Niagara Falls"
     assert r.label == "Niagara Falls, New York, United States"
     assert r.certain
 

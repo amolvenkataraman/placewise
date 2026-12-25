@@ -2,8 +2,9 @@
 //! into the places, nearby entries, time zone, sources, label and matches its `Result` holds.
 //!
 //! - fields: country and admin1 (the worldview's), the GeoNames city score's city and locality,
-//!   replaced by a world-towns outline's and then by the country packs' names; sublocality,
-//!   borough, admin2, postal (a country pack's area, else the world-postal pack's nearest code),
+//!   replaced by a world-towns outline's, a municipal unit's and then by the country packs' names;
+//!   sublocality, borough, admin2, postal (a country pack's area, else a drawn postcode area, else
+//!   the world-postal pack's nearest code),
 //!   regions smallest first, the parks the point is within.
 //! - tz: the packs' zones, else the nearest city's; beyond every territorial sea the nautical zone
 //!   of the longitude ([`label::nautical_zone`], source TZ_NAUTICAL).
@@ -32,7 +33,7 @@ use placewise_pack::probe;
 use placewise_pack::sphere::initial_bearing;
 use placewise_pack::{Container, Error};
 
-use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, Park, compass};
+use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, PLACE_FIELDS, Park, compass};
 use self::places::{Facts, PlaceRef};
 use crate::answer::{Admin as AdminAnswer, Rule};
 use crate::area::stage as st;
@@ -107,6 +108,16 @@ impl Nearby {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sources(pub Vec<(&'static str, String)>);
 
+impl Point {
+    /// `Match.accuracy` of the field at `k` in PLACE_FIELDS.
+    pub fn accuracy_of(&self, k: usize) -> Option<f64> {
+        self.accuracy
+            .iter()
+            .find(|(f, _)| *f == k)
+            .map(|&(_, percent)| percent)
+    }
+}
+
 impl Sources {
     pub fn get(&self, field: &str) -> Option<&str> {
         self.0.iter().find(|(k, _)| *k == field).map(|(_, v)| v.as_str())
@@ -125,6 +136,14 @@ impl Sources {
         if self.get(field).is_none() {
             self.0.push((field, source()));
         }
+    }
+
+    /// Whether a field's place comes from an outline drawn from other data (rule "derived"):
+    /// `Match.derived`.
+    pub fn derived(&self, field: &str) -> bool {
+        self.get(field)
+            .and_then(|s| s.rsplit_once(':'))
+            .is_some_and(|(_, rule)| rule == Rule::Derived.as_str())
     }
 
     fn remove(&mut self, field: &str) {
@@ -162,6 +181,9 @@ pub struct Point {
     pub sources: Sources,
     pub label: label::Composed,
     pub matches: Vec<matches::Match>,
+    /// (index in PLACE_FIELDS, percent) for each field from a drawn outline whose accuracy was
+    /// measured (`Match.accuracy`)
+    pub accuracy: Vec<(usize, f64)>,
     /// what the answer rests on, for an area lookup ([`crate::area`])
     pub basis: crate::area::Basis,
 }
@@ -215,21 +237,39 @@ pub struct Settings {
 
 /// A pick's Place.
 fn picked(p: &Option<Pick>) -> Option<PlaceRef> {
-    p.as_ref().map(|p| PlaceRef {
+    p.as_ref().map(place_of)
+}
+
+fn place_of(p: &Pick) -> PlaceRef {
+    PlaceRef {
         layer: p.layer,
         row: p.row,
         make: p.make,
-    })
+    }
 }
 
-/// The licences of the share-alike packs any of a point's places come from, sorted and joined by
-/// "," (`Result.sources["licence"]`), or None when it uses none.
+/// How often a drawn unit's layer was right where it was measured, in percent (its `accuracy`).
+fn accuracy<C: Container>(cat: &Catalog<C>, layer: LayerId, row: usize) -> Result<Option<f64>, Error> {
+    let text = cat.strs(layer, crate::consts::ACCURACY_FIELD)?;
+    let percent = text.and_then(|t| t.get(row).parse::<f64>().ok());
+    Ok(percent.filter(|p| p.is_finite()))
+}
+
+/// The licences of the share-alike packs any of a point's places come from, or whose outline chose
+/// one (a municipal unit's town is the world pack's place), sorted and joined by ","
+/// (`Result.sources["licence"]`), or None when it uses none.
 pub(crate) fn licences<C: Container>(cat: &Catalog<C>, p: &Point) -> Option<String> {
     let refs = p.fields.iter().flatten().chain(&p.regions).chain(&p.within);
     let nearby = p.near.iter().chain(&p.airport).chain(&p.water).map(|n| &n.place);
+    let by = ["city", "locality", "postal"].into_iter().filter_map(|f| {
+        let (layer, _) = p.sources.get(f)?.rsplit_once(':')?;
+        cat.by_key(layer)
+    });
     let found: std::collections::BTreeSet<&str> = refs
         .chain(nearby)
-        .filter_map(|r| cat.share_alike(cat.pack_of(r.layer)))
+        .map(|r| r.layer)
+        .chain(by)
+        .filter_map(|layer| cat.share_alike(cat.pack_of(layer)))
         .collect();
     (!found.is_empty()).then(|| found.into_iter().collect::<Vec<_>>().join(","))
 }
@@ -288,19 +328,25 @@ impl<C: Container> Engine<C> {
         let a = &core.admin;
         let named = core.named.as_ref();
         probe::stage(st::POSTAL);
-        let postal = match self.postal()? {
-            Some(p) => {
-                let todo: Vec<bool> = (0..n)
-                    .map(|i| {
-                        self.admin.undisputed(a, i)
-                            && named.is_none_or(|m| m.fields[naming::POSTAL][i].is_none())
-                    })
-                    .collect();
-                let iso2: Vec<&str> = (0..n).map(|i| self.admin.postal_country(a, i)).collect();
-                Some(p.answer(cat, lat, lon, &iso2, &todo)?)
+        let (postal_points, areas) = (self.postal()?, self.postal_areas()?);
+        let (mut postal, mut postal_area) = (None, Vec::new());
+        if postal_points.is_some() || areas.is_some() {
+            let mut todo: Vec<bool> = (0..n)
+                .map(|i| {
+                    self.admin.undisputed(a, i) && named.is_none_or(|m| m.fields[naming::POSTAL][i].is_none())
+                })
+                .collect();
+            let iso2: Vec<&str> = (0..n).map(|i| self.admin.postal_country(a, i)).collect();
+            if let Some(areas) = areas {
+                postal_area = areas.answer(cat, lat, lon, &iso2, &todo)?;
+                for (todo, found) in todo.iter_mut().zip(&postal_area) {
+                    *todo &= found.is_none();
+                }
             }
-            None => None,
-        };
+            if let Some(p) = postal_points {
+                postal = Some(p.answer(cat, lat, lon, &iso2, &todo)?);
+            }
+        }
         probe::stage(st::AIRPORTS);
         let airports = match (s.airports, self.airports()?) {
             (Some(r), Some(ap)) => Some((
@@ -398,6 +444,8 @@ impl<C: Container> Engine<C> {
                     answered: named.is_some_and(|m| m.answered[i]),
                     by_zip: named.is_some_and(|m| m.by_zip[i]),
                     scored: named.is_none_or(|m| m.scored(i)),
+                    own_towns: named.is_some_and(|m| m.own_towns.get(i) == Some(&true)),
+                    units: self.naming()?.is_some_and(|n| n.municipal.is_some()),
                     zone: core.zones.as_ref().is_some_and(|z| z.zone[i].is_some()),
                     on_water: false, // set with the water, below
                 },
@@ -405,7 +453,10 @@ impl<C: Container> Engine<C> {
             };
             let src = &mut p.sources;
             p.fields[COUNTRY] = country_place(PlaceRef::of(countries, a.view[i]))?;
-            p.fields[ADMIN1] = PlaceRef::of(self.admin.admin1, a.aidx[i]);
+            p.fields[ADMIN1] = match a.own_state(i) {
+                Some((layer, row)) => Some(PlaceRef::own(layer, row)),
+                None => PlaceRef::of(self.admin.admin1, a.aidx[i]),
+            };
             if let (Ok(k), Some(d)) = (u16::try_from(a.unit[i]), a.decider[i]) {
                 // a view-only admin-1 unit, on the feature whose entries name it
                 p.fields[ADMIN1] = self.decider_ref(d).map(|r| PlaceRef {
@@ -432,7 +483,11 @@ impl<C: Container> Engine<C> {
             }
             if p.fields[ADMIN1].is_some() && a.amode[i] != Rule::None {
                 // else a country pack's rule gave it, with its source
-                src.set("admin1", world(self.admin.admin1, a.amode[i]));
+                let s = match a.state[i] {
+                    Some(unit) => source(key(unit.layer), unit.rule),
+                    None => world(self.admin.admin1, a.amode[i]),
+                };
+                src.set("admin1", s);
             }
             let c = core.cities.as_ref();
             let (mut city, mut locality) = (None, None);
@@ -509,29 +564,41 @@ impl<C: Container> Engine<C> {
                 src.remove("locality");
                 for (f, field) in naming::FIELDS.iter().enumerate() {
                     if let Some(pick) = &m.fields[f][i] {
-                        src.set(field, source(key(pick.layer), pick.rule));
+                        src.set(field, source(key(m.chosen_by(f, i, pick)), pick.rule));
                     }
                 }
                 if let Some((id, rule)) = m.admin1[i] {
                     src.set("admin1", source(key(id), rule));
                 }
+            }
+            if let Some(m) = named {
                 let mut regions = m.regions[i].clone();
                 if !regions.is_empty() {
                     let mut by_area = Vec::with_capacity(regions.len());
-                    for &(l, r) in &regions {
-                        by_area.push((facts.area(l, r)?, l, r));
+                    for &(l, r, rule) in &regions {
+                        by_area.push((facts.area(l, r)?, l, r, rule));
                     }
                     by_area.sort_by(|x, y| x.0.total_cmp(&y.0)); // stable: ties keep the order found
-                    regions = by_area.into_iter().map(|(_, l, r)| (l, r)).collect();
-                    src.set("regions", source(key(regions[0].0), Rule::Polygon));
-                    p.regions = regions.into_iter().map(|(l, r)| PlaceRef::own(l, r)).collect();
+                    regions = by_area.into_iter().map(|(_, l, r, rule)| (l, r, rule)).collect();
+                    src.set("regions", source(key(regions[0].0), regions[0].2));
+                    p.regions = regions.into_iter().map(|(l, r, _)| PlaceRef::own(l, r)).collect();
                 }
-            }
-            if let Some(m) = named {
+                if let Some(t) = m.town[i].as_ref().filter(|_| !m.answered[i]) {
+                    // the municipal unit the point is in, over the score and the outlines
+                    city = Some(place_of(&t.city));
+                    locality = Some(place_of(&t.locality));
+                    for field in ["city", "locality"] {
+                        src.set(field, source(key(t.layer), t.rule));
+                    }
+                }
                 if !m.answered[i] {
                     // admin 2 and 3 from `admin2` and `admin3` layers, where no country pack's
-                    // rules ran
-                    for (f, field) in [(naming::ADMIN2, "admin2"), (naming::ADMIN3, "admin3")] {
+                    // rules ran, and the smaller place in a municipal unit
+                    for (f, field) in [
+                        (naming::ADMIN2, "admin2"),
+                        (naming::ADMIN3, "admin3"),
+                        (naming::SUBLOCALITY, "sublocality"),
+                    ] {
                         if let Some(pick) = &m.fields[f][i] {
                             src.set(field, source(key(pick.layer), pick.rule));
                         }
@@ -558,8 +625,13 @@ impl<C: Container> Engine<C> {
             }
             p.fields[CITY] = city;
             p.fields[LOCALITY] = locality;
+            if let Some(Some(found)) = postal_area.get(i) {
+                // a postcode area, where no country pack named a postal area
+                p.fields[7] = Some(found.place);
+                src.set("postal", source(key(found.layer), found.rule));
+            }
             if let Some(Some(layer)) = postal.as_ref().map(|a| a.layer[i]) {
-                // world postcodes, where no country pack named a postal area
+                // world postcodes, where no postal area answered
                 if p.fields[7].is_none() {
                     p.fields[7] = PlaceRef::of(Some(layer), postal.as_ref().map_or(-1, |a| a.row[i]));
                     src.or_set("postal", || source(key(layer), Rule::Nearest));
@@ -587,10 +659,18 @@ impl<C: Container> Engine<C> {
                 if s.max_near > 0 {
                     let k = c.k_notable;
                     let also = core.towns.as_ref().map(|t| t.city[i]);
+                    let town = named.and_then(|m| m.town[i].as_ref());
+                    // the cities rows the answer names already
+                    let named_so = |row: i64| match town {
+                        Some(t) => [&t.city, &t.locality]
+                            .iter()
+                            .any(|p| p.layer == cl && p.row as i64 == row),
+                        None => row == c.city[i] || Some(row) == also,
+                    };
                     let mut read = k; // how many of the nearest the list was made from
                     for j in 0..k {
                         let (row, km) = (c.notable[i * k + j], c.notable_km[i * k + j]);
-                        if row < 0 || row == c.city[i] || km > s.near_km || Some(row) == also {
+                        if row < 0 || named_so(row) || km > s.near_km {
                             continue;
                         }
                         let r = row as usize;
@@ -665,7 +745,24 @@ impl<C: Container> Engine<C> {
                 src.or_set("near", || source(key(found[0].layer), Rule::Radius));
             }
             // before the label, whose park rule reads how far the point is from its town
-            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km)?;
+            let town_km = named.and_then(|m| m.town[i].as_ref()).and_then(|t| t.km);
+            for (k, field) in PLACE_FIELDS.into_iter().enumerate() {
+                if !p.sources.derived(field) {
+                    continue;
+                }
+                let town = named.and_then(|m| m.town[i].as_ref());
+                let unit = match (k, town) {
+                    (CITY | LOCALITY, Some(t)) => Some((t.layer, t.row)),
+                    _ if k == 7 => postal_area.get(i).copied().flatten().map(|f| (f.layer, f.row)),
+                    _ => p.fields[k].map(|r| (r.layer, r.row)),
+                };
+                if let Some((layer, row)) = unit {
+                    if let Some(percent) = accuracy(cat, layer, row)? {
+                        p.accuracy.push((k, percent));
+                    }
+                }
+            }
+            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km, town_km)?;
             p.water = water_near.clone();
             p.label = if land {
                 self.compose(&mut facts, &s.label, &p)?
@@ -789,7 +886,17 @@ impl<C: Container> Engine<C> {
                 return None;
             }
         }
-        at_of(fields)
+        at_of(fields).map(|at| self.speaks(at, fields))
+    }
+
+    /// The row whose region's languages a point speaks: a state the world pack doesn't have is in
+    /// no language policy, so its country's.
+    fn speaks(&self, at: (LayerId, usize), fields: &[Option<PlaceRef>; 9]) -> (LayerId, usize) {
+        let own = self.admin.states.as_ref().is_some_and(|s| s.has(at.0));
+        match fields[COUNTRY] {
+            Some(c) if own => (c.layer, c.row),
+            _ => at,
+        }
     }
 
     /// The row of the feature whose worldview entries decided (its point and box).
@@ -843,12 +950,17 @@ impl<C: Container> Engine<C> {
         } else {
             None
         };
+        let cities = self.cities()?.map(|c| c.layer);
         let mut fields = Fields {
             disputed: disputed.as_deref(),
             country_en: country_en.as_deref(),
             region: region.as_deref(),
             airport: airport.as_deref(),
             water: water.as_deref(),
+            leading: label::Leading::of(
+                ["sublocality", "locality", "city"].map(|f| p.sources.get(f)),
+                p.fields[CITY].is_some_and(|c| cities != Some(c.layer)),
+            ),
             ..Fields::default()
         };
         for (k, name) in names.iter().enumerate() {

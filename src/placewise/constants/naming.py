@@ -20,12 +20,36 @@ IND_LAYERS = {
     "postal": "pincodes", "state": "states", "district": "districts", "city": "cities",
     "neighbourhood": "neighbourhoods",
 }  # fmt: skip
+# official states and provinces from any pack: a polygon layer with a `country` column whose units
+# decide the admin1 in place of Natural Earth's line (crates/placewise-engine, states.rs); a unit
+# with a world admin1's id is that admin1, one the world pack doesn't have answers itself. The usa
+# and ind packs' own layer of this name has no `country` and goes by their rules
+STATES_LAYER = "states"
 # admin 2 from any pack (#25 worldwide, #24 the China family): a polygon layer with a `country`
 # column (ISO 3166-1 alpha-2) and an optional `type`; it answers points the world pack places in
 # that country on undisputed ground (crates/placewise-engine, naming/admin2.rs)
 ADMIN2_LAYER = "admin2"
 # the admin 3 layer of the share-alike packs: the same rule into Result.admin3
 ADMIN3_LAYER = "admin3"
+# a level below, which only names the town, and the towns drawn where a country publishes no borders
+ADMIN4_LAYER = "admin4"
+MUNICIPALITIES_LAYER = "municipalities"
+# metro areas of any pack, official or modelled (METHOD_DERIVED): a `country` per row; with the
+# `regions` layers of packs without rules of their own, they join Result.regions
+# (crates/placewise-engine, naming/regions.rs)
+METROS_LAYER = "metros"
+REGION_PACKS = ("world-metro", "world-regions")  # packs that hold only those two layers
+# which units name a point's locality and city (crates/placewise-engine, naming/municipal.rs):
+# MUNICIPAL "1" marks a unit that is a municipality (every row of MUNICIPALITIES_LAYER is one),
+# METHOD METHOD_DERIVED an outline drawn from other data, ACCURACY how often such outlines were
+# right where they were measured (percent), GEONAMES the world cities' row that is the town, and
+# CITY_GEONAMES the one of the city it is part of. CITY_UNIT names that city by another unit's id,
+# OWN_TOWNS the world cities' rows inside a unit that govern themselves (LIST_SEPARATOR between
+# them), and TOWN_NAMES the tags of its name_<tag> names that are its town's official ones ("1": all)
+MUNICIPAL_FIELD, METHOD_FIELD, METHOD_DERIVED = "municipal", "method", "derived"
+GEONAMES_FIELD, CITY_GEONAMES_FIELD, ACCURACY_FIELD = "geonames", "city_geonames", "accuracy"
+CITY_UNIT_FIELD, OWN_TOWNS_FIELD, TOWN_NAMES_FIELD = "city_unit", "own_towns", "town_names"
+LIST_SEPARATOR = "|"
 IND_PINCODE_NAME = "pincode"  # a PIN area's name is its code (its `name` is its head post office)
 # the India pack's id suffix for the part of a unit only India's view puts in India (Ladakh's
 # state reaching into Gilgit-Baltistan has "iso:IN-LA" and "iso:IN-LA#india-view")
@@ -42,16 +66,24 @@ COUNTRY_PACKS = ("usa", "us", USA_ZIP_PACK, "can", "ca", "ind", "in")
 METRO = "metro"  # the metro area's principal city (US) or first city (Canada) stands for the point
 POSTAL = "postal"  # the ZIP Code's postal city stands for a CDP or unincorporated land (US)
 INSIDE = "inside"  # a GeoNames place inside the boundary names a rural or unorganised one
+DERIVED = "derived"  # inside an outline drawn from other data, not published by its country
 NAME = "name"  # a name derived from the layer's own: the PIN area's post office, NYC's boroughs
 STATE = "state"  # admin1 from the state or province a country-pack feature belongs to
 
 # Census and StatCan shapes are clipped to the shoreline, so a pier, a falls or a harbour point can
 # miss every one of them; within this distance it takes the nearest (rule "nearest").
 SHORE_KM = 1.0
+# how far from the official states a point still takes the nearest of them where the world pack's
+# admin 1 is one they replaced: Natural Earth's border runs kilometres outside a country's own
+REPLACED_KM = 10.0
 
 # sublocality: the nearest GeoNames place within this distance that lies in the same locality
 # (Mission District in San Francisco, Rouge in Toronto) and isn't named like it
 SUBLOCALITY_KM = 2.0
+# in a municipal unit, the place the point answers without the unit, up to this far: the
+# grounds of a resort or village reach farther than a neighbourhood's (Ao Nang to Railay, 4.9 km),
+# but at 9 km or more it is another place (Kalkan, for Patara's beach)
+SUBLOCALITY_SCORED_KM = 6.0
 # GeoNames feature codes that are never a sublocality: historical, abandoned, destroyed places
 SUBLOCALITY_EXCLUDED_FEATURE_CODES = frozenset({"PPLH", "PPLQ", "PPLW", "PPLCH"})
 

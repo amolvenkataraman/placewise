@@ -39,12 +39,20 @@ pub enum Maker {
     Area(&'static str, &'static [&'static str], TypeOf),
     /// `naming._common.region_maker`
     Region(TypeOf),
+    /// a `metros` row: a region, official or modelled ("method" in its codes says "derived")
+    Metro,
     /// `naming._points.point_maker`
     Points(&'static str),
     /// `naming.admin2.make`: an area whose rows may carry their own source
     Admin2,
+    /// as Admin2, of kind admin1: the official states of a pack without rules of its own
+    State,
     /// as Admin2, of kind admin3: the share-alike packs' `admin3` layers
     Admin3,
+    /// as Admin2, of kind locality: `admin4` and `municipalities` layers, which only name towns
+    Municipality,
+    /// as Postal, for an outline: the postcode areas
+    PostalArea,
     ParkOutline,
     ParkPoint,
     Water,
@@ -148,8 +156,20 @@ impl Makers {
             add(p, REGIONS, Maker::Region(CURATED), &mut m);
         }
         for p in 0..n {
+            // (the usa and ind packs' have no `country` column)
+            if cat
+                .in_pack(p, STATES_LAYER)
+                .is_some_and(|id| cat.has_field(id, "country"))
+            {
+                add(p, STATES_LAYER, Maker::State, &mut m);
+            }
             add(p, ADMIN2_LAYER, Maker::Admin2, &mut m);
             add(p, ADMIN3_LAYER, Maker::Admin3, &mut m);
+            add(p, ADMIN4_LAYER, Maker::Municipality, &mut m);
+            add(p, MUNICIPALITIES_LAYER, Maker::Municipality, &mut m);
+            add(p, POSTAL_AREAS_LAYER, Maker::PostalArea, &mut m);
+            add(p, METROS_LAYER, Maker::Metro, &mut m);
+            add(p, REGIONS, Maker::Region(CURATED), &mut m);
         }
         // parks, water and postcodes as their steps choose them (parks.rs, water.rs, postal.rs),
         // without reading their data
@@ -271,6 +291,10 @@ impl<C: Container> Facts<'_, C> {
                     }
                 }
             }
+            Make::Locality => Place {
+                kind: kind::LOCALITY.into(),
+                ..self.made(own)?
+            },
             Make::Borough => {
                 let base = self.made(own)?;
                 let mut out = Place::new(base.id, &*self.name(p)?, kind::BOROUGH);
@@ -404,17 +428,24 @@ impl<C: Container> Facts<'_, C> {
                 codes(self, &mut out, fields)?;
                 out.r#type = self.type_of(layer, row, ty)?;
             }
-            Maker::Admin2 | Maker::Admin3 => {
-                out.kind = if maker == Maker::Admin3 {
-                    kind::ADMIN3
-                } else {
-                    kind::ADMIN2
-                }
-                .into();
+            Maker::Admin2 | Maker::State | Maker::Admin3 | Maker::Municipality | Maker::PostalArea => {
+                let (k, fields): (_, &[&'static str]) = match maker {
+                    Maker::Admin2 => (kind::ADMIN2, &["country", ACCURACY_FIELD]),
+                    Maker::State => (kind::ADMIN1, &["country"]),
+                    Maker::Admin3 => (kind::ADMIN3, &["country", ACCURACY_FIELD]),
+                    Maker::Municipality => (kind::LOCALITY, &["country", ACCURACY_FIELD]),
+                    _ => (kind::POSTAL_CODE, &["place", "country", ACCURACY_FIELD]),
+                };
+                out.kind = k.into();
                 out.point = self.point(p)?;
                 out.bbox = self.bbox(p)?;
-                codes(self, &mut out, &["country"])?;
-                out.r#type = self.type_of(layer, row, TypeOf::Field("type"))?;
+                if let (Maker::State, Some(iso)) = (maker, out.id.strip_prefix(ISO_ID_PREFIX)) {
+                    out.codes.push(("iso".into(), iso.into()));
+                }
+                codes(self, &mut out, fields)?;
+                if maker != Maker::PostalArea {
+                    out.r#type = self.type_of(layer, row, TypeOf::Field("type"))?;
+                }
                 if cat.has_field(layer, "source") {
                     let own = self.column(layer, "source")?.get(row).to_string();
                     if !own.is_empty() {
@@ -427,6 +458,17 @@ impl<C: Container> Facts<'_, C> {
                 out.bbox = self.bbox(p)?;
                 codes(self, &mut out, &["kind", "type", "country"])?;
                 out.r#type = self.type_of(layer, row, ty)?;
+            }
+            Maker::Metro => {
+                out.kind = kind::REGION.into();
+                out.point = self.point(p)?;
+                out.bbox = self.bbox(p)?;
+                codes(self, &mut out, &["country", GEONAMES_FIELD, METHOD_FIELD, "year"])?;
+                out.r#type = self.type_of(layer, row, TypeOf::Field("type"))?;
+                let own = self.column(layer, "source")?.get(row).to_string();
+                if !own.is_empty() {
+                    out.source = Some(own);
+                }
             }
             Maker::Points(k) => {
                 out.kind = k.into();

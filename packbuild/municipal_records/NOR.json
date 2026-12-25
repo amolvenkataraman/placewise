@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "iso3": "NOR",
+  "status": "draft",
+  "reasons": [
+    "A kommune often holds several towns or is named for none (Ullensaker: Jessheim and Kløfta), and people write the town. Only the kommuner that are one town are marked, Oslo among them.",
+    "Kartverket's own file of 17 December 2026 (357 kommuner, those of 1 January 2024). COD-AB's borders came through EuroGeographics.",
+    "Asked at 30,000 places through the engine, the town is right for 69.7%, against 68.9% as published."
+  ],
+  "source": {
+    "id": "kartverket-administrative-enheter",
+    "licence": "CC-BY-4.0",
+    "upstream": "Kartverket, Administrative enheter kommuner",
+    "date": "2026-12-17"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://nedlasting.geonorge.no/geonorge/Basisdata/Kommuner/FGDB/Basisdata_0000_Norge_25833_Kommuner_FGDB.zip",
+      "sha256": "7d6a1da6acee1b1983bfdef78375cba21a95296524eeac52b8e8967dd0eaba42",
+      "size": 9459460,
+      "format": "filegdb",
+      "layer": "kommune",
+      "id": {
+        "column": "kommunenummer",
+        "prefix": "kommune:"
+      },
+      "names": [
+        {
+          "column": "kommunenavn",
+          "tag": "nb"
+        }
+      ],
+      "type": {
+        "value": "kommune"
+      }
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "nb"
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    },
+    "not_municipal": [
+      {
+        "column": "kommunenummer",
+        "equals": "4614",
+        "why": "Lervik, on its shore, is a town of its own"
+      }
+    ]
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "A bydel (Grünerløkka) isn't told apart by the borders.",
+    "Svalbard and Jan Mayen have no kommune and no unit.",
+    "The suburbs of Oslo (Lillestrøm, Lørenskog, much of Bærum) mostly answer Oslo, as in data 2026.12.1: their kommuner hold several towns or are linked to none.",
+    "Arendal and Gjøvik answer \"Arendal Municipality\" and \"Gjøvik Municipality\" in English, as GeoNames has them, as in data 2026.12.1.",
+    "A kommune reaches to the territorial limit: a point on the water off its shore is in it."
+  ]
+}

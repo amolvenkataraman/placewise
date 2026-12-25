@@ -1,0 +1,62 @@
+{
+  "schema": 1,
+  "iso3": "LUX",
+  "status": "draft",
+  "reasons": [
+    "The commune is the municipality and the town most people name.",
+    "The land registry's own borders (ACT, monthly on data.public.lu) of December 2026: 100 communes, the mergers of 1 September 2023 (Bous-Waldbredimus, Groussbus-Wal) made. COD-AB's came through EuroGeographics."
+  ],
+  "source": {
+    "id": "act-limites-administratives",
+    "licence": "CC0-1.0",
+    "upstream": "Administration du cadastre et de la topographie (ACT), Luxembourg",
+    "date": "2026-12-05"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20261205-041955/limadmin-shp.zip",
+      "sha256": "08e2a65be377aac12a21fb656c30e196eb1e9d9a6b52ad8c4a7891f70b7ef5d4",
+      "size": 9910000,
+      "format": "shapefile",
+      "member": "LIMADM_COMMUNES.shp",
+      "id": {
+        "column": "LAU2",
+        "prefix": "lau2:"
+      },
+      "names": [
+        {
+          "column": "COMMUNE",
+          "tag": "fr"
+        }
+      ],
+      "type": {
+        "value": "commune"
+      }
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "fr",
+    "town_names": true,
+    "english": [
+      "lau2:0104",
+      "lau2:0103",
+      "lau2:0711"
+    ],
+    "spelling": {
+      "Redange/Attert": "Redange"
+    }
+  },
+  "links": {
+    "lau2:0201": "",
+    "lau2:0605": "",
+    "lau2:0808": "",
+    "lau2:0503": "geonames:2960429"
+  },
+  "rollups": [],
+  "known_limits": [
+    "People often write the village: it answers with its commune.",
+    "Where GeoNames shows a commune's town in Luxembourgish (Konsdref for Consdorf), the English name is that one.",
+    "The world pack still has the three districts abolished in 2015 as admin 1; the twelve cantons are in no pack."
+  ]
+}

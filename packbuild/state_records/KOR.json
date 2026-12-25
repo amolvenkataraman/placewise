@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "iso3": "KOR",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The si or do of each unit is in its number. The 17 are the world pack's."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "gisdeveloper.co.kr, a redistribution of the Korean government's administrative borders",
+    "date": "2023-04-15"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "asia",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:KOR\\.(\\d+)\\."
+  },
+  "type": "Province",
+  "states": {
+    "001": {
+      "id": "iso:KR-11"
+    },
+    "002": {
+      "id": "iso:KR-26"
+    },
+    "003": {
+      "id": "iso:KR-27"
+    },
+    "004": {
+      "id": "iso:KR-28"
+    },
+    "005": {
+      "id": "iso:KR-29",
+      "why": "Gwangju: the world pack's outline of it holds a third of its people."
+    },
+    "006": {
+      "id": "iso:KR-30"
+    },
+    "007": {
+      "id": "iso:KR-31"
+    },
+    "008": {
+      "id": "iso:KR-50",
+      "why": "Sejong: the world pack's outline of it is beside the city and holds under half its people."
+    },
+    "009": {
+      "id": "iso:KR-41"
+    },
+    "010": {
+      "id": "iso:KR-42"
+    },
+    "011": {
+      "id": "iso:KR-43"
+    },
+    "012": {
+      "id": "iso:KR-44"
+    },
+    "013": {
+      "id": "iso:KR-45"
+    },
+    "014": {
+      "id": "iso:KR-46"
+    },
+    "015": {
+      "id": "iso:KR-47"
+    },
+    "016": {
+      "id": "iso:KR-48"
+    },
+    "017": {
+      "id": "iso:KR-49"
+    }
+  },
+  "known_limits": [
+    "Borders of 2023, with Gunwi in Daegu, where it has been since 1 July 2023."
+  ]
+}

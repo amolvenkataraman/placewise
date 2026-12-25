@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "iso3": "AUT",
+  "status": "draft",
+  "reasons": [
+    "The Gemeinde is the municipality and the town addresses name: Hallstatt, Kitzbühel, Schwechat.",
+    "Statistik Austria's own borders of 1 January 2026: 2,092 Gemeinden, the mergers since 2021 (Matrei am Brenner, Fürstenfeld) made. COD-AB's came through EuroGeographics.",
+    "Vienna is one Gemeinde: the file has its 23 districts, joined here under the city's own number, and addresses write Wien."
+  ],
+  "source": {
+    "id": "statistik-austria-gemeinden",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistik Austria, Gliederung Österreichs in Gemeinden",
+    "date": "2026-01-01"
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://www.statistik.gv.at/gs-open/GEODATA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GEODATA:STATISTIK_AUSTRIA_GEM_20260101&outputFormat=SHAPE-ZIP&format_options=CHARSET:UTF-8",
+      "sha256": "e9f7742d0b09f71cc7075a98847197458819c24fdb84393509436ddf1c229151",
+      "size": 26646200,
+      "format": "shapefile",
+      "encoding": "UTF-8",
+      "id": {
+        "column": "g_id",
+        "prefix": "gkz:"
+      },
+      "names": [
+        {
+          "column": "g_name",
+          "tag": "de"
+        }
+      ],
+      "type": {
+        "value": "Gemeinde"
+      },
+      "merged": {
+        "90101": "90001",
+        "90201": "90001",
+        "90301": "90001",
+        "90401": "90001",
+        "90501": "90001",
+        "90601": "90001",
+        "90701": "90001",
+        "90801": "90001",
+        "90901": "90001",
+        "91001": "90001",
+        "91101": "90001",
+        "91201": "90001",
+        "91301": "90001",
+        "91401": "90001",
+        "91501": "90001",
+        "91601": "90001",
+        "91701": "90001",
+        "91801": "90001",
+        "91901": "90001",
+        "92001": "90001",
+        "92101": "90001",
+        "92201": "90001",
+        "92301": "90001"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "show_tag": "de",
+    "town_names": true,
+    "spelling": {
+      "Zwettl-Niederösterreich": "Zwettl",
+      "Wien-Innere Stadt": "Wien",
+      "Lenzing an der Ager": "Lenzing"
+    },
+    "english": [
+      "gkz:70406",
+      "gkz:32530",
+      "gkz:41343",
+      "gkz:20643",
+      "gkz:31836",
+      "gkz:20605",
+      "gkz:20414"
+    ],
+    "replace": [
+      [
+        "\\ba\\.d\\.\\s*",
+        "an der "
+      ],
+      [
+        "\\ba\\.M\\.$",
+        "am Manhartsberg"
+      ]
+    ]
+  },
+  "links": {
+    "gkz:20305": "geonames:2776497",
+    "gkz:20432": "geonames:2766010",
+    "gkz:20531": "geonames:2761547",
+    "gkz:31922": "geonames:2771882",
+    "gkz:40704": "geonames:2780547",
+    "gkz:40715": "geonames:2767249",
+    "gkz:41344": "geonames:2767280",
+    "gkz:41702": "geonames:2782287",
+    "gkz:50338": "geonames:2761941",
+    "gkz:60664": "geonames:2778079",
+    "gkz:60669": "geonames:2765207",
+    "gkz:61021": "geonames:2772800",
+    "gkz:61049": "geonames:2780316",
+    "gkz:61054": "geonames:2772564",
+    "gkz:32008": "geonames:2768236"
+  },
+  "rollups": [],
+  "known_limits": [
+    "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Igls answers Innsbruck.",
+    "A Bezirk of Vienna is not in the answer as a town: the town is Wien.",
+    "The Bezirk of a place is the world pack's or none: this pack has only the Gemeinden."
+  ]
+}

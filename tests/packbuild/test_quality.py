@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from packbuild import quality, quality_ids
+from packbuild.quality_points import check_points
 
 HERE = np.array([[45.0, 35.0]])
 
@@ -18,7 +19,8 @@ def _place(ident, name):
 
 def _result(**fields):
     empty = dict.fromkeys(("country", "admin1", "admin2", "city", "locality", "sublocality"))
-    rest = {"near": (), "regions": (), "within": (), "water": None, "disputed": None, "label": ""}
+    rest = dict.fromkeys(("near", "regions", "within"), ()) | {"water": None, "disputed": None}
+    rest |= {"label": "", "sources": {}}
     return SimpleNamespace(**(empty | rest | fields))
 
 
@@ -30,7 +32,7 @@ class _Geo:
         self.layers = SimpleNamespace(
             layer=layers.get, places=lambda refs, prefs: [self.shown[r[1]] for r in refs]
         )
-        self.names = SimpleNamespace(prefs=lambda: None)
+        self.names = SimpleNamespace(prefs=lambda languages=None: None)
 
     def lookup_many(self, lat, lon, languages=None):
         return [self.result] * len(lat)
@@ -261,17 +263,6 @@ def test_what_is_no_place_is_not_asked_for():
     assert asked == ["iso:XA-N"]
 
 
-def test_what_the_last_release_had():
-    before = {
-        "eur-parks": {"layers": {"parks": 100}},
-        "can": {"layers": {"fsa": 1000}, "languages": {"fr": 100, "iu": 5}},
-    }
-    now = {"canada": {"layers": {"fsa": 900}, "languages": {"fr": 99}}}  # renamed: its layer is there
-    found = quality.check_against({"packs": now}, {"packs": before})
-    assert _keys(found) == [("missing", "eur-parks"), ("fewer", "fsa"), ("missing", "names:iu")]
-    assert quality.check_against({"packs": before}, {"packs": before}) == []
-
-
 def test_a_listed_finding_passes_and_a_stale_listing_does_not(tmp_path, monkeypatch):
     gaps = [{"id": "g", "excuses": {"local-name": ["geonames:*"], "missing": ["eur-parks"]}}]
     (tmp_path / "known-gaps.json").write_text(json.dumps({"gaps": gaps}), encoding="utf-8")
@@ -295,3 +286,108 @@ def test_the_release_command_stops_before_publishing(tmp_path, monkeypatch, caps
     files += ["--previous", str(previous)]
     assert release.main([*files, "--tag", "2026.12.1"]) == 1
     assert "Scarborough Shoal" in capsys.readouterr().err
+
+
+class _Lookups:
+    """A Geocoder answering each point (lat) with its own result, over a world pack's layers."""
+
+    def __init__(self, results, cities, countries=()):
+        cities = {"lat": np.arange(len(results), dtype=float), "columns": cities}
+        layers = {
+            "world/cities": SimpleNamespace(
+                lat=cities["lat"], lon=cities["lat"], column=cities["columns"].get
+            ),
+            "world/countries": SimpleNamespace(column={"iso2": list(countries)}.get),
+        }
+        self.results, self.layers = results, SimpleNamespace(layer=layers.get)
+        self.packs = ()
+
+    def lookup_many(self, lat, lon, languages=None):
+        return [self.results[int(x)] for x in lat]
+
+
+def _in(code, **fields):
+    return _result(country=SimpleNamespace(id=f"iso:{code}", codes={"iso2": code}), **fields)
+
+
+def test_a_city_across_the_border_from_itself():
+    columns = {
+        "id": ["saeckingen", "stein", "crimea", "reunion", "sea"],
+        "name": ["Bad Säckingen", "Stein", "Sevastopol", "Saint-Denis", "Offshore"],
+        "country": ["DE", "CH", "UA", "RE", "DE"],
+    }
+    results = [_in("CH"), _in("CH"), _in("RU", disputed=object()), _in("FR"), _result()]
+    geo = _Lookups(results, columns, ("DE", "CH", "UA", "RU", "FR"))
+    assert _keys(quality.check_borders(geo)) == [("border", "saeckingen")]
+    geo.results[0] = _in("DE")
+    assert quality.check_borders(geo) == []
+
+
+def test_a_well_known_place_answered_as_its_neighbours():
+    points = (("VA", "St Peter's Basilica", 0.0, 0.0), ("IT", "Castel Sant'Angelo", 1.0, 0.0))
+    geo = _Lookups([_in("IT"), _in("IT")], {})
+    assert _keys(check_points(geo, points)) == [("border", "St Peter's Basilica")]
+    geo.results[0] = _in("VA")
+    assert check_points(geo, points) == []
+
+
+def _unit(ident, name):
+    return SimpleNamespace(id=ident, name=name, name_en=None, names=())
+
+
+OUTLINE, UNIT = {"city": "world-towns/towns:polygon"}, {"city": "jpn/admin2:polygon"}
+
+
+def _seats():
+    """Osaka and, 111 km north per row, Takasago (an outline's Osaka) and a part of Osaka."""
+    columns = {
+        "id": ["osaka", "takasago", "suburb"],
+        "name": ["Osaka", "Takasago", "Nishi"],
+        "population": [2_700_000, 88_000, 5_000],
+        "feature_code": ["PPLA", "PPL", "PPL"],
+    }
+    osaka, takasago = _unit("n03:27100", "大阪市"), _unit("n03:28216", "高砂市")  # another script
+    found = {"city": _place("osaka", "Osaka"), "sources": OUTLINE}
+    results = [
+        _result(admin2=osaka, **found),
+        _result(admin2=takasago, **found),
+        _result(admin2=osaka, **found),
+    ]
+    geo, local = _Lookups(results, columns), {"takasago": "高砂"}
+    geo.get = lambda i: SimpleNamespace(place=_unit(i, local.get(i, i)))
+    return geo, takasago, found, local
+
+
+def test_the_seat_of_a_unit_an_outline_gives_to_another_units_city():
+    geo, takasago, found, local = _seats()
+    assert _keys(quality.check_outlines(geo)) == [("outline", "n03:28216")]
+    local["suburb"] = "都島区"
+    geo.results[2] = _result(admin2=_unit("n03:27102", "都島区"), **found)  # a ward is its city's part
+    assert _keys(quality.check_outlines(geo)) == [("outline", "n03:28216")]
+    geo.results[1] = _result(admin2=takasago, **found | {"sources": UNIT})  # its borders say so
+    assert quality.check_outlines(geo) == []
+
+
+def test_a_suburb_in_its_citys_metro_area_or_beside_it_is_no_finding():
+    geo, *_ = _seats()
+    kansai, metro = SimpleNamespace(id="r:kansai", type="curated"), SimpleNamespace(id="f:1", type="metro")
+    for shared, keys in ((kansai, [("outline", "n03:28216")]), (metro, [])):
+        geo.results[0].regions = geo.results[1].regions = (shared,)
+        assert _keys(quality.check_outlines(geo)) == keys
+    geo.results[0].regions = geo.results[1].regions = ()
+    geo.layers.layer("world/cities").lat[:] = [0, 0.05, 2]  # 6 km
+    geo.lookup_many = lambda lat, lon: [geo.results[[0, 0.05, 2].index(x)] for x in lat]
+    assert quality.check_outlines(geo) == []
+
+
+def test_no_outline_names_a_town_inside_an_official_municipality():
+    geo, *_ = _seats()
+    geo.results[0].regions = geo.results[1].regions = (SimpleNamespace(id="f:1", type="metro"),)
+    columns = {"id": ["n03:28216"], "municipal": ["1"], "method": [""], "own_towns": [""]}
+    layer = SimpleNamespace(column=columns.get, fields=columns)
+    geo.packs = [{"admin2": layer}]
+    assert _keys(quality.check_outlines(geo)) == [("outline", "takasago")]
+    columns["own_towns"] = ["geonames:1|takasago"]  # a town of its own in the unit
+    assert quality.check_outlines(geo) == []
+    columns |= {"own_towns": [""], "method": ["derived"]}
+    assert quality.check_outlines(geo) == []

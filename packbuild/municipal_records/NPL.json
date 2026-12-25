@@ -1,0 +1,499 @@
+{
+  "schema": 1,
+  "iso3": "NPL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The palika (city, municipality or rural municipality) has been the local government since 2017 and is what an address writes: Pokhara, Birtamod, Budhanilkantha. In the Kathmandu valley people write the city as well, so its palikas roll up to Kathmandu, Lalitpur or Bhaktapur."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Survey Department of Nepal (http://ngiip.gov.np/index.php), UN Resident Coordinators Office in Nepal (https://un.org.np/)",
+    "date": "2024-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "southern-asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/npl/latest/npl_admin3/npl_admin3.parquet",
+      "sha256": "1201c7687b43c50fd0054134485ec7534060ba753fe30ab1d094fe3086a7165d",
+      "size": 8008812,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2024: changes since then are missing.",
+    "Names in the source are English only; a palika that GeoNames doesn't have shows its English name in Nepal.",
+    "A village or resort inside a palika isn't told apart by it: Sauraha is Ratnanagar, Lukla is Namche Bazaar's Khumbu Pasanglhamu, Jomsom is Gharpajhong, Nagarkot is Changunarayan.",
+    "Byas in Darchula (Kalapani, Limpiyadhura) and Susta keep today's answers: contested."
+  ],
+  "clean": {
+    "show_tag": "ne",
+    "replace": [],
+    "spelling": {
+      "Illam": "Ilam",
+      "Budhanilkhantha": "Budhanilkantha",
+      "Walling": "Waling",
+      "Bensishahar": "Besisahar",
+      "Lumbini Sanskritik": "Lumbini"
+    }
+  },
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "adm3_pcode",
+        "matches": "^NP.....5[0-9][0-9]$",
+        "why": "national parks, wildlife and hunting reserves are no municipality"
+      },
+      {
+        "column": "adm3_pcode",
+        "in": [
+          "NP0775401",
+          "NP0547404"
+        ],
+        "why": "Byas (Kalapani, Limpiyadhura) and Susta lie on ground that Nepal and India dispute: left to the maintainer"
+      }
+    ]
+  },
+  "links": {
+    "codab:NP0111401": "geonames:1283011",
+    "codab:NP0445401": "",
+    "codab:NP0661304": "geonames:1283496",
+    "codab:NP0663301": "geonames:1283285",
+    "codab:NP0653303": "geonames:1282826",
+    "codab:NP0775301": "geonames:1283484"
+  },
+  "rollups": [
+    {
+      "city": "geonames:1283333",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0103"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283628",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0104"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283582",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0105"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:7997918",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0106"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283465",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0107"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283217",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0109"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283600",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0110"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:8410807",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0114"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1282884",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0215"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1282770",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0216"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283318",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0217"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283323",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0218"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283082",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0219"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283401",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0232"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283581",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0234"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283546",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0322"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283539",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0323"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283448",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0324"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283339",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0331"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283613",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0335"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:6254842",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0437"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1282898",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0439"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283168",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0442"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283711",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0443"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1282714",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0546"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283621",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0548"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1282887",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0555"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283392",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0556"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:6941099",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0557"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283368",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0558"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1282826",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0653"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:6254843",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0659"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283496",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0661"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283285",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0663"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:6254845",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0770"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283467",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0771"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283095",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0772"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283499",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0773"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283484",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "NP0775"
+      },
+      "unlinked": true,
+      "why": "a palika that is no town of its own has its district's headquarters as city"
+    },
+    {
+      "city": "geonames:1283240",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "NP0327301",
+          "NP0327302",
+          "NP0327303",
+          "NP0327304",
+          "NP0327305",
+          "NP0327306",
+          "NP0327307",
+          "NP0327308",
+          "NP0327309",
+          "NP0327310"
+        ]
+      },
+      "why": "the municipalities round Kathmandu in its own district are one built-up area with it"
+    },
+    {
+      "city": "geonames:1282931",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "NP0325301",
+          "NP0325302"
+        ]
+      },
+      "why": "Godawari and Mahalaxmi are the southern and eastern suburbs of Lalitpur"
+    },
+    {
+      "city": "geonames:1283617",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "NP0326302",
+          "NP0326304"
+        ]
+      },
+      "why": "Changunarayan and Suryabinayak surround Bhaktapur in its own small district"
+    },
+    {
+      "city": "geonames:1283562",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "NP0548301",
+          "NP0548302",
+          "NP0548303"
+        ]
+      },
+      "why": "Sainamaina, Tilottama and Devdaha are the built-up area round Butwal"
+    },
+    {
+      "city": "geonames:1283582",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "NP0105404",
+          "NP0105405",
+          "NP0105406"
+        ]
+      },
+      "why": "Budhiganga, Gramthan and Katahari adjoin Biratnagar"
+    }
+  ]
+}

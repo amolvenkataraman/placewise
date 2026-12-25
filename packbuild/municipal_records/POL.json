@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "iso3": "POL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-pol, read 2026-12-25) says \"Boundaries from Head Office of Geodesy and Cartography, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 112 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
+    "The gmina is the municipality, and its town the one addresses name: Kraków, Zakopane, Wieliczka.",
+    "A powiat is a district. Warsaw is one gmina: its dzielnice are not in the file.",
+    "Measured on 60,000 places: right for 94.9%, 79.7% as published."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Główny Urząd Geodezji i Kartografii (GUGiK), published by EuroGeographics",
+    "date": "2024-01-01",
+    "note": "GUGiK's own file (PRG) is at mapy.geoportal.gov.pl, where every connection was cut off."
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://data.humdata.org/dataset/d5766d1e-ccd1-4dd0-ac0e-96b1415b4782/resource/1cb8d757-f579-4a1e-9281-5f480264208f/download/pol_admin_boundaries.gdb.zip",
+      "sha256": "6f7ed177941ca694c334bf7f9f6b0f6e095b19a8820104e6d8f3e1d7ee027862",
+      "size": 12647645,
+      "format": "filegdb",
+      "layer": "pol_admin3",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "pl"
+        }
+      ],
+      "type": {
+        "value": "gmina"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "show_tag": "pl",
+    "town_names": true,
+    "replace": [
+      [
+        "^M\\. ?St\\. ?Warszawa$",
+        "Warszawa"
+      ],
+      [
+        "^M\\. ",
+        ""
+      ],
+      [
+        "\\s*\\(.*\\)$",
+        ""
+      ]
+    ]
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "A village answers with its gmina (Bielany Wrocławskie with Kobierzyce); its own name is the sublocality where GeoNames has it.",
+    "A rural gmina around a town of the same name (gmina Puck around Puck) answers with that name and has no GeoNames link.",
+    "Borders of January 2024.",
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
+  ]
+}

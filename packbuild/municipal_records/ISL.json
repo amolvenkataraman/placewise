@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "iso3": "ISL",
+  "status": "draft",
+  "reasons": [
+    "The sveitarfélag is the municipality.",
+    "The national map's own borders of 18 December 2026 (IS 50V, 1:50,000): 61 municipalities.",
+    "Measured on 14,450 places: right for 91.2%, 75.4% as published."
+  ],
+  "source": {
+    "id": "natt-is50v",
+    "licence": "CC-BY-4.0",
+    "upstream": "Náttúrufræðistofnun (Natural Science Institute of Iceland), IS 50V Mörk",
+    "date": "2026-12-18"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://gis.natt.is/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3057&typeNames=IS_50V:mork_sveitarf_svaedi",
+      "sha256": "e858cefc2a5bf065fa14ae3d1893f4dc06ffd9b975e6e1df1b50fcf8462e0258",
+      "size": 9829552,
+      "format": "geojson",
+      "id": {
+        "column": "nrsveitarfelags",
+        "prefix": "sveitarfelag:"
+      },
+      "names": [
+        {
+          "column": "sveitarfelag",
+          "tag": "is"
+        }
+      ],
+      "type": {
+        "value": "sveitarfélag"
+      }
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "is"
+  },
+  "links": {
+    "sveitarfelag:7300": "",
+    "sveitarfelag:6100": "",
+    "sveitarfelag:8613": ""
+  },
+  "rollups": [],
+  "known_limits": [
+    "A municipality of several towns answers with its own name (Fjarðabyggð, Sveitarfélagið Árborg); the town (Reyðarfjörður, Selfoss) is the smaller place beside it where GeoNames has it."
+  ]
+}

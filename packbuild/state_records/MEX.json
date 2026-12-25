@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "iso3": "MEX",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The state of each municipio is in its number. The 32 are the world pack's."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Nacional de Estadística y Geografía (INEGI)",
+    "date": "2020-06-23"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "mex",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:MEX\\.(\\d+)\\."
+  },
+  "type": "State",
+  "states": {
+    "001": {
+      "id": "iso:MX-AGU"
+    },
+    "002": {
+      "id": "iso:MX-BCN"
+    },
+    "003": {
+      "id": "iso:MX-BCS"
+    },
+    "004": {
+      "id": "iso:MX-CAM"
+    },
+    "005": {
+      "id": "iso:MX-COA"
+    },
+    "006": {
+      "id": "iso:MX-COL"
+    },
+    "007": {
+      "id": "iso:MX-CHP"
+    },
+    "008": {
+      "id": "iso:MX-CHH"
+    },
+    "009": {
+      "id": "iso:MX-DIF"
+    },
+    "010": {
+      "id": "iso:MX-DUR"
+    },
+    "011": {
+      "id": "iso:MX-GUA"
+    },
+    "012": {
+      "id": "iso:MX-GRO"
+    },
+    "013": {
+      "id": "iso:MX-HID"
+    },
+    "014": {
+      "id": "iso:MX-JAL"
+    },
+    "015": {
+      "id": "iso:MX-MEX"
+    },
+    "016": {
+      "id": "iso:MX-MIC"
+    },
+    "017": {
+      "id": "iso:MX-MOR"
+    },
+    "018": {
+      "id": "iso:MX-NAY"
+    },
+    "019": {
+      "id": "iso:MX-NLE"
+    },
+    "020": {
+      "id": "iso:MX-OAX"
+    },
+    "021": {
+      "id": "iso:MX-PUE"
+    },
+    "022": {
+      "id": "iso:MX-QUE"
+    },
+    "023": {
+      "id": "iso:MX-ROO"
+    },
+    "024": {
+      "id": "iso:MX-SLP"
+    },
+    "025": {
+      "id": "iso:MX-SIN"
+    },
+    "026": {
+      "id": "iso:MX-SON"
+    },
+    "027": {
+      "id": "iso:MX-TAB"
+    },
+    "028": {
+      "id": "iso:MX-TAM"
+    },
+    "029": {
+      "id": "iso:MX-TLA"
+    },
+    "030": {
+      "id": "iso:MX-VER"
+    },
+    "031": {
+      "id": "iso:MX-YUC"
+    },
+    "032": {
+      "id": "iso:MX-ZAC"
+    }
+  },
+  "known_limits": [
+    "Borders of 2020.",
+    "Quintana Roo, Campeche and Yucatán dispute where they meet: the file has the line INEGI publishes."
+  ]
+}

@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "iso3": "PHL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The city or municipality is the local government and what addresses name."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "National Mapping and Resource Information Authority (NAMRIA), Philippines Statistics Authority (PSA)",
+    "date": "2018-02-09"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/phl/latest/phl_admin3/phl_admin3.parquet",
+      "sha256": "7d4155bff5846b63b0af17a2b065f204492dc5c80756fd50d399a92a1ef2d118",
+      "size": 127904530,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2018: changes since then are missing.",
+    "Manila's districts (Tondo, Ermita) answer as Manila.",
+    "Bonifacio Global City answers Makati: the 2018 file draws the boundary Makati and Taguig disputed that way, and Taguig governs it. Pending: the maintainer decides which border to show.",
+    "Metro Manila's cities aren't rolled up to Manila: 0.1% of the places there write Manila.",
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
+  ],
+  "clean": {
+    "replace": [
+      [
+        " \\(Capital\\)$",
+        ""
+      ],
+      [
+        "^(Island Garden |Science )?City of ",
+        ""
+      ],
+      [
+        "^Sto\\. ",
+        "Santo "
+      ],
+      [
+        "^Gen\\. ",
+        "General "
+      ],
+      [
+        "^Pres\\. ",
+        "President "
+      ],
+      [
+        "^Sen\\. ",
+        "Senator "
+      ],
+      [
+        " \\([^)]*\\)$",
+        ""
+      ]
+    ],
+    "ignore": [
+      "City"
+    ],
+    "unlink_misnamed": true,
+    "town_names": true
+  }
+}

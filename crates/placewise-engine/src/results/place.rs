@@ -204,6 +204,27 @@ impl Nearby {
 pub struct Match {
     pub relation: String,
     pub distance_km: Option<f64>,
+    /// the place's outline was drawn from other data, not published by its country
+    pub derived: bool,
+    /// how often outlines drawn so were right where they were measured, percent (None: unknown)
+    pub accuracy: Option<f64>,
+}
+
+impl Match {
+    pub fn to_json(&self) -> Value {
+        let mut o = Map::new();
+        o.insert("relation".into(), json!(self.relation));
+        if let Some(km) = self.distance_km {
+            o.insert("distance_km".into(), json!(km));
+        }
+        if self.derived {
+            o.insert("derived".into(), json!(true));
+        }
+        if let Some(percent) = self.accuracy {
+            o.insert("accuracy".into(), json!(percent));
+        }
+        Value::Object(o)
+    }
 }
 
 /// A point inside a disputed area (`placewise.model.Disputed`).
@@ -395,14 +416,7 @@ impl Record {
             let matches = self
                 .matches
                 .iter()
-                .map(|(k, x)| {
-                    let mut o = Map::new();
-                    o.insert("relation".into(), json!(x.relation));
-                    if let Some(km) = x.distance_km {
-                        o.insert("distance_km".into(), json!(km));
-                    }
-                    (k.clone(), Value::Object(o))
-                })
+                .map(|(k, x)| (k.clone(), x.to_json()))
                 .collect();
             m.insert("matches".into(), Value::Object(matches));
         }

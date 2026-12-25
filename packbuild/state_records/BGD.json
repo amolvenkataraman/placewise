@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "iso3": "BGD",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the units that name its towns, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Bangladesh Bureau of Statistics (BBS)",
+    "date": "2023-05-21",
+    "note": "HDX gives 2010-01-01 as the date the source made the borders and 2023-05-21 as the date they are valid from."
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/bgd/latest/bgd_admin3/bgd_admin3.parquet",
+    "sha256": "c1c8a582be73f1d0f3538d2d3d7cc75eaae372ea5b79ee77a81fb9a1b7b03d84",
+    "size": 8476711,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "en"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm1_pcode"
+  },
+  "states": {
+    "BD10": {
+      "id": "iso:BD-A",
+      "name": "Barishal"
+    },
+    "BD20": {
+      "id": "iso:BD-B",
+      "name": "Chattogram"
+    },
+    "BD30": {
+      "id": "iso:BD-C",
+      "name": "Dhaka"
+    },
+    "BD40": {
+      "id": "iso:BD-D",
+      "name": "Khulna"
+    },
+    "BD45": {
+      "id": "iso:BD-H",
+      "name": "Mymensingh",
+      "code": "H",
+      "why": "made in 2015 from the north of Dhaka"
+    },
+    "BD50": {
+      "id": "iso:BD-E",
+      "name": "Rajshahi"
+    },
+    "BD55": {
+      "id": "iso:BD-F",
+      "name": "Rangpur"
+    },
+    "BD60": {
+      "id": "iso:BD-G",
+      "name": "Sylhet"
+    }
+  },
+  "known_limits": [
+    "The world pack has Dhaka without the Mymensingh division made of its north in 2015; the file has it."
+  ],
+  "type": "Division"
+}

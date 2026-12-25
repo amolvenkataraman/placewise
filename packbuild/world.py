@@ -5,9 +5,11 @@ GeoNames alternate names), country facts (GeoNames, Unicode CLDR, Wikidata:
 packbuild.country_profiles) and time zones (datasets/timezones/world.json as a `tz` column on the
 Natural Earth units, plus the hand-drawn shapes: packbuild.timezones). Natural Earth's disputed
 areas are the `worldviews` layer. Matsu (Lienchiang County) and the Kinmen islands Natural Earth
-does not draw come from a built `twn` pack (packbuild.offshore_islands, `--twn-pack`).
+does not draw come from a built `twn` pack (packbuild.offshore_islands, `--twn-pack`), and land
+borders are corrected by the countries' own published lines (packbuild.borders, `--border-packs`).
 
-    uv run python -m packbuild.world --version 2026.11 --twn-pack <twn-VERSION.pw>
+    uv run --group borders python -m packbuild.world --version 2026.11 --twn-pack <twn-VERSION.pw> \
+        --border-packs <packs with official admin units>
 
 Downloads land once in ~/.placewise/packbuild/ (packbuild.fetch.DEFAULT_CACHE, $PACKBUILD_CACHE);
 the pack is written to --out.
@@ -31,6 +33,7 @@ from . import (
     names,
     offshore_islands,
     served,
+    state_names,
     timezones,
     world_aliases,
 )
@@ -44,10 +47,12 @@ log = logging.getLogger(__name__)
 UNIT = "unit"  # the worldviews column: a country unit is the same place (same_as_units)
 
 
-def build_layers(cache_dir, refresh=False, twn_pack=None):
+def build_layers(cache_dir, refresh=False, twn_pack=None, border_packs=None, border_cod_ab=False):
     """The world layers, fetching (or reusing) the source files in `cache_dir`. `twn_pack`: a built
     twn pack whose Lienchiang and Kinmen counties complete Natural Earth's Taiwan
-    (packbuild.offshore_islands); None leaves Matsu undrawn, with a warning."""
+    (packbuild.offshore_islands); None leaves Matsu undrawn, with a warning. `border_packs`: the built
+    packs whose admin units correct the land borders (packbuild.borders); None leaves Natural Earth's
+    borders, with a warning. `border_cod_ab`: COD-AB's original country files too."""
 
     def get(url):
         return fetch(url, cache_dir, refresh=refresh)
@@ -69,6 +74,8 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
     country_info = get(url("geonames", "country_info"))
     admin1_codes = get(url("geonames", "admin1_codes"))
     cities = geonames.cities(cities_txt, admin1_codes, country_info, excluded_places())
+    admin1, moved = state_names.relabel(admin1, state_names.read_witness(admin1, cities))
+    log.info("states Natural Earth labels as one another, put right: %s", moved)
     admin1 = admin1_population(admin1, cities, admin1_codes)
     country_ids = {
         code: int(facts["geonameid"])
@@ -88,6 +95,11 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
     country_overrides(countries)
     area_names(worldviews)
     same_as_units(worldviews, countries)
+    if border_packs is not None:
+        origins = cache_dir if border_cod_ab else None
+        countries, admin1 = corrected_borders(countries, admin1, worldviews, cities, origins, border_packs)
+    else:
+        log.warning("no --border-packs: land borders are Natural Earth's, a kilometre or two off")
     airports = ourairports.airports(get(url("ourairports", "airports")))
     log.info("airports with a served city: %d", served.add(airports, cities, served.load()))
     facts = country_profiles.country_facts(
@@ -99,6 +111,17 @@ def build_layers(cache_dir, refresh=False, twn_pack=None):
     )
     countries, admin1, shapes = timezones.world_tables(timezones.load("world"), countries, admin1)
     return [countries, admin1, worldviews, cities, airports, facts, *([shapes] if shapes else [])]
+
+
+def corrected_borders(countries, admin1, worldviews, cities, origins, packs):
+    """(countries, admin1) with their land borders corrected (packbuild.borders, which needs the
+    `borders` dependency group, so it is imported here); `origins`: the cache for COD-AB's original
+    files, None to do without."""
+    from .borders import correct, lines
+
+    official = lines.read(origins and lines.fetch_origins(origins), packs)
+    countries, admin1, _ = correct(countries, admin1, worldviews, cities, official)
+    return countries, admin1
 
 
 def admin1_english():
@@ -210,12 +233,20 @@ def admin1_population(admin1, cities, admin1_codes_path):
     )
 
 
-def build_world(cache_dir, out_dir, version, refresh=False, twn_pack=None):
+def build_world(
+    cache_dir, out_dir, version, refresh=False, twn_pack=None, border_packs=None, border_cod_ab=False
+):
     """Fetch the sources, build the layers and write `<out_dir>/world-<version>/`."""
-    layers = build_layers(cache_dir, refresh=refresh, twn_pack=twn_pack)
+    layers = build_layers(cache_dir, refresh, twn_pack, border_packs, border_cod_ab)
     for layer in layers:
         log.info("%s: %d features", layer.name, len(layer.columns["id"]))
-    return write_pack(Path(out_dir), "world", version, layers, names=names.for_pack("world", layers))
+    about = {}
+    if border_packs is not None:
+        from .borders.lines import caveats
+
+        if found := caveats(layers[0].sources):
+            about["about"] = {"caveats": found}
+    return write_pack(Path(out_dir), "world", version, layers, names=names.for_pack("world", layers), **about)
 
 
 def main(argv=None):
@@ -229,10 +260,29 @@ def main(argv=None):
         type=Path,
         help="a built twn pack (.pw or directory): Matsu and Kinmen's islands from its counties",
     )
+    parser.add_argument(
+        "--border-packs",
+        type=Path,
+        nargs="+",
+        help="built packs with official admin units (.pw or directories): correct the land borders",
+    )
+    parser.add_argument(
+        "--border-cod-ab",
+        action="store_true",
+        help="with --border-packs: COD-AB's original country files too, once the maintainer accepts them",
+    )
     add_keep_downloads(parser)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
-    path = build_world(args.cache_dir, args.out, args.version, refresh=args.refresh, twn_pack=args.twn_pack)
+    path = build_world(
+        args.cache_dir,
+        args.out,
+        args.version,
+        refresh=args.refresh,
+        twn_pack=args.twn_pack,
+        border_packs=args.border_packs,
+        border_cod_ab=args.border_cod_ab,
+    )
     print(path)
     delete_downloads(args)  # the raw downloads, once the pack is written
 

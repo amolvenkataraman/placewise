@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "iso3": "ZMB",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Disaster Management and Mitigation Unit (DMMU) Zambia",
+    "date": "2020-11-26"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "eastern-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:ZMB\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:ZM-02"
+    },
+    "002": {
+      "id": "iso:ZM-08"
+    },
+    "003": {
+      "id": "iso:ZM-03"
+    },
+    "004": {
+      "id": "iso:ZM-04"
+    },
+    "005": {
+      "id": "iso:ZM-09"
+    },
+    "006": {
+      "id": "iso:ZM-10"
+    },
+    "007": {
+      "id": "iso:ZM-05"
+    },
+    "008": {
+      "id": "iso:ZM-06"
+    },
+    "009": {
+      "id": "iso:ZM-07"
+    },
+    "010": {
+      "id": "iso:ZM-01"
+    }
+  },
+  "known_limits": [],
+  "type": "Province"
+}

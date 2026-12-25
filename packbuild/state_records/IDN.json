@@ -1,0 +1,267 @@
+{
+  "schema": 1,
+  "iso3": "IDN",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The province of each kecamatan is in its row. The file is of 2020, so the kabupaten that the laws of 2022 gave to four new provinces of Papua are moved to them, whole, as those laws do. North Kalimantan (2012) is new to the world pack too."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Badan Pusat Statistik (BPS, Statistics Indonesia)",
+    "date": "2020-04-08",
+    "note": "Obtained by WFP from the government's ArcGIS services, says HDX. 5.5% of the vertices are also OpenStreetMap's (37% in Riau, none in Jakarta); which took them from the other isn't shown."
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/idn/latest/idn_admin3/idn_admin3.parquet",
+    "sha256": "912ac20dd7efba3bd60d9016fd0a9f779af6392831430d9d10d152066fd3681b",
+    "size": 50034308,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "id"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm1_pcode"
+  },
+  "type": "Province",
+  "moves": [
+    {
+      "units": [
+        "codab:ID9401",
+        "codab:ID9413",
+        "codab:ID9414",
+        "codab:ID9415"
+      ],
+      "to": "PS",
+      "why": "Law 14/2022"
+    },
+    {
+      "units": [
+        "codab:ID9404",
+        "codab:ID9411",
+        "codab:ID9410",
+        "codab:ID9412",
+        "codab:ID9433",
+        "codab:ID9434",
+        "codab:ID9435",
+        "codab:ID9436"
+      ],
+      "to": "PT",
+      "why": "Law 15/2022"
+    },
+    {
+      "units": [
+        "codab:ID9402",
+        "codab:ID9417",
+        "codab:ID9416",
+        "codab:ID9418",
+        "codab:ID9432",
+        "codab:ID9431",
+        "codab:ID9429",
+        "codab:ID9430"
+      ],
+      "to": "PE",
+      "why": "Law 16/2022"
+    },
+    {
+      "units": [
+        "codab:ID9106",
+        "codab:ID9107",
+        "codab:ID9108",
+        "codab:ID9109",
+        "codab:ID9110",
+        "codab:ID9171"
+      ],
+      "to": "PD",
+      "why": "Law 29/2022"
+    }
+  ],
+  "states": {
+    "ID11": {
+      "id": "iso:ID-AC",
+      "name": "Aceh"
+    },
+    "ID12": {
+      "id": "iso:ID-SU",
+      "name": "Sumatera Utara"
+    },
+    "ID13": {
+      "id": "iso:ID-SB",
+      "name": "Sumatera Barat"
+    },
+    "ID14": {
+      "id": "iso:ID-RI",
+      "name": "Riau"
+    },
+    "ID15": {
+      "id": "iso:ID-JA",
+      "name": "Jambi"
+    },
+    "ID16": {
+      "id": "iso:ID-SS",
+      "name": "Sumatera Selatan"
+    },
+    "ID17": {
+      "id": "iso:ID-BE",
+      "name": "Bengkulu"
+    },
+    "ID18": {
+      "id": "iso:ID-LA",
+      "name": "Lampung"
+    },
+    "ID19": {
+      "id": "iso:ID-BB",
+      "name": "Kepulauan Bangka Belitung"
+    },
+    "ID21": {
+      "id": "iso:ID-KR",
+      "name": "Kepulauan Riau"
+    },
+    "ID31": {
+      "id": "iso:ID-JK",
+      "name": "DKI Jakarta"
+    },
+    "ID32": {
+      "id": "iso:ID-JB",
+      "name": "Jawa Barat"
+    },
+    "ID33": {
+      "id": "iso:ID-JT",
+      "name": "Jawa Tengah"
+    },
+    "ID34": {
+      "id": "iso:ID-YO",
+      "name": "Daerah Istimewa Yogyakarta"
+    },
+    "ID35": {
+      "id": "iso:ID-JI",
+      "name": "Jawa Timur"
+    },
+    "ID36": {
+      "id": "iso:ID-BT",
+      "name": "Banten"
+    },
+    "ID51": {
+      "id": "iso:ID-BA",
+      "name": "Bali"
+    },
+    "ID52": {
+      "id": "iso:ID-NB",
+      "name": "Nusa Tenggara Barat"
+    },
+    "ID53": {
+      "id": "iso:ID-NT",
+      "name": "Nusa Tenggara Timur"
+    },
+    "ID61": {
+      "id": "iso:ID-KB",
+      "name": "Kalimantan Barat"
+    },
+    "ID62": {
+      "id": "iso:ID-KT",
+      "name": "Kalimantan Tengah"
+    },
+    "ID63": {
+      "id": "iso:ID-KS",
+      "name": "Kalimantan Selatan"
+    },
+    "ID64": {
+      "id": "iso:ID-KI",
+      "name": "Kalimantan Timur"
+    },
+    "ID65": {
+      "id": "iso:ID-KU",
+      "name": "North Kalimantan",
+      "names": {
+        "id": "Kalimantan Utara",
+        "en": "North Kalimantan"
+      }
+    },
+    "ID71": {
+      "id": "iso:ID-SA",
+      "name": "Sulawesi Utara"
+    },
+    "ID72": {
+      "id": "iso:ID-ST",
+      "name": "Sulawesi Tengah"
+    },
+    "ID73": {
+      "id": "iso:ID-SN",
+      "name": "Sulawesi Selatan"
+    },
+    "ID74": {
+      "id": "iso:ID-SG",
+      "name": "Sulawesi Tenggara"
+    },
+    "ID75": {
+      "id": "iso:ID-GO",
+      "name": "Gorontalo"
+    },
+    "ID76": {
+      "id": "iso:ID-SR",
+      "name": "Sulawesi Barat"
+    },
+    "ID81": {
+      "id": "iso:ID-MA",
+      "name": "Maluku"
+    },
+    "ID82": {
+      "id": "iso:ID-MU",
+      "name": "Maluku Utara"
+    },
+    "ID91": {
+      "id": "iso:ID-PB",
+      "name": "Papua Barat"
+    },
+    "ID94": {
+      "id": "iso:ID-PA",
+      "name": "Papua",
+      "why": "What the law of 2022 left of the province of Papua."
+    },
+    "PD": {
+      "id": "iso:ID-PD",
+      "name": "Southwest Papua",
+      "names": {
+        "id": "Papua Barat Daya",
+        "en": "Southwest Papua"
+      }
+    },
+    "PE": {
+      "id": "iso:ID-PE",
+      "name": "Highland Papua",
+      "names": {
+        "id": "Papua Pegunungan",
+        "en": "Highland Papua"
+      }
+    },
+    "PS": {
+      "id": "iso:ID-PS",
+      "name": "South Papua",
+      "names": {
+        "id": "Papua Selatan",
+        "en": "South Papua"
+      }
+    },
+    "PT": {
+      "id": "iso:ID-PT",
+      "name": "Central Papua",
+      "names": {
+        "id": "Papua Tengah",
+        "en": "Central Papua"
+      }
+    }
+  },
+  "known_limits": [
+    "Borders of 2020, with the provinces of 2022: the border between two provinces is that of their kecamatan in 2020."
+  ]
+}

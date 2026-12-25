@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "iso3": "BOL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The municipio is the local government and what people name."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Ministry of Development Planning",
+    "date": "2023-01-01",
+    "note": "HDX's current file has 342 municipios, this one 339, and 330 of the ids are in both (read 2026-12-25)."
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "south-america",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/bol/latest/bol_admin3/bol_admin3.parquet",
+      "sha256": "cf1ebebbaabfde8303d0f2d1513ef3efeb547e16f458194990cbc8b1e928784c",
+      "size": 5424399,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2023: changes since then are missing.",
+    "A rural unit is named for the unit, not for each village in it."
+  ]
+}

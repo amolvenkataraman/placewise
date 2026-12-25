@@ -1,0 +1,352 @@
+{
+  "schema": 1,
+  "iso3": "FRA",
+  "status": "draft",
+  "reasons": [
+    "Each commune carries the code of its département. The 101 départements are the world pack's admin 1 (its regions are above them)."
+  ],
+  "source": {
+    "id": "ign-admin-express",
+    "licence": "etalab-2.0",
+    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS COG CARTO 4.0",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin4",
+    "url": "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG-CARTO/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01.7z",
+    "sha256": "40269cb76a80c144a7b6ad247e122ccf911d10b039d07eb054ae93770b90de28",
+    "size": 125711568,
+    "format": "geopackage",
+    "member": "ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO/1_DONNEES_LIVRAISON_2026-06-00515/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01/ADE-COG-CARTO_4-0_GPKG_WGS84G_FRA-ED2026-01-01.gpkg",
+    "layer": "commune",
+    "id": {
+      "column": "code_insee",
+      "prefix": "insee:com:"
+    },
+    "names": [
+      {
+        "column": "nom_officiel",
+        "tag": "fr"
+      }
+    ],
+    "type": {
+      "value": "commune"
+    }
+  },
+  "state": {
+    "column": "code_insee_du_departement"
+  },
+  "type": "Department",
+  "states": {
+    "01": {
+      "id": "iso:FR-01"
+    },
+    "02": {
+      "id": "iso:FR-02"
+    },
+    "03": {
+      "id": "iso:FR-03"
+    },
+    "04": {
+      "id": "iso:FR-04"
+    },
+    "05": {
+      "id": "iso:FR-05"
+    },
+    "06": {
+      "id": "iso:FR-06"
+    },
+    "07": {
+      "id": "iso:FR-07"
+    },
+    "08": {
+      "id": "iso:FR-08"
+    },
+    "09": {
+      "id": "iso:FR-09"
+    },
+    "10": {
+      "id": "iso:FR-10"
+    },
+    "11": {
+      "id": "iso:FR-11"
+    },
+    "12": {
+      "id": "iso:FR-12"
+    },
+    "13": {
+      "id": "iso:FR-13"
+    },
+    "14": {
+      "id": "iso:FR-14"
+    },
+    "15": {
+      "id": "iso:FR-15"
+    },
+    "16": {
+      "id": "iso:FR-16"
+    },
+    "17": {
+      "id": "iso:FR-17"
+    },
+    "18": {
+      "id": "iso:FR-18"
+    },
+    "19": {
+      "id": "iso:FR-19"
+    },
+    "21": {
+      "id": "iso:FR-21"
+    },
+    "22": {
+      "id": "iso:FR-22"
+    },
+    "23": {
+      "id": "iso:FR-23"
+    },
+    "24": {
+      "id": "iso:FR-24"
+    },
+    "25": {
+      "id": "iso:FR-25"
+    },
+    "26": {
+      "id": "iso:FR-26"
+    },
+    "27": {
+      "id": "iso:FR-27"
+    },
+    "28": {
+      "id": "iso:FR-28"
+    },
+    "29": {
+      "id": "iso:FR-29"
+    },
+    "2A": {
+      "id": "iso:FR-2A"
+    },
+    "2B": {
+      "id": "iso:FR-2B"
+    },
+    "30": {
+      "id": "iso:FR-30"
+    },
+    "31": {
+      "id": "iso:FR-31"
+    },
+    "32": {
+      "id": "iso:FR-32"
+    },
+    "33": {
+      "id": "iso:FR-33"
+    },
+    "34": {
+      "id": "iso:FR-34"
+    },
+    "35": {
+      "id": "iso:FR-35"
+    },
+    "36": {
+      "id": "iso:FR-36"
+    },
+    "37": {
+      "id": "iso:FR-37"
+    },
+    "38": {
+      "id": "iso:FR-38"
+    },
+    "39": {
+      "id": "iso:FR-39"
+    },
+    "40": {
+      "id": "iso:FR-40"
+    },
+    "41": {
+      "id": "iso:FR-41"
+    },
+    "42": {
+      "id": "iso:FR-42"
+    },
+    "43": {
+      "id": "iso:FR-43"
+    },
+    "44": {
+      "id": "iso:FR-44"
+    },
+    "45": {
+      "id": "iso:FR-45"
+    },
+    "46": {
+      "id": "iso:FR-46"
+    },
+    "47": {
+      "id": "iso:FR-47"
+    },
+    "48": {
+      "id": "iso:FR-48"
+    },
+    "49": {
+      "id": "iso:FR-49"
+    },
+    "50": {
+      "id": "iso:FR-50"
+    },
+    "51": {
+      "id": "iso:FR-51"
+    },
+    "52": {
+      "id": "iso:FR-52"
+    },
+    "53": {
+      "id": "iso:FR-53"
+    },
+    "54": {
+      "id": "iso:FR-54"
+    },
+    "55": {
+      "id": "iso:FR-55"
+    },
+    "56": {
+      "id": "iso:FR-56"
+    },
+    "57": {
+      "id": "iso:FR-57"
+    },
+    "58": {
+      "id": "iso:FR-58"
+    },
+    "59": {
+      "id": "iso:FR-59"
+    },
+    "60": {
+      "id": "iso:FR-60"
+    },
+    "61": {
+      "id": "iso:FR-61"
+    },
+    "62": {
+      "id": "iso:FR-62"
+    },
+    "63": {
+      "id": "iso:FR-63"
+    },
+    "64": {
+      "id": "iso:FR-64"
+    },
+    "65": {
+      "id": "iso:FR-65"
+    },
+    "66": {
+      "id": "iso:FR-66"
+    },
+    "67": {
+      "id": "iso:FR-67"
+    },
+    "68": {
+      "id": "iso:FR-68"
+    },
+    "69": {
+      "id": "iso:FR-69"
+    },
+    "70": {
+      "id": "iso:FR-70"
+    },
+    "71": {
+      "id": "iso:FR-71"
+    },
+    "72": {
+      "id": "iso:FR-72"
+    },
+    "73": {
+      "id": "iso:FR-73"
+    },
+    "74": {
+      "id": "iso:FR-74"
+    },
+    "75": {
+      "id": "iso:FR-75"
+    },
+    "76": {
+      "id": "iso:FR-76"
+    },
+    "77": {
+      "id": "iso:FR-77"
+    },
+    "78": {
+      "id": "iso:FR-78"
+    },
+    "79": {
+      "id": "iso:FR-79"
+    },
+    "80": {
+      "id": "iso:FR-80"
+    },
+    "81": {
+      "id": "iso:FR-81"
+    },
+    "82": {
+      "id": "iso:FR-82"
+    },
+    "83": {
+      "id": "iso:FR-83"
+    },
+    "84": {
+      "id": "iso:FR-84"
+    },
+    "85": {
+      "id": "iso:FR-85"
+    },
+    "86": {
+      "id": "iso:FR-86"
+    },
+    "87": {
+      "id": "iso:FR-87"
+    },
+    "88": {
+      "id": "iso:FR-88"
+    },
+    "89": {
+      "id": "iso:FR-89"
+    },
+    "90": {
+      "id": "iso:FR-90"
+    },
+    "91": {
+      "id": "iso:FR-91"
+    },
+    "92": {
+      "id": "iso:FR-92"
+    },
+    "93": {
+      "id": "iso:FR-93"
+    },
+    "94": {
+      "id": "iso:FR-94"
+    },
+    "95": {
+      "id": "iso:FR-95"
+    },
+    "971": {
+      "id": "iso:FR-GP"
+    },
+    "972": {
+      "id": "iso:FR-MQ"
+    },
+    "973": {
+      "id": "iso:FR-GF"
+    },
+    "974": {
+      "id": "iso:FR-RE"
+    },
+    "976": {
+      "id": "iso:FR-YT"
+    }
+  },
+  "known_limits": [
+    "Rhône and the Métropole de Lyon are one département here, as in the world pack.",
+    "Borders of 1 January 2026."
+  ],
+  "left_out": {
+    "NR": "Saint-Pierre-et-Miquelon is no département, and a country code of its own in the world pack."
+  }
+}

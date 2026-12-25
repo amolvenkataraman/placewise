@@ -21,7 +21,7 @@ __all__ = ["added", "compiled_rules", "entities", "lookups", "seen"]
 
 
 def _match(m):
-    return None if m is None else (m.relation.value, m.distance_km)
+    return None if m is None else (m.relation.value, m.distance_km, m.derived, m.accuracy)
 
 
 def seen(result):

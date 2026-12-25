@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "iso3": "BEL",
+  "status": "draft",
+  "reasons": [
+    "The commune (gemeente) is the municipality and the town addresses name: Waterloo, Zaventem, Brugge.",
+    "The 19 communes of the Brussels region are towns of one city: Ixelles, and Brussels as the city.",
+    "The approval of the commune as the town level was passed on by the coordinating session on 2026-12-25, for the level only: the licence, the names, contested ground, golden deviations and the release are pending."
+  ],
+  "source": {
+    "id": "statbel-statistical-sectors",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistics Belgium (Statbel), on the municipal borders of the General Administration of Patrimonial Documentation (FPS Finance)",
+    "date": "2026-01-01"
+  },
+  "layers": {
+    "admin4": {
+      "url": "https://statbel.fgov.be/sites/default/files/files/opendata/Statistische%20sectoren/sh_statbel_statistical_sectors_3812_20260101.sqlite.zip",
+      "sha256": "0c5998f4df9408fb22ab4748983c1551e5db6e934395309d73cf1d088e3527a9",
+      "size": 38213276,
+      "format": "sqlite",
+      "member": "sh_statbel_statistical_sectors_3812_20260101.sqlite/sh_statbel_statistical_sectors_3812_20260101.sqlite",
+      "join": true,
+      "id": {
+        "column": "cd_munty_refnis",
+        "prefix": "nis:"
+      },
+      "names": [
+        {
+          "column": "tx_munty_descr_nl",
+          "tag": "nl"
+        },
+        {
+          "column": "tx_munty_descr_fr",
+          "tag": "fr"
+        },
+        {
+          "column": "tx_munty_descr_de",
+          "tag": "de"
+        }
+      ],
+      "type": {
+        "value": "commune"
+      }
+    }
+  },
+  "town": "admin4",
+  "clean": {
+    "replace": [
+      [
+        "’",
+        "'"
+      ]
+    ],
+    "show_tag": "nl",
+    "show_tags": [
+      {
+        "column": "cd_munty_refnis",
+        "in": [
+          "63001",
+          "63012",
+          "63013",
+          "63023",
+          "63040",
+          "63048",
+          "63061",
+          "63067",
+          "63087"
+        ],
+        "tag": "de",
+        "why": "the nine communes of the German-speaking Community"
+      },
+      {
+        "column": "cd_rgn_refnis",
+        "in": [
+          "03000",
+          "04000"
+        ],
+        "tag": "fr",
+        "why": "Wallonia speaks French; in the bilingual Brussels region most people do"
+      }
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:2800866",
+      "where": {
+        "column": "cd_rgn_refnis",
+        "equals": "04000"
+      },
+      "why": "the 19 communes of the Brussels region are one city"
+    }
+  ],
+  "links": {
+    "nis:24134": "",
+    "nis:24137": "",
+    "nis:32030": "",
+    "nis:35029": "",
+    "nis:38014": "",
+    "nis:45059": "",
+    "nis:45068": "",
+    "nis:52075": "",
+    "nis:63001": "",
+    "nis:63012": "",
+    "nis:72041": "",
+    "nis:85046": ""
+  },
+  "known_limits": [
+    "A part of a commune answers with the commune (Deurne with Antwerpen, Louvain-la-Neuve with Ottignies-Louvain-la-Neuve), and its own name is not in the answer.",
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back.",
+    "Borders of 1 January 2026, joined from the statistical sectors.",
+    "A commune's own name is shown in its region's language: Dutch in Flanders, French in Wallonia and Brussels, German in the German-speaking communes."
+  ]
+}

@@ -1,0 +1,63 @@
+{
+  "schema": 1,
+  "iso3": "ARM",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Government of Armenia",
+    "date": "2014-10-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-asia",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:ARM\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:AM-ER"
+    },
+    "002": {
+      "id": "iso:AM-AG"
+    },
+    "003": {
+      "id": "iso:AM-AR"
+    },
+    "004": {
+      "id": "iso:AM-AV"
+    },
+    "005": {
+      "id": "iso:AM-GR"
+    },
+    "006": {
+      "id": "iso:AM-LO"
+    },
+    "007": {
+      "id": "iso:AM-KT"
+    },
+    "008": {
+      "id": "iso:AM-SH"
+    },
+    "009": {
+      "id": "iso:AM-SU"
+    },
+    "010": {
+      "id": "iso:AM-VD"
+    },
+    "011": {
+      "id": "iso:AM-TV"
+    }
+  },
+  "known_limits": [],
+  "type": "Province"
+}

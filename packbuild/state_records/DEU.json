@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "iso3": "DEU",
+  "status": "draft",
+  "reasons": [
+    "Each Gemeinde's key starts with its Land's number. The 16 are the world pack's."
+  ],
+  "source": {
+    "id": "bkg-vg250",
+    "licence": "DL-DE-BY-2.0",
+    "upstream": "Federal Agency for Cartography and Geodesy (BKG)",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://daten.gdz.bkg.bund.de/produkte/vg/vg250_ebenen_0101/aktuell/vg250_01-01.utm32s.gpkg.ebenen.zip",
+    "sha256": "6b096eb4862b4eafda9294e425fb5a6d0e7773eb5815a4d4edc78b639ec2728f",
+    "size": 70630747,
+    "format": "geopackage",
+    "member": "vg250_ebenen_0101/DE_VG250.gpkg",
+    "layer": "vg250_gem",
+    "id": {
+      "column": "ARS",
+      "prefix": "ars:"
+    },
+    "names": [
+      {
+        "column": "GEN",
+        "tag": "de"
+      }
+    ],
+    "type": {
+      "column": "BEZ"
+    }
+  },
+  "filter": {
+    "drop": [
+      {
+        "column": "GF",
+        "equals": "2",
+        "why": "the water parts of units on the coast and Lake Constance, whose borders no treaty settles"
+      }
+    ]
+  },
+  "state": {
+    "column": "ARS",
+    "matches": "^(\\d\\d)"
+  },
+  "states": {
+    "01": {
+      "id": "iso:DE-SH"
+    },
+    "02": {
+      "id": "iso:DE-HH"
+    },
+    "03": {
+      "id": "iso:DE-NI"
+    },
+    "04": {
+      "id": "iso:DE-HB"
+    },
+    "05": {
+      "id": "iso:DE-NW"
+    },
+    "06": {
+      "id": "iso:DE-HE"
+    },
+    "07": {
+      "id": "iso:DE-RP"
+    },
+    "08": {
+      "id": "iso:DE-BW"
+    },
+    "09": {
+      "id": "iso:DE-BY"
+    },
+    "10": {
+      "id": "iso:DE-SL"
+    },
+    "11": {
+      "id": "iso:DE-BE"
+    },
+    "12": {
+      "id": "iso:DE-BB"
+    },
+    "13": {
+      "id": "iso:DE-MV"
+    },
+    "14": {
+      "id": "iso:DE-SN"
+    },
+    "15": {
+      "id": "iso:DE-ST"
+    },
+    "16": {
+      "id": "iso:DE-TH"
+    }
+  },
+  "known_limits": [
+    "Borders of 2026."
+  ],
+  "type": "State"
+}

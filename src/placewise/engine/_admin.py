@@ -8,7 +8,8 @@
   province holding the point decides (crates/placewise-engine, borders.rs), outside disputed
   areas.
 - admin1: the containing polygon if it belongs to that country, else the nearest of that country's
-  admin1 features within TERRITORIAL_KM ("nearest" on land, "offshore" at sea); where the
+  admin1 features within TERRITORIAL_KM ("nearest" on land, "offshore" at sea), refined by the
+  packs' official states (crates/placewise-engine, states.rs); where the
   worldview tables have entries about the point, the admin1 the deciding entry gives it (rule
   "worldview"): an admin-1 row, a unit only the view has (Hong Kong under CN; its Place is the
   engine's, Make "unit:<k>"), or
@@ -85,10 +86,12 @@ class Admin:
     # -- the vectorised answer --------------------------------------------------------------------
 
     def answer(self, a, lat, lon, order):
-        """Fill a["cidx", "cmode", "area", "csrc", "aidx", "amode", "view", "applied", "foreign"]:
+        """Fill a["cidx", "cmode", "area", "csrc", "aidx", "amode", "view", "applied", "foreign",
+        "own"]:
         "area" is the disputed area or -1, "csrc" per point the country pack's unit layer source
         where a unit decided the country (None when none did), "applied" the order entry that
-        decided each point's country."""
+        decided each point's country, "own" {point: (code, name)} where the admin1 is an official
+        state the world pack doesn't have (its "aidx" is then the world's under it)."""
         lat = np.ascontiguousarray(lat, dtype=np.float64)
         lon = np.ascontiguousarray(lon, dtype=np.float64)
         self.fill(a, self._engine.admin_answer(lat, lon, list(order)))
@@ -96,13 +99,14 @@ class Admin:
     @staticmethod
     def fill(a, answer):
         """Fill `a` from the engine's admin answer tuple (placewise._core.Engine.admin_answer)."""
-        cidx, cmode, area, csrc, view, applied, aidx, amode, foreign = answer
+        cidx, cmode, area, csrc, view, applied, aidx, amode, foreign, own = answer
         a["cidx"], a["cmode"], a["area"] = cidx, np.array(cmode, dtype=object), area
         a["csrc"] = None
         if any(csrc):
             a["csrc"] = np.array([f"{k}:{const.POLYGON}" if k else None for k in csrc], dtype=object)
         a["view"], a["applied"] = view, np.array(applied, dtype=object)
         a["aidx"], a["amode"], a["foreign"] = aidx, np.array(amode, dtype=object), foreign
+        a["own"] = own
 
     def iso2_of_view(self, a):
         """Per point, the ISO alpha-2 code of the country reported (after the worldview), or ""."""

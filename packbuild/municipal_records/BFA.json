@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "iso3": "BFA",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The commune is the municipality.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Institut Geographique Burkina (IGB)",
+    "date": "2020-03-23"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "western-africa",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/bfa/latest/bfa_admin3/bfa_admin3.parquet",
+      "sha256": "835bc09ac764b6ea9dfeadc7eff73fd0e8384a2c1ffcf6746b0ab1066d092083",
+      "size": 6653321,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "fr"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2020: changes since then are missing.",
+    "A rural unit is named for the unit, not for each village in it."
+  ]
+}

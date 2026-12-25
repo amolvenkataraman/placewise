@@ -32,7 +32,7 @@ from placewise.engine.naming.rules import fold
 
 from ... import gpkg
 from ...fetch import fetch as fetch_file
-from ...polygons import signed_area
+from ...polygons import oriented
 from ...projection import ETRS89_LAEA
 from .. import url
 from ..notable.wikidata import rows as tsv_rows
@@ -110,7 +110,7 @@ def parks(paths, tolerance_m=DEFAULT_TOLERANCE_M):
         if found is None or not polygons or not (national or label):
             dropped += 1
             continue
-        rings = _oriented(polygons)
+        rings = oriented(polygons)
         feature = feature_of(rings, ETRS89_LAEA, f"eea:{site}", tolerance_m)
         if feature is None:
             dropped += 1
@@ -148,17 +148,6 @@ class _Site:
 
     def __post_init__(self):
         self.folded = " ".join(fold(self.national).casefold().split()) if self.national else ""
-
-
-def _oriented(polygons):
-    """Every polygon's shell clockwise and holes counter-clockwise (the convention of
-    polygons.to_feature), flattened: WKB writers don't agree on a winding."""
-    rings = []
-    for polygon in polygons:
-        for k, ring in enumerate(polygon):
-            clockwise = signed_area(ring) < 0
-            rings.append(ring if clockwise == (k == 0) else ring[::-1])
-    return rings
 
 
 def _groups(sites):

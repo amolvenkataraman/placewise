@@ -419,7 +419,7 @@ function Sources({ host }: { host: DataHost }) {
 
 const HOW: Record<string, string> = {
   polygon: "inside its outline", nearest: "the nearest point", score: "the best of the points near it, by size and distance",
-  overview: "inside its outline", grid: "a grid cell",
+  derived: "an outline drawn from addresses and places", overview: "inside its outline", grid: "a grid cell",
 };
 
 function Trace({ host }: { host: DataHost }) {

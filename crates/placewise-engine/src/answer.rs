@@ -31,6 +31,9 @@ pub enum Rule {
     Inside,
     /// Within a reach around a point (a point park's circle, a notable place's fame).
     Radius,
+    /// An outline drawn from other data (addresses, places, postcode points) where no official
+    /// one is published.
+    Derived,
 }
 
 impl Rule {
@@ -49,6 +52,7 @@ impl Rule {
             Self::Postal => "postal",
             Self::Inside => "inside",
             Self::Radius => "radius",
+            Self::Derived => "derived",
         }
     }
 
@@ -68,6 +72,7 @@ impl Rule {
             "postal" => Self::Postal,
             "inside" => Self::Inside,
             "radius" => Self::Radius,
+            "derived" => Self::Derived,
             _ => return None,
         })
     }
@@ -89,6 +94,9 @@ pub struct Admin {
     pub applied: Vec<u16>,
     pub aidx: Vec<i64>,
     pub amode: Vec<Rule>,
+    /// the official state unit that decided the admin1 ([`crate::states`]), where the worldview
+    /// didn't
+    pub state: Vec<Option<crate::states::Found>>,
     /// per point, the country an admin1 of another sovereign's ISO code names (Crimea), or -1
     pub foreign: Vec<i64>,
     /// the admin1 row under the point when the worldview tables have entries about it, or -1
@@ -107,6 +115,9 @@ pub struct Admin {
     pub home: Vec<i64>,
     /// with `home`, the admin1 row under the point before the view renamed or replaced it, or -1
     pub home_admin1: Vec<i64>,
+    /// on an island only a municipal unit draws ([`crate::islands`]), the admin1 row of that unit,
+    /// else -1; empty: no such point
+    pub island_admin1: Vec<i64>,
     /// outside every country polygon, the nearest country border at any distance, when the
     /// batch asked for it ([`crate::Engine::admin_answer_coast`]: the sea needs it); empty, or
     /// None for a point, where it was not measured
@@ -136,6 +147,7 @@ impl Admin {
             applied: vec![0; n],
             aidx: vec![-1; n],
             amode: vec![Rule::None; n],
+            state: vec![None; n],
             foreign: vec![-1; n],
             sub: vec![-1; n],
             decider: vec![None; n],
@@ -144,6 +156,7 @@ impl Admin {
             demoted: vec![-1; n],
             home: vec![-1; n],
             home_admin1: vec![-1; n],
+            island_admin1: Vec::new(),
             coast: Vec::new(),
         }
     }
@@ -169,6 +182,11 @@ impl Admin {
         } else {
             self.aidx[i]
         }
+    }
+
+    /// The unit that is point i's admin1 itself: a state the world pack doesn't have.
+    pub fn own_state(&self, i: usize) -> Option<(crate::catalog::LayerId, usize)> {
+        self.state[i].filter(|s| s.admin1 < 0).map(|s| (s.layer, s.row))
     }
 
     pub fn is_empty(&self) -> bool {

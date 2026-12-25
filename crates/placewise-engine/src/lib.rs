@@ -5,11 +5,12 @@
 //! (`docs/code-structure.md`, "Rust crates"). It needs no threads, filesystem or network.
 //!
 //! The rules run in `placewise.engine.geocoder`'s order: country and admin1 with the worldview
-//! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`]); the
+//! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`], [`states`]); the
 //! far-offshore reference country; time zones from the units' zones ([`timezones`]); the GeoNames
 //! city score, the nearest-city time zone and the notable cities ([`cities`]); the country packs'
-//! names and the world-towns outlines ([`naming`]), which [`Engine::lookup`] runs in that order;
-//! then what is at or near each point: world postcodes ([`postal`]), the airport ([`airports`]),
+//! names, the municipal units and the world-towns outlines ([`naming`]), which [`Engine::lookup`]
+//! runs in that order; then what is at or near each point: postcode areas ([`postal_areas`]) and
+//! world postcodes ([`postal`]), the airport ([`airports`]),
 //! parks ([`parks`]), water ([`water`]) and notable places ([`notable`]); [`Engine::results`] runs
 //! them all and makes each point's fields, label, sources and matches ([`results`]).
 
@@ -29,6 +30,7 @@ pub mod catalog;
 pub mod cities;
 pub mod consts;
 pub mod index;
+pub mod islands;
 pub mod margins;
 pub mod names;
 pub mod naming;
@@ -37,8 +39,10 @@ pub mod overrides;
 pub mod park_names;
 pub mod parks;
 pub mod postal;
+pub mod postal_areas;
 pub mod reference;
 pub mod results;
+pub mod states;
 pub mod text;
 pub mod timezones;
 pub mod viewtables;
@@ -65,10 +69,12 @@ pub struct Engine<C> {
     pub timezones: timezones::Timezones,
     cities: cities::Lazy,
     postal: OnceLock<Option<postal::Postal>>,
+    postal_areas: OnceLock<Option<postal_areas::PostalAreas>>,
     airports: OnceLock<Option<airports::Airports>>,
     parks: OnceLock<Option<parks::Parks>>,
     water: OnceLock<Option<water::Water>>,
     notable: OnceLock<Option<notable::Notable>>,
+    islands: OnceLock<Option<islands::Islands>>,
     pub tables: naming::Tables,
     naming: OnceLock<naming::Naming>,
     /// the countries layer's Place names per row, as Python's maker gives them (ISO short
@@ -178,10 +184,12 @@ impl<C: Container> Engine<C> {
             timezones,
             cities: cities::Lazy::new(),
             postal: OnceLock::new(),
+            postal_areas: OnceLock::new(),
             airports: OnceLock::new(),
             parks: OnceLock::new(),
             water: OnceLock::new(),
             notable: OnceLock::new(),
+            islands: OnceLock::new(),
             tables,
             naming: OnceLock::new(),
             country_names: Vec::new(),
@@ -328,14 +336,27 @@ impl<C: Container> Engine<C> {
                 opt.k_notable,
                 &need,
             )?;
+            // the points whose names a country pack's rules give, and the municipal unit each other
+            // point is in (India's too: its rules have only the score where no city holds a point)
+            let mut answered = vec![false; lat.len()];
+            let mut own_rules = vec![false; lat.len()];
+            for (which, b) in &work {
+                for &p in &b.pts {
+                    answered[p] = true;
+                    own_rules[p] = *which != naming::Which::Ind;
+                }
+            }
+            stage(st::MUNICIPAL);
+            let units = naming.and_then(|n| n.municipal.as_ref());
+            let mut municipal = match units {
+                Some(m) => {
+                    let shore = self.tables.shore_km;
+                    m.answer(cat, &self.admin, order, &a, lat, lon, shore, &own_rules)?
+                }
+                None => Vec::new(),
+            };
             stage(st::TOWNS);
             if let Some(t) = naming.and_then(|n| n.towns.as_ref()) {
-                let mut skip = vec![false; lat.len()];
-                for (_, b) in &work {
-                    for &p in &b.pts {
-                        skip[p] = true;
-                    }
-                }
                 towns = Some(t.answer(
                     cat,
                     &self.admin,
@@ -345,8 +366,21 @@ impl<C: Container> Engine<C> {
                     &found,
                     lat,
                     lon,
-                    &skip,
+                    &answered,
                 )?);
+            }
+            // where a unit holds the point: the place it answers without the unit
+            let (mut without, mut own_towns) = (Vec::new(), Vec::new());
+            if let Some(m) = units.filter(|_| municipal.iter().any(Option::is_some)) {
+                without.clone_from(&found.city);
+                if let Some(t) = &towns {
+                    t.over(&mut without);
+                }
+                own_towns = m.leave_own_towns(&mut municipal, &without);
+                if let Some(t) = &mut towns {
+                    // an outline crosses town limits: a municipal unit always beats it
+                    t.clear(|p| municipal[p].is_some());
+                }
             }
             stage(st::NAMES);
             if let (Some(n), false) = (naming, work.is_empty()) {
@@ -363,8 +397,21 @@ impl<C: Container> Engine<C> {
                     base,
                     cities,
                     c: &mut found,
+                    towns: &municipal,
                 };
                 named = Some(n.names(&mut x, &work)?);
+            }
+            if own_towns.contains(&true) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                m.own_towns = own_towns;
+            }
+            if let Some(units) = units.filter(|_| municipal.iter().any(Option::is_some)) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                m.set_towns(&municipal);
+                stage(st::MUNICIPAL);
+                m.skip_near_towns(cat, cities, &mut found)?;
+                stage(st::SUBLOCALITY);
+                m.smaller_places(cat, cities, &self.tables, units, &found, &without, lat, lon)?;
             }
             // admin 2 and admin 3 from any pack's `admin2` and `admin3` layers
             stage(st::ADMIN2);
@@ -375,6 +422,11 @@ impl<C: Container> Engine<C> {
             {
                 let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
                 rule.answer(cat, &self.admin, order, &a, lat, lon, self.tables.shore_km, m)?;
+            }
+            stage(st::REGIONS);
+            if let Some(rule) = naming.and_then(|n| n.regions.as_ref()) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                rule.answer(cat, &self.admin, order, &a, lat, lon, m)?;
             }
             c = Some(found);
         }
@@ -402,6 +454,17 @@ impl<C: Container> Engine<C> {
     /// The world-postal pack's postcodes (None when no pack has them), read on first use.
     pub fn postal(&self) -> Result<Option<&postal::Postal>, Error> {
         lazy(&self.postal, || postal::Postal::new(&self.catalog))
+    }
+
+    /// The packs' postcode areas (None when no pack has any), read on first use.
+    pub fn postal_areas(&self) -> Result<Option<&postal_areas::PostalAreas>, Error> {
+        if let Some(found) = self.postal_areas.get() {
+            return Ok(found.as_ref());
+        }
+        let points = self.postal()?;
+        lazy(&self.postal_areas, || {
+            postal_areas::PostalAreas::new(&self.catalog, points)
+        })
     }
 
     /// The airports' sizes and service (None when no pack has airports), read on first use.
@@ -446,7 +509,16 @@ impl<C: Container> Engine<C> {
         let mut a = self.admin.places_coast(&self.catalog, lat, lon, coast)?;
         self.borders
             .answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
-        self.admin.finish(&self.catalog, order, &mut a, lat, lon)?;
+        if a.cmode.iter().any(|&m| m != answer::Rule::Polygon) {
+            let made = lazy(&self.islands, || {
+                islands::Islands::new(&self.catalog, &self.admin)
+            })?;
+            if let Some(islands) = made {
+                islands.answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
+            }
+        }
+        self.admin
+            .finish(&self.catalog, order, &mut a, lat, lon, self.tables.shore_km)?;
         Ok(a)
     }
 }

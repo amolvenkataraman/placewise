@@ -161,15 +161,33 @@ class Match(Model):
     point; distance 0), or `near` it, a fallback chosen by distance or score (the nearest town,
     a metro's principal city, a postal city, the polygon beside a shore), with the great-circle km
     to the place's point, or to its box where it has no point; `offshore` for a country whose
-    territorial sea holds the point. distance_km is None where it can't be known."""
+    territorial sea holds the point. distance_km is None where it can't be known. `derived` is
+    True where the place's border was drawn from open addresses and places, not published by its
+    country: near a border the answer may be its neighbour's. `accuracy` is how often borders drawn
+    so were right where they were measured, in percent (None: not measured, or not drawn)."""
 
     relation: Relation
     distance_km: float | None = None
+    derived: bool = False
+    accuracy: float | None = None
 
     def __post_init__(self):
         set_field(self, "relation", Relation(self.relation))
         if self.distance_km is not None and self.distance_km < 0:
             raise ValueError("distance can't be negative")
+        if self.accuracy is not None and not 0 <= self.accuracy <= 100:
+            raise ValueError("accuracy is a percent, 0 to 100")
+
+    def to_dict(self):
+        """`derived` is left out unless True, as every client writes it."""
+        out = {"relation": self.relation.value}
+        if self.distance_km is not None:
+            out["distance_km"] = self.distance_km
+        if self.derived:
+            out["derived"] = True
+        if self.accuracy is not None:
+            out["accuracy"] = self.accuracy
+        return out
 
 
 @dataclass(frozen=True, slots=True)

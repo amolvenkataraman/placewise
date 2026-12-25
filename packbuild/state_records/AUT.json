@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "iso3": "AUT",
+  "status": "draft",
+  "reasons": [
+    "The first digit of a Gemeinde's number is its Land. The nine Länder are the world pack's admin 1."
+  ],
+  "source": {
+    "id": "statistik-austria-gemeinden",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistik Austria, Gliederung Österreichs in Gemeinden",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://www.statistik.gv.at/gs-open/GEODATA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GEODATA:STATISTIK_AUSTRIA_GEM_20260101&outputFormat=SHAPE-ZIP&format_options=CHARSET:UTF-8",
+    "sha256": "e9f7742d0b09f71cc7075a98847197458819c24fdb84393509436ddf1c229151",
+    "size": 26646200,
+    "format": "shapefile",
+    "encoding": "UTF-8",
+    "id": {
+      "column": "g_id",
+      "prefix": "gkz:"
+    },
+    "names": [
+      {
+        "column": "g_name",
+        "tag": "de"
+      }
+    ],
+    "type": {
+      "value": "Gemeinde"
+    }
+  },
+  "state": {
+    "column": "g_id",
+    "matches": "^(\\d)"
+  },
+  "states": {
+    "1": {
+      "id": "iso:AT-1"
+    },
+    "2": {
+      "id": "iso:AT-2"
+    },
+    "3": {
+      "id": "iso:AT-3"
+    },
+    "4": {
+      "id": "iso:AT-4"
+    },
+    "5": {
+      "id": "iso:AT-5"
+    },
+    "6": {
+      "id": "iso:AT-6"
+    },
+    "7": {
+      "id": "iso:AT-7"
+    },
+    "8": {
+      "id": "iso:AT-8"
+    },
+    "9": {
+      "id": "iso:AT-9"
+    }
+  },
+  "type": "State",
+  "known_limits": [
+    "Borders of 1 January 2026."
+  ]
+}

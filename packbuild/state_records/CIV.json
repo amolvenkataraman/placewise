@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "iso3": "CIV",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The departments of the file, put together as the districts of 2011: ISO 3166-2's first level, and GeoNames'. The file's own first level is the 31 regions below them.",
+    "Bas-Sassandra, Denguélé, Savanes, Vallée du Bandama and Zanzan have the ground of the old regions of the same name and keep their ids."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Comité National de Télédétection et d'Information Géographique (CNTIG)",
+    "date": "2018-08-06"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:CIV\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:CI-AB",
+      "name": "Abidjan",
+      "code": "AB"
+    },
+    "002": {
+      "id": "iso:CI-YM",
+      "name": "Yamoussoukro",
+      "code": "YM"
+    },
+    "003": {
+      "id": "iso:CI-LG",
+      "name": "Lagunes",
+      "code": "LG"
+    },
+    "004": {
+      "id": "iso:CI-WR",
+      "name": "Woroba",
+      "code": "WR"
+    },
+    "005": {
+      "id": "iso:CI-03"
+    },
+    "006": {
+      "id": "iso:CI-LC",
+      "name": "Lacs",
+      "code": "LC"
+    },
+    "008": {
+      "id": "iso:CI-08"
+    },
+    "009": {
+      "id": "iso:CI-MG",
+      "name": "Montagnes",
+      "code": "MG"
+    },
+    "010": {
+      "id": "iso:CI-10"
+    },
+    "011": {
+      "id": "iso:CI-04"
+    },
+    "012": {
+      "id": "iso:CI-09"
+    },
+    "013": {
+      "id": "iso:CI-GD",
+      "name": "Gôh-Djiboua",
+      "code": "GD"
+    },
+    "018": {
+      "id": "iso:CI-SM",
+      "name": "Sassandra-Marahoué",
+      "code": "SM"
+    },
+    "020": {
+      "id": "iso:CI-CM",
+      "name": "Comoé",
+      "code": "CM"
+    }
+  },
+  "known_limits": [
+    "The regions (Gbêkê, Poro) are not answered."
+  ],
+  "type": "District",
+  "moves": [
+    {
+      "units": [
+        "codab:CIV.026.",
+        "codab:CIV.029."
+      ],
+      "to": "012",
+      "why": "The regions Gbôklé, Nawa, San-Pédro are the district Bas-Sassandra since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.030."
+      ],
+      "to": "020",
+      "why": "The regions Indénié-Djuablin, Sud-Comoé are the district Comoé since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.021."
+      ],
+      "to": "010",
+      "why": "The regions Folon, Kabadougou are the district Denguélé since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.022."
+      ],
+      "to": "013",
+      "why": "The regions Gôh, Lôh-Djiboua are the district Gôh-Djiboua since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.019.",
+        "codab:CIV.025.",
+        "codab:CIV.027."
+      ],
+      "to": "006",
+      "why": "The regions Bélier, Iffou, Moronou, N'Zi are the district Lacs since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.015.",
+        "codab:CIV.024."
+      ],
+      "to": "003",
+      "why": "The regions Agnéby-Tiassa, Grands-Ponts, La Mé are the district Lagunes since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.016.",
+        "codab:CIV.032."
+      ],
+      "to": "009",
+      "why": "The regions Cavally, Guémon, Tonkpi are the district Montagnes since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.023."
+      ],
+      "to": "018",
+      "why": "The regions Haut-Sassandra, Marahoué are the district Sassandra-Marahoué since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.028.",
+        "codab:CIV.031."
+      ],
+      "to": "005",
+      "why": "The regions Bagoué, Poro, Tchologo are the district Savanes since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.017."
+      ],
+      "to": "011",
+      "why": "The regions Gbêkê, Hambol are the district Vallée du Bandama since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.007.",
+        "codab:CIV.033."
+      ],
+      "to": "004",
+      "why": "The regions Bafing, Béré, Worodougou are the district Woroba since 2011."
+    },
+    {
+      "units": [
+        "codab:CIV.014."
+      ],
+      "to": "008",
+      "why": "The regions Bounkani, Gontougo are the district Zanzan since 2011."
+    }
+  ],
+  "replaced": {
+    "ids": [
+      "iso:CI-01",
+      "iso:CI-02",
+      "iso:CI-05",
+      "iso:CI-06",
+      "iso:CI-07",
+      "iso:CI-11",
+      "iso:CI-12",
+      "iso:CI-13",
+      "iso:CI-14",
+      "iso:CI-15",
+      "iso:CI-16",
+      "iso:CI-17",
+      "iso:CI-18",
+      "iso:CI-19"
+    ],
+    "why": "The 19 regions before 2011: ISO 3166-2 and GeoNames have the 12 districts and 2 autonomous districts since."
+  }
+}

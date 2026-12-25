@@ -6,23 +6,25 @@ One level per country, from a coverage report's de facto population shares and f
 - 0 **No data**: the report has no number for it (no population cell falls in it, or Natural
   Earth's unit is folded into another), or admin 1 answers for under THRESHOLD of its people;
 - 4 **Accurate**: a city answers for THRESHOLD, and every point answers from official boundaries,
-  the state or province (OFFICIAL_ADMIN1) and the city (CITY_OUTLINES), with fewer than SOME of the
-  EXTRAS; 5 **Some extras** with SOME or more, 6 **Most extras** with MOST or more;
+  the state or province (OFFICIAL_ADMIN1) and the city (CITY_OUTLINES), or official states and
+  official municipalities each answer for THRESHOLD of the people (STATE_SHARE, TOWN_SHARE), with
+  fewer than SOME of the EXTRAS; 5 **Some extras** with SOME or more, 6 **Most extras** with MOST or more;
 - 3 **Mostly accurate**: the country's admin 2 units are municipalities (MUNICIPAL: the city, town
-  or village a person would name, which a nearest-point geocoder gets wrong near their edges), and
-  they answer for MOSTLY of its people;
+  or village a person would name, which a nearest-point geocoder gets wrong near their edges), or a
+  pack marks its municipalities, and they answer for MOSTLY of its people;
 - 1 **Region only**: a city (`locality:*`) answers for under THRESHOLD of its people;
 - 2 **Approximate**: a city answers, but with the known limits placewise's README lists: the city
   is the nearest GeoNames point rather than a municipal boundary, state lines are Natural Earth's
   1:10m outlines, or (India) states and districts are unions of PIN-code areas.
 
 The EXTRAS count only data a country has beyond the world packs; WORLDWIDE names what nearly every
-country has from them (lakes and rivers, landmarks, airports, postcode points, time zones). Below the
+country has from them (lakes and rivers, landmarks, airports, postcode points, time zones). Metro areas
+a model drew (GHS-FUA) are worldwide too: only a country's own list of them is an extra. Below the
 greens a country's extras show as stripes (Grade.hatch).
 
-Not city boundaries: world-towns' built-up outlines (GHS-SMOD, where buildings are, not a city's
-legal limit). Not official states: India's, unions of PIN-code areas missing the districts created
-since India Post's directory.
+Not city boundaries: outlines drawn from other data (`method` "derived"), and world-towns' built-up
+outlines (GHS-SMOD, where buildings are, not a city's legal limit). Not official states: India's,
+unions of PIN-code areas missing the districts created since India Post's directory.
 
 Stdlib only: placewise-data's CI imports it.
 """
@@ -88,24 +90,37 @@ MUNICIPAL = {
 OFFICIAL_ADMIN1 = ("usa/states", "can/provinces")
 # (India's cities left with the Local Government Directory in 2026.12: no pack has them)
 CITY_OUTLINES = ("usa/places", "can/csd")
-_PARKS = ("usa-parks", "can-parks", "eur-parks")
-PARK_OUTLINES = tuple(f"{p}/parks_{tier}" for p in _PARKS for tier in ("national", "state", "regional"))
-LOCAL_PARKS = ("usa-parks-local/parks_local", "can-parks/parks_local")
+# the shares of people an official state and an official municipality answer for, whatever the pack
+# (packbuild.coverage.layers.official: outlines drawn from other data are in neither)
+STATE_SHARE, TOWN_SHARE = "official_state:*", "official_town:*"
+# park outlines by layer name, whatever the pack: every one is a public register's (docs/parks.md)
+PARK_OUTLINES = ("parks_national", "parks_state", "parks_regional")
+LOCAL_PARKS = ("parks_local",)
+SHARE_ALIKE = "-sa"  # the end of the name of a pack of OpenStreetMap data: never counted
 POSTCODE_AREAS = ("usa-zip/zcta", "can/fsa", "ind/pincodes")
 PRESENT = 0.05  # of the people: less is a neighbour's metro area reaching over a border
-# extra: ("share", key, minimum share of people) or ("features", layers): at least one in the country
+# extra: ("share", key, minimum share of people), ("features", layers): at least one in the country, or
+# ("parks", layer names of any pack), the same. `metro` and `region` hold no modelled outline
+# (packbuild.coverage.layers.modelled): the areas a country's own list names, or a cited definition
 RULES = {
     "counties and districts": ("share", "admin2:*", THRESHOLD),
     "postcode areas": ("features", POSTCODE_AREAS),
     "metro areas": ("share", "metro:*", PRESENT),
     "curated regions": ("share", "region:*", PRESENT),
-    "park outlines": ("features", PARK_OUTLINES),
-    "city and county parks": ("features", LOCAL_PARKS),
+    "park outlines": ("parks", PARK_OUTLINES),
+    "city and county parks": ("parks", LOCAL_PARKS),
 }
 EXTRAS = tuple(RULES)
 SOME, MOST = 2, 4
 # in the world packs for nearly every country, so not counted: named on the map and in map.md
 WORLDWIDE = ("lakes and rivers", "landmarks", "airports", "postcode points", "time zones")
+MODELLED_METRO = "modelled_metro:*"  # the same way in every country, where a release has them
+
+
+def worldwide(doc):
+    """WORLDWIDE as `doc`'s release has it."""
+    modelled = ("modelled metro areas",) if MODELLED_METRO in doc.get("keys", ()) else ()
+    return (*WORLDWIDE, *modelled)
 
 
 @dataclass(frozen=True)
@@ -141,7 +156,11 @@ def _has(doc, code, share, rule):
     if rule[0] == "share":
         value = share.get(rule[1]) or 0.0
         return value >= rule[2] if rule[2] else value > 0
-    return features(doc, rule[1], code) > 0
+    layers = rule[1]
+    if rule[0] == "parks":
+        names = (n.partition("/") for n in doc.get("features", {}))
+        layers = [f"{p}/{name}" for p, _, name in names if name in rule[1] and not p.endswith(SHARE_ALIKE)]
+    return features(doc, layers, code) > 0
 
 
 def grade(doc, code):
@@ -155,7 +174,9 @@ def grade(doc, code):
     city = share.get("locality:*") or 0.0
     if (share.get("admin1:*") or 0.0) < THRESHOLD:
         return Grade(0, have, missing, "nothing below the country for most people")
+    state, town = share.get(STATE_SHARE) or 0.0, share.get(TOWN_SHARE) or 0.0
     official = features(doc, CITY_OUTLINES, code) and features(doc, OFFICIAL_ADMIN1, code)
+    official = official or (state >= THRESHOLD and town >= THRESHOLD)
     if official and city >= THRESHOLD:
         level = 6 if len(have) >= MOST else 5 if len(have) >= SOME else 4
         why = f"official state and city boundaries, {len(have)} of {len(EXTRAS)} extras"
@@ -165,6 +186,12 @@ def grade(doc, code):
     if layer and features(doc, (layer,), code) and municipal >= MOSTLY:
         pct = round(100 * municipal)
         why = f"municipal boundaries ({layer}) give the city, town or village for {pct}% of people"
+        return Grade(3, have, missing, why)
+    if town >= MOSTLY:
+        why = (
+            f"municipal boundaries give the city, town or village for {round(100 * town)}% of people, "
+            f"official state boundaries the state for {round(100 * state)}%"
+        )
         return Grade(3, have, missing, why)
     if city < THRESHOLD:
         return Grade(1, have, missing, f"a city answers for only {round(100 * city)}% of people")

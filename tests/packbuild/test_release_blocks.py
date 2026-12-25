@@ -3,7 +3,7 @@ of them bytes sources.lock.json accepts, none of them blocked from publishing. S
 a synthetic lockfile; nothing touches the network."""
 
 import pytest
-from test_release import _pack, _release
+from test_release import LOCKED, _pack, _release
 
 from packbuild import lockfile
 
@@ -40,7 +40,7 @@ def test_refuses_a_pack_built_from_a_blocked_input(tmp_path, lock):
 
 def test_a_block_on_some_countries_catches_only_packs_using_them(tmp_path, lock):
     block = {**BLOCK, "parts": ["CHN", "CUB", "MAR", "TJK"]}
-    lockfile.dump([_entry("ocha-cod-ab", GLOBAL, "bb" * 32, publish=block)], lock)
+    lockfile.dump([LOCKED, _entry("ocha-cod-ab", GLOBAL, "bb" * 32, publish=block)], lock)
     used = {"source": "ocha-cod-ab", "file": GLOBAL, "sha256": "bb" * 32}
     out = tmp_path / "built"
     clean = _cod_ab(out, "kor", {**used, "parts": ["KOR"]})
@@ -57,6 +57,13 @@ def test_refuses_a_pack_with_no_inputs_record(tmp_path):
     pack = _pack(tmp_path / "built", "world")
     lockfile.inputs_path(pack).unlink()
     with pytest.raises(ValueError, match=r"no inputs record \(.*\.inputs/world-2026\.12\.json\)"):
+        _release([pack], tmp_path / "release")
+
+
+def test_refuses_a_pack_whose_inputs_record_is_empty(tmp_path):
+    """The drawn packs of 2026-12-25 said they were built from nothing, and passed."""
+    pack = _pack(tmp_path / "built", "hu-towns", inputs=[])
+    with pytest.raises(ValueError, match=r"hu-towns-2026\.12: its inputs record is empty"):
         _release([pack], tmp_path / "release")
 
 

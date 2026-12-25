@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "iso3": "BGR",
+  "status": "refused",
+  "reasons": [
+    "The source names no one who drew the borders: OCHA's page says only \"Prepared by UNICEF\" (read 2026-12-25).",
+    "Its outer border is OpenStreetMap's: 18,148 of the 30,708 vertices along it lie within about 0.1 m of an OpenStreetMap vertex, against 585 of the 128,941 inland. So the file has a share-alike part, and the inner lines have no known author.",
+    "The only other file within reach (geoBoundaries ADM2, 2019) cites Wikimedia Commons without a file or an author.",
+    "Before the refusal, asked through the engine on 20,000 places, weighted by people: right for 80.9% as published, 85.8% with this record, 83.2% with only those that are one town."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "UNICEF",
+    "date": "2022-10-18"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "eastern-europe",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The source names UNICEF as its author, not who drew the borders for it.",
+    "Sveti Vlas and Ravda answer Nesebar alone: their GeoNames points lie just off the drawn shore. Sunny Beach, between them, answered Sveti Vlas before.",
+    "Four obshtini are named for no town (Rodopi, Maritsa, Dobrichka, Tundzha)."
+  ],
+  "clean": {
+    "show_tag": "bg",
+    "replace": [],
+    "spelling": {
+      "Sofia City": "Sofia",
+      "Devnia": "Devnya"
+    }
+  },
+  "links": {
+    "codab:BGR.021.001": "geonames:727011",
+    "codab:BGR.024.006": "geonames:732280"
+  }
+}

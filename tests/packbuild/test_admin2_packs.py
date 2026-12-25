@@ -27,6 +27,18 @@ MEMBERSHIP = {
 }
 
 
+@pytest.mark.parametrize(
+    "upstream", ["OpenStreetMap", "OSM", "UNHCR from Open Street Map", "GADM", "UN SALB"]
+)
+def test_a_refused_upstream_is_refused_however_cod_ab_spells_it(upstream):
+    # Hungary's row says "OSM" and Kazakhstan's "UNHCR from Open Street Map": both shipped as CC BY
+    assert cand.codab_class(upstream, "HUN") == cand.REFUSED
+
+
+def test_a_national_upstream_is_not_mistaken_for_a_refused_one():
+    assert cand.codab_class("National Cosmic Survey", "KEN") == cand.CODAB
+
+
 def test_the_attribution_classes_are_always_on_and_the_others_only_when_asked():
     plain = units.Inputs()
     assert units.choose("JPN", MEMBERSHIP, plain) == (cand.NATIONAL, "mlit-ksj-n03")

@@ -83,7 +83,8 @@
           "eur-parks/parks_regional"
         ],
         "downloads": {
-          "sites": "https://sdi.eea.europa.eu/datashare/public.php/dav/files/8ribwpg4cZNkC3T/NatDA_2026_v01_public_EuropeEPSG3035.gpkg"
+          "sites": "https://sdi.eea.europa.eu/datashare/public.php/dav/files/8ribwpg4cZNkC3T/NatDA_2026_v01_public_EuropeEPSG3035.gpkg",
+          "published_pack": "https://github.com/amolvenkataraman/placewise-data/releases/download/2026.11.1/eur-parks-2026.11.1.tar.xz"
         },
         "notes": "The record's licence: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: European Environment Agency (EEA).' The nationally designated areas (formerly CDDA) the 38 Eionet countries report, the official European source behind the WDPA; the public version leaves out sites the EEA may not publish (some or all of Estonia's, Ireland's and Türkiye's: Türkiye has none) and has no United Kingdom since 2021. The continental-Europe GeoPackage (1.7 GB, EPSG:3035 ETRS89-LAEA, read with sqlite3 and unprojected by packbuild/projection.py, ETRS89 used as WGS84), its ProtectedSite outlines joined to DesignatedArea and DesignationType; simplified by the build to 10 m. Each new version has a new catalogue record and share link (look up 'Nationally designated areas for public access (vector data)'). Ids are eea:<natDAId> (the site code, which is also its WDPA id); names are the national ones as reported, English where Wikidata has an English label for the WDPA id (docs/parks.md). Natura 2000 is not used: it repeats these sites under habitat names, and NatDA already holds the national parks, nature parks and reserves people name."
       },

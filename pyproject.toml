@@ -58,6 +58,26 @@ dev = [
 names = [
     "pypinyin==0.55.0",
 ]
+# packbuild.municipal_borders (packbuild/docs/municipal.md)
+municipal = [
+    "pyarrow>=18",
+    "pyogrio>=0.10",
+    "pyproj>=3.6",
+    "rasterio>=1.4",
+    "shapely>=2.0",
+]
+# packbuild.borders: shapely pinned, because its GEOS decides the vertices the world pack gets
+borders = [
+    "shapely==2.2.0; python_version >= '3.11'",
+    "pyarrow>=24; python_version >= '3.11'",
+]
+# packbuild.drawn: evidence files, the vote's neighbour search, the population tiles (LERC)
+drawn = [
+    "imagecodecs>=2025.3.30",
+    "pyarrow>=18",
+    "scipy>=1.14",
+    "tifffile>=2025.3.30",
+]
 osm = [
     "osmium>=4.0",
     "pyogrio>=0.10",

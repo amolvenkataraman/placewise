@@ -1,0 +1,136 @@
+{
+  "schema": 1,
+  "iso3": "ECU",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The parroquia is the unit people name: a cabecera is its canton's town, a rural parroquia is its own (Vilcabamba, Cumbayá, Mindo).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 79.8% as published, 89.7% with this record; 88.0% with only those that hold one town or none.",
+    "The 224 cantons were right for 78.5% of 60,000 places, the 1,040 parroquias for 84.8%, today's packs for 79.9%."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "INEC - Instituto Nacional de Estadística y Censos",
+    "date": "2017-05-30"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "south-america",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/ecu/latest/ecu_admin3/ecu_admin3.parquet",
+      "sha256": "0681989a4c1b25732ad0849a6aab6d29bdac6bebfb3a45411d749a6dff3ce047",
+      "size": 15050641,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2017.",
+    "The parroquias urbanas of Quito, Guayaquil and Cuenca aren't in the source: each city is one unit."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": [
+      [
+        " \\(.*\\)$",
+        ""
+      ]
+    ],
+    "accents_from_geonames": true
+  },
+  "links": {
+    "codab:EC090750": "geonames:3658192",
+    "codab:EC080450": "geonames:3652257",
+    "codab:EC090850": "geonames:3650273",
+    "codab:EC180250": "geonames:3660346"
+  },
+  "rollups": [
+    {
+      "city": "geonames:3652462",
+      "where": {
+        "column": "adm2_name",
+        "in": [
+          "Quito"
+        ]
+      },
+      "why": "the parroquias of the Distrito Metropolitano de Quito are the city of Quito"
+    },
+    {
+      "city": "geonames:3658666",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "EC010151",
+          "EC010154",
+          "EC010155",
+          "EC010156",
+          "EC010158",
+          "EC010159",
+          "EC010160",
+          "EC010162",
+          "EC010163",
+          "EC010164",
+          "EC010165",
+          "EC010167",
+          "EC010168",
+          "EC010169",
+          "EC010170",
+          "EC010171"
+        ]
+      },
+      "why": "rural parroquias around Cuenca where a fifth of the places or more write Cuenca"
+    },
+    {
+      "city": "geonames:3660689",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "EC180152",
+          "EC180153",
+          "EC180154",
+          "EC180155",
+          "EC180156",
+          "EC180157",
+          "EC180159",
+          "EC180160",
+          "EC180161",
+          "EC180163",
+          "EC180165",
+          "EC180166",
+          "EC180167",
+          "EC180168"
+        ]
+      },
+      "why": "rural parroquias around Ambato where a fifth of the places or more write Ambato"
+    },
+    {
+      "city": "geonames:3653693",
+      "where": {
+        "column": "adm3_pcode",
+        "in": [
+          "EC100451",
+          "EC100452",
+          "EC100453",
+          "EC100455",
+          "EC100456",
+          "EC100458"
+        ]
+      },
+      "why": "rural parroquias around Otavalo where a fifth of the places or more write Otavalo"
+    }
+  ]
+}

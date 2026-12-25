@@ -7,6 +7,8 @@ from pathlib import Path
 from placewise.constants.countries.ind.subregions import SUBREGIONS
 from placewise.io import read_geojson
 
+from ...clean_names import repaired
+
 # ISO 3166-2:IN code -> English name, from the package's table (constants/countries/ind/subregions.py,
 # which documents the 2023-11-23 change: CT->CG, OR->OD, TG->TS, UT->UK)
 ISO_NAMES = {state.iso: state.name for state in SUBREGIONS}
@@ -35,5 +37,6 @@ def read_wgs84_geojson(path):
 
 
 def text(value):
-    """Clean text: None -> "", surrounding whitespace and NUL padding trimmed."""
-    return "" if value is None else str(value).strip(" \t\r\n\x00")
+    """Clean text: None -> "", surrounding whitespace and NUL padding trimmed, letters lost to a wrong
+    encoding read back (packbuild.clean_names)."""
+    return "" if value is None else repaired(str(value).strip(" \t\r\n\x00\xa0"))

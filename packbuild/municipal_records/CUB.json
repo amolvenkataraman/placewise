@@ -1,0 +1,94 @@
+{
+  "schema": 1,
+  "iso3": "CUB",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The municipio is the municipality, named for its town; Havana's are the city of Havana. All are marked; a smaller town in it stays the smaller place beside it (Varadero in Cárdenas, Fontanar in Boyeros).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 77.3% as published, 85.8% with this record; 79.6% with only those that are one town."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "HDX COD-AB (OCHA)",
+    "date": "2026-01-22"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Who drew the borders isn't stated in OCHA's file; it is used with that caveat, as for the published pack.",
+    "Its spelling has errors (Gaines for Güines), corrected where seen.",
+    "Arroyo Naranjo no longer answers at its own GeoNames point, which lies in Boyeros."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": [
+      [
+        " De ",
+        " de "
+      ],
+      [
+        " Del ",
+        " del "
+      ],
+      [
+        " La ",
+        " la "
+      ],
+      [
+        " Y ",
+        " y "
+      ]
+    ],
+    "spelling": {
+      "Gaines": "Güines",
+      "Gaira de Melena": "Güira de Melena",
+      "Boguano": "Báguano"
+    }
+  },
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "name",
+        "equals": "Caimanera",
+        "why": "it holds the bay of the naval base at Guantánamo, which Cuba and the United States dispute: it answers as before"
+      }
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:3553478",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:CUB.009.001",
+          "codab:CUB.009.002",
+          "codab:CUB.009.003",
+          "codab:CUB.009.004",
+          "codab:CUB.009.005",
+          "codab:CUB.009.006",
+          "codab:CUB.009.007",
+          "codab:CUB.009.008",
+          "codab:CUB.009.009",
+          "codab:CUB.009.010",
+          "codab:CUB.009.011",
+          "codab:CUB.009.012",
+          "codab:CUB.009.013",
+          "codab:CUB.009.014",
+          "codab:CUB.009.015"
+        ]
+      },
+      "why": "the fifteen municipios are the city of Havana"
+    }
+  ],
+  "links": {
+    "codab:CUB.009.008": "",
+    "codab:CUB.012.003": "geonames:3557378"
+  }
+}

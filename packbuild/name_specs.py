@@ -217,6 +217,9 @@ NOTABLE = (
     ),
 )
 
+# metro areas outside the US and Canada (packbuild.metros): a city's metro area under the city
+METRO = (LayerNames("metros", "region", rank=Rank(base=0.4)),)
+
 SPECS = {
     "world": WORLD,
     "usa": USA,
@@ -227,4 +230,6 @@ SPECS = {
     "world-water": WATER,
     "parks": PARKS,  # usa-parks, can-parks, world-parks
     "world-notable": NOTABLE,
+    "world-metro": METRO,
+    "world-regions": (_REGIONS,),
 }

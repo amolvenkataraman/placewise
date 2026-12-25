@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from placewise.constants import lookup as lookup_const
+from placewise.constants import naming
 
 ANY = "*"
 LOCAL = "local"
@@ -109,6 +110,44 @@ ATTRIBUTES = {
 # packbuild.china), whatever pack the planner put them in, and Taiwan's villages; their names are
 # `name` and `name_<BCP-47 tag with _>`
 BY_NAME = {"admin2": 2, "admin3": 3, "villages": 3}
+# the same for the metro areas and curated regions of any country (packbuild.metros)
+REGION_LAYERS = {naming.METROS_LAYER: METRO, naming.REGIONS: REGION}
+
+# keys of the borders the engine answers a state and a town from (packbuild.coverage.grade): the units
+# of any country's `states` layer, and those marked as the municipality (packbuild.municipal)
+OFFICIAL_STATE, OFFICIAL_TOWN = "official_state", "official_town"
+# the key of the metro areas and regions no list names: outlines a model drew, the same way in every
+# country. They are answers, but not data a country has, so `metro` and `region` leave them out
+MODELLED = "modelled_"
+
+
+def derived(layer):
+    """Per feature: its outline was drawn from other data (`method` "derived")."""
+    if naming.METHOD_FIELD not in layer.fields:
+        return np.zeros(layer.count, dtype=bool)
+    return np.asarray(layer.column(naming.METHOD_FIELD)) == naming.METHOD_DERIVED
+
+
+def modelled(layer, spec):
+    """Per feature of a metro or region layer, whether a model drew it (`derived`), or None where
+    there is none: those count under MODELLED + the layer's key, the others under the key itself."""
+    if spec.layer not in (METRO, REGION):
+        return None
+    drawn = derived(layer)
+    return drawn if drawn.any() else None
+
+
+def official(layer):
+    """{key: per feature, whether it is an official border the engine answers it from} of a polygon
+    layer. An outline drawn from other data (`method` "derived") never is."""
+    if layer.kind != "polygon" or "country" not in layer.fields:
+        return {}
+    drawn = derived(layer)
+    if layer.name == naming.STATES_LAYER:
+        return {OFFICIAL_STATE: ~drawn}
+    if naming.MUNICIPAL_FIELD in layer.fields:
+        return {OFFICIAL_TOWN: (np.asarray(layer.column(naming.MUNICIPAL_FIELD)) == "1") & ~drawn}
+    return {}
 
 
 def tagged_names(layer):
@@ -123,10 +162,14 @@ def spec(pack, layer):
     found = TABLE.get(f"{pack}/{layer.name}")
     if found is not None:
         return found
+    if layer.name == naming.STATES_LAYER and "country" in layer.fields:
+        return Spec(ADMIN, 1, names=tagged_names(layer))
     if layer.name in BY_NAME and layer.kind == "polygon":
         return Spec(ADMIN, BY_NAME[layer.name], names=tagged_names(layer))
     if layer.name in PARK_LAYERS:
         return Spec(PARK)
+    if layer.name in REGION_LAYERS and layer.kind == "polygon":
+        return Spec(REGION_LAYERS[layer.name], names=tagged_names(layer))
     return Spec(layer.name, spatial=layer.kind == "polygon")
 
 

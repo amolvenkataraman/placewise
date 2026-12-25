@@ -1,0 +1,96 @@
+{
+  "schema": 1,
+  "iso3": "GTM",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Coordinadora Nacional Para La Reducción De Desastres",
+    "date": "2019-02-15"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "world-country",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:GTM\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:GT-GU"
+    },
+    "002": {
+      "id": "iso:GT-PR"
+    },
+    "003": {
+      "id": "iso:GT-SA"
+    },
+    "004": {
+      "id": "iso:GT-CM"
+    },
+    "005": {
+      "id": "iso:GT-ES"
+    },
+    "006": {
+      "id": "iso:GT-SR"
+    },
+    "007": {
+      "id": "iso:GT-SO"
+    },
+    "008": {
+      "id": "iso:GT-TO"
+    },
+    "009": {
+      "id": "iso:GT-QZ"
+    },
+    "010": {
+      "id": "iso:GT-SU"
+    },
+    "011": {
+      "id": "iso:GT-RE"
+    },
+    "012": {
+      "id": "iso:GT-SM"
+    },
+    "013": {
+      "id": "iso:GT-HU"
+    },
+    "014": {
+      "id": "iso:GT-QC"
+    },
+    "015": {
+      "id": "iso:GT-BV"
+    },
+    "016": {
+      "id": "iso:GT-AV"
+    },
+    "017": {
+      "id": "iso:GT-PE"
+    },
+    "018": {
+      "id": "iso:GT-IZ"
+    },
+    "019": {
+      "id": "iso:GT-ZA"
+    },
+    "020": {
+      "id": "iso:GT-CQ"
+    },
+    "021": {
+      "id": "iso:GT-JA"
+    },
+    "022": {
+      "id": "iso:GT-JU"
+    }
+  },
+  "known_limits": [],
+  "type": "Department"
+}

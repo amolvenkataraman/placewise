@@ -2,7 +2,7 @@
 
 from . import notable, parks, postal, towns, water
 from .distance import METRES_PER
-from .naming import COUNTRY_PACKS, NAME, STATE
+from .naming import COUNTRY_PACKS, DERIVED, NAME, REGION_PACKS, STATE
 
 # layers the lookup reads from a pack, by name (docs/pack-format.md, packbuild/docs/packs.md)
 COUNTRIES = "countries"
@@ -20,7 +20,9 @@ TZ_SEPARATOR = "|"
 DEFAULT_PACK = "world"  # what Geocoder() opens through the store when no packs are given
 # the packs a store-backed Geocoder opens beside it when installed, in this order; auto mode fetches
 # only these (a pack this placewise doesn't read is never downloaded for it)
-OPTIONAL_PACKS = (*COUNTRY_PACKS, postal.PACK, water.PACK, *parks.PACKS, notable.PACK, towns.PACK)
+OPTIONAL_PACKS = (
+    *COUNTRY_PACKS, postal.PACK, water.PACK, *parks.PACKS, notable.PACK, towns.PACK, *REGION_PACKS,
+)  # fmt: skip
 
 # rule names in Result.sources ("world/countries:offshore")
 POLYGON = "polygon"  # the point is inside the feature
@@ -35,7 +37,7 @@ TZ_NAUTICAL = "nautical:longitude"
 # Result.matches (crates/placewise-engine, results/matches.rs): the rules that put the point inside the
 # field's place;
 # OFFSHORE is "offshore", every other rule a fallback ("near")
-MATCH_WITHIN_RULES = frozenset({POLYGON, WORLDVIEW, STATE, NAME})
+MATCH_WITHIN_RULES = frozenset({POLYGON, WORLDVIEW, STATE, NAME, DERIVED})
 
 # 12 nautical miles, the territorial sea (UNCLOS art. 3). Natural Earth's 1:10m coastline misses
 # some coastal points (piers, harbours, whole city centres like Sevastopol's) by hundreds of

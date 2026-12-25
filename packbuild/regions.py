@@ -40,6 +40,7 @@ FIELDS = {
     "principal_cities",
     "city_aliases",
     "notes",
+    "status",  # "draft" until the maintainer has checked the definition; without one, approved
 }
 REQUIRED = {
     "id",
@@ -57,8 +58,9 @@ REQUIRED = {
 # body plans or governs as one (ABAG, the NCR Planning Board, Metrolinx, a regional municipality);
 # vernacular: a name in common use, drawn with official units
 KINDS = ("metro", "official-planning", "vernacular")
+DRAFT = "draft"
 _ID = re.compile(r"^region:[a-z0-9]+(?:-[a-z0-9]+)*$")
-_MEMBER = re.compile(r"^(?:census|statcan|pin|geonames|iso|ne):[A-Za-z0-9-]+$")
+_MEMBER = re.compile(r"^(?:census|statcan|pin|geonames|iso|ne|codab|geoboundaries|ons|vg250):[A-Za-z0-9.-]+$")
 HEADER = '''# SPDX-License-Identifier: CC-BY-4.0
 # Data: placewise curated datasets, CC BY 4.0; see ATTRIBUTION.md
 """GENERATED from datasets/regions by packbuild.regions; do not edit.
@@ -75,15 +77,16 @@ REGIONS = (
 '''
 
 
-def load(dataset=DATASET):
-    """Every region in the dataset, validated, in file then entry order."""
+def load(dataset=DATASET, drafts=False):
+    """Every region in the dataset, validated, in file then entry order; drafts are checked but
+    left out unless asked for, so none reaches location search or a pack by accident."""
     regions, ids = [], set()
     for path in sorted(dataset.glob("*.json")):
         for entry in json.loads(path.read_text(encoding="utf-8"))["regions"]:
             _validate(f"{path.name}: {entry.get('id', '?')}", entry, ids)
             regions.append(entry)
     _check_search(regions)
-    return regions
+    return [r for r in regions if drafts or r.get("status") != DRAFT]
 
 
 def _validate(where, entry, ids):
@@ -96,6 +99,8 @@ def _validate(where, entry, ids):
     ids.add(entry["id"])
     if entry["kind"] not in KINDS:
         raise ValueError(f"{where}: kind {entry['kind']!r} is not one of {', '.join(KINDS)}")
+    if entry.get("status", DRAFT) != DRAFT:
+        raise ValueError(f"{where}: status {entry['status']!r}: a draft's, or none once approved")
     _check_definition(where, entry["definition"])
     country = entry["country"]
     if country not in countries.BY_ALPHA2:

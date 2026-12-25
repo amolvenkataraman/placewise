@@ -1,0 +1,843 @@
+{
+  "schema": 1,
+  "iso3": "PHL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The province of each city and municipality is in its row. The cities independent of any province (33 highly urbanized, five independent component cities) and Pateros are states of their own, as in the world pack; those of Metro Manila have no province at all."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "National Mapping and Resource Information Authority (NAMRIA), Philippines Statistics Authority (PSA)",
+    "date": "2018-02-09"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/phl/latest/phl_admin3/phl_admin3.parquet",
+    "sha256": "7d4155bff5846b63b0af17a2b065f204492dc5c80756fd50d399a92a1ef2d118",
+    "size": 127904530,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "en"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm2_pcode"
+  },
+  "type": "Province",
+  "moves": [
+    {
+      "units": [
+        "codab:PH0803747"
+      ],
+      "to": "PH0803747",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0203135"
+      ],
+      "to": "PH0203135",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1401102"
+      ],
+      "to": "PH1401102",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0105518"
+      ],
+      "to": "PH0105518",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0305401"
+      ],
+      "to": "PH0305401",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0307107"
+      ],
+      "to": "PH0307107",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307603"
+      ],
+      "to": "PH1307603",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307601"
+      ],
+      "to": "PH1307601",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307604"
+      ],
+      "to": "PH1307604",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307605"
+      ],
+      "to": "PH1307605",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307607"
+      ],
+      "to": "PH1307607",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307606"
+      ],
+      "to": "PH1307606",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307602"
+      ],
+      "to": "PH1307602",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307403"
+      ],
+      "to": "PH1307403",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307401"
+      ],
+      "to": "PH1307401",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1303901"
+      ],
+      "to": "PH1303901",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307503"
+      ],
+      "to": "PH1307503",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307502"
+      ],
+      "to": "PH1307502",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307404"
+      ],
+      "to": "PH1307404",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307405"
+      ],
+      "to": "PH1307405",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307402"
+      ],
+      "to": "PH1307402",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307501"
+      ],
+      "to": "PH1307501",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1307504"
+      ],
+      "to": "PH1307504",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0501724"
+      ],
+      "to": "PH0501724",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0405624"
+      ],
+      "to": "PH0405624",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1705316"
+      ],
+      "to": "PH1705316",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0604501"
+      ],
+      "to": "PH0604501",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0603022"
+      ],
+      "to": "PH0603022",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1206303"
+      ],
+      "to": "PH1206303",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1102402"
+      ],
+      "to": "PH1102402",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1908703"
+      ],
+      "to": "PH1908703",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1004305"
+      ],
+      "to": "PH1004305",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1003504"
+      ],
+      "to": "PH1003504",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH1600202"
+      ],
+      "to": "PH1600202",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0702230"
+      ],
+      "to": "PH0702230",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0702226"
+      ],
+      "to": "PH0702226",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0702217"
+      ],
+      "to": "PH0702217",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0803738"
+      ],
+      "to": "PH0803738",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0907332"
+      ],
+      "to": "PH0907332",
+      "why": "independent of any province"
+    },
+    {
+      "units": [
+        "codab:PH0909701"
+      ],
+      "to": "PH19007",
+      "why": "a component city of Basilan, though in another region"
+    }
+  ],
+  "left_out": {
+    "PH19099": "The Special Geographic Area: 63 barangays of Cotabato province that joined the Bangsamoro region, and municipalities since 2024. Which province they are in is not for this file to say: the world pack answers Cotabato."
+  },
+  "states": {
+    "PH01028": {
+      "id": "iso:PH-ILN",
+      "name": "Ilocos Norte"
+    },
+    "PH01029": {
+      "id": "iso:PH-ILS",
+      "name": "Ilocos Sur"
+    },
+    "PH01033": {
+      "id": "iso:PH-LUN",
+      "name": "La Union"
+    },
+    "PH01055": {
+      "id": "ne:PHL-2562",
+      "name": "Pangasinan"
+    },
+    "PH0105518": {
+      "id": "ne:PHL-5541",
+      "type": "Independent city"
+    },
+    "PH02009": {
+      "id": "iso:PH-BTN",
+      "name": "Batanes"
+    },
+    "PH02015": {
+      "id": "iso:PH-CAG",
+      "name": "Cagayan"
+    },
+    "PH02031": {
+      "id": "ne:PHL-2550",
+      "name": "Isabela"
+    },
+    "PH0203135": {
+      "id": "ne:PHL-5537",
+      "type": "Independent city"
+    },
+    "PH02050": {
+      "id": "iso:PH-NUV",
+      "name": "Nueva Vizcaya"
+    },
+    "PH02057": {
+      "id": "iso:PH-QUI",
+      "name": "Quirino"
+    },
+    "PH03008": {
+      "id": "iso:PH-BAN",
+      "name": "Bataan"
+    },
+    "PH03014": {
+      "id": "iso:PH-BUL",
+      "name": "Bulacan"
+    },
+    "PH03049": {
+      "id": "iso:PH-NUE",
+      "name": "Nueva Ecija"
+    },
+    "PH03054": {
+      "id": "ne:PHL-2558",
+      "name": "Pampanga"
+    },
+    "PH0305401": {
+      "id": "ne:PHL-5538",
+      "type": "Independent city"
+    },
+    "PH03069": {
+      "id": "iso:PH-TAR",
+      "name": "Tarlac"
+    },
+    "PH03071": {
+      "id": "ne:PHL-2560",
+      "name": "Zambales"
+    },
+    "PH0307107": {
+      "id": "ne:PHL-5540",
+      "type": "Independent city"
+    },
+    "PH03077": {
+      "id": "iso:PH-AUR",
+      "name": "Aurora"
+    },
+    "PH04010": {
+      "id": "iso:PH-BTG",
+      "name": "Batangas"
+    },
+    "PH04021": {
+      "id": "iso:PH-CAV",
+      "name": "Cavite"
+    },
+    "PH04034": {
+      "id": "iso:PH-LAG",
+      "name": "Laguna"
+    },
+    "PH04056": {
+      "id": "ne:PHL-2572",
+      "name": "Quezon"
+    },
+    "PH0405624": {
+      "id": "ne:PHL-5560",
+      "type": "Independent city"
+    },
+    "PH04058": {
+      "id": "iso:PH-RIZ",
+      "name": "Rizal"
+    },
+    "PH05005": {
+      "id": "iso:PH-ALB",
+      "name": "Albay"
+    },
+    "PH05016": {
+      "id": "iso:PH-CAN",
+      "name": "Camarines Norte"
+    },
+    "PH05017": {
+      "id": "ne:PHL-2538",
+      "name": "Camarines Sur"
+    },
+    "PH0501724": {
+      "id": "ne:PHL-5536",
+      "type": "Independent city"
+    },
+    "PH05020": {
+      "id": "iso:PH-CAT",
+      "name": "Catanduanes"
+    },
+    "PH05041": {
+      "id": "iso:PH-MAS",
+      "name": "Masbate"
+    },
+    "PH05062": {
+      "id": "iso:PH-SOR",
+      "name": "Sorsogon"
+    },
+    "PH06004": {
+      "id": "iso:PH-AKL",
+      "name": "Aklan"
+    },
+    "PH06006": {
+      "id": "iso:PH-ANT",
+      "name": "Antique"
+    },
+    "PH06019": {
+      "id": "iso:PH-CAP",
+      "name": "Capiz"
+    },
+    "PH06030": {
+      "id": "ne:PHL-2529",
+      "name": "Iloilo"
+    },
+    "PH0603022": {
+      "id": "ne:PHL-5526",
+      "type": "Independent city"
+    },
+    "PH06045": {
+      "id": "iso:PH-NEC",
+      "name": "Negros Occidental"
+    },
+    "PH0604501": {
+      "id": "iso:PH-BCD",
+      "type": "Independent city"
+    },
+    "PH06079": {
+      "id": "iso:PH-GUI",
+      "name": "Guimaras"
+    },
+    "PH07012": {
+      "id": "iso:PH-BOH",
+      "name": "Bohol"
+    },
+    "PH07022": {
+      "id": "ne:PHL-2514",
+      "name": "Cebu"
+    },
+    "PH0702217": {
+      "id": "ne:PHL-5522",
+      "type": "Independent city"
+    },
+    "PH0702226": {
+      "id": "iso:PH-LAP",
+      "type": "Independent city"
+    },
+    "PH0702230": {
+      "id": "iso:PH-MDE",
+      "type": "Independent city"
+    },
+    "PH07046": {
+      "id": "iso:PH-NER",
+      "name": "Negros Oriental"
+    },
+    "PH07061": {
+      "id": "iso:PH-SIG",
+      "name": "Siquijor"
+    },
+    "PH08026": {
+      "id": "iso:PH-EAS",
+      "name": "Eastern Samar"
+    },
+    "PH08037": {
+      "id": "ne:PHL-2583",
+      "name": "Leyte"
+    },
+    "PH0803738": {
+      "id": "ne:PHL-5534",
+      "type": "Independent city"
+    },
+    "PH0803747": {
+      "id": "ne:PHL-5535",
+      "type": "Independent city"
+    },
+    "PH08048": {
+      "id": "iso:PH-NSA",
+      "name": "Northern Samar"
+    },
+    "PH08060": {
+      "id": "iso:PH-WSA",
+      "name": "Samar"
+    },
+    "PH08064": {
+      "id": "iso:PH-SLE",
+      "name": "Southern Leyte"
+    },
+    "PH08078": {
+      "id": "iso:PH-BIL",
+      "name": "Biliran"
+    },
+    "PH09072": {
+      "id": "ne:PHL-2520",
+      "name": "Zamboanga del Norte"
+    },
+    "PH09073": {
+      "id": "iso:PH-ZAS",
+      "name": "Zamboanga del Sur"
+    },
+    "PH0907332": {
+      "id": "codab:PH0907332",
+      "name": "Zamboanga City",
+      "names": {
+        "en": "Zamboanga City"
+      },
+      "type": "Independent city",
+      "why": "The world pack calls ne:PHL-4932 \"Zamboanga Peninsula\", the region's name. Link it when that is corrected."
+    },
+    "PH09083": {
+      "id": "iso:PH-ZSI",
+      "name": "Zamboanga Sibugay"
+    },
+    "PH10013": {
+      "id": "iso:PH-BUK",
+      "name": "Bukidnon"
+    },
+    "PH10018": {
+      "id": "iso:PH-CAM",
+      "name": "Camiguin"
+    },
+    "PH10035": {
+      "id": "ne:PHL-2573",
+      "name": "Lanao del Norte"
+    },
+    "PH1003504": {
+      "id": "ne:PHL-5530",
+      "type": "Independent city"
+    },
+    "PH10042": {
+      "id": "iso:PH-MSC",
+      "name": "Misamis Occidental"
+    },
+    "PH10043": {
+      "id": "ne:PHL-2595",
+      "name": "Misamis Oriental"
+    },
+    "PH1004305": {
+      "id": "ne:PHL-5531",
+      "type": "Independent city"
+    },
+    "PH11023": {
+      "id": "ne:PHL-2591",
+      "name": "Davao del Norte"
+    },
+    "PH11024": {
+      "id": "iso:PH-DAS",
+      "name": "Davao del Sur"
+    },
+    "PH1102402": {
+      "id": "ne:PHL-5528",
+      "type": "Independent city"
+    },
+    "PH11025": {
+      "id": "iso:PH-DAO",
+      "name": "Davao Oriental"
+    },
+    "PH11082": {
+      "id": "iso:PH-COM",
+      "name": "Davao de Oro"
+    },
+    "PH11086": {
+      "id": "iso:PH-DVO",
+      "name": "Davao Occidental",
+      "names": {
+        "en": "Davao Occidental"
+      }
+    },
+    "PH12047": {
+      "id": "ne:PHL-2579",
+      "name": "Cotabato"
+    },
+    "PH12063": {
+      "id": "ne:PHL-2599",
+      "name": "South Cotabato"
+    },
+    "PH1206303": {
+      "id": "ne:PHL-5529",
+      "type": "Independent city"
+    },
+    "PH12065": {
+      "id": "iso:PH-SUK",
+      "name": "Sultan Kudarat"
+    },
+    "PH12080": {
+      "id": "iso:PH-SAR",
+      "name": "Sarangani"
+    },
+    "PH1303901": {
+      "id": "ne:PHL-5543",
+      "type": "Independent city"
+    },
+    "PH1307401": {
+      "id": "ne:PHL-5542",
+      "type": "Independent city"
+    },
+    "PH1307402": {
+      "id": "ne:PHL-5550",
+      "type": "Independent city",
+      "why": "The world pack's outline of it is beside the city."
+    },
+    "PH1307403": {
+      "id": "ne:PHL-5552",
+      "type": "Independent city"
+    },
+    "PH1307404": {
+      "id": "ne:PHL-5549",
+      "type": "Independent city"
+    },
+    "PH1307405": {
+      "id": "ne:PHL-5551",
+      "type": "Independent city",
+      "why": "The world pack's outline of it is beside the city."
+    },
+    "PH1307501": {
+      "id": "ne:PHL-5545",
+      "type": "Independent city",
+      "why": "The world pack's outline of it is beside the city."
+    },
+    "PH1307502": {
+      "id": "ne:PHL-5546",
+      "type": "Independent city",
+      "why": "The world pack's outline of it is beside the city."
+    },
+    "PH1307503": {
+      "id": "ne:PHL-5544",
+      "type": "Independent city"
+    },
+    "PH1307504": {
+      "id": "ne:PHL-5547",
+      "type": "Independent city"
+    },
+    "PH1307601": {
+      "id": "ne:PHL-5556",
+      "type": "Independent city"
+    },
+    "PH1307602": {
+      "id": "ne:PHL-5553",
+      "type": "Independent city",
+      "why": "The world pack's outline of it is beside the city."
+    },
+    "PH1307603": {
+      "id": "ne:PHL-5557",
+      "type": "Independent city"
+    },
+    "PH1307604": {
+      "id": "ne:PHL-5555",
+      "type": "Independent city"
+    },
+    "PH1307605": {
+      "id": "ne:PHL-5554",
+      "type": "Independent city"
+    },
+    "PH1307606": {
+      "id": "ne:PHL-5559",
+      "type": "Independent municipality",
+      "why": "The world pack's outline of it is beside the city."
+    },
+    "PH1307607": {
+      "id": "ne:PHL-5558",
+      "type": "Independent city"
+    },
+    "PH14001": {
+      "id": "iso:PH-ABR",
+      "name": "Abra"
+    },
+    "PH14011": {
+      "id": "ne:PHL-2559",
+      "name": "Benguet"
+    },
+    "PH1401102": {
+      "id": "ne:PHL-5539",
+      "type": "Independent city"
+    },
+    "PH14027": {
+      "id": "iso:PH-IFU",
+      "name": "Ifugao"
+    },
+    "PH14032": {
+      "id": "iso:PH-KAL",
+      "name": "Kalinga"
+    },
+    "PH14044": {
+      "id": "iso:PH-MOU",
+      "name": "Mountain Province"
+    },
+    "PH14081": {
+      "id": "iso:PH-APA",
+      "name": "Apayao"
+    },
+    "PH16002": {
+      "id": "ne:PHL-2587",
+      "name": "Agusan del Norte"
+    },
+    "PH1600202": {
+      "id": "ne:PHL-5532",
+      "type": "Independent city"
+    },
+    "PH16003": {
+      "id": "iso:PH-AGS",
+      "name": "Agusan del Sur"
+    },
+    "PH16067": {
+      "id": "iso:PH-SUN",
+      "name": "Surigao del Norte"
+    },
+    "PH16068": {
+      "id": "iso:PH-SUR",
+      "name": "Surigao del Sur"
+    },
+    "PH16085": {
+      "id": "iso:PH-DIN",
+      "name": "Dinagat Islands",
+      "names": {
+        "en": "Dinagat Islands"
+      }
+    },
+    "PH17040": {
+      "id": "iso:PH-MAD",
+      "name": "Marinduque"
+    },
+    "PH17051": {
+      "id": "iso:PH-MDC",
+      "name": "Occidental Mindoro"
+    },
+    "PH17052": {
+      "id": "iso:PH-MDR",
+      "name": "Oriental Mindoro"
+    },
+    "PH17053": {
+      "id": "ne:PHL-2534",
+      "name": "Palawan"
+    },
+    "PH1705316": {
+      "id": "ne:PHL-5533",
+      "type": "Independent city"
+    },
+    "PH17059": {
+      "id": "iso:PH-ROM",
+      "name": "Romblon"
+    },
+    "PH19007": {
+      "id": "iso:PH-BAS",
+      "name": "Basilan"
+    },
+    "PH19036": {
+      "id": "iso:PH-LAS",
+      "name": "Lanao del Sur"
+    },
+    "PH19066": {
+      "id": "iso:PH-SLU",
+      "name": "Sulu"
+    },
+    "PH19070": {
+      "id": "iso:PH-TAW",
+      "name": "Tawi-Tawi",
+      "why": "The world pack's outlines miss most of the islands."
+    },
+    "PH19087": {
+      "id": "iso:PH-MGN",
+      "name": "Maguindanao del Norte",
+      "names": {
+        "en": "Maguindanao del Norte"
+      }
+    },
+    "PH1908703": {
+      "id": "ne:PHL-5527",
+      "type": "Independent city"
+    },
+    "PH19088": {
+      "id": "iso:PH-MGS",
+      "name": "Maguindanao del Sur",
+      "names": {
+        "en": "Maguindanao del Sur"
+      }
+    }
+  },
+  "known_limits": [
+    "Borders of 2018, with the two Maguindanaos of 2022.",
+    "The world pack calls Manila \"Metro Manila\" (ne:PHL-5543).",
+    "The file still has Bonifacio Global City and the ten \"Embo\" barangays in Makati; the Supreme Court gave them to Taguig in 2023."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:PH-MAG",
+      "ne:PHL-4932"
+    ],
+    "why": "Maguindanao split in 2022 into del Norte and del Sur; Zamboanga City, which the world pack has as \"Zamboanga Peninsula\", is a unit of its own here"
+  }
+}

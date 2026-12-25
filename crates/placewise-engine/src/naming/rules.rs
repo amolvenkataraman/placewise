@@ -129,7 +129,11 @@ fn casefold(s: &str) -> String {
 
 /// Whether `name` is `base` with words added ("East Los Angeles" extends "Los Angeles").
 pub fn extends(name: &str, base: &str) -> bool {
-    let (name, base) = (fold(name), fold(base));
+    extends_folded(&fold(name), &fold(base))
+}
+
+/// [`extends`], of names already folded.
+pub fn extends_folded(name: &str, base: &str) -> bool {
     let words: Vec<&str> = name.split_whitespace().collect();
     let inner: Vec<&str> = base.split_whitespace().collect();
     let n = inner.len();

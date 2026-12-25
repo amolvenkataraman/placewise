@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "iso3": "FIN",
+  "status": "draft",
+  "reasons": [
+    "The kunta is what Finns name as their town and what most addresses say: Espoo, Vantaa, Rovaniemi, Kittilä. All are marked; a smaller town in it stays the smaller place beside it (Klaukkala in Nurmijärvi, Tapiola in Espoo).",
+    "Statistics Finland's own file of 1 January 2026, 1:1,000,000: 292 kunta without Åland's 16. COD-AB's borders came through EuroGeographics.",
+    "Measured on 60,000 places: right for 89.9%, 75.9% as published."
+  ],
+  "source": {
+    "id": "statfin-municipalities",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistics Finland, municipality-based statistical units, from the National Land Survey's borders",
+    "date": "2026-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:kunta1000k_2026",
+      "sha256": "c2b2044bef3560771646218c28820601bdb42f46dbf8f07570c3e533eb7abe79",
+      "size": 2854337,
+      "format": "geojson",
+      "id": {
+        "column": "kunta",
+        "prefix": "kunta:"
+      },
+      "names": [
+        {
+          "column": "nimi",
+          "tag": "fi"
+        },
+        {
+          "column": "namn",
+          "tag": "sv"
+        }
+      ],
+      "type": {
+        "value": "kunta"
+      }
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Drawn for maps of 1:1,000,000: a border can be a few hundred metres off.",
+    "A marked town is shown by the municipality's own name (Espoo, Kittilä), not GeoNames' for its centre (Espoon keskus, Kittilän kirkonkylä).",
+    "Kyrkostrand, Kallahti, Merimasku and Siikajoenkylä no longer answer at their own GeoNames point."
+  ],
+  "clean": {
+    "show_tag": "fi",
+    "replace": [],
+    "town_names": true
+  },
+  "filter": {
+    "drop": [
+      {
+        "column": "kunta",
+        "in": [
+          "035",
+          "043",
+          "060",
+          "062",
+          "065",
+          "076",
+          "170",
+          "295",
+          "318",
+          "417",
+          "438",
+          "478",
+          "736",
+          "766",
+          "771",
+          "941"
+        ],
+        "why": "Åland has a country code of its own (AX), as in the world pack"
+      }
+    ]
+  }
+}

@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "iso3": "TZA",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The district is what people write with the town, and mostly has the town's name. Dar es Salaam, Mwanza and Zanzibar City are several districts. All are marked; a smaller town in it stays the smaller place beside it (Nungwi in Kaskazini A).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 70.8% as published, 77.0% with this record; 71.5% with only those that are one town."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Tanzania National Bureau of Statistics / UN OCHA ROSA",
+    "date": "2018-10-19"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "eastern-africa",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2018: Dar es Salaam has five districts now and three in the source.",
+    "Some districts are named for no town (Kaskazini A, Kusini); where no smaller place is near, that name stands alone (Paje).",
+    "The border with Malawi in Lake Nyasa is disputed; the answers on the water are as before."
+  ],
+  "clean": {
+    "show_tag": "sw",
+    "replace": [],
+    "strip_suffix": [
+      " Urban",
+      " Township Authority",
+      " Mji"
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:160263",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TZA.007.001",
+          "codab:TZA.007.002",
+          "codab:TZA.007.003"
+        ]
+      },
+      "as": "town",
+      "why": "the three districts are the city of Dar es Salaam"
+    },
+    {
+      "city": "geonames:152224",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TZA.019.003",
+          "codab:TZA.019.006"
+        ]
+      },
+      "as": "town",
+      "why": "Nyamagana and Ilemela are the city of Mwanza"
+    },
+    {
+      "city": "geonames:148730",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:TZA.029.001",
+          "codab:TZA.029.002"
+        ]
+      },
+      "as": "town",
+      "why": "the urban and west districts are Zanzibar City, its airport in the west"
+    }
+  ]
+}

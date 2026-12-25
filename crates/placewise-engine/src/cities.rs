@@ -27,6 +27,7 @@ use crate::consts::{
 };
 use crate::index::{RowIndex, padded};
 use crate::margins::{self, Span, Stage, clearly_below, stays_listed};
+use crate::states::States;
 
 /// The world pack's cities layer and what is derived from it once.
 pub struct Cities {
@@ -42,6 +43,9 @@ pub struct Cities {
     by_country: Mutex<BTreeMap<i64, Arc<RowIndex>>>,
     /// per layer, the feature containing each city row (-2: not asked yet)
     inside: Mutex<BTreeMap<LayerId, Arc<Vec<AtomicI64>>>>,
+    /// the world admin1 layer and the packs' official states over it: a city's admin1 is found as
+    /// a point's is
+    states: Option<(LayerId, Arc<States>)>,
 }
 
 fn lock<T>(m: &Mutex<T>) -> std::sync::MutexGuard<'_, T> {
@@ -81,11 +85,12 @@ impl Cities {
             population,
             by_country: Mutex::default(),
             inside: Mutex::default(),
+            states: admin.admin1.zip(admin.states.clone()),
         })
     }
 
     /// The feature of polygon layer `key` each city row's point lies in (-1: none), asked once
-    /// per city and layer.
+    /// per city and layer; of the world admin1, the one a pack's official states say.
     pub fn inside<C: Container>(
         &self,
         cat: &Catalog<C>,
@@ -106,7 +111,22 @@ impl Cities {
         if !todo.is_empty() {
             let coords = cat.coords(self.layer)?;
             let (tl, to) = pick(&coords.lat, &coords.lon, &todo);
-            for (&r, f) in todo.iter().zip(cat.polygons(key)?.query(&tl, &to, true)) {
+            let mut found = cat.polygons(key)?.query(&tl, &to, true);
+            if let Some((_, states)) = self.states.as_ref().filter(|(admin1, _)| *admin1 == key) {
+                let country = cat.strs_or_empty(self.layer, "country")?;
+                let code: Vec<Option<&str>> = todo
+                    .iter()
+                    .zip(&found)
+                    .map(|(&r, f)| (!states.listed.contains(f)).then(|| country.get(r)))
+                    .collect();
+                let units = states.find(cat, &tl, &to, &code, &found, 0.0)?;
+                for (f, unit) in found.iter_mut().zip(units) {
+                    if let Some(u) = unit.filter(|u| u.admin1 >= 0) {
+                        *f = u.admin1;
+                    }
+                }
+            }
+            for (&r, f) in todo.iter().zip(found) {
                 cache[r].store(f, Ordering::Relaxed);
             }
         }

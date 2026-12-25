@@ -141,6 +141,13 @@ pub struct Match {
     pub relation: Relation,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub distance_km: Option<f64>,
+    /// The place's border was drawn from open addresses and places, not published by its country:
+    /// near a border the answer may be its neighbour's.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub derived: bool,
+    /// How often borders drawn so were right where they were measured, in percent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accuracy: Option<f64>,
 }
 
 /// A point in a disputed area: who claims it, who runs it, and what each view calls it.

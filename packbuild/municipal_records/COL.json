@@ -1,0 +1,44 @@
+{
+  "schema": 1,
+  "iso3": "COL",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The municipio is the municipality, and the name people and addresses use; Bogotá is one unit.",
+    "The published pack already holds it, so its rows are marked."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Departamento Administrativo Nacional de Estadística (DANE)",
+    "date": "2019-12-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "col",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "es"
+  },
+  "links": {
+    "codab:COL.001.100": "geonames:3668302",
+    "codab:COL.005.043": "geonames:3681222",
+    "codab:COL.008.027": "geonames:8633918",
+    "codab:COL.008.035": "geonames:3673368",
+    "codab:COL.011.107": "",
+    "codab:COL.022.026": "geonames:3666936",
+    "codab:COL.024.007": "geonames:3688451",
+    "codab:COL.024.011": "",
+    "codab:COL.026.004": ""
+  },
+  "rollups": [],
+  "known_limits": [
+    "Borders of 2019: the municipios made since then are missing.",
+    "A municipio answers with one town, also in its villages and beaches: Capurganá answers Acandí, Lake Calima Calima, as the addresses do.",
+    "GeoNames shows a few seats under a wrong name (Útica is \"v\", Calima \"Calimita\"): the municipio answers with its official name."
+  ]
+}

@@ -25,6 +25,19 @@
         "notes": "Places with population 1000+. Each city carries an IANA time zone, used for time zones until a boundary pack exists. alternateNamesV2 (all alternate names, streamed from the zip) gives the world pack's alias columns on cities, admin1 and countries: English names, abbreviations, IATA codes attached to cities and short names; historic names only where a curated dataset confirms them (packbuild.world_aliases)."
       },
       {
+        "id": "overture-places",
+        "name": "Overture Maps places: business and public places with their address text",
+        "url": "https://overturemaps.org",
+        "licence": "CDLA-Permissive-2.0",
+        "credit": "Overture Maps Foundation (overturemaps.org), places from Meta, Microsoft, BrightQuery, Uberall, PinMeTo and others, CDLA Permissive 2.0",
+        "used_in": [
+          "world-drawn/municipalities",
+          "world-drawn/postal_areas"
+        ],
+        "downloads": {},
+        "notes": "Read in place from the release's public files, a few columns of a country's rows. Only rows whose every source is under CDLA Permissive 2.0 (packbuild/drawn/licences.py): Foursquare and AllThePlaces rows are left out. No row reaches a pack: only borders inferred from many of them."
+      },
+      {
         "id": "ghsl",
         "name": "GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre",
         "url": "https://human-settlement.emergency.copernicus.eu/ghs_smod2023.php",

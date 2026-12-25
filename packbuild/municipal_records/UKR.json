@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "iso3": "UKR",
+  "status": "needs-decision",
+  "reasons": [
+    "Held: OCHA's file on HDX has its outer edge from FAO GAUL, which was partly made from UN SALB, whose terms forbid commercial use. Whether placewise takes these files, or the copies without that edge, is the maintainer's decision.",
+    "The hromada is the municipality since 2020, named by an adjective of its main town.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "State Scientific Production Enterprise \"Kartographia\"",
+    "date": "2025-09-01",
+    "note": "HDX's file of 2026-11-11 is newer: it adds six hromadas, all in the south of Crimea."
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "eastern-europe",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/ukr/latest/ukr_admin3/ukr_admin3.parquet",
+      "sha256": "385c5a3752ca345b4af7eeeab2e4cbfe4749224a2f10925e959e2d7994f154bf",
+      "size": 10301184,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        },
+        {
+          "column": "adm3_name1",
+          "tag": "uk"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2025: changes since then are missing.",
+    "A village of a hromada answers with the hromada's town.",
+    "Crimea and Sevastopol are contested: their units are not marked as towns until the maintainer decides."
+  ],
+  "clean": {
+    "stem": 4
+  },
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "adm1_pcode",
+        "in": [
+          "UA01",
+          "UA85"
+        ],
+        "why": "contested ground (Crimea, Sevastopol): the maintainer's to decide, pending"
+      }
+    ]
+  }
+}

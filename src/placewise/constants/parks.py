@@ -2,7 +2,7 @@
 
 # the packs that carry parks; the default Geocoder opens them when they are installed
 # usa-parks-local: city and county parks; eur-parks: outlines for Europe (EEA countries), optional
-PACKS = ("usa-parks", "usa-parks-local", "can-parks", "eur-parks", "world-parks")
+PACKS = ("usa-parks", "usa-parks-local", "can-parks", "aus-parks", "eur-parks", "world-parks")
 
 # polygon layers whose name starts with this are park outlines (parks_national, parks_state ...);
 # the point layer of parks known only by a point and an approximate radius

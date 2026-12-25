@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "iso3": "JAM",
+  "status": "refused",
+  "reasons": [
+    "A community (775) is smaller than the town people name, and the 131 development areas aren't named in addresses. Measured through the engine: right for 22.9% as published, 21.3% with every community marked and Kingston, Montego Bay and Portmore rolled up, 21.8% with the one-town communities; Spanish Town and Port Antonio would be \"Spanish Town Central\" and \"Central Port Antonio\"."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Jamaica Social Development Commission (sdc.gov.jm)",
+    "date": "2017-09-09"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/jam/latest/jam_admin3/jam_admin3.parquet",
+      "sha256": "e9470d91e4ec67790e23c26bc00ca53ba1efb338da4e14f46986fe7cf613a2bb",
+      "size": 1228042,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Most Jamaican addresses in the test end in a parish, so the measure says little: the names lost decide."
+  ],
+  "clean": {
+    "show_tag": "en",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": [
+    {
+      "city": "geonames:3489854",
+      "where": {
+        "column": "adm2_pcode",
+        "in": [
+          "JM0301",
+          "JM0303",
+          "JM0601",
+          "JM0602",
+          "JM0603",
+          "JM0604",
+          "JM0605",
+          "JM0608",
+          "JM0611",
+          "JM0612",
+          "JM0615"
+        ]
+      },
+      "as": "town",
+      "why": "the communities of the city of Kingston; those that are towns of their own (Half Way Tree) stay",
+      "unlinked": true
+    },
+    {
+      "city": "geonames:3489460",
+      "where": {
+        "column": "adm2_pcode",
+        "in": [
+          "JM1005"
+        ]
+      },
+      "as": "town",
+      "why": "the communities of Greater Montego Bay without a town of their own",
+      "unlinked": true
+    },
+    {
+      "city": "geonames:3488981",
+      "where": {
+        "column": "adm2_pcode",
+        "in": [
+          "JM0805"
+        ]
+      },
+      "as": "town",
+      "why": "the communities of Portmore without a town of their own",
+      "unlinked": true
+    }
+  ]
+}

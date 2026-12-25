@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "iso3": "SVN",
+  "status": "draft",
+  "reasons": [
+    "The občina is the municipality. People write its name or the post town's, mostly the same: right for 94.8% of the places, against 62.0% with the settlement (naselje) as the town.",
+    "GURS's register takes the place of COD-AB's settlements, which came through EuroGeographics."
+  ],
+  "source": {
+    "id": "gurs-rpe",
+    "licence": "CC-BY-4.0",
+    "upstream": "Geodetska uprava Republike Slovenije (GURS), Register prostorskih enot",
+    "date": "2026-12-20"
+  },
+  "layers": {
+    "admin2": {
+      "url": "https://raw.githubusercontent.com/stefanb/gurs-rpe/8e3f906d072182e7e87222d912f3511b45262d63/data/OBCINE.geojson",
+      "sha256": "0c71e5e5a0c922d3e1f3c98fc2f8d4f5b6fc1218718fe11d12104ab0e6193b0e",
+      "size": 14034960,
+      "format": "geojson",
+      "id": {
+        "column": "SIFRA",
+        "prefix": "rpe:obcina:"
+      },
+      "names": [
+        {
+          "column": "NAZIV",
+          "tag": "sl"
+        }
+      ],
+      "type": {
+        "value": "občina"
+      }
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "sl",
+    "town_names": true,
+    "english": [
+      "rpe:obcina:75",
+      "rpe:obcina:65",
+      "rpe:obcina:210",
+      "rpe:obcina:165"
+    ],
+    "spelling": {
+      "Sveti Andraž v Slov. goricah": "Sveti Andraž v Slovenskih goricah"
+    }
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "A settlement answers with its občina (Bled's Zasip with Bled); its own name is the sublocality where GeoNames has it.",
+    "Borders of 20 December 2026. The občina's part of the sea is not in it."
+  ]
+}

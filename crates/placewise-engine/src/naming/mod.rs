@@ -4,8 +4,10 @@
 //! and `city` (what you'd tell someone far away), plus admin2, borough, postal and regions, by each
 //! country's rules ([`usa`], [`can`], [`ind`]) wherever its pack is loaded. A pack's rules apply
 //! only to points the world pack places in that country, on ground whose data agrees (disputed
-//! areas keep the world answer). Elsewhere, the world-towns outline a point is in ([`towns`]),
-//! and admin 2 and 3 from any pack's `admin2` and `admin3` layers ([`admin2`]).
+//! areas keep the world answer). Elsewhere, the municipal unit a point is in ([`municipal`]), else
+//! the world-towns outline ([`towns`]); and admin 2 and 3 from any pack's `admin2` and `admin3`
+//! layers ([`admin2`]). Metro areas and curated regions of any other pack join the point's regions
+//! ([`regions`]).
 //!
 //! The rules run in two steps around the GeoNames city score: [`Naming::boundaries`] (polygon
 //! lookups, and the admin1 correction the score must see), then [`Naming::names`].
@@ -16,9 +18,13 @@ pub mod admin2;
 pub mod can;
 pub mod common;
 pub mod ind;
+pub mod municipal;
 pub mod points;
+pub mod regions;
 pub mod rules;
+pub mod smaller;
 pub mod towns;
+pub mod units;
 pub mod usa;
 
 use std::collections::BTreeMap;
@@ -38,6 +44,7 @@ use crate::worldview::Order;
 pub struct Tables {
     pub shore_km: f64,
     pub sublocality_km: f64,
+    pub sublocality_scored_km: f64,
     pub rural_place_km: f64,
     pub postal_city_km: f64,
     pub metro_city_km: f64,
@@ -76,6 +83,7 @@ impl Default for Tables {
         Self {
             shore_km: 1.0,
             sublocality_km: 2.0,
+            sublocality_scored_km: 6.0,
             rural_place_km: 8.0,
             postal_city_km: 20.0,
             metro_city_km: 25.0,
@@ -216,6 +224,8 @@ pub enum Make {
     Own,
     /// the row's Place as a sublocality (a census place, a GeoNames place)
     Sublocality,
+    /// the row's Place as a locality (an administrative unit that is a municipality)
+    Locality,
     /// a New York City county as its borough (named by Tables::nyc_boroughs)
     Borough,
     /// a PIN area's post office as the neighbourhood it names
@@ -236,6 +246,7 @@ impl Make {
         Some(match code {
             "" => Make::Own,
             "sublocality" => Make::Sublocality,
+            "locality" => Make::Locality,
             "borough" => Make::Borough,
             "office" => Make::OfficeArea,
             "admin2" => Make::Admin2,
@@ -249,13 +260,14 @@ impl Make {
         })
     }
 
-    /// How Python and JavaScript are told: "" (the layer's own), "sublocality", "borough",
-    /// "office", "admin2", "unit:<k>", "name:<k>".
+    /// How Python and JavaScript are told: "" (the layer's own), "sublocality", "locality",
+    /// "borough", "office", "admin2", "unit:<k>", "name:<k>".
     pub fn code(self) -> std::borrow::Cow<'static, str> {
         use std::borrow::Cow;
         match self {
             Make::Own => Cow::Borrowed(""),
             Make::Sublocality => Cow::Borrowed("sublocality"),
+            Make::Locality => Cow::Borrowed("locality"),
             Make::Borough => Cow::Borrowed("borough"),
             Make::OfficeArea => Cow::Borrowed("office"),
             Make::Admin2 => Cow::Borrowed("admin2"),
@@ -281,12 +293,17 @@ pub struct Named {
     pub fields: [Vec<Option<Pick>>; 7],
     /// points a country pack's rules answered
     pub answered: Vec<bool>,
+    /// the municipal unit that named the locality and city, where one did
+    pub town: Vec<Option<municipal::Town>>,
+    /// points in a unit that has towns of its own inside: the city score decided whether one of
+    /// them answers; empty: no such point
+    pub own_towns: Vec<bool>,
     /// points whose names the ZIP Code area they lie in had a say in
     pub by_zip: Vec<bool>,
     /// the source of the admin1 a rule corrected
     pub admin1: Vec<Option<(LayerId, Rule)>>,
-    /// every region containing the point (curated, then statistical), unsorted
-    pub regions: Vec<Vec<(LayerId, usize)>>,
+    /// every region containing the point (curated, then statistical, then any other pack's), unsorted
+    pub regions: Vec<Vec<(LayerId, usize, Rule)>>,
     /// how far the point is from a city it was given outside it
     pub city_km: Vec<Option<f64>>,
 }
@@ -296,6 +313,8 @@ impl Named {
         Self {
             fields: std::array::from_fn(|_| vec![None; n]),
             answered: vec![false; n],
+            town: vec![None; n],
+            own_towns: Vec::new(),
             by_zip: vec![false; n],
             admin1: vec![None; n],
             regions: vec![Vec::new(); n],
@@ -325,13 +344,13 @@ impl Named {
         if let Some(key) = curated {
             let (point, feature) = cat.polygons(key)?.query_every(lat, lon);
             for (q, f) in point.into_iter().zip(feature) {
-                self.regions[pts[q as usize]].push((key, f as usize));
+                self.regions[pts[q as usize]].push((key, f as usize, Rule::Polygon));
             }
         }
         for (key, rows) in statistical {
             for (j, &r) in rows.iter().enumerate() {
                 if r >= 0 {
-                    self.regions[pts[j]].push((*key, r as usize));
+                    self.regions[pts[j]].push((*key, r as usize, Rule::Polygon));
                 }
             }
         }
@@ -409,6 +428,9 @@ pub struct Ctx<'a, C> {
     pub base: Base<'a, C>,
     pub cities: &'a Cities,
     pub c: &'a mut CitiesAnswer,
+    /// the municipal unit each point is in, for the rules that have no better answer (India's);
+    /// empty: none
+    pub towns: &'a [Option<municipal::Town>],
 }
 
 impl<'a, C> std::ops::Deref for Ctx<'a, C> {
@@ -455,10 +477,14 @@ pub struct Naming {
     pub can: Option<can::Can>,
     pub ind: Option<ind::Ind>,
     pub towns: Option<towns::Towns>,
+    /// the municipal units of any pack
+    pub municipal: Option<municipal::Municipal>,
     /// the `admin2` layers of any pack (#25, #24)
     pub admin2: Option<admin2::Admin2>,
     /// the `admin3` layers of any pack (the share-alike packs')
     pub admin3: Option<admin2::Admin2>,
+    /// the metro areas and curated regions of any other pack
+    pub regions: Option<regions::Regions>,
 }
 
 impl Naming {
@@ -477,8 +503,13 @@ impl Naming {
                 Some(c) => towns::Towns::new(cat, admin, c, t)?,
                 None => None,
             },
+            municipal: match cities {
+                Some(c) => municipal::Municipal::new(cat, c)?,
+                None => None,
+            },
             admin2: admin2::Admin2::new(cat, ADMIN2_LAYER, ADMIN2)?,
             admin3: admin2::Admin2::new(cat, ADMIN3_LAYER, ADMIN3)?,
+            regions: regions::Regions::new(cat)?,
         })
     }
 
