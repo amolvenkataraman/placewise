@@ -20,6 +20,7 @@ uv run python -m packbuild.world --version $V --out $OUT --twn-pack $B/china/pw/
 for p in us ca india us_zip water notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
 uv run python -m packbuild.towns --version $V --out $OUT --world $OUT/world-$V
 uv run python -m packbuild.parks usa usa-local can world --version $V --out $OUT
+uv run python -m packbuild.parks eur --from-pack eur-parks-2026.11.1.tar.xz --version $V --out $OUT
 uv run python -m packbuild.postal --version $V --out $OUT --previous $PREV
 
 # 2. sizes of the packs whose boundaries the planner decides
@@ -133,6 +134,7 @@ publishing:
 | `uninhabited` | a disputed area without a city that no decision record covers by itself |
 | `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
 | `label` | an answer that names something and has an empty label |
+| `garbled` | a name in UTF-8 read as Latin-1 ("dellâ€™Alta") |
 | `missing` | a pack, layer or language the last release had |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 

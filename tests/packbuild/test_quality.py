@@ -7,7 +7,7 @@ from types import SimpleNamespace
 import numpy as np
 import pytest
 
-from packbuild import quality, quality_ids
+from packbuild import garbled, quality, quality_ids
 
 HERE = np.array([[45.0, 35.0]])
 
@@ -259,6 +259,17 @@ def test_what_is_no_place_is_not_asked_for():
     asked = []
     assert quality_ids.check_ids(geo, holds=lambda i: asked.append(i) or i == "iso:XA-N") == []
     assert asked == ["iso:XA-N"]
+
+
+def test_a_name_read_in_the_wrong_encoding():
+    # data 2026.11.1's eur-parks had "Parco naturale dellÃ¢Â\x80Â\x99Alta Val Borbera"
+    geo = _getter({})
+    twice = "dell\u2019Alta Val Borbera".encode().decode("latin-1").encode().decode("latin-1")
+    sound = {"eea:2": "Årdalen", "eea:3": "Älvdalen – Ås", "eea:4": "Gårdsjö"}
+    geo.packs = [_Packed("eur-parks", parks_state={"eea:1": twice} | sound)]
+    found = garbled.check_garbled(geo)
+    assert _keys(found) == [("garbled", "eea:1")]
+    assert "dell\u2019Alta Val Borbera" in found[0].text
 
 
 def test_what_the_last_release_had():

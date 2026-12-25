@@ -33,6 +33,8 @@ over the whole release, not over the place that was reported:
   gives in India's view, found nothing) and the layers its build had no spec for (`towns`,
   `worldviews`); get() finds them since #61. Facts about an area (`timezones`, `country_facts`)
   and rows with no name (Natural Earth's unassigned admin 1 slivers) are no places, and not asked.
+- `garbled` (packbuild.garbled): no name is UTF-8 read as Latin-1. The EEA's file has nine, all Italian:
+  "Parco naturale dellâ€™Alta Val Borbera", in `eur-parks` 2026.11.1.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -59,6 +61,7 @@ from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.engine import Geocoder
 
 from . import languages
+from .garbled import check_garbled
 from .ind import retired
 from .osm.extract import representative_point
 from .quality_ids import check_ids
@@ -328,6 +331,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_labels(geo, points),
         *check_retired(geo, index["version"], [retired.load()]),
         *check_ids(geo),
+        *check_garbled(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 
