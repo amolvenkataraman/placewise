@@ -61,6 +61,6 @@
     "A village answers with its gmina (Bielany Wrocławskie with Kobierzyce); its own name is the sublocality where GeoNames has it.",
     "A rural gmina around a town of the same name (gmina Puck around Puck) answers with that name and has no GeoNames link.",
     "Borders of January 2024.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
   ]
 }

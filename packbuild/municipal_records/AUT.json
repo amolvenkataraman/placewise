@@ -12,7 +12,7 @@
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Bundesamt für Eich- und Vermessungswesen (BEV), published by EuroGeographics",
     "date": "2024-12-02",
-    "note": "Statistik Austria's own file (CC BY 4.0) is listed at data.statistik.gv.at but served from www.statistik.gv.at, which couldn't be reached."
+    "note": "Statistik Austria's own file (CC BY 4.0, 2026) is listed at data.statistik.gv.at but served from www.statistik.gv.at, which wasn't among the hosts allowed and wasn't tried."
   },
   "layers": {
     "admin3": {
@@ -79,6 +79,6 @@
     "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Igls answers Innsbruck.",
     "Borders of December 2024: later mergers are missing.",
     "A Bezirk of Vienna is not in the answer as a town: the town is Wien.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
   ]
 }

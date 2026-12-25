@@ -50,8 +50,8 @@
   "rollups": [],
   "known_limits": [
     "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it.",
-    "Borders of October 2022: the few obce changed since then are missing.",
+    "Borders of October 2022: what changed since then is missing.",
     "The military areas (vojenské újezdy) are units of the file like any other.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
   ]
 }

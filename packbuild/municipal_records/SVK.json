@@ -12,7 +12,7 @@
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Geodetický a kartografický ústav Bratislava (GKÚ), published by EuroGeographics",
     "date": "2023-12-31",
-    "note": "The ZBGIS file of GKÚ (CC BY 4.0) is at www.geoportal.sk, which wasn't among the hosts allowed."
+    "note": "The survey's own file was not looked for: its host wasn't among the ones allowed."
   },
   "layers": {
     "admin3": {
@@ -70,7 +70,7 @@
   "known_limits": [
     "A part of an obec answers with the obec (Starý Smokovec and Štrbské Pleso with Vysoké Tatry and Štrba); its own name is the sublocality where GeoNames has it.",
     "Borders of December 2023.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. How far off it is was not measured."
   ],
   "filter": {
     "not_municipal": [

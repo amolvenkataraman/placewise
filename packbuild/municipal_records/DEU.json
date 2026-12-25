@@ -172,7 +172,7 @@
   "known_limits": [
     "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Westerland answers Sylt, and Hohenschwangau Schwangau.",
     "The names are shown without the addition that tells two towns apart (Halle for Halle (Saale), Auerbach for Auerbach/Vogtl.) and with abbreviations written out (Lohr am Main for Lohr a.Main). The published name finds them in a search. Frankfurt (Oder) keeps its own.",
-    "The borders are drawn for 1:250,000: a point within about 100 m of one may fall on the wrong side.",
+    "The borders are drawn for 1:250,000: a point close to one may fall on the wrong side.",
     "192 areas that belong to no Gemeinde (forests, lakes, training grounds) name no town.",
     "The water parts of the units on the coast and on Lake Constance are left out: no treaty draws the border in the lake, and the one in the Ems estuary is disputed with the Netherlands.",
     "The file is in a folder the publisher overwrites each year: a release takes it from the archive (bkg-vg250 is locked with these bytes)."

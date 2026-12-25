@@ -96,7 +96,7 @@
     "Saint-Imier is not linked: its town would be shown as Sankt Immer.",
     "Lakes that belong to no commune name no town, and Lake Constance, whose border no treaty draws, is not in the file.",
     "Liechtenstein, Büsingen (Germany) and Campione (Italy) are not in the file.",
-    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. Against swisstopo's file of 2026 the gaps with people in them are 170 m wide at most."
   ],
   "filter": {
     "not_municipal": [
