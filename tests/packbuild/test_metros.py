@@ -108,10 +108,12 @@ def listing(*metros):
 
 
 def test_a_list_is_checked():
-    official.check(listing(metro("a", ["u1"]), metro("b", ["u2"])), "x.json")
+    official.check(listing(metro("a", ["u1"], counted=1), metro("b", ["u2"])), "x.json")
     for doc, says in (
         (listing(metro("a", ["u1"]), metro("b", ["u1"])), "u1 is in a and b"),
         (listing(metro("a", ["u1"]), metro("a", ["u2"])), "listed twice"),
+        # BPS counts 13 units in Jabodetabek; a draft had the Thousand Islands as a fourteenth
+        (listing(metro("a", ["u1", "u2"], counted=1)), "a has 2 members, its source counts 1"),
         (listing(metro("a", [])), "members"),
         ({**listing(), "status": "final"}, "status one of"),
     ):

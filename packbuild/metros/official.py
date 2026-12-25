@@ -4,7 +4,8 @@ A list is a JSON file (placewise-data `datasets/metros/<iso3>.json`): `country`,
 registry id), `year`, `definition` (whose list it is, with its URL), `units` (the layers of finished packs
 the members are rows of, best first: a member comes from the first that has it), `complete` and `metros`,
 each with `id`, `name` (as published, in `language`), `short_name`, `type` (as published), `members` and
-`not_drawn` (the names of members no layer has a unit for, usually []).
+`not_drawn` (the names of members no layer has a unit for, usually []) and, where the source says how many
+units a metro area has, `counted`: a list with more or fewer is refused.
 
 A country with a complete list has no modelled areas. Where a country has no list of all of them, only
 laws that make some (`complete` false: Barcelona's, Greater Santiago's), the modelled ones stay, but for
@@ -58,11 +59,14 @@ def check(doc, where):
         raise ListError(f"{where}: needs exactly {sorted(FIELDS)}, status one of {STATUSES}, and units")
     owner, ids = {}, set()
     for m in doc["metros"]:
-        if set(m) != METRO_FIELDS or not m["members"]:
+        if set(m) - {"counted"} != METRO_FIELDS or not m["members"]:
             raise ListError(f"{where}: {m.get('id')} needs exactly {sorted(METRO_FIELDS)}, and members")
         if m["id"] in ids:
             raise ListError(f"{where}: {m['id']} is listed twice")
         ids.add(m["id"])
+        have = len(m["members"]) + len(m["not_drawn"])
+        if m.get("counted", have) != have:
+            raise ListError(f"{where}: {m['id']} has {have} members, its source counts {m['counted']}")
         for unit in m["members"]:
             if unit in owner:
                 raise ListError(f"{where}: {unit} is in {owner[unit]} and {m['id']}")
