@@ -565,6 +565,15 @@ the city ("San Francisco, California, United States" at SFO); `"city"` leads wit
 In a [municipal unit](#municipal-units) the sublocality comes before the locality where it is the
 place the point answers without the unit (`sources["sublocality"]` ends in `:score`): "Göreme,
 Nevşehir, Türkiye". Any other sublocality is only in its field, as in the US and Canada.
+Where the unit is only a part of its city, the city comes after it, since it is the name most people
+write: "Sumur Bandung, Bandung, Jawa Barat, Indonesia". It is left out where the locality, the state
+or the country has the same name ("Hoàn Kiếm, Hà Nội, Việt Nam", 日本東京都渋谷区). A name with more words
+is another place's ("Kaduwela, Colombo, Colombo District, Sri Lanka"). A label never has the smaller
+place, the town and the city together. Beside a city that is a town the smaller place is left out
+("Serdivan, Adapazarı, Sakarya", without the village Kazımpaşa); beside one that is only a unit
+(`city_unit`, a regency) the town is ("Gili Trawangan, Lombok Utara, Nusa Tenggara Barat", without
+the district Pemenang). What people write in addresses decided both; each name stays in its field.
+Answers that no municipal unit decided never add the city.
 Consecutive repeats drop ("New York, United States"), and so does an admin 1 named as the country is
 in English: one that is the whole country (Antarctica's) may have no name in the label's language
 where the country has ("南极洲", not "Antarctica, 南极洲"). `label.template` can use `{sublocality}`,
@@ -579,12 +588,12 @@ Rules on top of that, in order:
 1. **Parks.** Inside a national or state-level park (tier 1 or 2, docs/parks.md) the park says more
    than the state and country, so the label is "<locality>, <park>" ("Yosemite Valley, Yosemite
    National Park", "Lake Louise, Banff National Park"); a sublocality that comes before the locality
-   leads here too. The locality leads only when the point is in it or within 5 km of it
-   (`Result.matches`; `parks.LABEL_LOCAL_KM`), else the city does on the same terms when its point
-   lies in the park's box, else the park stands alone ("Yosemite National Park" in the backcountry,
-   24 km from Yosemite Valley): a town farther away would name a place the point is not in. With
-   `label.style = "city"` the city leads instead. The park is the most significant one the point is
-   in (`within[0]`).
+   leads here too, and a city that follows it is left out. The locality leads only when the point is
+   in it or within 5 km of it (`Result.matches`; `parks.LABEL_LOCAL_KM`), else the city does on the
+   same terms when its point lies in the park's box, else the park stands alone ("Yosemite National
+   Park" in the backcountry, 24 km from Yosemite Valley): a town farther away would name a place the
+   point is not in. With `label.style = "city"` the city leads instead. The park is the most
+   significant one the point is in (`within[0]`).
 
    National forests and grasslands (and Europe's nature parks, biosphere reserves and protected
    landscapes) take in whole towns (South Lake Tahoe lies in the Lake Tahoe Basin Management

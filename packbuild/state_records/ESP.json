@@ -3,7 +3,7 @@
   "iso3": "ESP",
   "status": "needs-decision",
   "reasons": [
-    "Held: the provinces the units are matched to are the published pack's, from COD-AB, whose file of Spain is published by EuroGeographics (data.humdata.org, cod-ab-esp, read 2026-12-25). EuroGeographics' own licence isn't read yet (its site was out of reach).",
+    "Held: the provinces the units are matched to are the published pack's, from COD-AB, whose file of Spain is published by EuroGeographics (data.humdata.org, cod-ab-esp, read 2026-12-25). EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 204 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "The municipios carry no province, so each goes to the province that holds most of it. The 50 provinces, Ceuta and Melilla are the world pack's."
   ],
   "source": {

@@ -10,7 +10,8 @@
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Independent Electoral and Boundaries Commission (IEBC)",
-    "date": "2018-07-03"
+    "date": "2018-07-03",
+    "note": "HDX says it \"is not an official administrative layer from the National authorities but was agreed and endorsed for operational use\" by the humanitarian information group in October 2016."
   },
   "units": {
     "level": "admin2",

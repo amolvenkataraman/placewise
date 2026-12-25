@@ -9,7 +9,8 @@
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Bangladesh Bureau of Statistics (BBS)",
-    "date": "2023-05-21"
+    "date": "2023-05-21",
+    "note": "HDX gives 2010-01-01 as the date the source made the borders and 2023-05-21 as the date they are valid from."
   },
   "layers": {
     "admin2": {

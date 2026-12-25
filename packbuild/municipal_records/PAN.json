@@ -11,7 +11,8 @@
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
     "upstream": "Instituto Nacional de Estadística y Censo",
-    "date": "2023-04-15"
+    "date": "2023-04-15",
+    "note": "HDX publishes only admin 0 to 2 for Panama today (read 2026-12-25): these corregimientos are in no current file of the publisher."
   },
   "layers": {
     "admin2": {

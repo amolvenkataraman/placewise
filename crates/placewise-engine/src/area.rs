@@ -386,9 +386,23 @@ fn value<'p>(p: &'p Point, f: &str) -> Value<'p> {
     }
 }
 
-/// Whether the sublocality comes before the locality in the label.
-fn leads(p: &Point) -> bool {
-    label::sublocality_leads(p.sources.get("sublocality"))
+/// What the sources of a point's names say of its label (not whether its city is a unit, which the
+/// city itself tells).
+fn leading(p: &Point) -> label::Leading {
+    label::Leading::of(
+        ["sublocality", "locality", "city"].map(|f| p.sources.get(f)),
+        false,
+    )
+}
+
+/// Whether two points with the same value of field `f` have the same part of the label from it.
+fn same_leading(a: &Point, b: &Point, f: &str) -> bool {
+    let (a, b) = (leading(a), leading(b));
+    match f {
+        "sublocality" => a.sublocality_leads == b.sublocality_leads,
+        "locality" | "city" => a.city_follows == b.city_follows,
+        _ => true,
+    }
 }
 
 /// Empty field `f` of `p`.
@@ -541,7 +555,7 @@ impl<C: Container> Engine<C> {
                 !effects.iter().any(|e| e.changes(k, area))
                     && found.iter().all(|(p, r)| r.passed_all(needs(f, p.basis)))
                     && found.windows(2).all(|w| value(&w[0].0, f) == value(&w[1].0, f))
-                    && (f != "sublocality" || found.windows(2).all(|w| leads(&w[0].0) == leads(&w[1].0)))
+                    && found.windows(2).all(|w| same_leading(&w[0].0, &w[1].0, f))
             })
             .collect();
         let land = found
@@ -638,7 +652,7 @@ impl<C: Container> Engine<C> {
         land: bool,
     ) -> Result<label::Composed, Error> {
         let on_land = land && point.basis.land;
-        let leads = leads(point);
+        let leads = leading(point).sublocality_leads;
         let ends = |t: Option<[f64; 2]>| t.map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]);
         let smaller = towns[2].filter(|_| leads); // no label reads another one's distance
         let mut labels = Vec::with_capacity(8);
