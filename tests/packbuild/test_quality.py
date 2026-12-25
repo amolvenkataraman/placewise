@@ -30,7 +30,7 @@ class _Geo:
         self.layers = SimpleNamespace(
             layer=layers.get, places=lambda refs, prefs: [self.shown[r[1]] for r in refs]
         )
-        self.names = SimpleNamespace(prefs=lambda: None)
+        self.names = SimpleNamespace(prefs=lambda languages=None: None)
 
     def lookup_many(self, lat, lon, languages=None):
         return [self.result] * len(lat)

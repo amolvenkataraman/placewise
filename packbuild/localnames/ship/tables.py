@@ -15,7 +15,8 @@ Per feature:
    spelling for many languages) take the first local language of the feature's region written in
    their script, and are dropped where there is none.
 3. **Normalisation.** CLDR's English country names: " & " as " and ", a leading "St. " as "Saint "
-   (decision 0001, rule 1).
+   (decision 0001, rule 1). A city, town or locality by its name and not by a title ("Lima (Buenos
+   Aires)", "Municipio de Zumpango"): packbuild.localnames.ship.titles.
 4. **Curated rows** (placewise-data `datasets/names`): `overrides.json` adds its name as an
    `official` entry from source `override`, ranked first, and the name it replaces becomes an alias
    (0001 rule 8); its `excluded_aliases` drop a name (`exclude`) or replace its text (`replace`)
@@ -62,6 +63,7 @@ from .. import tags
 from ..analysis import CHARACTERISING, RANK_ADMIN, RANK_ADMIN_EN, RANK_PLACE, language_key
 from ..candidates import ALIAS, LOCAL, OFFICIAL, TRANSLIT, read, write_gz
 from .curated import STATUS_SHORT, Curated, status_short
+from .titles import plain
 
 log = logging.getLogger("packbuild.localnames")
 
@@ -129,9 +131,6 @@ def _han_tag(tag, text, region, han):
     elif not script:
         script = "Hant" if (rgn or region.split("-")[0]) in HANT_REGIONS else "Hans"
     return tags.join(language, script, rgn)
-
-
-# --- curated rows ----------------------------------------------------------------------------------
 
 
 # --- one feature -----------------------------------------------------------------------------------
@@ -233,7 +232,7 @@ class Builder:
             cands.append([tag, name, kind, source, mul])
         if group == feat.COUNTRY and ident in STATUS_SHORT and status_short(cands):
             self._cite(STATUS_SHORT[ident])
-        cands = self._curate(ident, self.curated.city_names(ident, cands))
+        cands = self._curate(ident, self.curated.city_names(ident, plain(group, cands)))
         self._regional(group, cands)
         best = {}
         for i, (tag, text, kind, source, mul) in enumerate(cands):

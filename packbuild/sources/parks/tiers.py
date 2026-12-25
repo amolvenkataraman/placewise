@@ -11,6 +11,8 @@ import unicodedata
 from placewise.constants.parks import LOCAL, NATIONAL, REGIONAL, STATE
 from placewise.engine.naming.rules import generic_park_name as generic_name  # the name rule the engine shares
 
+from ...clean_names import real
+
 # NPS UNIT_TYPE (plural, as the service has it) -> (tier, designation). Flagship types are
 # national; the rest (historic sites, memorials, battlefields) are small sites a person names only
 # nearby; linear units (trails, rivers, parkways) only from inside, their outline being a corridor.
@@ -234,7 +236,7 @@ def place_name(name, *fallbacks):
     """The first of a name and its fallbacks (a parcel's local name) that labels a place: usable
     and not generic ("Open Space", placewise.constants.parks.GENERIC_NAMES); "" when none does."""
     for candidate in (name, *fallbacks):
-        candidate = " ".join((candidate or "").split())
+        candidate = real(" ".join((candidate or "").split()))
         if usable_name(candidate) and not generic_name(candidate):
             return candidate
     return ""
@@ -294,7 +296,7 @@ def _eea_designation(english):
 
 def eea_name(site_name):
     """A site's name without Sweden's id prefix or Latvia's zone code; ALL CAPS in title case."""
-    name = " ".join((site_name or "").split())
+    name = real(" ".join((site_name or "").split()))
     name = _EEA_ZONE_SUFFIX.sub("", _EEA_ID_PREFIX.sub("", name)).strip()
     if name.isdigit():
         return ""
