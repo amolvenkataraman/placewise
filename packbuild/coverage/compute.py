@@ -116,8 +116,13 @@ class Coverage:
                     continue
                 names = self.names_of(layer, spec, country, admin1)
                 keys, carries = [], []
+                drawn = layers.modelled(layer, spec)
+                if drawn is not None:
+                    keys.append(self._key(layers.MODELLED + spec.layer, None, layers.ANY, name))
+                    carries.append(drawn)
                 for language in (layers.ANY, *names):
                     has = np.ones(layer.count, dtype=bool) if language == layers.ANY else names[language]
+                    has = has if drawn is None else has & ~drawn
                     for key in self.keys_of(name, spec, language):
                         keys.append(self._key(*key, name))
                         carries.append(has)

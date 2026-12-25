@@ -29,6 +29,17 @@ def signed_area(ring):
     return 0.5 * float(np.dot(x, _shift(y)) - np.dot(_shift(x), y))
 
 
+def oriented(polygons):
+    """Every polygon's shell clockwise and holes counter-clockwise (the convention above), flattened:
+    WKB writers don't agree on a winding."""
+    rings = []
+    for polygon in polygons:
+        for k, ring in enumerate(polygon):
+            clockwise = signed_area(ring) < 0
+            rings.append(ring if clockwise == (k == 0) else ring[::-1])
+    return rings
+
+
 def _open(ring):
     """The ring without a closing vertex that repeats its first."""
     return ring[:-1] if len(ring) > 1 and (ring[0] == ring[-1]).all() else ring

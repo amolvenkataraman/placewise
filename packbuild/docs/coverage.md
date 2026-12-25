@@ -71,7 +71,10 @@ uv run python -m packbuild.coverage map --redraw   # also redraw the outline fro
   (a city, with the limits the README lists: the nearest GeoNames point, Natural Earth state lines,
   India's PIN-built states). Lakes and rivers, landmarks, airports, postcode points and time zones
   come from the world packs nearly everywhere, so they are named on the map, not counted. Metro
-  areas and curated regions count from 5% of people (a neighbour's metro over a border is less).
+  areas and curated regions count from 5% of people (a neighbour's metro over a border is less). Metro
+  areas a model drew (`method` "derived", world-metro's) are worldwide data too: they are measured under
+  a key of their own, `modelled_metro`, and never count. Parks count by layer name in any pack but a
+  share-alike one.
 - **Details** (`coverage/map.md`, written with the map): the levels' rules, the municipal list,
   the extras and what is worldwide, admin depth, names in a local language per level, and a row per
   country with its extras.

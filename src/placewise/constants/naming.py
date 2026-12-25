@@ -34,6 +34,11 @@ ADMIN3_LAYER = "admin3"
 # a level below, which only names the town, and the towns drawn where a country publishes no borders
 ADMIN4_LAYER = "admin4"
 MUNICIPALITIES_LAYER = "municipalities"
+# metro areas of any pack, official or modelled (METHOD_DERIVED): a `country` per row; with the
+# `regions` layers of packs without rules of their own, they join Result.regions
+# (crates/placewise-engine, naming/regions.rs)
+METROS_LAYER = "metros"
+REGION_PACKS = ("world-metro", "world-regions")  # packs that hold only those two layers
 # which units name a point's locality and city (crates/placewise-engine, naming/municipal.rs):
 # MUNICIPAL "1" marks a unit that is a municipality (every row of MUNICIPALITIES_LAYER is one),
 # METHOD METHOD_DERIVED an outline drawn from other data, ACCURACY how often such outlines were

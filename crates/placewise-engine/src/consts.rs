@@ -46,6 +46,8 @@ pub const IND_DISTRICTS: &str = "districts";
 pub const IND_CITIES: &str = "cities";
 pub const IND_NEIGHBOURHOODS: &str = "neighbourhoods";
 pub const REGIONS: &str = "regions";
+/// The metro areas of any pack (naming::regions; placewise.constants.naming.METROS_LAYER)
+pub const METROS_LAYER: &str = "metros";
 /// The India pack's column flagging ground only India's view puts in India.
 pub const IND_VIEW_ONLY: &str = "india_view_only";
 

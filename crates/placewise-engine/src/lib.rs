@@ -405,6 +405,11 @@ impl<C: Container> Engine<C> {
                 let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
                 rule.answer(cat, &self.admin, order, &a, lat, lon, self.tables.shore_km, m)?;
             }
+            stage(st::REGIONS);
+            if let Some(rule) = naming.and_then(|n| n.regions.as_ref()) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                rule.answer(cat, &self.admin, order, &a, lat, lon, m)?;
+            }
             c = Some(found);
         }
         Ok(Core {
