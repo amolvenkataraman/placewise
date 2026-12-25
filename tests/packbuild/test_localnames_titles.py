@@ -26,6 +26,8 @@ def _shown(cands, tag):
         ("बाड़ी, रायसेन", "Badi", "बाड़ी"),
         ("Municipio de Huaniqueo", "Huaniqueo de Morales", "Huaniqueo"),
         ("Općina Ston", "Ston", "Ston"),
+        ("municipality seat of Schönaich, Baden-Württemberg, Germany", "Schönaich", "Schönaich"),
+        ("Gemeindeverwaltung von Schönaich", "Schönaich", "Schönaich"),
         ("Washington, D.C.", "Washington", "Washington, D.C."),
         ("Guayabal (Armero)", "Guayabal (Armero)", "Guayabal (Armero)"),
         (

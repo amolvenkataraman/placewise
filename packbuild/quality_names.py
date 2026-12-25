@@ -36,6 +36,7 @@ KM_PER_DEGREE = 111.2
 CHUNK = 20_000
 BODY = re.compile(
     r"(municipio( de)?|munic[ií]pio( de)?|municipality of|delegación|ayuntamiento( de)?|općina|distrito( de)?"
+    r"|municipal(ity)? seat of|gemeindeverwaltung (von|der gemeinde)"
     r"|ciudad de|cidade de|city of) ",
     re.IGNORECASE,
 )

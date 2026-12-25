@@ -35,7 +35,7 @@ _INITIALS = re.compile(r"([A-Z]\.? ?)+")  # the "D.C." of Washington
 # no place's name starts with these; `described` of packbuild.quality_names has them all
 _BODY = re.compile(
     r"(municipios? de|munic[ií]pios? de|municipio|munic[ií]pio|municipality of|delegación|ayuntamiento de"
-    r"|općina)\s+",
+    r"|općina|municipal(ity)? seat of|gemeindeverwaltung (von|der gemeinde))\s+",
     re.IGNORECASE,
 )
 # these are also names (Ciudad de México, City of London): a title only of a place that has the rest
