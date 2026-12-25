@@ -10,8 +10,9 @@ One "city" field can't serve both "where in town" and "where in the world", so a
 | `city` | what you'd tell someone far away | Toronto for Pickering, San Francisco for SFO |
 
 Beside them: `admin2` (county, census division), `borough` (New York City), `postal` (ZIP Code area,
-from the optional `usa-zip` pack; forward sortation area, PIN code area; elsewhere the nearest
-postcode point of the optional `world-postal` pack, always `near`: `docs/postal.md`) and `regions`
+from the optional `usa-zip` pack; forward sortation area, PIN code area; elsewhere a drawn postcode
+area where a pack has one, else the nearest postcode point of the optional `world-postal` pack,
+always `near`: `docs/postal.md`) and `regions`
 (smallest first). `Result.sources` names the layer and rule behind every field
 (`"usa/places:metro"`, `"can/csd:nearest"`). `Place.type` says what sort of unit a region or admin2
 is, so callers needn't read id prefixes: a region is `"metro"` or `"micro"` (US core-based
@@ -208,9 +209,14 @@ name, a source romanisation, the build's romanisation, a Latin-script name only,
 
 | `Match.relation` | Meaning | `distance_km` | Rules (`sources`) |
 |---|---|---|---|
-| `within` | the place's outline holds the point | 0.0 | `polygon`, `state`, `name`, `worldview` |
+| `within` | the place's outline holds the point | 0.0 | `polygon`, `state`, `name`, `worldview`, `derived` |
 | `near` | a fallback chosen by distance or score: the nearest well-known town, a metro's principal city, a postal city, a GeoNames or CGNDB place standing for a rural subdivision, the polygon beside a shore gap | great-circle km to the place's point; to its bounding box where it has none or was taken across a shore gap (within the 1 km margin that is the distance to the polygon) | `score`, `metro`, `postal`, `inside`, `nearest` ... |
 | `offshore` | a country or state whose territorial sea (12 nmi) holds the point | km to its box | `offshore` |
+
+`Match.derived` is True (and in the JSON only then) where the outline was drawn from open addresses
+and places because its country publishes none: near its edge the answer may be the neighbouring
+town's. The source's rule is then `derived`
+(`"xyz-towns/municipalities:derived"`), also for a point `near` such an outline.
 
 `distance_km` is None where it can't be known (a box holding the point but not the outline).
 `r.city_within`, `r.locality_within` and `r.city_km` are shortcuts: at the CN Tower the city is
@@ -265,8 +271,42 @@ else, and with no country pack installed, the answer is the world one: `locality
 both the GeoNames city score (`crates/placewise-engine`, `cities.rs`), with no sublocality. So a US
 county that spills across the Niagara River never names a point on the Canadian side.
 
-**Town and city outlines** (the optional `world-towns` pack, `crates/placewise-engine`,
-`naming/towns.rs`). Outside the US, Canada and India (whose packs win, and which the pack leaves
+### Municipal units
+
+Where a pack holds a country's municipalities, the town is the one whose borders hold the point,
+whatever the city score or a `world-towns` outline says (`crates/placewise-engine`,
+`naming/municipal.rs`). Its units are the rows of an `admin2`, `admin3` or `admin4` layer marked
+`municipal`, or any row of a `municipalities` layer: the towns drawn from open addresses and places
+where no borders are published (columns: `docs/pack-format.md`, "Municipal units and postcode areas").
+
+- **Which units.** As for admin2: only those of the country the point lies in on de facto ground, and
+  in a disputed area only while the view reports that holder's whole country.
+- **Which of several.** An official unit beats a derived one, then the finer level wins (`admin4`,
+  `admin3`, `admin2`), then the first listed in the layer. A share-alike pack's units come first
+  within a level: the user opted in.
+- **Off the coast.** A point in no unit takes the nearest within `SHORE_KM`, in the same order
+  (rule `nearest`, `matches` near, with the km to the unit's border). A unit that is no municipality
+  and holds the point stops the snap in its layer: that ground is in no town, and the world answer
+  stands.
+- **`locality`** is the world pack's place the unit names in `geonames`, so a town keeps its id,
+  point, population and names in every language; without one it is the unit itself (kind `locality`,
+  its own id and names).
+- **`city`** is the place `city_geonames` names (a ward of Tokyo: Tokyo), else the locality. It takes
+  the unit's match, so a point in the ward is `within` the city.
+- **`sources`** name the unit's layer for both (`"jpn/admin3:polygon"`), also where the place is the
+  world pack's. A drawn unit's rule is `derived`, and `Match.derived` is True. A drawn unit that was
+  measured carries its `accuracy`, in percent, in the unit's own `Place.codes["accuracy"]`: in the
+  lookup where the unit answers itself, and from `get()` of its id always.
+- **`near`** leaves out the town and city the answer names, and the notable cities inside the unit.
+- An `admin4` layer only names the town. `admin2` and `admin3` keep answering their own fields.
+
+The US and Canada packs' rules keep every point they name. India's keep a city they found by its
+outline; where they had only the city score, a municipal unit answers.
+
+### Town and city outlines
+
+These name a point no municipal unit names (the optional `world-towns` pack,
+`crates/placewise-engine`, `naming/towns.rs`). Outside the US, Canada and India (whose packs win, and which the pack leaves
 out), a point inside one of its GHS-SMOD outlines (an urban centre or a town, cut at the borders,
 named after the most populous GeoNames place inside: packbuild/docs/packs.md, "World-towns pack") in
 the outline's own country (as the worldview reports it) takes its names from it:
@@ -280,6 +320,8 @@ the outline's own country (as the worldview reports it) takes its names from it:
 
 A field the outline names comes from `world-towns/towns:polygon` (`matches`: within); the others
 keep the score's. Outside the outlines, and without the pack, the answer is the city score's.
+
+### Shorelines
 
 Census and StatCan shapes are clipped to the shoreline. A point within `SHORE_KM` (1 km) of a
 shape but in none (a pier, Horseshoe Falls) takes the nearest one, with rule `nearest`.
@@ -361,8 +403,8 @@ pack built before the states falls back to the PIN areas alone.
 - **admin2**: the district, with the name in use (Gurugram, Mysuru, Chhatrapati Sambhajinagar);
   India Post's directory still files 56 newer districts (Andhra Pradesh's of 2022, Ladakh's of
   2024) under the ones they came from.
-- **locality** and **city**: the world rules' GeoNames score (packs since 2026.12 have no
-  `cities`). In packs that have it, the `cities` feature, an urban local body drawn as its PIN
+- **locality** and **city**: the municipal unit holding the point where a pack has one, else the
+  world rules' GeoNames score (packs since 2026.12 have no `cities`). In packs that have it, the `cities` feature, an urban local body drawn as its PIN
   areas (Bengaluru as the former BBMP area, Delhi's reunified corporation, New Delhi's NDMC, Navi
   Mumbai); a point in no city polygon takes the GeoNames score.
 - **sublocality**: in packs that have them, the nearest `neighbourhoods` point of the point's city

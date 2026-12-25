@@ -118,6 +118,7 @@ CODE_COLUMNS = (
     "pincode",
     "wikidata",
     "state_code",
+    "accuracy",  # of a drawn unit, percent: no code, but a lookup's Place says it here
 )
 REVERSE_CACHE_SIZE = 4096  # Entity contexts (city, region, country) kept per worldview
 # Entity.context_certain is False within this of another country's or region's outline: the

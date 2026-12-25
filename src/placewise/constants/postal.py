@@ -5,6 +5,9 @@ lookup only ever says a point is *near* a postcode."""
 # the optional pack and its one point layer; the default Geocoder opens the pack when installed
 PACK = "world-postal"
 LAYER = "postal"
+# postcode areas, in any pack: drawn from addresses and postcode points where no official ones are
+# published (`method` "derived"; crates/placewise-engine, postal_areas.rs)
+AREAS_LAYER = "postal_areas"
 NEAREST = "nearest"  # rule name in Result.sources ("world-postal/postal:nearest")
 
 # Countries left out of the pack, and why. Better postal data: the country packs carry postal

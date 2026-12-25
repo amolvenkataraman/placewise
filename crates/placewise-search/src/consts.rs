@@ -225,7 +225,7 @@ pub fn settlement(kind: u8) -> Option<u8> {
 // -- entities (placewise.constants.search) -----------------------------------------------------------
 
 /// The columns whose values an Entity's place carries as codes, in this order.
-pub const CODE_COLUMNS: [&str; 9] = [
+pub const CODE_COLUMNS: [&str; 10] = [
     "iata",
     "icao",
     "iso2",
@@ -235,6 +235,7 @@ pub const CODE_COLUMNS: [&str; 9] = [
     "pincode",
     "wikidata",
     "state_code",
+    "accuracy", // of a drawn unit, percent: no code, but a lookup's Place says it here
 ];
 /// Entity contexts (city, region, country) kept per worldview.
 pub const REVERSE_CACHE_SIZE: usize = 4096;

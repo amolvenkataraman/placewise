@@ -159,6 +159,10 @@ impl Ind {
         }
         for (j, &p) in pts.iter().enumerate() {
             if city[j] < 0 {
+                if let Some(t) = x.towns.get(p).and_then(Option::as_ref) {
+                    out.set_town(p, t);
+                    continue;
+                }
                 let score = x.c.city[p];
                 out.put(LOCALITY, p, x.cities.layer, score, Rule::Score, Make::Own);
                 out.put(CITY, p, x.cities.layer, score, Rule::Score, Make::Own);

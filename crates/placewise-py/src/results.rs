@@ -211,7 +211,10 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
         let m = p
             .matches
             .iter()
-            .map(|&(k, rel, km)| (s.get(PLACE_FIELDS[k]), s.get(rel.as_str()), km).into_pyobject(py))
+            .map(|&(k, rel, km)| {
+                let derived = p.sources.derived(PLACE_FIELDS[k]);
+                (s.get(PLACE_FIELDS[k]), s.get(rel.as_str()), km, derived).into_pyobject(py)
+            })
             .collect::<PyResult<Vec<_>>>()?;
         matches.append(PyTuple::new(py, m)?)?;
     }

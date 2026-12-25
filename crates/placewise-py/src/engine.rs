@@ -377,7 +377,7 @@ impl Engine {
     /// `regions` and `within` tuples of place indexes; `near` a tuple of (place, relation, km,
     /// bearing or None, compass or None), `airport` and `water` one or None; `tz` a zone or None;
     /// `disputed` (cidx, area, aidx, foreign, applied) on land, else None; `sources` a dict;
-    /// `labels` a str; `matches` a tuple of (field, relation, km or None). `altitude`: metres
+    /// `labels` a str; `matches` a tuple of (field, relation, km or None, derived). `altitude`: metres
     /// above mean sea level per point (NaN: unknown); `names`: how Places are named (None: `local`).
     #[pyo3(signature = (lat, lon, altitude, order, near, everything, parks, settings, names=None))]
     #[allow(clippy::too_many_arguments, clippy::type_complexity)]

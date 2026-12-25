@@ -2,8 +2,8 @@
 
 The US, Canada and India packs carry postal *areas* (ZIP Code areas in the optional `usa-zip`,
 forward sortation areas, PIN code areas), so a point there is `within` its code. Everywhere else
-the optional `world-postal` pack gives postcodes from GeoNames: points, not areas, so a lookup
-only ever says a point is *near* a code.
+the optional `world-postal` pack gives postcodes from GeoNames: points, not areas, so with it a lookup
+only ever says a point is *near* a code. Where a pack has drawn [areas](#areas), those answer first.
 
 ```python
 import placewise
@@ -27,6 +27,25 @@ fetches for a point there: `r.sources["postal"]` names that pack
 no postal code. Rules: `crates/placewise-engine` (`postal.rs`); constants:
 `placewise.constants.postal`; build: `packbuild.postal` (see `packbuild/docs/packs.md`).
 
+## Areas
+
+A pack may carry a `postal_areas` layer: areas drawn from open addresses and postcode points, for
+countries that publish none (`crates/placewise-engine`, `postal_areas.rs`; columns:
+[pack-format.md](pack-format.md#municipal-units-and-postcode-areas)). A point takes its postal code
+from the first of these that has one:
+
+1. the country pack's own postal area (ZIP Code area, FSA, PIN code area);
+2. a `postal_areas` unit of the point's own country holding it;
+3. the nearest postcode point, as below.
+
+A drawn area says so: the source's rule is `derived` (`"xyz-postal/postal_areas:derived"`), and
+`matches["postal"]` is `within` with `derived` True. An official area's rule is `polygon`. There is no
+snap: between areas the nearest point answers.
+
+An area's id is its code's, `postal:<country>:<code>`. Where an open postcode pack has that id, its
+Place answers, so a code is one Place however it was found, and `get()` agrees with the lookup.
+Otherwise the area is the Place, with its `codes["accuracy"]` where that was measured.
+
 ## The rule
 
 - A point takes the code of the nearest postcode point **of its own country** (the one the
@@ -41,8 +60,8 @@ no postal code. Rules: `crates/placewise-engine` (`postal.rs`); constants:
 - A code covering several places has a point at each (GeoNames lists the code once per place:
   Sydney's 2000 for Sydney, The Rocks, Haymarket ...), so the nearest *place* decides; the
   Place's id carries `:2`, `:3` ... for those other points and `codes["place"]` names the place.
-- `Result.matches["postal"]` is always `near`, at the km to the code's point; points that a
-  country pack gives a postal area keep it, and disputed ground (where country packs don't name
+- `Result.matches["postal"]` is always `near`, at the km to the code's point; points in a postal
+  area keep that, and disputed ground (where country packs don't name
   places either) gets no code.
 - Points are not areas: near the edge of a code's area the nearest point can be the next code's
   (the Eiffel Tower, in 75007, is nearest the point of 75016; the Brandenburg Gate, in 10117,

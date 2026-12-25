@@ -31,6 +31,9 @@ pub enum Rule {
     Inside,
     /// Within a reach around a point (a point park's circle, a notable place's fame).
     Radius,
+    /// An outline drawn from other data (addresses, places, postcode points) where no official
+    /// one is published.
+    Derived,
 }
 
 impl Rule {
@@ -49,6 +52,7 @@ impl Rule {
             Self::Postal => "postal",
             Self::Inside => "inside",
             Self::Radius => "radius",
+            Self::Derived => "derived",
         }
     }
 
@@ -68,6 +72,7 @@ impl Rule {
             "postal" => Self::Postal,
             "inside" => Self::Inside,
             "radius" => Self::Radius,
+            "derived" => Self::Derived,
             _ => return None,
         })
     }

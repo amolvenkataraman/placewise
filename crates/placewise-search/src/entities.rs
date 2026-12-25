@@ -71,6 +71,9 @@ fn match_json(m: &Match) -> Value {
     if let Some(km) = m.distance_km {
         o.insert("distance_km".into(), json!(km));
     }
+    if m.derived {
+        o.insert("derived".into(), json!(true));
+    }
     Value::Object(o)
 }
 
@@ -213,6 +216,7 @@ fn json_match(v: &Value) -> Option<Match> {
     Some(Match {
         relation: v.get("relation")?.as_str()?.to_string(),
         distance_km: v.get("distance_km").and_then(Value::as_f64),
+        derived: v.get("derived").and_then(Value::as_bool).unwrap_or(false),
     })
 }
 
@@ -442,11 +446,12 @@ pub fn de_facto<C: Container>(
                     .0
                     .push(("admin1", format!("{}:{}", cat.key(id), a.amode[i].as_str())));
             }
-            for (k, rel, km) in matches::matches(&facts, &fields, &sources, lat[i], lon[i], None)? {
+            for (k, rel, km) in matches::matches(&facts, &fields, &sources, lat[i], lon[i], None, None)? {
                 let field = if k == COUNTRY { "country" } else { "region" };
                 let m = Match {
                     relation: rel.as_str().to_string(),
                     distance_km: km,
+                    derived: false,
                 };
                 found.push((field, m));
             }
@@ -1035,6 +1040,7 @@ mod tests {
                 Match {
                     relation: "offshore".into(),
                     distance_km: Some(1.0),
+                    derived: false,
                 },
             )],
             unsure: (false, true),
