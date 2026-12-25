@@ -2,8 +2,9 @@
 //! into the places, nearby entries, time zone, sources, label and matches its `Result` holds.
 //!
 //! - fields: country and admin1 (the worldview's), the GeoNames city score's city and locality,
-//!   replaced by a world-towns outline's and then by the country packs' names; sublocality,
-//!   borough, admin2, postal (a country pack's area, else the world-postal pack's nearest code),
+//!   replaced by a world-towns outline's, a municipal unit's and then by the country packs' names;
+//!   sublocality, borough, admin2, postal (a country pack's area, else a drawn postcode area, else
+//!   the world-postal pack's nearest code),
 //!   regions smallest first, the parks the point is within.
 //! - tz: the packs' zones, else the nearest city's; beyond every territorial sea the nautical zone
 //!   of the longitude ([`label::nautical_zone`], source TZ_NAUTICAL).
@@ -127,6 +128,14 @@ impl Sources {
         }
     }
 
+    /// Whether a field's place comes from an outline drawn from other data (rule "derived"):
+    /// `Match.derived`.
+    pub fn derived(&self, field: &str) -> bool {
+        self.get(field)
+            .and_then(|s| s.rsplit_once(':'))
+            .is_some_and(|(_, rule)| rule == Rule::Derived.as_str())
+    }
+
     fn remove(&mut self, field: &str) {
         self.0.retain(|(k, _)| *k != field);
     }
@@ -215,21 +224,32 @@ pub struct Settings {
 
 /// A pick's Place.
 fn picked(p: &Option<Pick>) -> Option<PlaceRef> {
-    p.as_ref().map(|p| PlaceRef {
+    p.as_ref().map(place_of)
+}
+
+fn place_of(p: &Pick) -> PlaceRef {
+    PlaceRef {
         layer: p.layer,
         row: p.row,
         make: p.make,
-    })
+    }
 }
 
-/// The licences of the share-alike packs any of a point's places come from, sorted and joined by
-/// "," (`Result.sources["licence"]`), or None when it uses none.
+/// The licences of the share-alike packs any of a point's places come from, or whose outline chose
+/// one (a municipal unit's town is the world pack's place), sorted and joined by ","
+/// (`Result.sources["licence"]`), or None when it uses none.
 pub(crate) fn licences<C: Container>(cat: &Catalog<C>, p: &Point) -> Option<String> {
     let refs = p.fields.iter().flatten().chain(&p.regions).chain(&p.within);
     let nearby = p.near.iter().chain(&p.airport).chain(&p.water).map(|n| &n.place);
+    let by = ["city", "locality", "postal"].into_iter().filter_map(|f| {
+        let (layer, _) = p.sources.get(f)?.rsplit_once(':')?;
+        cat.by_key(layer)
+    });
     let found: std::collections::BTreeSet<&str> = refs
         .chain(nearby)
-        .filter_map(|r| cat.share_alike(cat.pack_of(r.layer)))
+        .map(|r| r.layer)
+        .chain(by)
+        .filter_map(|layer| cat.share_alike(cat.pack_of(layer)))
         .collect();
     (!found.is_empty()).then(|| found.into_iter().collect::<Vec<_>>().join(","))
 }
@@ -288,19 +308,25 @@ impl<C: Container> Engine<C> {
         let a = &core.admin;
         let named = core.named.as_ref();
         probe::stage(st::POSTAL);
-        let postal = match self.postal()? {
-            Some(p) => {
-                let todo: Vec<bool> = (0..n)
-                    .map(|i| {
-                        self.admin.undisputed(a, i)
-                            && named.is_none_or(|m| m.fields[naming::POSTAL][i].is_none())
-                    })
-                    .collect();
-                let iso2: Vec<&str> = (0..n).map(|i| self.admin.postal_country(a, i)).collect();
-                Some(p.answer(cat, lat, lon, &iso2, &todo)?)
+        let (postal_points, areas) = (self.postal()?, self.postal_areas()?);
+        let (mut postal, mut postal_area) = (None, Vec::new());
+        if postal_points.is_some() || areas.is_some() {
+            let mut todo: Vec<bool> = (0..n)
+                .map(|i| {
+                    self.admin.undisputed(a, i) && named.is_none_or(|m| m.fields[naming::POSTAL][i].is_none())
+                })
+                .collect();
+            let iso2: Vec<&str> = (0..n).map(|i| self.admin.postal_country(a, i)).collect();
+            if let Some(areas) = areas {
+                postal_area = areas.answer(cat, lat, lon, &iso2, &todo)?;
+                for (todo, found) in todo.iter_mut().zip(&postal_area) {
+                    *todo &= found.is_none();
+                }
             }
-            None => None,
-        };
+            if let Some(p) = postal_points {
+                postal = Some(p.answer(cat, lat, lon, &iso2, &todo)?);
+            }
+        }
         probe::stage(st::AIRPORTS);
         let airports = match (s.airports, self.airports()?) {
             (Some(r), Some(ap)) => Some((
@@ -509,7 +535,7 @@ impl<C: Container> Engine<C> {
                 src.remove("locality");
                 for (f, field) in naming::FIELDS.iter().enumerate() {
                     if let Some(pick) = &m.fields[f][i] {
-                        src.set(field, source(key(pick.layer), pick.rule));
+                        src.set(field, source(key(m.chosen_by(f, i, pick)), pick.rule));
                     }
                 }
                 if let Some((id, rule)) = m.admin1[i] {
@@ -528,6 +554,14 @@ impl<C: Container> Engine<C> {
                 }
             }
             if let Some(m) = named {
+                if let Some(t) = m.town[i].as_ref().filter(|_| !m.answered[i]) {
+                    // the municipal unit the point is in, over the score and the outlines
+                    city = Some(place_of(&t.city));
+                    locality = Some(place_of(&t.locality));
+                    for field in ["city", "locality"] {
+                        src.set(field, source(key(t.layer), t.rule));
+                    }
+                }
                 if !m.answered[i] {
                     // admin 2 and 3 from `admin2` and `admin3` layers, where no country pack's
                     // rules ran
@@ -558,8 +592,13 @@ impl<C: Container> Engine<C> {
             }
             p.fields[CITY] = city;
             p.fields[LOCALITY] = locality;
+            if let Some(Some(found)) = postal_area.get(i) {
+                // a postcode area, where no country pack named a postal area
+                p.fields[7] = Some(found.place);
+                src.set("postal", source(key(found.layer), found.rule));
+            }
             if let Some(Some(layer)) = postal.as_ref().map(|a| a.layer[i]) {
-                // world postcodes, where no country pack named a postal area
+                // world postcodes, where no postal area answered
                 if p.fields[7].is_none() {
                     p.fields[7] = PlaceRef::of(Some(layer), postal.as_ref().map_or(-1, |a| a.row[i]));
                     src.or_set("postal", || source(key(layer), Rule::Nearest));
@@ -587,10 +626,18 @@ impl<C: Container> Engine<C> {
                 if s.max_near > 0 {
                     let k = c.k_notable;
                     let also = core.towns.as_ref().map(|t| t.city[i]);
+                    let town = named.and_then(|m| m.town[i].as_ref());
+                    // the cities rows the answer names already
+                    let named_so = |row: i64| match town {
+                        Some(t) => [&t.city, &t.locality]
+                            .iter()
+                            .any(|p| p.layer == cl && p.row as i64 == row),
+                        None => row == c.city[i] || Some(row) == also,
+                    };
                     let mut read = k; // how many of the nearest the list was made from
                     for j in 0..k {
                         let (row, km) = (c.notable[i * k + j], c.notable_km[i * k + j]);
-                        if row < 0 || row == c.city[i] || km > s.near_km || Some(row) == also {
+                        if row < 0 || named_so(row) || km > s.near_km {
                             continue;
                         }
                         let r = row as usize;
@@ -665,7 +712,8 @@ impl<C: Container> Engine<C> {
                 src.or_set("near", || source(key(found[0].layer), Rule::Radius));
             }
             // before the label, whose park rule reads how far the point is from its town
-            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km)?;
+            let town_km = named.and_then(|m| m.town[i].as_ref()).and_then(|t| t.km);
+            p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km, town_km)?;
             p.water = water_near.clone();
             p.label = if land {
                 self.compose(&mut facts, &s.label, &p)?

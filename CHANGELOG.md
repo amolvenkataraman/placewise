@@ -24,6 +24,11 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   the settings, asks for others ([docs/naming.md](docs/naming.md#names-in-local-languages)).
 - **Counties and districts worldwide.** `Result.admin2` answers for about 170 more countries, beside
   the US, Canada and India, from packs by region.
+- **Towns by their borders.** Where a pack marks a country's municipalities, `locality` and `city`
+  are the town whose borders hold the point, not the best-scoring town near it or an urban outline
+  that crosses its limits. Towns and postcode areas drawn from open addresses, where no official
+  borders exist, say so: rule `derived` in `sources`, and `Match.derived`. Data without such units
+  answers as before ([docs/naming.md](docs/naming.md#municipal-units)).
 - **`Result.label_parts`**: the names a label is made of, smallest place first, each with its field,
   for a layout of your own ([docs/naming.md](docs/naming.md#the-parts-of-a-label)).
 - `Place.type`, such as "county" or "census division".

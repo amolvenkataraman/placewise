@@ -204,6 +204,8 @@ impl Nearby {
 pub struct Match {
     pub relation: String,
     pub distance_km: Option<f64>,
+    /// the place's outline was drawn from other data, not published by its country
+    pub derived: bool,
 }
 
 /// A point inside a disputed area (`placewise.model.Disputed`).

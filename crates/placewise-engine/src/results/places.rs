@@ -173,7 +173,7 @@ impl<'e, C: Container> Facts<'e, C> {
                 Some(n) => n.name.or(n.name_en).unwrap_or_default().into(),
                 None => self.name(PlaceRef::own(p.layer, p.row))?,
             },
-            Make::Own | Make::Sublocality | Make::Admin2 => {
+            Make::Own | Make::Sublocality | Make::Locality | Make::Admin2 => {
                 if let Some(n) = self.resolved(p)? {
                     n.into()
                 } else {

@@ -65,10 +65,11 @@ impl<C: Container> Engine<C> {
         let mut matches = Map::new();
         for &(k, rel, km) in &p.matches {
             let km = if rel.as_str() == "within" { Some(0.0) } else { km };
-            matches.insert(
-                PLACE_FIELDS[k].into(),
-                json!({"distance_km": km, "relation": rel.as_str()}),
-            );
+            let mut m = json!({"distance_km": km, "relation": rel.as_str()});
+            if p.sources.derived(PLACE_FIELDS[k]) {
+                m["derived"] = json!(true);
+            }
+            matches.insert(PLACE_FIELDS[k].into(), m);
         }
         r.insert("matches".into(), Value::Object(matches));
         Ok(Value::Object(r))

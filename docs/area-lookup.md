@@ -160,12 +160,13 @@ A failed check fails the *stage* the query belongs to:
 | sublocality | the country packs' sublocalities: GeoNames places, Canadian named points, Indian neighbourhoods |
 | city_tz | the time zone of the nearest city the country allows |
 | near_cities | the notable cities listed in near |
+| municipal | the municipal units of any pack, and the shore snap to them |
 | towns | the towns pack |
 | names | the country packs' naming rules |
 | units | the country packs' postal areas (US ZCTAs, Canadian FSAs) |
 | districts | Indian districts |
 | admin2 | admin-2 and admin-3 layers |
-| postal | postal areas |
+| postal | postcode areas and points |
 | airports | airports |
 | offshore | the nearest country, far offshore |
 | parks | parks a point is within |
@@ -183,8 +184,8 @@ Each field depends on a set of stages, chosen by how the point's answer was made
   the GeoNames city score;
 - whether a time zone polygon gave its zone.
 
-For example, city on land with no country pack depends on country, admin1, bounds, zones, cities
-and towns. A field is uniform only if all its stages passed. A stage only other fields read doesn't
+For example, city on land with no country pack depends on country, admin1, bounds, zones, cities,
+municipal and towns; where a municipal unit gave it, only on country, admin1, bounds and municipal. A field is uniform only if all its stages passed. A stage only other fields read doesn't
 matter: a sublocality or an FSA that changes within the area leaves the Canadian city uniform.
 
 ### Scores and nearest places

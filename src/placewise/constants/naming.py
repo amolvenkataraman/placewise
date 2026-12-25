@@ -26,6 +26,16 @@ IND_LAYERS = {
 ADMIN2_LAYER = "admin2"
 # the admin 3 layer of the share-alike packs: the same rule into Result.admin3
 ADMIN3_LAYER = "admin3"
+# a level below, which only names the town, and the towns drawn where a country publishes no borders
+ADMIN4_LAYER = "admin4"
+MUNICIPALITIES_LAYER = "municipalities"
+# which units name a point's locality and city (crates/placewise-engine, naming/municipal.rs):
+# MUNICIPAL "1" marks a unit that is a municipality (every row of MUNICIPALITIES_LAYER is one),
+# METHOD METHOD_DERIVED an outline drawn from other data, ACCURACY how often such outlines were
+# right where they were measured (percent), GEONAMES the world cities' row that is the town, and
+# CITY_GEONAMES the one of the city it is part of
+MUNICIPAL_FIELD, METHOD_FIELD, METHOD_DERIVED = "municipal", "method", "derived"
+GEONAMES_FIELD, CITY_GEONAMES_FIELD, ACCURACY_FIELD = "geonames", "city_geonames", "accuracy"
 IND_PINCODE_NAME = "pincode"  # a PIN area's name is its code (its `name` is its head post office)
 # the India pack's id suffix for the part of a unit only India's view puts in India (Ladakh's
 # state reaching into Gilgit-Baltistan has "iso:IN-LA" and "iso:IN-LA#india-view")
@@ -42,6 +52,7 @@ COUNTRY_PACKS = ("usa", "us", USA_ZIP_PACK, "can", "ca", "ind", "in")
 METRO = "metro"  # the metro area's principal city (US) or first city (Canada) stands for the point
 POSTAL = "postal"  # the ZIP Code's postal city stands for a CDP or unincorporated land (US)
 INSIDE = "inside"  # a GeoNames place inside the boundary names a rural or unorganised one
+DERIVED = "derived"  # inside an outline drawn from other data, not published by its country
 NAME = "name"  # a name derived from the layer's own: the PIN area's post office, NYC's boroughs
 STATE = "state"  # admin1 from the state or province a country-pack feature belongs to
 

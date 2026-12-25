@@ -8,8 +8,9 @@
 //! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`]); the
 //! far-offshore reference country; time zones from the units' zones ([`timezones`]); the GeoNames
 //! city score, the nearest-city time zone and the notable cities ([`cities`]); the country packs'
-//! names and the world-towns outlines ([`naming`]), which [`Engine::lookup`] runs in that order;
-//! then what is at or near each point: world postcodes ([`postal`]), the airport ([`airports`]),
+//! names, the municipal units and the world-towns outlines ([`naming`]), which [`Engine::lookup`]
+//! runs in that order; then what is at or near each point: postcode areas ([`postal_areas`]) and
+//! world postcodes ([`postal`]), the airport ([`airports`]),
 //! parks ([`parks`]), water ([`water`]) and notable places ([`notable`]); [`Engine::results`] runs
 //! them all and makes each point's fields, label, sources and matches ([`results`]).
 
@@ -37,6 +38,7 @@ pub mod overrides;
 pub mod park_names;
 pub mod parks;
 pub mod postal;
+pub mod postal_areas;
 pub mod reference;
 pub mod results;
 pub mod text;
@@ -65,6 +67,7 @@ pub struct Engine<C> {
     pub timezones: timezones::Timezones,
     cities: cities::Lazy,
     postal: OnceLock<Option<postal::Postal>>,
+    postal_areas: OnceLock<Option<postal_areas::PostalAreas>>,
     airports: OnceLock<Option<airports::Airports>>,
     parks: OnceLock<Option<parks::Parks>>,
     water: OnceLock<Option<water::Water>>,
@@ -178,6 +181,7 @@ impl<C: Container> Engine<C> {
             timezones,
             cities: cities::Lazy::new(),
             postal: OnceLock::new(),
+            postal_areas: OnceLock::new(),
             airports: OnceLock::new(),
             parks: OnceLock::new(),
             water: OnceLock::new(),
@@ -328,13 +332,30 @@ impl<C: Container> Engine<C> {
                 opt.k_notable,
                 &need,
             )?;
+            // the points whose names a country pack's rules give, and the municipal unit each other
+            // point is in (India's too: its rules have only the score where no city holds a point)
+            let mut answered = vec![false; lat.len()];
+            let mut own_rules = vec![false; lat.len()];
+            for (which, b) in &work {
+                for &p in &b.pts {
+                    answered[p] = true;
+                    own_rules[p] = *which != naming::Which::Ind;
+                }
+            }
+            stage(st::MUNICIPAL);
+            let municipal = match naming.and_then(|n| n.municipal.as_ref()) {
+                Some(m) => {
+                    let shore = self.tables.shore_km;
+                    m.answer(cat, &self.admin, order, &a, lat, lon, shore, &own_rules)?
+                }
+                None => Vec::new(),
+            };
             stage(st::TOWNS);
             if let Some(t) = naming.and_then(|n| n.towns.as_ref()) {
-                let mut skip = vec![false; lat.len()];
-                for (_, b) in &work {
-                    for &p in &b.pts {
-                        skip[p] = true;
-                    }
+                // an outline crosses town limits: a municipal unit always beats it
+                let mut skip = answered.clone();
+                for (skip, t) in skip.iter_mut().zip(&municipal) {
+                    *skip |= t.is_some();
                 }
                 towns = Some(t.answer(
                     cat,
@@ -363,8 +384,15 @@ impl<C: Container> Engine<C> {
                     base,
                     cities,
                     c: &mut found,
+                    towns: &municipal,
                 };
                 named = Some(n.names(&mut x, &work)?);
+            }
+            if municipal.iter().any(Option::is_some) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                m.set_towns(&municipal);
+                stage(st::MUNICIPAL);
+                m.skip_near_towns(cat, cities, &mut found)?;
             }
             // admin 2 and admin 3 from any pack's `admin2` and `admin3` layers
             stage(st::ADMIN2);
@@ -402,6 +430,17 @@ impl<C: Container> Engine<C> {
     /// The world-postal pack's postcodes (None when no pack has them), read on first use.
     pub fn postal(&self) -> Result<Option<&postal::Postal>, Error> {
         lazy(&self.postal, || postal::Postal::new(&self.catalog))
+    }
+
+    /// The packs' postcode areas (None when no pack has any), read on first use.
+    pub fn postal_areas(&self) -> Result<Option<&postal_areas::PostalAreas>, Error> {
+        if let Some(found) = self.postal_areas.get() {
+            return Ok(found.as_ref());
+        }
+        let points = self.postal()?;
+        lazy(&self.postal_areas, || {
+            postal_areas::PostalAreas::new(&self.catalog, points)
+        })
     }
 
     /// The airports' sizes and service (None when no pack has airports), read on first use.
