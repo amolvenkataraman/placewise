@@ -281,6 +281,9 @@ def test_misnamed_towns_are_left_unlinked_when_the_record_says_so(country):
     towns_.shown = ["san borja (elsewhere)"] * len(towns_)
     links = link.link(level, towns_, doc)
     assert links.dropped and all(links.how[k] == "record" for k, u in enumerate(level.units) if u.geonames)
+    doc["clean"]["town_names"] = True  # then a label is no reason: the unit's own name is shown
+    towns_.shown = [f"{name} district" for name in towns_.name]
+    assert not link.link(units.load(doc, "admin3", cache, packs), towns_, doc).dropped
 
 
 def test_units_answer_with_their_name_in_each_language(country, tmp_path):

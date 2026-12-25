@@ -40,7 +40,7 @@
     "Manila's districts (Tondo, Ermita) answer as Manila.",
     "Bonifacio Global City answers Makati: the 2018 file draws the boundary Makati and Taguig disputed that way, and Taguig governs it. Pending: the maintainer decides which border to show.",
     "Metro Manila's cities aren't rolled up to Manila: 0.1% of the places there write Manila.",
-    "A town whose name in the world pack is wrong or says what it is (\"Selçuk district\") isn't linked to it: it answers with its official name and has no names in other languages."
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
   ],
   "clean": {
     "replace": [
@@ -76,6 +76,7 @@
     "ignore": [
       "City"
     ],
-    "unlink_misnamed": true
+    "unlink_misnamed": true,
+    "town_names": true
   }
 }
