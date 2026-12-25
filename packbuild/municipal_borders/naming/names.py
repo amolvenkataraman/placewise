@@ -78,6 +78,13 @@ def key(text):
     return "".join(_ABBREVIATIONS.get(w, w) for w in words)
 
 
+def bare(name, local):
+    """Whether a name is only the local one without its accents: "Cesme" for Çeşme."""
+    folded = unicodedata.normalize("NFKD", local.casefold().translate(_LETTERS))
+    folded = "".join(c for c in folded if not unicodedata.combining(c))
+    return name != local and local.casefold() != folded and name.casefold() == folded
+
+
 def similarity(a, b):
     """How alike two keys are, 0 to 1 (difflib's ratio); 0 for names too short to tell."""
     if a == b:
