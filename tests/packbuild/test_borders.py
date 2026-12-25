@@ -128,6 +128,18 @@ def test_a_crumb_cut_off_from_its_new_country_stays():
     assert review.tidy(np.array([west, east]), {(0, 1): shapely.MultiPolygon([crumb])}, []) == {}
 
 
+def test_contested_ground_moves_to_no_third_country():
+    strip, held = shapely.box(9.9, 47, 10, 48), shapely.box(9.9, 47.4, 10, 47.5)
+    moved = review.apart({(0, 1): strip, (2, 1): held}, [held])
+    assert list(moved) == [(0, 1)]
+    assert not moved[0, 1].contains(held.centroid) and moved[0, 1].area == pytest.approx(0.09)
+
+
+def test_ground_two_countries_would_gain_stays():
+    moved = review.apart({(0, 1): shapely.box(0, 0, 2, 1), (0, 2): shapely.box(1, 0, 3, 1)}, [])
+    assert moved[0, 1].equals(shapely.box(0, 0, 1, 1)) and moved[0, 2].equals(shapely.box(2, 0, 3, 1))
+
+
 def test_one_country_alone_reaches_a_few_kilometres():
     near = correct(*world(), official(east=NE_LINE - 2 * KM))[0]
     assert country_at(near, 47.25, NE_LINE - KM) == "iso:DE"
