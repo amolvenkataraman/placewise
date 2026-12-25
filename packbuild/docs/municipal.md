@@ -54,6 +54,12 @@ The level with the most places right is usually the one. Then work down the list
 `check --apply` puts all three kinds of suggestion into the record. They are what places write, not a
 decision: read the diff, take out what is wrong, and check again (a rename can make a link needless).
 
+**Shown under a name unlike the official one** lists linked units whose town an answer would call
+something else in the country's own language, because GeoNames or Wikidata has a wrong name (Lima's
+Miraflores is "san borja"). Where the shown name is wrong, set the unit's link to `""`, so that it
+answers with its official name, and say why in `known_limits`. Old, short and second-language names
+are listed too: those are not wrong.
+
 This is a development measure from data anybody can see. The score of a country is taken by somebody else,
 from borders and addresses the builder never saw: don't tune a record until this number is 100.
 
@@ -90,7 +96,7 @@ from borders and addresses the builder never saw: don't tune a record until this
 | `layers` | the candidate levels, `admin1` to `admin4`. A file has `url`, `sha256`, `size`, `format`, `id`, `names` (BCP-47 tags; `und` when unknown) and maybe `type` (`{"column": ...}` or `{"value": "distrito"}`), `layer` (of a GeoPackage) and `source` (when it isn't the record's). `format` is `geoparquet`, `geojson`, `topojson`, `flatgeobuf`, `geopackage`, `shapefile` or `filegdb` (both zipped), or `pack`: a layer a published pack already has |
 | `town` | the level that is the town |
 | `filter` | `drop`: rows that aren't units at all. `not_municipal`: units that are no town (a lake, a forest, a zone, disputed ground); they stay in the layer, so that no neighbour's name reaches into them. Rules: `column`, one of `equals`, `in` and `matches`, and `why` |
-| `clean` | the names as shown: `replace` ([[pattern, to]]), `strip_prefix`, `strip_suffix`, `title_case`, `spelling` ({as published: as written}), `accents_from_geonames`, `stem` (link a unit to the town in it whose name starts with the same letters, at least so many: Yaltynska and Yalta), `show_tag` (the language of `name`; default `en`, else the first). The published name stays, as an alias |
+| `clean` | the names as shown: `replace` ([[pattern, to]]), `strip_prefix`, `strip_suffix`, `title_case`, `spelling` ({as published: as written}), `accents_from_geonames`, `ignore` (words that make no difference when names are compared: `["City"]`, so that Bacoor City is Bacoor; the name shown keeps them), `stem` (link a unit to the town in it whose name starts with the same letters, at least so many: Yaltynska and Yalta), `show_tag` (the language of `name`; default `en`, else the first). The published name stays, as an alias |
 | `links` | {unit id: GeoNames id}, over the automatic links; `""`: no town |
 | `rollups` | units whose city is a bigger one: `city`, `where` and `why`, or by parent, `{"by": "adm2_pcode", "name": "adm2_name", "matches": "^Kota (.+)$"}`, which finds each city by name inside its group. `"as": "town"`: the units have no name of their own that people use |
 | `known_limits` | what is wrong and stays wrong; the pack's manifest carries it |
@@ -129,4 +135,4 @@ the same columns, not from its own `.pw`; and `packbuild.coverage.grade` lists t
 
 `$M countries --codab ... --geoboundaries ... --research ... --out countries.csv` writes every
 country's candidate source and level with its licence, upstream and what blocks it, most unserved people
-first. `packbuild/municipal_borders/levels.py` holds the hand-written part.
+first. `packbuild/municipal_borders/survey/levels.py` holds the hand-written part.

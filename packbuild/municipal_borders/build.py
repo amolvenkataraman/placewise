@@ -13,8 +13,10 @@ from .. import lockfile
 from ..layer import write_pack
 from ..names import LayerNames, Rank
 from ..names import build as build_names
-from . import files, flag, link, towns, units
+from . import flag
 from . import record as rec
+from .naming import link, towns
+from .read import files, units
 
 log = logging.getLogger(__name__)
 VERSION = "2026.12.2"

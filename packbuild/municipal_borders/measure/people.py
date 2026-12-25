@@ -19,7 +19,7 @@ import numpy as np
 
 from placewise.model import Settings
 
-from ..projection import WORLD_MOLLWEIDE
+from ...projection import WORLD_MOLLWEIDE
 
 log = logging.getLogger(__name__)
 BASE = "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/nlebovits/ghsl/pop-2025"

@@ -77,3 +77,31 @@ def similarity(a, b):
         return 0.0
     m = SequenceMatcher(None, a, b, autojunk=False)
     return m.ratio() if m.real_quick_ratio() >= FUZZY and m.quick_ratio() >= FUZZY else 0.0
+
+
+def script(text):
+    """The script of a name's first letter, as Unicode names it: LATIN, THAI, CJK ..."""
+    return next((unicodedata.name(c, "").split(" ")[0] for c in text if c.isalpha()), "")
+
+
+def unlike(shown, official):
+    """Whether a name is unlike every one of `official` in its script; None: none is in its script."""
+    same = [key(o) for o in official if script(o) == script(shown)]
+    if not same:
+        return None
+    k = key(shown)
+    return not any(
+        similarity(k, o) >= FUZZY or (min(len(k), len(o)) >= 4 and (k in o or o in k)) for o in same
+    )
+
+
+def without(keys, words):
+    """Keys, and each again without a word it starts or ends with (`words` are keys: "city", so that
+    Bacoor City is Bacoor)."""
+    out = set(keys)
+    for k in keys:
+        for w in words:
+            for short in (k.removesuffix(w), k.removeprefix(w)):
+                if len(short) >= 3:
+                    out.add(short)
+    return out

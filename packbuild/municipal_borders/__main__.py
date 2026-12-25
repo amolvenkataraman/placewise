@@ -9,8 +9,10 @@ import sys
 from pathlib import Path
 
 from ..fetch import DEFAULT_CACHE
-from . import build, check, countries, draft, places, suggest
+from . import build
 from . import record as rec
+from .measure import check, places, suggest
+from .survey import countries, draft
 
 
 def main(argv=None):

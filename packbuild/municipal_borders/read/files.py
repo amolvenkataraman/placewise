@@ -15,9 +15,9 @@ import numpy as np
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
-from .. import archive, gpkg
-from ..osm import attr
-from . import record as rec
+from ... import archive, gpkg
+from ...osm import attr
+from .. import record as rec
 
 log = logging.getLogger(__name__)
 _SUFFIX = {
