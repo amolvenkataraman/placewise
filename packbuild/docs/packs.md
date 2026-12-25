@@ -85,11 +85,12 @@ where that country has none and the ground is within 5 km of Natural Earth's lin
   Preah Vihear, Sir Creek ...): packbuild decides no contested ground;
 - ground where the two countries' own lines are more than 500 m apart;
 - ground neither outline covers, such as a river both stop at;
+- ground a move would leave cut off from its new country, under 0.1 km²;
 - 3 km around a town GeoNames has in the country that would lose it.
 
 A worldview's answers don't change: the disputed areas and every view's columns are as before. The
 vertices depend on GEOS, so shapely is pinned in the `borders` dependency group. The world pack grows
-by about 13%, and `world-admin` needs a coarser `--tolerance-m` to stay under its 8 MB.
+by about 14%, and `world-admin` needs a coarser `--tolerance-m` to stay under its 8 MB.
 
 `python -m packbuild.borders WORLD.pw` does the same to a published pack, for a trial without the raw
 sources: its names, search and worldview tables stay the published ones.

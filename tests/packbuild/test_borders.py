@@ -8,7 +8,7 @@ import pytest
 
 shapely = pytest.importorskip("shapely")  # the `borders` dependency group
 
-from packbuild.borders import correct, rules  # noqa: E402
+from packbuild.borders import correct, review, rules  # noqa: E402
 from packbuild.borders.lines import Official  # noqa: E402
 from packbuild.borders.shapes import from_features  # noqa: E402
 from placewise.model import Feature, Outline  # noqa: E402
@@ -106,6 +106,26 @@ def test_a_river_both_outlines_stop_at_stays_where_it_is():
     countries, _, _ = correct(*world(), official(west=west, east=east))
     assert country_at(countries, 47.25, (west + east) / 2) == "iso:AT"
     assert country_at(countries, 47.25, NE_LINE - KM) == "iso:DE"
+
+
+def _tidied(left, closed=()):
+    """What moves from a square to the one east of it when `left` is a pocket the strip left out."""
+    west, east = shapely.box(9, 47, 10, 48), shapely.box(10, 47, 11, 48)
+    strip = shapely.difference(shapely.box(9.98, 47.2, 10, 47.8), left)
+    return review.tidy(np.array([west, east]), {(0, 1): strip}, list(closed)).get((0, 1))
+
+
+def test_a_pocket_left_in_a_strip_goes_with_it_unless_the_ground_is_contested():
+    pocket, large = shapely.box(9.99, 47.5, 9.991, 47.501), shapely.box(9.985, 47.5, 9.995, 47.51)
+    assert _tidied(pocket).contains(pocket.centroid)
+    assert not _tidied(large).contains(large.centroid)
+    assert not _tidied(pocket, closed=[pocket.buffer(0.001)]).contains(pocket.centroid)
+
+
+def test_a_crumb_cut_off_from_its_new_country_stays():
+    west, east = shapely.box(9, 47, 10, 48), shapely.box(10, 47, 11, 48)
+    crumb = shapely.box(9.97, 47.5, 9.971, 47.501)
+    assert review.tidy(np.array([west, east]), {(0, 1): shapely.MultiPolygon([crumb])}, []) == {}
 
 
 def test_one_country_alone_reaches_a_few_kilometres():

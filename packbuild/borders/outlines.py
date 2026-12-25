@@ -48,6 +48,10 @@ def move(countries, admin1, worldviews, cities, official):
     geoms = sound(geoms)
     found = strips.find(geoms, codes, worldviews, official)
     moves, held = review.review(found, geoms, codes, labels, official, cities)
+    closed = [*found.undecided.values(), *(h.ground for h in held)]
+    if (zone := strips.disputed(worldviews)) is not None:
+        closed.append(zone)
+    moves = review.tidy(geoms, moves, closed)
     new = _apply(geoms, {(n, c): [g] for (n, c), g in moves.items()})
     a_columns, a_geoms = admin1
     row_of = {a3: i for i, a3 in enumerate(columns["adm0_a3"])}

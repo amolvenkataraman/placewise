@@ -15,6 +15,7 @@ DISPUTED_KM = 5.0  # around each of Natural Earth's disputed areas nothing moves
 TOWN_KM = 3.0  # around a town GeoNames gives to the country that would lose it, nothing moves
 SEAM_KM = 0.06  # gaps between a country's units narrower than twice this are drawing noise
 MIN_AREA = 1e-7  # square degrees (about 1,000 m2): smaller strips are vertices for nobody
+CRUMB = 1e-5  # square degrees (about 0.1 km2): no smaller exclave is made by a move
 
 # ISO alpha-3 of the countries whose extent is COD-AB's own file for the country, as its source drew
 # it. The global file the admin2 packs use has its edges matched to FAO GAUL's admin 0, which lies
@@ -75,6 +76,9 @@ HELD_PLACES = {
     "Koalou (Benin, Burkina Faso)": (10.9, 0.7, 11.5, 1.5),
     "Lake Malawi (Malawi, Tanzania)": (-11.8, 33.93, -9.45, 35.0),
     "Mont Blanc's summit (France, Italy)": (45.80, 6.80, 45.88, 6.95),
+    # not contested: the US outline is drawn at 1:500,000 and Canada's stops at the shore, so
+    # neither says where in the river the line runs
+    "Horseshoe Falls (Canada, United States)": (43.074, -79.081, 43.082, -79.0725),
 }
 
 

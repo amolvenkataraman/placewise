@@ -52,12 +52,17 @@ def shared_lines(geoms):
     return out
 
 
+def disputed(areas):
+    """Natural Earth's disputed areas and rules.DISPUTED_KM around them, or None without any."""
+    return buffer(union(sound(areas)).simplify(0.002), rules.DISPUTED_KM * KM) if len(areas) else None
+
+
 def find(geoms, codes, areas, official):
     """Strips for the countries `geoms` (their alpha-2 `codes`, "" for a unit without one) with
     `areas`, Natural Earth's disputed areas, left out."""
     geoms = sound(geoms)
     out = Strips(shared_lines(geoms))
-    keep_out = buffer(union(sound(areas)).simplify(0.002), rules.DISPUTED_KM * KM) if len(areas) else None
+    keep_out = disputed(areas)
     trees = {c: STRtree(e) for c, e in official.extents.items()}
     tiles = defaultdict(list)
     for pair, line in out.lines.items():
