@@ -4,37 +4,33 @@
   "status": "draft",
   "reasons": [
     "The commune is the municipality and the town most people name.",
-    "The land registry's communes of 2018, as geoBoundaries copied them, take the place of COD-AB's, which came through EuroGeographics.",
-    "Seven of its names are misspelt or outdated and are put right here. The communes that joined on 1 September 2023 (Bous and Waldbredimus, Grosbous and Wahl) are joined."
+    "The land registry's own borders (ACT, monthly on data.public.lu) of December 2026: 100 communes, the mergers of 1 September 2023 (Bous-Waldbredimus, Groussbus-Wal) made. COD-AB's came through EuroGeographics."
   ],
   "source": {
-    "id": "geoboundaries-pd",
-    "licence": "LicenseRef-public-domain",
+    "id": "act-limites-administratives",
+    "licence": "CC0-1.0",
     "upstream": "Administration du cadastre et de la topographie (ACT), Luxembourg",
-    "date": "2018"
+    "date": "2026-12-05"
   },
   "layers": {
     "admin2": {
-      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LUX/ADM3/geoBoundaries-LUX-ADM3.geojson",
-      "sha256": "3ecac056a45e1a43c597f94e7ba725da31e111b112ecfdb2530b409fc01e6362",
-      "size": 8504488,
-      "format": "geojson",
+      "url": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20261205-041955/limadmin-shp.zip",
+      "sha256": "08e2a65be377aac12a21fb656c30e196eb1e9d9a6b52ad8c4a7891f70b7ef5d4",
+      "size": 9910000,
+      "format": "shapefile",
+      "member": "LIMADM_COMMUNES.shp",
       "id": {
-        "column": "shapeID",
-        "prefix": "geoboundaries:"
+        "column": "LAU2",
+        "prefix": "lau2:"
       },
       "names": [
         {
-          "column": "shapeName",
+          "column": "COMMUNE",
           "tag": "fr"
         }
       ],
       "type": {
         "value": "commune"
-      },
-      "merged": {
-        "74442317B871270400439": "74442317B58399320581066",
-        "74442317B31614496166008": "74442317B49439865420321"
       }
     }
   },
@@ -42,32 +38,23 @@
   "clean": {
     "show_tag": "fr",
     "town_names": true,
-    "names": {
-      "geoboundaries:74442317B84577795194524": "Préizerdaul",
-      "geoboundaries:74442317B3754200420619": "Pétange",
-      "geoboundaries:74442317B33030829183489": "Esch-sur-Sûre",
-      "geoboundaries:74442317B17052895185730": "Erpeldange-sur-Sûre",
-      "geoboundaries:74442317B64888276398049": "Käerjeng",
-      "geoboundaries:74442317B29819870188251": "Vallée de l'Ernz",
-      "geoboundaries:74442317B61804555800752": "Lac de la Haute Sûre",
-      "geoboundaries:74442317B58399320581066": "Bous-Waldbredimus",
-      "geoboundaries:74442317B49439865420321": "Groussbus-Wal"
-    },
     "english": [
-      "geoboundaries:74442317B64888276398049",
-      "geoboundaries:74442317B28490688533466",
-      "geoboundaries:74442317B49439865420321"
-    ]
+      "lau2:0104",
+      "lau2:0103",
+      "lau2:0711"
+    ],
+    "spelling": {
+      "Redange/Attert": "Redange"
+    }
   },
   "links": {
-    "geoboundaries:74442317B57167318898573": "",
-    "geoboundaries:74442317B11635983759972": "",
-    "geoboundaries:74442317B70513793090927": "",
-    "geoboundaries:74442317B40588284563469": "geonames:2960429"
+    "lau2:0201": "",
+    "lau2:0605": "",
+    "lau2:0808": "",
+    "lau2:0503": "geonames:2960429"
   },
   "rollups": [],
   "known_limits": [
-    "Borders of 2018, with the two mergers of 2023.",
     "People often write the village: it answers with its commune.",
     "Where GeoNames shows a commune's town in Luxembourgish (Konsdref for Consdorf), the English name is that one.",
     "The world pack still has the three districts abolished in 2015 as admin 1; the twelve cantons are in no pack."

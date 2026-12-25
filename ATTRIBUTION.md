@@ -17,7 +17,7 @@ should still read each licence for its own obligations.
 | [OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)](https://data.humdata.org/dataset/cod-ab-global) | CC-BY-3.0-IGO | world-admin2/admin2, world/countries, world/admin1, world-views/disputed, chn/admin2, kor/sigungu, bra/municipios, mex/municipios, idn/kabupaten, ukr/raions, pak/districts |
 | [geoBoundaries gbOpen (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-4.0 | world-admin2/admin2, world/countries, world/admin1, lva-municipal/admin2, lva-states/states |
 | [geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-3.0-IGO | world-admin2/admin2, world/countries, world/admin1 |
-| [geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)](https://www.geoboundaries.org) | LicenseRef-public-domain | world-admin2/admin2, world/countries, world/admin1, lux-municipal/admin2 |
+| [geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)](https://www.geoboundaries.org) | LicenseRef-public-domain | world-admin2/admin2, world/countries, world/admin1 |
 | [geoBoundaries gbOpen China ADM2 (county level, stated PDDL)](https://www.geoboundaries.org) | PDDL-1.0 | - |
 | [Large Scale International Boundaries (LSIB), U.S. Department of State](https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2) | LicenseRef-public-domain | world-views/usa |
 | [placewise curated datasets: worldviews (datasets/worldviews)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | world/countries, world/admin1, world/worldviews, world-water/marine, world-water/lakes |
@@ -42,6 +42,7 @@ should still read each licence for its own obligations.
 | [Administrative enheter 2024, Kartverket](https://kartkatalog.geonorge.no) | CC-BY-4.0 | nor-municipal/admin2, nor-states/states |
 | [Register prostorskih enot (register of spatial units), GURS](https://www.e-prostor.gov.si) | CC-BY-4.0 | svn-municipal/admin2, svn-states/states |
 | [Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria](https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1) | CC-BY-4.0 | aut-municipal/admin3, aut-states/states |
+| [Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie](https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/) | CC0-1.0 | lux-municipal/admin2 |
 | [GeoNames](https://www.geonames.org) | CC-BY-4.0 | world/country_facts, world/cities, world-towns/towns (names), world/admin1 (alias columns), world/countries (alias columns), package: constants/countries/<country>/cities.py (generated), world-postal/postal, usa-zip/zcta |
 | [Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0](https://cldr.unicode.org) | Unicode-3.0 | world/country_facts, package: constants/countries/currency_codes.py (generated) |
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
@@ -92,7 +93,7 @@ should still read each licence for its own obligations.
 | boundaries | ita | Confini delle unità amministrative a fini statistici, 1 January 2026, Istat |
 | boundaries | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan |
 | boundaries | kor | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
-| boundaries | lux | geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab) |
+| boundaries | lux | Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie |
 | boundaries | lva | geoBoundaries gbOpen (William & Mary geoLab) |
 | boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap's parishes (ODbL) ship in the opt-in share-alike pack world-country-sa (docs/share-alike.md). See placewise-data research/china-family.md. |
 | boundaries | mex | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
@@ -307,13 +308,11 @@ geoBoundaries ADM2 files whose boundaryLicense is CC BY 3.0 IGO and whose upstre
 
 ## geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)
 
-- Credit: geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER; Luxembourg: Administration du cadastre et de la topographie, 2018), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
 - Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://www.geoboundaries.org
 
 geoBoundaries ADM2 files whose boundaryLicense is 'Public Domain' with a credible upstream: the US Census Bureau (17 U.S.C. 105) for Puerto Rico, Guam and the Northern Mariana Islands, and Stanford EarthWorks' Benin communes (2007). Public-domain claims whose upstream is Wikipedia, Wikimedia Commons, Pixabay or geoBoundaries itself (e.g. El Salvador, Algeria, Jordan, Georgia, Suriname) are not credible grants and are not registered. Measured for admin 2 coverage; read by no pack yet.
-
-geoBoundaries' file of Luxembourg (GitHub commit 8ce2700): the 102 communes of 2018. geoBoundaries says public domain, the INSPIRE record CC0 1.0 (read second hand; data.public.lu could not be opened). Seven names are put right and the mergers of 2023 made in packbuild/municipal_records/LUX.json.
 
 ## geoBoundaries gbOpen China ADM2 (county level, stated PDDL)
 
@@ -526,6 +525,14 @@ Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), upd
 - Website: https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1
 
 Licence per the publisher's page (read 2026-12-25): "Lizenz Creative Commons Namensnennung 4.0 International". Read from a copy on GitHub (ginseng666/GeoJSON-TopoJSON-Austria, commit 81df08c of 2021-08-18) that keeps 5% of the vertices. 2,095 Gemeinden of 2021; Matrei am Brenner is made here from its three former Gemeinden (1 January 2022).
+
+## Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie
+
+- Credit: Administration du cadastre et de la topographie (Luxembourg), Limites administratives, 5 December 2026, https://data.public.lu, CC0 1.0
+- Licence: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`)
+- Website: https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/
+
+The publisher's own file (EPSG:2169), written again every month: the 100 communes since 1 September 2023. The portal gives its licence as Creative Commons Zero (CC0).
 
 ## GeoNames
 

@@ -83,7 +83,7 @@
         "name": "geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)",
         "url": "https://www.geoboundaries.org",
         "licence": "LicenseRef-public-domain",
-        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER; Luxembourg: Administration du cadastre et de la topographie, 2018), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
+        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
         "used_in": [
           "world-admin2/admin2",
           "world/countries",
@@ -769,18 +769,18 @@
     ],
     "lux": [
       {
-        "id": "geoboundaries-pd",
-        "name": "geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)",
-        "url": "https://www.geoboundaries.org",
-        "licence": "LicenseRef-public-domain",
-        "credit": "geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER; Luxembourg: Administration du cadastre et de la topographie, 2018), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.",
+        "id": "act-limites-administratives",
+        "name": "Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie",
+        "url": "https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/",
+        "licence": "CC0-1.0",
+        "credit": "Administration du cadastre et de la topographie (Luxembourg), Limites administratives, 5 December 2026, https://data.public.lu, CC0 1.0",
         "used_in": [
           "lux-municipal/admin2"
         ],
         "downloads": {
-          "lux_adm3": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LUX/ADM3/geoBoundaries-LUX-ADM3.geojson"
+          "limadmin": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20261205-041955/limadmin-shp.zip"
         },
-        "notes": "geoBoundaries' file of Luxembourg (GitHub commit 8ce2700): the 102 communes of 2018. geoBoundaries says public domain, the INSPIRE record CC0 1.0 (read second hand; data.public.lu could not be opened). Seven names are put right and the mergers of 2023 made in packbuild/municipal_records/LUX.json."
+        "notes": "The publisher's own file (EPSG:2169), written again every month: the 100 communes since 1 September 2023. The portal gives its licence as Creative Commons Zero (CC0)."
       }
     ]
   },
