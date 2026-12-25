@@ -40,8 +40,8 @@ sublocality within 2 km of its point.
 `town_names` lets a linked town take the unit's names ("Buca") before the world pack's ("Buca district")
 in the languages the unit has; the world pack keeps the id and the other languages, and curated names win.
 Leave a unit out where its names are the district's and not the town's ("Mueang Chiang Mai", "Buk-gu,
-Pohang-si"), and a language where the name is a romanisation no better than the world pack's: Turkey's
-`name_en` "Nevsehir" would replace "Nevşehir", so its towns say `("tr",)`.
+Pohang-si"), and a language where the name is a romanisation no better than the world pack's. The
+engine leaves out only one that is the town's name without its accents ("Nevsehir").
 """
 
 import dataclasses

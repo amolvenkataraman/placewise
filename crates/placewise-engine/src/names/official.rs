@@ -3,9 +3,10 @@
 //!
 //! Only the names a unit's row says are the town's (`town_names`: their tags, or "1" for all): a
 //! district is often named otherwise than its town ("Mueang Chiang Mai" for Chiang Mai, "Buk-gu,
-//! Pohang-si" for Pohang), or has an English name that is only its name without accents, and such a
-//! name would replace a better one. Only names whose language the unit states (`name_<tag>`), and never over a curated name (placewise-data `datasets/names`: contested and
-//! corrected names).
+//! Pohang-si" for Pohang), and such a name would replace a better one. Only names whose language the
+//! unit states (`name_<tag>`), never over a curated name (placewise-data `datasets/names`: contested
+//! and corrected names), and never a name the town has already, its accents lost: COD-AB's English
+//! "Nevsehir" says less than "Nevşehir".
 
 use std::collections::BTreeMap;
 use std::sync::Arc;
@@ -18,6 +19,7 @@ use crate::consts::{
     ADMIN2_LAYER, ADMIN3_LAYER, ADMIN4_LAYER, CITIES, GEONAMES_FIELD, LIST_SEPARATOR, MUNICIPAL_FIELD,
     TOWN_NAMES_FIELD,
 };
+use crate::naming::rules::fold;
 
 /// The source of a curated name in the names tables (packbuild.localnames).
 const CURATED: &str = "override";
@@ -39,6 +41,12 @@ pub(super) struct Official {
     tables: Vec<Table>,
     /// cities row -> (table, unit row)
     units: BTreeMap<usize, (usize, usize)>,
+}
+
+/// Whether `text` is `better` with its accents lost ("Nevsehir", "Diyarbakir").
+fn stripped(text: &str, better: &str) -> bool {
+    let plain = |s: &str| fold(s).replace('ı', "i"); // no decomposition has the dotless i
+    text.is_ascii() && !better.is_ascii() && plain(text) == plain(better)
 }
 
 impl Official {
@@ -105,7 +113,10 @@ impl Official {
         for (tag, column) in t.names.iter().filter(|(tag, _)| ours(tag)) {
             let text = column.get(unit);
             let curated = |c: &Cand<'_>| c.display && c.entry.source == CURATED;
-            if text.is_empty() || table.iter().any(|c| curated(c) && replaces(tag, c.entry.tag)) {
+            if text.is_empty()
+                || table.iter().any(|c| curated(c) && replaces(tag, c.entry.tag))
+                || table.iter().any(|c| stripped(text, c.entry.text))
+            {
                 continue;
             }
             for c in table.iter_mut().filter(|c| replaces(tag, c.entry.tag)) {
@@ -128,5 +139,17 @@ impl Official {
         });
         out.extend(table);
         out
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::stripped;
+
+    #[test]
+    fn a_name_without_its_accents_says_nothing_new() {
+        assert!(stripped("Nevsehir", "Nevşehir") && stripped("Diyarbakir", "Diyarbakır"));
+        assert!(!stripped("Parañaque", "Paranaque") && !stripped("Buca", "Buca district"));
+        assert!(!stripped("Kaş", "Kaş") && !stripped("Kas", "Kas") && !stripped("Kars", "Kaş"));
     }
 }

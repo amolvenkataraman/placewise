@@ -336,9 +336,10 @@ where no borders are published (columns: `docs/pack-format.md`, "Municipal units
   nothing; `admin2` or `admin3` still names the district.
 - **Names.** A linked town has the world pack's names in every language. Where the unit's
   `town_names` says that its names, in all or some languages, are the town's official ones, those
-  come first ("Buca", not GeoNames' "Buca district"), as a national pack's own names do
-  ([Where names come from](#where-names-come-from)); curated names still win. They hold wherever the
-  place is named: lookups, `get`, `find`.
+  come first ("Buca", not GeoNames' "Buca district"), as a national pack's own names do ([Where
+  names come from](#where-names-come-from)); curated names still win, and a name that is only the
+  town's without its accents ("Nevsehir") is left out. They hold wherever the place is named:
+  lookups, `get`, `find`.
 - **`sources`** name the unit's layer for both (`"jpn/admin3:polygon"`), also where the place is the
   world pack's. A drawn unit's rule is `derived`, and `Match.derived` is True. Where such units were
   measured, `Match.accuracy` is how often they were right, in percent, also where the place is the
