@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from packbuild import quality, quality_ids
+from packbuild.quality_points import check_points
 
 HERE = np.array([[45.0, 35.0]])
 
@@ -320,6 +321,14 @@ def test_a_city_across_the_border_from_itself():
     assert _keys(quality.check_borders(geo)) == [("border", "saeckingen")]
     geo.results[0] = _in("DE")
     assert quality.check_borders(geo) == []
+
+
+def test_a_well_known_place_answered_as_its_neighbours():
+    points = (("VA", "St Peter's Basilica", 0.0, 0.0), ("IT", "Castel Sant'Angelo", 1.0, 0.0))
+    geo = _Lookups([_in("IT"), _in("IT")], {})
+    assert _keys(check_points(geo, points)) == [("border", "St Peter's Basilica")]
+    geo.results[0] = _in("VA")
+    assert check_points(geo, points) == []
 
 
 def _unit(ident, name):

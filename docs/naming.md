@@ -232,8 +232,8 @@ to such lines, and "· approximate border" where the match is `derived`.
 ## Borders and islands
 
 The country comes from the world pack's polygons: Natural Earth's at 1:10m, whose land borders lie a
-kilometre or two off, corrected by the countries' own published lines where both sides agree on them
-(packbuild/docs/packs.md, "Land borders"). Packs up to 2026.12.1 are not corrected: there Bad
+kilometre or two off, corrected by the countries' own published lines, except on contested ground and
+where two of them disagree (packbuild/docs/packs.md, "Land borders"). Packs up to 2026.12.1 are not corrected: there Bad
 Säckingen, Germany, answers Switzerland, downtown Niagara Falls, New York, is in Canada and the
 Petrapole checkpoint, India, in Bangladesh. Natural Earth also has no Treasure Island in San Francisco
 Bay. Where a country pack is open, its first-level units decide instead (the compiled engine's

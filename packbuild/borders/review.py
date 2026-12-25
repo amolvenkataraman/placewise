@@ -51,25 +51,35 @@ def review(strips, geoms, codes, labels, official, towns):
             hold(box, name, contested=True)
         if codes[c] not in official.extents:  # only n's line speaks: the strip must reach c's ground
             ground = shapely.MultiPolygon([p for p in polygons(ground) if p.dwithin(geoms[c], 2e-6)])
-        if not {codes[n], codes[c]} <= set(official.extents) or not {codes[n], codes[c]} & official.own:
-            line = strips.lines[min(n, c), max(n, c)]
-            far = shapely.difference(ground, buffer(line.simplify(0.002), rules.ONE_SIDED_KM * KM))
+        if codes[n] not in official.extents:
+            line, limit = strips.lines[min(n, c), max(n, c)], rules.ONE_SIDED_KM
+            far = shapely.difference(ground, buffer(line.simplify(0.002), limit * KM))
             far = [p for p in polygons(far) if p.area > rules.MIN_AREA]
             if far:
-                zone = buffer(union(shapely.box(*p.bounds) for p in far), rules.ONE_SIDED_KM * KM)
-                hold(zone, f"one country's line, over {rules.ONE_SIDED_KM:g} km from Natural Earth's")
+                zone = union(
+                    p if _reach(p, line) <= 2 * limit else buffer(shapely.box(*p.bounds), limit * KM)
+                    for p in far
+                )
+                hold(zone, f"one country's line, over {limit:g} km from Natural Earth's")
         inside = np.sort(tree.query(ground, predicate="intersects"))
         for k in inside[town_codes[inside] == labels[n]].tolist():
             hold(buffer(points[k], rules.TOWN_KM * KM), f"GeoNames has {names[k]} in {labels[n]}")
         ground = shapely.MultiPolygon([p for p in polygons(ground) if p.area > rules.MIN_AREA])
         if not ground.is_empty:
             moves[n, c] = ground
-    return apart(moves, [h.ground for h in held if h.contested]), held
+    own = {c for _, c in moves if codes[c] in official.extents}
+    return apart(moves, [h.ground for h in held if h.contested], own), held
 
 
-def apart(moves, contested):
+def _reach(ground, line):
+    """How far from `line` the ground goes, in kilometres."""
+    return shapely.distance(shapely.points(shapely.get_coordinates(ground)), line).max() / KM
+
+
+def apart(moves, contested, own=()):
     """`moves` without `contested` ground, which another pair's strip can reach where three countries
-    meet, and without ground two countries would gain: it stays with the one that has it."""
+    meet, and without ground two countries would gain: it stays with the one that has it, unless one
+    alone of the two claims it with a line of its `own` (the loser's line leaves it to all beside it)."""
     zones = defaultdict(list)
     if contested:
         zone = union(contested)
@@ -81,8 +91,9 @@ def apart(moves, contested):
             if a[0] == b[0] and moves[a].intersects(moves[b]):
                 both = areal(shapely.intersection(moves[a], moves[b]))
                 if not both.is_empty:
-                    zones[a].append(both)
-                    zones[b].append(both)
+                    for key, other in ((a, b), (b, a)):
+                        if other[1] in own or key[1] not in own:
+                            zones[key].append(both)
     out = {key: areal(shapely.difference(moves[key], union(zones[key]))) if zones[key] else moves[key]
            for key in moves}  # fmt: skip
     return {key: g for key, g in out.items() if not g.is_empty}

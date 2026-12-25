@@ -3,12 +3,17 @@
 Two square countries, AT west of the line at 10 E and DE east of it, 47-48 N. Natural Earth draws the
 line at 10 E; the official one is given per test."""
 
+import json
+from pathlib import Path
+
 import numpy as np
 import pytest
 
 shapely = pytest.importorskip("shapely")  # the `borders` dependency group
 
-from packbuild.borders import correct, review, rules  # noqa: E402
+from packbuild import quality_points  # noqa: E402
+from packbuild.admin2 import candidates  # noqa: E402
+from packbuild.borders import correct, lines, review, rules  # noqa: E402
 from packbuild.borders.lines import Official  # noqa: E402
 from packbuild.borders.shapes import from_features  # noqa: E402
 from placewise.constants.countries.countries import BY_ALPHA2  # noqa: E402
@@ -53,12 +58,12 @@ def world(codes=("AT", "DE"), areas=(), cities=()):
     )
 
 
-def official(west=None, east=None, codes=("AT", "DE"), own=True):
+def official(west=None, east=None, codes=("AT", "DE")):
     out = Official()
     for code, line, (a, b) in ((codes[0], west, (9, None)), (codes[1], east, (None, 11))):
         if line is not None:
             box_ = shapely.box(a if a is not None else line, 47, b if b is not None else line, 48)
-            out.add(code, [box_], f"source-{code}", own)
+            out.add(code, [box_], f"source-{code}")
     return out
 
 
@@ -136,21 +141,81 @@ def test_contested_ground_moves_to_no_third_country():
     assert not moved[0, 1].contains(held.centroid) and moved[0, 1].area == pytest.approx(0.09)
 
 
-def test_no_line_is_taken_from_a_country_whose_files_may_not_be_used():
-    """COD-AB files whose own page names GADM, OpenStreetMap, the old FAO GAUL or humanitarian use only,
-    from the country's file or a shipped layer alike; the neighbour's line speaks alone."""
-    refused = {"MY", "HU", "KZ", "CM", "TR", "MZ", "CF", "AZ", "BY", "CG", "TG", "OM"}
-    assert refused <= set(rules.NO_LINE) and all(rules.NO_LINE.values())
+def test_no_line_comes_from_a_file_the_project_refuses_or_holds():
+    """The countries packbuild.admin2.candidates refuses or holds for their origin, and every country
+    whose record is refused or undecided for it: GADM, OpenStreetMap, EuroGeographics, old GAUL ..."""
+    held = {*candidates.COD_REFUSED, *candidates.COD_HELD}
+    assert {"BGR", "CHE", "CZE", "HUN", "MDA", "MOZ", "POL", "ROU", "SVK", "TUR"} <= held
+    assert not held & set(rules.ORIGIN_LINES) and all(map(rules.refused, held))
     assert not {BY_ALPHA2[c].alpha3 for c in rules.NO_LINE} & set(rules.ORIGIN_LINES)
-    line = NE_LINE - 2 * KM
-    for own in (True, False):
-        found = official(west=line, east=line, codes=("BG", "TR"), own=own)
-        assert set(found.extents) == {"BG"}
+    # records refused because their units are no towns, or for a file that isn't COD-AB's
+    unfit = {"AUS", "GBR", "GRC", "IRL", "JAM", "KHM", "LAO", "NZL", "URY", "UZB", "ZAF"}
+    for folder in ("municipal_records", "state_records"):
+        for path in sorted((Path(rules.__file__).parent.parent / folder).glob("*.json")):
+            record = json.loads(path.read_text(encoding="utf-8"))
+            if record["status"] in ("refused", "needs-decision") and path.stem not in unfit:
+                assert rules.refused(path.stem), f"{path.stem}: a record holds it, and its line is used"
+
+
+def test_only_a_countrys_own_units_in_a_pack_are_its_line(monkeypatch):
+    """COD-AB's units have FAO GAUL's outer edge; of the others the states come first."""
+
+    class Pack(list):
+        name = "x"
+
+    def units(name, sources, codes, west):
+        rows = [box(47, west, 48, 10)] * len(codes)
+        columns = {"id": list(codes), "country": list(codes), "source": list(sources)}
+        return _Layer(name, columns, rows)
+
+    pack = Pack([units("admin2", ["ocha-cod-ab", "bkg-vg250", "x"], ["AT", "DE", "HK"], 9),
+                 units("states", ["bkg-vg250"], ["DE"], 9.5),
+                 units("lakes", ["hydrolakes"], ["-"], 9)])  # fmt: skip
+    monkeypatch.setattr("placewise.packs.open_pack", lambda path: pack)
+    monkeypatch.setattr(lines, "from_layer", lambda layer: layer.outlines)
+    found = lines.read(packs=["x.pw"])
+    assert found.sources == {"DE": "bkg-vg250"} and found.extents["DE"][0].bounds[0] == 9.5
+    assert len(found.lakes) == 1
+    pack[:] = [units("provinces", ["statcan"], ["ON"], 9)]
+    pack.name = "can"
+    with pytest.raises(ValueError, match="lakes"):
+        lines.read(packs=["x.pw"])
+    pack.append(units("lakes", ["hydrolakes"], ["-"], 9))
+    assert lines.read(packs=["x.pw"]).sources == {"CA": "statcan"}
+
+
+class _Layer:
+    def __init__(self, name, columns, outlines):
+        self.name, self.columns, self.fields, self.sources = name, columns, columns, ("s",)
+        self.outlines = [shapely.Polygon([(x, y) for y, x in o.rings[0]]) for o in outlines]
+
+    def column(self, name):
+        return self.columns[name]
 
 
 def test_ground_two_countries_would_gain_stays():
     moved = review.apart({(0, 1): shapely.box(0, 0, 2, 1), (0, 2): shapely.box(1, 0, 3, 1)}, [])
     assert moved[0, 1].equals(shapely.box(0, 0, 1, 1)) and moved[0, 2].equals(shapely.box(2, 0, 3, 1))
+
+
+def test_ground_a_line_leaves_goes_to_the_neighbour_whose_own_line_has_it():
+    """Gabon's line leaves Ebebiyin out: to Equatorial Guinea, whose has it, and to Cameroon, which has
+    no line here."""
+    ground = {(0, 1): shapely.box(0, 0, 2, 1), (0, 2): shapely.box(1, 0, 3, 1)}
+    moved = review.apart(ground, [], own={1})
+    assert moved[0, 1].equals(shapely.box(0, 0, 2, 1)) and moved[0, 2].equals(shapely.box(2, 0, 3, 1))
+
+
+def test_a_strip_a_little_too_wide_is_cut_there_alone():
+    """Vietnam's line reaches 9.9 km at the coast beside Móng Cái: the town itself, 1 km in, moves."""
+    near, wide = NE_LINE - KM, NE_LINE - 6 * KM
+    line = shapely.Polygon([(near, 47), (11, 47), (11, 48), (near, 48),
+                            (near, 47.55), (wide, 47.5), (near, 47.45)])  # fmt: skip
+    evidence = Official()
+    evidence.add("DE", [line], "s")
+    countries, _, report = correct(*world(), evidence)
+    assert country_at(countries, 47.44, NE_LINE - KM / 2) == "iso:DE"
+    assert country_at(countries, 47.5, NE_LINE - 5.5 * KM) == "iso:AT" and report.held
 
 
 def test_one_country_alone_reaches_a_few_kilometres():
@@ -185,23 +250,44 @@ def test_a_town_that_says_otherwise_stops_the_move_around_it():
 def test_a_gap_between_a_countrys_units_is_not_the_neighbours():
     out = Official()
     units = [shapely.box(9, 47, 10, 47.4999), shapely.box(9, 47.5001, 10, 48)]
-    out.add("AT", units, "s", True)
+    out.add("AT", units, "s")
     assert correct(*world(), out)[2].moves == {}
 
 
-def test_a_line_of_its_own_comes_before_one_matched_to_the_neighbours():
-    evidence = official(west=NE_LINE - 2 * KM, own=False)
-    wavy = [(11, 47), (11, 48)] + [(NE_LINE - (2.2 + 0.1 * (k % 2)) * KM, y)
-                                   for k, y in enumerate(np.linspace(48, 47, 9))]  # fmt: skip
-    evidence.add("DE", [shapely.Polygon(wavy)], "own", True)
-    _, _, report = correct(*world(), evidence)
-    assert report.strips.taken == {(0, 1): 1}
+def test_a_line_that_leaves_ground_to_the_neighbour_reaches_further():
+    """Uzbekistan's leaves Zhetisay to Kazakhstan; Natural Earth has it Uzbek."""
+    line, point = NE_LINE - 7 * KM, (47.25, NE_LINE - KM)
+    assert country_at(correct(*world(), official(west=line))[0], *point) == "iso:DE"
+    assert country_at(correct(*world(), official(east=line))[0], *point) == "iso:AT"
+
+
+def test_a_line_that_stops_at_a_shore_gives_no_lake_away():
+    """The US states end at the shore of Lake Ontario, Malawi's districts at Lake Malawi's: a trial pack
+    had half of either lake in the country across it."""
+    shore = NE_LINE - 7 * KM
+    evidence = Official(lakes=[shapely.box(shore, 47.2, 10.1, 47.3)])
+    evidence.add("AT", [shapely.box(9, 47, NE_LINE, 48).difference(evidence.lakes[0])], "s")
+    countries, _, _ = correct(*world(), evidence)
+    for lon in (NE_LINE - KM, shore + KM / 4, shore - KM / 4):
+        assert country_at(countries, 47.25, lon) == "iso:AT"
+    evidence = Official()  # what it does without
+    evidence.add(
+        "AT", [shapely.box(9, 47, NE_LINE, 48).difference(shapely.box(shore, 47.2, 10.1, 47.3))], "s"
+    )
+    assert country_at(correct(*world(), evidence)[0], 47.25, NE_LINE - KM) == "iso:DE"
 
 
 def test_india_brings_no_line_and_held_pairs_are_sorted():
     out = Official()
-    out.add("IN", [shapely.box(0, 0, 1, 1)], "indiapost", True)
+    out.add("IN", [shapely.box(0, 0, 1, 1)], "indiapost")
     assert out.extents == {}
     assert all(pair == tuple(sorted(pair)) for pair in rules.HELD_PAIRS)
     assert rules.held_pair("UA", "RU") and rules.held_pair("ne:KAB", "KZ") and rules.held_pair("LB", "IL")
     assert rules.held_pair("DE", "CH") == ""
+
+
+def test_no_place_the_quality_check_asks_lies_on_held_ground():
+    """Everest Base Camp and Kodari may follow Nepal's line; Humla and pillar 57 in Dolakha may not."""
+    for code, name, lat, lon in quality_points.POINTS:
+        for place, (south, west, north, east) in rules.HELD_PLACES.items():
+            assert not (south <= lat <= north and west <= lon <= east), (code, name, place)
