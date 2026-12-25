@@ -1,8 +1,9 @@
 """Places people know beside a border, each with the country it is in: `border` of packbuild.quality asks
-them beside the world pack's cities, which are towns, so that a small country with one town, or a border
-in the mountains, is looked at too. Until data 2026.12.1 St Peter's Basilica answered Italy, Pas de la
-Casa France, Beausoleil Monaco and Everest Base Camp in Nepal China. Points of ours, read off no map
-layer; none on ground anybody contests."""
+them beside the world pack's cities, which are towns, so that a small country with one town, a border in
+the mountains and a lake are looked at too. Until data 2026.12.1 St Peter's Basilica answered Italy, Pas
+de la Casa France, Beausoleil Monaco and Everest Base Camp in Nepal China; a trial pack gave the southern
+half of Lake Ontario to Canada. Points of ours, read off no map layer; none on ground anybody contests
+(`areas` asks there)."""
 
 # (alpha-2 of the country, place, lat, lon)
 POINTS = (
@@ -29,7 +30,6 @@ POINTS = (
     ("AD", "Pas de la Casa", 42.5425, 1.7336),
     ("AD", "Sant Julià de Lòria", 42.4637, 1.4913),
     ("ES", "La Seu d'Urgell", 42.3582, 1.4563),
-    ("GI", "Main Street, Gibraltar", 36.1408, -5.3536),
     ("ES", "La Línea de la Concepción", 36.1681, -5.3480),
     ("MO", "Senado Square", 22.1935, 113.5399),
     ("MO", "Cotai", 22.1480, 113.5630),
@@ -37,6 +37,18 @@ POINTS = (
     ("HK", "Central", 22.2819, 114.1582),
     ("HK", "Sheung Shui", 22.5010, 114.1280),
     ("CN", "Luohu, Shenzhen", 22.5390, 114.1200),
+    ("US", "Lake Ontario off Rochester", 43.5000, -77.5000),
+    ("CA", "Lake Ontario off Oshawa", 43.7500, -78.8000),
+    ("US", "Lake Superior off Marquette", 46.9000, -87.2000),
+    ("CA", "Lake Superior off Marathon", 48.4000, -86.7000),
+    ("US", "Lake Erie off Cleveland", 41.7000, -81.7000),
+    ("CA", "Lake Erie off Port Stanley", 42.5000, -81.2000),
+    ("US", "Lake Huron off Alpena", 45.0000, -83.0000),
+    ("MW", "Lake Chilwa", -15.3000, 35.6500),
+    ("MW", "Lake Malawi off Nkhotakota", -12.9000, 34.4000),
+    ("UG", "Lake Victoria off Entebbe", -0.3000, 32.6000),
+    ("KE", "Lake Victoria, Winam Gulf", -0.3000, 34.4000),
+    ("TZ", "Lake Victoria off Mwanza", -2.0000, 32.9000),
     ("NP", "Everest Base Camp (south)", 28.0043, 86.8557),
     ("NP", "Gorak Shep", 27.9809, 86.8285),
     ("NP", "Kodari", 27.9720, 85.9610),

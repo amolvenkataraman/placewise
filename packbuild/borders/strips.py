@@ -5,7 +5,8 @@ kilometre. Ground Natural Earth has
 in country n goes to c where c's line is the one taken and encloses it, or where n's is, leaves it out,
 and c's own (if it has one) encloses it. Where both have a line, and they part by more than
 rules.AGREE_KM (ground claimed by both, or by neither), nothing moves: the strip is returned as
-`undecided`.
+`undecided`. Where only n has a line, a lake it leaves out stays too: the line may stop at the shore, as
+Malawi's does.
 
 The work is done in tiles of one degree along the borders: overlays of whole countries take hours."""
 
@@ -64,6 +65,7 @@ def find(geoms, codes, areas, official):
     out = Strips(shared_lines(geoms))
     keep_out = disputed(areas)
     trees = {c: STRtree(e) for c, e in official.extents.items()}
+    lakes = STRtree(official.lakes)
     tiles = defaultdict(list)
     for pair, line in out.lines.items():
         if not any(codes[i] in trees for i in pair):
@@ -79,6 +81,7 @@ def find(geoms, codes, areas, official):
     seen = defaultdict(lambda: [0, 0.0])  # (pair, row) -> vertices and length of its official line
     for at, pairs in sorted(tiles.items()):
         cut[at] = _cut(at, pairs, geoms, codes, official, trees, out.lines, seen)
+        cut[at] += (_shores(at, official.lakes, lakes),)
     for pair in out.lines:
         density = {i: seen[pair, i][0] / seen[pair, i][1] for i in pair if seen[pair, i][1] > 0}
         if density:
@@ -118,7 +121,15 @@ def _cut(at, pairs, geoms, codes, official, trees, lines, seen):
     return ground, extent
 
 
-def _tile(at, pairs, ground, extent, out, keep_out, moves, undecided):
+def _shores(at, lakes, tree):
+    """The lakes in the tile and rules.LAKE_KM around them."""
+    x, y = at
+    box = shapely.box(x - MARGIN, y - MARGIN, x + 1 + MARGIN, y + 1 + MARGIN)
+    near = [areal(shapely.intersection(lakes[k], box)) for k in np.sort(tree.query(box))]
+    return union([buffer(g.simplify(0.001), rules.LAKE_KM * KM) for g in near if not g.is_empty])
+
+
+def _tile(at, pairs, ground, extent, shores, out, keep_out, moves, undecided):
     x, y = at
     core = shapely.box(x, y, x + 1, y + 1)
     box = shapely.box(x - MARGIN, y - MARGIN, x + 1 + MARGIN, y + 1 + MARGIN)
@@ -133,8 +144,8 @@ def _tile(at, pairs, ground, extent, out, keep_out, moves, undecided):
                            shapely.intersection(shapely.union(*(ground[i] for i in pair)), band))  # fmt: skip
         for n, c in (pair, pair[::-1]):
             strip = _strip(shapely.intersection(ground[n], band), n, c, extent, out.taken[pair])
-            if strip is None:
-                continue
+            if c not in extent:
+                strip = shapely.difference(strip, shores)
             if apart is not None:
                 strip = shapely.difference(strip, apart)
             if keep_out is not None:

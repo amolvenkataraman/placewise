@@ -18,6 +18,7 @@ ONE_SIDED_KM = 5.0  # and when the only line is the one that gains by it: past t
 #                     going on. A line that leaves ground to the neighbour is believed: Uzbekistan's
 #                     leaves Zhetisay to Kazakhstan, which Natural Earth has 20 km inside Uzbekistan
 DISPUTED_KM = 5.0  # around each of Natural Earth's disputed areas nothing moves
+LAKE_KM = 1.0  # a lone line that leaves a lake out may only stop at its shore: this far around, nothing moves
 TOWN_KM = 3.0  # around a town GeoNames gives to the country that would lose it, nothing moves
 SEAM_KM = 0.06  # gaps between a country's units narrower than twice this are drawing noise
 MIN_AREA = 1e-7  # square degrees (about 1,000 m2): smaller strips are vertices for nobody
@@ -96,6 +97,12 @@ HELD_PLACES = {
     "Sir Creek (India, Pakistan)": (23.4, 68.0, 24.0, 68.8),
     "Susta (India, Nepal)": (27.2, 83.7, 27.6, 84.15),
     "Al-Fashaga (Ethiopia, Sudan)": (13.2, 35.6, 14.5, 36.8),
+    # settled by the treaty of 1961, but Nepal's government lists these as open (a panel of 2021 on
+    # Humla, pillar 57 in Dolakha); Everest and Kodari are not among them
+    "Humla (China, Nepal)": (29.85, 81.15, 30.55, 82.6),
+    "Gorkha (China, Nepal)": (28.25, 84.4, 28.85, 85.2),
+    "Dolakha (China, Nepal)": (27.88, 86.02, 28.25, 86.45),
+    "Kimathanka (China, Nepal)": (27.75, 87.3, 28.0, 87.6),
     "Koalou (Benin, Burkina Faso)": (10.9, 0.7, 11.5, 1.5),
     "Lake Malawi (Malawi, Tanzania)": (-11.8, 33.93, -9.45, 35.0),
     "Mont Blanc's summit (France, Italy)": (45.80, 6.80, 45.88, 6.95),

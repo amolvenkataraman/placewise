@@ -11,6 +11,7 @@ import pytest
 
 shapely = pytest.importorskip("shapely")  # the `borders` dependency group
 
+from packbuild import quality_points  # noqa: E402
 from packbuild.admin2 import candidates  # noqa: E402
 from packbuild.borders import correct, lines, review, rules  # noqa: E402
 from packbuild.borders.lines import Official  # noqa: E402
@@ -168,11 +169,19 @@ def test_only_a_countrys_own_units_in_a_pack_are_its_line(monkeypatch):
         return _Layer(name, columns, rows)
 
     pack = Pack([units("admin2", ["ocha-cod-ab", "bkg-vg250", "x"], ["AT", "DE", "HK"], 9),
-                 units("states", ["bkg-vg250"], ["DE"], 9.5)])  # fmt: skip
+                 units("states", ["bkg-vg250"], ["DE"], 9.5),
+                 units("lakes", ["hydrolakes"], ["-"], 9)])  # fmt: skip
     monkeypatch.setattr("placewise.packs.open_pack", lambda path: pack)
     monkeypatch.setattr(lines, "from_layer", lambda layer: layer.outlines)
     found = lines.read(packs=["x.pw"])
     assert found.sources == {"DE": "bkg-vg250"} and found.extents["DE"][0].bounds[0] == 9.5
+    assert len(found.lakes) == 1
+    pack[:] = [units("provinces", ["statcan"], ["ON"], 9)]
+    pack.name = "can"
+    with pytest.raises(ValueError, match="lakes"):
+        lines.read(packs=["x.pw"])
+    pack.append(units("lakes", ["hydrolakes"], ["-"], 9))
+    assert lines.read(packs=["x.pw"]).sources == {"CA": "statcan"}
 
 
 class _Layer:
@@ -252,6 +261,22 @@ def test_a_line_that_leaves_ground_to_the_neighbour_reaches_further():
     assert country_at(correct(*world(), official(east=line))[0], *point) == "iso:AT"
 
 
+def test_a_line_that_stops_at_a_shore_gives_no_lake_away():
+    """The US states end at the shore of Lake Ontario, Malawi's districts at Lake Malawi's: a trial pack
+    had half of either lake in the country across it."""
+    shore = NE_LINE - 7 * KM
+    evidence = Official(lakes=[shapely.box(shore, 47.2, 10.1, 47.3)])
+    evidence.add("AT", [shapely.box(9, 47, NE_LINE, 48).difference(evidence.lakes[0])], "s")
+    countries, _, _ = correct(*world(), evidence)
+    for lon in (NE_LINE - KM, shore + KM / 4, shore - KM / 4):
+        assert country_at(countries, 47.25, lon) == "iso:AT"
+    evidence = Official()  # what it does without
+    evidence.add(
+        "AT", [shapely.box(9, 47, NE_LINE, 48).difference(shapely.box(shore, 47.2, 10.1, 47.3))], "s"
+    )
+    assert country_at(correct(*world(), evidence)[0], 47.25, NE_LINE - KM) == "iso:DE"
+
+
 def test_india_brings_no_line_and_held_pairs_are_sorted():
     out = Official()
     out.add("IN", [shapely.box(0, 0, 1, 1)], "indiapost")
@@ -259,3 +284,10 @@ def test_india_brings_no_line_and_held_pairs_are_sorted():
     assert all(pair == tuple(sorted(pair)) for pair in rules.HELD_PAIRS)
     assert rules.held_pair("UA", "RU") and rules.held_pair("ne:KAB", "KZ") and rules.held_pair("LB", "IL")
     assert rules.held_pair("DE", "CH") == ""
+
+
+def test_no_place_the_quality_check_asks_lies_on_held_ground():
+    """Everest Base Camp and Kodari may follow Nepal's line; Humla and pillar 57 in Dolakha may not."""
+    for code, name, lat, lon in quality_points.POINTS:
+        for place, (south, west, north, east) in rules.HELD_PLACES.items():
+            assert not (south <= lat <= north and west <= lon <= east), (code, name, place)

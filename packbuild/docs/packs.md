@@ -80,7 +80,8 @@ There a neighbour's own line speaks alone.
 **What moves.** Per border one line is taken, the one drawn with more vertices. Ground changes country
 where the other country's outline covers it. Where only one of the two has a line, ground it claims
 moves within 5 km of Natural Earth's; ground it leaves to the neighbour moves at any distance, to a
-country whose own line has it before one without a line.
+country whose own line has it before one without a line. A lake such a line leaves out stays, as many
+outlines stop at the shore (Malawi's): one of the packs given must be `world-water`.
 
 **What keeps today's answer**, and is written to `--report`:
 
@@ -96,7 +97,8 @@ country whose own line has it before one without a line.
 
 A worldview's answers don't change: the disputed areas and every view's columns are as before. The
 vertices depend on GEOS, so shapely is pinned in the `borders` dependency group. The world pack grows
-by about 14%, and `world-admin` needs a coarser `--tolerance-m` to stay under its 8 MB.
+by 2%, or 11% with COD-AB's original files; `world-admin` may then need a coarser `--tolerance-m` to
+stay under its 8 MB.
 
 `python -m packbuild.borders WORLD.pw` does the same to a published pack, for a trial without the raw
 sources: its names, search and worldview tables stay the published ones.

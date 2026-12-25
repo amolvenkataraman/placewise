@@ -10,6 +10,9 @@ borders, simplified to rules.SIMPLIFY_KM, and the source id they come from:
 
 COD-AB's units in a pack are no evidence: OCHA matched their outer edge to FAO GAUL's admin 0, which
 lies kilometres off in places (Balanbale, A Lưới, Mbamba Bay), so there two neighbours always "agree".
+
+`Official.lakes` are the lakes and reservoirs of the packs (world-water): many outlines stop at the
+shore, and what such a line leaves out is not the neighbour's.
 """
 
 import logging
@@ -30,14 +33,17 @@ ORIGIN = "origin_admin0"  # the registry's download: a URL with {iso3}
 # layers whose rows are one country's, by (pack, layer); an `admin2` layer has a `country` column
 OWN_COUNTRY = {("usa", "states"): "US", ("can", "provinces"): "CA"}
 UNITS = ("states", "admin2", "admin3", "admin4")  # the first of them a country has gives its line
+LAKES = ("lakes", "reservoirs")
 MATCHED = frozenset((COD_AB, "ocha-cod-ab-sa"))
 
 
 class Official:
-    """{alpha-2: array of polygons} (`extents`) and {alpha-2: source id} (`sources`)."""
+    """{alpha-2: array of polygons} (`extents`) and {alpha-2: source id} (`sources`);
+    `lakes`: array of polygons."""
 
-    def __init__(self):
+    def __init__(self, lakes=()):
         self.extents, self.sources = {}, {}
+        self.lakes = np.asarray(lakes, dtype=object)
 
     def add(self, country, geoms, source):
         if country in rules.NO_LINE or country in self.extents:
@@ -54,11 +60,14 @@ class Official:
 def read(origin_dir=None, packs=()):
     """Official from `packs`, built packs (a `.pw` file or a schema-2 directory; those without a layer it
     knows are ignored), and for the countries they don't have from COD-AB's country files in
-    `origin_dir` (None: none)."""
-    out = Official()
+    `origin_dir` (None: none). One of the packs must hold the lakes, or half the Great Lakes change hands."""
+    lakes = []
     units = {}  # country -> {layer: ([outline, ...], {source: units})}; one may be in two packs
     for path in sorted(map(Path, packs), key=lambda p: p.name):
-        _units(path, units)
+        _units(path, units, lakes)
+    if not lakes:
+        raise ValueError("no pack with a `lakes` layer among the border packs: add world-water")
+    out = Official(sound(np.asarray(lakes, dtype=object)))
     for country, layers in sorted(units.items()):
         geoms, sources = layers[min(layers, key=UNITS.index)]
         out.add(country, geoms, max(sorted(sources), key=sources.get))
@@ -95,13 +104,16 @@ def _parquet(path):
     return shapely.from_wkb(pq.read_table(path, columns=["geometry"])["geometry"].to_pylist())
 
 
-def _units(path, units):
+def _units(path, units, lakes):
     from placewise.packs import open_pack
 
     pack = open_pack(path)
     for layer in pack:
+        if layer.name in LAKES:
+            lakes += [p for g in from_layer(layer) for p in polygons(g)]
+            continue
         one = OWN_COUNTRY.get((pack.name, layer.name))
-        if layer.name not in UNITS or (one is None and "country" not in layer.fields):
+        if one is None and (layer.name not in UNITS or "country" not in layer.fields):
             continue
         n = len(layer.column("id"))
         countries = [one] * n if one else list(layer.column("country"))
@@ -111,6 +123,8 @@ def _units(path, units):
             continue
         for country, source, geom in zip(countries, sources, from_layer(layer), strict=True):
             if source not in MATCHED:
-                geoms, seen = units.setdefault(country, {}).setdefault(layer.name, ([], {}))
+                geoms, seen = units.setdefault(country, {}).setdefault(
+                    "states" if one else layer.name, ([], {})
+                )
                 geoms.append(geom)
                 seen[source] = seen.get(source, 0) + 1
