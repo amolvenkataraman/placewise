@@ -29,11 +29,12 @@ use crate::trigram::{self, Postings};
 /// each is a country unit's (packbuild/name_specs.py; a lookup names one a `region`). The other
 /// layers no index covers hold facts about an area rather than places (`timezones`,
 /// `country_facts`): no answer gives their ids, and get() finds none of them.
-pub const UNINDEXED_KINDS: [(&str, u8); 5] = [
+pub const UNINDEXED_KINDS: [(&str, u8); 6] = [
     ("towns", LOCALITY),
     ("worldviews", consts::kind("region")),
     ("admin4", LOCALITY),
     ("municipalities", LOCALITY),
+    ("states", consts::kind("admin1")),
     ("postal_areas", consts::kind("postal_code")),
 ];
 

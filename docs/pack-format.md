@@ -841,6 +841,25 @@ All are strings, and a missing column reads as empty. The rules that read them a
 [naming.md](naming.md#municipal-units) and [postal.md](postal.md#areas);
 `packbuild/municipal.py` sets them on a layer.
 
+### Official states
+
+Addition within format 3: a `states` polygon layer **with a `country` column** holds a country's
+official first level, and decides the `admin1` in place of the world pack's outlines
+([naming.md](naming.md#official-states)). A placewise that doesn't know it reads the pack as before. The
+`states` layers of the `usa` and `ind` packs have no `country` and go by those packs' own rules.
+
+| Column | Value |
+|---|---|
+| `id` | the `id` of the world pack's `admin1` row the unit is, or an id of its own (`iso:<code>` where ISO 3166-2 has one) |
+| `name`, `name_<tag>` | its official name; shown only where the world pack doesn't have the unit |
+| `country` | ISO 3166-1 alpha-2, the de facto holder |
+| `code` | the part of the ISO 3166-2 code after the country's; empty: none |
+| `type`, `source` | optional |
+| `method` | optional; `derived`: drawn from other data, and never read as a state |
+| `in_world` | optional; `1`: the world pack this was built with has the unit, so the name index leaves it out |
+
+All are strings. `packbuild/state_borders` writes them (`packbuild/docs/states.md`).
+
 ### Worldview tables
 
 The worldview dataset (placewise-data `datasets/worldviews`) compiled

@@ -1,0 +1,261 @@
+{
+  "schema": 1,
+  "iso3": "THA",
+  "status": "draft",
+  "reasons": [
+    "The changwat of each amphoe is in the unit's number. The 77 provinces, Bangkok among them, are the world pack's."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Royal Thai Survey Department",
+    "date": "2022-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "tha",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:THA\\.(\\d+)\\."
+  },
+  "type": "Province",
+  "states": {
+    "001": {
+      "id": "iso:TH-10"
+    },
+    "002": {
+      "id": "iso:TH-11"
+    },
+    "003": {
+      "id": "iso:TH-12"
+    },
+    "004": {
+      "id": "iso:TH-13"
+    },
+    "005": {
+      "id": "iso:TH-14"
+    },
+    "006": {
+      "id": "iso:TH-15"
+    },
+    "007": {
+      "id": "iso:TH-16"
+    },
+    "008": {
+      "id": "iso:TH-17"
+    },
+    "009": {
+      "id": "iso:TH-18"
+    },
+    "010": {
+      "id": "iso:TH-19"
+    },
+    "011": {
+      "id": "iso:TH-20"
+    },
+    "012": {
+      "id": "iso:TH-21"
+    },
+    "013": {
+      "id": "iso:TH-22"
+    },
+    "014": {
+      "id": "iso:TH-23"
+    },
+    "015": {
+      "id": "iso:TH-24"
+    },
+    "016": {
+      "id": "iso:TH-25"
+    },
+    "017": {
+      "id": "iso:TH-26"
+    },
+    "018": {
+      "id": "iso:TH-27"
+    },
+    "019": {
+      "id": "iso:TH-30"
+    },
+    "020": {
+      "id": "iso:TH-31"
+    },
+    "021": {
+      "id": "iso:TH-32"
+    },
+    "022": {
+      "id": "iso:TH-33"
+    },
+    "023": {
+      "id": "iso:TH-34"
+    },
+    "024": {
+      "id": "iso:TH-35"
+    },
+    "025": {
+      "id": "iso:TH-36"
+    },
+    "026": {
+      "id": "iso:TH-37"
+    },
+    "027": {
+      "id": "iso:TH-38"
+    },
+    "028": {
+      "id": "iso:TH-39"
+    },
+    "029": {
+      "id": "iso:TH-40"
+    },
+    "030": {
+      "id": "iso:TH-41"
+    },
+    "031": {
+      "id": "iso:TH-42"
+    },
+    "032": {
+      "id": "iso:TH-43"
+    },
+    "033": {
+      "id": "iso:TH-44"
+    },
+    "034": {
+      "id": "iso:TH-45"
+    },
+    "035": {
+      "id": "iso:TH-46"
+    },
+    "036": {
+      "id": "iso:TH-47"
+    },
+    "037": {
+      "id": "iso:TH-48"
+    },
+    "038": {
+      "id": "iso:TH-49"
+    },
+    "039": {
+      "id": "iso:TH-50"
+    },
+    "040": {
+      "id": "iso:TH-51"
+    },
+    "041": {
+      "id": "iso:TH-52"
+    },
+    "042": {
+      "id": "iso:TH-53"
+    },
+    "043": {
+      "id": "iso:TH-54"
+    },
+    "044": {
+      "id": "iso:TH-55"
+    },
+    "045": {
+      "id": "iso:TH-56"
+    },
+    "046": {
+      "id": "iso:TH-57"
+    },
+    "047": {
+      "id": "iso:TH-58"
+    },
+    "048": {
+      "id": "iso:TH-60"
+    },
+    "049": {
+      "id": "iso:TH-61"
+    },
+    "050": {
+      "id": "iso:TH-62"
+    },
+    "051": {
+      "id": "iso:TH-63"
+    },
+    "052": {
+      "id": "iso:TH-64"
+    },
+    "053": {
+      "id": "iso:TH-65"
+    },
+    "054": {
+      "id": "iso:TH-66"
+    },
+    "055": {
+      "id": "iso:TH-67"
+    },
+    "056": {
+      "id": "iso:TH-70"
+    },
+    "057": {
+      "id": "iso:TH-71"
+    },
+    "058": {
+      "id": "iso:TH-72"
+    },
+    "059": {
+      "id": "iso:TH-73"
+    },
+    "060": {
+      "id": "iso:TH-74"
+    },
+    "061": {
+      "id": "iso:TH-75"
+    },
+    "062": {
+      "id": "iso:TH-76"
+    },
+    "063": {
+      "id": "iso:TH-77"
+    },
+    "064": {
+      "id": "iso:TH-80"
+    },
+    "065": {
+      "id": "iso:TH-81"
+    },
+    "066": {
+      "id": "iso:TH-82"
+    },
+    "067": {
+      "id": "iso:TH-83"
+    },
+    "068": {
+      "id": "iso:TH-84"
+    },
+    "069": {
+      "id": "iso:TH-85"
+    },
+    "070": {
+      "id": "iso:TH-86"
+    },
+    "071": {
+      "id": "iso:TH-90"
+    },
+    "072": {
+      "id": "iso:TH-91"
+    },
+    "073": {
+      "id": "iso:TH-92"
+    },
+    "074": {
+      "id": "iso:TH-93"
+    },
+    "075": {
+      "id": "iso:TH-94"
+    },
+    "076": {
+      "id": "iso:TH-95"
+    },
+    "077": {
+      "id": "iso:TH-96"
+    }
+  },
+  "known_limits": [
+    "Borders of 2022: changes since then are missing."
+  ]
+}

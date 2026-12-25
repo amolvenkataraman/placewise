@@ -1,0 +1,174 @@
+{
+  "schema": 1,
+  "iso3": "JPN",
+  "status": "draft",
+  "reasons": [
+    "The first two digits of a municipality's code are its prefecture's. The 47 are the world pack's."
+  ],
+  "source": {
+    "id": "mlit-ksj-n03",
+    "licence": "CC-BY-4.0",
+    "upstream": "Ministry of Land, Infrastructure, Transport and Tourism (MLIT), National Land Numerical Information N03",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "jpn",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^n03:(\\d\\d)"
+  },
+  "type": "Prefecture",
+  "states": {
+    "01": {
+      "id": "iso:JP-01"
+    },
+    "02": {
+      "id": "iso:JP-02"
+    },
+    "03": {
+      "id": "iso:JP-03"
+    },
+    "04": {
+      "id": "iso:JP-04"
+    },
+    "05": {
+      "id": "iso:JP-05"
+    },
+    "06": {
+      "id": "iso:JP-06"
+    },
+    "07": {
+      "id": "iso:JP-07"
+    },
+    "08": {
+      "id": "iso:JP-08"
+    },
+    "09": {
+      "id": "iso:JP-09"
+    },
+    "10": {
+      "id": "iso:JP-10"
+    },
+    "11": {
+      "id": "iso:JP-11"
+    },
+    "12": {
+      "id": "iso:JP-12"
+    },
+    "13": {
+      "id": "iso:JP-13"
+    },
+    "14": {
+      "id": "iso:JP-14"
+    },
+    "15": {
+      "id": "iso:JP-15"
+    },
+    "16": {
+      "id": "iso:JP-16"
+    },
+    "17": {
+      "id": "iso:JP-17"
+    },
+    "18": {
+      "id": "iso:JP-18"
+    },
+    "19": {
+      "id": "iso:JP-19"
+    },
+    "20": {
+      "id": "iso:JP-20"
+    },
+    "21": {
+      "id": "iso:JP-21"
+    },
+    "22": {
+      "id": "iso:JP-22"
+    },
+    "23": {
+      "id": "iso:JP-23"
+    },
+    "24": {
+      "id": "iso:JP-24"
+    },
+    "25": {
+      "id": "iso:JP-25"
+    },
+    "26": {
+      "id": "iso:JP-26"
+    },
+    "27": {
+      "id": "iso:JP-27"
+    },
+    "28": {
+      "id": "iso:JP-28"
+    },
+    "29": {
+      "id": "iso:JP-29"
+    },
+    "30": {
+      "id": "iso:JP-30"
+    },
+    "31": {
+      "id": "iso:JP-31"
+    },
+    "32": {
+      "id": "iso:JP-32"
+    },
+    "33": {
+      "id": "iso:JP-33"
+    },
+    "34": {
+      "id": "iso:JP-34"
+    },
+    "35": {
+      "id": "iso:JP-35"
+    },
+    "36": {
+      "id": "iso:JP-36"
+    },
+    "37": {
+      "id": "iso:JP-37"
+    },
+    "38": {
+      "id": "iso:JP-38"
+    },
+    "39": {
+      "id": "iso:JP-39"
+    },
+    "40": {
+      "id": "iso:JP-40"
+    },
+    "41": {
+      "id": "iso:JP-41"
+    },
+    "42": {
+      "id": "iso:JP-42"
+    },
+    "43": {
+      "id": "iso:JP-43"
+    },
+    "44": {
+      "id": "iso:JP-44"
+    },
+    "45": {
+      "id": "iso:JP-45"
+    },
+    "46": {
+      "id": "iso:JP-46"
+    },
+    "47": {
+      "id": "iso:JP-47"
+    }
+  },
+  "contested": [
+    "The northern territories, Takeshima and the Senkakus keep the worldview tables' answers."
+  ],
+  "known_limits": [
+    "Ground not yet assigned to a municipality (and Lake Towada and other water shared by two) keeps the world pack's line."
+  ]
+}

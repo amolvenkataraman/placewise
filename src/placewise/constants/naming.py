@@ -20,6 +20,11 @@ IND_LAYERS = {
     "postal": "pincodes", "state": "states", "district": "districts", "city": "cities",
     "neighbourhood": "neighbourhoods",
 }  # fmt: skip
+# official states and provinces from any pack: a polygon layer with a `country` column whose units
+# decide the admin1 in place of Natural Earth's line (crates/placewise-engine, states.rs); a unit
+# with a world admin1's id is that admin1, one the world pack doesn't have answers itself. The usa
+# and ind packs' own layer of this name has no `country` and goes by their rules
+STATES_LAYER = "states"
 # admin 2 from any pack (#25 worldwide, #24 the China family): a polygon layer with a `country`
 # column (ISO 3166-1 alpha-2) and an optional `type`; it answers points the world pack places in
 # that country on undisputed ground (crates/placewise-engine, naming/admin2.rs)

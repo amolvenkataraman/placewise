@@ -175,6 +175,33 @@ def test_the_report_on_a_synthetic_world(tmp_path):
     assert "| `admin2:*` | 36.4% |" in md  # 40 of the world's 110 people
 
 
+def test_official_borders_count_the_people_they_answer_for_and_drawn_ones_never(tmp_path):
+    world, _ = write_packs(tmp_path / "packs")
+    split, left = centre(2, 0)[0] + 0.004, centre(0, 1)[1] + 0.004
+
+    def pack(name, layer, **columns):
+        n = len(columns["id"])
+        columns = {"name": ["x"] * n, "country": ["XA"] * n, **columns}
+        features = [box(split, -0.1, 0.1, left), box(split, left, 0.1, 0.1)][:n]
+        data = LayerData(layer, "polygon", columns, ("synthetic",), features=features)
+        path = write_pack(tmp_path / "packs", name, "2026.11", [data], created="2026-11-18T00:00:00Z")
+        return open_pack(path)
+
+    def share(*packs):
+        cov = Coverage([world, *packs], policy=POLICY).run(grid.blocks(GeoTiff(tif_bytes()), 1))
+        doc = report.document(cov, "2026.11", {}, 1, "test")
+        found = doc["worldviews"]["de_facto"]["countries"]["XA"]["population_share"]
+        return found.get("official_state:*"), found.get("official_town:*")
+
+    # XA's left two columns hold 40 of its 50 people
+    states = pack("xaa-states", "states", id=["iso:XA-01", "iso:XA-02"], method=["", "derived"])
+    towns = pack("xaa-municipal", "admin3", id=["t:1", "t:2"], municipal=["1", ""])
+    drawn = pack("xaa-drawn", "admin3", id=["d:1", "d:2"], municipal=["1", "1"], method=["derived"] * 2)
+    assert share(states, towns) == (pytest.approx(0.8), pytest.approx(0.8))
+    assert share(drawn) == (None, 0.0)
+    assert share() == (None, None)
+
+
 def test_local_follows_the_policy_of_the_features_admin1(tmp_path):
     """A region whose list differs from its country's: XA-01 uses English, the rest of XA doesn't."""
     world, usa = write_packs(tmp_path / "packs")
