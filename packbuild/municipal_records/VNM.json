@@ -3,7 +3,9 @@
   "iso3": "VNM",
   "status": "draft",
   "reasons": [
-    "The commune (phường, xã, đặc khu) is the only level below the province since July 2025."
+    "The commune (phường, xã, đặc khu) is the only level below the province since July 2025.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Measured on 2026-12-25 with places visible to anybody: 51% right against 44% with the packs of 2026.12.1; 63% with either once places that write a quận or huyện abolished in 2025 are left out."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -20,6 +22,1917 @@
   },
   "town": "admin2",
   "known_limits": [
-    "Addresses still name the districts and towns abolished in 2025."
-  ]
+    "Since July 2025 there are only communes and wards. Addresses still name the districts, cities and towns abolished then; where a commune was made from a city or town, that is its city here. Which commune came from where was worked out from the district borders of 2020 (OCHA COD-AB, by way of geoBoundaries, CC BY 3.0 IGO), not taken from the law.",
+    "A rural commune gives no former district: Diễn Châu, Củ Chi."
+  ],
+  "rollups": [
+    {
+      "city": "geonames:12253704",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.001"
+        ]
+      },
+      "why": "made from the city or town of Phú Quốc that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:12261368",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.029.002"
+        ]
+      },
+      "why": "made from the city or town of Quảng Trị that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:12382296",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.002",
+          "codab:VNM.032.029",
+          "codab:VNM.032.067",
+          "codab:VNM.032.095",
+          "codab:VNM.032.117"
+        ]
+      },
+      "why": "made from the city or town of Thuận An that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:13513037",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.031.025",
+          "codab:VNM.031.047",
+          "codab:VNM.031.091"
+        ]
+      },
+      "why": "made from the city or town of Sông Công that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:13535606",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.037",
+          "codab:VNM.015.042",
+          "codab:VNM.015.066"
+        ]
+      },
+      "why": "made from the city or town of Ngã Năm that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:13562438",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.007.026",
+          "codab:VNM.007.047",
+          "codab:VNM.007.129"
+        ]
+      },
+      "why": "made from the city or town of Hoàng Mai that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:13589354",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.031.049",
+          "codab:VNM.031.052",
+          "codab:VNM.031.062",
+          "codab:VNM.031.076",
+          "codab:VNM.031.079"
+        ]
+      },
+      "why": "made from the city or town of Phổ Yên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1560349",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.025.021",
+          "codab:VNM.025.036",
+          "codab:VNM.025.084",
+          "codab:VNM.025.085"
+        ]
+      },
+      "why": "made from the city or town of Yên Bái that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562414",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.074",
+          "codab:VNM.032.086",
+          "codab:VNM.032.093",
+          "codab:VNM.032.127",
+          "codab:VNM.032.166"
+        ]
+      },
+      "why": "made from the city or town of Vũng Tàu that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562538",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.013",
+          "codab:VNM.015.035",
+          "codab:VNM.015.101"
+        ]
+      },
+      "why": "made from the city or town of Vị Thanh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562548",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.027.016",
+          "codab:VNM.027.146"
+        ]
+      },
+      "why": "made from the city or town of Vĩnh Yên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562693",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.034.029",
+          "codab:VNM.034.033",
+          "codab:VNM.034.060",
+          "codab:VNM.034.069"
+        ]
+      },
+      "why": "made from the city or town of Vĩnh Long that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562773",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.020",
+          "codab:VNM.015.093",
+          "codab:VNM.015.096",
+          "codab:VNM.015.098",
+          "codab:VNM.015.103"
+        ]
+      },
+      "why": "made from the city or town of Vĩnh Châu that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562798",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.007.020",
+          "codab:VNM.007.041",
+          "codab:VNM.007.045",
+          "codab:VNM.007.110",
+          "codab:VNM.007.123"
+        ]
+      },
+      "why": "made from the city or town of Vinh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562818",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.013.038",
+          "codab:VNM.013.066",
+          "codab:VNM.013.082",
+          "codab:VNM.013.084"
+        ]
+      },
+      "why": "made from the city or town of Việt Yên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1562820",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.027.028",
+          "codab:VNM.027.037",
+          "codab:VNM.027.049",
+          "codab:VNM.027.098",
+          "codab:VNM.027.135"
+        ]
+      },
+      "why": "made from the city or town of Việt Trì that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1563241",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.008.015",
+          "codab:VNM.008.029",
+          "codab:VNM.008.039"
+        ]
+      },
+      "why": "made from the city or town of Uông Bí that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1563281",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.017.020",
+          "codab:VNM.017.046",
+          "codab:VNM.017.098"
+        ]
+      },
+      "why": "made from the city or town of Tuy Hòa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1563287",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.033.043",
+          "codab:VNM.033.096",
+          "codab:VNM.033.104",
+          "codab:VNM.033.113"
+        ]
+      },
+      "why": "made from the city or town of Tuyên Quang that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1563683",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.004.033",
+          "codab:VNM.004.060"
+        ]
+      },
+      "why": "made from the city or town of Hồng Lĩnh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1563926",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.034.017",
+          "codab:VNM.034.098",
+          "codab:VNM.034.103"
+        ]
+      },
+      "why": "made from the city or town of Trà Vinh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1564046",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.030.005",
+          "codab:VNM.030.024",
+          "codab:VNM.030.033",
+          "codab:VNM.030.057"
+        ]
+      },
+      "why": "made from the city or town of Trảng Bàng that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1564555",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.011",
+          "codab:VNM.012.023",
+          "codab:VNM.012.042",
+          "codab:VNM.012.064",
+          "codab:VNM.012.067"
+        ]
+      },
+      "why": "made from the city or town of Tịnh Biên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1565022",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.055",
+          "codab:VNM.032.061",
+          "codab:VNM.032.078",
+          "codab:VNM.032.083",
+          "codab:VNM.032.141"
+        ]
+      },
+      "why": "made from the city or town of Thủ Dầu Một that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1565047",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.013.025",
+          "codab:VNM.013.031",
+          "codab:VNM.013.055",
+          "codab:VNM.013.070",
+          "codab:VNM.013.071",
+          "codab:VNM.013.093"
+        ]
+      },
+      "why": "made from the city or town of Thuận Thành that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1566083",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.005",
+          "codab:VNM.032.006",
+          "codab:VNM.032.007",
+          "codab:VNM.032.011",
+          "codab:VNM.032.012",
+          "codab:VNM.032.014",
+          "codab:VNM.032.015",
+          "codab:VNM.032.017",
+          "codab:VNM.032.018",
+          "codab:VNM.032.020",
+          "codab:VNM.032.021",
+          "codab:VNM.032.023",
+          "codab:VNM.032.024",
+          "codab:VNM.032.025",
+          "codab:VNM.032.027",
+          "codab:VNM.032.032",
+          "codab:VNM.032.033",
+          "codab:VNM.032.034",
+          "codab:VNM.032.036",
+          "codab:VNM.032.037",
+          "codab:VNM.032.040",
+          "codab:VNM.032.042",
+          "codab:VNM.032.046",
+          "codab:VNM.032.050",
+          "codab:VNM.032.052",
+          "codab:VNM.032.053",
+          "codab:VNM.032.056",
+          "codab:VNM.032.057",
+          "codab:VNM.032.059",
+          "codab:VNM.032.060",
+          "codab:VNM.032.062",
+          "codab:VNM.032.064",
+          "codab:VNM.032.065",
+          "codab:VNM.032.066",
+          "codab:VNM.032.068",
+          "codab:VNM.032.070",
+          "codab:VNM.032.071",
+          "codab:VNM.032.072",
+          "codab:VNM.032.073",
+          "codab:VNM.032.075",
+          "codab:VNM.032.076",
+          "codab:VNM.032.080",
+          "codab:VNM.032.081",
+          "codab:VNM.032.084",
+          "codab:VNM.032.085",
+          "codab:VNM.032.087",
+          "codab:VNM.032.088",
+          "codab:VNM.032.089",
+          "codab:VNM.032.090",
+          "codab:VNM.032.092",
+          "codab:VNM.032.096",
+          "codab:VNM.032.097",
+          "codab:VNM.032.099",
+          "codab:VNM.032.100",
+          "codab:VNM.032.101",
+          "codab:VNM.032.103",
+          "codab:VNM.032.104",
+          "codab:VNM.032.105",
+          "codab:VNM.032.107",
+          "codab:VNM.032.109",
+          "codab:VNM.032.110",
+          "codab:VNM.032.111",
+          "codab:VNM.032.112",
+          "codab:VNM.032.113",
+          "codab:VNM.032.114",
+          "codab:VNM.032.120",
+          "codab:VNM.032.121",
+          "codab:VNM.032.122",
+          "codab:VNM.032.123",
+          "codab:VNM.032.124",
+          "codab:VNM.032.125",
+          "codab:VNM.032.129",
+          "codab:VNM.032.130",
+          "codab:VNM.032.131",
+          "codab:VNM.032.133",
+          "codab:VNM.032.134",
+          "codab:VNM.032.135",
+          "codab:VNM.032.136",
+          "codab:VNM.032.137",
+          "codab:VNM.032.138",
+          "codab:VNM.032.139",
+          "codab:VNM.032.140",
+          "codab:VNM.032.144",
+          "codab:VNM.032.146",
+          "codab:VNM.032.147",
+          "codab:VNM.032.149",
+          "codab:VNM.032.151",
+          "codab:VNM.032.152",
+          "codab:VNM.032.153",
+          "codab:VNM.032.154",
+          "codab:VNM.032.155",
+          "codab:VNM.032.156",
+          "codab:VNM.032.157",
+          "codab:VNM.032.158",
+          "codab:VNM.032.160",
+          "codab:VNM.032.161",
+          "codab:VNM.032.162",
+          "codab:VNM.032.163",
+          "codab:VNM.032.164",
+          "codab:VNM.032.165",
+          "codab:VNM.032.167",
+          "codab:VNM.032.168"
+        ]
+      },
+      "why": "made from districts of Thành phố Hồ Chí Minh as it was before July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1566166",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.010.030",
+          "codab:VNM.010.047",
+          "codab:VNM.010.054",
+          "codab:VNM.010.073",
+          "codab:VNM.010.106"
+        ]
+      },
+      "why": "made from the city or town of Thanh Hóa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1566319",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.031.009",
+          "codab:VNM.031.021",
+          "codab:VNM.031.031",
+          "codab:VNM.031.033",
+          "codab:VNM.031.038",
+          "codab:VNM.031.045"
+        ]
+      },
+      "why": "made from the city or town of Thái Nguyên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1566346",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.022.006",
+          "codab:VNM.022.031",
+          "codab:VNM.022.043",
+          "codab:VNM.022.052",
+          "codab:VNM.022.062"
+        ]
+      },
+      "why": "made from the city or town of Thái Bình that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1566559",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.030.004",
+          "codab:VNM.030.070"
+        ]
+      },
+      "why": "made from the city or town of Tây Ninh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1567032",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.006",
+          "codab:VNM.012.026",
+          "codab:VNM.012.044",
+          "codab:VNM.012.055",
+          "codab:VNM.012.083"
+        ]
+      },
+      "why": "made from the city or town of Tân Châu that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1567069",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.030.039",
+          "codab:VNM.030.049",
+          "codab:VNM.030.074"
+        ]
+      },
+      "why": "made from the city or town of Tân An that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1567148",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.016.002",
+          "codab:VNM.016.011",
+          "codab:VNM.016.060",
+          "codab:VNM.016.085"
+        ]
+      },
+      "why": "made from the city or town of Tam Kỳ that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1567681",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.009.002",
+          "codab:VNM.009.019",
+          "codab:VNM.009.041",
+          "codab:VNM.009.067"
+        ]
+      },
+      "why": "made from the city or town of Sơn La that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1567723",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.017.006",
+          "codab:VNM.017.009",
+          "codab:VNM.017.018",
+          "codab:VNM.017.043",
+          "codab:VNM.017.082"
+        ]
+      },
+      "why": "made from the city or town of Sông Cầu that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1567788",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.063",
+          "codab:VNM.015.099"
+        ]
+      },
+      "why": "made from the city or town of Sóc Trăng that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568043",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.025.005",
+          "codab:VNM.025.024",
+          "codab:VNM.025.043",
+          "codab:VNM.025.072",
+          "codab:VNM.025.093",
+          "codab:VNM.025.097"
+        ]
+      },
+      "why": "made from the city or town of Sa Pa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568142",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.010.107"
+        ]
+      },
+      "why": "made from the city or town of Sầm Sơn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568212",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.019.002"
+        ]
+      },
+      "why": "made from the city or town of Sa Đéc that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568510",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.056",
+          "codab:VNM.012.084"
+        ]
+      },
+      "why": "made from the city or town of Rạch Giá that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568574",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.020.063",
+          "codab:VNM.020.066",
+          "codab:VNM.020.101",
+          "codab:VNM.020.108",
+          "codab:VNM.020.114",
+          "codab:VNM.020.125"
+        ]
+      },
+      "why": "made from the city or town of Quy Nhơn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568717",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.008.024",
+          "codab:VNM.008.038",
+          "codab:VNM.008.040",
+          "codab:VNM.008.043",
+          "codab:VNM.008.047",
+          "codab:VNM.008.051"
+        ]
+      },
+      "why": "made from the city or town of Quảng Yên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1568770",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.028.003",
+          "codab:VNM.028.079"
+        ]
+      },
+      "why": "made from the city or town of Quảng Ngãi that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1569684",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.020.034",
+          "codab:VNM.020.040",
+          "codab:VNM.020.045",
+          "codab:VNM.020.051",
+          "codab:VNM.020.057",
+          "codab:VNM.020.105"
+        ]
+      },
+      "why": "made from the city or town of Pleiku that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1569856",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.013.019",
+          "codab:VNM.013.073",
+          "codab:VNM.013.094",
+          "codab:VNM.013.099"
+        ]
+      },
+      "why": "made from the city or town of Từ Sơn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1569901",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.027.051",
+          "codab:VNM.027.108",
+          "codab:VNM.027.119"
+        ]
+      },
+      "why": "made from the city or town of Phú Thọ that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1570449",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.026.085",
+          "codab:VNM.026.105"
+        ]
+      },
+      "why": "made from the city or town of Phủ Lý that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1570656",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.027.066",
+          "codab:VNM.027.148"
+        ]
+      },
+      "why": "made from the city or town of Phúc Yên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1571058",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.024.001",
+          "codab:VNM.024.049",
+          "codab:VNM.024.093",
+          "codab:VNM.024.104",
+          "codab:VNM.024.110"
+        ]
+      },
+      "why": "made from the city or town of Phan Thiết that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1571067",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.023.009",
+          "codab:VNM.023.016",
+          "codab:VNM.023.035",
+          "codab:VNM.023.044",
+          "codab:VNM.023.056"
+        ]
+      },
+      "why": "made from the city or town of Phan Rang-Tháp Chàm that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1571951",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.023.007",
+          "codab:VNM.023.008",
+          "codab:VNM.023.024",
+          "codab:VNM.023.030",
+          "codab:VNM.023.042",
+          "codab:VNM.023.047",
+          "codab:VNM.023.058",
+          "codab:VNM.023.061"
+        ]
+      },
+      "why": "made from the city or town of Ninh Hòa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1571968",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.026.019"
+        ]
+      },
+      "why": "made from the city or town of Ninh Bình that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1572151",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.023.013",
+          "codab:VNM.023.014",
+          "codab:VNM.023.039",
+          "codab:VNM.023.059"
+        ]
+      },
+      "why": "made from the city or town of Nha Trang that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1572565",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.025.016"
+        ]
+      },
+      "why": "made from the city or town of Nghĩa Lộ that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1573517",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.026.054",
+          "codab:VNM.026.063",
+          "codab:VNM.026.111"
+        ]
+      },
+      "why": "made from the city or town of Nam Định that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1574023",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.019.007",
+          "codab:VNM.019.009",
+          "codab:VNM.019.019",
+          "codab:VNM.019.054",
+          "codab:VNM.019.064"
+        ]
+      },
+      "why": "made from the city or town of Mỹ Tho that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1574257",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.002.041"
+        ]
+      },
+      "why": "made from the city or town of Mường Lay that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1574507",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.008.003",
+          "codab:VNM.008.004",
+          "codab:VNM.008.005",
+          "codab:VNM.008.021",
+          "codab:VNM.008.042",
+          "codab:VNM.008.053"
+        ]
+      },
+      "why": "made from the city or town of Móng Cái that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1575627",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.010",
+          "codab:VNM.012.062",
+          "codab:VNM.012.082",
+          "codab:VNM.012.087"
+        ]
+      },
+      "why": "made from the city or town of Long Xuyên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1575703",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.008",
+          "codab:VNM.015.022",
+          "codab:VNM.015.039",
+          "codab:VNM.015.048",
+          "codab:VNM.015.054",
+          "codab:VNM.015.087"
+        ]
+      },
+      "why": "made from the city or town of Long Mỹ that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1576303",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.025.002",
+          "codab:VNM.025.068",
+          "codab:VNM.025.095"
+        ]
+      },
+      "why": "made from the city or town of Lào Cai that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1576633",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.006.032",
+          "codab:VNM.006.033",
+          "codab:VNM.006.047"
+        ]
+      },
+      "why": "made from the city or town of Lạng Sơn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1577995",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.024.014",
+          "codab:VNM.024.072",
+          "codab:VNM.024.081"
+        ]
+      },
+      "why": "made from the city or town of La Gi that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1578163",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.004.002",
+          "codab:VNM.004.006",
+          "codab:VNM.004.009",
+          "codab:VNM.004.024",
+          "codab:VNM.004.028",
+          "codab:VNM.004.032",
+          "codab:VNM.004.038",
+          "codab:VNM.004.044",
+          "codab:VNM.004.046",
+          "codab:VNM.004.059",
+          "codab:VNM.004.067"
+        ]
+      },
+      "why": "made from the city or town of Kỳ Anh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1578500",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.028.006",
+          "codab:VNM.028.007",
+          "codab:VNM.028.027",
+          "codab:VNM.028.028",
+          "codab:VNM.028.041",
+          "codab:VNM.028.063"
+        ]
+      },
+      "why": "made from the city or town of Kon Tum that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1578828",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.021.021",
+          "codab:VNM.021.037",
+          "codab:VNM.021.043",
+          "codab:VNM.021.058",
+          "codab:VNM.021.071",
+          "codab:VNM.021.090",
+          "codab:VNM.021.101"
+        ]
+      },
+      "why": "made from the city or town of Kinh Môn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1580142",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.022.007",
+          "codab:VNM.022.079",
+          "codab:VNM.022.081"
+        ]
+      },
+      "why": "made from the city or town of Hưng Yên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1580240",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.011.001",
+          "codab:VNM.011.002",
+          "codab:VNM.011.003",
+          "codab:VNM.011.004",
+          "codab:VNM.011.005",
+          "codab:VNM.011.006",
+          "codab:VNM.011.007",
+          "codab:VNM.011.008",
+          "codab:VNM.011.009",
+          "codab:VNM.011.010",
+          "codab:VNM.011.011",
+          "codab:VNM.011.012",
+          "codab:VNM.011.013",
+          "codab:VNM.011.014",
+          "codab:VNM.011.015",
+          "codab:VNM.011.016",
+          "codab:VNM.011.017",
+          "codab:VNM.011.018",
+          "codab:VNM.011.019",
+          "codab:VNM.011.020",
+          "codab:VNM.011.021",
+          "codab:VNM.011.022",
+          "codab:VNM.011.023",
+          "codab:VNM.011.024",
+          "codab:VNM.011.025",
+          "codab:VNM.011.026",
+          "codab:VNM.011.027",
+          "codab:VNM.011.028",
+          "codab:VNM.011.029",
+          "codab:VNM.011.030",
+          "codab:VNM.011.031",
+          "codab:VNM.011.032",
+          "codab:VNM.011.033",
+          "codab:VNM.011.034",
+          "codab:VNM.011.035",
+          "codab:VNM.011.036",
+          "codab:VNM.011.037",
+          "codab:VNM.011.038",
+          "codab:VNM.011.039",
+          "codab:VNM.011.040"
+        ]
+      },
+      "why": "the centrally governed city Huế"
+    },
+    {
+      "city": "geonames:1580349",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.018.044",
+          "codab:VNM.018.089"
+        ]
+      },
+      "why": "made from the city or town of Bình Long that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1580400",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.019.037",
+          "codab:VNM.019.102"
+        ]
+      },
+      "why": "made from the city or town of Hồng Ngự that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1580410",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.008.002",
+          "codab:VNM.008.006",
+          "codab:VNM.008.013",
+          "codab:VNM.008.017",
+          "codab:VNM.008.027",
+          "codab:VNM.008.033",
+          "codab:VNM.008.044",
+          "codab:VNM.008.050"
+        ]
+      },
+      "why": "made from the city or town of Hạ Long that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1580541",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.016.020",
+          "codab:VNM.016.063",
+          "codab:VNM.016.065",
+          "codab:VNM.016.083"
+        ]
+      },
+      "why": "made from the city or town of Hội An that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1580830",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.027.040",
+          "codab:VNM.027.115",
+          "codab:VNM.027.118"
+        ]
+      },
+      "why": "made from the city or town of Hòa Bình that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581047",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.004.056",
+          "codab:VNM.004.058"
+        ]
+      },
+      "why": "made from the city or town of Hà Tĩnh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581052",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.014",
+          "codab:VNM.012.032",
+          "codab:VNM.012.057"
+        ]
+      },
+      "why": "made from the city or town of Hà Tiên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581130",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.003.001",
+          "codab:VNM.003.002",
+          "codab:VNM.003.003",
+          "codab:VNM.003.004",
+          "codab:VNM.003.005",
+          "codab:VNM.003.006",
+          "codab:VNM.003.007",
+          "codab:VNM.003.008",
+          "codab:VNM.003.009",
+          "codab:VNM.003.010",
+          "codab:VNM.003.011",
+          "codab:VNM.003.012",
+          "codab:VNM.003.013",
+          "codab:VNM.003.014",
+          "codab:VNM.003.015",
+          "codab:VNM.003.016",
+          "codab:VNM.003.017",
+          "codab:VNM.003.018",
+          "codab:VNM.003.019",
+          "codab:VNM.003.020",
+          "codab:VNM.003.021",
+          "codab:VNM.003.022",
+          "codab:VNM.003.023",
+          "codab:VNM.003.024",
+          "codab:VNM.003.025",
+          "codab:VNM.003.026",
+          "codab:VNM.003.027",
+          "codab:VNM.003.028",
+          "codab:VNM.003.029",
+          "codab:VNM.003.030",
+          "codab:VNM.003.031",
+          "codab:VNM.003.032",
+          "codab:VNM.003.033",
+          "codab:VNM.003.034",
+          "codab:VNM.003.035",
+          "codab:VNM.003.036",
+          "codab:VNM.003.037",
+          "codab:VNM.003.038",
+          "codab:VNM.003.039",
+          "codab:VNM.003.040",
+          "codab:VNM.003.041",
+          "codab:VNM.003.042",
+          "codab:VNM.003.043",
+          "codab:VNM.003.044",
+          "codab:VNM.003.045",
+          "codab:VNM.003.046",
+          "codab:VNM.003.047",
+          "codab:VNM.003.048",
+          "codab:VNM.003.049",
+          "codab:VNM.003.050",
+          "codab:VNM.003.051",
+          "codab:VNM.003.052",
+          "codab:VNM.003.053",
+          "codab:VNM.003.054",
+          "codab:VNM.003.055",
+          "codab:VNM.003.056",
+          "codab:VNM.003.057",
+          "codab:VNM.003.058",
+          "codab:VNM.003.059",
+          "codab:VNM.003.060",
+          "codab:VNM.003.061",
+          "codab:VNM.003.062",
+          "codab:VNM.003.063",
+          "codab:VNM.003.064",
+          "codab:VNM.003.065",
+          "codab:VNM.003.066",
+          "codab:VNM.003.067",
+          "codab:VNM.003.068",
+          "codab:VNM.003.069",
+          "codab:VNM.003.070",
+          "codab:VNM.003.071",
+          "codab:VNM.003.072",
+          "codab:VNM.003.073",
+          "codab:VNM.003.074",
+          "codab:VNM.003.075",
+          "codab:VNM.003.076",
+          "codab:VNM.003.077",
+          "codab:VNM.003.078",
+          "codab:VNM.003.079",
+          "codab:VNM.003.080",
+          "codab:VNM.003.081",
+          "codab:VNM.003.082",
+          "codab:VNM.003.083",
+          "codab:VNM.003.084",
+          "codab:VNM.003.085",
+          "codab:VNM.003.086",
+          "codab:VNM.003.087",
+          "codab:VNM.003.088",
+          "codab:VNM.003.089",
+          "codab:VNM.003.090",
+          "codab:VNM.003.091",
+          "codab:VNM.003.092",
+          "codab:VNM.003.093",
+          "codab:VNM.003.094",
+          "codab:VNM.003.095",
+          "codab:VNM.003.096",
+          "codab:VNM.003.097",
+          "codab:VNM.003.098",
+          "codab:VNM.003.099",
+          "codab:VNM.003.100",
+          "codab:VNM.003.101",
+          "codab:VNM.003.102",
+          "codab:VNM.003.103",
+          "codab:VNM.003.104",
+          "codab:VNM.003.105",
+          "codab:VNM.003.106",
+          "codab:VNM.003.107",
+          "codab:VNM.003.108",
+          "codab:VNM.003.109",
+          "codab:VNM.003.110",
+          "codab:VNM.003.111",
+          "codab:VNM.003.112",
+          "codab:VNM.003.113",
+          "codab:VNM.003.114",
+          "codab:VNM.003.115",
+          "codab:VNM.003.116",
+          "codab:VNM.003.117",
+          "codab:VNM.003.118",
+          "codab:VNM.003.119",
+          "codab:VNM.003.120",
+          "codab:VNM.003.121",
+          "codab:VNM.003.122",
+          "codab:VNM.003.123",
+          "codab:VNM.003.124",
+          "codab:VNM.003.125",
+          "codab:VNM.003.126"
+        ]
+      },
+      "why": "the centrally governed city Hanoi"
+    },
+    {
+      "city": "geonames:1581298",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.021.003",
+          "codab:VNM.021.004",
+          "codab:VNM.021.009",
+          "codab:VNM.021.010",
+          "codab:VNM.021.011",
+          "codab:VNM.021.013",
+          "codab:VNM.021.016",
+          "codab:VNM.021.018",
+          "codab:VNM.021.019",
+          "codab:VNM.021.026",
+          "codab:VNM.021.029",
+          "codab:VNM.021.031",
+          "codab:VNM.021.032",
+          "codab:VNM.021.033",
+          "codab:VNM.021.035",
+          "codab:VNM.021.038",
+          "codab:VNM.021.039",
+          "codab:VNM.021.044",
+          "codab:VNM.021.048",
+          "codab:VNM.021.052",
+          "codab:VNM.021.056",
+          "codab:VNM.021.057",
+          "codab:VNM.021.059",
+          "codab:VNM.021.060",
+          "codab:VNM.021.062",
+          "codab:VNM.021.063",
+          "codab:VNM.021.067",
+          "codab:VNM.021.069",
+          "codab:VNM.021.070",
+          "codab:VNM.021.072",
+          "codab:VNM.021.073",
+          "codab:VNM.021.076",
+          "codab:VNM.021.077",
+          "codab:VNM.021.079",
+          "codab:VNM.021.081",
+          "codab:VNM.021.084",
+          "codab:VNM.021.087",
+          "codab:VNM.021.091",
+          "codab:VNM.021.093",
+          "codab:VNM.021.094",
+          "codab:VNM.021.095",
+          "codab:VNM.021.098",
+          "codab:VNM.021.099",
+          "codab:VNM.021.102",
+          "codab:VNM.021.106",
+          "codab:VNM.021.110",
+          "codab:VNM.021.111",
+          "codab:VNM.021.112",
+          "codab:VNM.021.114"
+        ]
+      },
+      "why": "made from districts of Hải Phòng as it was before July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581326",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.021.027",
+          "codab:VNM.021.030",
+          "codab:VNM.021.041",
+          "codab:VNM.021.085",
+          "codab:VNM.021.109"
+        ]
+      },
+      "why": "made from the city or town of Hải Dương that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581349",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.033.008",
+          "codab:VNM.033.081"
+        ]
+      },
+      "why": "made from the city or town of Hà Giang that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581529",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.019.015",
+          "codab:VNM.019.071",
+          "codab:VNM.019.082",
+          "codab:VNM.019.097"
+        ]
+      },
+      "why": "made from the city or town of Gò Công that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1581834",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.024.015",
+          "codab:VNM.024.030",
+          "codab:VNM.024.077"
+        ]
+      },
+      "why": "made from the city or town of Gia Nghĩa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1582190",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.028.040",
+          "codab:VNM.028.053",
+          "codab:VNM.028.054",
+          "codab:VNM.028.058",
+          "codab:VNM.028.069"
+        ]
+      },
+      "why": "made from the city or town of Đức Phổ that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1582436",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.018.085",
+          "codab:VNM.018.088"
+        ]
+      },
+      "why": "made from the city or town of Đồng Xoài that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1582497",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.008.012",
+          "codab:VNM.008.018",
+          "codab:VNM.008.022",
+          "codab:VNM.008.028",
+          "codab:VNM.008.041"
+        ]
+      },
+      "why": "made from the city or town of Đông Triều that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1582886",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.029.041",
+          "codab:VNM.029.054",
+          "codab:VNM.029.065"
+        ]
+      },
+      "why": "made from the city or town of Đồng Hới that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1582926",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.029.015",
+          "codab:VNM.029.017"
+        ]
+      },
+      "why": "made from the city or town of Đông Hà that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1583477",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.002.033"
+        ]
+      },
+      "why": "made from the city or town of Điện Biên Phủ that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1583518",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.001",
+          "codab:VNM.032.063",
+          "codab:VNM.032.126"
+        ]
+      },
+      "why": "made from the city or town of Dĩ An that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1583992",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.016.006",
+          "codab:VNM.016.012",
+          "codab:VNM.016.017",
+          "codab:VNM.016.027",
+          "codab:VNM.016.033",
+          "codab:VNM.016.035",
+          "codab:VNM.016.046",
+          "codab:VNM.016.057",
+          "codab:VNM.016.064",
+          "codab:VNM.016.066",
+          "codab:VNM.016.075",
+          "codab:VNM.016.076",
+          "codab:VNM.016.080",
+          "codab:VNM.016.082",
+          "codab:VNM.016.084"
+        ]
+      },
+      "why": "made from districts of Đà Nẵng as it was before July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1584071",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.024.068",
+          "codab:VNM.024.083",
+          "codab:VNM.024.085",
+          "codab:VNM.024.095",
+          "codab:VNM.024.097"
+        ]
+      },
+      "why": "made from the city or town of Đà Lạt that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1584601",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.007.073"
+        ]
+      },
+      "why": "made from the city or town of Cửa Lò that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1585317",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.018.042",
+          "codab:VNM.018.054",
+          "codab:VNM.018.081"
+        ]
+      },
+      "why": "made from the city or town of Chơn Thành that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1585489",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.021.005",
+          "codab:VNM.021.045",
+          "codab:VNM.021.054",
+          "codab:VNM.021.065",
+          "codab:VNM.021.080",
+          "codab:VNM.021.104"
+        ]
+      },
+      "why": "made from the city or town of Chí Linh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1585660",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.012.003",
+          "codab:VNM.012.051"
+        ]
+      },
+      "why": "made from the city or town of Châu Đốc that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586151",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.019.028",
+          "codab:VNM.019.032",
+          "codab:VNM.019.062"
+        ]
+      },
+      "why": "made from the city or town of Cao Lãnh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586185",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.001.016",
+          "codab:VNM.001.031",
+          "codab:VNM.001.054"
+        ]
+      },
+      "why": "made from the city or town of Cao Bằng that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586203",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.001",
+          "codab:VNM.015.005",
+          "codab:VNM.015.006",
+          "codab:VNM.015.009",
+          "codab:VNM.015.011",
+          "codab:VNM.015.012",
+          "codab:VNM.015.015",
+          "codab:VNM.015.017",
+          "codab:VNM.015.018",
+          "codab:VNM.015.021",
+          "codab:VNM.015.024",
+          "codab:VNM.015.025",
+          "codab:VNM.015.026",
+          "codab:VNM.015.034",
+          "codab:VNM.015.040",
+          "codab:VNM.015.043",
+          "codab:VNM.015.044",
+          "codab:VNM.015.046",
+          "codab:VNM.015.049",
+          "codab:VNM.015.050",
+          "codab:VNM.015.051",
+          "codab:VNM.015.053",
+          "codab:VNM.015.065",
+          "codab:VNM.015.067",
+          "codab:VNM.015.068",
+          "codab:VNM.015.070",
+          "codab:VNM.015.077",
+          "codab:VNM.015.080",
+          "codab:VNM.015.083",
+          "codab:VNM.015.091",
+          "codab:VNM.015.092",
+          "codab:VNM.015.095"
+        ]
+      },
+      "why": "made from districts of Cần Thơ as it was before July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586350",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.023.038",
+          "codab:VNM.023.046",
+          "codab:VNM.023.054",
+          "codab:VNM.023.060",
+          "codab:VNM.023.062"
+        ]
+      },
+      "why": "made from the city or town of Cam Ranh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586360",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.008.001",
+          "codab:VNM.008.023",
+          "codab:VNM.008.025",
+          "codab:VNM.008.031",
+          "codab:VNM.008.035"
+        ]
+      },
+      "why": "made from the city or town of Cẩm Phả that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586443",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.014.033",
+          "codab:VNM.014.040",
+          "codab:VNM.014.046",
+          "codab:VNM.014.062"
+        ]
+      },
+      "why": "made from the city or town of Cà Mau that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586551",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.019.005",
+          "codab:VNM.019.010",
+          "codab:VNM.019.014",
+          "codab:VNM.019.045",
+          "codab:VNM.019.094"
+        ]
+      },
+      "why": "made from the city or town of Cai Lậy that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1586896",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.017.065",
+          "codab:VNM.017.073",
+          "codab:VNM.017.085",
+          "codab:VNM.017.086",
+          "codab:VNM.017.088",
+          "codab:VNM.017.097"
+        ]
+      },
+      "why": "made from the city or town of Buôn Ma Thuột that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1587919",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.010.064",
+          "codab:VNM.010.066"
+        ]
+      },
+      "why": "made from the city or town of Bỉm Sơn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1587923",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.018.018",
+          "codab:VNM.018.035",
+          "codab:VNM.018.037",
+          "codab:VNM.018.047",
+          "codab:VNM.018.050",
+          "codab:VNM.018.055",
+          "codab:VNM.018.057",
+          "codab:VNM.018.061"
+        ]
+      },
+      "why": "made from the city or town of Biên Hòa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1587976",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.034.016",
+          "codab:VNM.034.026",
+          "codab:VNM.034.080",
+          "codab:VNM.034.113"
+        ]
+      },
+      "why": "made from the city or town of Bến Tre that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1588060",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.016",
+          "codab:VNM.032.026",
+          "codab:VNM.032.047",
+          "codab:VNM.032.077",
+          "codab:VNM.032.116"
+        ]
+      },
+      "why": "made from the city or town of Bến Cát that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1588275",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.024.025",
+          "codab:VNM.024.043",
+          "codab:VNM.024.059",
+          "codab:VNM.024.075"
+        ]
+      },
+      "why": "made from the city or town of Bảo Lộc that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1591449",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.013.010",
+          "codab:VNM.013.034",
+          "codab:VNM.013.050",
+          "codab:VNM.013.080",
+          "codab:VNM.013.090"
+        ]
+      },
+      "why": "made from the city or town of Bắc Ninh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1591474",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.014.002",
+          "codab:VNM.014.054",
+          "codab:VNM.014.058"
+        ]
+      },
+      "why": "made from the city or town of Bạc Liêu that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1591527",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.013.022",
+          "codab:VNM.013.088"
+        ]
+      },
+      "why": "made from the city or town of Bắc Giang that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1591538",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.031.019",
+          "codab:VNM.031.084"
+        ]
+      },
+      "why": "made from the city or town of Bắc Kạn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1594308",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.020.022",
+          "codab:VNM.020.031",
+          "codab:VNM.020.067",
+          "codab:VNM.020.102",
+          "codab:VNM.020.111",
+          "codab:VNM.020.115"
+        ]
+      },
+      "why": "made from the city or town of An Nhơn that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:1941427",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.026.029",
+          "codab:VNM.026.079",
+          "codab:VNM.026.120"
+        ]
+      },
+      "why": "made from the city or town of Tam Điệp that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:7910088",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.004",
+          "codab:VNM.032.039",
+          "codab:VNM.032.044",
+          "codab:VNM.032.051",
+          "codab:VNM.032.115"
+        ]
+      },
+      "why": "made from the city or town of Tân Uyên that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:8456741",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.005.009",
+          "codab:VNM.005.025"
+        ]
+      },
+      "why": "made from the city or town of Lai Châu that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:8539621",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.034.085",
+          "codab:VNM.034.104",
+          "codab:VNM.034.117"
+        ]
+      },
+      "why": "made from the city or town of Bình Minh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:8594709",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.032.013",
+          "codab:VNM.032.079",
+          "codab:VNM.032.102"
+        ]
+      },
+      "why": "made from the city or town of Bà Rịa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:8701253",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.020.071",
+          "codab:VNM.020.098",
+          "codab:VNM.020.120"
+        ]
+      },
+      "why": "made from the city or town of Ayun Pa that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:9075789",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.018.007",
+          "codab:VNM.018.040",
+          "codab:VNM.018.043",
+          "codab:VNM.018.058",
+          "codab:VNM.018.090"
+        ]
+      },
+      "why": "made from the city or town of Long Khánh that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:9081327",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.030.011",
+          "codab:VNM.030.045"
+        ]
+      },
+      "why": "made from the city or town of Hòa Thành that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:9292220",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.034.006",
+          "codab:VNM.034.012",
+          "codab:VNM.034.032",
+          "codab:VNM.034.041",
+          "codab:VNM.034.070",
+          "codab:VNM.034.110",
+          "codab:VNM.034.111"
+        ]
+      },
+      "why": "made from the city or town of Duyên Hải that was abolished in July 2025 (most of its people lived there)"
+    },
+    {
+      "city": "geonames:9534547",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:VNM.015.004",
+          "codab:VNM.015.007"
+        ]
+      },
+      "why": "made from the city or town of Ngã Bảy that was abolished in July 2025 (most of its people lived there)"
+    }
+  ],
+  "clean": {
+    "unlink_misnamed": true
+  }
 }

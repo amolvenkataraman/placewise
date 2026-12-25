@@ -16,6 +16,9 @@ SMALL = frozenset(
      "et", "di", "and", "of", "the", "al")
 )  # fmt: skip
 FUZZY = 0.84  # a similarity from here on is the same name in another spelling, given the place agrees
+# a name that says what the place is, as Wikidata's labels do: "Selçuk district", "Mut (ilçe merkezi)",
+# เทศบาลนครนนทบุรี (the city municipality of Nonthaburi)
+QUALIFIED = re.compile(r"\(.*\)|\b(sub-?)?(district|municipality|county)$|^(เทศบาล|ตำบล)", re.I)
 
 
 def tidy(text):
@@ -85,7 +88,11 @@ def script(text):
 
 
 def unlike(shown, official):
-    """Whether a name is unlike every one of `official` in its script; None: none is in its script."""
+    """Whether a name is unlike every one of `official` in its script; None: none is in its script.
+    One that says what the place is, "Kemer (lungsod)" or "Selçuk district", is unlike a name that
+    doesn't."""
+    if (noted := QUALIFIED.search(shown)) and not any(noted[0].casefold() in o.casefold() for o in official):
+        return True
     same = [key(o) for o in official if script(o) == script(shown)]
     if not same:
         return None

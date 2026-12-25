@@ -1,6 +1,9 @@
 """packbuild.municipal_borders end to end on a made-up country (municipal_kit): borders stay shared,
 units find their towns, and a pack comes out the same twice."""
 
+import json
+from types import SimpleNamespace
+
 import numpy as np
 import pytest
 from municipal_kit import NATIVE, UNITS, geojson, known, record, square, world
@@ -8,7 +11,7 @@ from municipal_kit import NATIVE, UNITS, geojson, known, record, square, world
 from packbuild.municipal_borders import build, flag
 from packbuild.municipal_borders import record as rec
 from packbuild.municipal_borders.measure import agree, suggest
-from packbuild.municipal_borders.naming import link, towns
+from packbuild.municipal_borders.naming import city_units, link, towns
 from packbuild.municipal_borders.naming.names import Cleaner, key, similarity, unlike, without
 from packbuild.municipal_borders.read import files, geometry, units
 from placewise.packs import open_pack
@@ -263,12 +266,54 @@ def test_a_town_shown_under_another_places_name_is_listed(country):
     t = towns_.index()[level.units[k].geonames]
     towns_.shown[t] = "san borja"
     assert link.misnamed(links, level, towns_)[0] == [(k, "san borja", level.units[k].name, t)]
+    name = level.units[k].name
+    towns_.shown[t], towns_.english = f"{name} City", [""] * len(towns_)
+    assert link.misnamed(links, level, towns_) == ([], [])
+    assert link.respelled(level, towns_) == [(k, f"{name} City", t)]
+    towns_.english[t] = f"{name} district"
+    assert link.misnamed(links, level, towns_)[0] == [(k, f"{name} district", name, t)]
+
+
+def test_misnamed_towns_are_left_unlinked_when_the_record_says_so(country):
+    doc, cache, packs = country
+    doc["clean"] = {**doc.get("clean", {}), "unlink_misnamed": True}
+    level, towns_ = units.load(doc, "admin3", cache, packs), known()
+    towns_.shown = ["san borja (elsewhere)"] * len(towns_)
+    links = link.link(level, towns_, doc)
+    assert links.dropped and all(links.how[k] == "record" for k, u in enumerate(level.units) if u.geonames)
+
+
+def test_units_answer_with_their_name_in_each_language(country, tmp_path):
+    doc, cache, packs = country
+    (path,) = build.run([doc], tmp_path, cache, packs)
+    core = open_pack(path)["admin3"]._core
+    meta = json.loads(core.pack.manifest)["names"]
+    assert meta["layers"] == {"admin3": {"entries": len(UNITS)}} and meta["policy"] == {"ID": ["id"]}
+    assert len(core.array("admin3/names/start")) == len(UNITS) + 1
+
+
+def test_a_city_that_is_another_layers_unit(country):
+    doc, cache, packs = country
+    doc["links"], doc["clean"] = {}, {**doc.get("clean", {}), "town_names": True}
+    doc["rollups"] = [{"unit": {"pack": "idn", "layer": "admin2"}, "name": "prov_name", "why": "its part"}]
+    level = units.load(doc, "admin3", cache, packs)
+    link.link(level, known(), doc)
+    assert all(u.town_names == bool(u.geonames) for u in level.units)
+    column = {"id": ["idn:1", "idn:2"], "name": ["Kota Alpha", "Delta"]}
+    pack = SimpleNamespace(column=column.get)
+    level.units[1].city_geonames = "geonames:1"  # has a city already
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(city_units.files, "pack_rows", lambda *_: (pack, np.arange(2)))
+        problems = city_units.fill(level, doc, packs)
+    assert [u.city_unit for u in level.units] == ["idn:1", "", "", ""]
+    assert problems == ["rollups: 0 units of idn are named Gamma"]
 
 
 def test_unlike_compares_names_of_one_script():
     assert unlike("san borja", ["Miraflores"])
     assert not unlike("Mueang Nakhon Pathom", ["Nakhon Pathom"])
     assert unlike("กรุงเทพ", ["Bangkok"]) is None
+    assert unlike("Kemer (lungsod)", ["Kemer"]) and not unlike("Kemer (Antalya)", ["Kemer (Antalya)"])
 
 
 def test_a_towns_own_name_beats_an_old_one_across_the_border(country):
