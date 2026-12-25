@@ -3,8 +3,8 @@
   "iso3": "ECU",
   "status": "draft",
   "reasons": [
-    "The parroquia is the unit people name: a cabecera is its canton's town, a rural parroquia is its own (Vilcabamba, Cumbayá, Mindo). Those that hold one town, or none but themselves, are marked.",
-    "Measured through the engine on 20,000 places, weighted by people: right for 79.8% as published, @B@% with this record, 89.1% with every unit marked, where 31 towns would lose their name.",
+    "The parroquia is the unit people name: a cabecera is its canton's town, a rural parroquia is its own (Vilcabamba, Cumbayá, Mindo).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 79.8% as published, 89.7% with this record; 88.0% with only those that hold one town or none.",
     "The 224 cantons were right for 78.5% of 60,000 places, the 1,040 parroquias for 84.8%, today's packs for 79.9%."
   ],
   "source": {
@@ -51,16 +51,11 @@
     ],
     "accents_from_geonames": true
   },
-  "filter": {
-    "one_town": {
-      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before",
-      "unlinked": true
-    }
-  },
   "links": {
     "codab:EC090750": "geonames:3658192",
     "codab:EC080450": "geonames:3652257",
-    "codab:EC090850": "geonames:3650273"
+    "codab:EC090850": "geonames:3650273",
+    "codab:EC180250": "geonames:3660346"
   },
   "rollups": [
     {

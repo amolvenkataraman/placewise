@@ -154,18 +154,15 @@ def test_only_units_that_are_one_town(country):
     doc["rollups"], doc["links"] = [], {}
     level, _ = linked((doc, *rest))
     towns_known, inside = known(), level.locate(known().lat, known().lon)
+    whole = np.array([kind != towns.SECTION for kind in towns_known.kind])  # San José is a part of a town
     alone = [
-        bool(u.geonames) and {towns_known.ids[t] for t in np.flatnonzero(inside == k)} <= {u.geonames}
+        {towns_known.ids[t] for t in np.flatnonzero((inside == k) & whole)} == {u.geonames}
         for k, u in enumerate(level.units)
     ]
     assert 0 < sum(alone) < len(alone)  # the made-up country has both kinds
     doc["filter"] = {"one_town": {"why": "a kommun holds several towns"}}
     level, _ = linked((doc, *rest))
     assert [u.municipal for u in level.units] == alone
-    other = level.units[alone.index(False)].id
-    doc["filter"]["one_town"]["also"] = [other]
-    level, _ = linked((doc, *rest))
-    assert next(u for u in level.units if u.id == other).municipal
 
 
 def test_a_rollup_leaves_towns_in_their_own_right(country):

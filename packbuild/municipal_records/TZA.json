@@ -3,8 +3,8 @@
   "iso3": "TZA",
   "status": "draft",
   "reasons": [
-    "Dar es Salaam, Mwanza and the old city of Zanzibar are cities of several districts. Elsewhere a district holds several towns or is named for none (Kaskazini A): only those that hold one are marked.",
-    "Measured through the engine on 20,000 places, weighted by people: right for 70.8% as published, @B@% with this record, 77.0% with every unit marked, where 230 towns would lose their name (Nungwi, Mto wa Mbu, Ifakara)."
+    "The district is what people write with the town, and mostly has the town's name. Dar es Salaam, Mwanza and Zanzibar City are several districts. All are marked; a smaller town in it stays the smaller place beside it (Nungwi in Kaskazini A).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 70.8% as published, 77.0% with this record; 71.5% with only those that are one town."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -22,7 +22,8 @@
   "town": "admin2",
   "known_limits": [
     "Borders of 2018: Dar es Salaam has five districts now and three in the source.",
-    "Zanzibar's airport is in the west district, which isn't marked."
+    "Some districts are named for no town (Kaskazini A, Kusini); where no smaller place is near, that name stands alone (Paje).",
+    "The border with Malawi in Lake Nyasa is disputed; the answers on the water are as before."
   ],
   "clean": {
     "show_tag": "sw",
@@ -32,11 +33,6 @@
       " Township Authority",
       " Mji"
     ]
-  },
-  "filter": {
-    "one_town": {
-      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
-    }
   },
   "rollups": [
     {
@@ -69,11 +65,12 @@
       "where": {
         "column": "id",
         "in": [
+          "codab:TZA.029.001",
           "codab:TZA.029.002"
         ]
       },
       "as": "town",
-      "why": "the urban district (Mjini) is Zanzibar City"
+      "why": "the urban and west districts are Zanzibar City, its airport in the west"
     }
   ]
 }

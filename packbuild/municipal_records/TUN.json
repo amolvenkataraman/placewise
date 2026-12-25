@@ -3,8 +3,8 @@
   "iso3": "TUN",
   "status": "draft",
   "reasons": [
-    "The délégation is what people name with the town; the délégations of the city of Tunis are Tunis, and halves of a town (Sousse Médina, Sfax Sud) are that town. Those that hold one town are marked.",
-    "Measured through the engine on 20,000 places, weighted by people: right for 62.1% as published, @B@% with this record, 67.2% with every unit marked, where 90 towns would lose their name."
+    "The délégation is what people name with the town. The délégations of the city of Tunis are Tunis, and halves of a town (Sousse Médina, Sfax Sud) are that town. All are marked; a smaller town in it stays the smaller place beside it (Sidi Bou Said in Carthage).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 62.1% as published, 70.3% with this record; 66.0% with only those that are one town."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -41,17 +41,12 @@
   },
   "town": "admin3",
   "known_limits": [
-    "Carthage still answers Le Kram, and Sidi Bou Said La Marsa: the délégation Carthage isn't marked.",
-    "The communes, which cover the whole country since 2016, aren't in the source."
+    "The communes, which cover the whole country since 2016, aren't in the source.",
+    "Douar Tinja and Ksiba no longer answer at their own GeoNames point."
   ],
   "clean": {
     "show_tag": "fr",
     "replace": []
-  },
-  "filter": {
-    "one_town": {
-      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
-    }
   },
   "rollups": [
     {

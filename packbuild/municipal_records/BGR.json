@@ -3,8 +3,8 @@
   "iso3": "BGR",
   "status": "draft",
   "reasons": [
-    "The obshtina is the municipality, named for its town. Those that hold one town are marked; in the others people name the smaller town too (Varna: Golden Sands; Nesebar: Sveti Vlas and Obzor; Karlovo: Kalofer).",
-    "Measured through the engine on 20,000 places, weighted by people: right for 80.9% as published, 83.2% with this record, 85.8% with every unit marked, where 54 towns would lose their name."
+    "The obshtina is the municipality, named for its town. All are marked; a smaller town in it stays the smaller place beside it (Golden Sands in Varna, Bankya in Sofia).",
+    "Measured through the engine on 20,000 places, weighted by people: right for 80.9% as published, 85.8% with this record; 83.2% with only those that are one town."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -22,7 +22,8 @@
   "town": "admin2",
   "known_limits": [
     "The source names UNICEF as its author, not who drew the borders for it.",
-    "Four obshtini named for no town (Rodopi, Maritsa, Dobrichka, Tundzha) and Sofia, which holds Bankya and Buhovo, aren't marked."
+    "Sveti Vlas and Ravda answer Nesebar alone: their GeoNames points lie just off the drawn shore. Sunny Beach, between them, answered Sveti Vlas before.",
+    "Four obshtini are named for no town (Rodopi, Maritsa, Dobrichka, Tundzha)."
   ],
   "clean": {
     "show_tag": "bg",
@@ -30,11 +31,6 @@
     "spelling": {
       "Sofia City": "Sofia",
       "Devnia": "Devnya"
-    }
-  },
-  "filter": {
-    "one_town": {
-      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
     }
   },
   "links": {

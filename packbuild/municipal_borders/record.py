@@ -36,7 +36,7 @@ _KEYS = {
     "name": {"column", "tag"},
     "type": {"column", "value"},
     "filter": {"drop", "not_municipal", "one_town"},
-    "one_town": {"also", "unlinked", "why"},
+    "one_town": {"why"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
               "show_tag", "spelling", "stem", "ignore",
