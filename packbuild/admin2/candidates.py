@@ -37,7 +37,7 @@ REFUSED_UPSTREAM = re.compile(rf"{REFUSED_NAMES}|geo\s*Boundaries", re.I)
 # The countries whose COD-AB metadata names such an origin (HDX, 2026-12-25), for the hand-written
 # records, whose `upstream` may say less than the metadata does
 _GADM = "ALB ATG BES BHS BLM BRB CUW CYM ESH GNQ KNA MAF MSR MYS NIC RUS SLV STP SUR TCA TTO VCT VGB VIR"
-_OSM = "AND BMU DZA HUN IRN KAZ MCO MNE SMR"
+_OSM = "AND BMU CMR DZA HUN IRN KAZ MCO MNE SMR"
 _SALB = "ASM BEN BRN CPV EGY GEO GNB JOR MNP NZL PRI TKM UMI"
 COD_REFUSED = {
     **dict.fromkeys(_GADM.split(), "GADM (non-commercial)"),
@@ -52,23 +52,52 @@ FAO_UNATTESTED = "HDX COD-AB (OCHA)"
 # line but were not named, and stay BLOCKED (each has another source). placewise-data
 # research/sources/ocha-cod-ab.md.
 SIGNED_OFF = frozenset(("CHN", "CUB", "MAR", "TJK"))
-# Held until the maintainer decides: a use the owner limits, whatever OCHA's label (Türkiye, Mozambique,
-# the Central African Republic), and FAO GAUL as the origin (Azerbaijan, Belarus, Congo, Togo), whose
-# terms were non-commercial before 2024. Every file is "edge-matched to the FAO GAUL admin 0 layer":
+# Held until the maintainer decides: a use the owner limits or terms nobody confirmed, whatever OCHA's
+# label (Türkiye, Mozambique, the Central African Republic; Oman), EuroGeographics as the publisher
+# (its own licence isn't read yet), and FAO GAUL as the origin (Azerbaijan, Belarus, Congo, Togo),
+# whose terms were non-commercial before 2024. Every file is "edge-matched to the FAO GAUL admin 0 layer":
 # that sentence is about its outer edge and is left out first.
-LIMITED_USE = re.compile(r"humanitarian (?:use|purposes?) only|non-?\s?commercial", re.I)
+LIMITED_USE = re.compile(
+    r"humanitarian (?:use|purposes?) only|non-?\s?commercial|terms (?:are|is) (?:unconfirmed|unknown)", re.I
+)
+EUROGEOGRAPHICS = re.compile(r"Euro\s*Geographics|Euro\s*Boundary\s*Map", re.I)
+# Cameroon's caveats: its units carry OpenStreetMap's feature ids, and half its vertices are OSM's
+OSM_IDS = re.compile(r"(?:OSM|Open\s?Street\s?Map) feature ids?\b", re.I)
 GAUL = re.compile(r"\bGAUL\b|Global Administrative Unit Layers", re.I)
 _EDGE = re.compile(r"edge-matched to the FAO GAUL admin 0 layer", re.I)
+_LIMITED = "CAF MOZ TUR"
+_EURO = (
+    "ALA AUT BEL BIH CHE CYP CZE DEU DNK ESP EST FIN FRA FRO GBR GLP GRC GRL GUF HRV IRL ISL ITA LTU LUX LVA "
+    "MDA MKD MLT MTQ MYT NLD NOR POL PRT REU ROU SJM SPM SRB SVK SVN SWE"
+)
+COD_HELD = {
+    **dict.fromkeys(_LIMITED.split(), "shared for a limited use only"),
+    **dict.fromkeys(_EURO.split(), "published by EuroGeographics, whose own terms are not read"),
+    **dict.fromkeys(
+        ["AIA", "AZE", "BLR", "COG", "GGY", "IMN", "ISR", "JEY", "TGO"],
+        "FAO GAUL, not shown to be its CC BY edition",
+    ),
+    "BGR": "only UNICEF is named, and some of its vertices are OpenStreetMap's",
+    "OMN": "the owner's reuse terms are unconfirmed",
+}
 
 
 def codab_class(source, alpha3=None, contributor="", methodology="", caveats=""):
     """The class of a COD-AB country from what its metadata says (and its ISO alpha-3 code, which
-    decides whether FAO's unattested contribution was signed off). `caveats` counts only for limits
-    of use: Bangladesh's names OpenStreetMap as a map it differs from."""
+    decides whether FAO's unattested contribution was signed off, and keeps out a country already
+    refused or held here should the metadata be reworded). `caveats` counts only for limits
+    of use and OpenStreetMap's ids: Bangladesh's names OpenStreetMap as a map it differs from."""
     origin = " | ".join(_EDGE.sub("", t or "") for t in (source, contributor, methodology))
-    if REFUSED_UPSTREAM.search(origin):
+    if alpha3 in COD_REFUSED or REFUSED_UPSTREAM.search(origin) or OSM_IDS.search(caveats or ""):
         return REFUSED
-    if not (source or "").strip() or GAUL.search(origin) or LIMITED_USE.search(f"{origin} | {caveats or ''}"):
+    if (
+        alpha3 in COD_HELD
+        or not (source or "").strip()
+        or GAUL.search(origin)
+        or EUROGEOGRAPHICS.search(origin)
+    ):
+        return BLOCKED
+    if LIMITED_USE.search(f"{origin} | {caveats or ''}"):
         return BLOCKED
     if source.strip() == FAO_UNATTESTED:
         return CODAB if alpha3 in SIGNED_OFF else BLOCKED

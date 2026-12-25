@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "AUT",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-aut, read 2026-12-25) says \"Boundaries from Federal Office of Metrology and Surveying, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "The Gemeinde is the municipality and the town addresses name: Hallstatt, Kitzbühel, Schwechat.",
     "Vienna is one Gemeinde: the file has no Bezirke, and addresses write Wien.",
     "Measured on 60,000 places: right for 96.8%, 79.0% as published."

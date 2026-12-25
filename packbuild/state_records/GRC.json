@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "GRC",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-grc, read 2026-12-25) says \"Boundaries from Hellenic Military Geographical Service, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "Dissolved from the publisher's own second level, which carry the first level's code.",
     "The file's first level is the decentralised administrations; the 13 regions and Mount Athos, its second, are the world pack's admin 1."
   ],

@@ -41,6 +41,12 @@ HDX = [  # what HDX's metadata said on 2026-12-25: source, methodology, caveats
      "dataset was shared through http://www.hgk.msb.gov.tr/ for humanitarian use only.", "", cand.BLOCKED),
     ("MOZ", "INE", "", "This dataset is intended for humanitarian use only.", cand.BLOCKED),
     ("CAF", "ICASEES", "Government", "for humanitarian purposes onlyon 2025", cand.BLOCKED),
+    ("CMR", "Institut National de Cartographie (INC)", "", "The gazetteer contains reference at the "
+     "administrative 3 (arrondissement) level to OSM feature IDs", cand.REFUSED),
+    ("OMN", "National Centre for Statistics and Information", "", "so the Ministry of Interior's reuse "
+     "terms are unconfirmed.", cand.BLOCKED),
+    ("CHE", "Federal Office of Topography", "Boundaries from Federal Office of Topography, published by "
+     "EuroGeographics, edge-matched to the FAO GAUL admin 0 layer.", "", cand.BLOCKED),
     # the outer edge is GAUL's in every file, and another map may be named only to differ from it
     ("ARG", "Instituto Geografico Nacional and UNHCR", EDGE.format("IGN"), "", cand.CODAB),
     ("BGD", "Bangladesh Bureau of Statistics (BBS)", "government surveys",
@@ -53,6 +59,15 @@ HDX = [  # what HDX's metadata said on 2026-12-25: source, methodology, caveats
 def test_the_whole_metadata_row_decides_not_the_source_alone(alpha3, source, methodology, caveats, expected):
     # Malaysia's `source` is "UNHCR": up to 2026.12.1 it shipped as CC BY from GADM
     assert cand.codab_class(source, alpha3, "OCHA", methodology, caveats) == expected
+    assert cand.codab_class(source, None, "OCHA", methodology, caveats) == (
+        expected if source != cand.FAO_UNATTESTED else cand.BLOCKED
+    )  # by the text alone
+
+
+def test_a_country_held_or_refused_stays_out_when_its_metadata_is_reworded():
+    assert cand.codab_class("National Cosmic Survey", "MYS") == cand.REFUSED
+    assert cand.codab_class("National Cosmic Survey", "TUR") == cand.BLOCKED
+    assert not set(cand.COD_HELD) & (set(cand.COD_REFUSED) | cand.SIGNED_OFF)
 
 
 @pytest.mark.parametrize(

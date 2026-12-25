@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "DNK",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-dnk, read 2026-12-25) says \"Boundaries from Danish Ministry of Energy, Utilities and Climate / Agency for Climate Data, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "Since 2007 a kommune mostly holds several towns (Billund: Grindsted and Billund), and people write the by. Only the kommuner that are one town are marked, among them København, Frederiksberg and Tårnby, which answered København before.",
     "Measured on 60,000 places: right for 71.6% as published, 53.9% with every kommune marked; with this record 71.6% before and 74.3% after, through the engine. Counting the smaller place the engine gives beside the town, every kommune marked would be right for 79.5%."
   ],

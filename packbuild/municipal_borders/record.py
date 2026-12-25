@@ -25,7 +25,8 @@ AS_CITY, AS_TOWN = "city", "town"
 
 # upstreams whose terms refuse a file whatever its label says (placewise-data
 # research/admin2-sources.md): GADM and UN SALB (non-commercial), OpenStreetMap (share-alike).
-# COD-AB files of such an origin are refused by country too (candidates.COD_REFUSED)
+# COD-AB files of such an origin are refused by country too (candidates.COD_REFUSED), and others are
+# held (candidates.COD_HELD): neither can be built from
 REFUSED_UPSTREAM = re.compile(rf"{candidates.REFUSED_NAMES}|Overture divisions", re.I)
 COD_AB = "ocha-cod-ab"
 
@@ -141,6 +142,8 @@ def _source(out, source, status, where, iso3):
         out.append(f"{where}.upstream names {hit.group()}: its terms refuse the file whatever its label")
     elif source["id"] == COD_AB and (origin := candidates.COD_REFUSED.get(iso3)):
         out.append(f"{where}: HDX says COD-AB's {iso3} comes from {origin}: its terms refuse the file")
+    elif source["id"] == COD_AB and (why := candidates.COD_HELD.get(iso3)):
+        out.append(f"{where}: COD-AB's {iso3} is held for the maintainer: {why}")
 
 
 def _layers(out, doc):

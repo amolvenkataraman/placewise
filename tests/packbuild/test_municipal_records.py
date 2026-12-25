@@ -48,6 +48,13 @@ def test_a_cod_ab_record_is_refused_by_what_hdx_says_of_the_country():
     assert not any("GADM" in p for p in rec.problems(doc | {"status": "refused"}))
 
 
+def test_a_cod_ab_country_held_for_the_maintainer_is_not_built():
+    doc = record(iso3="CHE")
+    doc["source"] |= {"id": rec.COD_AB, "upstream": "swisstopo"}
+    assert any("held" in p for p in rec.problems(doc))
+    assert not any("held" in p for p in rec.problems(doc | {"status": "needs-decision"}))
+
+
 def test_a_layer_of_another_source_passes_the_same_gate():
     doc = record()
     osm = {"id": "geoboundaries", "licence": "CC-BY-4.0", "upstream": "OpenStreetMap", "date": "2020"}

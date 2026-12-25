@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "IRL",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-irl, read 2026-12-25) says \"Boundaries from Lands Ireland, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "Dissolved from the publisher's own second level, which carry the first level's code.",
     "The counties and cities as the 2014 reform left them: Tipperary is one county, and Limerick and Waterford include their cities. The world pack has the older division."
   ],

@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "PRT",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-prt, read 2026-12-25) says \"Boundaries from Directorate General for Territory, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "Dissolved from the publisher's own second level, which carry the first level's code.",
     "The islands' own districts are gone since 1976: the Azores and Madeira are one autonomous region each, as in the world pack."
   ],
