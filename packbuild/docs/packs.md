@@ -510,9 +510,15 @@ uv run python -m packbuild.admin2.packs assemble --work $W --plan <plan>/plan-<v
 A country leaves without the raw archive, when its source may no longer be used:
 
 ```
-uv run python -m packbuild.admin2.without <release>/asia-<version>.pw ... --countries KAZ MYS \
+uv run python -m packbuild.admin2.without <release>/*.pw --held \
     --inputs <release>/build-manifest.json --version <new> --out <out>
 ```
+
+`--held` takes COD-AB's units of every country the licence gate refuses or holds (`COD_REFUSED`,
+`COD_HELD` in `candidates.py`) and leaves its units from another source; `--countries KAZ MYS` takes
+all of the countries named. Packs without such a unit are skipped. A pack with nothing left is not
+written and leaves the release: all of `southern-europe` was COD-AB's. Installed copies of it stay
+until the user removes them, and `placewise data update` passes over them.
 
 The other units keep their ids, names, outlines, order and search entries: the pack is the one
 assembling without the country gives. Its inputs record names what is left, and `rebuilt_from` the

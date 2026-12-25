@@ -1,7 +1,12 @@
 """Published packs again without some countries' admin 2 units, when a source may no longer be used:
 
-    python -m packbuild.admin2.without PACK.pw... --countries HUN KAZ --out DIR \\
+    python -m packbuild.admin2.without PACK.pw... (--countries HUN KAZ | --held) --out DIR \\
         --inputs build-manifest.json [--version V]
+
+`--countries` takes every admin 2 unit of the countries. `--held` takes COD-AB's units of each country
+the licence gate refuses or holds (`candidates.COD_REFUSED`, `COD_HELD`), so the list is in one place;
+units the same country has from another source stay. A pack with nothing to remove is skipped, and one
+with nothing left is not written: it leaves the release.
 
 `packs.py` assembles a pack from the raw archive. This needs only the published pack and says so in
 its inputs record. The result is what assembling without those countries gives (the tests compare the
@@ -39,7 +44,13 @@ ALPHA3 = {c.alpha2: a3 for a3, c in BY_ALPHA3.items()}
 _OWN = ("schema", "name", "version", "created", "sources", "layers", "search", "converted_from",
         "languages", "names")  # fmt: skip
 _FILE_COUNTRY = re.compile(r"([a-z]{3})(?:_adm\d+)?/")  # "gnq_adm2/...", "bra/...": one country's file
+COD_AB = "ocha-cod-ab"
+HELD = frozenset((*cand.COD_REFUSED, *cand.COD_HELD))
 _NAME_COLUMN = re.compile(r"name_\w+")
+
+
+class NothingLeftError(ValueError):
+    """The pack has no unit to remove, or none that would be left."""
 
 
 def _order(layer):
@@ -49,13 +60,20 @@ def _order(layer):
     return np.argsort(np.asarray(layer._array("priority")), kind="stable")
 
 
-def _kept(layer, drop):
+def _leaving(layer, drop, source):
+    """True per row for an admin 2 unit of `drop`, from `source` (None: from any)."""
+    leaving = np.array([c in drop for c in layer.column("country").tolist()], dtype=bool)
+    if source is None:
+        return leaving
+    if "source" not in layer.fields:
+        return leaving & (tuple(layer.sources) == (source,))
+    return leaving & np.array([s == source for s in layer.column("source").tolist()], dtype=bool)
+
+
+def _kept(layer, drop, source):
     """The rows of `layer` to keep, in priority order."""
     rows = _order(layer)
-    if layer.name != LAYER:
-        return rows
-    country = layer.column("country")
-    return rows[[country[r] not in drop for r in rows]]
+    return rows if layer.name != LAYER else rows[~_leaving(layer, drop, source)[rows]]
 
 
 def _layer_data(layer, rows):
@@ -154,9 +172,10 @@ def _about(pack, layers, drop):
     return about
 
 
-def _inputs(inputs, pack, layers, drop):
+def _inputs(inputs, pack, layers, drop, only):
     """The pack's inputs in a build manifest's list, less what only the removed countries took; the
-    parts are the countries the admin 2 layer still has from a file of many."""
+    parts are the countries the admin 2 layer still has from a file of many. `only`: the source the
+    units left from (None: any), so another source's file of a removed country stays."""
     gone = {ALPHA3[c] for c in drop}
     units = next(layer for layer in layers if layer.name == LAYER)
     country = units.columns["country"]
@@ -169,7 +188,7 @@ def _inputs(inputs, pack, layers, drop):
         record = {k: item[k] for k in ("source", "file", "sha256")}
         found = _FILE_COUNTRY.match(item["file"])
         one = found[1].upper() if found else None
-        if one in gone:
+        if one in gone and only in (None, item["source"]):
             continue
         if one in BY_ALPHA3:
             record["parts"] = [one]
@@ -185,9 +204,10 @@ def _inputs(inputs, pack, layers, drop):
     return out
 
 
-def without(path, countries, out, inputs, version=None):
-    """The pack at `path` without the admin 2 units of `countries` (alpha-3), under `out`; `inputs`
-    is a build manifest's list. Returns (.pw path, units removed, [layer still holding one])."""
+def without(path, countries, out, inputs, version=None, source=None):
+    """The pack at `path` without the admin 2 units of `countries` (alpha-3), under `out`; `inputs` is a
+    build manifest's list, `source` the only source whose units leave (None: any). Returns
+    (.pw path, units removed, [layer still holding one])."""
     if unknown := sorted(set(countries) - set(BY_ALPHA3)):
         raise ValueError(f"no such country: {', '.join(unknown)}")
     drop = {BY_ALPHA3[c].alpha2 for c in countries}
@@ -195,16 +215,17 @@ def without(path, countries, out, inputs, version=None):
     name = pack.pack.name
     if LAYER not in pack.pack:
         raise ValueError(f"{name} has no {LAYER} layer")
-    drop &= set(pack.pack[LAYER].column("country").tolist())
+    leaving = _leaving(pack.pack[LAYER], drop, source)
+    drop = set(pack.pack[LAYER].column("country")[leaving].tolist())
     if not drop:
-        raise ValueError(f"{name} holds no admin 2 unit of {', '.join(sorted(countries))}")
-    rows = {layer.name: _kept(layer, drop) for layer in pack.pack}
+        raise NothingLeftError(f"{name} holds no admin 2 unit of these countries")
+    rows = {layer.name: _kept(layer, drop, source) for layer in pack.pack}
     if not len(rows[LAYER]):
-        raise ValueError(f"{name} would be empty: leave the pack out of the release")
+        raise NothingLeftError(f"{name} would be empty: leave the pack out of the release")
     layers = [_layer_data(layer, rows[layer.name]) for layer in pack.pack]
     still = [x.name for x in layers if x.name != LAYER and drop & set(x.columns.get("country", ()))]
     version = version or pack.manifest["version"]
-    record = _inputs(inputs, pack, layers, drop)
+    record = _inputs(inputs, pack, layers, drop, source)
     folder = write_pack(
         out, name, version, layers, created=pack.manifest["created"], names=_index(pack, rows),
         about=_about(pack, layers, drop),
@@ -226,14 +247,21 @@ def main(argv=None):
         prog="python -m packbuild.admin2.without", description=__doc__.split("\n\n")[0]
     )
     parser.add_argument("packs", type=Path, nargs="+", help="published packs, .pw files")
-    parser.add_argument("--countries", nargs="+", required=True, type=str.upper, help="ISO 3166-1 alpha-3")
+    which = parser.add_mutually_exclusive_group(required=True)
+    which.add_argument("--countries", nargs="+", type=str.upper, help="ISO 3166-1 alpha-3")
+    which.add_argument("--held", action="store_true", help="COD-AB's units the licence gate doesn't pass")
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--inputs", type=Path, required=True, help="the release's build-manifest.json")
     parser.add_argument("--version", help="the packs' new version (default: the one they have)")
     args = parser.parse_args(argv)
     inputs = json.loads(args.inputs.read_text(encoding="utf-8"))["inputs"]
+    countries, source = (sorted(HELD), COD_AB) if args.held else (args.countries, None)
     for path in args.packs:
-        target, removed, still = without(path, args.countries, args.out, inputs, args.version)
+        try:
+            target, removed, still = without(path, countries, args.out, inputs, args.version, source)
+        except NothingLeftError as e:
+            print(f"{path}: not written, {e}")
+            continue
         print(f"{target}: {removed:,} units removed, {target.stat().st_size:,} bytes")
         for layer in still:
             print(f"  its layer {layer} still holds one of these countries: decide on it")

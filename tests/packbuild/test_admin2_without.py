@@ -114,3 +114,29 @@ def test_what_it_refuses(published, tmp_path):
             without.without(published, countries, tmp_path, INPUTS)
     with pytest.raises(ValueError, match="names no input"):
         without.without(published, ["HUN"], tmp_path, INPUTS[2:])
+
+
+def test_with_a_source_only_its_units_leave(tmp_path):
+    national = _country("HU", "HUN", GB, [("gb:HU1", {"hu": "Szeged"}, 22, 46)])
+    source = _pack(tmp_path, [HUNGARY, CZECHIA, national])
+    inputs = [*INPUTS, {**INPUTS[1], "file": "hun_adm2/x.zip"}]
+    got, removed, _ = without.without(source, ["HUN"], tmp_path / "out", inputs, source=COD)
+    pack = open_pack(got)
+    assert removed == 2
+    assert sorted(pack["admin2"].column("id").tolist()) == ["codab:CZ1", "codab:CZ2", "gb:HU1"]
+    assert set(pack.manifest["covers"]) == {"CZ", "HU"}
+    record = json.loads(lockfile.inputs_path(tmp_path / "out" / "trio-2026.12").read_text())
+    assert [(i["file"], i["parts"]) for i in record["inputs"]][::2] == [
+        ("global_admin2/x.gdb.zip", ["CZE"]), ("hun_adm2/x.zip", ["HUN"])]  # fmt: skip
+
+
+def test_held_takes_the_gates_list_and_skips_a_pack_with_nothing_left(published, tmp_path, capsys):
+    only_held = _pack(tmp_path, [HUNGARY, CZECHIA])
+    (manifest := tmp_path / "build-manifest.json").write_text(json.dumps({"inputs": INPUTS}))
+    args = ["--held", "--out", str(tmp_path / "out"), "--inputs", str(manifest), "--version", "2026.12.2"]
+    assert without.main([str(only_held), str(published), *args]) == 0
+    said = capsys.readouterr().out
+    assert "would be empty" in said and "4 units removed" in said
+    left = open_pack(tmp_path / "out" / "pw" / "trio-2026.12.2.pw")["admin2"].column("id").tolist()
+    assert left == ["gb:GH1"]
+    assert {"HUN", "CZE", "TUR"} <= without.HELD and "GHA" not in without.HELD
