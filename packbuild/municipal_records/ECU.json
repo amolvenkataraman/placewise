@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "iso3": "ECU",
+  "status": "draft",
+  "reasons": [
+    "The parroquia is the unit people name: a cabecera is its canton's town, a rural parroquia is its own (Vilcabamba, Cumbayá, Mindo). Those that hold one town, or none but themselves, are marked.",
+    "Measured through the engine on 20,000 places, weighted by people: right for 79.8% as published, @B@% with this record, 89.1% with every unit marked, where 31 towns would lose their name.",
+    "The 224 cantons were right for 78.5% of 60,000 places, the 1,040 parroquias for 84.8%, today's packs for 79.9%."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "INEC - Instituto Nacional de Estadística y Censos",
+    "date": "2017-05-30"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "south-america",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/ecu/latest/ecu_admin3/ecu_admin3.parquet",
+      "sha256": "0681989a4c1b25732ad0849a6aab6d29bdac6bebfb3a45411d749a6dff3ce047",
+      "size": 15050641,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "es"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2017.",
+    "The parroquias urbanas of Quito, Guayaquil and Cuenca aren't in the source: each city is one unit."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": [
+      [
+        " \\(.*\\)$",
+        ""
+      ]
+    ],
+    "accents_from_geonames": true
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before",
+      "unlinked": true
+    }
+  },
+  "links": {
+    "codab:EC090750": "geonames:3658192",
+    "codab:EC080450": "geonames:3652257",
+    "codab:EC090850": "geonames:3650273"
+  },
+  "rollups": [
+    {
+      "city": "geonames:3652462",
+      "where": {
+        "column": "adm2_name",
+        "in": [
+          "Quito"
+        ]
+      },
+      "why": "the parroquias of the Distrito Metropolitano de Quito are the city of Quito"
+    }
+  ]
+}

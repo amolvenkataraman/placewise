@@ -149,6 +149,25 @@ def test_a_unit_with_another_units_name_is_listed_and_put_right(country):
     assert (level.units[0].name, level.units[0].published) == ("Omega", ())  # the wrong one is no alias
 
 
+def test_only_units_that_are_one_town(country):
+    doc, *rest = country
+    doc["rollups"], doc["links"] = [], {}
+    level, _ = linked((doc, *rest))
+    towns_known, inside = known(), level.locate(known().lat, known().lon)
+    alone = [
+        bool(u.geonames) and {towns_known.ids[t] for t in np.flatnonzero(inside == k)} <= {u.geonames}
+        for k, u in enumerate(level.units)
+    ]
+    assert 0 < sum(alone) < len(alone)  # the made-up country has both kinds
+    doc["filter"] = {"one_town": {"why": "a kommun holds several towns"}}
+    level, _ = linked((doc, *rest))
+    assert [u.municipal for u in level.units] == alone
+    other = level.units[alone.index(False)].id
+    doc["filter"]["one_town"]["also"] = [other]
+    level, _ = linked((doc, *rest))
+    assert next(u for u in level.units if u.id == other).municipal
+
+
 def test_a_rollup_leaves_towns_in_their_own_right(country):
     doc, *rest = country
     doc["links"] = {"codab:X002": ""}

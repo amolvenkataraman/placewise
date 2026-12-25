@@ -25,6 +25,7 @@ from math import ceil
 import numpy as np
 
 from .. import record as rec
+from . import one_town
 from .names import FUZZY, QUALIFIED, key, script, similarity, unlike, without
 from .towns import NEVER, SECTION
 
@@ -87,6 +88,7 @@ def link(level, towns, doc):
         _unlink_misnamed(out, level, towns, doc["clean"].get("town_names", False))
     if doc["town"] == level.name:
         _rollups(out, level, towns, inside, doc, index)
+        one_town.keep(level, towns, doc, inside)
     if doc.get("clean", {}).get("town_names"):
         for unit in level.units:
             tagged = any(tag != "und" for tag in unit.names)

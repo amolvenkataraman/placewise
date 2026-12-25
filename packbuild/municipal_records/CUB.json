@@ -1,0 +1,86 @@
+{
+  "schema": 1,
+  "iso3": "CUB",
+  "status": "draft",
+  "reasons": [
+    "The municipio is the municipality, named for its town; Havana's are the city of Havana. Those that hold one town are marked.",
+    "Measured through the engine on 20,000 places, weighted by people: right for 77.3% as published, @B@% with this record, 85.4% with every unit marked, where 45 towns would lose their name (Varadero, Nueva Gerona, Guanabo)."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "HDX COD-AB (OCHA)",
+    "date": "2026-01-22"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Who drew the borders isn't stated in OCHA's file; it is used with that caveat, as for the published pack.",
+    "Havana's airport still answers Fontanar, and Playas del Este Tarará: Boyeros and La Habana del Este hold several towns."
+  ],
+  "clean": {
+    "show_tag": "es",
+    "replace": [
+      [
+        " De ",
+        " de "
+      ],
+      [
+        " Del ",
+        " del "
+      ],
+      [
+        " La ",
+        " la "
+      ],
+      [
+        " Y ",
+        " y "
+      ]
+    ]
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    },
+    "not_municipal": [
+      {
+        "column": "name",
+        "equals": "Caimanera",
+        "why": "it holds the bay of the naval base at Guantánamo, which Cuba and the United States dispute: it answers as before"
+      }
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:3553478",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:CUB.009.001",
+          "codab:CUB.009.002",
+          "codab:CUB.009.003",
+          "codab:CUB.009.004",
+          "codab:CUB.009.005",
+          "codab:CUB.009.006",
+          "codab:CUB.009.007",
+          "codab:CUB.009.008",
+          "codab:CUB.009.009",
+          "codab:CUB.009.010",
+          "codab:CUB.009.011",
+          "codab:CUB.009.012",
+          "codab:CUB.009.013",
+          "codab:CUB.009.014",
+          "codab:CUB.009.015"
+        ]
+      },
+      "why": "the fifteen municipios are the city of Havana"
+    }
+  ]
+}

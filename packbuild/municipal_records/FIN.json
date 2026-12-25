@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "iso3": "FIN",
+  "status": "draft",
+  "reasons": [
+    "The kunta that are one town are marked, and Espoo and Vantaa, whose other towns in GeoNames (Myyrmäki, Kivenlahti) are districts of the city; much of Espoo answered Helsinki before.",
+    "The others hold towns that people name apart (Nurmijärvi: Klaukkala; Oulu: Haukipudas; Inari: Ivalo): with every kunta marked 228 towns would lose their name, though the measure is better, right for 90.2% through the engine, 83.7% with this record, 75.7% as published."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "National Land Survey of Finland",
+    "date": "2021-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "northern-europe",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2021. Åland isn't in the source.",
+    "The 37 districts of Espoo and Vantaa that GeoNames lists as towns (Myyrmäki, Martinlaakso) answer the city, which is what an address says.",
+    "A marked town is shown by the municipality's own name (Espoo, Kittilä), not GeoNames' for its centre (Espoon keskus, Kittilän kirkonkylä)."
+  ],
+  "clean": {
+    "show_tag": "fi",
+    "replace": [],
+    "town_names": true
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before",
+      "also": [
+        "codab:FIN.001.014",
+        "codab:FIN.001.024"
+      ]
+    }
+  }
+}

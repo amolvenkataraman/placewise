@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "iso3": "KHM",
+  "status": "refused",
+  "reasons": [
+    "A srok holds several towns, and its name isn't theirs. Measured through the engine on 20,000 places: right for 37.6% as published, 32.2% with every district marked and Phnom Penh's khans as Phnom Penh, 37.5% with the one-town districts.",
+    "The 1,633 communes were right for 5.1% of 60,000 places: people write the town or the district."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "MLMUPC revised by WFP RBB",
+    "date": "2023-01-17"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "asia",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/khm/latest/khm_admin3/khm_admin3.parquet",
+      "sha256": "a434d7cf136bb3910f11ae2f8e75278f4bc1ab7b816f03851a0a78d1462aa300",
+      "size": 642448,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "en"
+        }
+      ]
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The borders with Thailand and Vietnam in this file weren't checked."
+  ],
+  "clean": {
+    "show_tag": "km",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": [
+    {
+      "city": "geonames:1821306",
+      "where": {
+        "column": "id",
+        "in": [
+          "codab:KHM.012.001",
+          "codab:KHM.012.002",
+          "codab:KHM.012.003",
+          "codab:KHM.012.004",
+          "codab:KHM.012.005",
+          "codab:KHM.012.006",
+          "codab:KHM.012.007",
+          "codab:KHM.012.008",
+          "codab:KHM.012.009",
+          "codab:KHM.012.010",
+          "codab:KHM.012.011",
+          "codab:KHM.012.012",
+          "codab:KHM.012.013",
+          "codab:KHM.012.014"
+        ]
+      },
+      "as": "town",
+      "why": "the khans are the capital, Phnom Penh"
+    }
+  ]
+}

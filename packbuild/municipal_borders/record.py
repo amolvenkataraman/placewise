@@ -35,7 +35,8 @@ _KEYS = {
     "id": {"column", "prefix"},
     "name": {"column", "tag"},
     "type": {"column", "value"},
-    "filter": {"drop", "not_municipal"},
+    "filter": {"drop", "not_municipal", "one_town"},
+    "one_town": {"also", "unlinked", "why"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
               "show_tag", "spelling", "stem", "ignore",
@@ -179,7 +180,10 @@ def _layers(out, doc):
 def _rules(out, doc):
     rules = doc.get("filter", {})
     if _keys(out, rules, "filter", "filter"):
-        for kind, found in rules.items():
+        one = rules.get("one_town", {"why": "not used"})
+        if _keys(out, one, "one_town", "filter.one_town") and not one.get("why"):
+            out.append("filter.one_town: why is missing")
+        for kind, found in ((k, v) for k, v in rules.items() if k != "one_town"):
             for rule in found:
                 _rule(out, rule, f"filter.{kind}")
     clean = doc.get("clean", {})

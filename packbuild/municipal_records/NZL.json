@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "iso3": "NZL",
+  "status": "refused",
+  "reasons": [
+    "A district holds several towns or is named for none (Queenstown-Lakes, Southland, Far North), and people write the town: it would answer Queenstown, Wānaka and Te Anau with its own name.",
+    "Measured through the engine on 20,000 places: right for 76.5% as published, 66.3% with every district marked and Auckland's local boards as Auckland, 81.3% with the one-town districts and those boards. That gain is one error in GeoNames (Manukau City, part of Auckland since 2010, listed as a city of 362,000), and the boards would take the suburbs' names (Howick, Papatoetoe, Remuera)."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Stats NZ",
+    "date": "2021"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "The official urban areas and suburbs (datafinder.stats.govt.nz) need a login, so they aren't measured."
+  ],
+  "clean": {
+    "show_tag": "en",
+    "strip_suffix": [
+      " District",
+      " City",
+      " Local Board Area"
+    ]
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    }
+  },
+  "rollups": []
+}

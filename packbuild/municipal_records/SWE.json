@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "iso3": "SWE",
+  "status": "draft",
+  "reasons": [
+    "A kommun mostly holds several towns (Nacka: Saltsjöbaden and Fisksätra; Uppsala: Storvreta and Björklinge), and people write the tätort. Only the kommuner that are one town are marked, so no town loses its name.",
+    "Measured on 60,000 places: right for 72.7% as published, 62.6% with every kommun marked; with this record 72.6% before and 72.8% after, through the engine."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "The Swedish mapping, cadastral and land registration authority",
+    "date": "2017-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "northern-europe",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Borders of 2017.",
+    "Statistics Sweden's tätorter would name every town by its border; they weren't in the sources checked.",
+    "Landvetter airport still answers Göteborg: it is in Härryda, which holds several towns."
+  ],
+  "clean": {
+    "show_tag": "sv",
+    "replace": []
+  },
+  "filter": {
+    "one_town": {
+      "why": "a unit that holds several towns would give all of them one name: the nearest town answers there, as before"
+    },
+    "not_municipal": [
+      {
+        "column": "id",
+        "in": [
+          "codab:SWE.010.009",
+          "codab:SWE.012.035"
+        ],
+        "why": "Bjärred and Ljungskile, on its shore, are towns of their own"
+      }
+    ]
+  }
+}
