@@ -19,6 +19,7 @@ network.
 |---|---|
 | [docs/packs.md](docs/packs.md) | what each pack holds: layers, sources, ids, rules, gaps |
 | [docs/sources.md](docs/sources.md) | the raw archive, the lockfile, licences, release blocks and the decision gate |
+| [docs/municipal.md](docs/municipal.md) | town borders country by country: the records, checking and building them |
 | [docs/names.md](docs/names.md) | names in every language: gathering, linking, choosing; the language policy |
 | [docs/coverage.md](docs/coverage.md) | measuring coverage, the README map, the source studies |
 | [docs/release.md](docs/release.md) | building and publishing a whole data release |

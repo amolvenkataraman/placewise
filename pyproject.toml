@@ -58,6 +58,14 @@ dev = [
 names = [
     "pypinyin==0.55.0",
 ]
+# packbuild.municipal_borders (packbuild/docs/municipal.md)
+municipal = [
+    "pyarrow>=18",
+    "pyogrio>=0.10",
+    "pyproj>=3.6",
+    "rasterio>=1.4",
+    "shapely>=2.0",
+]
 osm = [
     "osmium>=4.0",
     "pyogrio>=0.10",

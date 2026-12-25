@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "iso3": "MDG",
+  "status": "draft",
+  "reasons": [
+    "The commune is the municipality.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Bureau National de Gestion des Risuqes et Catastrphe (BNGRC)",
+    "date": "2009-08-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "eastern-africa",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/mdg/latest/mdg_admin3/mdg_admin3.parquet",
+      "sha256": "ffd9c97136ee30c0f3c8e757bff3b3147c47faf3fb8977dd33f01747d3fb4ccf",
+      "size": 11025012,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "fr"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2009: changes since then are missing.",
+    "A rural unit is named for the unit, not for each village in it."
+  ]
+}

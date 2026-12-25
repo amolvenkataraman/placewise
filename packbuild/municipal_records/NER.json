@@ -1,0 +1,52 @@
+{
+  "schema": 1,
+  "iso3": "NER",
+  "status": "draft",
+  "reasons": [
+    "The commune is the municipality.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "IGNN",
+    "date": "2006-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "western-africa",
+      "layer": "admin2"
+    },
+    "admin3": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/ner/latest/ner_admin3/ner_admin3.parquet",
+      "sha256": "19b51f22b4d4c162d0128e5fd82121dccfffa08a1a345aea82a5e4c7da3d9c0b",
+      "size": 144100,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "fr"
+        }
+      ]
+    }
+  },
+  "town": "admin3",
+  "known_limits": [
+    "Borders of 2006: changes since then are missing.",
+    "A rural unit is named for the unit, not for each village in it."
+  ],
+  "rollups": [
+    {
+      "by": "adm2_pcode",
+      "name": "adm3_name",
+      "matches": "^(.+?) (?:[IVX]+|[1-9]e[r]?)$",
+      "as": "town",
+      "why": "a numbered arrondissement of the city: people name the city"
+    }
+  ]
+}
