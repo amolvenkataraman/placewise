@@ -27,6 +27,7 @@ uv run --group borders python -m packbuild.world --version $V --out $OUT \
 for p in india us_zip notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
 uv run python -m packbuild.towns --version $V --out $OUT --world $OUT/world-$V
 uv run python -m packbuild.parks usa usa-local can world --version $V --out $OUT
+uv run python -m packbuild.parks eur --from-pack eur-parks-2026.11.1.tar.xz --version $V --out $OUT
 uv run python -m packbuild.postal --version $V --out $OUT --previous $PREV
 
 # 2. sizes of the packs whose boundaries the planner decides (admin2's: step 1)
@@ -142,6 +143,7 @@ publishing:
 | `label` | an answer that names something and has an empty label |
 | `border` | a city that answers another country than its own, outside the disputed areas; a place of `quality_points.py` (St Peter's Basilica, Everest Base Camp) that does |
 | `outline` | a built-up outline names a point of an official municipality, or gives the seat of an admin 2 unit to a city outside its metro area, over 10 km away |
+| `garbled` | a name in UTF-8 read as Latin-1 ("dellâ€™Alta") |
 | `missing` | a pack, layer or language the last release had, or a country's layer (`admin2:IT`) |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 

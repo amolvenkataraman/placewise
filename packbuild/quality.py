@@ -40,6 +40,8 @@ over the whole release, not over the place that was reported:
   beside a border, answers its own country, and the seat of an admin 2 unit isn't in another's city.
 - `state-line` (packbuild.quality_states): the state answered at a city is the one GeoNames files it under.
 - `state-name`: no state has the name and code of another one of its country.
+- `garbled` (packbuild.garbled): no name is UTF-8 read as Latin-1. The EEA's file has nine, all Italian:
+  "Parco naturale dellâ€™Alta Val Borbera", in `eur-parks` 2026.11.1.
 - `missing`: a pack, layer, a country's layer or a language of the previous release is in this one
   (packbuild.quality_previous). `eur-parks` went without notice in the release notes.
 - `fewer`: no layer lost more than 2% of its features, and no pack that share of
@@ -66,6 +68,7 @@ from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.engine import Geocoder
 
 from . import languages
+from .garbled import check_garbled
 from .ind import retired
 from .osm.extract import representative_point
 from .quality_borders import check_borders, check_outlines
@@ -304,6 +307,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_borders(geo),
         *check_points(geo),
         *check_outlines(geo),
+        *check_garbled(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 

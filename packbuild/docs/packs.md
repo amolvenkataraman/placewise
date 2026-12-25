@@ -699,8 +699,9 @@ European countries) as one polygon layer per tier, Wikidata points elsewhere; th
 (`parks_local`, tier 4) are the optional `usa-parks-local` pack, whose pack.json says `kind` parks,
 `covers` US, `requires` usa-parks. `eur-parks` is optional too: `kind` parks, `covers` the
 countries with sites (its name names no country: `constants.packs.MULTI_COUNTRY_REGIONS`, which
-also lets the source registry list sources under `eur`). Tiers, ids, sources and gaps in
-`docs/parks.md`.
+also lets the source registry list sources under `eur`). While the EEA's server is down, build it from
+the published 2026.11.1 pack: `packbuild.parks eur --from-pack eur-parks-2026.11.1.tar.xz`. Tiers, ids,
+sources and gaps in `docs/parks.md`.
 
 ## Notable pack
 

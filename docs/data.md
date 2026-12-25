@@ -72,7 +72,7 @@ Data 2026.12.1, size to download. `placewise data list` shows the current ones.
 | `world-admin` | 8 MB | countries and states only, to bundle in an app ([pack-format.md](pack-format.md#world-admin)); in Rust, the [`placewise-world-admin`](rust-api.md) crate |
 
 **European park outlines** (`eur-parks`) are in data 2026.11.1 and not in 2026.12 or 2026.12.1: the European
-Environment Agency's service was down when it was built.
+Environment Agency's service was down when they were built.
 
 **Share-alike packs** hold OpenStreetMap data under the ODbL and fill gaps no other source covers:
 China's counties, India's newer districts. They are off until you run `placewise data share-alike
