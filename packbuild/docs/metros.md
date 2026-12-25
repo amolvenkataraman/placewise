@@ -16,6 +16,7 @@ One layer, `metros`: `id`, `name`, `type`, `country`, `geonames` (the city it is
 - **Official lists** (`official.py`): placewise-data `datasets/metros/<iso3>.json`, each with its
   definition cited, drawn as the union of finished packs' units. `name` and `type` are as published. A
   list has a `status`: `draft` until the maintainer approves it, and drafts are never built by default.
+  A metro area's `counted` is how many units its source says it has; a list that differs is refused.
   `complete` says whether the list names every metro area of the country; if so no modelled area is
   used there. If not (Spain has a law for Barcelona only), a modelled area stays unless an official one
   holds its city.
