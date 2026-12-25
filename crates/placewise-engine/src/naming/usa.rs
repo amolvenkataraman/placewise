@@ -423,7 +423,7 @@ pub fn sublocality_inside<C: Container>(
         x.c,
         x.tables.sublocality_km,
         &x.tables.sublocality_excluded,
-        |j, name| {
+        |j, _, name| {
             names[j]
                 .iter()
                 .flatten()

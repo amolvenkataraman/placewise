@@ -69,6 +69,17 @@ pub const METHOD_DERIVED: &str = "derived";
 /// The id of the world cities' row a municipal unit is, and of the city it is part of.
 pub const GEONAMES_FIELD: &str = "geonames";
 pub const CITY_GEONAMES_FIELD: &str = "city_geonames";
+/// The id of another unit of the packs that is the city a municipal unit is part of, where the
+/// world cities have no such place (Badung, for Kuta).
+pub const CITY_UNIT_FIELD: &str = "city_unit";
+/// The ids of the world cities' rows inside a municipal unit that are towns of their own, with a
+/// government of their own (Pattaya in Bang Lamung), LIST_SEPARATOR between them.
+pub const OWN_TOWNS_FIELD: &str = "own_towns";
+/// The tags, LIST_SEPARATOR between them, of a unit's `name_<tag>` names that are its town's official
+/// names, shown before the world pack's; "1": all of them.
+pub const TOWN_NAMES_FIELD: &str = "town_names";
+/// Between the values of a column that holds several.
+pub const LIST_SEPARATOR: char = '|';
 /// How often a derived unit was right where it was measured, in percent (`Place.codes`).
 pub const ACCURACY_FIELD: &str = "accuracy";
 /// A share-alike pack's name ends so (placewise.constants.packs.SHARE_ALIKE_SUFFIX): its admin 2

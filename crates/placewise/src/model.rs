@@ -145,6 +145,9 @@ pub struct Match {
     /// near a border the answer may be its neighbour's.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub derived: bool,
+    /// How often borders drawn so were right where they were measured, in percent.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub accuracy: Option<f64>,
 }
 
 /// A point in a disputed area: who claims it, who runs it, and what each view calls it.

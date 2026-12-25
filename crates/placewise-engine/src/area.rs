@@ -18,7 +18,7 @@ use placewise_pack::sphere::angle_to_km;
 use placewise_pack::{Container, Error};
 
 use crate::Engine;
-use crate::results::label::{self, ADMIN1, CITY, COUNTRY, LOCALITY};
+use crate::results::label::{self, ADMIN1, CITY, COUNTRY, LOCALITY, SUBLOCALITY};
 use crate::results::places::{Facts, PlaceRef};
 use crate::results::{Nearby, Point, Relation, Settings};
 use crate::worldview::Order;
@@ -137,6 +137,10 @@ pub struct Basis {
     pub by_zip: bool,
     /// its city or locality read the GeoNames city score
     pub scored: bool,
+    /// a pack has municipal units, which name towns and the smaller places in them
+    pub units: bool,
+    /// the point's municipal unit has towns of its own inside: the city score chose between them
+    pub own_towns: bool,
     /// the packs' zones gave the time zone
     pub zone: bool,
     /// on a sea, a lake or a reservoir
@@ -307,13 +311,18 @@ fn needs(f: &str, b: Basis) -> u64 {
         "admin2" | "admin3" if b.answered => bounds | bit(DISTRICTS) | bit(ADMIN2),
         "admin2" | "admin3" => bounds | bit(ADMIN2),
         "borough" if b.answered => bounds,
+        "sublocality" if b.units && !b.answered => {
+            // in a municipal unit, the place the world's packs answer or the nearest
+            let inside = bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(SUBLOCALITY);
+            bounds | bit(MUNICIPAL) | if b.scored && !b.own_towns { 0 } else { inside }
+        }
         "borough" | "sublocality" | "regions" if !b.answered => admin,
         "sublocality" => town | bit(SUBLOCALITY),
         "regions" => names,
         "city" | "locality" if !b.land => admin,
         "city" | "locality" if b.answered => town,
         // the municipal unit's, whatever the score or an outline would say
-        "city" | "locality" if !b.scored => bounds | bit(MUNICIPAL),
+        "city" | "locality" if !b.scored && !b.own_towns => bounds | bit(MUNICIPAL),
         "city" | "locality" => bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(MUNICIPAL),
         "postal" if b.answered => bounds | bit(UNITS) | bit(POSTAL),
         "postal" => admin | bit(POSTAL),
@@ -371,6 +380,11 @@ fn value<'p>(p: &'p Point, f: &str) -> Value<'p> {
         "disputed" => Value::Dispute(p.disputed.as_ref()),
         _ => unreachable!("not an area field: {f}"),
     }
+}
+
+/// Whether the sublocality comes before the locality in the label.
+fn leads(p: &Point) -> bool {
+    label::sublocality_leads(p.sources.get("sublocality"))
 }
 
 /// Empty field `f` of `p`.
@@ -523,6 +537,7 @@ impl<C: Container> Engine<C> {
                 !effects.iter().any(|e| e.changes(k, area))
                     && found.iter().all(|(p, r)| r.passed_all(needs(f, p.basis)))
                     && found.windows(2).all(|w| value(&w[0].0, f) == value(&w[1].0, f))
+                    && (f != "sublocality" || found.windows(2).all(|w| leads(&w[0].0) == leads(&w[1].0)))
             })
             .collect();
         let land = found
@@ -546,7 +561,7 @@ impl<C: Container> Engine<C> {
             point.sources.0.push((crate::consts::LICENCE_SOURCE, licence));
         }
         // the park label reads how far the point is from its town: over the area, a range
-        let towns = [CITY, LOCALITY].map(|k| town_range(&found, &area.parts, k));
+        let towns = [CITY, LOCALITY, SUBLOCALITY].map(|k| town_range(&found, &area.parts, k));
         point.matches.clear();
         // distances: a range over the area; bearings vary, so none
         let (mut airport_km, mut water_km) = (None, None);
@@ -607,7 +622,7 @@ impl<C: Container> Engine<C> {
     }
 
     /// The area's label, proven: composed at both ends of each town's distance range over the area
-    /// (`towns`, the city's and the locality's), it holds when every end composes alike; else the
+    /// (`towns`, the city's, the locality's and the sublocality's), it holds when every end composes alike; else the
     /// park label rule could name the town at one point and not at another, so the towns straddle.
     fn proven_label(
         &self,
@@ -615,25 +630,33 @@ impl<C: Container> Engine<C> {
         prefs: &crate::names::Prefs,
         point: &mut Point,
         straddles: &mut Vec<&'static str>,
-        towns: [Option<[f64; 2]>; 2],
+        towns: [Option<[f64; 2]>; 3],
         land: bool,
     ) -> Result<label::Composed, Error> {
         let on_land = land && point.basis.land;
-        let mut labels = Vec::with_capacity(4);
-        for city in towns[0].map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]) {
-            for locality in towns[1].map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]) {
-                point.matches = [(CITY, city), (LOCALITY, locality)]
-                    .into_iter()
-                    .filter_map(|(k, km)| km.map(|km| (k, Relation::Near, Some(km))))
-                    .collect();
-                labels.push(self.area_label(s, prefs, point, on_land, land)?);
+        let leads = leads(point);
+        let ends = |t: Option<[f64; 2]>| t.map_or(vec![None], |[lo, hi]| vec![Some(lo), Some(hi)]);
+        let smaller = towns[2].filter(|_| leads); // no label reads another one's distance
+        let mut labels = Vec::with_capacity(8);
+        for city in ends(towns[0]) {
+            for locality in ends(towns[1]) {
+                for sublocality in ends(smaller) {
+                    point.matches = [(CITY, city), (LOCALITY, locality), (SUBLOCALITY, sublocality)]
+                        .into_iter()
+                        .filter_map(|(k, km)| km.map(|km| (k, Relation::Near, Some(km))))
+                        .collect();
+                    labels.push(self.area_label(s, prefs, point, on_land, land)?);
+                }
             }
         }
         point.matches.clear();
         if labels.windows(2).all(|w| w[0] == w[1]) {
             return Ok(labels.swap_remove(0));
         }
-        for f in ["city", "locality"] {
+        for f in ["city", "locality", "sublocality"] {
+            if f == "sublocality" && !leads {
+                continue;
+            }
             clear(point, f);
             if !straddles.contains(&f) {
                 straddles.push(f);
@@ -774,6 +797,18 @@ mod tests {
             assert!(!reads(f, unit, stage::TOWNS) && reads(f, world, stage::TOWNS));
         }
         assert!(!reads("admin2", unit, stage::MUNICIPAL));
+        // the smaller place in it is the score's or the nearest; without such packs, none
+        let packs = Basis { units: true, ..unit };
+        assert!(
+            reads("sublocality", packs, stage::SUBLOCALITY) && reads("sublocality", packs, stage::CITIES)
+        );
+        assert_eq!(needs("sublocality", unit), needs("borough", unit));
+        // a town of its own inside the unit answers where the score names it
+        let own = Basis {
+            own_towns: true,
+            ..packs
+        };
+        assert!(reads("city", own, stage::CITIES) && reads("sublocality", own, stage::CITIES));
         for f in FIELDS {
             assert_ne!(needs(f, b), 0);
         }

@@ -21,7 +21,9 @@ MUNICIPAL_POINTS = [
     (0.52, -139.999),  # off its shore
     (0.40, -139.80),  # a unit that is no town
     (0.20, -139.50),  # a drawn town and postcode area
-    (0.095, -139.5),  # near them
+    (0.095, -139.5),  # near them, inland
+    (0.002, -139.5),  # on the coast, by a drawn town
+    (0.765, -139.5),  # by a smaller place inside Alpha City
     (0.20, -139.20),  # a drawn town that is a world city
 ]
 MUNICIPAL_BOXES = [

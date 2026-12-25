@@ -311,7 +311,9 @@ pub fn relabelled(settings: &crate::results::label::Label, result: &Value) -> Co
 /// The label of an answer in `Result.to_dict()` form, by the engine's rule
 /// ([`crate::results::label::compose`]): what a rename recomposes it from.
 pub fn compose_label(settings: &crate::results::label::Label, result: &Value) -> Composed {
-    use crate::results::label::{Fields, Named, PLACE_FIELDS as LABEL_FIELDS, Park, compose};
+    use crate::results::label::{
+        Fields, Named, PLACE_FIELDS as LABEL_FIELDS, Park, compose, sublocality_leads,
+    };
     let point = |p: &Value| {
         let pt = p.get("point")?;
         Some((pt.get("lat")?.as_f64()?, pt.get("lon")?.as_f64()?))
@@ -328,6 +330,12 @@ pub fn compose_label(settings: &crate::results::label::Label, result: &Value) ->
                 .and_then(Value::as_f64),
         });
     }
+    let sources = result.get("sources");
+    let source = sources.and_then(|s| s.get("sublocality"));
+    // a rename cites its rule as the source: then the label as it was tells
+    let first = result.get("label_parts").and_then(|p| p.get(0)?.get("field"));
+    f.sublocality_leads = sublocality_leads(source.and_then(Value::as_str))
+        || first.and_then(Value::as_str) == Some("sublocality");
     f.country_en = result
         .get("country")
         .and_then(|c| c.get("name_en"))

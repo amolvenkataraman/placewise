@@ -78,7 +78,8 @@ The answer, `AreaResult(result, straddles, distances)`, is built as follows.
       Elsewhere at sea it is "Offshore".
     - Where every field a label reads is uniform, it is the label of every point of the area, less
       the distance from shore a point's label gives at sea (", 15 km S of Toronto").
-    - If every field it would show straddles, the label is empty.
+    - If every field it would show straddles, the label is empty. A sublocality that leads the label
+      ([naming.md](naming.md#labels)) and straddles is left out of it.
     - In a park or national forest the label names the town only within 5 km of it
       ([naming.md](naming.md#labels)). Where the area is near the town in one place and farther
       in another, `city` and `locality` straddle, so the label is the park's or the forest's.
@@ -151,13 +152,13 @@ A failed check fails the *stage* the query belongs to:
 
 | Stage | What it covers |
 |---|---|
-| country | country polygons, disputed areas, worldview subdivisions, territorial waters |
+| country | country polygons, disputed areas, worldview subdivisions, territorial waters, municipal units outside every country polygon |
 | admin1 | admin-1 polygons |
 | bounds | the country packs' boundaries |
 | zones | time zone polygons |
 | cities | the GeoNames city search |
 | local | the GeoNames places that name rural Canadian subdivisions |
-| sublocality | the country packs' sublocalities: GeoNames places, Canadian named points, Indian neighbourhoods |
+| sublocality | the sublocalities: GeoNames places in a census place or municipal unit, Canadian named points, Indian neighbourhoods |
 | city_tz | the time zone of the nearest city the country allows |
 | near_cities | the notable cities listed in near |
 | municipal | the municipal units of any pack, and the shore snap to them |
@@ -185,7 +186,8 @@ Each field depends on a set of stages, chosen by how the point's answer was made
 - whether a time zone polygon gave its zone.
 
 For example, city on land with no country pack depends on country, admin1, bounds, zones, cities,
-municipal and towns; where a municipal unit gave it, only on country, admin1, bounds and municipal. A field is uniform only if all its stages passed. A stage only other fields read doesn't
+municipal and towns; where a municipal unit gave it, only on country, admin1, bounds and municipal (and cities, where the
+unit holds a town with its own government). A field is uniform only if all its stages passed. A stage only other fields read doesn't
 matter: a sublocality or an FSA that changes within the area leaves the Canadian city uniform.
 
 ### Scores and nearest places

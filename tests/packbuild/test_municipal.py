@@ -27,6 +27,27 @@ def test_official_marks_its_units_and_links_them():
     assert "municipal" not in layer.columns and got.features is layer.features
 
 
+def test_official_links_a_city_unit_own_towns_and_town_names():
+    got = municipal.official(
+        _layer("admin3", name_tr=["Buca", "", ""]),
+        geonames={"a:1": "geonames:7"},
+        city_unit={"a:2": "b:9"},
+        own_towns={"a:3": ("geonames:4", "geonames:5")},
+        town_names={"a:1"},
+    )
+    assert got.columns["city_unit"] == ["", "b:9", ""]
+    assert got.columns["own_towns"] == ["", "", "geonames:4|geonames:5"]
+    assert got.columns["town_names"] == ["1", "", ""]
+    links = {"a:1": "geonames:7"}
+    assert _named(geonames=links, town_names={"a:1": ("en",)}).columns["town_names"] == ["en", "", ""]
+    plain = municipal.official(_layer("admin3"))
+    assert not {"city_unit", "own_towns", "town_names"} & set(plain.columns)
+
+
+def _named(**given):
+    return municipal.official(_layer("admin2", name_en=["A", "B", "C"]), **given)
+
+
 def test_every_row_is_a_town_unless_units_says_which():
     got = municipal.official(_layer("admin2"))
     assert got.columns["municipal"] == ["1"] * 3 and "geonames" not in got.columns
@@ -64,6 +85,23 @@ def test_a_linked_town_stays_out_of_the_name_index():
         (lambda: municipal.official(_layer("admin2"), {"a:1"}, {"a:2": "geonames:7"}), "not municipal units"),
         (lambda: municipal.official(_layer("admin2"), geonames={"a:1": "1851012"}), "not a world cities id"),
         (lambda: municipal.official(_layer("admin2", ("a:1", "a:1"))), "ids repeat"),
+        (lambda: _named(city_unit={"a:1": "geonames:7"}), "go in city_geonames"),
+        (lambda: _named(city_unit={"a:1": "a:1"}), "part of itself"),
+        (
+            lambda: _named(city_unit={"a:1": "b:1"}, city_geonames={"a:1": "geonames:7"}),
+            "has city_geonames too",
+        ),
+        (lambda: _named(own_towns={"a:1": ("Pattaya",)}), "not a world cities id"),
+        (lambda: _named(town_names={"a:1"}), "not the one unit"),
+        (lambda: _named(town_names={"a:1": ("tr",)}), "no name_<tag> column for tr"),
+        (
+            lambda: _named(town_names={"a:1"}, geonames=dict.fromkeys(("a:1", "a:2"), "geonames:7")),
+            "not the one unit that is its town: a:1",
+        ),
+        (
+            lambda: municipal.official(_layer("admin2"), geonames={"a:1": "geonames:7"}, town_names={"a:1"}),
+            "no name_<tag> column",
+        ),
         (lambda: municipal.drawn(_layer("municipalities"), accuracy=935), "0 to 100"),
         (lambda: municipal.drawn(_layer("postal_areas"), geonames={"a:1": "geonames:7"}), "no town"),
     ],

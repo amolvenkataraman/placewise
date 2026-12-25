@@ -65,18 +65,6 @@ pub struct Entity {
     pub disputed: Value,
 }
 
-fn match_json(m: &Match) -> Value {
-    let mut o = Map::new();
-    o.insert("relation".into(), json!(m.relation));
-    if let Some(km) = m.distance_km {
-        o.insert("distance_km".into(), json!(km));
-    }
-    if m.derived {
-        o.insert("derived".into(), json!(true));
-    }
-    Value::Object(o)
-}
-
 impl Entity {
     /// `Entity.to_dict()`: fields in order, None and empty values left out.
     pub fn to_json(&self) -> Value {
@@ -110,7 +98,7 @@ impl Entity {
             let ms = self
                 .context_matches
                 .iter()
-                .map(|(k, v)| ((*k).to_string(), match_json(v)))
+                .map(|(k, v)| ((*k).to_string(), v.to_json()))
                 .collect();
             m.insert("context_matches".into(), Value::Object(ms));
         }
@@ -217,6 +205,7 @@ fn json_match(v: &Value) -> Option<Match> {
         relation: v.get("relation")?.as_str()?.to_string(),
         distance_km: v.get("distance_km").and_then(Value::as_f64),
         derived: v.get("derived").and_then(Value::as_bool).unwrap_or(false),
+        accuracy: v.get("accuracy").and_then(Value::as_f64),
     })
 }
 
@@ -452,6 +441,7 @@ pub fn de_facto<C: Container>(
                     relation: rel.as_str().to_string(),
                     distance_km: km,
                     derived: false,
+                    accuracy: None,
                 };
                 found.push((field, m));
             }
@@ -1041,6 +1031,7 @@ mod tests {
                     relation: "offshore".into(),
                     distance_km: Some(1.0),
                     derived: false,
+                    accuracy: None,
                 },
             )],
             unsure: (false, true),

@@ -9,6 +9,7 @@ Alphaland (XA, lat 0..1, lon -140..-139), official `admin2` units of the pack `x
     Late Commune   0.54..0.58, -139.95..-139.85   overlaps Port Commune, after it in the layer
     Lake District  0.30..0.50, -139.90..-139.70   no municipality (but an admin 2 unit)
 Gammaland (XC): Gamma Commune over the whole island's west half.
+SMALLER: villages in and beside Dock Ward (write_named_world(out, SMALLER)).
 `world-towns` as towns_kit's, but Alpha City's outline crosses into Tinyville Cho (Takasago).
 """
 
@@ -37,11 +38,24 @@ GEONAMES = {"xaa:1": "geonames:1", "xaa:2": "geonames:2", "xcc:1": "geonames:404
 CITY_GEONAMES = {"xaa:3": "geonames:1"}
 STRETCHED = [((0.60, -139.60, 0.90, -139.30), *TOWNS[0][1:])]  # Alpha City's outline, over Tinyville Cho
 
-# drawn towns: two in the south, and one an official unit covers
+SMALLER = [
+    # id, name, lat, lon, country, population, feature_code, timezone
+    ("geonames:20", "Big Quay", 0.80, -139.65, "XA", 60_000, "PPL", "Pacific/Alpha"),
+    ("geonames:21", "Small Quay", 0.812, -139.65, "XA", 10, "PPL", "Pacific/Alpha"),
+    ("geonames:22", "Dock", 0.70, -139.65, "XA", 100, "PPL", "Pacific/Alpha"),  # the ward again
+    ("geonames:23", "Old Quay", 0.65, -139.65, "XA", 100, "PPLH", "Pacific/Alpha"),  # no longer there
+    ("geonames:24", "Edge Rest", 0.75, -139.598, "XA", 100, "PPL", "Pacific/Alpha"),  # in Alpha City Ku
+]
+
+# an outline of Small Quay's, where the city score says Big Quay
+QUAY = ((0.806, -139.66, 0.82, -139.64), "ghs:XA:21", "Small Quay", "geonames:21", "town", "XA", -1)
+
+# drawn towns: two in the south, one an official unit covers, and one on the coast
 DRAWN = [
     ((0.10, -139.30, 0.30, -139.10), "drawn:XA:1", "Southby", "XA", "town"),
     ((0.10, -139.60, 0.30, -139.40), "drawn:XA:2", "Hand Drawn", "XA", "town"),
     ((0.60, -139.45, 0.90, -139.20), "drawn:XA:3", "Overdrawn", "XA", "town"),
+    ((0.005, -139.60, 0.05, -139.40), "drawn:XA:4", "Drawn Beach", "XA", "town"),
 ]
 DRAWN_GEONAMES = {"drawn:XA:1": "geonames:4"}
 AREAS = [
@@ -90,8 +104,8 @@ def write(out, name, layers, covers=("XA",)):
     return write_pack(out, name, VERSION, layers, created=CREATED, about=about, names=names)
 
 
-def write_named_world(out):
-    """lookup_kit's world with its cities in a name index."""
-    layers = [countries_layer(), admin1_layer(), cities_layer(), airports_layer()]
+def write_named_world(out, extra=()):
+    """lookup_kit's world with its cities, and `extra` ones, in a name index."""
+    layers = [countries_layer(), admin1_layer(), cities_layer(extra), airports_layer()]
     names = build_names(layers, [LayerNames("cities", "locality")])
     return write_pack(out, "world", VERSION, layers, created=CREATED, names=names)

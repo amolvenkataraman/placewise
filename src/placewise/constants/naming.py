@@ -33,9 +33,13 @@ MUNICIPALITIES_LAYER = "municipalities"
 # MUNICIPAL "1" marks a unit that is a municipality (every row of MUNICIPALITIES_LAYER is one),
 # METHOD METHOD_DERIVED an outline drawn from other data, ACCURACY how often such outlines were
 # right where they were measured (percent), GEONAMES the world cities' row that is the town, and
-# CITY_GEONAMES the one of the city it is part of
+# CITY_GEONAMES the one of the city it is part of. CITY_UNIT names that city by another unit's id,
+# OWN_TOWNS the world cities' rows inside a unit that govern themselves (LIST_SEPARATOR between
+# them), and TOWN_NAMES the tags of its name_<tag> names that are its town's official ones ("1": all)
 MUNICIPAL_FIELD, METHOD_FIELD, METHOD_DERIVED = "municipal", "method", "derived"
 GEONAMES_FIELD, CITY_GEONAMES_FIELD, ACCURACY_FIELD = "geonames", "city_geonames", "accuracy"
+CITY_UNIT_FIELD, OWN_TOWNS_FIELD, TOWN_NAMES_FIELD = "city_unit", "own_towns", "town_names"
+LIST_SEPARATOR = "|"
 IND_PINCODE_NAME = "pincode"  # a PIN area's name is its code (its `name` is its head post office)
 # the India pack's id suffix for the part of a unit only India's view puts in India (Ladakh's
 # state reaching into Gilgit-Baltistan has "iso:IN-LA" and "iso:IN-LA#india-view")
@@ -63,6 +67,10 @@ SHORE_KM = 1.0
 # sublocality: the nearest GeoNames place within this distance that lies in the same locality
 # (Mission District in San Francisco, Rouge in Toronto) and isn't named like it
 SUBLOCALITY_KM = 2.0
+# in a municipal unit, the place the point answers without the unit, up to this far: the
+# grounds of a resort or village reach farther than a neighbourhood's (Ao Nang to Railay, 4.9 km),
+# but at 9 km or more it is another place (Kalkan, for Patara's beach)
+SUBLOCALITY_SCORED_KM = 6.0
 # GeoNames feature codes that are never a sublocality: historical, abandoned, destroyed places
 SUBLOCALITY_EXCLUDED_FEATURE_CODES = frozenset({"PPLH", "PPLQ", "PPLW", "PPLCH"})
 
