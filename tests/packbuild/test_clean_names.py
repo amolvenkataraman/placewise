@@ -36,5 +36,6 @@ def test_the_readers_use_it():
     assert units._names_first({"es": "n.a349", "en": ""}) == {}
     assert units._names_first({"ar": "أسوان", "en": "Zemam Out"}) == {"ar": "أسوان"}
     assert text("NDC DHANBADÃ¡ \x00") == "NDC DHANBAD"
+    assert text("NDC DHANBAD\xa0") == "NDC DHANBAD"  # its post office's row: the id ended in the space
     assert tiers.place_name("Tbd", "Tbd") == "" and tiers.place_name("Tbd", "Mesa Trail") == "Mesa Trail"
     assert tiers.eea_name("Riserva dellÃ¢Â\x80Â\x99Isolotto") == "Riserva dell’Isolotto"

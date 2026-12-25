@@ -39,4 +39,4 @@ def read_wgs84_geojson(path):
 def text(value):
     """Clean text: None -> "", surrounding whitespace and NUL padding trimmed, letters lost to a wrong
     encoding read back (packbuild.clean_names)."""
-    return "" if value is None else repaired(str(value).strip(" \t\r\n\x00"))
+    return "" if value is None else repaired(str(value).strip(" \t\r\n\x00\xa0"))
