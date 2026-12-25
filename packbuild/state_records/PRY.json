@@ -1,0 +1,83 @@
+{
+  "schema": 1,
+  "iso3": "PRY",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carries the first level's code.",
+    "Each state was checked by name against its units, not only by overlap."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Dirección General de Estadísticas, Encuestas y Censos (DGEEC, now INE)",
+    "date": "2022-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "south-america",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:PRY\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:PY-ASU"
+    },
+    "002": {
+      "id": "iso:PY-1"
+    },
+    "003": {
+      "id": "iso:PY-2"
+    },
+    "004": {
+      "id": "iso:PY-3"
+    },
+    "005": {
+      "id": "iso:PY-4"
+    },
+    "006": {
+      "id": "iso:PY-5"
+    },
+    "007": {
+      "id": "iso:PY-6"
+    },
+    "008": {
+      "id": "iso:PY-7"
+    },
+    "009": {
+      "id": "iso:PY-8"
+    },
+    "010": {
+      "id": "iso:PY-9"
+    },
+    "011": {
+      "id": "iso:PY-10"
+    },
+    "012": {
+      "id": "iso:PY-11"
+    },
+    "013": {
+      "id": "iso:PY-12"
+    },
+    "014": {
+      "id": "iso:PY-13"
+    },
+    "015": {
+      "id": "iso:PY-14"
+    },
+    "016": {
+      "id": "iso:PY-15"
+    },
+    "017": {
+      "id": "iso:PY-19"
+    },
+    "018": {
+      "id": "iso:PY-16"
+    }
+  },
+  "known_limits": [],
+  "type": "Department"
+}
