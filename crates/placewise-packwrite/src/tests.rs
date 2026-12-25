@@ -517,6 +517,113 @@ fn names_pack_round_trip() {
     assert!(write(&manifest, bad, &small(), &mut Vec::new()).is_err());
 }
 
+/// A names pack of `n` features, one name each, long enough that the strings span many frames
+/// of [`small`] (and some names cross from one frame into the next).
+fn many_names(n: u64) -> (Vec<u8>, Vec<String>) {
+    let texts: Vec<String> = (0..n)
+        .map(|i| format!("Place number {i} of the sample"))
+        .collect();
+    let fids: Vec<u64> = (0..n).collect();
+    let features: Vec<Vec<(u16, &str, u8, u8)>> = texts.iter().map(|t| vec![(0, t.as_str(), 1, 1)]).collect();
+    let manifest = json!({
+        "schema": 3, "name": "world-names-en", "version": "2026.12", "sources": ["wikidata"],
+        "kind": "names", "requires": ["t"], "targets": {"areas": "t"}, "layers": {},
+        "languages": {"en": n},
+        "names": names_meta(&["en"], n, "areas"),
+    });
+    let mut file = Vec::new();
+    write(
+        &manifest,
+        names_inputs("areas", &features, Some(&fids)),
+        &small(),
+        &mut file,
+    )
+    .unwrap();
+    (file, texts)
+}
+
+#[test]
+fn a_names_table_decodes_only_the_frames_it_reads() {
+    let (file, texts) = many_names(3000);
+    let shared: std::sync::Arc<[u8]> = file.as_slice().into();
+    let pack = Pack::open(Pw::open(shared).unwrap()).unwrap();
+    let strings = pack.container().section("areas/names/strings").unwrap().clone();
+    assert!(strings.frames.len() > 100, "{} frames", strings.frames.len());
+    let names: Vec<_> = pack
+        .container()
+        .sections()
+        .iter()
+        .filter(|s| s.name.starts_with("areas/names/"))
+        .cloned()
+        .collect();
+    let all: u64 = names.iter().map(|s| s.raw_length).sum();
+    let before = pack.container().held_bytes();
+    let t = pack.names_table("areas").unwrap().unwrap();
+    assert_eq!(t.entry(1500).text, texts[1500]);
+    let held = (pack.container().held_bytes() - before) as u64;
+    // of each of the table's sections, the frames one name's entry lies in (two for a name that
+    // runs into the next frame), not the sections whole (checked at open without keeping them)
+    let frames: u64 = names.iter().map(|s| 2 * u64::from(s.frame_bytes)).sum();
+    assert!(held <= frames, "{held} bytes held for one name, of {all}");
+    // every name reads back, those crossing a frame's end too, as from a reader that decodes
+    // the strings whole
+    let whole = Pack::open(Pw::open(file.as_slice()).unwrap()).unwrap();
+    let w = whole.names_table("areas").unwrap().unwrap();
+    for e in (0..3000).rev() {
+        assert_eq!(t.entry(e).text, texts[e]);
+        assert_eq!(t.entry(e), w.entry(e));
+    }
+    assert_eq!(t, w);
+    // a table opened again shares the frames already decoded
+    let again = pack.container().stats().decoded_bytes;
+    assert_eq!(
+        pack.names_table("areas").unwrap().unwrap().entry(7).text,
+        texts[7]
+    );
+    assert!(pack.container().stats().decoded_bytes - again < u64::from(strings.frame_bytes));
+    assert!(pack.take_read_error().is_none());
+}
+
+#[test]
+fn a_names_frame_that_fails_its_check_reads_as_no_name_and_is_reported() {
+    let (file, texts) = many_names(3000);
+    let pw = Pw::open(file.as_slice()).unwrap();
+    let strings = pw.section("areas/names/strings").unwrap().clone();
+    let k = strings.frames.len() / 2;
+    let mut bad = file.clone();
+    bad[strings.frames[k].offset as usize + 3] ^= 0xff;
+    let shared: std::sync::Arc<[u8]> = bad.as_slice().into();
+    let pack = Pack::open(
+        Pw::open_with(
+            shared,
+            ReadOptions {
+                verify_frames: true,
+                ..ReadOptions::default()
+            },
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let t = pack.names_table("areas").unwrap().unwrap();
+    assert_eq!(t.entry(0).text, texts[0]);
+    assert!(pack.take_read_error().is_none());
+    // the first name wholly inside frame k
+    let fb = u64::from(strings.frame_bytes);
+    let e = (0..3000)
+        .find(|&e| {
+            let at: u64 = texts[..e].iter().map(|s| s.len() as u64 + 1).sum::<u64>() + 1;
+            at >= k as u64 * fb && at + (texts[e].len() as u64) < (k as u64 + 1) * fb
+        })
+        .unwrap();
+    assert_eq!(t.entry(e).text, "");
+    assert!(matches!(
+        pack.take_read_error(),
+        Some(placewise_pack::Error::Integrity(_))
+    ));
+    assert!(pack.take_read_error().is_none(), "reported once");
+    assert_eq!(t.entry(2999).text, texts[2999]);
+}
+
 /// A polygon layer large enough to be framed: `n` 96-gons, one per 1° cell of a 20-wide block.
 fn polygons(n: usize) -> (serde_json::Value, Vec<Input>) {
     let manifest = json!({

@@ -70,6 +70,14 @@ impl<F: PackFiles, S: ByteSource> Container for AnyPack<F, S> {
     fn section_sha256(&self, name: &str) -> Option<[u8; 32]> {
         each!(self, c => c.section_sha256(name))
     }
+
+    fn lazy(&self, name: &str) -> Result<Option<placewise_pack::pw::Lazy>, Error> {
+        each!(self, c => c.lazy(name))
+    }
+
+    fn take_read_error(&self) -> Option<Error> {
+        each!(self, c => c.take_read_error())
+    }
 }
 
 /// A pack on disk, memory-mapped ([`crate::Geocoder::open`]).
