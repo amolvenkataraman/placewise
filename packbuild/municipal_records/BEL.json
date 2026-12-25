@@ -1,0 +1,167 @@
+{
+  "schema": 1,
+  "iso3": "BEL",
+  "status": "draft",
+  "reasons": [
+    "The commune (gemeente) is the municipality and the town addresses name: Waterloo, Zaventem, Brugge.",
+    "The 19 communes of the Brussels region are towns of one city: Ixelles, and Brussels as the city.",
+    "The approval of the commune as the town level was passed on by the coordinating session on 2026-12-25, for the level only: the licence, the names, contested ground, golden deviations and the release are pending."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistics Belgium (Statbel), republished by the city of Namur",
+    "date": "2018"
+  },
+  "layers": {
+    "admin4": {
+      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/BEL/ADM4/geoBoundaries-BEL-ADM4.geojson",
+      "sha256": "021d3fa87b144302a13d9c6f98c8ef811d35dcf92845765548f0c01712240671",
+      "size": 11215274,
+      "format": "geojson",
+      "id": {
+        "column": "shapeID",
+        "prefix": "geoboundaries:"
+      },
+      "names": [
+        {
+          "column": "shapeName",
+          "tag": "und"
+        }
+      ],
+      "type": {
+        "value": "commune"
+      }
+    }
+  },
+  "town": "admin4",
+  "clean": {
+    "replace": [
+      [
+        "\\s*/?\\s*\\|.*$",
+        ""
+      ],
+      [
+        "\\bSte-",
+        "Sainte-"
+      ],
+      [
+        "\\bSt-",
+        "Saint-"
+      ],
+      [
+        "÷",
+        "œ"
+      ]
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:2800866",
+      "where": {
+        "column": "shapeName",
+        "matches": "^(Bruxelles|Schaerbeek|Molenbeek-St-Jean|Uccle|Woluwe-St-Lambert|Woluwe-St-Pierre|St-Gilles|Auderghem|Saint-Josse-ten-Noode|Berchem-Ste-Agathe|Watermael-Boitsfort|Anderlecht|Etterbeek|Evere|Forest|Ganshoren|Ixelles|Jette|Koekelberg)( |$)"
+      },
+      "why": "the 19 communes of the Brussels region are one city"
+    },
+    {
+      "city": "geonames:2803443",
+      "where": {
+        "column": "shapeName",
+        "equals": "Knesselare"
+      },
+      "as": "town",
+      "why": "merged into Aalter in 2019"
+    },
+    {
+      "city": "geonames:2799746",
+      "where": {
+        "column": "shapeName",
+        "equals": "Nevele"
+      },
+      "as": "town",
+      "why": "merged into Deinze in 2019"
+    },
+    {
+      "city": "geonames:2803138",
+      "where": {
+        "column": "shapeName",
+        "equals": "Borsbeek"
+      },
+      "as": "town",
+      "why": "merged into Antwerpen in 2025"
+    },
+    {
+      "city": "geonames:2796491",
+      "where": {
+        "column": "shapeName",
+        "equals": "Kortessem"
+      },
+      "as": "town",
+      "why": "merged into Hasselt in 2025"
+    },
+    {
+      "city": "geonames:2802583",
+      "where": {
+        "column": "shapeName",
+        "equals": "Bertogne"
+      },
+      "as": "town",
+      "why": "merged into Bastogne in 2025"
+    },
+    {
+      "city": "geonames:2792196",
+      "where": {
+        "column": "shapeName",
+        "equals": "Moerbeke"
+      },
+      "as": "town",
+      "why": "merged into Lokeren in 2025"
+    },
+    {
+      "city": "geonames:2792235",
+      "where": {
+        "column": "shapeName",
+        "equals": "Wachtebeke"
+      },
+      "as": "town",
+      "why": "merged into Lochristi in 2025"
+    },
+    {
+      "city": "geonames:2785476",
+      "where": {
+        "column": "shapeName",
+        "equals": "Meulebeke"
+      },
+      "as": "town",
+      "why": "merged into Tielt in 2025"
+    },
+    {
+      "city": "geonames:2783586",
+      "where": {
+        "column": "shapeName",
+        "equals": "Ruiselede"
+      },
+      "as": "town",
+      "why": "merged into Wingene in 2025"
+    }
+  ],
+  "links": {
+    "geoboundaries:45533444B23626020406504": "",
+    "geoboundaries:45533444B24837430905102": "",
+    "geoboundaries:45533444B28190993481942": "",
+    "geoboundaries:45533444B30194367981753": "",
+    "geoboundaries:45533444B33271026267108": "",
+    "geoboundaries:45533444B44715409815140": "",
+    "geoboundaries:45533444B47904176106137": "",
+    "geoboundaries:45533444B63083155096996": "",
+    "geoboundaries:45533444B78500094027518": "",
+    "geoboundaries:45533444B94663212438050": "",
+    "geoboundaries:45533444B94854814812214": ""
+  },
+  "known_limits": [
+    "Borders of 2018: a commune merged into another in 2019 or 2025 answers with that one (Nevele with Deinze). Those merged under a new name (Kruisem, Lievegem, Pajottegem, Tongeren-Borgloon) answer under their former names.",
+    "A bilingual name shows its French part for a unit without a GeoNames town.",
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1."
+  ]
+}
