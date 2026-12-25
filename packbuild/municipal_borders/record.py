@@ -32,7 +32,7 @@ _KEYS = {
                "links", "rollups", "known_limits"},
     "source": {"id", "licence", "upstream", "date", "note"},
     "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source",
-              "member"},
+              "member", "pages"},
     "id": {"column", "prefix"},
     "name": {"column", "tag", "unless"},
     "type": {"column", "value"},
@@ -162,7 +162,9 @@ def _layers(out, doc):
             continue
         if "member" in layer and layer["format"] != "geopackage":
             out.append(f"{where}.member: only a geopackage is taken out of a zip")
-        if not str(layer.get("url", "")).startswith("https://"):
+        if "pages" in layer and layer["format"] != "geojson":
+            out.append(f"{where}.pages: only geojson is read in pages")
+        if not all(str(u).startswith("https://") for u in (layer.get("url", ""), *layer.get("pages", ()))):
             out.append(f"{where}.url must be an https URL")
         if not _SHA.fullmatch(str(layer.get("sha256", ""))) or not isinstance(layer.get("size"), int):
             out.append(f"{where}: sha256 (64 hex digits) and size (bytes) say which file was checked")

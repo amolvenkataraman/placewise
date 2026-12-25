@@ -2,6 +2,8 @@
 and Switzerland's surveys publish theirs."""
 
 import hashlib
+import io
+import json
 import zipfile
 
 import numpy as np
@@ -91,3 +93,26 @@ def test_unless_names_columns_of_the_layer():
     doc = record()
     doc["layers"]["admin3"]["names"][0]["unless"] = ["elsewhere"]
     assert any("unless" in p for p in rec.problems(doc))
+
+
+def test_geojson_a_service_gives_in_pages(tmp_path, monkeypatch):
+    geojson(tmp_path / "units.geojson")
+    whole = json.loads((tmp_path / "units.geojson").read_text(encoding="utf-8"))
+    half = len(whole["features"]) // 2
+    parts = whole["features"][:half], whole["features"][half:]
+    pages = [json.dumps(whole | {"features": p}).encode() + b"\n" for p in parts]
+    given = {f"https://x.org/{i}": page for i, page in enumerate(pages)}
+    monkeypatch.setattr(files.urllib.request, "urlopen", lambda url, timeout: io.BytesIO(given[url]))
+    raw = b"".join(pages)
+    layer = record()["layers"]["admin3"]
+    layer |= {"format": "geojson", "url": "https://x.org/0", "pages": ["https://x.org/1"]}
+    layer |= {"sha256": hashlib.sha256(raw).hexdigest(), "size": len(raw)}
+    doc = record(layers={"admin3": layer})
+    assert not rec.problems(doc)
+    assert files.read(layer, tmp_path, ["code"]).columns["code"] == [u[0] for u in UNITS]
+
+    given["https://x.org/1"] = pages[0]  # the service changed between two pages
+    with pytest.raises(rec.RecordError, match="not the record's"):
+        files.read(layer, tmp_path / "other", ["code"])
+    layer["format"] = "flatgeobuf"
+    assert any("only geojson" in p for p in rec.problems(doc))
