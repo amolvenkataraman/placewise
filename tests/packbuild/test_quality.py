@@ -18,7 +18,15 @@ def _place(ident, name):
 
 def _result(**fields):
     empty = dict.fromkeys(("country", "admin1", "admin2", "city", "locality", "sublocality"))
-    rest = {"near": (), "regions": (), "within": (), "water": None, "disputed": None, "label": ""}
+    rest = {
+        "near": (),
+        "regions": (),
+        "within": (),
+        "water": None,
+        "disputed": None,
+        "label": "",
+        "sources": {},
+    }
     return SimpleNamespace(**(empty | rest | fields))
 
 
@@ -309,6 +317,7 @@ class _Lookups:
             "world/countries": SimpleNamespace(column={"iso2": list(countries)}.get),
         }
         self.results, self.layers = results, SimpleNamespace(layer=layers.get)
+        self.packs = ()
 
     def lookup_many(self, lat, lon, languages=None):
         return [self.results[int(x)] for x in lat]
@@ -335,7 +344,11 @@ def _unit(ident, name):
     return SimpleNamespace(id=ident, name=name, name_en=None, names=())
 
 
-def test_the_seat_of_a_unit_answered_as_another_units_city():
+OUTLINE, UNIT = {"city": "world-towns/towns:polygon"}, {"city": "jpn/admin2:polygon"}
+
+
+def _seats():
+    """Osaka and, 111 km north per row, Takasago (an outline's Osaka) and a part of Osaka."""
     columns = {
         "id": ["osaka", "takasago", "suburb"],
         "name": ["Osaka", "Takasago", "Nishi"],
@@ -343,16 +356,47 @@ def test_the_seat_of_a_unit_answered_as_another_units_city():
         "feature_code": ["PPLA", "PPL", "PPL"],
     }
     osaka, takasago = _unit("n03:27100", "大阪市"), _unit("n03:28216", "高砂市")  # another script
-    city = _place("osaka", "Osaka")
-    results = [_result(admin2=osaka, city=city), _result(admin2=takasago, city=city)]
-    results.append(_result(admin2=osaka, city=city))  # a part of its own city
-    geo = _Lookups(results, columns)
-    local = {"takasago": "高砂"}
+    found = {"city": _place("osaka", "Osaka"), "sources": OUTLINE}
+    results = [
+        _result(admin2=osaka, **found),
+        _result(admin2=takasago, **found),
+        _result(admin2=osaka, **found),
+    ]
+    geo, local = _Lookups(results, columns), {"takasago": "高砂"}
     geo.get = lambda i: SimpleNamespace(place=_unit(i, local.get(i, i)))
+    return geo, takasago, found, local
+
+
+def test_the_seat_of_a_unit_an_outline_gives_to_another_units_city():
+    geo, takasago, found, local = _seats()
     assert _keys(quality.check_outlines(geo)) == [("outline", "n03:28216")]
-    ward = _unit("n03:27102", "都島区")  # a ward of the city is its part
     local["suburb"] = "都島区"
-    geo.results[2] = _result(admin2=ward, city=city)
+    geo.results[2] = _result(admin2=_unit("n03:27102", "都島区"), **found)  # a ward is its city's part
     assert _keys(quality.check_outlines(geo)) == [("outline", "n03:28216")]
-    geo.results[1] = _result(admin2=takasago, city=_place("takasago", "Takasago"))
+    geo.results[1] = _result(admin2=takasago, **found | {"sources": UNIT})  # its borders say so
+    assert quality.check_outlines(geo) == []
+
+
+def test_a_suburb_in_its_citys_metro_area_or_beside_it_is_no_finding():
+    geo, *_ = _seats()
+    kansai, metro = SimpleNamespace(id="r:kansai", type="curated"), SimpleNamespace(id="f:1", type="metro")
+    for shared, keys in ((kansai, [("outline", "n03:28216")]), (metro, [])):
+        geo.results[0].regions = geo.results[1].regions = (shared,)
+        assert _keys(quality.check_outlines(geo)) == keys
+    geo.results[0].regions = geo.results[1].regions = ()
+    geo.layers.layer("world/cities").lat[:] = [0, 0.05, 2]  # 6 km
+    geo.lookup_many = lambda lat, lon: [geo.results[[0, 0.05, 2].index(x)] for x in lat]
+    assert quality.check_outlines(geo) == []
+
+
+def test_no_outline_names_a_town_inside_an_official_municipality():
+    geo, *_ = _seats()
+    geo.results[0].regions = geo.results[1].regions = (SimpleNamespace(id="f:1", type="metro"),)
+    columns = {"id": ["n03:28216"], "municipal": ["1"], "method": [""], "own_towns": [""]}
+    layer = SimpleNamespace(column=columns.get, fields=columns)
+    geo.packs = [{"admin2": layer}]
+    assert _keys(quality.check_outlines(geo)) == [("outline", "takasago")]
+    columns["own_towns"] = ["geonames:1|takasago"]  # a town of its own in the unit
+    assert quality.check_outlines(geo) == []
+    columns |= {"own_towns": [""], "method": ["derived"]}
     assert quality.check_outlines(geo) == []

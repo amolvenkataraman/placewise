@@ -139,7 +139,7 @@ publishing:
 | `state-line` | a country where 3 cities and 1% of them answer in another state than GeoNames files them under ([states.md](states.md)) |
 | `label` | an answer that names something and has an empty label |
 | `border` | a city that answers another country than its own, outside the disputed areas |
-| `outline` | the seat of an admin 2 unit answered as another unit's city |
+| `outline` | a built-up outline names a point of an official municipality, or gives the seat of an admin 2 unit to a city outside its metro area, over 10 km away |
 | `missing` | a pack, layer or language the last release had |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 

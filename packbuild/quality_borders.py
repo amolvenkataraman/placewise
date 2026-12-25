@@ -6,14 +6,22 @@
   borders (packbuild.borders only leaves one alone where a city speaks against it), so the two are
   independent. Not asked: a city inside a disputed area, whose country the decision register gives,
   and one whose code no country of the world pack has (Natural Earth draws Réunion as France).
-- `outline`: the seat of an admin 2 unit, a city named as the unit, isn't answered as another unit's
-  city. world-towns outlines are built-up areas, which run on across municipal limits: central
-  Takasago, a city of 88,000, answered Osaka, 60 km away. Not a finding: the districts of one city,
-  which are its parts (DISTRICT, and the first-level units of WHOLE_CITIES).
+- `outline`: a built-up outline (world-towns) doesn't name a town that has borders of its own. The
+  outlines run on across municipal limits: until 2026.12.1 central Takasago, a city of 88,000,
+  answered Osaka, 65 km away. Two findings, both asked at the cities' own points:
+  - a city inside an official municipality (`municipal`, not drawn) whose city or locality an outline
+    decides; the municipality's borders come first. An `admin4` municipality isn't seen here.
+  - the seat of an admin 2 unit, a city named as the unit, that an outline gives to another unit's city
+    more than SUBURB_KM away and not in one metro area with it. `city` is "what you'd tell someone
+    far away", so Solna is Stockholm by design and Takasago was not Osaka. Not a finding either: a
+    district of one city (DISTRICT, WHOLE_CITIES).
 """
+
+import math
 
 import numpy as np
 
+from placewise.constants import naming
 from placewise.constants._keys import city_key
 
 BATCH = 20_000
@@ -27,6 +35,10 @@ WHOLE_CITIES = frozenset((
 ))  # fmt: skip
 WHOLE_REGION = "Greater London"  # Natural Earth's region of the 33 London boroughs' first-level units
 DISTRICT = ("区", "區", "구")  # a ward of a Japanese, Chinese or Korean city, by its name
+SUBURB_KM = 10.0  # nearer than this a town is its big neighbour's suburb, metro area or not
+CURATED = "curated"  # a region's type; the others are metro areas. Osaka and Takasago share Kansai
+OUTLINES = "world-towns/"  # what a field's source starts with where an outline decided it
+MUNICIPAL_LEVELS = ("admin2", "admin3")
 SUFFIXES = ("市", "町", "村", "시", "군")  # what a municipality's name adds to its seat's
 
 
@@ -54,7 +66,7 @@ def check_borders(geo):
 
 
 def check_outlines(geo):
-    """`outline`: see the module docstring. The key is the unit's id, so one finding is one unit."""
+    """`outline`: see the module docstring. The key is the unit's id, or the city's in a municipality."""
     from .quality import Finding
 
     cities, out = geo.layers.layer(CITIES), {}
@@ -66,25 +78,57 @@ def check_outlines(geo):
     rows = rows[np.argsort(-people[rows], kind="stable")]
     ids, names = np.asarray(cities.column("id"), dtype=object), cities.column("name")
     lat, lon = np.asarray(cities.lat), np.asarray(cities.lon)
-    unit_of = {}  # city id -> its admin 2 unit
-    seats = []
+    municipal, home, seats = _municipal(geo), {}, []  # home: city id -> its row, admin 2 unit and metros
     for row, r in zip(rows.tolist(), _answers(geo, lat[rows], lon[rows]), strict=True):
+        ident = str(ids[row])
+        by_outline = [f for f in ("city", "locality") if r.sources.get(f, "").startswith(OUTLINES)]
+        held = [u for u in (getattr(r, level, None) for level in MUNICIPAL_LEVELS) if u is not None]
+        inside = next((u for u in held if u.id in municipal), None)
+        if by_outline and inside is not None and ident not in municipal[inside.id]:
+            text = f"{names[row]}, in {inside.name}, takes its {' and '.join(by_outline)} from an outline"
+            out[ident] = Finding("outline", ident, text)
         if r.admin2 is None:
             continue
-        unit_of[ids[row]] = r.admin2.id
-        if r.city is not None and r.city.id != ids[row]:
+        home[ident] = (row, r.admin2.id, {p.id for p in r.regions if p.type != CURATED})
+        if "city" in by_outline and r.city is not None and r.city.id != ident and ident not in out:
             seats.append((row, r))
     parts = _whole_cities(geo)
     for row, r in seats:
-        unit, home = r.admin2, unit_of.get(r.city.id)
-        if home is None or home == unit.id or unit.id in out or unit.name.endswith(DISTRICT):
+        unit, (at, city_unit, metros) = r.admin2, home.get(r.city.id, (None, None, set()))
+        if at is None or city_unit == unit.id or unit.id in out or unit.name.endswith(DISTRICT):
             continue
         if r.admin1 is not None and r.admin1.id in parts:
             continue
+        km = _km(lat[row], lon[row], lat[at], lon[at])
+        if km <= SUBURB_KM or metros & home[str(ids[row])][2]:
+            continue
         if _called(unit) & ({_bare(names[row])} | _names_of(geo, str(ids[row]))):
-            text = f"{names[row]}, seat of {unit.name}, answers {r.city.name}"
+            text = f"{names[row]}, seat of {unit.name}, answers {r.city.name}, {km:.0f} km away"
             out[unit.id] = Finding("outline", unit.id, text)
     return list(out.values())
+
+
+def _municipal(geo):
+    """{id of an official municipality: the ids of the towns in it that govern themselves}."""
+    out = {}
+    for pack in geo.packs:
+        for level in (n for n in MUNICIPAL_LEVELS if n in pack):
+            layer = pack[level]
+            if naming.MUNICIPAL_FIELD not in layer.fields:
+                continue
+            fields = (naming.MUNICIPAL_FIELD, naming.METHOD_FIELD, naming.OWN_TOWNS_FIELD)
+            empty = [""] * len(layer.column("id"))
+            marked, method, own = (layer.column(f) if f in layer.fields else empty for f in fields)
+            for ident, m, how, towns in zip(layer.column("id"), marked, method, own, strict=True):
+                if m == "1" and how != naming.METHOD_DERIVED:
+                    out[str(ident)] = frozenset(str(towns).split(naming.LIST_SEPARATOR))
+    return out
+
+
+def _km(lat, lon, lat2, lon2):
+    a, b, turn = math.radians(lat), math.radians(lat2), math.radians(lon2 - lon)
+    h = math.sin((b - a) / 2) ** 2 + math.cos(a) * math.cos(b) * math.sin(turn / 2) ** 2
+    return 2 * 6371.0 * math.asin(math.sqrt(h))
 
 
 def _whole_cities(geo):

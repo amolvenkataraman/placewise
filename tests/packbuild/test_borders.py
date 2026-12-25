@@ -11,6 +11,7 @@ shapely = pytest.importorskip("shapely")  # the `borders` dependency group
 from packbuild.borders import correct, review, rules  # noqa: E402
 from packbuild.borders.lines import Official  # noqa: E402
 from packbuild.borders.shapes import from_features  # noqa: E402
+from placewise.constants.countries.countries import BY_ALPHA2  # noqa: E402
 from placewise.model import Feature, Outline  # noqa: E402
 from placewise.packs.writer import LayerData  # noqa: E402
 
@@ -133,6 +134,18 @@ def test_contested_ground_moves_to_no_third_country():
     moved = review.apart({(0, 1): strip, (2, 1): held}, [held])
     assert list(moved) == [(0, 1)]
     assert not moved[0, 1].contains(held.centroid) and moved[0, 1].area == pytest.approx(0.09)
+
+
+def test_no_line_is_taken_from_a_country_whose_files_may_not_be_used():
+    """COD-AB files whose own page names GADM, OpenStreetMap, the old FAO GAUL or humanitarian use only,
+    from the country's file or a shipped layer alike; the neighbour's line speaks alone."""
+    refused = {"MY", "HU", "KZ", "CM", "TR", "MZ", "CF", "AZ", "BY", "CG", "TG", "OM"}
+    assert refused <= set(rules.NO_LINE) and all(rules.NO_LINE.values())
+    assert not {BY_ALPHA2[c].alpha3 for c in rules.NO_LINE} & set(rules.ORIGIN_LINES)
+    line = NE_LINE - 2 * KM
+    for own in (True, False):
+        found = official(west=line, east=line, codes=("BG", "TR"), own=own)
+        assert set(found.extents) == {"BG"}
 
 
 def test_ground_two_countries_would_gain_stays():
