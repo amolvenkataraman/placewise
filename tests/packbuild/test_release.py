@@ -30,10 +30,8 @@ CLEAN = {
 
 
 LOCKED_INPUT = {"source": "example", "file": "data/data.csv", "sha256": "0a" * 32}
-LOCKED = {
-    **LOCKED_INPUT, "download": "data", "kind": "file", "url": "https://example.org/data.csv", "size": 1,
-    "retrieved": "2026-12-15", "licence": "CC0-1.0", "archived": True,
-}  # fmt: skip
+LOCKED = LOCKED_INPUT | {"download": "data", "kind": "file", "url": "https://example.org/data.csv", "size": 1}
+LOCKED |= {"retrieved": "2026-12-15", "licence": "CC0-1.0", "archived": True}
 
 
 def _pack(out, name, version="2026.12", sources=("naturalearth",), inputs=None, about=None):
