@@ -18,6 +18,11 @@ $D draw IN evidence/IN.parquet --out packs/ --countryside names --higher ind-202
 `draw` and `measure` read no evidence but the files they are given, so a tester can hand in files with its
 own blocks removed (`draw --polygons` writes WKB instead of a pack). The same input gives the same bytes.
 
+A pack's inputs record names its evidence files and the country's population squares (`--cache`,
+`people-<CC>.npz`). A release takes the pack only if `sources.lock.json` lists those very bytes (`kind`
+"extract"), so keep both files: Overture drops old releases. The world pack and the `--higher` pack aren't
+in the record.
+
 ## What may be read
 
 `packbuild/drawn/sources/licences.py` and `address_licences.py` hold a verdict on every dataset in the release, by
