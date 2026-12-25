@@ -295,3 +295,64 @@ def test_the_release_command_stops_before_publishing(tmp_path, monkeypatch, caps
     files += ["--previous", str(previous)]
     assert release.main([*files, "--tag", "2026.12.1"]) == 1
     assert "Scarborough Shoal" in capsys.readouterr().err
+
+
+class _Lookups:
+    """A Geocoder answering each point (lat) with its own result, over a world pack's layers."""
+
+    def __init__(self, results, cities, countries=()):
+        cities = {"lat": np.arange(len(results), dtype=float), "columns": cities}
+        layers = {
+            "world/cities": SimpleNamespace(
+                lat=cities["lat"], lon=cities["lat"], column=cities["columns"].get
+            ),
+            "world/countries": SimpleNamespace(column={"iso2": list(countries)}.get),
+        }
+        self.results, self.layers = results, SimpleNamespace(layer=layers.get)
+
+    def lookup_many(self, lat, lon, languages=None):
+        return [self.results[int(x)] for x in lat]
+
+
+def _in(code, **fields):
+    return _result(country=SimpleNamespace(id=f"iso:{code}", codes={"iso2": code}), **fields)
+
+
+def test_a_city_across_the_border_from_itself():
+    columns = {
+        "id": ["saeckingen", "stein", "crimea", "reunion", "sea"],
+        "name": ["Bad Säckingen", "Stein", "Sevastopol", "Saint-Denis", "Offshore"],
+        "country": ["DE", "CH", "UA", "RE", "DE"],
+    }
+    results = [_in("CH"), _in("CH"), _in("RU", disputed=object()), _in("FR"), _result()]
+    geo = _Lookups(results, columns, ("DE", "CH", "UA", "RU", "FR"))
+    assert _keys(quality.check_borders(geo)) == [("border", "saeckingen")]
+    geo.results[0] = _in("DE")
+    assert quality.check_borders(geo) == []
+
+
+def _unit(ident, name):
+    return SimpleNamespace(id=ident, name=name, name_en=None, names=())
+
+
+def test_the_seat_of_a_unit_answered_as_another_units_city():
+    columns = {
+        "id": ["osaka", "takasago", "suburb"],
+        "name": ["Osaka", "Takasago", "Nishi"],
+        "population": [2_700_000, 88_000, 5_000],
+        "feature_code": ["PPLA", "PPL", "PPL"],
+    }
+    osaka, takasago = _unit("n03:27100", "大阪市"), _unit("n03:28216", "高砂市")  # another script
+    city = _place("osaka", "Osaka")
+    results = [_result(admin2=osaka, city=city), _result(admin2=takasago, city=city)]
+    results.append(_result(admin2=osaka, city=city))  # a part of its own city
+    geo = _Lookups(results, columns)
+    local = {"takasago": "高砂"}
+    geo.get = lambda i: SimpleNamespace(place=_unit(i, local.get(i, i)))
+    assert _keys(quality.check_outlines(geo)) == [("outline", "n03:28216")]
+    ward = _unit("n03:27102", "都島区")  # a ward of the city is its part
+    local["suburb"] = "都島区"
+    geo.results[2] = _result(admin2=ward, city=city)
+    assert _keys(quality.check_outlines(geo)) == [("outline", "n03:28216")]
+    geo.results[1] = _result(admin2=takasago, city=_place("takasago", "Takasago"))
+    assert quality.check_outlines(geo) == []

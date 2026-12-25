@@ -20,7 +20,7 @@ from ..naming.names import Cleaner, key
 from . import files, geometry
 
 log = logging.getLogger(__name__)
-ENGINE_KEYS = ("municipal", "geonames", "city_geonames")
+ENGINE_KEYS = ("municipal", "geonames", "city_geonames", "city_unit", "town_names")
 CODE_VERSION = 1  # of the cached outlines: raise it when geometry.features changes
 
 
@@ -35,6 +35,10 @@ class Unit:
     municipal: bool = True
     geonames: str = ""
     city_geonames: str = ""
+    city_unit: str = ""  # the city as another layer's unit, where GeoNames has none
+    city_name: str = ""
+    city_keys: frozenset = field(default=frozenset())
+    town_names: bool = False  # an answer shows the unit's names before the linked town's
     keys: frozenset = field(default=frozenset())  # its names' comparison keys
 
 
@@ -74,7 +78,7 @@ def load(doc, name, cache, packs, tolerance_m=geometry.TOLERANCE_M):
     for r in (*rules.get("drop", ()), *rules.get("not_municipal", ())):
         parents.append(r["column"])
     for r in doc.get("rollups", ()):
-        parents += [r["where"]["column"]] if "where" in r else [r["by"], r["name"]]
+        parents += [r["where"]["column"]] if "where" in r else [r[c] for c in ("by", "name") if c in r]
     known = [c for c in dict.fromkeys(parents) if _belongs(c, name, doc)]
     table = files.read(spec, cache, files.wanted(spec, known))
     units, polys, dropped = [], [], {}
@@ -198,6 +202,17 @@ def _from_pack(doc, name, packs):
     return Level(name, doc["iso3"], _source(doc, spec), units, layer, row_unit)
 
 
+def engine_values(unit):
+    """What the engine reads of a unit, by column (ENGINE_KEYS)."""
+    return {
+        "municipal": "1" if unit.municipal else "",
+        "geonames": unit.geonames,
+        "city_geonames": unit.city_geonames,
+        "city_unit": unit.city_unit,
+        "town_names": "1" if unit.town_names else "",
+    }
+
+
 def layer_data(level):
     """The Level as a pack layer, rows by id (packbuild/docs/municipal.md, "Columns")."""
     order = sorted(range(len(level.units)), key=lambda k: level.units[k].id)
@@ -207,9 +222,7 @@ def layer_data(level):
         "name": [u.name for u in units],
         "country": [BY_ALPHA3[level.iso3].alpha2] * len(units),
         "type": [u.type for u in units],
-        "municipal": ["1" if u.municipal else "" for u in units],
-        "geonames": [u.geonames for u in units],
-        "city_geonames": [u.city_geonames for u in units],
+        **{key: [engine_values(u)[key] for u in units] for key in ENGINE_KEYS},
         "aliases": ["|".join(t.replace("|", "/") for t in u.published) for u in units],
         "source": [level.source] * len(units),
     }

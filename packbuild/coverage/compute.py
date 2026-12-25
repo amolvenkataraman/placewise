@@ -121,6 +121,9 @@ class Coverage:
                     for key in self.keys_of(name, spec, language):
                         keys.append(self._key(*key, name))
                         carries.append(has)
+                for what, has in layers.official(layer).items():
+                    keys.append(self._key(what, None, layers.ANY, name))
+                    carries.append(has)
                 view_only = np.full(layer.count, "", dtype=object)
                 for f, view in layers.VIEW_ONLY.items():
                     if f in layer.fields:

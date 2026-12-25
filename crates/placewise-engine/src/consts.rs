@@ -51,6 +51,10 @@ pub const METROS_LAYER: &str = "metros";
 /// The India pack's column flagging ground only India's view puts in India.
 pub const IND_VIEW_ONLY: &str = "india_view_only";
 
+/// The official admin 1 layer of any country's pack (states): a `country` column per row
+/// (placewise.constants.naming.STATES_LAYER). The usa and ind packs' own `states` have none and go
+/// by their packs' rules.
+pub const STATES_LAYER: &str = "states";
 /// The admin 2 layer of the country packs #25 and #24 add (naming::admin2): any pack, a `country`
 /// column per row (placewise.constants.naming.ADMIN2_LAYER)
 pub const ADMIN2_LAYER: &str = "admin2";

@@ -10,7 +10,7 @@ import numpy as np
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
-from ..naming import link, towns
+from ..naming import city_units, link, towns
 from ..read import files, geometry, units
 from . import agree, people, places, suggest
 
@@ -44,6 +44,7 @@ def run(doc, cache, packs, sliver_check=True):
         started = time.monotonic()
         level = units.load(doc, name, cache, packs)
         links = link.link(level, known, doc)
+        links.problems += city_units.fill(level, doc, packs)
         found = _level(level, links, known, cells, written, lat, lon, w, covered, sliver_check)
         cities, seats = suggest.find(level, known, written, lat, lon) if len(text) else ([], [])
         found["suggested_rollups"] = suggest.as_rules(cities, level, known, doc["layers"][name])
@@ -102,7 +103,7 @@ def _level(level, links, known, cells, written, lat, lon, w, covered, sliver_che
         "linked": _r(linked[municipal].mean()) if municipal.any() else 0.0,
         "linked_people": _r(of_unit[municipal & linked].sum() / total),
         "linked_by": link.summary(links),
-        "rolled_up": sum(bool(u.city_geonames) for u in level.units),
+        "rolled_up": sum(bool(u.city_geonames or u.city_unit) for u in level.units),
     }
     number, share, people_share = agree.seats(level, known)
     out["geonames_seats"] = {"count": number, "named_right": _r(share), "people": _r(people_share)}
@@ -136,6 +137,14 @@ def _lists(level, links, known, of_unit):
         "misnamed": [
             [us[k].id, official, shown, known.ids[t], round(float(of_unit[k]))]
             for k, shown, official, t in wrong
+        ],
+        "unlinked_misnamed": [
+            [us[k].id, us[k].name, shown, known.ids[t], round(float(of_unit[k]))]
+            for k, shown, t in links.dropped
+        ],
+        "respelled": [
+            [us[k].id, us[k].name, shown, known.ids[t], round(float(of_unit[k]))]
+            for k, shown, t in link.respelled(level, known)
         ],
         "misnamed_cities": [[known.ids[c], stored, shown] for c, shown, stored in cities],
         "unlinked": [
@@ -199,6 +208,14 @@ def _details(v, worst):
         lines.append("\nShown under a name unlike the official one (people, unit | shown | town):")
         lines += [f"  {p:>10,}  {i} {n} | {s} | {t}" for i, n, s, t, p in v["misnamed"][: 2 * worst]]
         lines += [f"  city  {name} | {s} | {t}" for t, name, s in v["misnamed_cities"]]
+    if v["unlinked_misnamed"]:
+        big = sorted(v["unlinked_misnamed"], key=lambda x: -x[4])[:worst]
+        more = "; ".join(f"{name} ({shown})" for _, name, shown, *_ in big)
+        lines.append(f"\nNot linked, for the town's wrong name ({len(v['unlinked_misnamed'])}): {more}")
+    if v["respelled"]:
+        big = sorted(v["respelled"], key=lambda x: -x[4])[:worst]
+        more = "; ".join(f"{shown} for {name}" for _, name, shown, *_ in big)
+        lines.append(f"\nShown in another spelling ({len(v['respelled'])}): {more}")
     if v["suggested_detail"]:
         lines.append("\nPerhaps roll up (city: unit, its places, writing its own name / the city):")
         for city, us in v["suggested_detail"][:worst]:

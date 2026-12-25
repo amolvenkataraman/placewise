@@ -229,9 +229,11 @@ to such lines, and "· approximate border" where the match is `derived`.
 
 ## Borders and islands
 
-The country comes from Natural Earth's 1:10m polygons, which are drawn to about a kilometre: its
-Canada takes in downtown Niagara Falls, New York, its Bangladesh the Petrapole checkpoint, and it
-has no Treasure Island in San Francisco Bay. Where a country pack is open, its first-level units
+The country comes from the world pack's polygons: Natural Earth's at 1:10m, whose land borders lie a
+kilometre or two off, corrected by the countries' own published lines where both sides agree on them
+(packbuild/docs/packs.md, "Land borders"; packs up to 2026.12.1 are not corrected, and there Bad
+Säckingen, Germany, answers Switzerland). Its Canada takes in downtown Niagara Falls, New York, its
+Bangladesh the Petrapole checkpoint, and it has no Treasure Island in San Francisco Bay. Where a country pack is open, its first-level units
 decide instead (the compiled engine's `borders.rs`, crates/placewise-engine):
 
 - a point inside a US state (Census cartographic boundary, 1:500k), a Canadian province (StatCan
@@ -249,6 +251,27 @@ decide instead (the compiled engine's `borders.rs`, crates/placewise-engine):
   packs both hold it, the unit the point lies deeper inside wins;
 - disputed areas are left exactly as before (`docs/worldviews.md`): no correction inside a
   worldviews area, and none from units only India's view gives India (`india_view_only`).
+
+### Official states
+
+Natural Earth's state lines are as coarse as its borders: they put Tuzla in Kocaeli rather than
+İstanbul, and most of Gwangju in South Jeolla. Where a pack holds a country's official states (a
+`states` layer, `docs/pack-format.md`, "Official states"), they decide the `admin1` of a point in that
+country (`crates/placewise-engine`, `states.rs`), as the US, Canada and India packs' own units do:
+
+- **The place is the world pack's** where the unit has its id (`iso:TR-34`), so it keeps its id, codes
+  and names in every language. A unit the world pack doesn't have, a province made since, answers
+  itself, in the languages of its country. `sources["admin1"]` names the units either way
+  (`"tur-states/states:polygon"`).
+- **Off the shore** the units are clipped to, the nearest within `SHORE_KM` answers (rule `nearest`), but
+  only where that is another state than the world pack's.
+- **The country never moves.** A national file's idea of its own border is one side's, so its states
+  answer only where the point is in that country already.
+- **Disputed ground is left as it was**: no unit answers in a worldviews area, for an admin1 the
+  worldview tables have entries about, or over the admin1 a view gives.
+- The city score's factor for cities of another admin1 reads the official states too, for the point and
+  the city.
+- An outline drawn from other data (`method` `derived`) is never read as a state.
 
 ## Regions
 
@@ -554,7 +577,8 @@ a `label.template` is written as it says.
 
 ## Known gaps
 
-- Outside the US, Canada and India the admin1 is Natural Earth's unit. Its level isn't always
+- Outside the US, Canada and India the admin1 is Natural Earth's unit, on official borders where a pack
+  has them ("Official states"). Its level isn't always
   ISO 3166-2's first level: France's departments (Seine-et-Marne) and Italy's provinces (Milan)
   stand where the regions (Île-de-France, Lombardy) are the first level, and the UK and Ireland
   have counties. World packs since 2026.12 carry each unit's `region` and `region_code`

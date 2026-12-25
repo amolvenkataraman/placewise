@@ -95,7 +95,7 @@ def town_keys(level, towns):
     def of(ident):
         return towns.keys[index[ident]] if ident in index else frozenset()
 
-    return [(u.keys | of(u.geonames), frozenset(of(u.city_geonames))) for u in level.units]
+    return [(u.keys | of(u.geonames), frozenset(of(u.city_geonames)) | u.city_keys) for u in level.units]
 
 
 def places(level, towns, written, lat, lon, w, covered, keep=40):

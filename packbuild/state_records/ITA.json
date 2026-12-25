@@ -1,0 +1,370 @@
+{
+  "schema": 1,
+  "iso3": "ITA",
+  "status": "draft",
+  "reasons": [
+    "The comuni carry no province, so each goes to the province that holds most of it. The provinces and metropolitan cities are the world pack's admin 1 (its regions are above them)."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Istituto Nazionale di Statistica (Istat)",
+    "date": "2023",
+    "note": "geoBoundaries labels it CC BY 3.0, Istat's licence until it moved to CC BY 4.0. A mirror of the 2026 borders (guglielmo/geojson-italy) has only generalised outlines, 26 m off at the median and 312 m at the 99th percentile."
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/ITA/ADM4/geoBoundaries-ITA-ADM4.geojson",
+    "sha256": "c45fff2b09d1f2a1c68b8b680495dbd3149b8b623fe798f9a408e5b8523675b9",
+    "size": 214383369,
+    "format": "geojson",
+    "id": {
+      "column": "shapeID",
+      "prefix": "geoboundaries:"
+    },
+    "names": [
+      {
+        "column": "shapeName",
+        "tag": "it"
+      }
+    ],
+    "type": {
+      "value": "comune"
+    }
+  },
+  "state": {
+    "within": {
+      "level": "admin2",
+      "format": "pack",
+      "pack": "southern-europe",
+      "layer": "admin2",
+      "source": {
+        "id": "ocha-cod-ab",
+        "licence": "CC-BY-3.0-IGO",
+        "upstream": "Italian Military Geographic Institute (IGMI)",
+        "date": "2024-12-10"
+      }
+    },
+    "matches": "^codab:ITA\\.(\\d+\\.\\d+)$"
+  },
+  "type": "Province",
+  "left_out": {
+    "020.001": "Sardinia's provinces changed in 2025: Gallura, Ogliastra, Sulcis Iglesiente and Medio Campidano are provinces again, and Sud Sardegna is gone. The file of 2023 has the old division, so the world pack's outlines, which have today's provinces, stand there.",
+    "020.002": "Sardinia's provinces changed in 2025: Gallura, Ogliastra, Sulcis Iglesiente and Medio Campidano are provinces again, and Sud Sardegna is gone. The file of 2023 has the old division, so the world pack's outlines, which have today's provinces, stand there.",
+    "020.003": "Sardinia's provinces changed in 2025: Gallura, Ogliastra, Sulcis Iglesiente and Medio Campidano are provinces again, and Sud Sardegna is gone. The file of 2023 has the old division, so the world pack's outlines, which have today's provinces, stand there.",
+    "020.004": "Sardinia's provinces changed in 2025: Gallura, Ogliastra, Sulcis Iglesiente and Medio Campidano are provinces again, and Sud Sardegna is gone. The file of 2023 has the old division, so the world pack's outlines, which have today's provinces, stand there.",
+    "020.005": "Sardinia's provinces changed in 2025: Gallura, Ogliastra, Sulcis Iglesiente and Medio Campidano are provinces again, and Sud Sardegna is gone. The file of 2023 has the old division, so the world pack's outlines, which have today's provinces, stand there."
+  },
+  "states": {
+    "001.001": {
+      "id": "iso:IT-TO"
+    },
+    "001.002": {
+      "id": "iso:IT-VC"
+    },
+    "001.003": {
+      "id": "iso:IT-NO"
+    },
+    "001.004": {
+      "id": "iso:IT-CN"
+    },
+    "001.005": {
+      "id": "iso:IT-AT"
+    },
+    "001.006": {
+      "id": "iso:IT-AL"
+    },
+    "001.007": {
+      "id": "iso:IT-BI"
+    },
+    "001.008": {
+      "id": "iso:IT-VB"
+    },
+    "002.001": {
+      "id": "iso:IT-AO"
+    },
+    "003.001": {
+      "id": "iso:IT-VA"
+    },
+    "003.002": {
+      "id": "iso:IT-CO"
+    },
+    "003.003": {
+      "id": "iso:IT-SO"
+    },
+    "003.004": {
+      "id": "iso:IT-MI"
+    },
+    "003.005": {
+      "id": "iso:IT-BG"
+    },
+    "003.006": {
+      "id": "iso:IT-BS"
+    },
+    "003.007": {
+      "id": "iso:IT-PV"
+    },
+    "003.008": {
+      "id": "iso:IT-CR"
+    },
+    "003.009": {
+      "id": "iso:IT-MN"
+    },
+    "003.010": {
+      "id": "iso:IT-LC"
+    },
+    "003.011": {
+      "id": "iso:IT-LO"
+    },
+    "003.012": {
+      "id": "iso:IT-MB"
+    },
+    "004.001": {
+      "id": "iso:IT-IM"
+    },
+    "004.002": {
+      "id": "iso:IT-SV"
+    },
+    "004.003": {
+      "id": "iso:IT-GE"
+    },
+    "004.004": {
+      "id": "iso:IT-SP"
+    },
+    "005.001": {
+      "id": "iso:IT-BZ"
+    },
+    "005.002": {
+      "id": "iso:IT-TN"
+    },
+    "006.001": {
+      "id": "iso:IT-VR"
+    },
+    "006.002": {
+      "id": "iso:IT-VI"
+    },
+    "006.003": {
+      "id": "iso:IT-BL"
+    },
+    "006.004": {
+      "id": "iso:IT-TV"
+    },
+    "006.005": {
+      "id": "iso:IT-VE"
+    },
+    "006.006": {
+      "id": "iso:IT-PD"
+    },
+    "006.007": {
+      "id": "iso:IT-RO"
+    },
+    "007.001": {
+      "id": "iso:IT-UD"
+    },
+    "007.002": {
+      "id": "iso:IT-GO"
+    },
+    "007.003": {
+      "id": "iso:IT-TS"
+    },
+    "007.004": {
+      "id": "iso:IT-PN"
+    },
+    "008.001": {
+      "id": "iso:IT-PC"
+    },
+    "008.002": {
+      "id": "iso:IT-PR"
+    },
+    "008.003": {
+      "id": "iso:IT-RE"
+    },
+    "008.004": {
+      "id": "iso:IT-MO"
+    },
+    "008.005": {
+      "id": "iso:IT-BO"
+    },
+    "008.006": {
+      "id": "iso:IT-FE"
+    },
+    "008.007": {
+      "id": "iso:IT-RA"
+    },
+    "008.008": {
+      "id": "iso:IT-FC"
+    },
+    "008.009": {
+      "id": "iso:IT-RN"
+    },
+    "009.001": {
+      "id": "iso:IT-MS"
+    },
+    "009.002": {
+      "id": "iso:IT-LU"
+    },
+    "009.003": {
+      "id": "iso:IT-PT"
+    },
+    "009.004": {
+      "id": "iso:IT-FI"
+    },
+    "009.005": {
+      "id": "iso:IT-LI"
+    },
+    "009.006": {
+      "id": "iso:IT-PI"
+    },
+    "009.007": {
+      "id": "iso:IT-AR"
+    },
+    "009.008": {
+      "id": "iso:IT-SI"
+    },
+    "009.009": {
+      "id": "iso:IT-GR"
+    },
+    "009.010": {
+      "id": "iso:IT-PO"
+    },
+    "010.001": {
+      "id": "iso:IT-PG"
+    },
+    "010.002": {
+      "id": "iso:IT-TR"
+    },
+    "011.001": {
+      "id": "iso:IT-PU"
+    },
+    "011.002": {
+      "id": "iso:IT-AN"
+    },
+    "011.003": {
+      "id": "iso:IT-MC"
+    },
+    "011.004": {
+      "id": "iso:IT-AP"
+    },
+    "011.005": {
+      "id": "iso:IT-FM"
+    },
+    "012.001": {
+      "id": "iso:IT-VT"
+    },
+    "012.002": {
+      "id": "iso:IT-RI"
+    },
+    "012.003": {
+      "id": "iso:IT-RM"
+    },
+    "012.004": {
+      "id": "iso:IT-LT"
+    },
+    "012.005": {
+      "id": "iso:IT-FR"
+    },
+    "013.001": {
+      "id": "iso:IT-AQ"
+    },
+    "013.002": {
+      "id": "iso:IT-TE"
+    },
+    "013.003": {
+      "id": "iso:IT-PE"
+    },
+    "013.004": {
+      "id": "iso:IT-CH"
+    },
+    "014.001": {
+      "id": "iso:IT-CB"
+    },
+    "014.002": {
+      "id": "iso:IT-IS"
+    },
+    "015.001": {
+      "id": "iso:IT-CE"
+    },
+    "015.002": {
+      "id": "iso:IT-BN"
+    },
+    "015.003": {
+      "id": "iso:IT-NA"
+    },
+    "015.004": {
+      "id": "iso:IT-AV"
+    },
+    "015.005": {
+      "id": "iso:IT-SA"
+    },
+    "016.001": {
+      "id": "iso:IT-FG"
+    },
+    "016.002": {
+      "id": "iso:IT-BA"
+    },
+    "016.003": {
+      "id": "iso:IT-TA"
+    },
+    "016.004": {
+      "id": "iso:IT-BR"
+    },
+    "016.005": {
+      "id": "iso:IT-LE"
+    },
+    "016.006": {
+      "id": "iso:IT-BT"
+    },
+    "017.001": {
+      "id": "iso:IT-PZ"
+    },
+    "017.002": {
+      "id": "iso:IT-MT"
+    },
+    "018.001": {
+      "id": "iso:IT-CS"
+    },
+    "018.002": {
+      "id": "iso:IT-CZ"
+    },
+    "018.003": {
+      "id": "iso:IT-RC"
+    },
+    "018.004": {
+      "id": "iso:IT-KR"
+    },
+    "018.005": {
+      "id": "iso:IT-VV"
+    },
+    "019.001": {
+      "id": "iso:IT-TP"
+    },
+    "019.002": {
+      "id": "iso:IT-PA"
+    },
+    "019.003": {
+      "id": "iso:IT-ME"
+    },
+    "019.004": {
+      "id": "iso:IT-AG"
+    },
+    "019.005": {
+      "id": "iso:IT-CL"
+    },
+    "019.006": {
+      "id": "iso:IT-EN"
+    },
+    "019.007": {
+      "id": "iso:IT-CT"
+    },
+    "019.008": {
+      "id": "iso:IT-RG"
+    },
+    "019.009": {
+      "id": "iso:IT-SR"
+    }
+  },
+  "known_limits": [
+    "Borders of 2023.",
+    "Sardinia (1.6 million people) keeps Natural Earth's lines."
+  ]
+}

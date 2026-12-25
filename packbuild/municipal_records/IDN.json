@@ -3,7 +3,9 @@
   "iso3": "IDN",
   "status": "draft",
   "reasons": [
-    "The kecamatan is the place addresses name below the kabupaten; a kota's or Jakarta's kecamatan also gives its city."
+    "The kecamatan is the place, and the kota or kabupaten it is in the city: Ubud, Gianyar.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Measured on 2026-12-25 with places visible to anybody: 10% write the kecamatan and 80% its kota or kabupaten, 90% right together, against 47% with the packs of 2026.12.1."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -36,7 +38,9 @@
   },
   "town": "admin3",
   "known_limits": [
-    "Borders of 2020: kecamatan made since then are missing."
+    "Borders of 2020: kecamatan made since then are missing.",
+    "The city of a kecamatan whose kabupaten has no town of its name is the kabupaten itself, a unit of the idn pack: without that pack open there is none (Kuta, Badung; Cibinong, Bogor).",
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
   ],
   "filter": {
     "not_municipal": [
@@ -51,8 +55,15 @@
     {
       "by": "adm2_pcode",
       "name": "adm2_name",
-      "matches": "^Kota (?!Jakarta|Baru$)(.+)$",
+      "matches": "^Kota (?!Jakarta|Baru$|Tidore|Sawah)(.+)$",
       "why": "a kecamatan of a kota: the kota is the city"
+    },
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^(?!Kota )(.+)$",
+      "optional": true,
+      "why": "a kecamatan of a kabupaten with a town of the same name: people write that name"
     },
     {
       "city": "geonames:1642911",
@@ -61,6 +72,18 @@
         "matches": "Jakarta"
       },
       "why": "Jakarta's kotas are one city"
+    },
+    {
+      "unit": {
+        "pack": "idn",
+        "layer": "admin2"
+      },
+      "name": "adm2_name",
+      "why": "a kecamatan is a part of its kabupaten, which has no town of its name in GeoNames: Badung for Kuta"
     }
-  ]
+  ],
+  "clean": {
+    "unlink_misnamed": true,
+    "town_names": true
+  }
 }

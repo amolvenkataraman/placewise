@@ -1,0 +1,31 @@
+{
+  "schema": 1,
+  "iso3": "CRI",
+  "status": "refused",
+  "reasons": [
+    "A canton is mostly not the town people and addresses name: they write the district or its town (San Pedro, not Montes de Oca; Guápiles, not Pococí; Tamarindo, not Santa Cruz), so the nearest town stays the better answer.",
+    "Measured on 60,000 places: right for 45.8% as published, 36.1% with the cantons, 44.8% with eighteen of them named after their main town."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Costa Rica National Statistics Office (INEC)",
+    "date": "2022-06-21"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "world-country",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "es"
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "District borders would name the town; the published pack holds the cantons only."
+  ]
+}

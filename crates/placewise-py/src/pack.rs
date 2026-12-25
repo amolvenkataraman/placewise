@@ -7,7 +7,7 @@ use std::sync::Arc;
 
 use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_files::{DirFiles, map_file};
-use placewise_pack::pw::{Options as PwOptions, Pw};
+use placewise_pack::pw::{Options as PwOptions, Pw, section_name};
 use placewise_pack::{Container, DirContainer, Error};
 use pyo3::create_exception;
 use pyo3::exceptions::{PyIndexError, PyKeyError, PyOSError, PyValueError};
@@ -234,8 +234,8 @@ impl Pack {
             AnyContainer::Dir(_) => {
                 Ok(c.array(name).map_err(py_err)?.is_some() || c.blob(name).map_err(py_err)?.is_some())
             }
-            AnyContainer::File(p) => Ok(p.section(&name.replacen("names/", "search/", 1)).is_some()),
-            AnyContainer::Remote(p) => Ok(p.section(&name.replacen("names/", "search/", 1)).is_some()),
+            AnyContainer::File(p) => Ok(p.section(&section_name(name)).is_some()),
+            AnyContainer::Remote(p) => Ok(p.section(&section_name(name)).is_some()),
         }
     }
 

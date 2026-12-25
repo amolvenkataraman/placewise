@@ -1,4 +1,4 @@
-"""packbuild.quality's `borrowed-name` check on small made-up layers, one defect each."""
+"""packbuild.quality's `borrowed-name` and `described-name` checks on small made-up layers."""
 
 from types import SimpleNamespace
 
@@ -44,3 +44,20 @@ def test_a_town_shown_under_its_neighbours_name():
 def test_every_chunk_is_read(monkeypatch):
     monkeypatch.setattr(quality_names, "CHUNK", 2)
     assert len(quality_names.check_borrowed_names(_geo(ROWS))) == 2
+
+
+def test_a_town_shown_under_a_title_of_it():
+    rows = [
+        ("zumpango", "Zumpango", 19.8, "Municipio de Zumpango"),
+        ("ston", "Ston", 42.8, "Općina Ston"),
+        ("bagcilar", "Bağcılar", 41.0, "Bağcılar (şehir)"),
+        ("utica", "Útica", 5.2, "v"),
+        ("juarez", "Juárez", 31.7, "Ciudad Juárez"),
+        ("guayabal", "Guayabal (Armero)", 5.0, "Armero (Guayabal)"),
+        ("tsu", "Tsu", 34.7, "津"),
+        ("seville", "Seville", 37.4, "Sevilla"),
+        ("mexico", "Ciudad de México", 19.4, "Mexico City"),
+    ]
+    found = quality_names.check_described_names(_geo(rows))
+    assert [f.key for f in found] == ["zumpango", "ston", "bagcilar", "utica"]
+    assert found[0].text == "Zumpango (XX, 100 people) is shown as 'Municipio de Zumpango'"

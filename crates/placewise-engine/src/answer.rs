@@ -94,6 +94,9 @@ pub struct Admin {
     pub applied: Vec<u16>,
     pub aidx: Vec<i64>,
     pub amode: Vec<Rule>,
+    /// the official state unit that decided the admin1 ([`crate::states`]), where the worldview
+    /// didn't
+    pub state: Vec<Option<crate::states::Found>>,
     /// per point, the country an admin1 of another sovereign's ISO code names (Crimea), or -1
     pub foreign: Vec<i64>,
     /// the admin1 row under the point when the worldview tables have entries about it, or -1
@@ -141,6 +144,7 @@ impl Admin {
             applied: vec![0; n],
             aidx: vec![-1; n],
             amode: vec![Rule::None; n],
+            state: vec![None; n],
             foreign: vec![-1; n],
             sub: vec![-1; n],
             decider: vec![None; n],
@@ -174,6 +178,11 @@ impl Admin {
         } else {
             self.aidx[i]
         }
+    }
+
+    /// The unit that is point i's admin1 itself: a state the world pack doesn't have.
+    pub fn own_state(&self, i: usize) -> Option<(crate::catalog::LayerId, usize)> {
+        self.state[i].filter(|s| s.admin1 < 0).map(|s| (s.layer, s.row))
     }
 
     pub fn is_empty(&self) -> bool {

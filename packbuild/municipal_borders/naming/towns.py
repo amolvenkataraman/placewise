@@ -25,6 +25,7 @@ class Towns:
     population: np.ndarray
     keys: list = field(default_factory=list)  # per town, the set of its names' keys
     shown: list = field(default_factory=list)  # per town, the name an answer shows there
+    english: list = field(default_factory=list)  # per town, the name it shows in English, or ""
 
     def __len__(self):
         return len(self.ids)
@@ -47,7 +48,7 @@ def load(world_path, iso2):
     every = _table_names(layer, rows)
     plain = [layer.column(f) for f in ("name", "asciiname", "aliases", "former_names")]
     keys = []
-    for r, (more, _) in zip(rows.tolist(), every, strict=True):
+    for r, (more, *_) in zip(rows.tolist(), every, strict=True):
         texts = [t for c in plain for t in c[r].split("|")] + more
         keys.append({k for t in texts if (k := key(t))})
     return Towns(
@@ -58,18 +59,19 @@ def load(world_path, iso2):
         kind=[layer.column("feature_code")[r] for r in rows],
         population=np.asarray(layer.column("population"))[rows].astype(np.int64),
         keys=keys,
-        shown=[shown for _, shown in every],
+        shown=[shown for _, shown, _ in every],
+        english=[english for *_, english in every],
     )
 
 
 def _table_names(layer, rows):
-    """Per row, its names in every language and the one an answer shows where the place is: the first
-    display name along its region's languages, else the stored one (docs/pack-format.md, "Names
+    """Per row, its names in every language, the one an answer shows where the place is (the first display
+    name along its region's languages, else the stored one) and the English one (docs/pack-format.md, "Names
     tables"; docs/naming.md, "Resolution order")."""
     core, base = layer._core, f"{layer.name}/names"
     stored = layer.column("name")
     if core.pack.array(f"{base}/start") is None:
-        return [([], stored[r]) for r in rows.tolist()]
+        return [([], stored[r], "") for r in rows.tolist()]
     columns = ("start", "text", "tag", "kind", "region")
     start, text, tag, kind, region = (core.array(f"{base}/{c}") for c in columns)
     blob = core.pack.section(f"{base}/strings")
@@ -84,7 +86,8 @@ def _table_names(layer, rows):
             if first and meta["kinds"][kind[e]] in DISPLAY:
                 display[meta["tags"][tag[e]]] = words
         languages = _policy(meta, meta["regions"][region[r]])
-        out.append((texts, next((display[t] for t in languages if t in display), stored[r])))
+        shown = next((display[t] for t in languages if t in display), stored[r])
+        out.append((texts, shown, display.get("en", "")))
     return out
 
 

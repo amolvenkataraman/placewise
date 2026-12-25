@@ -87,6 +87,8 @@ class Where:
         if hit.any():
             self.admin1[hit] = admin.admin1.column("code")[aidx[hit]]
             self.admin1_name[hit] = admin.admin1.column("name")[aidx[hit]]
+        for i, (code, name) in a["own"].items():
+            self.admin1[i], self.admin1_name[i] = code, name
         for arr in (self.country, self.admin1, self.admin1_name):
             arr[arr == ""] = None
 

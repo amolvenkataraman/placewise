@@ -1,0 +1,178 @@
+"""packbuild.state_borders: the records are sound, units join into states without seams, a state is
+linked to the admin1 most of both sides' people share, and a pack holds what the record says."""
+
+import json
+
+import numpy as np
+import pytest
+from municipal_kit import geojson, record
+from municipal_kit import world as town_world
+
+from packbuild.municipal_borders import record as municipal
+from packbuild.state_borders import build, dissolve, match
+from packbuild.state_borders import record as rec
+from placewise.constants.countries.countries import BY_ALPHA3
+
+RECORDS = sorted(p.stem for p in rec.FOLDER.glob("*.json"))
+MUNICIPAL = {p.stem for p in municipal.FOLDER.glob("*.json")}
+
+
+def state_record(**changes):
+    given = record()
+    units = given["layers"]["admin3"] | {"level": "admin3"}
+    return {
+        **{k: given[k] for k in ("schema", "iso3", "status", "reasons", "source", "known_limits")},
+        "units": units,
+        "state": {"column": "prov"},
+        "type": "Province",
+        "states": {"P1": {"id": "iso:ID-P1", "name": "Alpha"}, "P2": {"id": "iso:ID-P2", "name": "Gamma"}},
+    } | changes
+
+
+# --- the records
+
+
+@pytest.mark.parametrize("iso3", RECORDS)
+def test_records_are_sound(iso3):
+    doc = rec.load(iso3)
+    assert doc["status"] == "draft"  # only the maintainer approves
+    code = BY_ALPHA3[iso3].alpha2
+    for entry in doc["states"].values():
+        assert entry["id"].startswith((f"iso:{code}-", f"ne:{iso3}", "codab:"))
+    assert not set(doc["states"]) & set(doc.get("left_out", {}))
+
+
+@pytest.mark.parametrize("iso3", sorted(set(RECORDS) & MUNICIPAL))
+def test_states_are_made_of_the_units_that_name_the_towns(iso3):
+    units = rec.load(iso3)["units"]
+    layers = json.loads((municipal.FOLDER / f"{iso3}.json").read_text(encoding="utf-8"))["layers"]
+    if units["level"] in layers and "sha256" in units:
+        assert units["sha256"] == layers[units["level"]].get("sha256")
+
+
+def test_problems_are_listed():
+    assert rec.problems(state_record()) == []
+    twice = state_record(states={"P1": {"id": "iso:ID-P1"}, "P2": {"id": "iso:ID-P1"}})
+    assert rec.problems(twice) == ["states.P2 and P1 are both iso:ID-P1"]
+    assert rec.problems(state_record(states={"P1": {"id": "Alpha"}})) == [
+        "states.P1: 'Alpha' is no state's id"
+    ]
+    move = {"units": ["codab:X001"], "to": "P9", "why": "a law"}
+    assert rec.problems(state_record(moves=[move])) == ["moves[0].to 'P9' is not one of the states"]
+    assert rec.problems(state_record(state={}))
+    assert rec.problems(state_record(source=record()["source"] | {"licence": "ODbL-1.0"}))
+
+
+# --- joining units
+
+
+def square(west, south, size=1.0):
+    import shapely
+
+    return shapely.box(*(round(v * 1e7) for v in (west, south, west + size, south + size)))
+
+
+def test_two_units_make_one_ring():
+    pytest.importorskip("shapely")
+    out = dissolve.dissolve([square(0, 0), square(1, 0), square(5, 5)], ["A", "A", None])
+    assert list(out) == ["A"]
+    (outline,) = out["A"]
+    assert len(outline.rings) == 1
+
+
+def test_a_seam_is_filled_and_a_lake_is_not():
+    shapely = pytest.importorskip("shapely")
+    whole = square(0, 0)
+    sliver = shapely.box(2_000_000, 2_000_000, 8_000_000, 2_000_010)  # a decimetre wide
+    lake = shapely.box(4_000_000, 4_000_000, 6_000_000, 6_000_000)
+    (outline,) = dissolve.dissolve([whole.difference(sliver).difference(lake)], ["A"])["A"]
+    assert len(outline.rings) == 2
+
+
+def test_a_unit_without_a_code_goes_to_the_parent_holding_most_of_it():
+    pytest.importorskip("shapely")
+    parents = [square(0, 0), square(1, 0)]
+    shapes = [square(0.7, 0.2, 0.5), square(0.9, 0.2, 0.5), square(8, 8)]
+    assert dissolve._within(shapes, parents) == [0, 1, None]
+
+
+# --- which admin1 a state is
+
+
+def test_links_need_most_people_of_both_sides():
+    states = ["A"] * 4 + ["B"] * 4 + [None]
+    rows = np.array([0, 0, 0, 1, 1, 1, 2, 2, 2])
+    found = match.pairs(states, rows, np.ones(9))
+    linked = match.links(found)
+    assert linked["A"].row == 0
+    assert linked["B"].row == 1  # half of its people, two thirds of the admin1's
+    assert match.links(match.pairs(["C"] * 3, np.array([0, 1, 2]), np.ones(3))) == {}
+
+
+def test_a_link_against_the_overlap_must_say_why():
+    found = match.pairs(["A"] * 4, np.array([0, 1, 1, 1]), np.ones(4))
+    ids = ["iso:ID-P1", "iso:ID-P2"]
+    doc = {"states": {"A": {"id": "iso:ID-P1"}}}
+    assert match.problems(doc, found, ids) == ["A is iso:ID-P1, but 75% of its people are in iso:ID-P2"]
+    doc["states"]["A"]["why"] = "the law of 2025"
+    assert match.problems(doc, found, ids) == []
+
+
+# --- a whole build
+
+
+@pytest.fixture
+def country(tmp_path):
+    pytest.importorskip("pyogrio")
+    pytest.importorskip("shapely")
+    cache = tmp_path / "cache"
+    (cache / "files").mkdir(parents=True)
+    raw = cache / "files" / "raw.geojson"
+    sha, size = geojson(raw)
+    raw.rename(cache / "files" / f"{sha[:16]}.geojson")
+    doc = state_record()
+    doc["units"] |= {"sha256": sha, "size": size}
+    packs = tmp_path / "packs"
+    packs.mkdir()
+    return doc, cache, town_world(packs)
+
+
+class World(dict):
+    """A stand-in for the world pack's admin1, which has only the first state."""
+
+    def __init__(self):
+        columns = {"id": ["iso:ID-P1"], "name": ["Alpha, as the world has it"], "code": ["P1"]}
+        super().__init__(admin1=type("Layer", (), {"column": staticmethod(columns.get)}))
+
+
+def test_states_of_a_record(country):
+    doc, cache, packs = country
+    outlines, counts = build.states(doc, cache, packs)
+    assert counts == {"P1": 2, "P2": 2}
+    assert [len(o.rings) for key in outlines for o in outlines[key]] == [1, 1]
+    data = build.layer(doc, outlines, World())
+    assert data.name == "states"
+    assert data.columns["country"] == ["ID", "ID"]
+    assert data.columns["in_world"] == ["1", ""]
+    assert "method" not in data.columns
+
+
+def test_a_law_moves_units_and_a_state_can_be_left_out(country):
+    doc, cache, packs = country
+    doc["moves"] = [{"units": ["codab:X002"], "to": "P2", "why": "a law"}]
+    assert build.states(doc, cache, packs)[1] == {"P1": 1, "P2": 3}
+    del doc["states"]["P1"]
+    with pytest.raises(rec.RecordError, match="not in the record"):
+        build.states(doc, cache, packs)
+    doc["left_out"] = {"P1": "outdated"}
+    outlines, counts = build.states(doc, cache, packs)
+    assert list(outlines) == ["P2"]
+    assert counts[None] == 1
+
+
+def test_a_state_the_world_lacks_needs_a_name(country):
+    doc, cache, packs = country
+    outlines, _ = build.states(doc, cache, packs)
+    del doc["states"]["P2"]["name"]
+    with pytest.raises(rec.RecordError, match="iso:ID-P2 is not in the world pack and has no name"):
+        build.layer(doc, outlines, World())
