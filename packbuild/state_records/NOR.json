@@ -1,0 +1,122 @@
+{
+  "schema": 1,
+  "iso3": "NOR",
+  "status": "draft",
+  "reasons": [
+    "The first two digits of a kommune's number are its fylke. The fifteen fylker of 1 January 2024 take the place of the world pack's nineteen of 2017: Innlandet, Agder, Vestland and Trøndelag are new to it; Østfold, Akershus, Buskerud, Vestfold, Telemark, Troms and Finnmark were joined in 2020 and are fylker again, so they keep its ids, with their new codes."
+  ],
+  "source": {
+    "id": "kartverket-administrative-enheter",
+    "licence": "CC-BY-4.0",
+    "upstream": "Kartverket, Administrative enheter 2024",
+    "date": "2024-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "url": "https://raw.githubusercontent.com/robhop/fylker-og-kommuner/ae8782500090144c2b74d6bb2a89365a7ff2236d/Kommuner-L.geojson",
+    "sha256": "cbaa800120130c881c607f8834852b4b9abbea75d767bed795a5781b21cf736f",
+    "size": 10356332,
+    "format": "geojson",
+    "id": {
+      "column": "kommunenummer",
+      "prefix": "kommune:"
+    },
+    "names": [
+      {
+        "column": "name",
+        "tag": "nb"
+      }
+    ],
+    "type": {
+      "value": "kommune"
+    }
+  },
+  "state": {
+    "column": "kommunenummer",
+    "matches": "^(\\d\\d)"
+  },
+  "states": {
+    "03": {
+      "id": "iso:NO-03",
+      "code": "03"
+    },
+    "11": {
+      "id": "iso:NO-11",
+      "code": "11"
+    },
+    "15": {
+      "id": "iso:NO-15",
+      "code": "15"
+    },
+    "18": {
+      "id": "iso:NO-18",
+      "code": "18"
+    },
+    "31": {
+      "id": "iso:NO-01",
+      "code": "31"
+    },
+    "32": {
+      "id": "iso:NO-02",
+      "code": "32"
+    },
+    "33": {
+      "id": "iso:NO-06",
+      "code": "33"
+    },
+    "34": {
+      "id": "iso:NO-34",
+      "name": "Innlandet",
+      "code": "34"
+    },
+    "39": {
+      "id": "iso:NO-07",
+      "code": "39"
+    },
+    "40": {
+      "id": "iso:NO-08",
+      "code": "40"
+    },
+    "42": {
+      "id": "iso:NO-42",
+      "name": "Agder",
+      "code": "42"
+    },
+    "46": {
+      "id": "iso:NO-46",
+      "name": "Vestland",
+      "code": "46"
+    },
+    "50": {
+      "id": "iso:NO-50",
+      "name": "Trøndelag",
+      "code": "50"
+    },
+    "55": {
+      "id": "iso:NO-19",
+      "code": "55"
+    },
+    "56": {
+      "id": "iso:NO-20",
+      "code": "56"
+    }
+  },
+  "type": "County",
+  "known_limits": [
+    "Clipped to the coast by the copy's author: a point on the water has no fylke of this pack.",
+    "Svalbard and Jan Mayen are in no fylke; the world pack answers there."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:NO-04",
+      "iso:NO-05",
+      "iso:NO-09",
+      "iso:NO-10",
+      "iso:NO-12",
+      "iso:NO-14",
+      "iso:NO-16",
+      "iso:NO-17"
+    ],
+    "why": "joined into Innlandet, Agder, Vestland and Trøndelag in 2018 and 2020"
+  }
+}

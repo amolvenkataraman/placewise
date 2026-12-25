@@ -15,9 +15,9 @@ should still read each licence for its own obligations.
 | [OurAirports](https://ourairports.com/data/) | LicenseRef-public-domain | world/airports |
 | [Natural Earth 1:10m Cultural Vectors](https://www.naturalearthdata.com) | LicenseRef-public-domain | world/countries, world/admin1, world/worldviews, ind/states, ind/districts, ind/cities, ind/pincodes, chn/provinces, hkg/districts, world/country_facts, world/timezones |
 | [OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX)](https://data.humdata.org/dataset/cod-ab-global) | CC-BY-3.0-IGO | world-admin2/admin2, world/countries, world/admin1, world-views/disputed, chn/admin2, kor/sigungu, bra/municipios, mex/municipios, idn/kabupaten, ukr/raions, pak/districts |
-| [geoBoundaries gbOpen (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-4.0 | world-admin2/admin2, world/countries, world/admin1 |
+| [geoBoundaries gbOpen (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-4.0 | world-admin2/admin2, world/countries, world/admin1, lva-municipal/admin2, lva-states/states |
 | [geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab)](https://www.geoboundaries.org) | CC-BY-3.0-IGO | world-admin2/admin2, world/countries, world/admin1 |
-| [geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)](https://www.geoboundaries.org) | LicenseRef-public-domain | world-admin2/admin2, world/countries, world/admin1 |
+| [geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)](https://www.geoboundaries.org) | LicenseRef-public-domain | world-admin2/admin2, world/countries, world/admin1, lux-municipal/admin2 |
 | [geoBoundaries gbOpen China ADM2 (county level, stated PDDL)](https://www.geoboundaries.org) | PDDL-1.0 | - |
 | [Large Scale International Boundaries (LSIB), U.S. Department of State](https://geodata.state.gov/geonetwork/srv/api/records/3bdb81a0-c1b9-439a-a0b1-85dac30c59b2) | LicenseRef-public-domain | world-views/usa |
 | [placewise curated datasets: worldviews (datasets/worldviews)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | world/countries, world/admin1, world/worldviews, world-water/marine, world-water/lakes |
@@ -37,6 +37,11 @@ should still read each licence for its own obligations.
 | [Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography](https://geoportal.statistics.gov.uk/) | OGL-UK-3.0 | gbr/admin2, gbr/lad, world/countries, world/admin1 |
 | [Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files) | CC-BY-4.0 | aus/admin2, aus/states, aus/lga |
 | [Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI](https://data.gov.tw/dataset/7441) | OGDL-Taiwan-1.0 | twn/counties, twn/admin2, twn/villages |
+| [Confini delle unità amministrative a fini statistici, 1 January 2026, Istat](https://www.istat.it/it/archivio/222527) | CC-BY-4.0 | ita-municipal/admin3, ita-states/states |
+| [RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK](https://services.cuzk.cz/shp/stat/) | CC-BY-4.0 | cze-municipal/admin3, cze-states/states |
+| [Administrative enheter 2024, Kartverket](https://kartkatalog.geonorge.no) | CC-BY-4.0 | nor-municipal/admin2, nor-states/states |
+| [Register prostorskih enot (register of spatial units), GURS](https://www.e-prostor.gov.si) | CC-BY-4.0 | svn-municipal/admin2, svn-states/states |
+| [Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria](https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1) | CC-BY-4.0 | aut-municipal/admin3, aut-states/states |
 | [GeoNames](https://www.geonames.org) | CC-BY-4.0 | world/country_facts, world/cities, world-towns/towns (names), world/admin1 (alias columns), world/countries (alias columns), package: constants/countries/<country>/cities.py (generated), world-postal/postal, usa-zip/zcta |
 | [Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0](https://cldr.unicode.org) | Unicode-3.0 | world/country_facts, package: constants/countries/currency_codes.py (generated) |
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
@@ -71,10 +76,12 @@ should still read each licence for its own obligations.
 | airports | world | OurAirports |
 | boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
+| boundaries | aut | Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria |
 | boundaries | bel | Statistical sectors of Belgium 2026, Statbel |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
 | boundaries | chn | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
+| boundaries | cze | RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK |
 | boundaries | deu | Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG |
 | boundaries | dza | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | fra | ADMIN EXPRESS COG CARTO, IGN |
@@ -82,13 +89,18 @@ should still read each licence for its own obligations.
 | boundaries | hkg | Natural Earth 1:10m Cultural Vectors, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
 | boundaries | idn | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | ind | Local Government Directory (LGD), Ministry of Panchayati Raj, All India Pincode Boundary (Department of Posts, Open Government Data Platform India), All India Pincode Directory (Department of Posts, Open Government Data Platform India), placewise curated datasets: names and airports (datasets/names, datasets/airports), Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
+| boundaries | ita | Confini delle unità amministrative a fini statistici, 1 January 2026, Istat |
 | boundaries | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan |
 | boundaries | kor | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | lux | geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab) |
+| boundaries | lva | geoBoundaries gbOpen (William & Mary geoLab) |
 | boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap's parishes (ODbL) ship in the opt-in share-alike pack world-country-sa (docs/share-alike.md). See placewise-data research/china-family.md. |
 | boundaries | mex | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | nld | Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster, Bestuurlijke Gebieden 2026, Kadaster |
+| boundaries | nor | Administrative enheter 2024, Kartverket |
 | boundaries | pak | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | rus | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
+| boundaries | svn | Register prostorskih enot (register of spatial units), GURS |
 | boundaries | twn | Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI |
 | boundaries | ukr | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
@@ -277,11 +289,13 @@ Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-b
 
 ## geoBoundaries gbOpen (William & Mary geoLab)
 
-- Credit: geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata.
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen, www.geoboundaries.org, CC BY 4.0; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866; boundaries of each country from the source named in its metadata (Latvia: Valsts zemes dienests, State Land Service, 2021).
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.geoboundaries.org
 
 Each geoBoundaries boundary carries its own licence (boundaryLicense in the API metadata), set by geoBoundaries from the upstream; this entry lists only ADM2 boundaries whose stated licence is CC BY 4.0 and whose upstream is a national agency or an IGO (Ghana Statistical Service, Stats NZ, WRI Congo Basin atlas, Pacific Data Hub). Boundaries under ODbL or CC BY-SA (OpenStreetMap-derived, e.g. JPN, TWN, RUS ADM2) are share-alike and stay out; 'Public Domain' claims sourced from Wikipedia or Wikimedia Commons and the CHN ADM2 'PDDL' (a blog's relabelling of NASMG 1:4M data) are not credible grants and are not used. The metadata download is the gbOpen ALL/ALL API answer (every country and level with licence, source and download URLs); the per-country table and its reasoning are in placewise-data research/admin2-sources.md.
+
+geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The licence is geoBoundaries' label; the State Land Service's own page on data.gov.lv could not be opened. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json.
 
 ## geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab)
 
@@ -293,11 +307,13 @@ geoBoundaries ADM2 files whose boundaryLicense is CC BY 3.0 IGO and whose upstre
 
 ## geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab)
 
-- Credit: geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
+- Credit: geoBoundaries (William & Mary geoLab), gbOpen, https://www.geoboundaries.org (Benin: Stanford EarthWorks stanford-rq343zx0554; Puerto Rico, Guam and the Northern Mariana Islands: U.S. Census Bureau, MAF/TIGER; Luxembourg: Administration du cadastre et de la topographie, 2018), public domain; Runfola et al. (2020), geoBoundaries: A global database of political administrative boundaries, PLoS ONE 15(4): e0231866.
 - Licence: Public domain (no copyright conditions) (`LicenseRef-public-domain`)
 - Website: https://www.geoboundaries.org
 
 geoBoundaries ADM2 files whose boundaryLicense is 'Public Domain' with a credible upstream: the US Census Bureau (17 U.S.C. 105) for Puerto Rico, Guam and the Northern Mariana Islands, and Stanford EarthWorks' Benin communes (2007). Public-domain claims whose upstream is Wikipedia, Wikimedia Commons, Pixabay or geoBoundaries itself (e.g. El Salvador, Algeria, Jordan, Georgia, Suriname) are not credible grants and are not registered. Measured for admin 2 coverage; read by no pack yet.
+
+geoBoundaries' file of Luxembourg (GitHub commit 8ce2700): the 102 communes of 2018. geoBoundaries says public domain, the INSPIRE record CC0 1.0 (read second hand; data.public.lu could not be opened). Seven names are put right and the mergers of 2023 made in packbuild/municipal_records/LUX.json.
 
 ## geoBoundaries gbOpen China ADM2 (county level, stated PDDL)
 
@@ -470,6 +486,46 @@ Access constraints on the download page: 'Copyright Commonwealth of Australia ad
 - Website: https://data.gov.tw/dataset/7441
 
 data.gov.tw datasets 7442 (counties), 7441 (townships) and 7438 (villages), licence code 1 = Open Government Data License v1.0, cost free; the files sit on TGOS (www.tgos.tw), which answered every scripted request with HTTP 403 on 2026-12-15 (also its home page): download in a browser and archive with python -m packbuild.sources add. Counties and townships are the 2025-03-18 (民國114年) edition; villages are updated yearly (data.gov.tw modified 2026-11-30). TWD97 geographic (EPSG:3824, equal to WGS84 within a metre). Names in Traditional Chinese (COUNTYNAME, TOWNNAME, VILLNAME) and the ministry's official English (COUNTYENG, TOWNENG, VILLENG, e.g. 'Xinyi District', 'Wushun Vil.'). The township and village files each carry an exclave in a file of its own (Town_Majia_Sanhe, Village_Sanhe: Sanhe village of Majia township), which the twn build joins to its unit; 206 village polygons are unassigned ground (NOTE 未編定村里, no code or name) and are left out. Covers the areas the ROC administers, including Kinmen and Lienchiang (Matsu) counties. county_gml is the same county edition in GML (data.gov.tw 7442's other resource): archived and locked as a reference copy, not read by the build.
+
+## Confini delle unità amministrative a fini statistici, 1 January 2026, Istat
+
+- Credit: Istat (Istituto Nazionale di Statistica), Confini delle unità amministrative a fini statistici al 1° gennaio 2026, generalised edition, https://www.istat.it/it/archivio/222527, CC BY 4.0; GeoJSON by the guglielmo/geojson-italy project; joined into provinces and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://www.istat.it/it/archivio/222527
+
+Read from a copy on GitHub (guglielmo/geojson-italy, commit ba3347d of 2026-08-17), as www.istat.it resets our connections. The copy's README: "The administrative limits are copyrighted by ISTAT and released under CC-BY (4.0)". Istat's own legal notes were read second hand only. 7,896 comuni with the 110 units of the second level as of the Sardinian reform of 1 January 2026.
+
+## RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK
+
+- Credit: Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0; joined into kraje and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://services.cuzk.cz/shp/stat/
+
+The publisher's own file (S-JTSK, EPSG:5514): 6,258 obce, each with its okres and kraj. The service writes the file again every day, so the locked one can't be downloaded again. ČÚZK's terms (https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx) were read second hand only.
+
+## Administrative enheter 2024, Kartverket
+
+- Credit: © Kartverket, Administrative enheter (kommuner) 2024, https://kartkatalog.geonorge.no, CC BY 4.0; clipped to the coast and simplified by the robhop/fylker-og-kommuner project; joined into fylker and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://kartkatalog.geonorge.no
+
+Read from a copy on GitHub (robhop/fylker-og-kommuner, commit ae87825 of 2025-04-08, made from Kartverket's file of January 2024). Its README: based on Kartverket's data under CC BY 4.0, clipped to the coast ("Klippet etter kystlinje"). Kartverket's own pages could not be opened. 357 kommuner of 15 fylker, 1 January 2024.
+
+## Register prostorskih enot (register of spatial units), GURS
+
+- Credit: Geodetska uprava Republike Slovenije, Register prostorskih enot, 20. 12. 2026, https://www.e-prostor.gov.si, CC BY 4.0; GeoJSON by the stefanb/gurs-rpe project; simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://www.e-prostor.gov.si
+
+Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. GURS's own terms (Preberi_me.docx, 11 November 2026, copied there) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication. 212 občine.
+
+## Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria
+
+- Credit: Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2021, CC BY 4.0; simplified GeoJSON by Flooh Perlot (ginseng666/GeoJSON-TopoJSON-Austria), CC BY 4.0; joined into Länder and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1
+
+Licence per the publisher's page (read 2026-12-25): "Lizenz Creative Commons Namensnennung 4.0 International". Read from a copy on GitHub (ginseng666/GeoJSON-TopoJSON-Austria, commit 81df08c of 2021-08-18) that keeps 5% of the vertices. 2,095 Gemeinden of 2021; Matrei am Brenner is made here from its three former Gemeinden (1 January 2022).
 
 ## GeoNames
 
