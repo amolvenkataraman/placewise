@@ -10,7 +10,9 @@ from ..municipal_borders import record as municipal
 FOLDER = Path(__file__).resolve().parent.parent / "state_records"
 SCHEMA = 1
 RecordError = municipal.RecordError
-STATE_ID = re.compile(r"(iso:[A-Z]{2}-[A-Z0-9]{1,3}|ne:[A-Z]{3}[-+0-9?]+|codab:[A-Z0-9]+)")
+STATE_ID = re.compile(  # the last: the publisher's own number, as istat:113 or rpe:obcina:92
+    r"(iso:[A-Z]{2}-[A-Z0-9]{1,3}|ne:[A-Z]{3}[-+0-9?]+|codab:[A-Z0-9]+|(?!iso:|ne:)[a-z]+(:[a-z]+)?:\d+)"
+)
 
 _KEYS = {
     "record": {"schema", "iso3", "status", "reasons", "source", "units", "filter", "state", "moves",

@@ -36,7 +36,10 @@ The cache, the people (GHS-POP) and the dependencies are those of the town borde
 and every language. The overlap proposes it, **a person checks it by name**: of Vietnam's mergers of
 2025, Bắc Ninh overlaps the old Bắc Giang most. A state the world pack lacks takes its ISO 3166-2 code
 (`iso:ID-PS`). Where the world pack has the state under a wrong name (iso:VN-66 is "Red River Delta"), the
-unit keeps an id of its own until that is corrected, so that no answer shows the wrong name.
+unit keeps an id of its own (its publisher's code: `rpe:obcina:92` for Podčetrtek, which the world pack calls by its
+neighbour's name in Slovene) until that is corrected, so that no answer shows the wrong name. Look at the answers in
+the country's own languages, as the wrong name may be only there. A unit with an id of its own answers `name` in every
+language; `names` are for search.
 
 **The current, official division wins.** Units keep their borders for longer than provinces do, so an
 older file still gives today's provinces when its units are put together as today's law does

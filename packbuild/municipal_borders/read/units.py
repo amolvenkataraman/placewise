@@ -6,6 +6,7 @@ import hashlib
 import json
 import logging
 import pickle
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -133,6 +134,11 @@ def _unit(ident, spec, attributes, clean, rules, tag):
     lead = tag if any(n["tag"] == tag for n in spec["names"]) else spec["names"][0]["tag"]
     for n in spec["names"]:
         raw = attributes[n["column"]]
+        if "matches" in n:  # two names in one column: "Merano/Meran"
+            found = re.search(n["matches"], raw)
+            raw = found[1].strip() if found else ""
+        if n["tag"] == lead and not raw:
+            raw = clean.names.get(ident, "")  # a name the reader takes for none: Italy's comune None
         if not raw or raw in (attributes[c] for c in n.get("unless", ())):
             continue
         shown = clean(raw)

@@ -88,12 +88,15 @@ def wanted(layer, extra=()):
 def read(layer, folder, columns):
     """The Table of a downloaded layer (every format but `pack`)."""
     path = local(layer, folder)
-    if "member" in layer:
-        path = members.extract(path, layer["member"])
+    inside = layer.get("member")
+    if inside and layer["format"] != "shapefile":  # a shapefile is several files: read in its zip
+        path = members.extract(path, inside)
     if layer["format"] == "geoparquet":
         return _joined(layer, geoparquet(path, columns))
     source = str(path)
-    if layer["format"] in ("shapefile", "filegdb") and "member" not in layer:
+    if layer["format"] == "shapefile" and inside:
+        source = f"/vsizip/{path}/{inside}"
+    elif layer["format"] in ("shapefile", "filegdb") and not inside:
         source = f"/vsizip/{path}"
     values, polys = attr._ogr(source, layer.get("layer"), columns)
     if missing := sorted(set(columns) - set(values)):
@@ -102,7 +105,18 @@ def read(layer, folder, columns):
 
 
 def _joined(layer, table):
-    return members.join(table, layer["id"]["column"]) if layer.get("join") else table
+    """The rows of one id joined where the record says so (`join`), or the units a later law merged
+    (`merged`: the unit they became comes first, for its name and columns)."""
+    column, merged = layer["id"]["column"], layer.get("merged", {})
+    if merged:
+        ids = table.columns[column]
+        if lost := sorted({*merged, *merged.values()} - set(ids)):
+            raise rec.RecordError(f"{layer['url']}: merged names no unit of the file: {', '.join(lost)}")
+        order = sorted(range(len(ids)), key=lambda k: ids[k] in merged)
+        table = Table({c: [v[k] for k in order] for c, v in table.columns.items()},
+                      [table.polys[k] for k in order])  # fmt: skip
+        table.columns[column] = [merged.get(i, i) for i in table.columns[column]]
+    return members.join(table, column) if merged or layer.get("join") else table
 
 
 def geoparquet(path, columns):
