@@ -9,7 +9,8 @@ only by a reviewed commit. One entry per input:
      "retrieved": "2026-12-15", "licence": "LicenseRef-public-domain", "archived": true}
 
 `kind` is "file" (one HTTP GET) or "pages" (a folder of ArcGIS service pages, whose `fetch` holds
-the recipe to ask for them again); `archived` false means no copy was taken (`note` says why), and
+the recipe to ask for them again), or "extract" (a file packbuild made from a publisher's larger ones,
+as `fetch` and `note` say, and that no single download gives again); `archived` false means no copy was taken (`note` says why), and
 then `sha256`, `size` and `retrieved` are null. The archive copy of an entry is
 `<archive>/<source>/<retrieved>/<file>` (packbuild.archive).
 
