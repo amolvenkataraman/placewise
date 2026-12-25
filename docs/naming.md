@@ -225,7 +225,7 @@ Toronto, `within`, 0 km; on the Alberta prairie it is the nearest town, `near`, 
 fallback); forward search's `Entity.context_certain` also flags points near a coarse border
 (`docs/search.md`, "How sure the context is"). A field an override rule filled with another place
 has no match; a renamed place keeps its own. The card (`print(r)`) adds "· 21 km away, not inside"
-to such lines.
+to such lines, and "· approximate border" where the match is `derived`.
 
 ## Borders and islands
 

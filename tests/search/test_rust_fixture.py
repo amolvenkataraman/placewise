@@ -12,6 +12,24 @@ ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "crates/placewise/tests/data"
 PACKS = ("world", "alpha", "parkspots")
 AREA_PACKS = {"water": "world-water", "parks": "usa-parks"}  # tests/engine's, for the labels of areas
+# tests/engine's municipal_kit: official and drawn towns, drawn postcode areas, outlines across them
+MUNICIPAL_PACKS = ("municipal-world", "municipal-towns", "municipal")
+MUNICIPAL_POINTS = [
+    (0.75, -139.365),  # Tinyville, where Alpha City's outline crosses its limit
+    (0.75, -139.65),  # a ward of Alpha City
+    (0.52, -139.95),  # a unit with no world city
+    (0.52, -139.999),  # off its shore
+    (0.40, -139.80),  # a unit that is no town
+    (0.20, -139.50),  # a drawn town and postcode area
+    (0.095, -139.5),  # near them
+    (0.20, -139.20),  # a drawn town that is a world city
+]
+MUNICIPAL_BOXES = [
+    (0.70, -139.39, 0.80, -139.31),
+    (0.70, -139.42, 0.72, -139.38),
+    (0.2, -139.41, 0.21, -139.39),
+]
+MUNICIPAL_IDS = ["xaa:4", "drawn:XA:2", "postal:XA:A900"]
 POINTS = [
     (0.75, -138.25),
     (0.2, -138.9),
@@ -52,6 +70,21 @@ def answers():
     }
 
 
+def municipal_answers():
+    geo = Geocoder(packs=[DATA / f"{name}.pw" for name in MUNICIPAL_PACKS])
+    return {
+        "lookup": [{"at": at, "result": geo.lookup(*at).to_dict()} for at in MUNICIPAL_POINTS],
+        "area": [{"box": b, "result": geo.lookup_area(*b).to_dict()} for b in MUNICIPAL_BOXES],
+        "get": [{"id": i, "result": geo.get(i).to_dict()} for i in MUNICIPAL_IDS],
+    }
+
+
+def test_the_rust_tests_expect_the_same_towns():
+    expected = json.loads((DATA / "answers-municipal.json").read_text(encoding="utf-8"))
+    assert json.loads(json.dumps(municipal_answers())) == expected
+    assert expected["lookup"][5]["result"]["matches"]["city"]["derived"] is True
+
+
 def test_the_rust_tests_expect_this_packages_answers():
     expected = json.loads((DATA / "answers.json").read_text(encoding="utf-8"))
     assert json.loads(json.dumps(answers())) == expected
@@ -73,8 +106,10 @@ def write():
     from packbuild.pack3.convert import convert
 
     sys.path.insert(0, str(ROOT / "tests/engine"))  # lookup_kit
+    from tests.engine import municipal_kit
     from tests.engine.lookup_water_kit import write_water
     from tests.engine.parks_kit import write_parks
+    from tests.engine.towns_kit import write_towns
     from tests.search.search_kit import write_packs, write_retired
 
     DATA.mkdir(exist_ok=True)
@@ -91,8 +126,19 @@ def write():
         for name, pack in AREA_PACKS.items():
             (DATA / f"{name}.pw").unlink(missing_ok=True)
             convert(Path(tmp) / f"{pack}-2026.11", DATA / f"{name}.pw")
-    text = json.dumps(answers(), ensure_ascii=False, indent=1)
-    (DATA / "answers.json").write_text(text + "\n", encoding="utf-8")
+        kit = municipal_kit
+        layers = [kit.official(), kit.drawn(), kit.areas()]
+        built = (
+            kit.write_named_world(f"{tmp}/municipal"),
+            write_towns(f"{tmp}/municipal", kit.STRETCHED),
+            kit.write(f"{tmp}/municipal", "xaa", layers, ("XA", "XC")),
+        )
+        for name, path in zip(MUNICIPAL_PACKS, built, strict=True):
+            (DATA / f"{name}.pw").unlink(missing_ok=True)
+            convert(path, DATA / f"{name}.pw")
+    for name, found in (("answers", answers()), ("answers-municipal", municipal_answers())):
+        text = json.dumps(found, ensure_ascii=False, indent=1)
+        (DATA / f"{name}.json").write_text(text + "\n", encoding="utf-8")
 
 
 if __name__ == "__main__":

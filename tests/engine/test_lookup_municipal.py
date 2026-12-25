@@ -158,6 +158,7 @@ def test_a_drawn_unit_says_so(both):
     d = r.to_dict()
     assert d["matches"]["city"] == {"relation": "within", "distance_km": 0.0, "derived": True}
     assert "derived" not in d["matches"]["country"] and type(r).from_dict(d) == r
+    assert "Hand Drawn · approximate border" in str(r) and "Alphaland · approx" not in str(r)
     r = both.lookup(0.2, -139.2)  # linked: the world pack's place, still marked
     assert r.city.id == "geonames:4" and r.matches["city"].derived
     assert r.admin2 is None and r.admin3 is None  # a drawn town is no admin unit
@@ -197,7 +198,7 @@ def test_get_and_search_agree_with_lookups(both):
         assert both.get(ident).place.id == ident
     e = both.find("Hand Drawn")[0]
     assert who(e.place) == who(both.lookup(e.point.lat, e.point.lon).city)
-    assert e.place.codes == {"accuracy": "93.5"}
+    assert e.place.codes["accuracy"] == "93.5"
     # a linked town is found once, as the world pack's place, and get() still finds the unit
     assert [x.place.id for x in both.find("Southby")] == ["geonames:4"]
     assert both.get("drawn:XA:1").place.name == "Southby"

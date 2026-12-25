@@ -34,6 +34,7 @@ SHORE_RELATIONS = ("on", "over")  # water the point is on: its distance is to th
 NOT_INSIDE = (
     "not inside"  # a field filled by a fallback (Result.matches): "Lake Louise · 3.1 km away, not inside"
 )
+DERIVED = "approximate border"  # Match.derived: drawn from addresses and places, not published
 IN_AREA = "in the area of"  # a point park's circle holds the point: near at 0 km
 
 # ANSI styles, used only when writing to a terminal (https://no-color.org: NO_COLOR turns them off)

@@ -9,6 +9,7 @@ from test_naming_ind_layers import GURUGRAM, HOSKOTE, STRIP, WHITEFIELD, _india,
 
 from packbuild import municipal
 from placewise.engine import Geocoder
+from placewise.model import DataSettings, Settings
 from placewise.packs import write_pack
 
 COLUMNS = ("id", "name", "country")
@@ -58,6 +59,17 @@ def test_disputed_ground_has_its_holders_units_only_while_the_view_reports_it(ge
     assert r.country.name == "Otherland" and r.city.id == "xoo:1"
     india = geo.lookup(*STRIP, worldview="IN")
     assert india.country.name == "India" and (india.city is None or india.city.id != "xoo:1")
+
+
+def test_a_share_alike_unit_names_its_licence_though_the_place_is_the_worlds(packs, tmp_path):
+    towns = [((10.2, -146.6, 10.8, -146.4), "osm:r5", "Othertown", "XO")]
+    layer = municipal.official(polygons("admin3", towns, COLUMNS), geonames={"osm:r5": "geonames:4"})
+    about = {"kind": "country", "covers": ["XO"], "share_alike": True, "licence": "ODbL-1.0"}
+    sa = write_pack(tmp_path, "xoo-sa", VERSION, [layer], created=CREATED, about=about)
+    opted_in = Settings(data=DataSettings(share_alike=True))
+    r = Geocoder(packs=[packs[0], sa], settings=opted_in).lookup(10.5, -146.5)
+    assert r.city.id == "geonames:4" and r.city.source != "osm"
+    assert r.sources["city"] == "xoo-sa/admin3:polygon" and r.sources["licence"] == "ODbL-1.0"
 
 
 def test_the_us_and_canada_packs_keep_their_towns(tmp_path):
