@@ -1,0 +1,153 @@
+{
+  "schema": 1,
+  "iso3": "FRA",
+  "status": "draft",
+  "reasons": [
+    "The commune is the municipality and the town addresses name: Versailles, Montreuil, Chamonix-Mont-Blanc.",
+    "An intercommunalité (Métropole du Grand Paris) or an arrondissement is a district nobody gives as their town.",
+    "The file has the municipal arrondissements of Paris, Lyon and Marseille instead of the three communes: each is a part of its city, so its town is the city.",
+    "The approval of the commune as the town level was passed on by the coordinating session on 2026-12-25, for the level only: the licence, the names, contested ground, golden deviations and the release are pending."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "etalab-2.0",
+    "upstream": "Institut national de l'information géographique et forestière (IGN), ADMIN EXPRESS, republished by Arcep on data.gouv.fr",
+    "date": "2020",
+    "note": "geoBoundaries labels it ODC-By 1.0, but the licence it links is the Licence Ouverte, which is ADMIN EXPRESS's own."
+  },
+  "layers": {
+    "admin4": {
+      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/FRA/ADM5/geoBoundaries-FRA-ADM5.geojson",
+      "sha256": "c9988d2589080c8746a89c5433fa4a436e297f0b8545ae118c71ebc22cbcb12e",
+      "size": 317739910,
+      "format": "geojson",
+      "id": {
+        "column": "shapeID",
+        "prefix": "geoboundaries:"
+      },
+      "names": [
+        {
+          "column": "shapeName",
+          "tag": "fr"
+        }
+      ],
+      "type": {
+        "value": "commune"
+      }
+    }
+  },
+  "town": "admin4",
+  "clean": {
+    "replace": [
+      [
+        "½",
+        "œ"
+      ],
+      [
+        "¼",
+        "Œ"
+      ]
+    ]
+  },
+  "rollups": [
+    {
+      "city": "geonames:2988507",
+      "where": {
+        "column": "shapeName",
+        "matches": "^Paris [0-9]+er? Arrondissement$"
+      },
+      "as": "town",
+      "why": "an arrondissement is a part of the city, which addresses name"
+    },
+    {
+      "city": "geonames:2996944",
+      "where": {
+        "column": "shapeName",
+        "matches": "^Lyon [0-9]+er? Arrondissement$"
+      },
+      "as": "town",
+      "why": "an arrondissement is a part of the city, which addresses name"
+    },
+    {
+      "city": "geonames:2995469",
+      "where": {
+        "column": "shapeName",
+        "matches": "^Marseille [0-9]+er? Arrondissement$"
+      },
+      "as": "town",
+      "why": "an arrondissement is a part of the city, which addresses name"
+    }
+  ],
+  "links": {
+    "geoboundaries:35783486B14517849668991": "",
+    "geoboundaries:35783486B1560720975682": "",
+    "geoboundaries:35783486B15746742449777": "",
+    "geoboundaries:35783486B18484224597985": "",
+    "geoboundaries:35783486B19128417852832": "",
+    "geoboundaries:35783486B20415920593798": "",
+    "geoboundaries:35783486B22214580387488": "",
+    "geoboundaries:35783486B24197117680499": "",
+    "geoboundaries:35783486B26170654215279": "",
+    "geoboundaries:35783486B27198045082481": "",
+    "geoboundaries:35783486B27537709044040": "",
+    "geoboundaries:35783486B2951587999822": "",
+    "geoboundaries:35783486B30820997996189": "",
+    "geoboundaries:35783486B31162365857167": "",
+    "geoboundaries:35783486B32076350516682": "",
+    "geoboundaries:35783486B32173410419689": "",
+    "geoboundaries:35783486B3283122724533": "",
+    "geoboundaries:35783486B33845355159919": "",
+    "geoboundaries:35783486B3543976380748": "",
+    "geoboundaries:35783486B35444299203541": "",
+    "geoboundaries:35783486B35588629931631": "",
+    "geoboundaries:35783486B35620104666240": "",
+    "geoboundaries:35783486B3816849395887": "",
+    "geoboundaries:35783486B40192171357397": "",
+    "geoboundaries:35783486B40439768403680": "",
+    "geoboundaries:35783486B41238722990995": "",
+    "geoboundaries:35783486B4175148858928": "",
+    "geoboundaries:35783486B43193838881005": "",
+    "geoboundaries:35783486B44041071469069": "",
+    "geoboundaries:35783486B46239864822833": "",
+    "geoboundaries:35783486B49321531160816": "",
+    "geoboundaries:35783486B50424094276258": "",
+    "geoboundaries:35783486B50836625719594": "",
+    "geoboundaries:35783486B51711517816635": "",
+    "geoboundaries:35783486B54938365074628": "",
+    "geoboundaries:35783486B58845281877599": "",
+    "geoboundaries:35783486B60577215928661": "",
+    "geoboundaries:35783486B60876237152820": "",
+    "geoboundaries:35783486B62350221328064": "",
+    "geoboundaries:35783486B62712050319902": "",
+    "geoboundaries:35783486B62959002168299": "",
+    "geoboundaries:35783486B65267364146311": "",
+    "geoboundaries:35783486B69197463886640": "",
+    "geoboundaries:35783486B69699904650082": "",
+    "geoboundaries:35783486B70744617069774": "",
+    "geoboundaries:35783486B71331029627894": "",
+    "geoboundaries:35783486B72079737350715": "",
+    "geoboundaries:35783486B78031900191935": "",
+    "geoboundaries:35783486B79303348838431": "",
+    "geoboundaries:35783486B79362040894632": "",
+    "geoboundaries:35783486B81337279437421": "",
+    "geoboundaries:35783486B82936295208838": "",
+    "geoboundaries:35783486B85627328999365": "",
+    "geoboundaries:35783486B86483759736474": "",
+    "geoboundaries:35783486B88392420295117": "",
+    "geoboundaries:35783486B89667366955466": "",
+    "geoboundaries:35783486B90084736054818": "",
+    "geoboundaries:35783486B90245266395451": "",
+    "geoboundaries:35783486B90988096452288": "",
+    "geoboundaries:35783486B9230372048200": "",
+    "geoboundaries:35783486B92459835445124": "",
+    "geoboundaries:35783486B98283001612875": "",
+    "geoboundaries:35783486B99847074059729": ""
+  },
+  "known_limits": [
+    "Borders of 2020: the communes merged since then answer under their former names.",
+    "The ids are geoBoundaries', not INSEE codes. A release should take the commune layer of the ADMIN EXPRESS file the project already locks (ign-admin-express).",
+    "The overseas communes (Réunion, Guadeloupe, Martinique, French Guiana, Mayotte) answer with their official names, without a GeoNames link: GeoNames files their towns under other country codes.",
+    "The source lost the letter œ (it has ½): the names shown have it back.",
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1."
+  ]
+}
