@@ -60,11 +60,13 @@ def build_attr_packs(out_dir, cache_dir, countries=COUNTRIES, created=None):
     return out
 
 
-def _ogr(path, layer=None, columns=(), where=None):
+def _ogr(path, layer=None, columns=(), where=None, encoding=None):
     """(field values per column, polygons per row, (lon, lat) rings) with pyogrio (GDAL)."""
     import pyogrio
 
-    meta, _, geometry, values = pyogrio.raw.read(str(path), layer=layer, columns=list(columns), where=where)
+    meta, _, geometry, values = pyogrio.raw.read(
+        str(path), layer=layer, columns=list(columns), where=where, encoding=encoding
+    )
     polys = [gpkg._wkb(memoryview(g), 0)[0] if g is not None else [] for g in geometry]
     crs = meta.get("crs") or "EPSG:4326"
     if crs not in ("EPSG:4326", "EPSG:6668", "EPSG:4612", "OGC:CRS84"):

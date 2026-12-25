@@ -35,7 +35,7 @@ _KEYS = {
                "links", "rollups", "known_limits"},
     "source": {"id", "licence", "upstream", "date", "note"},
     "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source",
-              "member", "join", "merged", "pages"},
+              "member", "encoding", "join", "merged", "pages"},
     "id": {"column", "prefix"},
     "name": {"column", "tag", "unless", "matches"},
     "type": {"column", "value"},

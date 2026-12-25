@@ -98,7 +98,7 @@ def read(layer, folder, columns):
         source = f"/vsizip/{path}/{inside}"
     elif layer["format"] in ("shapefile", "filegdb") and not inside:
         source = f"/vsizip/{path}"
-    values, polys = attr._ogr(source, layer.get("layer"), columns)
+    values, polys = attr._ogr(source, layer.get("layer"), columns, encoding=layer.get("encoding"))
     if missing := sorted(set(columns) - set(values)):
         raise rec.RecordError(f"{layer['url']} has no column {', '.join(missing)}")
     return _joined(layer, Table({c: [_plain(v) for v in values[c].tolist()] for c in columns}, polys))

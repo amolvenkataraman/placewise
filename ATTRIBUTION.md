@@ -489,11 +489,11 @@ data.gov.tw datasets 7442 (counties), 7441 (townships) and 7438 (villages), lice
 
 ## Confini delle unità amministrative a fini statistici, 1 January 2026, Istat
 
-- Credit: Istat (Istituto Nazionale di Statistica), Confini delle unità amministrative a fini statistici al 1° gennaio 2026, generalised edition, https://www.istat.it/it/archivio/222527, CC BY 4.0; GeoJSON by the guglielmo/geojson-italy project; joined into provinces and simplified by placewise
+- Credit: Istat (Istituto Nazionale di Statistica), Confini delle unità amministrative a fini statistici al 1° gennaio 2026, https://www.istat.it/it/archivio/222527, CC BY 4.0; joined into provinces and simplified by placewise
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.istat.it/it/archivio/222527
 
-Read from a copy on GitHub (guglielmo/geojson-italy, commit ba3347d of 2026-08-17), as www.istat.it resets our connections. The copy's README: "The administrative limits are copyrighted by ISTAT and released under CC-BY (4.0)". Istat's own legal notes were read second hand only. 7,896 comuni with the 110 units of the second level as of the Sardinian reform of 1 January 2026.
+The publisher's own file, the detailed edition (EPSG:32632). Its legal notes (https://www.istat.it/note-legali/, read 2026-12-25): "Salvo diversa indicazione, tutti i contenuti pubblicati su questo sito sono soggetti alla licenza Creative Commons – Attribuzione – versione 4.0". 7,896 comuni with the 110 units of the second level as of the Sardinian reform of 1 January 2026.
 
 ## RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK
 
@@ -501,7 +501,7 @@ Read from a copy on GitHub (guglielmo/geojson-italy, commit ba3347d of 2026-08-1
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://services.cuzk.cz/shp/stat/
 
-The publisher's own file (S-JTSK, EPSG:5514): 6,258 obce, each with its okres and kraj. The service writes the file again every day, so the locked one can't be downloaded again. ČÚZK's terms (https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx) were read second hand only.
+The publisher's own file (S-JTSK, EPSG:5514): 6,258 obce, each with its okres and kraj. The service writes the file again every day, so the locked one can't be downloaded again. ČÚZK's terms: https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx (read 2026-12-25).
 
 ## Administrative enheter 2024, Kartverket
 

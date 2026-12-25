@@ -141,6 +141,31 @@ def test_a_shapefile_is_read_in_its_zip(tmp_path):
     assert files.read(layer, tmp_path, ["code"]).columns["code"] == [u[0] for u in UNITS]
 
 
+def test_the_names_of_a_shapefile_that_does_not_say_its_encoding(tmp_path):
+    pyogrio = pytest.importorskip("pyogrio")
+    geojson(tmp_path / "units.geojson")
+    _, _, wkb, _ = pyogrio.raw.read(tmp_path / "units.geojson", columns=[])
+    names = np.array(["Agliè", *("x" for _ in wkb[1:])], dtype=object)
+    pyogrio.raw.write(
+        tmp_path / "T.shp",
+        wkb,
+        [names],
+        ["COMUNE"],
+        geometry_type="Polygon",
+        crs="EPSG:4326",
+        encoding="utf-8",
+    )
+    (tmp_path / "files").mkdir()
+    raw = tmp_path / "files" / f"{'0' * 16}.zip"
+    with zipfile.ZipFile(raw, "w") as z:
+        for part in ("T.shp", "T.shx", "T.dbf", "T.prj"):  # no T.cpg, as Istat's
+            z.write(tmp_path / part, part)
+    layer = record()["layers"]["admin3"] | {"format": "shapefile", "member": "T.shp", "encoding": "utf-8"}
+    layer |= {"url": "https://example.com/1.zip", "size": raw.stat().st_size}
+    assert rec.problems(record(layers={"admin3": layer}), "IDN") == []
+    assert files.read(layer, tmp_path, ["COMUNE"]).columns["COMUNE"][0] == "Agliè"
+
+
 @pytest.fixture
 def local(tmp_path):
     """(a record of the kit's units read from a file, cache folder)."""
