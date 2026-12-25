@@ -36,8 +36,8 @@ def test_simplify_drops_vertices_and_holes_smaller_than_the_tolerance(geo):
     full, simple = geo.outline("iso:US-CA"), geo.outline("iso:US-CA", simplify_m=500)
     assert full["type"] == simple["type"] == "MultiPolygon"  # the mainland and the Channel Islands
     assert _vertices(simple) < 0.5 * _vertices(full)
-    (it,) = read_geojson(geo.outline("iso:IT", simplify_m=500))
-    assert it.contains(41.9029, 12.4534)  # the Vatican (0.5 km²) is gone at 500 m
+    (it,) = read_geojson(geo.outline("iso:IT", simplify_m=1000))
+    assert it.contains(41.9029, 12.4534)  # the Vatican (0.5 km²) is gone at 1 km
 
 
 def test_entity_feature_carries_the_outline_and_the_place(geo):

@@ -1,5 +1,6 @@
 """What `strips` found and this evidence can't settle: held back, each with its reason."""
 
+from collections import defaultdict
 from dataclasses import dataclass
 
 import numpy as np
@@ -10,6 +11,9 @@ from . import rules
 from .rules import KM
 from .shapes import areal, polygons, union
 from .strips import buffer
+
+TOUCH = 1e-6  # degrees
+NEAR = 0.005  # around a strip: how far a pocket beside it is looked for
 
 
 @dataclass(frozen=True)
@@ -60,3 +64,34 @@ def review(strips, geoms, codes, labels, official, towns):
         if not ground.is_empty:
             moves[n, c] = ground
     return moves, held
+
+
+def tidy(geoms, moves, closed):
+    """`moves` without the exclaves of under rules.CRUMB they would make: ground cut off from its new
+    country stays, and a pocket of the old one left in what moves goes with it, unless it touches
+    `closed`: ground that is contested, held or undecided."""
+    tree = STRtree(closed)
+    lost = defaultdict(list)
+    for (n, c), ground in moves.items():
+        shapely.prepare(geoms[c])
+        kept = [p for p in polygons(ground) if p.area > rules.CRUMB or p.dwithin(geoms[c], TOUCH)]
+        moves[n, c] = shapely.MultiPolygon(kept)
+        lost[n] += kept
+    lost = {n: union(parts) for n, parts in lost.items()}
+    given = defaultdict(list)  # a pocket two countries touch goes to one
+    out = {}
+    for (n, c), ground in moves.items():
+        if ground.is_empty:
+            continue
+        zone = buffer(ground, NEAR)
+        rim = shapely.boundary(zone)  # what it cuts off is no pocket
+        left = polygons(shapely.difference(shapely.intersection(geoms[n], zone), lost[n]))
+        pockets = [
+            p for p in left
+            if p.area < rules.CRUMB and p.dwithin(ground, TOUCH) and not p.dwithin(rim, TOUCH)
+            and not len(tree.query(p, predicate="dwithin", distance=TOUCH))
+            and not any(p.intersects(q) for q in given[n])
+        ]  # fmt: skip
+        given[n] += pockets
+        out[n, c] = union([ground, *pockets]) if pockets else ground
+    return out

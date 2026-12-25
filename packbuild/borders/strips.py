@@ -2,9 +2,10 @@
 
 For each pair of neighbours one side's official line is taken, its own rather than one matched to
 the neighbour's, then the one drawn with more vertices to the kilometre. Ground Natural Earth has
-in country n goes to c where c's line is the one taken and encloses it, or where n's is and does not.
-Where both have a line, and they part by more than rules.AGREE_KM (ground claimed by both, or by
-neither), nothing moves: the strip is returned as `undecided`.
+in country n goes to c where c's line is the one taken and encloses it, or where n's is, leaves it out,
+and c's own (if it has one) encloses it. Where both have a line, and they part by more than
+rules.AGREE_KM (ground claimed by both, or by neither), nothing moves: the strip is returned as
+`undecided`.
 
 The work is done in tiles of one degree along the borders: overlays of whole countries take hours."""
 
@@ -51,12 +52,17 @@ def shared_lines(geoms):
     return out
 
 
+def disputed(areas):
+    """Natural Earth's disputed areas and rules.DISPUTED_KM around them, or None without any."""
+    return buffer(union(sound(areas)).simplify(0.002), rules.DISPUTED_KM * KM) if len(areas) else None
+
+
 def find(geoms, codes, areas, official):
     """Strips for the countries `geoms` (their alpha-2 `codes`, "" for a unit without one) with
     `areas`, Natural Earth's disputed areas, left out."""
     geoms = sound(geoms)
     out = Strips(shared_lines(geoms))
-    keep_out = buffer(union(sound(areas)).simplify(0.002), rules.DISPUTED_KM * KM) if len(areas) else None
+    keep_out = disputed(areas)
     trees = {c: STRtree(e) for c, e in official.extents.items()}
     tiles = defaultdict(list)
     for pair, line in out.lines.items():
@@ -126,7 +132,7 @@ def _tile(at, pairs, ground, extent, out, keep_out, moves, undecided):
             apart = _apart(*(shapely.intersection(extent[i], band) for i in pair),
                            shapely.intersection(shapely.union(*(ground[i] for i in pair)), band))  # fmt: skip
         for n, c in (pair, pair[::-1]):
-            strip = _strip(shapely.intersection(ground[n], band), n, c, extent, out.taken[pair], band)
+            strip = _strip(shapely.intersection(ground[n], band), n, c, extent, out.taken[pair])
             if strip is None:
                 continue
             if apart is not None:
@@ -144,13 +150,13 @@ def _tile(at, pairs, ground, extent, out, keep_out, moves, undecided):
                 undecided[pair].append(left)
 
 
-def _strip(ground, n, c, extent, taken, band):
+def _strip(ground, n, c, extent, taken):
     if taken == c:
         return areal(shapely.make_valid(shapely.intersection(ground, extent[c])))
     strip = shapely.difference(ground, extent[n])
-    if c in extent:  # beyond n's line, and by c's own drawing c's (or nearly): not a coast n left out
-        near = buffer(shapely.intersection(extent[c], band), rules.AGREE_KM * KM)
-        strip = shapely.intersection(strip, near)
+    if c in extent:
+        # what neither covers stays: a river both outlines stop at (the Horseshoe Falls), or a coast
+        strip = shapely.intersection(strip, extent[c])
     return areal(shapely.make_valid(strip))
 
 

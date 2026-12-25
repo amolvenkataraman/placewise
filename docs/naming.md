@@ -233,10 +233,11 @@ to such lines, and "· approximate border" where the match is `derived`.
 
 The country comes from the world pack's polygons: Natural Earth's at 1:10m, whose land borders lie a
 kilometre or two off, corrected by the countries' own published lines where both sides agree on them
-(packbuild/docs/packs.md, "Land borders"; packs up to 2026.12.1 are not corrected, and there Bad
-Säckingen, Germany, answers Switzerland). Its Canada takes in downtown Niagara Falls, New York, its
-Bangladesh the Petrapole checkpoint, and it has no Treasure Island in San Francisco Bay. Where a country pack is open, its first-level units
-decide instead (the compiled engine's `borders.rs`, crates/placewise-engine):
+(packbuild/docs/packs.md, "Land borders"). Packs up to 2026.12.1 are not corrected: there Bad
+Säckingen, Germany, answers Switzerland, downtown Niagara Falls, New York, is in Canada and the
+Petrapole checkpoint, India, in Bangladesh. Natural Earth also has no Treasure Island in San Francisco
+Bay. Where a country pack is open, its first-level units decide instead (the compiled engine's
+`borders.rs`, crates/placewise-engine):
 
 - a point inside a US state (Census cartographic boundary, 1:500k), a Canadian province (StatCan
   cartographic boundary) or an Indian state (the India pack's) that belongs to another country than

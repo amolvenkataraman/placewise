@@ -16,6 +16,7 @@ import shapely
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
+from ..admin2 import candidates
 from . import rules
 from .shapes import from_layer, polygons, sound
 
@@ -76,6 +77,11 @@ def fetch_origins(cache_dir):
     for iso3 in rules.ORIGIN_LINES:
         fetch(url(COD_AB, ORIGIN).format(iso3=iso3.lower()), folder, source=COD_AB)
     return folder
+
+
+def caveats(sources):
+    """{source id: caveat} a pack whose borders follow `sources` carries in its manifest."""
+    return {k: v for s in sources for k, v in candidates.caveats(s, rules.ORIGIN_LINES).items()}
 
 
 def _parquet(path):

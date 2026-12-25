@@ -41,6 +41,8 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     args.out.mkdir(parents=True, exist_ok=True)
     out = args.out / args.world.name
+    if out.exists():  # the writer refuses to replace a pack, but only after ten minutes of work
+        parser.error(f"{out} exists")
     report = repack.repack(args.world, out, lines.read(args.origins, args.packs))
     if args.report:
         args.report.write_text(json.dumps(report_json(report)), encoding="utf-8")

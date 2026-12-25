@@ -12,7 +12,7 @@ import shapely
 from shapely import STRtree
 
 from . import review, strips
-from .rules import GRID, MIN_AREA
+from .rules import CRUMB, GRID, MIN_AREA
 from .shapes import areal, from_features, polygons, sound, to_feature, union
 
 log = logging.getLogger(__name__)
@@ -48,6 +48,12 @@ def move(countries, admin1, worldviews, cities, official):
     geoms = sound(geoms)
     found = strips.find(geoms, codes, worldviews, official)
     moves, held = review.review(found, geoms, codes, labels, official, cities)
+    # undecided ground smaller than a crumb is where two lines part by just rules.AGREE_KM
+    undecided = [p for g in found.undecided.values() for p in polygons(g) if p.area > CRUMB]
+    closed = [*undecided, *(h.ground for h in held)]
+    if (zone := strips.disputed(worldviews)) is not None:
+        closed.append(zone)
+    moves = review.tidy(geoms, moves, closed)
     new = _apply(geoms, {(n, c): [g] for (n, c), g in moves.items()})
     a_columns, a_geoms = admin1
     row_of = {a3: i for i, a3 in enumerate(columns["adm0_a3"])}

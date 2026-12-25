@@ -234,17 +234,12 @@ def build_world(cache_dir, out_dir, version, refresh=False, twn_pack=None, borde
     for layer in layers:
         log.info("%s: %d features", layer.name, len(layer.columns["id"]))
     about = {}
-    if border_packs is not None and (found := border_caveats(layers[0].sources)):
-        about["about"] = {"caveats": found}
+    if border_packs is not None:
+        from .borders.lines import caveats
+
+        if found := caveats(layers[0].sources):
+            about["about"] = {"caveats": found}
     return write_pack(Path(out_dir), "world", version, layers, names=names.for_pack("world", layers), **about)
-
-
-def border_caveats(sources):
-    """{source id: caveat} the borders' sources bring (packbuild.admin2.candidates.caveats)."""
-    from .admin2.candidates import caveats
-    from .borders.rules import ORIGIN_LINES
-
-    return {k: v for source in sources for k, v in caveats(source, ORIGIN_LINES).items()}
 
 
 def main(argv=None):
