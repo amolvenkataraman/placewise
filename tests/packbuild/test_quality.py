@@ -273,6 +273,17 @@ def test_what_the_last_release_had():
     assert quality.check_against({"packs": before}, {"packs": before}) == []
 
 
+def test_a_country_that_lost_its_layer():
+    """Italy's districts all left, and other packs still have an admin2 layer."""
+    south, north = {"layers": {"admin2": 100}, "covers": ["IT"]}, {"layers": {"admin2": 9900}}
+    before = {"south": south, "north": {**north, "covers": ["GB", "NO"]}}
+    found = quality.check_against({"packs": {"north": {**north, "covers": ["GB"]}}}, {"packs": before})
+    assert _keys(found) == [("missing", "admin2:IT"), ("missing", "admin2:NO")]
+    assert found[0].text == "no pack has admin2 of Italy; south did"
+    world = {"packs": {"all": {"layers": {"admin2": 10000}, "covers": ["*"]}}}
+    assert quality.check_against(world, {"packs": before}) == []
+
+
 def test_a_listed_finding_passes_and_a_stale_listing_does_not(tmp_path, monkeypatch):
     gaps = [{"id": "g", "excuses": {"local-name": ["geonames:*"], "missing": ["eur-parks"]}}]
     (tmp_path / "known-gaps.json").write_text(json.dumps({"gaps": gaps}), encoding="utf-8")

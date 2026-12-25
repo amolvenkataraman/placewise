@@ -141,7 +141,7 @@ publishing:
 | `label` | an answer that names something and has an empty label |
 | `border` | a city that answers another country than its own, outside the disputed areas |
 | `outline` | a built-up outline names a point of an official municipality, or gives the seat of an admin 2 unit to a city outside its metro area, over 10 km away |
-| `missing` | a pack, layer or language the last release had |
+| `missing` | a pack, layer or language the last release had, or a country's layer (`admin2:IT`) |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 
 Fix each finding, or list it with its reason in placewise-data's `known-gaps.pkl`. A listed finding
