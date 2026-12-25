@@ -50,6 +50,7 @@ should still read each licence for its own obligations.
 | [Protected Areas Database of the United States (PAD-US) 4.1](https://www.sciencebase.gov/catalog/item/652d4fc5d34e44db0e2ee45e) | LicenseRef-public-domain | usa-parks/parks_state, usa-parks/parks_regional, usa-parks-local/parks_local |
 | [Canadian Protected and Conserved Areas Database (CPCAD), December 2025](https://open.canada.ca/data/en/dataset/6c343726-1e92-451a-876a-76e17d398a1c) | OGL-Canada-2.0 | can-parks/parks_national, can-parks/parks_state, can-parks/parks_regional, can-parks/parks_local |
 | [Nationally designated areas for public access (vector data), July 2026 (version 24)](https://sdi.eea.europa.eu/catalogue/srv/eng/catalog.search#/metadata/028003e7-7585-4d69-92fc-7f81e0cc2340) | CC-BY-4.0 | eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional |
+| [Overture Maps places: business and public places with their address text](https://overturemaps.org) | CDLA-Permissive-2.0 | world-drawn/municipalities, world-drawn/postal_areas |
 | [GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre](https://human-settlement.emergency.copernicus.eu/ghs_smod2023.php) | CC-BY-4.0 | world-towns/towns |
 | [Statistics Canada, 2021 Census of Population, population and dwelling counts](https://www150.statcan.gc.ca/t1/tbl1/en/tv.action?pid=9810000201) | LicenseRef-StatCan-Open-Licence | can/provinces, can/cd, can/csd, can/cma, can/fsa |
 | [Canadian Geographical Names Database (CGNDB), Natural Resources Canada](https://open.canada.ca/data/en/dataset/e27c6eba-3c5d-4051-9db2-082dc6411c2c) | OGL-Canada-2.0 | can/populated_places |
@@ -99,7 +100,7 @@ should still read each licence for its own obligations.
 | parks | gbr | none: The EEA's Nationally designated areas have no United Kingdom sites since 2021, and the UK agencies' own outlines (Natural England, NatureScot, NRW, DAERA; OGL v3) aren't read yet. UK national parks are Wikidata points in world-parks. |
 | parks | ind | none: No openly licensed outlines: WII/ENVIS publishes lists marked All Rights Reserved, and Bhuvan, PARIVESH and NTCA maps are view-only; OpenStreetMap's outlines are ODbL (share-alike pack only, not built yet). India's national parks, tiger reserves and sanctuaries are Wikidata points in world-parks. |
 | parks | usa | National Park Service Administrative Boundaries of National Park System Units, USDA Forest Service Administrative Forest Boundaries, Protected Areas Database of the United States (PAD-US) 4.1 |
-| places | world | GeoNames, GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
+| places | world | GeoNames, Overture Maps places: business and public places with their address text, GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
 | places | can | Statistics Canada, 2021 Census of Population, population and dwelling counts, Canadian Geographical Names Database (CGNDB), Natural Resources Canada |
 | places | ind | none: No accepted source links India's cities (urban local bodies) to PIN areas: packs up to 2026.11.1 drew cities and neighbourhoods from the Local Government Directory, whose lgdirectory.gov.in reports' terms the licence gate refuses (placewise-data research/sources/lgd-directory.md). India's cities and towns are GeoNames points in the world pack. |
 | places | usa | US Census Bureau cartographic boundaries, gazetteer, population estimates and metro delineations |
@@ -178,6 +179,8 @@ should still read each licence for its own obligations.
 
 - [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
+- [Community Data License Agreement - Permissive - Version 2.0](https://cdla.dev/permissive-2-0/) (`CDLA-Permissive-2.0`): attribution; analysis: [research/licences/CDLA-Permissive-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CDLA-Permissive-2.0.md)
+  - Notice: The full text of the agreement travels with the data.
 
 ## OurAirports
 
@@ -535,6 +538,14 @@ The Open Government Portal record and the map service's copyright text give the 
 - Website: https://sdi.eea.europa.eu/catalogue/srv/eng/catalog.search#/metadata/028003e7-7585-4d69-92fc-7f81e0cc2340
 
 The record's licence: 'License CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). Copyright holder: European Environment Agency (EEA).' The nationally designated areas (formerly CDDA) the 38 Eionet countries report, the official European source behind the WDPA; the public version leaves out sites the EEA may not publish (some or all of Estonia's, Ireland's and Türkiye's: Türkiye has none) and has no United Kingdom since 2021. The continental-Europe GeoPackage (1.7 GB, EPSG:3035 ETRS89-LAEA, read with sqlite3 and unprojected by packbuild/projection.py, ETRS89 used as WGS84), its ProtectedSite outlines joined to DesignatedArea and DesignationType; simplified by the build to 10 m. Each new version has a new catalogue record and share link (look up 'Nationally designated areas for public access (vector data)'). Ids are eea:<natDAId> (the site code, which is also its WDPA id); names are the national ones as reported, English where Wikidata has an English label for the WDPA id (docs/parks.md). Natura 2000 is not used: it repeats these sites under habitat names, and NatDA already holds the national parks, nature parks and reserves people name.
+
+## Overture Maps places: business and public places with their address text
+
+- Credit: Overture Maps Foundation (overturemaps.org), places from Meta, Microsoft, BrightQuery, Uberall, PinMeTo and others, CDLA Permissive 2.0
+- Licence: [Community Data License Agreement - Permissive - Version 2.0](https://cdla.dev/permissive-2-0/) (`CDLA-Permissive-2.0`)
+- Website: https://overturemaps.org
+
+Read in place from the release's public files, a few columns of a country's rows. Only rows whose every source is under CDLA Permissive 2.0 (packbuild/drawn/licences.py): Foursquare and AllThePlaces rows are left out. No row reaches a pack: only borders inferred from many of them.
 
 ## GHSL Settlement Model grid (GHS-SMOD R2023A), European Commission Joint Research Centre
 
