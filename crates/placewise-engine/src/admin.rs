@@ -7,13 +7,13 @@
 //!   the worldview order. Country packs' units may correct the country first
 //!   ([`crate::borders`]).
 //! - admin1: the containing polygon if it belongs to that country, else the nearest of its admin1
-//!   features within TERRITORIAL_KM (none in an unnamed polygon, and unnamed ones are never nearest) ("nearest" on land, "offshore" at sea); where the worldview
+//!   features within TERRITORIAL_KM, refined by the packs' official states ([`crate::states`]) (none in an unnamed polygon, and unnamed ones are never nearest) ("nearest" on land, "offshore" at sea); where the worldview
 //!   tables have entries about the point's admin-1, disputed area or country, the admin1 the
 //!   deciding entry gives it (rule "worldview"), a view-only unit (Hong Kong under CN), or none;
 //!   and the admin-1 polygon as the admin-2 where the entry demotes it.
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::sync::OnceLock;
+use std::sync::{Arc, OnceLock};
 
 use placewise_pack::{Container, Error, probe};
 
@@ -23,6 +23,7 @@ use crate::consts::{
     ADMIN1, CITIES, COUNTRIES, POSTAL_TERRITORIES, TERRITORIAL_KM, TERRITORY_CODES, WATER_SEARCH_KM,
     WORLDVIEWS,
 };
+use crate::states::States;
 use crate::viewtables::{Feature, ViewTables};
 use crate::worldview::{Dispute, Order, Worldviews};
 
@@ -45,6 +46,8 @@ pub struct Admin {
     pub admin1_row_of_fid: BTreeMap<u64, i64>,
     /// the admin1 rows the worldview tables have entries about (Kinmen, Crimea), and the entries
     pub subs: BTreeMap<usize, Feature>,
+    /// every pack's official states, which refine the admin1 layer's outlines
+    pub states: Option<Arc<States>>,
     codes: OnceLock<Codes>,
 }
 
@@ -89,6 +92,7 @@ impl Admin {
             admin1_row_of_id: BTreeMap::new(),
             admin1_row_of_fid: BTreeMap::new(),
             subs: BTreeMap::new(),
+            states: None,
             codes: OnceLock::new(),
         };
         if let Some(a1) = admin1 {
@@ -128,8 +132,54 @@ impl Admin {
                     .collect(),
                 None => vec![false; n],
             };
+            out.states = out.official_states(cat)?.map(Arc::new);
         }
         Ok(out)
+    }
+
+    /// The packs' official states ([`crate::states`]). A unit that is a world admin1 may answer it
+    /// only in that admin1's own country, and never one the worldview tables have entries about.
+    fn official_states<C: Container>(&self, cat: &Catalog<C>) -> Result<Option<States>, Error> {
+        let Some(wv) = &self.worldviews else {
+            return Ok(None);
+        };
+        let listed = self.subs.keys().map(|&r| r as i64).collect();
+        States::new(cat, &self.admin1_row_of_id, listed, |r, country| {
+            let c = self.admin1_country[r];
+            c >= 0 && wv.code[c as usize] == country && !self.admin1_unanswered[r]
+        })
+    }
+
+    /// The official states over the admin1 layer's outlines, outside every disputed area and
+    /// every admin1 the worldview tables have entries about.
+    fn refine<C: Container>(
+        &self,
+        cat: &Catalog<C>,
+        a: &mut Answer,
+        lat: &[f64],
+        lon: &[f64],
+        shore_km: f64,
+    ) -> Result<(), Error> {
+        let (Some(states), Some(wv)) = (&self.states, &self.worldviews) else {
+            return Ok(());
+        };
+        let code: Vec<Option<&str>> = (0..a.len())
+            .map(|i| {
+                let c = usize::try_from(a.cidx[i]).ok()?;
+                let own = wv.de_facto_row[c] == a.cidx[i];
+                (own && a.area[i] < 0 && !states.listed.contains(&a.aidx[i])).then(|| wv.code[c].as_str())
+            })
+            .collect();
+        a.state = states.find(cat, lat, lon, &code, &a.aidx, shore_km)?;
+        for i in 0..a.len() {
+            if let Some(s) = a.state[i] {
+                if s.admin1 >= 0 {
+                    a.aidx[i] = s.admin1;
+                }
+                a.amode[i] = s.rule;
+            }
+        }
+        Ok(())
     }
 
     /// Country codes as integers (built on first use: it reads the cities' country column).
@@ -319,6 +369,7 @@ impl Admin {
     }
 
     /// The worldview, admin1 and the admin1 of another sovereign, once the country is final.
+    /// `shore_km`: how far off the official states' shore a point still takes one.
     pub fn finish<C: Container>(
         &self,
         cat: &Catalog<C>,
@@ -326,6 +377,7 @@ impl Admin {
         a: &mut Answer,
         lat: &[f64],
         lon: &[f64],
+        shore_km: f64,
     ) -> Result<(), Error> {
         let n = lat.len();
         self.probe_subs(cat, lat, lon)?;
@@ -336,6 +388,7 @@ impl Admin {
                 (a.aidx[i], a.amode[i]) = (r, Rule::Nearest);
             }
         }
+        self.refine(cat, a, lat, lon, shore_km)?;
         a.sub = a
             .aidx
             .iter()
@@ -363,6 +416,11 @@ impl Admin {
             None => (a.view, a.applied) = (vec![-1; n], vec![crate::worldview::APPLIED_DE_FACTO; n]),
         }
         self.admin1_of_view(order, a);
+        for (state, mode) in a.state.iter_mut().zip(&a.amode) {
+            if *mode == Rule::Worldview {
+                *state = None; // the view's admin1, whatever unit holds the point
+            }
+        }
         a.foreign = a
             .aidx
             .iter()

@@ -38,8 +38,9 @@ _KEYS = {
     "filter": {"drop", "not_municipal"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
-              "show_tag", "spelling", "stem", "ignore"},
-    "rollup": {"city", "where", "by", "name", "matches", "as", "why"},
+              "show_tag", "spelling", "stem", "ignore",
+              "unlink_misnamed", "town_names"},
+    "rollup": {"city", "where", "by", "name", "matches", "as", "why", "optional", "unit"},
 }  # fmt: skip
 _REQUIRED = {
     "record": {"schema", "iso3", "status", "reasons", "source", "layers", "town", "known_limits"},
@@ -193,6 +194,10 @@ def _rules(out, doc):
             continue
         if r.get("as", AS_CITY) not in (AS_CITY, AS_TOWN):
             out.append(f"{where}.as must be {AS_CITY} or {AS_TOWN}")
+        if "unit" in r:
+            if not ({"pack", "layer"} == set(r["unit"]) and r.get("name") and r.get("why")):
+                out.append(f"{where}: unit is {{pack, layer}}, with name (the column naming it) and why")
+            continue
         if ("city" in r) == ("by" in r):
             out.append(f"{where}: either city and where, or by (with name, matches)")
         elif "city" in r:

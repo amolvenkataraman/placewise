@@ -1,6 +1,7 @@
 """Mark the rows of a published pack whose layer already is the municipality (packbuild.coverage.grade
 MUNICIPAL, and what a record finds): the pack again under a new version, with the columns `municipal`,
-`geonames` and `city_geonames` added to that layer and the names its record cleans. Outlines, ids, row
+`geonames` and `city_geonames` added to that layer, the names its record cleans, and the names
+table of its units. Outlines, ids, row
 order and the name index are the published ones, so no border ships twice and no id changes.
 
 This serves trials, whose input is the published pack. A release rebuilds the pack from its raw
@@ -12,34 +13,43 @@ from pathlib import Path
 
 import numpy as np
 
-from .read.units import ENGINE_KEYS
+from .read.units import ENGINE_KEYS, engine_values
 
 
-def write(source, target, version, marked):
-    """Write `target` from the .pw `source` with the [(record, Level)] of `marked`."""
+def write(source, target, version, marked, languages):
+    """Write `target` from the .pw `source` with the [(record, Level)] of `marked`; `languages`: the
+    language policy for the units' names."""
     from placewise import _core
 
+    from . import tables
     from .build import about
 
     pack = _core.Pack(str(source))
     manifest = _manifest(pack)
     sections = {}  # name -> [name, dtype code, shape, bytes]
     for name, code, _, shape, *_ in pack.sections():
-        if name != "manifest" and "/edges/" not in name:  # the writer makes the border trees again
+        if _copied(name):
             sections[name] = [name, code, list(shape), bytes(pack.section(name))]
     for layer in sorted({level.name for _, level in marked}):
         _mark(manifest, sections, layer, [level for _, level in marked if level.name == layer])
+    ids = {level.name: level.layer.column("id") for _, level in marked}
+    countries = [str(level.layer.column("country")[_first(level)]) for _, level in marked]
+    found = tables.names([(c, level) for c, (_, level) in zip(countries, marked, strict=True)])
+    tables.add(manifest, sections, ids, found, languages)
     manifest["version"] = version
     manifest["sources"] = list(dict.fromkeys([*manifest["sources"], "geonames"]))
     manifest["marked_from"] = pack_label(manifest, source)
-    for doc, level in marked:
-        code = str(level.layer.column("country")[np.flatnonzero(level.row_unit >= 0)[0]])
+    for code, (doc, level) in zip(countries, marked, strict=True):
         manifest.setdefault("municipal", {})[code] = about(doc, level)
     Path(target).parent.mkdir(parents=True, exist_ok=True)
     Path(target).unlink(missing_ok=True)
     text = json.dumps(manifest, ensure_ascii=False, separators=(",", ":"))
     _core.write_pw(text, [tuple(s) for s in sections.values()], str(target), level=19, threads=2)
     return target
+
+
+def _first(level):
+    return np.flatnonzero(level.row_unit >= 0)[0]
 
 
 def pack_label(manifest, source):
@@ -72,9 +82,7 @@ def _mark(manifest, sections, layer, levels):
             if k < 0:
                 continue
             unit = level.units[k]
-            for key, value in zip(
-                ENGINE_KEYS, ("1" if unit.municipal else "", unit.geonames, unit.city_geonames), strict=True
-            ):
+            for key, value in engine_values(unit).items():
                 columns[key][row] = offset(value)
             for field, new in _renamed(level, unit, row).items():
                 shown.setdefault(field, []).append((row, offset(new)))
@@ -111,3 +119,9 @@ def _renamed(level, unit, row):
     if unit.name and str(level.layer.column("name")[row]) != unit.name:
         out["name"] = unit.name
     return out
+
+
+def _copied(name):
+    """Whether a section is handed on: the writer makes the border trees and the dictionaries of common
+    values (southern-europe has them) again, and refuses them under their names."""
+    return name != "manifest" and "/edges/" not in name and not name.startswith("dict/")

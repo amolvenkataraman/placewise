@@ -1,0 +1,22 @@
+{
+  "schema": 1,
+  "iso3": "GBR",
+  "status": "refused",
+  "reasons": [
+    "Today's answer stays: no official border says what people call their town. Of 58,464 places (Overture, 2026-12-16), people wrote the name placewise answers today for 72.9%, the district's for 31.6%, and the civil parish's or, where there is none, the district's for 43.2%.",
+    "A civil parish or community is a village and its fields, whose people write the town nearby; cities have none. A district is often no town (Kirklees, Sefton, Wirral), and holds several towns when it is.",
+    "Even with the better of the two answers chosen for each district from the same places it was measured on, 74.7% would be right."
+  ],
+  "source": {
+    "id": "ordnance-survey-ngd-boundaries",
+    "licence": "OGL-UK-3.0",
+    "upstream": "Ordnance Survey",
+    "date": "2023-05-20"
+  },
+  "layers": {},
+  "town": "",
+  "known_limits": [
+    "Not measured: the built-up areas of the Office for National Statistics (OGL-UK-3.0, 2022), which follow towns and not councils; they are the level to try next (geoportal.statistics.gov.uk).",
+    "The files measured hold Great Britain only, in the British National Grid, which this pipeline does not read yet."
+  ]
+}

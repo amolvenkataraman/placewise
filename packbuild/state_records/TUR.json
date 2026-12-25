@@ -1,0 +1,273 @@
+{
+  "schema": 1,
+  "iso3": "TUR",
+  "status": "draft",
+  "reasons": [
+    "The il of each ilçe is in the unit's number (codab:TUR.034 is İstanbul's). The 81 provinces are the world pack's."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "General Command of Mapping (Harita Genel Komutanlığı), obtained by the Regional IM Working Group - Europe",
+    "date": "2014-03-30"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-asia",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:TUR\\.(\\d+)\\."
+  },
+  "type": "Province",
+  "states": {
+    "001": {
+      "id": "iso:TR-01"
+    },
+    "002": {
+      "id": "iso:TR-02"
+    },
+    "003": {
+      "id": "iso:TR-03"
+    },
+    "004": {
+      "id": "iso:TR-04"
+    },
+    "005": {
+      "id": "iso:TR-05"
+    },
+    "006": {
+      "id": "iso:TR-06"
+    },
+    "007": {
+      "id": "iso:TR-07"
+    },
+    "008": {
+      "id": "iso:TR-08"
+    },
+    "009": {
+      "id": "iso:TR-09"
+    },
+    "010": {
+      "id": "iso:TR-10"
+    },
+    "011": {
+      "id": "iso:TR-11"
+    },
+    "012": {
+      "id": "iso:TR-12"
+    },
+    "013": {
+      "id": "iso:TR-13"
+    },
+    "014": {
+      "id": "iso:TR-14"
+    },
+    "015": {
+      "id": "iso:TR-15"
+    },
+    "016": {
+      "id": "iso:TR-16"
+    },
+    "017": {
+      "id": "iso:TR-17"
+    },
+    "018": {
+      "id": "iso:TR-18"
+    },
+    "019": {
+      "id": "iso:TR-19"
+    },
+    "020": {
+      "id": "iso:TR-20"
+    },
+    "021": {
+      "id": "iso:TR-21"
+    },
+    "022": {
+      "id": "iso:TR-22"
+    },
+    "023": {
+      "id": "iso:TR-23"
+    },
+    "024": {
+      "id": "iso:TR-24"
+    },
+    "025": {
+      "id": "iso:TR-25"
+    },
+    "026": {
+      "id": "iso:TR-26"
+    },
+    "027": {
+      "id": "iso:TR-27"
+    },
+    "028": {
+      "id": "iso:TR-28"
+    },
+    "029": {
+      "id": "iso:TR-29"
+    },
+    "030": {
+      "id": "iso:TR-30"
+    },
+    "031": {
+      "id": "iso:TR-31"
+    },
+    "032": {
+      "id": "iso:TR-32"
+    },
+    "033": {
+      "id": "iso:TR-33"
+    },
+    "034": {
+      "id": "iso:TR-34"
+    },
+    "035": {
+      "id": "iso:TR-35"
+    },
+    "036": {
+      "id": "iso:TR-36"
+    },
+    "037": {
+      "id": "iso:TR-37"
+    },
+    "038": {
+      "id": "iso:TR-38"
+    },
+    "039": {
+      "id": "iso:TR-39"
+    },
+    "040": {
+      "id": "iso:TR-40"
+    },
+    "041": {
+      "id": "iso:TR-41"
+    },
+    "042": {
+      "id": "iso:TR-42"
+    },
+    "043": {
+      "id": "iso:TR-43"
+    },
+    "044": {
+      "id": "iso:TR-44"
+    },
+    "045": {
+      "id": "iso:TR-45"
+    },
+    "046": {
+      "id": "iso:TR-46"
+    },
+    "047": {
+      "id": "iso:TR-47"
+    },
+    "048": {
+      "id": "iso:TR-48"
+    },
+    "049": {
+      "id": "iso:TR-49"
+    },
+    "050": {
+      "id": "iso:TR-50"
+    },
+    "051": {
+      "id": "iso:TR-51"
+    },
+    "052": {
+      "id": "iso:TR-52"
+    },
+    "053": {
+      "id": "iso:TR-53"
+    },
+    "054": {
+      "id": "iso:TR-54"
+    },
+    "055": {
+      "id": "iso:TR-55"
+    },
+    "056": {
+      "id": "iso:TR-56"
+    },
+    "057": {
+      "id": "iso:TR-57"
+    },
+    "058": {
+      "id": "iso:TR-58"
+    },
+    "059": {
+      "id": "iso:TR-59"
+    },
+    "060": {
+      "id": "iso:TR-60"
+    },
+    "061": {
+      "id": "iso:TR-61"
+    },
+    "062": {
+      "id": "iso:TR-62"
+    },
+    "063": {
+      "id": "iso:TR-63"
+    },
+    "064": {
+      "id": "iso:TR-64"
+    },
+    "065": {
+      "id": "iso:TR-65"
+    },
+    "066": {
+      "id": "iso:TR-66"
+    },
+    "067": {
+      "id": "iso:TR-67"
+    },
+    "068": {
+      "id": "iso:TR-68"
+    },
+    "069": {
+      "id": "iso:TR-69"
+    },
+    "070": {
+      "id": "iso:TR-70"
+    },
+    "071": {
+      "id": "iso:TR-71"
+    },
+    "072": {
+      "id": "iso:TR-72"
+    },
+    "073": {
+      "id": "iso:TR-73"
+    },
+    "074": {
+      "id": "iso:TR-74"
+    },
+    "075": {
+      "id": "iso:TR-75"
+    },
+    "076": {
+      "id": "iso:TR-76"
+    },
+    "077": {
+      "id": "iso:TR-77"
+    },
+    "078": {
+      "id": "iso:TR-78"
+    },
+    "079": {
+      "id": "iso:TR-79"
+    },
+    "080": {
+      "id": "iso:TR-80"
+    },
+    "081": {
+      "id": "iso:TR-81"
+    }
+  },
+  "known_limits": [
+    "Borders of 2014. No il has been made since (Düzce, 1999, was the last)."
+  ]
+}

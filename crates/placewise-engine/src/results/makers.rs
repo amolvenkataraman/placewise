@@ -43,6 +43,8 @@ pub enum Maker {
     Points(&'static str),
     /// `naming.admin2.make`: an area whose rows may carry their own source
     Admin2,
+    /// as Admin2, of kind admin1: the official states of a pack without rules of its own
+    State,
     /// as Admin2, of kind admin3: the share-alike packs' `admin3` layers
     Admin3,
     /// as Admin2, of kind locality: `admin4` and `municipalities` layers, which only name towns
@@ -152,6 +154,13 @@ impl Makers {
             add(p, REGIONS, Maker::Region(CURATED), &mut m);
         }
         for p in 0..n {
+            // (the usa and ind packs' have no `country` column)
+            if cat
+                .in_pack(p, STATES_LAYER)
+                .is_some_and(|id| cat.has_field(id, "country"))
+            {
+                add(p, STATES_LAYER, Maker::State, &mut m);
+            }
             add(p, ADMIN2_LAYER, Maker::Admin2, &mut m);
             add(p, ADMIN3_LAYER, Maker::Admin3, &mut m);
             add(p, ADMIN4_LAYER, Maker::Municipality, &mut m);
@@ -415,9 +424,10 @@ impl<C: Container> Facts<'_, C> {
                 codes(self, &mut out, fields)?;
                 out.r#type = self.type_of(layer, row, ty)?;
             }
-            Maker::Admin2 | Maker::Admin3 | Maker::Municipality | Maker::PostalArea => {
+            Maker::Admin2 | Maker::State | Maker::Admin3 | Maker::Municipality | Maker::PostalArea => {
                 let (k, fields): (_, &[&'static str]) = match maker {
                     Maker::Admin2 => (kind::ADMIN2, &["country", ACCURACY_FIELD]),
+                    Maker::State => (kind::ADMIN1, &["country"]),
                     Maker::Admin3 => (kind::ADMIN3, &["country", ACCURACY_FIELD]),
                     Maker::Municipality => (kind::LOCALITY, &["country", ACCURACY_FIELD]),
                     _ => (kind::POSTAL_CODE, &["place", "country", ACCURACY_FIELD]),
@@ -425,6 +435,9 @@ impl<C: Container> Facts<'_, C> {
                 out.kind = k.into();
                 out.point = self.point(p)?;
                 out.bbox = self.bbox(p)?;
+                if let (Maker::State, Some(iso)) = (maker, out.id.strip_prefix(ISO_ID_PREFIX)) {
+                    out.codes.push(("iso".into(), iso.into()));
+                }
                 codes(self, &mut out, fields)?;
                 if maker != Maker::PostalArea {
                     out.r#type = self.type_of(layer, row, TypeOf::Field("type"))?;

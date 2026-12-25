@@ -1,0 +1,178 @@
+{
+  "schema": 1,
+  "iso3": "ESP",
+  "status": "draft",
+  "reasons": [
+    "The municipio is the municipality and the town addresses name: Sitges, Benidorm, El Prat de Llobregat.",
+    "A parish, pedanía or district is a part of it, and a comarca or provincia is a district."
+  ],
+  "source": {
+    "id": "geoboundaries",
+    "licence": "CC-BY-4.0",
+    "upstream": "Instituto Geográfico Nacional (IGN), by Esri España's open data",
+    "date": "2018"
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/ESP/ADM3/geoBoundaries-ESP-ADM3.geojson",
+      "sha256": "ccce612ee6275d91e2d2fcccf7912087dcc72377abec6c8e20c65089ecb48564",
+      "size": 149105849,
+      "format": "geojson",
+      "id": {
+        "column": "shapeID",
+        "prefix": "geoboundaries:"
+      },
+      "names": [
+        {
+          "column": "shapeName",
+          "tag": "und"
+        }
+      ],
+      "type": {
+        "value": "municipio"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "replace": [
+      [
+        "^([^/]+)/.*$",
+        "\\1"
+      ],
+      [
+        "^Maó-Mahón$",
+        "Maó"
+      ],
+      [
+        "^Oyón-Oion$",
+        "Oyón"
+      ]
+    ],
+    "spelling": {
+      "Villanueva de Castellón": "Castelló"
+    }
+  },
+  "links": {
+    "geoboundaries:28895703B10303272353837": "",
+    "geoboundaries:28895703B11860833596774": "",
+    "geoboundaries:28895703B14532181567567": "",
+    "geoboundaries:28895703B1477446244582": "",
+    "geoboundaries:28895703B15796130583313": "",
+    "geoboundaries:28895703B16408835250578": "",
+    "geoboundaries:28895703B18396961408981": "",
+    "geoboundaries:28895703B19309168378935": "",
+    "geoboundaries:28895703B21148619496490": "",
+    "geoboundaries:28895703B21215512657894": "",
+    "geoboundaries:28895703B21444118073207": "",
+    "geoboundaries:28895703B21572679746663": "",
+    "geoboundaries:28895703B21624454884714": "",
+    "geoboundaries:28895703B22128303218564": "",
+    "geoboundaries:28895703B23227203543811": "",
+    "geoboundaries:28895703B25123343531993": "",
+    "geoboundaries:28895703B27147237776896": "",
+    "geoboundaries:28895703B27693185427781": "",
+    "geoboundaries:28895703B27872396738072": "",
+    "geoboundaries:28895703B31458045936438": "",
+    "geoboundaries:28895703B33745272653966": "",
+    "geoboundaries:28895703B34940970834980": "",
+    "geoboundaries:28895703B35230199774268": "",
+    "geoboundaries:28895703B38831487770515": "",
+    "geoboundaries:28895703B40522199120350": "",
+    "geoboundaries:28895703B40667732805325": "",
+    "geoboundaries:28895703B41226305262559": "",
+    "geoboundaries:28895703B42190006259744": "",
+    "geoboundaries:28895703B43040973976280": "",
+    "geoboundaries:28895703B44656950850539": "",
+    "geoboundaries:28895703B44768194842691": "",
+    "geoboundaries:28895703B44817843362358": "",
+    "geoboundaries:28895703B44940462516162": "",
+    "geoboundaries:28895703B45436250342970": "",
+    "geoboundaries:28895703B45718510784328": "",
+    "geoboundaries:28895703B4643190704840": "",
+    "geoboundaries:28895703B46629603036769": "",
+    "geoboundaries:28895703B47936741522090": "",
+    "geoboundaries:28895703B48888897547691": "",
+    "geoboundaries:28895703B49038192837344": "",
+    "geoboundaries:28895703B49460965038302": "",
+    "geoboundaries:28895703B50739230707465": "",
+    "geoboundaries:28895703B52011294719496": "",
+    "geoboundaries:28895703B52385539828520": "",
+    "geoboundaries:28895703B5259231655304": "",
+    "geoboundaries:28895703B52811485341978": "",
+    "geoboundaries:28895703B53417230035040": "",
+    "geoboundaries:28895703B53951820551605": "",
+    "geoboundaries:28895703B55496685060195": "",
+    "geoboundaries:28895703B57006531018254": "",
+    "geoboundaries:28895703B57046878933995": "",
+    "geoboundaries:28895703B57829922118129": "",
+    "geoboundaries:28895703B5868927767640": "",
+    "geoboundaries:28895703B592629529972": "",
+    "geoboundaries:28895703B60915830639562": "",
+    "geoboundaries:28895703B61290497328057": "",
+    "geoboundaries:28895703B61297508705592": "",
+    "geoboundaries:28895703B61316444830390": "",
+    "geoboundaries:28895703B62512951923562": "",
+    "geoboundaries:28895703B6399368769335": "",
+    "geoboundaries:28895703B64272898208777": "",
+    "geoboundaries:28895703B64307797445544": "",
+    "geoboundaries:28895703B66076936983142": "",
+    "geoboundaries:28895703B66268922848418": "",
+    "geoboundaries:28895703B66927812854319": "",
+    "geoboundaries:28895703B67163500831282": "",
+    "geoboundaries:28895703B67880960297188": "",
+    "geoboundaries:28895703B67927650733871": "",
+    "geoboundaries:28895703B70061395566120": "",
+    "geoboundaries:28895703B71025293796886": "",
+    "geoboundaries:28895703B72207068340135": "",
+    "geoboundaries:28895703B72642390599044": "",
+    "geoboundaries:28895703B73076080824702": "",
+    "geoboundaries:28895703B74315853332999": "",
+    "geoboundaries:28895703B74326125378715": "",
+    "geoboundaries:28895703B74481660078802": "",
+    "geoboundaries:28895703B76381813457362": "",
+    "geoboundaries:28895703B77335304239910": "",
+    "geoboundaries:28895703B77686726697500": "",
+    "geoboundaries:28895703B78808800462536": "",
+    "geoboundaries:28895703B79428545873420": "",
+    "geoboundaries:28895703B79793920609695": "",
+    "geoboundaries:28895703B80544055687724": "",
+    "geoboundaries:28895703B80653347964671": "",
+    "geoboundaries:28895703B81205095990019": "",
+    "geoboundaries:28895703B81309065504396": "",
+    "geoboundaries:28895703B81679792625791": "",
+    "geoboundaries:28895703B82222355493472": "",
+    "geoboundaries:28895703B82347048736448": "",
+    "geoboundaries:28895703B82439645225241": "",
+    "geoboundaries:28895703B83285575504256": "",
+    "geoboundaries:28895703B83488417110504": "",
+    "geoboundaries:28895703B8434821173084": "",
+    "geoboundaries:28895703B84469920991339": "",
+    "geoboundaries:28895703B87193213713078": "",
+    "geoboundaries:28895703B90271557938544": "",
+    "geoboundaries:28895703B92123287743240": "",
+    "geoboundaries:28895703B92825269253515": "",
+    "geoboundaries:28895703B93659359242889": "",
+    "geoboundaries:28895703B93734242700132": "",
+    "geoboundaries:28895703B94483794293760": "",
+    "geoboundaries:28895703B95831965363609": "",
+    "geoboundaries:28895703B95877852961001": "",
+    "geoboundaries:28895703B96505699854465": "",
+    "geoboundaries:28895703B96710841886590": "",
+    "geoboundaries:28895703B96794621064326": "",
+    "geoboundaries:28895703B9681966938907": "",
+    "geoboundaries:28895703B9711751083095": "",
+    "geoboundaries:28895703B97390842265047": "",
+    "geoboundaries:28895703B97704549512808": "",
+    "geoboundaries:28895703B98675709571996": "",
+    "geoboundaries:28895703B99395387026709": "",
+    "geoboundaries:28895703B99637008116541": ""
+  },
+  "known_limits": [
+    "A resort that is a part of a municipio of another name answers with the municipio (Magaluf with Calvià, Maspalomas with San Bartolomé de Tirajana, Corralejo with La Oliva), and its own name is not in the answer.",
+    "Borders of 2018: the few municipios made or merged since then are missing.",
+    "Where the official name has two languages (Alicante/Alacant), the first is shown for a unit without a GeoNames town; the whole name stays an alias.",
+    "Some municipios are named after no town in them (Calvià, Santa Lucía de Tirajana, Getxo): people there may write the town (Magaluf, Vecindario, Algorta).",
+    "A unit whose link is empty answers with its official name: its GeoNames town is shown under a wrong name in data 2026.12.1. Its names in other languages (Mantua, Brixen) are missing until that name is mended and the link is back."
+  ]
+}

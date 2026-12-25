@@ -3,7 +3,8 @@
   "iso3": "THA",
   "status": "draft",
   "reasons": [
-    "The amphoe is what people and addresses name; a tambon is a part of it. (Measured against the tambon.)"
+    "The amphoe is what people and addresses name; a tambon is a part of it. (Measured against the tambon.)",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -41,13 +42,17 @@
   "town": "admin2",
   "known_limits": [
     "Borders of 2022: changes since then are missing.",
-    "A city municipality (thesaban) has no border here: its amphoe Mueang answers."
+    "A city municipality (thesaban) has no border here: its amphoe Mueang answers.",
+    "A unit whose GeoNames town has an unlike name in the world pack isn't linked to it, and has no names in other languages."
   ],
   "clean": {
     "strip_prefix": [
       "Mueang ",
       "เมือง"
-    ]
+    ],
+    "unlink_misnamed": true,
+    "show_tag": "th",
+    "town_names": true
   },
   "rollups": [
     {

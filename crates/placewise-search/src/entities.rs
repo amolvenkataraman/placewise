@@ -399,10 +399,7 @@ pub fn de_facto<C: Container>(
     let order = Order::new(&[DE_FACTO]);
     let a = engine.admin_answer(&order, lat, lon)?;
     let cat = &engine.catalog;
-    let columns = match admin.admin1 {
-        Some(id) => Some((cat.strs_or_empty(id, "code")?, cat.strs_or_empty(id, "name")?)),
-        None => None,
-    };
+    let states = engine.admin1_named(&a)?;
     let facts = engine.facts(None)?;
     let mut named = engine.facts(Some(prefs))?;
     let text = |s: &str| (!s.is_empty()).then(|| s.to_string());
@@ -413,11 +410,8 @@ pub fn de_facto<C: Container>(
         } else {
             None
         };
-        let (mut admin1, mut region) = (None, None);
-        if let (Some((codes, names)), Ok(row)) = (&columns, usize::try_from(a.aidx[i])) {
-            admin1 = text(codes.get(row));
-            region = text(names.get(row));
-        }
+        let state = &states[i];
+        let (admin1, region) = (text(&state.code), text(&state.name));
         let mut found = Vec::new();
         if country.is_some() {
             let mut fields: [Option<PlaceRef>; PLACE_FIELDS.len()] = [None; PLACE_FIELDS.len()];
@@ -429,11 +423,9 @@ pub fn de_facto<C: Container>(
                     format!("{}:{}", cat.key(countries), a.cmode[i].as_str()),
                 ));
             }
-            if let (Some(id), Ok(row), true) = (admin.admin1, usize::try_from(a.aidx[i]), admin1.is_some()) {
-                fields[ADMIN1] = Some(PlaceRef::own(id, row));
-                sources
-                    .0
-                    .push(("admin1", format!("{}:{}", cat.key(id), a.amode[i].as_str())));
+            if let Some((layer, row)) = state.at.filter(|_| admin1.is_some() || state.official) {
+                fields[ADMIN1] = Some(PlaceRef::own(layer, row));
+                sources.0.push(("admin1", state.source.clone()));
             }
             for (k, rel, km) in matches::matches(&facts, &fields, &sources, lat[i], lon[i], None, None)? {
                 let field = if k == COUNTRY { "country" } else { "region" };
@@ -446,7 +438,7 @@ pub fn de_facto<C: Container>(
                 found.push((field, m));
             }
         }
-        let unsure = unsure(&found, near[i], true);
+        let unsure = unsure(&found, near[i], !state.official);
         out.push(Whereabouts {
             city: None,
             region,

@@ -102,6 +102,7 @@ def test_convert_adds_location_names_in_row_order(tmp_path):
     kind = np.frombuffer(_array(out, "spots/names/kind"), "<u1")
     blob = _array(out, "spots/names/strings")
     assert blob[:1] == b"\0"
+    assert pack.has("spots/names/start") and not pack.has("spots/names/none")
     got = {}
     for r, ident in enumerate(rows):
         es = range(start[r], start[r + 1])

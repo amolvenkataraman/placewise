@@ -5,7 +5,7 @@
 //! (`docs/code-structure.md`, "Rust crates"). It needs no threads, filesystem or network.
 //!
 //! The rules run in `placewise.engine.geocoder`'s order: country and admin1 with the worldview
-//! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`]); the
+//! ([`admin`], [`worldview`]), corrected by the country packs' units ([`borders`], [`states`]); the
 //! far-offshore reference country; time zones from the units' zones ([`timezones`]); the GeoNames
 //! city score, the nearest-city time zone and the notable cities ([`cities`]); the country packs'
 //! names, the municipal units and the world-towns outlines ([`naming`]), which [`Engine::lookup`]
@@ -42,6 +42,7 @@ pub mod postal;
 pub mod postal_areas;
 pub mod reference;
 pub mod results;
+pub mod states;
 pub mod text;
 pub mod timezones;
 pub mod viewtables;
@@ -511,7 +512,8 @@ impl<C: Container> Engine<C> {
                 islands.answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
             }
         }
-        self.admin.finish(&self.catalog, order, &mut a, lat, lon)?;
+        self.admin
+            .finish(&self.catalog, order, &mut a, lat, lon, self.tables.shore_km)?;
         Ok(a)
     }
 }

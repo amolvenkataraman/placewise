@@ -32,6 +32,10 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   label where the point answered it before ("Göreme, Nevşehir, Türkiye"). Islands the world pack
   doesn't draw take their country from the unit that holds them. Data without such units answers as
   before ([docs/naming.md](docs/naming.md#municipal-units)).
+- **States by their borders.** Where a pack holds a country's official states or provinces, they decide
+  `admin1` in place of Natural Earth's line, which is off by a kilometre and more. The state keeps its
+  id and names, `sources["admin1"]` names the layer, and data without such units answers as before
+  ([docs/naming.md](docs/naming.md#official-states)).
 - **`Result.label_parts`**: the names a label is made of, smallest place first, each with its field,
   for a layout of your own ([docs/naming.md](docs/naming.md#the-parts-of-a-label)).
 - `Place.type`, such as "county" or "census division".

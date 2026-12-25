@@ -1,6 +1,6 @@
 //! Forward search over a [`Session`]: places by name, and by id.
 
-use placewise_engine::consts::{ADMIN1, DE_FACTO};
+use placewise_engine::consts::DE_FACTO;
 use placewise_engine::worldview::Order;
 use placewise_pack::{Container, Pack};
 use placewise_search::args::{self, Arg};
@@ -164,20 +164,11 @@ impl<C: Container> Host for EngineHost<'_, C> {
         }
         let order = Order::new(&[DE_FACTO]);
         let a = e.admin_answer(&order, lat, lon)?;
-        let codes = match e.catalog.first(ADMIN1) {
-            Some(id) => Some(e.catalog.strs_or_empty(id, "code")?),
-            None => None,
-        };
         let text = |s: &str| (!s.is_empty()).then(|| s.to_string());
-        Ok((0..lat.len())
-            .map(|i| {
-                let country = text(e.admin.iso2_of_view(&a, i));
-                let admin1 = match (&codes, usize::try_from(a.aidx[i])) {
-                    (Some(c), Ok(row)) => text(c.get(row)),
-                    _ => None,
-                };
-                (country, admin1)
-            })
+        Ok(e.admin1_named(&a)?
+            .into_iter()
+            .enumerate()
+            .map(|(i, admin1)| (text(e.admin.iso2_of_view(&a, i)), text(&admin1.code)))
             .collect())
     }
 
