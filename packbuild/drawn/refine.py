@@ -40,13 +40,14 @@ _AREA = re.compile(
     r"|\b(sub[ -]?dist(rict)?|tehsil|tahsil|taluka?|mandal|block|rural|sadar)\b.*)$"
 )
 COUNTRYSIDE = "countryside"
+BIG_PEOPLE = 300_000
 SCATTERED = 3  # a name with this many towns of its own is a region's
 _ARTICLES = frozenset(("al", "el", "ad", "ar", "as", "ash", "at", "az", "an"))
 _LATIN = str.maketrans(dict(zip("بتثجدذرزسشصضطظغفقكلمنخ", "bttjddrzsssdtzgfkklmnk", strict=True)))
 # parts of a city that GeoNames has no row for, by the city they are in. Only official parts: Ernakulam is in
 # the Kochi Municipal Corporation; the others are districts (ahya') of the cities of Giza and Cairo
 ALSO = {
-    "IN": {"Kochi": ("Ernakulam",)},
+    "IN": {"Kochi": ("Ernakulam",), "Delhi": ("New Delhi",)},
     "EG": {
         "الجيزة": ("الهرم", "العمرانية", "العجوزة", "الدقى", "بولاق الدكرور", "إمبابة", "الوراق", "الطالبية"),
         "القاهرة": (
@@ -183,7 +184,8 @@ def without_area_word(text):
 
 def _in_another(gazetteer, lat, lon, town, towns):
     """Whether each point lies in the inner core of another city, with more people than the one it names and
-    nearer: Domchanch, named in Jhumri Telaiya, is the taluk."""
+    nearer: Domchanch, named in Jhumri Telaiya, is the taluk. A big city keeps its name (and the vote
+    decides): GeoNames counts the 850,000 people of Kanayannur, a taluk, in the middle of Kochi."""
     people = np.append(gazetteer.population, np.zeros(len(towns) - len(gazetteer)))
     cities = np.flatnonzero(~gazetteer.section)
     inner = np.minimum(INNER_KM + INNER_PER_ROOT * np.sqrt(gazetteer.population[cities]), INNER_MOST_KM)
@@ -196,7 +198,7 @@ def _in_another(gazetteer, lat, lon, town, towns):
         other, mine = cities[near], town[rows][:, None]
         own = km(lat[rows], lon[rows], towns.lat[town[rows]], towns.lon[town[rows]])[:, None]
         apart = km(towns.lat[mine], towns.lon[mine], gazetteer.lat[other], gazetteer.lon[other])
-        hit = (d <= inner[near]) & (d < own) & (people[other] > people[mine])
+        hit = (d <= inner[near]) & (d < own) & (people[other] > people[mine]) & (people[mine] < BIG_PEOPLE)
         out[rows] = (hit & (other != mine) & (apart > SAME_KM)).any(1)
     return out
 

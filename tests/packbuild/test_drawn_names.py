@@ -171,6 +171,13 @@ def test_a_taluk_s_name_never_takes_a_bigger_town():
     assert (town[:300] == rural).all() and (town[300:] == 0).all()
 
 
+def test_a_big_city_keeps_its_name_in_a_taluk_counted_bigger():
+    g = cities([("Kochi", 9.94, 76.26, 633000, False), ("Kanayannur", 9.98, 76.30, 851000, False)])
+    lat, lon, texts = places(("Kochi", 9.98, 76.30, 300, 1), ("Kochi", 9.94, 76.26, 50, 1))
+    town, _, _ = refined(g, lat, lon, texts)
+    assert (town == 0).all()
+
+
 def test_one_town_in_two_scripts_is_one():
     same = {"بوسكورة": "Bouskoura", "برشيد": "Berrechid", "عين حرودة": "Aïn Harrouda", "الخفجي": "Al Khafji",
             "ورزازات": "Ouarzazate", "القنفذة": "Al Qunfudhah"}  # fmt: skip
