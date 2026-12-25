@@ -1,0 +1,149 @@
+{
+  "schema": 1,
+  "iso3": "LKA",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the units that name its towns, which carry the first level's code.",
+    "The 25 districts are the world pack's admin 1; the nine provinces are above them."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Survey Department of Sri Lanka (http://www.survey.gov.lk)",
+    "date": "2022-08-02"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/lka/latest/lka_admin3/lka_admin3.parquet",
+    "sha256": "f4302a39a7b1545de09b53a382d35c3222790e10379e97c397e4672f3ab9d76b",
+    "size": 10254178,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "en"
+      },
+      {
+        "column": "adm3_name1",
+        "tag": "si"
+      },
+      {
+        "column": "adm3_name2",
+        "tag": "ta"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm2_pcode"
+  },
+  "states": {
+    "LK11": {
+      "id": "iso:LK-11",
+      "name": "Colombo"
+    },
+    "LK12": {
+      "id": "iso:LK-12",
+      "name": "Gampaha"
+    },
+    "LK13": {
+      "id": "iso:LK-13",
+      "name": "Kalutara"
+    },
+    "LK21": {
+      "id": "iso:LK-21",
+      "name": "Kandy"
+    },
+    "LK22": {
+      "id": "iso:LK-22",
+      "name": "Matale"
+    },
+    "LK23": {
+      "id": "iso:LK-23",
+      "name": "Nuwara Eliya"
+    },
+    "LK31": {
+      "id": "iso:LK-31",
+      "name": "Galle"
+    },
+    "LK32": {
+      "id": "iso:LK-32",
+      "name": "Matara"
+    },
+    "LK33": {
+      "id": "iso:LK-33",
+      "name": "Hambantota"
+    },
+    "LK41": {
+      "id": "iso:LK-41",
+      "name": "Jaffna"
+    },
+    "LK42": {
+      "id": "iso:LK-43",
+      "name": "Mannar"
+    },
+    "LK43": {
+      "id": "iso:LK-44",
+      "name": "Vavuniya"
+    },
+    "LK44": {
+      "id": "iso:LK-45",
+      "name": "Mullaitivu"
+    },
+    "LK45": {
+      "id": "iso:LK-42",
+      "name": "Kilinochchi"
+    },
+    "LK51": {
+      "id": "iso:LK-51",
+      "name": "Batticaloa"
+    },
+    "LK52": {
+      "id": "iso:LK-52",
+      "name": "Ampara"
+    },
+    "LK53": {
+      "id": "iso:LK-53",
+      "name": "Trincomalee"
+    },
+    "LK61": {
+      "id": "iso:LK-61",
+      "name": "Kurunegala"
+    },
+    "LK62": {
+      "id": "iso:LK-62",
+      "name": "Puttalam"
+    },
+    "LK71": {
+      "id": "iso:LK-71",
+      "name": "Anuradhapura"
+    },
+    "LK72": {
+      "id": "iso:LK-72",
+      "name": "Polonnaruwa"
+    },
+    "LK81": {
+      "id": "iso:LK-81",
+      "name": "Badulla"
+    },
+    "LK82": {
+      "id": "iso:LK-82",
+      "name": "Monaragala"
+    },
+    "LK91": {
+      "id": "iso:LK-91",
+      "name": "Ratnapura"
+    },
+    "LK92": {
+      "id": "iso:LK-92",
+      "name": "Kegalle"
+    }
+  },
+  "known_limits": [
+    "Borders of August 2022."
+  ],
+  "type": "District"
+}

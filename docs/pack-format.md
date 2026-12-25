@@ -856,6 +856,7 @@ official first level, and decides the `admin1` in place of the world pack's outl
 | `code` | the part of the ISO 3166-2 code after the country's; empty: none |
 | `type`, `source` | optional |
 | `method` | optional; `derived`: drawn from other data, and never read as a state |
+| `replaces` | optional; ids of world `admin1` rows that no longer exist and whose ground the unit took, `\|` between them |
 | `in_world` | optional; `1`: the world pack this was built with has the unit, so the name index leaves it out |
 
 All are strings. `packbuild/state_borders` writes them (`packbuild/docs/states.md`).

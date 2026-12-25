@@ -27,6 +27,7 @@ The cache, the people (GHS-POP) and the dependencies are those of the town borde
 | `state` | how a unit says its state: `column`, and `matches` with one group for a code inside it; or `within`, a layer of the publisher's states or provinces, for units that carry no code (each goes to the one holding most of it) |
 | `moves` | units a newer law gives to another state: `units` (id prefixes), `to`, `why` |
 | `left_out` | states not built, and why: the world pack's outline stands there |
+| `replaced` | `ids` of the world pack's `admin1`s that no longer exist, and `why`: beside the border, where Natural Earth's outline runs outside the file's, the nearest state answers and not the old one |
 | `states` | per code the `id`, and where useful `name`, `names`, `type`; `why` where most of its people were elsewhere before |
 | `contested`, `known_limits` | what a reader must know |
 
@@ -39,6 +40,10 @@ unit keeps an id of its own until that is corrected, so that no answer shows the
 **The current, official division wins.** Units keep their borders for longer than provinces do, so an
 older file still gives today's provinces when its units are put together as today's law does
 (Indonesia's four provinces of 2022). Where that can't be done, leave the state out.
+
+**Whose borders.** The upstream has to be the country's own authority. A copy by an aid agency (Malaysia's
+is UNHCR's, Pakistan's WFP's, Singapore's UNICEF's) isn't built, nor one whose provenance is flagged
+(Morocco) or OpenStreetMap's (Hungary).
 
 **Contested ground is not decided here.** The engine leaves every disputed area, and every admin1 the
 worldview tables have entries about, to them, whatever a file says. List what the file claims.
@@ -54,5 +59,11 @@ worldview tables have entries about, to them, whatever a file says. List what th
   With the right borders far fewer cities disagree (72 of Türkiye's before, 14 after); what is left is a
   city on the country's border, or GeoNames' own mistake. It says nothing where GeoNames' first level is
   another one than ours (the Philippines' regions).
+
+- **Who is answered an admin 1 that is none of the states**: one left out (Sardinia's), or an old one missing
+  from `replaced`.
+- **Who is in no official state**: the people outside every outline of the pack, where the old line still
+  answers. A coast's cells are normal; a town's worth inland is ground the build lost. The build itself
+  refuses a unit or a state that comes out smaller than the outlines it was made of.
 
 `packbuild.quality` asks the second question of a whole release (`state-line`).

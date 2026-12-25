@@ -219,6 +219,7 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
     d.set_item("lookup.VIEW_COLUMN", format!("{}{{view}}", c::VIEW_COLUMN_PREFIX))?;
     for (k, v) in [
         ("lookup.TERRITORIAL_KM", c::TERRITORIAL_KM),
+        ("naming.REPLACED_KM", c::REPLACED_KM),
         ("lookup.WATER_SEARCH_KM", c::WATER_SEARCH_KM),
         ("lookup.BORDER_DEPTH_KM", c::BORDER_DEPTH_KM),
         ("lookup.TZ_SEARCH_KM", c::TZ_SEARCH_KM),

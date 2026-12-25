@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "iso3": "PER",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the units that name its towns, which carry the first level's code.",
+    "The province of Lima belongs to no region, and the world pack has it apart from the region of Lima, so its districts are moved out of the file's one Lima."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Geográfico Nacional (IGN)",
+    "date": "2015-07-24"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/per/latest/per_admin3/per_admin3.parquet",
+    "sha256": "63af827138c6fdea9d84ee6a59720b766e8dda056c7fcf10772e9ce5fbda5f1c",
+    "size": 10554779,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "es"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm1_pcode"
+  },
+  "states": {
+    "PE01": {
+      "id": "iso:PE-AMA",
+      "name": "Amazonas"
+    },
+    "PE02": {
+      "id": "iso:PE-ANC",
+      "name": "Ancash"
+    },
+    "PE03": {
+      "id": "iso:PE-APU",
+      "name": "Apurimac"
+    },
+    "PE04": {
+      "id": "iso:PE-ARE",
+      "name": "Arequipa"
+    },
+    "PE05": {
+      "id": "iso:PE-AYA",
+      "name": "Ayacucho"
+    },
+    "PE06": {
+      "id": "iso:PE-CAJ",
+      "name": "Cajamarca"
+    },
+    "PE07": {
+      "id": "iso:PE-CAL",
+      "name": "Callao",
+      "why": "the world pack's outline of Callao misses most of it"
+    },
+    "PE08": {
+      "id": "iso:PE-CUS",
+      "name": "Cusco"
+    },
+    "PE09": {
+      "id": "iso:PE-HUV",
+      "name": "Huancavelica"
+    },
+    "PE10": {
+      "id": "iso:PE-HUC",
+      "name": "Huanuco"
+    },
+    "PE11": {
+      "id": "iso:PE-ICA",
+      "name": "Ica"
+    },
+    "PE12": {
+      "id": "iso:PE-JUN",
+      "name": "Junin"
+    },
+    "PE13": {
+      "id": "iso:PE-LAL",
+      "name": "La Libertad"
+    },
+    "PE14": {
+      "id": "iso:PE-LAM",
+      "name": "Lambayeque"
+    },
+    "PE15": {
+      "id": "ne:PER-591",
+      "name": "Lima",
+      "why": "without the province of Lima"
+    },
+    "PE1501": {
+      "id": "ne:PER-587",
+      "name": "Lima Province"
+    },
+    "PE16": {
+      "id": "iso:PE-LOR",
+      "name": "Loreto"
+    },
+    "PE17": {
+      "id": "iso:PE-MDD",
+      "name": "Madre de Dios"
+    },
+    "PE18": {
+      "id": "iso:PE-MOQ",
+      "name": "Moquegua"
+    },
+    "PE19": {
+      "id": "iso:PE-PAS",
+      "name": "Pasco"
+    },
+    "PE20": {
+      "id": "iso:PE-PIU",
+      "name": "Piura"
+    },
+    "PE21": {
+      "id": "iso:PE-PUN",
+      "name": "Puno"
+    },
+    "PE22": {
+      "id": "iso:PE-SAM",
+      "name": "San Martin"
+    },
+    "PE23": {
+      "id": "iso:PE-TAC",
+      "name": "Tacna"
+    },
+    "PE24": {
+      "id": "iso:PE-TUM",
+      "name": "Tumbes"
+    },
+    "PE25": {
+      "id": "iso:PE-UCA",
+      "name": "Ucayali"
+    }
+  },
+  "known_limits": [
+    "Borders of 2015."
+  ],
+  "type": "Region",
+  "moves": [
+    {
+      "units": [
+        "codab:PE1501"
+      ],
+      "to": "PE1501",
+      "why": "the province of Lima is in no region"
+    }
+  ]
+}

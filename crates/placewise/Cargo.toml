@@ -31,6 +31,10 @@ name = "geocoder"
 required-features = ["files"]
 
 [[test]]
+name = "states"
+required-features = ["files"]
+
+[[test]]
 name = "recipes"
 required-features = ["files"]
 

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "iso3": "AUT",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Federal Office of Metrology and Surveying (BEV)",
+    "date": "2024-12-02"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:AUT\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:AT-1"
+    },
+    "002": {
+      "id": "iso:AT-2"
+    },
+    "003": {
+      "id": "iso:AT-3"
+    },
+    "004": {
+      "id": "iso:AT-4"
+    },
+    "005": {
+      "id": "iso:AT-5"
+    },
+    "006": {
+      "id": "iso:AT-6"
+    },
+    "007": {
+      "id": "iso:AT-7"
+    },
+    "008": {
+      "id": "iso:AT-8"
+    },
+    "009": {
+      "id": "iso:AT-9"
+    }
+  },
+  "known_limits": [
+    "Borders of December 2024."
+  ],
+  "type": "State"
+}

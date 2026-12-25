@@ -157,5 +157,41 @@
   "known_limits": [
     "The 29 provinces merged away in 2025 are still written in addresses: Thái Bình answers Hưng Yên.",
     "The merged provinces of Hưng Yên and Đồng Nai answer with their Vietnamese name only, as units of their own, because the world pack has a region's name for them."
-  ]
+  ],
+  "replaced": {
+    "ids": [
+      "iso:VN-03",
+      "iso:VN-06",
+      "iso:VN-14",
+      "iso:VN-20",
+      "iso:VN-24",
+      "iso:VN-27",
+      "iso:VN-28",
+      "iso:VN-31",
+      "iso:VN-32",
+      "iso:VN-36",
+      "iso:VN-39",
+      "iso:VN-40",
+      "iso:VN-41",
+      "iso:VN-43",
+      "iso:VN-46",
+      "iso:VN-47",
+      "iso:VN-50",
+      "iso:VN-51",
+      "iso:VN-52",
+      "iso:VN-53",
+      "iso:VN-54",
+      "iso:VN-55",
+      "iso:VN-57",
+      "iso:VN-58",
+      "iso:VN-61",
+      "iso:VN-63",
+      "iso:VN-66",
+      "iso:VN-67",
+      "iso:VN-70",
+      "iso:VN-72",
+      "iso:VN-73"
+    ],
+    "why": "merged into other provinces on 1 July 2025; Hưng Yên and Đồng Nai, which the world pack has under other names, are units of their own here"
+  }
 }

@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "iso3": "ARG",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Geográfico Nacional (IGN) and UNHCR",
+    "date": "2020-05-04"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "south-america",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:ARG\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:AR-C"
+    },
+    "002": {
+      "id": "iso:AR-B"
+    },
+    "003": {
+      "id": "iso:AR-K"
+    },
+    "004": {
+      "id": "iso:AR-X"
+    },
+    "005": {
+      "id": "iso:AR-W"
+    },
+    "006": {
+      "id": "iso:AR-H"
+    },
+    "007": {
+      "id": "iso:AR-U"
+    },
+    "008": {
+      "id": "iso:AR-E"
+    },
+    "009": {
+      "id": "iso:AR-P"
+    },
+    "010": {
+      "id": "iso:AR-Y"
+    },
+    "011": {
+      "id": "iso:AR-L"
+    },
+    "012": {
+      "id": "iso:AR-F"
+    },
+    "013": {
+      "id": "iso:AR-M"
+    },
+    "014": {
+      "id": "iso:AR-N"
+    },
+    "015": {
+      "id": "iso:AR-Q"
+    },
+    "016": {
+      "id": "iso:AR-R"
+    },
+    "017": {
+      "id": "iso:AR-A"
+    },
+    "018": {
+      "id": "iso:AR-J"
+    },
+    "019": {
+      "id": "iso:AR-D"
+    },
+    "020": {
+      "id": "iso:AR-Z"
+    },
+    "021": {
+      "id": "iso:AR-S"
+    },
+    "022": {
+      "id": "iso:AR-G"
+    },
+    "023": {
+      "id": "iso:AR-T"
+    },
+    "024": {
+      "id": "iso:AR-V"
+    }
+  },
+  "known_limits": [
+    "Borders of May 2020."
+  ],
+  "type": "Province",
+  "contested": [
+    "The Falkland Islands, South Georgia and the Antarctic claim are not built from this file: the country never moves."
+  ]
+}

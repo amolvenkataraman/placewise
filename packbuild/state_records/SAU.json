@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "iso3": "SAU",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "National Center for Vegetation Cover, Ministry of Environment, Water and Agriculture",
+    "date": "2024-04-12"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-asia",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:SAU\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:SA-11"
+    },
+    "002": {
+      "id": "iso:SA-12"
+    },
+    "003": {
+      "id": "iso:SA-03"
+    },
+    "004": {
+      "id": "iso:SA-05"
+    },
+    "005": {
+      "id": "iso:SA-01"
+    },
+    "006": {
+      "id": "iso:SA-14"
+    },
+    "007": {
+      "id": "iso:SA-04"
+    },
+    "008": {
+      "id": "iso:SA-06"
+    },
+    "009": {
+      "id": "iso:SA-09"
+    },
+    "010": {
+      "id": "iso:SA-02"
+    },
+    "011": {
+      "id": "iso:SA-10"
+    },
+    "012": {
+      "id": "iso:SA-08"
+    },
+    "013": {
+      "id": "iso:SA-07"
+    }
+  },
+  "known_limits": [
+    "Borders of April 2024."
+  ],
+  "type": "Region",
+  "contested": [
+    "No land border is taken from this file: the country never moves."
+  ]
+}

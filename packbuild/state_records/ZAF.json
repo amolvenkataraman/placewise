@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "iso3": "ZAF",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the units that name its towns, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "South African Municipal Demarcation Board",
+    "date": "2018-12-27"
+  },
+  "units": {
+    "level": "admin3",
+    "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/zaf/latest/zaf_admin3/zaf_admin3.parquet",
+    "sha256": "a360c73eb18f2b09f89d3052dc654af4e2ee5e690a7394973d641ae294632188",
+    "size": 7155138,
+    "format": "geoparquet",
+    "id": {
+      "column": "adm3_pcode",
+      "prefix": "codab:"
+    },
+    "names": [
+      {
+        "column": "adm3_name",
+        "tag": "en"
+      }
+    ]
+  },
+  "state": {
+    "column": "adm1_pcode"
+  },
+  "states": {
+    "ZA1": {
+      "id": "iso:ZA-WC",
+      "name": "Western Cape"
+    },
+    "ZA2": {
+      "id": "iso:ZA-EC",
+      "name": "Eastern Cape"
+    },
+    "ZA3": {
+      "id": "iso:ZA-NC",
+      "name": "Nothern Cape"
+    },
+    "ZA4": {
+      "id": "iso:ZA-FS",
+      "name": "Free State"
+    },
+    "ZA5": {
+      "id": "iso:ZA-NL",
+      "name": "KwaZulu-Natal"
+    },
+    "ZA6": {
+      "id": "iso:ZA-NW",
+      "name": "North West"
+    },
+    "ZA7": {
+      "id": "iso:ZA-GT",
+      "name": "Gauteng"
+    },
+    "ZA8": {
+      "id": "iso:ZA-MP",
+      "name": "Mpumalanga"
+    },
+    "ZA9": {
+      "id": "iso:ZA-LP",
+      "name": "Limpopo"
+    }
+  },
+  "known_limits": [
+    "Borders of the 2016 demarcation."
+  ],
+  "type": "Province"
+}

@@ -27,6 +27,7 @@ each guide's "Known gaps" section has the limits of its own subject: [naming](na
 |---|---|---|
 | Two places of one name and like size (Abyei, Manali) come in an order that may surprise | No source says which is better known | Pass `near`, `countries` or `admin1` |
 | `lookup_area` calls a field "not uniform" near water and across PIN code borders where it may be the same | It only claims what it can prove | Look up the points you care about |
+| `lookup_area` calls `admin1` "not uniform" across the world pack's old state line, even where official states run elsewhere | The old line is still in the world pack, and it only claims what it can prove | As above |
 | An override hook's `area_effects` is believed | It is the caller's own statement about the caller's own code | Declare every field the hook writes |
 
 ## Clients
