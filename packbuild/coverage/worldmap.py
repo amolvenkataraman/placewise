@@ -342,7 +342,7 @@ def render(countries, doc, release, library=False):
         )
         out.append(f'<text x="{x + 72}" y="152" font-size="19">Stripes: {label}</text>')
         x += 72 + 11 * len(label) + 120
-    every = ", ".join(grading.WORLDWIDE)
+    every = ", ".join(grading.worldwide(doc))
     out.append(f'<text class="s" x="0" y="192" font-size="19">Worldwide, not counted: {every}</text>')
     out.append("</g>")
     out.append("</svg>")
