@@ -7,6 +7,7 @@
 //! them out (a memory-mapped schema-3 pack: the map's pages, shared by every process mapping it;
 //! a compressed one: the reader's one decoded copy), and copied otherwise.
 
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 use std::ops::Range;
 
@@ -15,6 +16,7 @@ use sha2::{Digest, Sha256};
 
 use crate::container::{Container, ContainerExt};
 use crate::error::Error;
+use crate::pw::Lazy;
 use crate::source::Shared;
 
 /// The manifest's `names` object (with the top-level `targets` of a names pack).
@@ -138,21 +140,28 @@ macro_rules! le {
 }
 le!(u8, u16, u32, u64);
 
-/// One array of a table: held by a shared owner (read in place), or copied.
+/// One array of a table: held by a shared owner (read in place), copied, or a compressed
+/// section decoded a frame at a time as entries are read.
 #[derive(Clone)]
 enum Column<T> {
     Owned(Vec<T>),
     Shared(Shared),
+    Lazy(Lazy, core::marker::PhantomData<T>),
 }
 
 impl<T: Le> Column<T> {
-    /// Array `name` of `len` elements (None: any), from the container's shared owner where it
-    /// hands one out.
+    /// Array `name` of `len` elements (None: any): read a frame at a time where the container
+    /// gives it so, else from its shared owner where it hands one out, else copied.
     fn read(c: &dyn Container, name: &str, len: Option<u64>) -> Result<Self, Error> {
         let info = c
             .array_info(name)?
             .ok_or_else(|| Error::Format(format!("{name}: missing")))?;
         if info.dtype == T::DTYPE && info.shape.len() == 1 && len.is_none_or(|n| info.shape[0] == n) {
+            if let Some(lazy) = c.lazy(name)? {
+                if lazy.len() as u64 == info.shape[0] * T::SIZE as u64 {
+                    return Ok(Self::Lazy(lazy, core::marker::PhantomData));
+                }
+            }
             if let Some(shared) = c.shared(name)? {
                 if shared.len() as u64 == info.shape[0] * T::SIZE as u64 {
                     return Ok(Self::Shared(shared));
@@ -166,19 +175,35 @@ impl<T: Le> Column<T> {
         match self {
             Self::Owned(v) => v.len(),
             Self::Shared(s) => s.len() / T::SIZE,
+            Self::Lazy(l, _) => l.len() / T::SIZE,
         }
     }
 
+    /// Element i (0 for one in a frame that can't be read: the error kept by the pack,
+    /// [`crate::Pack::take_read_error`]).
     #[inline]
     fn get(&self, i: usize) -> T {
         match self {
             Self::Owned(v) => v[i],
             Self::Shared(s) => T::read(&s.bytes()[i * T::SIZE..(i + 1) * T::SIZE]),
+            Self::Lazy(l, _) => match l.get(i * T::SIZE, T::SIZE) {
+                b if b.len() == T::SIZE => T::read(b),
+                _ => T::default(),
+            },
         }
     }
 
     fn iter(&self) -> impl Iterator<Item = T> + '_ {
         (0..self.len()).map(|i| self.get(i))
+    }
+
+    /// Whether `f` holds for every element, in order; a column read a frame at a time is read
+    /// without keeping its frames (the check at open), and one that can't be read is an error.
+    fn all(&self, mut f: impl FnMut(T) -> bool) -> Result<bool, Error> {
+        match self {
+            Self::Lazy(l, _) => l.scan(|b| b.chunks_exact(T::SIZE).all(|e| f(T::read(e)))),
+            _ => Ok(self.iter().all(f)),
+        }
     }
 
     /// The first index whose element fails `f` (the elements partitioned by it).
@@ -208,31 +233,55 @@ impl<T: Le> PartialEq for Column<T> {
     }
 }
 
-/// A table's strings: a shared owner's bytes, or copied.
+/// A table's strings: a shared owner's bytes, copied, or a compressed section decoded a frame
+/// at a time as names are read (a lookup around one city reads a few of the world's frames).
 #[derive(Clone)]
 enum Bytes {
     Owned(Vec<u8>),
     Shared(Shared),
+    Lazy(Lazy),
 }
 
 impl Bytes {
-    fn get(&self) -> &[u8] {
+    fn len(&self) -> usize {
         match self {
-            Self::Owned(v) => v,
-            Self::Shared(s) => s.bytes(),
+            Self::Owned(v) => v.len(),
+            Self::Shared(s) => s.len(),
+            Self::Lazy(l) => l.len(),
         }
+    }
+
+    /// The bytes from `at` up to its NUL (or the end); empty for a frame that can't be read
+    /// (the error kept by the pack, [`crate::Pack::take_read_error`]).
+    fn until_nul(&self, at: usize) -> &[u8] {
+        let all = match self {
+            Self::Owned(v) => v.as_slice(),
+            Self::Shared(s) => s.bytes(),
+            Self::Lazy(l) => return l.until_nul(at),
+        };
+        let rest = &all[at.min(all.len())..];
+        &rest[..rest.iter().position(|&b| b == 0).unwrap_or(rest.len())]
+    }
+
+    /// Every byte (comparisons).
+    fn whole(&self) -> Result<Cow<'_, [u8]>, Error> {
+        Ok(match self {
+            Self::Owned(v) => Cow::Borrowed(v.as_slice()),
+            Self::Shared(s) => Cow::Borrowed(s.bytes()),
+            Self::Lazy(l) => Cow::Owned(l.to_vec()?),
+        })
     }
 }
 
 impl core::fmt::Debug for Bytes {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(f, "Bytes({})", self.get().len())
+        write!(f, "Bytes({})", self.len())
     }
 }
 
 impl PartialEq for Bytes {
     fn eq(&self, other: &Self) -> bool {
-        self.get() == other.get()
+        matches!((self.whole(), other.whole()), (Ok(a), Ok(b)) if a == b)
     }
 }
 
@@ -279,12 +328,15 @@ impl NamesTable {
         rows: Option<u64>,
     ) -> Result<Option<Self>, Error> {
         let path = |s: &str| format!("{layer}/names/{s}");
-        let strings = match c.shared(&path("strings"))? {
-            Some(s) => Bytes::Shared(s),
-            None => match c.blob(&path("strings"))? {
+        let strings = if let Some(l) = c.lazy(&path("strings"))? {
+            Bytes::Lazy(l)
+        } else if let Some(s) = c.shared(&path("strings"))? {
+            Bytes::Shared(s)
+        } else {
+            match c.blob(&path("strings"))? {
                 Some(blob) => Bytes::Owned(blob.into_owned()),
                 None => return Ok(None),
-            },
+            }
         };
         let tag = Column::<u16>::read(c, &path("tag"), None)?;
         let e = tag.len() as u64;
@@ -321,25 +373,33 @@ impl NamesTable {
 
     fn check(&self, layer: &str) -> Result<(), Error> {
         let bad = |m: String| Error::Format(format!("{layer}/names: {m}"));
-        if self.tag.iter().any(|t| usize::from(t) >= self.tags.len()) {
+        if !self.tag.all(|t| usize::from(t) < self.tags.len())? {
             return Err(bad("a tag outside the manifest's tags".into()));
         }
-        let strings = self.strings.get().len();
-        if self.text.iter().any(|o| o as usize >= strings) {
+        let strings = self.strings.len();
+        if !self.text.all(|o| (o as usize) < strings)? {
             return Err(bad("a text offset outside the strings".into()));
         }
-        let ascending = |n: usize, at: &dyn Fn(usize) -> u64| (1..n).all(|i| at(i - 1) <= at(i));
+        fn ascending<T: Le + Into<u64>>(c: &Column<T>) -> Result<bool, Error> {
+            let mut last = 0u64;
+            c.all(|v| {
+                let v: u64 = v.into();
+                let ok = last <= v;
+                last = v;
+                ok
+            })
+        }
         match &self.key {
             Key::Rows { start, region } => {
-                if !ascending(start.len(), &|i| u64::from(start.get(i))) {
+                if !ascending(start)? {
                     return Err(bad("start is not ascending".into()));
                 }
-                if region.iter().any(|r| usize::from(r) >= self.regions.len()) {
+                if !region.all(|r| usize::from(r) < self.regions.len())? {
                     return Err(bad("a region outside the manifest's regions".into()));
                 }
             }
             Key::Fids(f) => {
-                if !ascending(f.len(), &|i| f.get(i)) {
+                if !ascending(f)? {
                     return Err(bad("fid is not ascending".into()));
                 }
             }
@@ -396,13 +456,7 @@ impl NamesTable {
 
     /// Entry e.
     pub fn entry(&self, e: usize) -> NameEntry<'_> {
-        let strings = self.strings.get();
-        let at = self.text.get(e) as usize;
-        let end = strings[at..]
-            .iter()
-            .position(|&b| b == 0)
-            .map_or(strings.len(), |n| at + n);
-        let text = core::str::from_utf8(&strings[at..end]).unwrap_or("");
+        let text = core::str::from_utf8(self.strings.until_nul(self.text.get(e) as usize)).unwrap_or("");
         NameEntry {
             text,
             tag: pick(&self.tags, usize::from(self.tag.get(e))),

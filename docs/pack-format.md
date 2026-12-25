@@ -258,7 +258,12 @@ crates). Four sources, one code path:
   frames are only passed through, and the map drops the pages of frames it has decoded. A
   section the engine reads whole (a column it indexes) is decoded once and kept for the pack's
   life. A polygon layer's coordinates are not read whole: each feature's vertices are read from
-  the frames that hold them, and only the features a query tests keep a decoded copy.
+  the frames that hold them, and only the features a query tests keep a decoded copy. A names
+  table's strings and arrays are read a frame at a time too (`Container::lazy`), each frame
+  decoded on first use and kept: lookups around one city read a few of the world's frames (about
+  5% of `cities` and `notable`, 33 MB less per process), and a process that reads every name ends
+  up holding what decoding them whole would have, each frame decoded once. The table's check at
+  open reads every frame without keeping it.
 
 ### Sections
 
