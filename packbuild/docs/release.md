@@ -137,6 +137,7 @@ publishing:
 | `uninhabited` | a disputed area without a city that no decision record covers by itself |
 | `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
 | `state-line` | a country where 3 cities and 1% of them answer in another state than GeoNames files them under ([states.md](states.md)) |
+| `state-name` | a state whose cities say it is another one of its country (Georgetown in "East Berbice-Corentyne") |
 | `label` | an answer that names something and has an empty label |
 | `border` | a city that answers another country than its own, outside the disputed areas |
 | `outline` | the seat of an admin 2 unit answered as another unit's city |

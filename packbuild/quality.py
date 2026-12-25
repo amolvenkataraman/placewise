@@ -40,6 +40,7 @@ over the whole release, not over the place that was reported:
   seat of an admin 2 unit isn't answered as another unit's city. Bad Säckingen (DE) answered
   Switzerland, and Takasago Osaka.
 - `state-line` (packbuild.quality_states): the state answered at a city is the one GeoNames files it under.
+- `state-name`: no state has the name and code of another one of its country.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -71,7 +72,7 @@ from .osm.extract import representative_point
 from .quality_borders import check_borders, check_outlines
 from .quality_ids import check_ids
 from .quality_names import check_shown_names
-from .quality_states import check_state_lines
+from .quality_states import check_states
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -333,7 +334,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_names(geo, points, table, LANGUAGES),
         *check_local_names(geo, languages_in(folder / "languages")),
         *check_shown_names(geo),
-        *check_state_lines(geo),
+        *check_states(geo),
         *check_uninhabited(geo, areas),
         *check_areas(geo, areas),
         *check_search(geo),

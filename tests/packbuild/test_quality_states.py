@@ -7,15 +7,25 @@ import numpy as np
 from packbuild import quality_states
 from packbuild.state_borders import check
 
+DIVISIONS = {"N": "North Region", "S": "South"}
+
 
 def _geo(rows):
     """rows: (name, country, GeoNames division, people)."""
     name, country, division, people = (list(c) for c in zip(*rows, strict=True))
-    columns = {"name": name, "country": country, "admin1": division, "population": people,
-               "admin1_name": [f"Division {d}" for d in division]}  # fmt: skip
+    named = np.array([DIVISIONS.get(d, f"Division {d}") for d in division])
+    columns = {
+        "name": name,
+        "country": country,
+        "admin1": division,
+        "population": people,
+        "admin1_name": named,
+    }
     n = len(rows)
     cities = SimpleNamespace(count=n, lat=np.zeros(n), lon=np.zeros(n), column=columns.get)
-    return SimpleNamespace(layers=SimpleNamespace(layer={"world/cities": cities}.get), admin=None)
+    states = {k: np.array([s[i] for s in (NORTH, SOUTH)]) for i, k in enumerate(("id", "name", "country"))}
+    layers = {"world/cities": cities, "world/admin1": SimpleNamespace(column=states.get)}
+    return SimpleNamespace(layers=SimpleNamespace(layer=layers.get), admin=None)
 
 
 def _answers(monkeypatch, answers):
@@ -50,6 +60,16 @@ def test_a_city_answered_in_another_country_is_not_asked(monkeypatch):
     abroad = ("iso:YY-A", "Abroad", "YY")
     _answers(monkeypatch, [abroad] * 5 + [NORTH] * 15 + [SOUTH] * 20)
     assert quality_states.disagreements(_geo(CITIES)) == {"XX": (35, [])}
+
+
+def test_states_labelled_as_one_another(monkeypatch):
+    cities = [("Upper", "XX", "N", 9), ("Lower", "XX", "S", 8)]
+    _answers(monkeypatch, [SOUTH, NORTH])  # the outline up north is called South
+    found = quality_states.check_states(_geo(cities))
+    assert [(f.check, f.key) for f in found] == [("state-name", "iso:XX-N"), ("state-name", "iso:XX-S")]
+    assert found[1].text == "Upper is in 'South', and that is North (iso:XX-N)"
+    _answers(monkeypatch, [NORTH, SOUTH])
+    assert quality_states.check_states(_geo(cities)) == []
 
 
 def test_who_is_in_no_official_state():

@@ -5,9 +5,10 @@
 A release builds its packs from the raw archive. Here a pack's own names are read, and the rules that
 need nothing else are applied again: a source's "no name" is no name and letters lost to a wrong
 encoding are read back (clean_names, every layer), and a city is shown by its name, not a title
-(localnames.ship.titles, the world pack's names tables, which are the candidates already ranked). The search
-index is built again from both, in the world pack with the disputed areas (name_specs.WORLD). Ids,
-outlines and every other section keep their bytes."""
+(localnames.ship.titles, the world pack's names tables, which are the candidates already ranked). In the
+world pack, states labelled as one another trade their labels, ids included (state_names). The search
+index is built again from all that, with the disputed areas (name_specs.WORLD). Outlines and every other
+section keep their bytes."""
 
 import argparse
 import json
@@ -21,11 +22,12 @@ from placewise.packs import open_pack
 from placewise.packs._names import write as names_write
 
 from . import names as index_names
-from . import searchnames
+from . import searchnames, state_names
 from .clean_names import real
+from .layer import LayerData
 from .localnames import features as feat
 from .localnames.ship.titles import plain
-from .pack3.convert import section_list
+from .pack3.convert import fids, section_list
 from .pack3.names import KINDS, Encoder
 
 GROUPS = {("world", "cities"): feat.CITY}  # the layers titles.py is about
@@ -86,6 +88,38 @@ class Pack:
                 self.replaced[f"{layer.name}/col/{field}"] = at
                 self.replaced[f"{layer.name}/strings"] = bytes(strings)
 
+    def ids(self, layer):
+        """A layer's ids, as `relabel` left them."""
+        return self.columns.get(layer, {}).get("id") or self.pack[layer].column("id").tolist()
+
+    def relabel(self):
+        """The states Natural Earth labels as one another (state_names), in the world pack."""
+        if "admin1" not in self.pack or "cities" not in self.pack:
+            return
+        a, c = self.pack["admin1"], self.pack["cities"]
+        admin1 = LayerData(
+            a.name, a.kind, {f: a.column(f).tolist() for f in ("id", "country", *state_names.LABEL[1:])},
+            a.sources, features=[a.feature(i) for i in range(len(a))],
+        )  # fmt: skip
+        cities = SimpleNamespace(
+            lat=c.lat,
+            lon=c.lon,
+            columns={f: c.column(f).tolist() for f in ("country", "admin1", "admin1_name")},
+        )
+        new, moves = state_names.relabel(admin1, state_names.read_witness(admin1, cities))
+        ids = np.array(new.columns["id"], dtype=object)
+        row = {ident: r for r, ident in enumerate(a.column("id").tolist())}
+        take = np.array([row[ident] for ident in ids])
+        for field in state_names.LABEL:
+            at = self._raw(f"admin1/col/{field}", "<u4")
+            self.replaced[f"admin1/col/{field}"] = at[take]
+            self.columns.setdefault("admin1", {})[field] = new.columns[field]
+        fid = fids(ids.tolist())
+        self.replaced["admin1/fid"] = fid.astype("<u8")
+        self.replaced["admin1/fid.order"] = np.argsort(fid, kind="stable").astype("<u4")
+        self.changed += len(moves)
+        print(f"states relabelled: {moves}")
+
     def table(self, layer):
         """{id: (region, [(tag, text, kind, source)])} of a layer's names tables."""
         at = {k: self._raw(f"{layer}/names/{k}", d).tolist() for k, d in (
@@ -94,7 +128,7 @@ class Pack:
         blob, found = bytes(self.core.section(f"{layer}/names/strings")), {}
         tags, sources, regions = self.names["tags"], self.names["sources"], self.names["regions"]
         out = {}
-        for row, ident in enumerate(self.pack[layer].column("id").tolist()):
+        for row, ident in enumerate(self.ids(layer)):
             entries = []
             for j in range(at["start"][row], at["start"][row + 1]):
                 o = at["text"][j]
@@ -121,7 +155,7 @@ class Pack:
         for layer, table in tables.items():
             enc.add(layer, table)
         for layer, table in tables.items():
-            for rel, data in enc.location(self.pack[layer].column("id").tolist(), table).items():
+            for rel, data in enc.location(self.ids(layer), table).items():
                 self.replaced[f"{layer}/{rel}"] = data
         self.manifest["languages"], self.manifest["names"] = enc.manifest(
             self.names["policy"], self.names["decisions"]
@@ -219,6 +253,7 @@ def main(argv=None):
         pack = Pack(path)
         version = args.version or pack.manifest["version"]
         pack.clean()
+        pack.relabel()
         pack.search(pack.tables())
         out = pack.write(args.out / f"{pack.pack.name}-{version}.pw", version, args.level)
         print(f"{out}: {pack.changed:,} names or places changed, {out.stat().st_size:,} bytes")
