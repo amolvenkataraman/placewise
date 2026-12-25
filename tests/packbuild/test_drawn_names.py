@@ -175,3 +175,12 @@ def test_one_town_in_two_scripts_is_one():
             "ورزازات": "Ouarzazate", "القنفذة": "Al Qunfudhah"}  # fmt: skip
     for arabic, latin in same.items():
         assert refine.skeleton(gz.bare(gz.key(arabic))) == refine.skeleton(gz.bare(gz.key(latin))), latin
+
+
+def test_with_words_only_the_texts_that_say_so_are_countryside():
+    g = cities([("Sharm", 27.92, 34.33, 70000, False)])
+    lat, lon, texts = places(("Sharm", 28.02, 34.43, 100, 1), ("مركز Sharm", 28.02, 34.43, 40, 1))
+    town, towns = link.link(g, lat, lon, texts)
+    said = refine.names_area(texts)
+    town, _, rural = refine.countryside(g, lat, lon, town, towns, texts, said)
+    assert (town[:100] == 0).all() and (town[100:] == rural).all()

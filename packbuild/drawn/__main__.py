@@ -43,8 +43,11 @@ def main(argv=None):
         command.add_argument("evidence", nargs="+", type=Path)
         command.add_argument("--what", choices=tuple(packs.LAYERS), default="towns")
         command.add_argument("--higher", help="PACK.pw:layer[:column] whose borders no drawn one crosses")
-        command.add_argument("--countryside", action="store_true",
-                             help="a town's name counts only inside its core")  # fmt: skip
+        command.add_argument(
+            "--countryside",
+            choices=("names", "words"),
+            help="names: a town's name counts only inside its core; words: only texts that say sub-district",
+        )
         command.add_argument("--target", type=float, default=draw.threshold.TARGET)
         command.add_argument("--out", type=Path, required=True, help="a folder (draw) or a .json (measure)")
         command.add_argument("--polygons", action="store_true", help="draw: write parquet polygons, no pack")

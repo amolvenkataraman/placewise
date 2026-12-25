@@ -65,21 +65,22 @@ class Drawing:
         return out
 
 
-def points(paths, gazetteer, what, part, cut=None, countryside=False):
+def points(paths, gazetteer, what, part, cut=None, countryside=None):
     """The Points of evidence files (packbuild.drawn.evidence) that name a unit; one outside the country says
-    nothing about it. `cut`: see codes.link; `countryside`: see refine.countryside."""
+    nothing about it. `cut`: see codes.link; `countryside`: None, "names" or "words" (refine.countryside)."""
     lat, lon, texts = ev.read(paths, "town" if what == TOWNS else "postcode")
     never = lk.NONE
     if what == TOWNS:
         gazetteer = refine.sections(gazetteer, lat, lon, texts)
         texts = ev.respell(texts, refine.whole_city(gazetteer.country))
+        said = refine.names_area(texts) if countryside == "words" else None
         if countryside:
             texts = ev.respell(texts, refine.without_area_word)
         names, units = lk.link(gazetteer, lat, lon, texts, refine.parents(gazetteer))
         names = refine.twins(refine.spellings(gazetteer, names, units), units, texts)
         units = refine.respelled(names, units, texts)
         if countryside:
-            names, units, never = refine.countryside(gazetteer, lat, lon, names, units, texts)
+            names, units, never = refine.countryside(gazetteer, lat, lon, names, units, texts, said)
     else:
         names, units = cd.link(lat, lon, texts, cut)
     home = part(lat, lon)

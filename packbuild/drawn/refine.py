@@ -6,7 +6,7 @@ Corrections by where the points of a name lie:
   ground name (Navi Mumbai) is a town; the others (Dayrah) mean their city (`parents`: Dubai).
 - `spellings`: a town GeoNames has under another spelling (Kothamangalam, Kotamangalam) is that one:
   same consonants in the same order, in reach.
-- `countryside`, for countries whose address fields name the sub-district as often as the town (India's
+- `countryside` for countries whose address fields name the sub-district as often as the town (India's
   taluks and tehsils): a name means the town only inside the town's own core, whose radius grows with its
   people. Outside it, and for names that only ever cover an area (Bardez, holding Calangute and Mapusa), the
   point votes for the countryside: a unit that can win ground but is never drawn.
@@ -201,8 +201,17 @@ def _in_another(gazetteer, lat, lon, town, towns):
     return out
 
 
-def countryside(gazetteer, lat, lon, town, towns, texts):
-    """(town per point, Towns with the countryside as its last row, its row)."""
+def names_area(texts):
+    """Per point, whether its text says itself that it is an area's: "Manali Sub-District", "مركز طهطا"."""
+    texts = encode(texts)
+    said = [bool(_AREA.search(t.casefold())) or gz.key(t).startswith("مركز ") for t in texts.table]
+    return np.array(said, dtype=bool)[texts.codes]
+
+
+def countryside(gazetteer, lat, lon, town, towns, texts, said=None):
+    """(town per point, Towns with the countryside as its last row, its row). With `said` (names_area, of
+    the texts as written) only points whose text says so are taken out: for countries whose other texts
+    can be trusted far out (Sharm el-Sheikh's hotels, 25 km along the coast)."""
     texts = encode(texts)
     row = len(towns)
     n = np.bincount(town[town != NONE], minlength=row)
@@ -217,6 +226,8 @@ def countryside(gazetteer, lat, lon, town, towns, texts):
         middle[:, r] = np.median(lat[mine]), np.median(lon[mine])
     away = np.minimum(km(lat, lon, towns.lat[known], towns.lon[known]), km(lat, lon, *middle[:, known]))
     outside = (town != NONE) & (away > core[known])
+    if said is not None:
+        outside &= said
     outside |= (town != NONE) & _in_another(gazetteer, lat, lon, known, towns)
     area = np.zeros(row + 1, dtype=bool)
     named = np.flatnonzero((n[: len(gazetteer)] >= AREA_POINTS) & ~gazetteer.section)
@@ -228,7 +239,8 @@ def countryside(gazetteer, lat, lon, town, towns, texts):
     state = np.array([k in gazetteer.states or not gz.bare(k) for k in keys], dtype=bool)
     often = np.bincount(texts.codes, minlength=len(texts.table)) >= AREA_POINTS
     lost = (town == NONE) & often[texts.codes] & ~state[texts.codes]  # a district, a taluk spread wide
-    out = np.where(outside | lost | area[town], row, town)
+    wide = area[town] if said is None else area[town] & said
+    out = np.where(outside | lost | wide, row, town)
     return out, replace(
         towns, ids=[*towns.ids, ""], names=[*towns.names, COUNTRYSIDE],
         lat=np.append(towns.lat, 0.0), lon=np.append(towns.lon, 0.0),
