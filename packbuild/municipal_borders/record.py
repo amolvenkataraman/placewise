@@ -31,7 +31,8 @@ _KEYS = {
     "record": {"schema", "iso3", "status", "reasons", "source", "layers", "town", "filter", "clean",
                "links", "rollups", "known_limits"},
     "source": {"id", "licence", "upstream", "date", "note"},
-    "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source"},
+    "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source",
+              "member"},
     "id": {"column", "prefix"},
     "name": {"column", "tag"},
     "type": {"column", "value"},
@@ -159,6 +160,8 @@ def _layers(out, doc):
             if not layer.get("pack"):
                 out.append(f"{where}: a layer of a published pack names it (pack)")
             continue
+        if "member" in layer and layer["format"] != "geopackage":
+            out.append(f"{where}.member: only a geopackage is taken out of a zip")
         if not str(layer.get("url", "")).startswith("https://"):
             out.append(f"{where}.url must be an https URL")
         if not _SHA.fullmatch(str(layer.get("sha256", ""))) or not isinstance(layer.get("size"), int):

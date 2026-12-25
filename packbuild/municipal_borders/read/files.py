@@ -6,7 +6,9 @@ SHA-256, and read as rows (`Table`). GeoParquet is read with pyarrow, everything
 import json
 import logging
 import os
+import shutil
 import urllib.request
+import zipfile
 from dataclasses import dataclass
 from functools import cache
 from pathlib import Path
@@ -42,7 +44,8 @@ class Table:
 def local(layer, folder):
     """The path of a layer's file in the cache, downloaded if need be and checked (RecordError when
     the bytes are not the ones the record was checked with)."""
-    path = Path(folder) / "files" / (layer["sha256"][:16] + _SUFFIX[layer["format"]])
+    suffix = ".zip" if "member" in layer else _SUFFIX[layer["format"]]
+    path = Path(folder) / "files" / (layer["sha256"][:16] + suffix)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
@@ -61,6 +64,20 @@ def local(layer, folder):
     return path
 
 
+def unpacked(path, member):
+    """The file `member` of a zip, taken out beside it once: SQLite can't be read well inside one."""
+    target = path.with_name(f"{path.stem}-{Path(member).name}")
+    if not target.exists():
+        tmp = target.with_name(f"{target.name}.{os.getpid()}.part")
+        with zipfile.ZipFile(path) as z:
+            if member not in z.namelist():
+                raise rec.RecordError(f"{path.name} has no file {member}")
+            with z.open(member) as inner, open(tmp, "wb") as f:
+                shutil.copyfileobj(inner, f, 1 << 20)
+        tmp.replace(target)
+    return target
+
+
 def wanted(layer, extra=()):
     """The columns a build reads of a layer: id, names, type and the record's `extra`."""
     out = [layer["id"]["column"], *(n["column"] for n in layer["names"]), *extra]
@@ -74,7 +91,7 @@ def read(layer, folder, columns):
     path = local(layer, folder)
     if layer["format"] == "geoparquet":
         return geoparquet(path, columns)
-    source = str(path)
+    source = str(unpacked(path, layer["member"]) if "member" in layer else path)
     if layer["format"] in ("shapefile", "filegdb"):
         source = f"/vsizip/{path}"
     values, polys = attr._ogr(source, layer.get("layer"), columns)
