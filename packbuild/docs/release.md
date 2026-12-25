@@ -138,7 +138,7 @@ publishing:
 | `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
 | `state-line` | a country where 3 cities and 1% of them answer in another state than GeoNames files them under ([states.md](states.md)) |
 | `label` | an answer that names something and has an empty label |
-| `border` | a city that answers another country than its own, outside the disputed areas |
+| `border` | a city that answers another country than its own, outside the disputed areas; a place of `quality_points.py` (St Peter's Basilica, Everest Base Camp) that does |
 | `outline` | a built-up outline names a point of an official municipality, or gives the seat of an admin 2 unit to a city outside its metro area, over 10 km away |
 | `missing` | a pack, layer or language the last release had |
 | `fewer` | a layer, or a language's names, down by more than 2% |

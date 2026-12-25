@@ -36,9 +36,8 @@ over the whole release, not over the place that was reported:
   gives in India's view, found nothing) and the layers its build had no spec for (`towns`,
   `worldviews`); get() finds them since #61. Facts about an area (`timezones`, `country_facts`)
   and rows with no name (Natural Earth's unassigned admin 1 slivers) are no places, and not asked.
-- `border` and `outline` (packbuild.quality_borders): a city answers with its own country, and the
-  seat of an admin 2 unit isn't answered as another unit's city. Bad Säckingen (DE) answered
-  Switzerland, and Takasago Osaka.
+- `border` and `outline` (packbuild.quality_borders, quality_points): a city, or a place people know
+  beside a border, answers its own country, and the seat of an admin 2 unit isn't in another's city.
 - `state-line` (packbuild.quality_states): the state answered at a city is the one GeoNames files it under.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
@@ -71,6 +70,7 @@ from .osm.extract import representative_point
 from .quality_borders import check_borders, check_outlines
 from .quality_ids import check_ids
 from .quality_names import check_shown_names
+from .quality_points import check_points
 from .quality_states import check_state_lines
 
 KNOWN_GAPS = "known-gaps.json"
@@ -341,6 +341,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_retired(geo, index["version"], [retired.load()]),
         *check_ids(geo),
         *check_borders(geo),
+        *check_points(geo),
         *check_outlines(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
