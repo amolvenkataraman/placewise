@@ -81,8 +81,8 @@ def write(out, version, archive, packs, lists=()):
     from ..pack3 import names as names3
     from ..pack3.convert import convert
 
-    world = _open(packs, "world")
-    data, table = layer(archive, world, lists, lambda name: _open(packs, name))
+    world = open_release(packs, "world")
+    data, table = layer(archive, world, lists, lambda name: open_release(packs, name))
     index = build_names([data], METRO)
     covers = sorted(set(data.columns["country"]))
     about = {"kind": "metros", "covers": covers, "requires": ["world"]}
@@ -98,7 +98,7 @@ def write(out, version, archive, packs, lists=()):
     return target
 
 
-def _open(packs, name):
+def open_release(packs, name):
     found = sorted(Path(packs).glob(f"{name}-2*.pw"))
     if len(found) != 1:
         raise FileNotFoundError(f"{packs}: {len(found)} {name} packs, not one")

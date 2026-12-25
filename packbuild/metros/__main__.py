@@ -15,6 +15,7 @@ def main(argv=None):
     parser.add_argument("--fua", type=Path, required=True, help="GHS-FUA R2019A's .gpkg")
     parser.add_argument("--packs", type=Path, required=True, help="the release's .pw packs (world, mex)")
     parser.add_argument("--official", type=Path, help="official lists (default: datasets/metros)")
+    parser.add_argument("--drafts", action="store_true", help="use draft lists too, for a trial pack")
     parser.add_argument("--version", required=True, help="CalVer, e.g. 2026.12.2")
     parser.add_argument("--out", type=Path, default=DEFAULT_CACHE / "out")
     args = parser.parse_args(argv)
@@ -23,7 +24,7 @@ def main(argv=None):
     if digest != fua.SHA256:
         parser.error(f"{args.fua}: sha256 {digest}, not the one GHS-FUA R2019A has ({fua.SHA256})")
     args.out.mkdir(parents=True, exist_ok=True)
-    lists = official.load(args.official or datasets.path("metros"))
+    lists = official.load(args.official or datasets.path("metros"), args.drafts)
     print(build.write(args.out, args.version, args.fua, args.packs, lists))
 
 

@@ -42,10 +42,11 @@ class Official:
     city: int = -1
 
 
-def load(folder):
-    """Every list in a folder, checked, in file order."""
+def load(folder, drafts=False):
+    """Every list in a folder, checked, in file order; drafts only when asked for."""
     files = sorted(Path(folder).glob("*.json"))
-    return [check(json.loads(p.read_text(encoding="utf-8")), p.name) for p in files]
+    docs = [check(json.loads(p.read_text(encoding="utf-8")), p.name) for p in files]
+    return [d for d in docs if drafts or d["status"] != "draft"]
 
 
 def check(doc, where):
@@ -73,7 +74,7 @@ def draw(doc, layer):
         if missing := [u for u in m["members"] if u not in rows]:
             raise ListError(f"{m['id']}: no unit {', '.join(missing)} in the {doc['pack']} pack")
         rings = feature_rings([layer.feature(rows[u]) for u in m["members"]])
-        feature = _filled(union(m["id"], rings))
+        feature = filled(union(m["id"], rings))
         out.append(
             Official(doc["country"], doc["source"], doc["year"], doc["language"], m["id"], m["name"],
                      m["short_name"], m["type"], feature)
@@ -81,13 +82,28 @@ def draw(doc, layer):
     return out
 
 
-def _filled(feature):
-    """The union without the slivers its members' separately simplified borders leave in it."""
+def filled(feature):
+    """The union without the slivers its members' separately simplified borders leave in it: a gap
+    between two members is a hole, and where two overlap a shell of its own, which even-odd reads as
+    one more hole."""
     outlines = []
     for shell, *holes in (o.rings for o in feature.outlines):
-        kept = [h for h in holes if abs(region_area_km2(Feature((Outline((h,)),)))) >= SLIVER_KM2]
-        outlines.append(Outline((shell, *kept)))
-    return Feature(tuple(outlines), {}, feature.id)
+        kept = [h for h in holes if _km2(h) >= SLIVER_KM2]
+        outlines.append((_km2(shell), Outline((shell, *kept))))
+    small = [i for i, (km2, _) in enumerate(outlines) if km2 < SLIVER_KM2]
+    if small:
+        lat, lon = np.array([np.mean(outlines[i][1].rings[0], axis=0) for i in small]).T
+        inside = np.zeros(len(small), dtype=bool)
+        for km2, outline in outlines:
+            if km2 >= SLIVER_KM2:
+                inside |= outline.contains(lat, lon)
+        gone = {i for i, held in zip(small, inside.tolist(), strict=True) if held}
+        outlines = [o for i, o in enumerate(outlines) if i not in gone]
+    return Feature(tuple(o for _, o in outlines), {}, feature.id)
+
+
+def _km2(ring):
+    return abs(region_area_km2(Feature((Outline((ring,)),))))
 
 
 def link(metros, places, names):

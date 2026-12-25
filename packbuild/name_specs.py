@@ -231,4 +231,5 @@ SPECS = {
     "parks": PARKS,  # usa-parks, can-parks, world-parks
     "world-notable": NOTABLE,
     "world-metro": METRO,
+    "world-regions": (_REGIONS,),
 }

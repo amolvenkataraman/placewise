@@ -140,13 +140,24 @@ def test_a_union_has_no_inner_border_and_no_missing_member():
         official.draw(listing(metro("a", ["u1", "u9"])), Units())
 
 
-def test_slivers_between_members_are_filled_and_real_holes_kept():
+def test_slivers_between_members_arefilled_and_real_holes_kept():
     def box(size):
         return ((0.5, 0.5), (0.5 + size, 0.5), (0.5 + size, 0.5 + size), (0.5, 0.5 + size))
 
     shell = ((0, 0), (0, 1), (1, 1), (1, 0))
-    drawn = official._filled(Feature((Outline((shell, box(0.001), box(0.1))),), {}, "a"))
+    drawn = official.filled(Feature((Outline((shell, box(0.001), box(0.1))),), {}, "a"))
     assert drawn.outlines[0].rings == Outline((shell, box(0.1))).rings
+
+
+def test_an_overlap_of_members_is_no_hole_and_an_islet_stays():
+    def box(at, size):
+        return ((at, at), (at, at + size), (at + size, at + size), (at + size, at))
+
+    lake = tuple(reversed(box(0.5, 0.2)))
+    parts = [(box(0, 1), lake), (box(0.3, 0.001),), (box(0.6, 0.001),), (box(3, 0.001),)]
+    drawn = official.filled(Feature(tuple(Outline(p) for p in parts), {}, "a"))
+    # the overlap at 0.3 goes; an islet in the lake and one at sea are members' own land
+    assert [o.rings[0][0] for o in drawn.outlines] == [(0, 0), (0.6, 0.6), (3, 3)]
 
 
 def test_an_official_area_is_linked_by_the_name_its_city_shows():
