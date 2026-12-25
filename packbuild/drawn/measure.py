@@ -1,7 +1,7 @@
 """How right a drawing is where it had no evidence: whole blocks withheld, borders drawn without them, the
 outlines asked at the points taken out.
 
-The threshold is learned on the blocks of one fold and the map tested on another, so no point is used
+The threshold is learned on the blocks of three folds and the map tested on another, so no point is used
 twice. Each point stands for the people of its block (GHS-POP). A right answer is the town the point's own
 text means; `official(lat, lon, unit rows)` may judge instead, where official borders are open. `today`
 gives the released packs' answer at the same points, for the same test.
@@ -20,7 +20,7 @@ from . import gazetteer as gz
 from .link import NONE
 
 log = logging.getLogger(__name__)
-LEARN, TEST = 0, 1
+TEST = 1  # not one of threshold.LEARN
 MOST_ASKED = 40_000
 DENSITIES = (("under 300", 0, 300), ("300 to 1,500", 300, 1500), ("over 1,500", 1500, np.inf))
 
@@ -39,7 +39,7 @@ def test(p, squares, grid, part, ids, size_km, target=threshold.TARGET):
     fold = blocks.fold(blocks.number(*blocks.of(p.lat, p.lon, size_km)))
     out = fold == TEST
     left = p.without(out)
-    table, sample = dr.learn(left, squares, folds=(LEARN,), target=target)
+    table, sample = dr.learn(left, squares, target=target)
     drawing = dr.draw(left, table, sample, grid, part, ids)
     rows = np.flatnonzero(out & (p.names != NONE) & (p.names != p.never))
     town = inside(drawing, p.lat[rows], p.lon[rows])

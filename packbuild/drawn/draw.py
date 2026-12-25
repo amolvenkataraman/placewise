@@ -93,7 +93,7 @@ def evidence(p, keep=None):
     return Evidence(p.lat[keep], p.lon[keep], p.names[keep], p.units, part=p.part[keep])
 
 
-def learn(p, squares, folds=(0,), target=threshold.TARGET):
+def learn(p, squares, folds=threshold.LEARN, target=threshold.TARGET):
     """(the threshold Table, the Sample it was learned on) from the blocks of `folds`."""
     sample = threshold.withheld(
         p.lat, p.lon, p.names, lambda keep: evidence(p, keep), squares, folds, part=p.part, never=p.never

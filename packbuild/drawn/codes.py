@@ -26,6 +26,12 @@ def clean(text):
     return " ".join(_JUNK.sub("", text.upper()).split())
 
 
+def filler(code):
+    """Whether a code is what people type for "none": one character repeated (00000), or 12345."""
+    signs = code.replace(" ", "").replace("-", "")
+    return len(set(signs)) <= 1 or "1234567890".startswith(signs)
+
+
 def shape(code):
     return re.sub(r"[A-Z]", "A", re.sub(r"[0-9]", "9", code))
 
@@ -40,11 +46,11 @@ def link(lat, lon, texts, cut=None):
         codes = [cut(c) for c in codes]
     used = Counter()
     for code, n in zip(codes, np.bincount(rows, minlength=len(table)).tolist(), strict=True):
-        if any(ch.isdigit() for ch in code):
+        if any(ch.isdigit() for ch in code) and not filler(code):
             used[shape(code)] += n
     total = sum(used.values())
     shapes = {s for s, n in used.items() if n >= SHAPE_SHARE * total}
-    names = sorted({c for c in codes if shape(c) in shapes})
+    names = sorted({c for c in codes if shape(c) in shapes and not filler(c)})
     at = {c: i for i, c in enumerate(names)}
     code = np.array([at.get(c, NONE) for c in codes], dtype=np.int64)[rows]
     order = np.argsort(code, kind="stable")

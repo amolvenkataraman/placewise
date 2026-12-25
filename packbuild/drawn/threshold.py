@@ -21,6 +21,7 @@ FLOOR = 0.75
 SHARES = (0.0, 0.4, 0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.94, 0.97, 0.985, 0.995)
 BANDS_KM = (0.0, 0.3, 0.6, 1.2, 2.4, 4.8)
 MAX_BAND_KM = 8.0  # farther than this from its evidence, nothing is drawn
+LEARN = (0, 2, 3)  # the folds of blocks it is learned on; measure tests on another
 PRIOR = 20.0  # a kind starts as this many points answered as its row's average is
 
 

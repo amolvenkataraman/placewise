@@ -105,7 +105,7 @@ def test_states_are_no_towns():
 def test_postcodes_of_the_country_s_shape_only():
     lat, lon, texts = places(
         ("560001", 12.98, 77.6, 50, 1), ("560 095", 12.93, 77.62, 50, 1), ("Bengaluru", 12.98, 77.6, 30, 1),
-        ("0", 12.98, 77.6, 2, 1), ("999999", 20.0, 77.0, 40, 900),
+        ("0", 12.98, 77.6, 2, 1), ("000000", 12.98, 77.6, 40, 1), ("999999", 20.0, 77.0, 40, 900),
     )  # fmt: skip
     row, units = codes.link(lat, lon, texts)
     assert sorted({units.ids[r] for r in row if r != link.NONE}) == ["560 095", "560001"]

@@ -96,6 +96,10 @@ def _wkb(feature):
     return b"".join(out)
 
 
+def path(out_dir, name, version):
+    return Path(out_dir) / f"{name}-{version}.pw"
+
+
 def write(out_dir, name, version, layers, about=None):
     """The layers as `<out_dir>/<name>-<version>.pw`, through the schema-2 folder pack3 converts."""
     from ..pack3.convert import convert
@@ -104,9 +108,9 @@ def write(out_dir, name, version, layers, about=None):
     folder = out_dir / "schema2"
     kinds = {LAYERS["towns"]: "locality", LAYERS["postcodes"]: "postal_code"}
     specs = [LayerNames(la.name, kinds[la.name], rank=Rank(base=0.4)) for la in layers]
-    path = write_pack(folder, name, version, layers, created=CREATED, names=build_names(layers, specs),
+    made = write_pack(folder, name, version, layers, created=CREATED, names=build_names(layers, specs),
                       about={"kind": "drawn", **(about or {})})  # fmt: skip
-    out = out_dir / f"{name}-{version}.pw"
-    report = convert(path, out, level=19, threads=2)
+    out = path(out_dir, name, version)
+    report = convert(made, out, level=19, threads=2)
     (out.with_suffix(".report.json")).write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     return out

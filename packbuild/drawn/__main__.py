@@ -82,6 +82,9 @@ def _ready(args):
 
 
 def _draw(args):
+    name = args.name or f"{args.country.lower()}-{args.what}"
+    if not args.polygons and (made := packs.path(args.out, name, packs.VERSION)).exists():
+        raise SystemExit(f"{made} is there already: draw into an empty folder")
     p, part, squares, grid, ids = _ready(args)
     table, sample = draw.learn(p, squares, target=args.target)
     drawing = draw.draw(p, table, sample, grid, part, ids)
@@ -94,7 +97,6 @@ def _draw(args):
         )
         return 0
     layer = packs.layer(drawing, args.country, args.what, part.sources)
-    name = args.name or f"{args.country.lower()}-{args.what}"
     share, people = measure.covered(drawing, squares)
     about = {
         "country": args.country,
