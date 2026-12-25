@@ -194,6 +194,7 @@ def test_states_of_a_record(country):
     assert data.name == "states"
     assert data.columns["country"] == ["ID", "ID"]
     assert data.columns["in_world"] == ["1", ""]
+    assert data.columns["code"] == ["P1", "P2"]
     assert "method" not in data.columns
 
 

@@ -57,7 +57,8 @@ def layer(doc, outlines, world):
         "name": [e.get("name") or str(names[r]) for e, r in zip(entries, rows, strict=True)],
         "country": [BY_ALPHA3[doc["iso3"]].alpha2] * len(ids),
         "code": [
-            e.get("code") or (str(codes[r]) if r >= 0 else "") for e, r in zip(entries, rows, strict=True)
+            e.get("code") or (str(codes[r]) if r >= 0 else _iso(e["id"]))
+            for e, r in zip(entries, rows, strict=True)
         ],
         "type": [e.get("type", doc.get("type", "")) for e in entries],
         "source": [source] * len(ids),
@@ -67,6 +68,11 @@ def layer(doc, outlines, world):
         columns[f"name_{tag.replace('-', '_')}"] = [e.get("names", {}).get(tag, "") for e in entries]
     feats = dissolve.features(outlines, ids)
     return LayerData(STATES_LAYER, "polygon", columns, (source,), features=feats)
+
+
+def _iso(ident):
+    """The part of an ISO 3166-2 id after the country: "PS" of iso:ID-PS; empty for another id."""
+    return ident.partition("-")[2] if ident.startswith("iso:") else ""
 
 
 def name_spec(data):
