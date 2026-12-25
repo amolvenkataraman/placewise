@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "POL",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-pol, read 2026-12-25) says \"Boundaries from Head Office of Geodesy and Cartography, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "The gmina is the municipality, and its town the one addresses name: Kraków, Zakopane, Wieliczka.",
     "A powiat is a district. Warsaw is one gmina: its dzielnice are not in the file.",
     "Measured on 60,000 places: right for 94.9%, 79.7% as published."

@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "NOR",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-nor, read 2026-12-25) says \"Boundaries from Norwegian Mapping Authority, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "A kommune often holds several towns or is named for none (Ullensaker: Jessheim and Kløfta), and people write the town. Only the kommuner that are one town are marked, Oslo among them.",
     "Measured on 60,000 places: right for 67.6% as published, 53.0% with every kommune marked; with this record 67.4% before and 68.1% after, through the engine. Counting the smaller place the engine gives beside the town, every kommune marked would be right for 72.7%."
   ],

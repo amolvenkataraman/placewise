@@ -10,6 +10,8 @@ from pathlib import Path
 from placewise.constants import licences
 from placewise.constants.countries.countries import BY_ALPHA3
 
+from ..admin2 import candidates
+
 FOLDER = Path(__file__).resolve().parent.parent / "municipal_records"
 SCHEMA = 1
 DRAFT, CHECKED, REFUSED, DECISION = "draft", "checked", "refused", "needs-decision"
@@ -22,11 +24,11 @@ LAYERS = ("admin1", "admin2", "admin3", "admin4")
 AS_CITY, AS_TOWN = "city", "town"
 
 # upstreams whose terms refuse a file whatever its label says (placewise-data
-# research/admin2-sources.md): GADM and UN SALB (non-commercial), OpenStreetMap (share-alike), and
-# geoBoundaries relabelled by another publisher
-REFUSED_UPSTREAM = re.compile(
-    r"GADM|SALB|Second Administrative Level Boundaries|Open ?Street ?Map|\bOSM\b|Overture divisions", re.I
-)
+# research/admin2-sources.md): GADM and UN SALB (non-commercial), OpenStreetMap (share-alike).
+# COD-AB files of such an origin are refused by country too (candidates.COD_REFUSED), and others are
+# held (candidates.COD_HELD): neither can be built from
+REFUSED_UPSTREAM = re.compile(rf"{candidates.REFUSED_NAMES}|Overture divisions", re.I)
+COD_AB = "ocha-cod-ab"
 
 _KEYS = {
     "record": {"schema", "iso3", "status", "reasons", "source", "layers", "town", "filter", "clean",
@@ -102,7 +104,7 @@ def problems(doc, iso3=None):
         out.append(f"status {doc['status']!r} is not one of {', '.join(STATUSES)}")
     if not doc["reasons"] or not all(isinstance(r, str) and r.strip() for r in doc["reasons"]):
         out.append("reasons must say in words why the record has this status and level")
-    _source(out, doc["source"], doc["status"], "source")
+    _source(out, doc["source"], doc["status"], "source", doc["iso3"])
     _layers(out, doc)
     _rules(out, doc)
     return out
@@ -120,7 +122,7 @@ def _keys(out, value, kind, where):
     return True
 
 
-def _source(out, source, status, where):
+def _source(out, source, status, where, iso3):
     if not _keys(out, source, "source", where):
         return
     for key in ("id", "licence", "upstream", "date"):
@@ -138,6 +140,10 @@ def _source(out, source, status, where):
         out.append(f"{where}.id {source['id']} is a denied source")
     if hit := REFUSED_UPSTREAM.search(source["upstream"]):
         out.append(f"{where}.upstream names {hit.group()}: its terms refuse the file whatever its label")
+    elif source["id"] == COD_AB and (origin := candidates.COD_REFUSED.get(iso3)):
+        out.append(f"{where}: HDX says COD-AB's {iso3} comes from {origin}: its terms refuse the file")
+    elif source["id"] == COD_AB and (why := candidates.COD_HELD.get(iso3)):
+        out.append(f"{where}: COD-AB's {iso3} is held for the maintainer: {why}")
 
 
 def _layers(out, doc):
@@ -157,7 +163,7 @@ def _layers(out, doc):
             out.append(f"{where}.format {layer.get('format')!r} is not one of {', '.join(FORMATS)}")
             continue
         if "source" in layer:  # another publisher's file than the record's
-            _source(out, layer["source"], doc["status"], f"{where}.source")
+            _source(out, layer["source"], doc["status"], f"{where}.source", doc["iso3"])
         if layer["format"] == PACK:
             if not layer.get("pack"):
                 out.append(f"{where}: a layer of a published pack names it (pack)")

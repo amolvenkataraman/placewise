@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "ITA",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the provinces the units are matched to are the published pack's, from COD-AB, whose file of Italy is published by EuroGeographics (data.humdata.org, cod-ab-ita, read 2026-12-25). EuroGeographics' own licence isn't read yet (its site was out of reach).",
     "The comuni carry no province, so each goes to the province that holds most of it. The provinces and metropolitan cities are the world pack's admin 1 (its regions are above them)."
   ],
   "source": {

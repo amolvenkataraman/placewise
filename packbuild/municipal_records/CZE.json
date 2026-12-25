@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "CZE",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-cze, read 2026-12-25) says \"Boundaries from Land Survey Office, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "The obec is the municipality and the town addresses name: Český Krumlov, Karlovy Vary, Brno.",
     "Prague is one obec: its districts (Praha 1) are not in the file, and addresses write Praha.",
     "Measured on 60,000 places: right for 96.7%, 78.2% as published."

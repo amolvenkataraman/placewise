@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "PRT",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the publisher's page (data.humdata.org, cod-ab-prt, read 2026-12-25) says \"Boundaries from Directorate General for Territory, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
     "The município (concelho) is the municipality and the town addresses and people name: Lisboa, Sintra, Cascais, Funchal.",
     "The freguesia below it is a parish, which few people name on its own.",
     "The published pack already holds the concelhos, so its rows are marked."

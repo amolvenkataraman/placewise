@@ -18,15 +18,8 @@ def _place(ident, name):
 
 def _result(**fields):
     empty = dict.fromkeys(("country", "admin1", "admin2", "city", "locality", "sublocality"))
-    rest = {
-        "near": (),
-        "regions": (),
-        "within": (),
-        "water": None,
-        "disputed": None,
-        "label": "",
-        "sources": {},
-    }
+    rest = dict.fromkeys(("near", "regions", "within"), ()) | {"water": None, "disputed": None}
+    rest |= {"label": "", "sources": {}}
     return SimpleNamespace(**(empty | rest | fields))
 
 
