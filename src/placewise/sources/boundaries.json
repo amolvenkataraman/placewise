@@ -452,7 +452,8 @@
         "used_in": [
           "jpn/admin2",
           "jpn/prefectures",
-          "jpn/municipalities"
+          "jpn/municipalities",
+          "jpn-states/states"
         ],
         "downloads": {
           "n03": "https://nlftp.mlit.go.jp/ksj/gml/data/N03/N03-2026/N03-20260101_GML.zip"
@@ -489,6 +490,8 @@
           "deu/laender",
           "deu/kreise",
           "deu/gemeinden",
+          "deu-municipal/admin3",
+          "deu-states/states",
           "world/countries",
           "world/admin1"
         ],
@@ -519,6 +522,36 @@
           "admin_express": "https://data.geopf.fr/telechargement/download/ADMIN-EXPRESS-COG-CARTO/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01/ADMIN-EXPRESS-COG-CARTO_4-0__GPKG_WGS84G_FRA_2026-01-01.7z"
         },
         "notes": "Régions, départements (101 incl. overseas), arrondissements, EPCI and communes matching the Code officiel géographique of 1 January 2026; CARTO is the generalised edition for maps, WGS84 for all of France incl. overseas. IGN data are open under the Licence Ouverte 2.0 since 2021."
+      }
+    ],
+    "nld": [
+      {
+        "id": "bag-woonplaats",
+        "name": "Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster",
+        "url": "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&request=GetCapabilities",
+        "licence": "CC0-1.0",
+        "credit": "Kadaster, Basisregistratie Adressen en Gebouwen (BAG), woonplaatsen of 2026-12-25, PDOK, CC0 1.0",
+        "used_in": [
+          "nld-municipal/admin3"
+        ],
+        "downloads": {
+          "woonplaats": "https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&version=2.0.0&request=GetFeature&typeNames=bag:woonplaats&outputFormat=application/json&srsName=EPSG:4326&sortBy=identificatie&count=1000&startIndex=0"
+        },
+        "notes": "The service's capabilities (read 2026-12-25): AccessConstraints \"https://creativecommons.org/publicdomain/zero/1.0/deed.nl\", Fees \"none\". 2,503 woonplaatsen, the place names of Dutch addresses, each designated by its gemeente. The service is live and answers 1,000 rows at a time: the locked file is three pages one after another, as answered on 2026-12-25, and can't be downloaded again."
+      },
+      {
+        "id": "kadaster-bestuurlijke-gebieden",
+        "name": "Bestuurlijke Gebieden 2026, Kadaster",
+        "url": "https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml",
+        "licence": "CC-BY-4.0",
+        "credit": "Kadaster, Bestuurlijke Gebieden 2026 (Basisregistratie Kadaster), PDOK, https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml, CC BY 4.0; joined into provinces and simplified by placewise",
+        "used_in": [
+          "nld-states/states"
+        ],
+        "downloads": {
+          "gebieden": "https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/downloads/BestuurlijkeGebieden_2026.gpkg"
+        },
+        "notes": "The feed's rights (read 2026-12-25): \"https://creativecommons.org/licenses/by/4.0/deed.nl\". 342 gemeenten of 2026, each with its province's code; Dutch national grid (EPSG:28992). Without Bonaire, Saba and Sint Eustatius."
       }
     ],
     "gbr": [

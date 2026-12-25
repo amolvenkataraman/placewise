@@ -8,10 +8,11 @@ only by a reviewed commit. One entry per input:
      "url": "<the registry download URL>", "sha256": "...", "size": 4801304,
      "retrieved": "2026-12-15", "licence": "LicenseRef-public-domain", "archived": true}
 
-`kind` is "file" (one HTTP GET) or "pages" (a folder of ArcGIS service pages, whose `fetch` holds
-the recipe to ask for them again); `archived` false means no copy was taken (`note` says why), and
-then `sha256`, `size` and `retrieved` are null. The archive copy of an entry is
-`<archive>/<source>/<retrieved>/<file>` (packbuild.archive).
+`kind` is "file" (one HTTP GET), "pages" (a folder of ArcGIS service pages, whose `fetch` holds the
+recipe to ask for them again) or "extract" (made here from a publisher's larger files or from several
+answers of a service, as `fetch` and `note` say: no single download gives it again); `archived` false
+means no copy was taken (`note` says why), and then `sha256`, `size` and `retrieved` are null. The archive
+copy of an entry is `<archive>/<source>/<retrieved>/<file>` (packbuild.archive).
 
 **Builds read only locked bytes.** Every input a build reads (packbuild.fetch, the ArcGIS page
 fetchers, HydroLAKES) goes through `verify`, which refuses it unless sources.lock.json has an entry
@@ -281,6 +282,12 @@ def input_row(source, file, sha256, parts=None, lock=None):
         "sha256": sha256,
         "parts": None if parts is None else sorted(parts),
     }
+
+
+def recorded(pack):
+    """The inputs a pack was built from, if its record sits beside it (`inputs_path`), else None."""
+    record = inputs_path(Path(pack).with_suffix("") if Path(pack).suffix == ".pw" else pack)
+    return json.loads(record.read_text(encoding="utf-8"))["inputs"] if record.is_file() else None
 
 
 def write_inputs(pack_dir, inputs=None):

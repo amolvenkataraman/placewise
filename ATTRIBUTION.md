@@ -28,10 +28,12 @@ should still read each licence for its own obligations.
 | [All India Pincode Boundary (Department of Posts, Open Government Data Platform India)](https://www.data.gov.in/catalog/all-india-pincode-boundary-geo-json) | LicenseRef-GODL-India | ind/states, ind/districts, ind/pincodes, ind/regions |
 | [All India Pincode Directory (Department of Posts, Open Government Data Platform India)](https://www.data.gov.in/catalog/all-india-pincode-directory) | LicenseRef-GODL-India | ind/states, ind/districts, ind/pincodes, ind/post_offices, ind/regions |
 | [placewise curated datasets: names and airports (datasets/names, datasets/airports)](https://github.com/amolvenkataraman/placewise-data/tree/main/datasets) | CC-BY-4.0 | ind/states, ind/districts, hkg/districts, world/cities (alias columns), world/admin1 (alias columns), world/countries (alias columns), world/airports (served_city), package: constants/countries/city_aliases.py (generated) |
-| [National Land Numerical Information: Administrative Areas (N03), MLIT Japan](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html) | CC-BY-4.0 | jpn/admin2, jpn/prefectures, jpn/municipalities |
+| [National Land Numerical Information: Administrative Areas (N03), MLIT Japan](https://nlftp.mlit.go.jp/ksj/gml/datalist/KsjTmplt-N03-2026.html) | CC-BY-4.0 | jpn/admin2, jpn/prefectures, jpn/municipalities, jpn-states/states |
 | [Statistical sectors of Belgium 2026, Statbel](https://statbel.fgov.be/en/open-data/statistical-sectors-2026) | CC-BY-4.0 | bel-municipal/admin4, bel-states/states |
-| [Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG](https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html) | DL-DE-BY-2.0 | deu/admin2, deu/laender, deu/kreise, deu/gemeinden, world/countries, world/admin1 |
+| [Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG](https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html) | DL-DE-BY-2.0 | deu/admin2, deu/laender, deu/kreise, deu/gemeinden, deu-municipal/admin3, deu-states/states, world/countries, world/admin1 |
 | [ADMIN EXPRESS COG CARTO, IGN](https://geoservices.ign.fr/adminexpress) | etalab-2.0 | fra/admin2, fra/regions, fra/departements, fra/communes, fra-municipal/admin4, fra-states/states, world/countries, world/admin1 |
+| [Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster](https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&request=GetCapabilities) | CC0-1.0 | nld-municipal/admin3 |
+| [Bestuurlijke Gebieden 2026, Kadaster](https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml) | CC-BY-4.0 | nld-states/states |
 | [Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography](https://geoportal.statistics.gov.uk/) | OGL-UK-3.0 | gbr/admin2, gbr/lad, world/countries, world/admin1 |
 | [Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS](https://www.abs.gov.au/statistics/standards/australian-statistical-geography-standard-asgs/edition-3-july-2021-june-2026/access-and-downloads/digital-boundary-files) | CC-BY-4.0 | aus/admin2, aus/states, aus/lga |
 | [Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI](https://data.gov.tw/dataset/7441) | OGDL-Taiwan-1.0 | twn/counties, twn/admin2, twn/villages |
@@ -84,6 +86,7 @@ should still read each licence for its own obligations.
 | boundaries | kor | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap's parishes (ODbL) ship in the opt-in share-alike pack world-country-sa (docs/share-alike.md). See placewise-data research/china-family.md. |
 | boundaries | mex | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | nld | Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster, Bestuurlijke Gebieden 2026, Kadaster |
 | boundaries | pak | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | rus | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | twn | Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI |
@@ -137,6 +140,7 @@ should still read each licence for its own obligations.
   - Notice: Each source's credit is the provider's source note, the dataset and its URI; Daten geändert (data changed by placewise).
 - [Licence Ouverte / Open Licence 2.0 (Etalab)](https://www.data.gouv.fr/pages/legal/licences/etalab-2-0) (`etalab-2.0`): attribution; analysis: [research/licences/etalab-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/etalab-2.0.md)
   - Notice: Each source's credit names the producer, the dataset, its URL and the date of its last update.
+- [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
 - [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) (`OGL-UK-3.0`): attribution; analysis: [research/licences/OGL-UK-3.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-UK-3.0.md)
   - Notice: Contains public sector information licensed under the Open Government Licence v3.0 (or the attribution statement each provider specifies).
 - [Open Government Data License, version 1.0 (Taiwan)](https://data.gov.tw/license) (`OGDL-Taiwan-1.0`): attribution; analysis: [research/licences/OGDL-Taiwan-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGDL-Taiwan-1.0.md)
@@ -179,7 +183,6 @@ should still read each licence for its own obligations.
   Software without prior written authorization of the copyright holder.
   ```
 
-- [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`): public-domain; analysis: [research/licences/CC0-1.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CC0-1.0.md)
 - [Open Government Licence - Canada 2.0](https://open.canada.ca/en/open-government-licence-canada) (`OGL-Canada-2.0`): attribution; analysis: [research/licences/OGL-Canada-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/OGL-Canada-2.0.md)
 - [Community Data License Agreement - Permissive - Version 2.0](https://cdla.dev/permissive-2-0/) (`CDLA-Permissive-2.0`): attribution; analysis: [research/licences/CDLA-Permissive-2.0.md](https://github.com/amolvenkataraman/placewise-data/blob/main/research/licences/CDLA-Permissive-2.0.md)
 
@@ -427,6 +430,22 @@ Open data of the Federal Agency for Cartography and Geodesy under the Datenlizen
 - Website: https://geoservices.ign.fr/adminexpress
 
 Régions, départements (101 incl. overseas), arrondissements, EPCI and communes matching the Code officiel géographique of 1 January 2026; CARTO is the generalised edition for maps, WGS84 for all of France incl. overseas. IGN data are open under the Licence Ouverte 2.0 since 2021.
+
+## Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster
+
+- Credit: Kadaster, Basisregistratie Adressen en Gebouwen (BAG), woonplaatsen of 2026-12-25, PDOK, CC0 1.0
+- Licence: [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/) (`CC0-1.0`)
+- Website: https://service.pdok.nl/lv/bag/wfs/v2_0?service=WFS&request=GetCapabilities
+
+The service's capabilities (read 2026-12-25): AccessConstraints "https://creativecommons.org/publicdomain/zero/1.0/deed.nl", Fees "none". 2,503 woonplaatsen, the place names of Dutch addresses, each designated by its gemeente. The service is live and answers 1,000 rows at a time: the locked file is three pages one after another, as answered on 2026-12-25, and can't be downloaded again.
+
+## Bestuurlijke Gebieden 2026, Kadaster
+
+- Credit: Kadaster, Bestuurlijke Gebieden 2026 (Basisregistratie Kadaster), PDOK, https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml, CC BY 4.0; joined into provinces and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://service.pdok.nl/kadaster/brk-bestuurlijke-gebieden/atom/bestuurlijke_gebieden.xml
+
+The feed's rights (read 2026-12-25): "https://creativecommons.org/licenses/by/4.0/deed.nl". 342 gemeenten of 2026, each with its province's code; Dutch national grid (EPSG:28992). Without Bonaire, Saba and Sint Eustatius.
 
 ## Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography
 

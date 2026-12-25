@@ -13,8 +13,8 @@ RecordError = municipal.RecordError
 STATE_ID = re.compile(r"(iso:[A-Z]{2}-[A-Z0-9]{1,3}|ne:[A-Z]{3}[-+0-9?]+|codab:[A-Z0-9]+)")
 
 _KEYS = {
-    "record": {"schema", "iso3", "status", "reasons", "source", "units", "state", "moves", "states",
-               "type", "left_out", "replaced", "contested", "known_limits"},
+    "record": {"schema", "iso3", "status", "reasons", "source", "units", "filter", "state", "moves",
+               "states", "type", "left_out", "replaced", "contested", "known_limits"},
     "state": {"column", "matches", "within"},
     "move": {"units", "to", "why"},
     "replaced": {"ids", "why"},
@@ -49,11 +49,12 @@ def save(doc, folder=FOLDER):
 
 def as_municipal(doc, spec=None):
     """The record as packbuild.municipal_borders reads one, over the units (or another layer
-    `spec`): the same file, licence and outline rules."""
+    `spec`): the same file, licence and outline rules. `filter` is of the units alone."""
+    rules = {"filter": doc["filter"]} if spec is None and "filter" in doc else {}
     spec = dict(spec or doc["units"])
     level = spec.pop("level")
     out = {k: doc[k] for k in ("schema", "iso3", "status", "reasons", "source", "known_limits")}
-    return out | {"layers": {level: spec}, "town": level}
+    return out | rules | {"layers": {level: spec}, "town": level}
 
 
 def problems(doc, iso3=None):
@@ -61,7 +62,7 @@ def problems(doc, iso3=None):
     out = []
     if not _keys(out, doc, "record", "record"):
         return out
-    layers = [doc["units"]]
+    layers = [None]  # the units
     if _keys(out, doc["state"], "state", "state"):
         if ("column" in doc["state"]) == ("within" in doc["state"]):
             out.append("state: either column (of the units), or within (another layer of the publisher)")
@@ -69,7 +70,7 @@ def problems(doc, iso3=None):
         if "within" in doc["state"] and not doc["state"]["within"].get("source"):
             out.append("state.within.source must say whose file it is")
     for spec in layers:
-        if "level" not in spec:
+        if "level" not in (spec or doc["units"]):
             out.append("a layer says its level (admin2)")
         else:
             out += [p for p in municipal.problems(as_municipal(doc, spec), iso3) if p not in out]

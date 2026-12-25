@@ -24,6 +24,7 @@ The cache, the people (GHS-POP) and the dependencies are those of the town borde
 |---|---|
 | `source` | the units' publisher: `id`, `licence`, `upstream`, `date`, under the same licence rules as a town record |
 | `units` | the unit layer, as in the country's town record, with its `level` |
+| `filter` | units left out, as in a town record (`drop`: Germany's water areas) |
 | `state` | how a unit says its state: `column`, and `matches` with one group for a code inside it; or `within`, a layer of the publisher's states or provinces, for units that carry no code (each goes to the one holding most of it) |
 | `moves` | units a newer law gives to another state: `units` (id prefixes), `to`, `why` |
 | `left_out` | states not built, and why: the world pack's outline stands there |

@@ -174,3 +174,14 @@ def test_an_input_row_takes_the_lockfile_s_name_for_the_same_bytes(tmp_path, loc
     assert other["file"] == "xxx/table.csv" and other["parts"] is None
     lockfile.write_inputs(pack, [other])
     assert "does not accept" in lockfile.release_problems(pack, lockfile.load(lock))[0]
+
+
+def test_states_of_a_pack_are_made_from_that_pack_s_own_inputs(tmp_path, lock):
+    from packbuild.state_borders import build
+
+    (tmp_path / "xxx-2026.12.pw").write_bytes(b"pack")
+    doc = {"iso3": "XXX", "source": {"id": "alpha"}, "units": {"format": "pack", "pack": "xxx"}}
+    assert [r["file"] for r in build._inputs(doc, tmp_path)] == ["xxx/xxx-2026.12.pw"]  # refused: not raw
+    rows = [{"source": s, "file": f"{s}.csv", "sha256": "0a" * 32} for s in ("alpha", "beta")]
+    lockfile.write_inputs(tmp_path / "xxx-2026.12", rows)
+    assert build._inputs(doc, tmp_path) == [{**rows[0], "parts": ["XXX"]}]
