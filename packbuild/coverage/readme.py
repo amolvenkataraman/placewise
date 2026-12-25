@@ -118,7 +118,7 @@ def map_block(doc, report_name, countries):
         "",
         f"A country's colour is what a lookup answers there (de facto) for at least {pct}% of its people. "
         f"Below the greens, light-green stripes mark {grading.SOME} or more of the {len(grading.EXTRAS)} "
-        f"extras and dark-green stripes {grading.MOST} or more; {_worldwide()} are available worldwide, "
+        f"extras and dark-green stripes {grading.MOST} or more; {_worldwide(doc)} are available worldwide, "
         "so not counted. "
         f"How each level is decided, admin depth, names in local languages and every country's row are in "
         f"[`{DETAILS}`]({DETAILS}). The rules are placewise's `packbuild/coverage/grade.py`.",
@@ -242,7 +242,7 @@ def details(doc, report_name, countries):
         "any in the country. Below the greens, a country's extras show as stripes over its colour: "
         f"light green for {grading.SOME} or {grading.MOST - 1}, dark green for {grading.MOST} or more.",
         "",
-        f"Available worldwide, so not counted: {_worldwide()}. The world packs hold them for nearly every "
+        f"Available worldwide, so not counted: {_worldwide(doc)}. The world packs hold them for nearly every "
         "country; postcode points give the nearest code, not the area a place is in.",
         "",
         "Not counted as city boundaries: `world-towns`' built-up outlines (GHS-SMOD), which trace where "
@@ -304,8 +304,8 @@ def details(doc, report_name, countries):
     return "\n".join(w) + "\n"
 
 
-def _worldwide():
-    return ", ".join(grading.WORLDWIDE)
+def _worldwide(doc):
+    return ", ".join(grading.worldwide(doc))
 
 
 def replace_block(text, name, body):

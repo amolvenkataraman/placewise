@@ -46,6 +46,8 @@ pub const IND_DISTRICTS: &str = "districts";
 pub const IND_CITIES: &str = "cities";
 pub const IND_NEIGHBOURHOODS: &str = "neighbourhoods";
 pub const REGIONS: &str = "regions";
+/// The metro areas of any pack (naming::regions; placewise.constants.naming.METROS_LAYER)
+pub const METROS_LAYER: &str = "metros";
 /// The India pack's column flagging ground only India's view puts in India.
 pub const IND_VIEW_ONLY: &str = "india_view_only";
 
@@ -53,6 +55,10 @@ pub const IND_VIEW_ONLY: &str = "india_view_only";
 /// (placewise.constants.naming.STATES_LAYER). The usa and ind packs' own `states` have none and go
 /// by their packs' rules.
 pub const STATES_LAYER: &str = "states";
+/// How far from the official states a point still takes the nearest of them where the world pack's
+/// admin 1 is one they replaced (a `replaces` column): the strips where Natural Earth's border runs
+/// outside the country's own (placewise.constants.naming.REPLACED_KM).
+pub const REPLACED_KM: f64 = 10.0;
 /// The admin 2 layer of the country packs #25 and #24 add (naming::admin2): any pack, a `country`
 /// column per row (placewise.constants.naming.ADMIN2_LAYER)
 pub const ADMIN2_LAYER: &str = "admin2";
@@ -73,6 +79,17 @@ pub const METHOD_DERIVED: &str = "derived";
 /// The id of the world cities' row a municipal unit is, and of the city it is part of.
 pub const GEONAMES_FIELD: &str = "geonames";
 pub const CITY_GEONAMES_FIELD: &str = "city_geonames";
+/// The id of another unit of the packs that is the city a municipal unit is part of, where the
+/// world cities have no such place (Badung, for Kuta).
+pub const CITY_UNIT_FIELD: &str = "city_unit";
+/// The ids of the world cities' rows inside a municipal unit that are towns of their own, with a
+/// government of their own (Pattaya in Bang Lamung), LIST_SEPARATOR between them.
+pub const OWN_TOWNS_FIELD: &str = "own_towns";
+/// The tags, LIST_SEPARATOR between them, of a unit's `name_<tag>` names that are its town's official
+/// names, shown before the world pack's; "1": all of them.
+pub const TOWN_NAMES_FIELD: &str = "town_names";
+/// Between the values of a column that holds several.
+pub const LIST_SEPARATOR: char = '|';
 /// How often a derived unit was right where it was measured, in percent (`Place.codes`).
 pub const ACCURACY_FIELD: &str = "accuracy";
 /// A share-alike pack's name ends so (placewise.constants.packs.SHARE_ALIKE_SUFFIX): its admin 2

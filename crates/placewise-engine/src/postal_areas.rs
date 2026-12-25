@@ -33,7 +33,9 @@ struct Layer {
 /// The area a point is in.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Found {
+    /// the area
     pub layer: LayerId,
+    pub row: usize,
     pub place: PlaceRef,
     /// "derived", or "polygon" for an official area
     pub rule: Rule,
@@ -90,6 +92,7 @@ impl PostalAreas {
                 if let Ok(row) = usize::try_from(r) {
                     out[p] = Some(Found {
                         layer: l.units.key,
+                        row,
                         place: l.place[row],
                         rule: l.units.rule(r, Rule::Polygon),
                     });

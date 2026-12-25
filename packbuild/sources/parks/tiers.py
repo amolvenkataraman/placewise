@@ -188,6 +188,35 @@ _GENERATED = re.compile(r"(\d+|#\S*)$")  # PAD-US fills gaps with a manager name
 _OWNER_ONLY = re.compile(r"^(city|town|county|village|borough|township|state) of\b", re.IGNORECASE)
 _PLACEHOLDER = {"", "unknown", "unk", "none", "n/a", "na", "other", "private"}
 
+# CAPAD 2024 TYPE (Australia) -> (tier, designation), of the land and sea governments run. Most
+# "national parks" there are a state's, and carry the name all the same.
+CAPAD_TYPES = {
+    "National Park": (NATIONAL, "National Park"),
+    "National Park Aboriginal": (NATIONAL, "National Park"),  # Cape York, jointly managed
+    "National Park (Commonwealth)": (NATIONAL, "National Park"),  # Kakadu, Uluru-Kata Tjuta, Booderee
+    "CCA Zone 1 National Park": (NATIONAL, "National Park"),  # NSW's Community Conservation Areas
+    "Australian Marine Park": (NATIONAL, "Australian Marine Park"),
+    "Marine National Park": (STATE, "Marine National Park"),
+    "Marine Park": (STATE, "Marine Park"),  # but the Commonwealth's (capad.keep)
+    "State Park": (STATE, "State Park"),
+    "Wilderness Park": (STATE, "Wilderness Park"),
+    "Conservation Park": (STATE, "Conservation Park"),
+    "Regional Reserve": (STATE, "Regional Reserve"),
+    "State Conservation Area": (STATE, "State Conservation Area"),
+    "CCA Zone 3 State Conservation Area": (STATE, "State Conservation Area"),
+    "Wilderness Protection Area": (STATE, "Wilderness Protection Area"),
+    "Nature Reserve": (REGIONAL, "Nature Reserve"),
+    "Nature Conservation Reserve": (REGIONAL, "Nature Conservation Reserve"),
+    "Conservation Reserve": (REGIONAL, "Conservation Reserve"),
+    "Nature Recreation Area": (REGIONAL, "Nature Recreation Area"),
+    "Nature Park": (REGIONAL, "Nature Park"),
+    "Regional Park": (REGIONAL, "Regional Park"),
+    "State Reserve": (REGIONAL, "State Reserve"),
+    "Historic Site": (REGIONAL, "Historic Site"),
+}
+CAPAD_MIN_KM2 = 1.0  # tier 3 reserves smaller than this are left out, as Europe's
+CAPAD_NAMED = re.compile(r"\b(park|reserve|area|sanctuary|site|garden|gardens|refuge)\b", re.IGNORECASE)
+
 
 def name_tier(name):
     """The tier a name's own words give ("Kaziranga National Park" 1), or None."""

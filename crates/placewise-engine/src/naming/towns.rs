@@ -20,6 +20,33 @@ pub struct Answer {
     pub locality: Vec<i64>,
 }
 
+impl Answer {
+    /// Put the localities found in `rows` (a cities row per point).
+    pub fn over(&self, rows: &mut [i64]) {
+        for (row, &r) in rows.iter_mut().zip(&self.locality) {
+            if r >= 0 {
+                *row = r;
+            }
+        }
+    }
+
+    /// Take back the answers of the points `of` holds for.
+    pub fn clear(&mut self, of: impl Fn(usize) -> bool) {
+        for field in [
+            &mut self.town,
+            &mut self.place,
+            &mut self.city,
+            &mut self.locality,
+        ] {
+            for (p, r) in field.iter_mut().enumerate() {
+                if of(p) {
+                    *r = -1;
+                }
+            }
+        }
+    }
+}
+
 pub struct Towns {
     pub key: LayerId,
     country: std::sync::Arc<crate::catalog::Strs>,

@@ -6,7 +6,8 @@
 //! only to points the world pack places in that country, on ground whose data agrees (disputed
 //! areas keep the world answer). Elsewhere, the municipal unit a point is in ([`municipal`]), else
 //! the world-towns outline ([`towns`]); and admin 2 and 3 from any pack's `admin2` and `admin3`
-//! layers ([`admin2`]).
+//! layers ([`admin2`]). Metro areas and curated regions of any other pack join the point's regions
+//! ([`regions`]).
 //!
 //! The rules run in two steps around the GeoNames city score: [`Naming::boundaries`] (polygon
 //! lookups, and the admin1 correction the score must see), then [`Naming::names`].
@@ -19,7 +20,9 @@ pub mod common;
 pub mod ind;
 pub mod municipal;
 pub mod points;
+pub mod regions;
 pub mod rules;
+pub mod smaller;
 pub mod towns;
 pub mod units;
 pub mod usa;
@@ -41,6 +44,7 @@ use crate::worldview::Order;
 pub struct Tables {
     pub shore_km: f64,
     pub sublocality_km: f64,
+    pub sublocality_scored_km: f64,
     pub rural_place_km: f64,
     pub postal_city_km: f64,
     pub metro_city_km: f64,
@@ -79,6 +83,7 @@ impl Default for Tables {
         Self {
             shore_km: 1.0,
             sublocality_km: 2.0,
+            sublocality_scored_km: 6.0,
             rural_place_km: 8.0,
             postal_city_km: 20.0,
             metro_city_km: 25.0,
@@ -290,12 +295,15 @@ pub struct Named {
     pub answered: Vec<bool>,
     /// the municipal unit that named the locality and city, where one did
     pub town: Vec<Option<municipal::Town>>,
+    /// points in a unit that has towns of its own inside: the city score decided whether one of
+    /// them answers; empty: no such point
+    pub own_towns: Vec<bool>,
     /// points whose names the ZIP Code area they lie in had a say in
     pub by_zip: Vec<bool>,
     /// the source of the admin1 a rule corrected
     pub admin1: Vec<Option<(LayerId, Rule)>>,
-    /// every region containing the point (curated, then statistical), unsorted
-    pub regions: Vec<Vec<(LayerId, usize)>>,
+    /// every region containing the point (curated, then statistical, then any other pack's), unsorted
+    pub regions: Vec<Vec<(LayerId, usize, Rule)>>,
     /// how far the point is from a city it was given outside it
     pub city_km: Vec<Option<f64>>,
 }
@@ -306,6 +314,7 @@ impl Named {
             fields: std::array::from_fn(|_| vec![None; n]),
             answered: vec![false; n],
             town: vec![None; n],
+            own_towns: Vec::new(),
             by_zip: vec![false; n],
             admin1: vec![None; n],
             regions: vec![Vec::new(); n],
@@ -335,13 +344,13 @@ impl Named {
         if let Some(key) = curated {
             let (point, feature) = cat.polygons(key)?.query_every(lat, lon);
             for (q, f) in point.into_iter().zip(feature) {
-                self.regions[pts[q as usize]].push((key, f as usize));
+                self.regions[pts[q as usize]].push((key, f as usize, Rule::Polygon));
             }
         }
         for (key, rows) in statistical {
             for (j, &r) in rows.iter().enumerate() {
                 if r >= 0 {
-                    self.regions[pts[j]].push((*key, r as usize));
+                    self.regions[pts[j]].push((*key, r as usize, Rule::Polygon));
                 }
             }
         }
@@ -474,6 +483,8 @@ pub struct Naming {
     pub admin2: Option<admin2::Admin2>,
     /// the `admin3` layers of any pack (the share-alike packs')
     pub admin3: Option<admin2::Admin2>,
+    /// the metro areas and curated regions of any other pack
+    pub regions: Option<regions::Regions>,
 }
 
 impl Naming {
@@ -498,6 +509,7 @@ impl Naming {
             },
             admin2: admin2::Admin2::new(cat, ADMIN2_LAYER, ADMIN2)?,
             admin3: admin2::Admin2::new(cat, ADMIN3_LAYER, ADMIN3)?,
+            regions: regions::Regions::new(cat)?,
         })
     }
 

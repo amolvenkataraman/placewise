@@ -835,9 +835,14 @@ optionally `type`, `source` and `name_<tag>`:
 | `method` | all five | `derived`: the outline was drawn from other data; anything else is official |
 | `geonames` | all but `postal_areas` | the `id` of the world pack's `cities` row that is the town; empty: none |
 | `city_geonames` | all but `postal_areas` | the `id` of the city the unit is part of and people name; usually empty |
+| `city_unit` | `admin2`, `admin3`, `admin4` | that city as the `id` of another unit of any pack, where no `cities` row is it |
+| `own_towns` | `admin2`, `admin3`, `admin4` | the `id`s of the `cities` rows inside the unit that have a government of their own, `\|` between them |
+| `town_names` | `admin2`, `admin3`, `admin4` | the tags, `\|` between them, of the unit's `name_<tag>` names that are its town's official names; `1`: all of them |
 | `accuracy` | all five | percent of measured points the drawn outlines got right; empty: not measured |
 
-All are strings, and a missing column reads as empty. The rules that read them are in
+All are strings, and a missing column reads as empty. An official municipal unit's outline is land:
+it makes a point outside every country polygon land of its country, so waters a municipality
+administers are cut off first. The rules that read them are in
 [naming.md](naming.md#municipal-units) and [postal.md](postal.md#areas);
 `packbuild/municipal.py` sets them on a layer.
 
@@ -856,6 +861,7 @@ official first level, and decides the `admin1` in place of the world pack's outl
 | `code` | the part of the ISO 3166-2 code after the country's; empty: none |
 | `type`, `source` | optional |
 | `method` | optional; `derived`: drawn from other data, and never read as a state |
+| `replaces` | optional; ids of world `admin1` rows that no longer exist and whose ground the unit took, `\|` between them |
 | `in_world` | optional; `1`: the world pack this was built with has the unit, so the name index leaves it out |
 
 All are strings. `packbuild/state_borders` writes them (`packbuild/docs/states.md`).

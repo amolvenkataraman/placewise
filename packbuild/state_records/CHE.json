@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "iso3": "CHE",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Federal Office of Topography (swisstopo)",
+    "date": "2024-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:CHE\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:CH-ZH"
+    },
+    "002": {
+      "id": "iso:CH-BE"
+    },
+    "003": {
+      "id": "iso:CH-LU"
+    },
+    "004": {
+      "id": "iso:CH-UR"
+    },
+    "005": {
+      "id": "iso:CH-SZ"
+    },
+    "006": {
+      "id": "iso:CH-OW"
+    },
+    "007": {
+      "id": "iso:CH-NW"
+    },
+    "008": {
+      "id": "iso:CH-GL"
+    },
+    "009": {
+      "id": "iso:CH-ZG"
+    },
+    "010": {
+      "id": "iso:CH-FR"
+    },
+    "011": {
+      "id": "iso:CH-SO"
+    },
+    "012": {
+      "id": "iso:CH-BS"
+    },
+    "013": {
+      "id": "iso:CH-BL"
+    },
+    "014": {
+      "id": "iso:CH-SH"
+    },
+    "015": {
+      "id": "iso:CH-AR"
+    },
+    "016": {
+      "id": "iso:CH-AI"
+    },
+    "017": {
+      "id": "iso:CH-SG"
+    },
+    "018": {
+      "id": "iso:CH-GR"
+    },
+    "019": {
+      "id": "iso:CH-AG"
+    },
+    "020": {
+      "id": "iso:CH-TG"
+    },
+    "021": {
+      "id": "iso:CH-TI"
+    },
+    "022": {
+      "id": "iso:CH-VD"
+    },
+    "023": {
+      "id": "iso:CH-VS"
+    },
+    "024": {
+      "id": "iso:CH-NE"
+    },
+    "025": {
+      "id": "iso:CH-GE"
+    },
+    "026": {
+      "id": "iso:CH-JU"
+    }
+  },
+  "known_limits": [
+    "Borders of January 2024: Moutier, which moved from Bern to Jura on 1 January 2026, is still in Bern."
+  ],
+  "type": "Canton"
+}

@@ -91,9 +91,15 @@ fn a_unit_beats_the_outline_that_crosses_it_and_a_drawn_one_says_so() {
     let r = at(0.75, -139.365);
     assert_eq!(r.city.as_ref().unwrap().name, "Tinyville");
     assert!(r.matches["city"].relation == Relation::Within && !r.matches["city"].derived);
-    assert!(at(0.2, -139.5).matches["city"].derived);
-    let near = at(0.095, -139.5).matches["city"];
+    let drawn = at(0.2, -139.5).matches["city"];
+    assert!(drawn.derived && drawn.accuracy == Some(93.5));
+    let near = at(0.002, -139.5).matches["city"];
     assert!(near.relation == Relation::Near && near.derived);
+    // the smaller place inside the town is a point near, not a border
+    let r = at(0.765, -139.5);
+    assert_eq!(r.sublocality.as_ref().unwrap().name, "Alpha Docks");
+    let m = r.matches["sublocality"];
+    assert!(m.relation == Relation::Near && !m.derived && m.accuracy.is_none());
 }
 
 #[test]

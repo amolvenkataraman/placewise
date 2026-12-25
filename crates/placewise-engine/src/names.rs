@@ -19,6 +19,10 @@
 //! point's admin 1 (else country), and names every Place of its answer along it first, then
 //! along the Place's own order ([`resolve_at`]), so Bengaluru's India is ಭಾರತ, not भारत.
 //!
+//! A town a municipal unit is linked to (docs/naming.md, "Municipal units") takes the unit's
+//! official names where the pack says they are the town's (`town_names`), before the world pack's
+//! names in the same languages ([`official`]).
+//!
 //! [`Names`] indexes, per layer, its own table (a location pack's) and the tables of names packs
 //! that target it (joined on fid), built on first use.
 
@@ -332,6 +336,31 @@ struct LayerNames {
     extra: Vec<Arc<NamesTable>>,
     /// each row's fid (only when `extra` has tables)
     fids: Vec<u64>,
+    /// the world cities' rows: the official names municipal units give them
+    official: Option<official::Official>,
+}
+
+impl LayerNames {
+    /// Row `row`'s names, each table's in order, after the official ones.
+    fn cands(&self, row: usize) -> Vec<Cand<'_>> {
+        let mut out = Vec::new();
+        if let Some(own) = &self.own {
+            mark(own.entries(own.row(row)), &mut out);
+        }
+        if let Some(&fid) = self.fids.get(row) {
+            for t in &self.extra {
+                mark(t.entries(t.fid_run(fid)), &mut out);
+            }
+        }
+        match &self.official {
+            Some(o) => o.before(row, out),
+            None => out,
+        }
+    }
+
+    fn region(&self, row: usize) -> &str {
+        self.own.as_ref().map_or("", |own| own.region(row))
+    }
 }
 
 /// The names of every layer of an engine's packs, each layer's built on first use.
@@ -419,6 +448,7 @@ impl Names {
                 policy: meta.map(|m| m.policy.clone()).unwrap_or_default(),
                 extra,
                 fids,
+                official: official::Official::new(cat, id)?,
             }))
         };
         Ok(self.layers[id.index()].get_or_init(|| made).clone())
@@ -463,17 +493,7 @@ impl Names {
         };
         let point = self.point_of(cat, at)?;
         let point = point.as_ref().map(|(r, pl)| (r.as_str(), &pl.policy));
-        let mut cands = Vec::new();
-        let mut region = "";
-        if let Some(own) = &l.own {
-            mark(own.entries(own.row(row)), &mut cands);
-            region = own.region(row);
-        }
-        if let Some(&fid) = l.fids.get(row) {
-            for t in &l.extra {
-                mark(t.entries(t.fid_run(fid)), &mut cands);
-            }
-        }
+        let (cands, region) = (l.cands(row), l.region(row));
         let text = |i: Option<usize>| i.map(|i| cands[i].entry.text.to_string());
         let name = text(resolve_at(&cands, point, region, &l.policy, prefs));
         let name_en = text(english(&cands));
@@ -505,17 +525,7 @@ impl Names {
         };
         let point = self.point_of(cat, at)?;
         let point = point.as_ref().map(|(r, pl)| (r.as_str(), &pl.policy));
-        let mut cands = Vec::new();
-        let mut region = "";
-        if let Some(own) = &l.own {
-            mark(own.entries(own.row(row)), &mut cands);
-            region = own.region(row);
-        }
-        if let Some(&fid) = l.fids.get(row) {
-            for t in &l.extra {
-                mark(t.entries(t.fid_run(fid)), &mut cands);
-            }
-        }
+        let (cands, region) = (l.cands(row), l.region(row));
         Ok(resolve_at(&cands, point, region, &l.policy, prefs).map(|i| cands[i].entry.text.to_string()))
     }
 
@@ -666,5 +676,6 @@ pub fn replaces(over: &str, have: &str) -> bool {
     }
 }
 
+mod official;
 #[cfg(test)]
 mod tests;

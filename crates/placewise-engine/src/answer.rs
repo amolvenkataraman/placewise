@@ -115,6 +115,9 @@ pub struct Admin {
     pub home: Vec<i64>,
     /// with `home`, the admin1 row under the point before the view renamed or replaced it, or -1
     pub home_admin1: Vec<i64>,
+    /// on an island only a municipal unit draws ([`crate::islands`]), the admin1 row of that unit,
+    /// else -1; empty: no such point
+    pub island_admin1: Vec<i64>,
     /// outside every country polygon, the nearest country border at any distance, when the
     /// batch asked for it ([`crate::Engine::admin_answer_coast`]: the sea needs it); empty, or
     /// None for a point, where it was not measured
@@ -153,6 +156,7 @@ impl Admin {
             demoted: vec![-1; n],
             home: vec![-1; n],
             home_admin1: vec![-1; n],
+            island_admin1: Vec::new(),
             coast: Vec::new(),
         }
     }

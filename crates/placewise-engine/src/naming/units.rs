@@ -72,6 +72,11 @@ impl Units {
         Ok(layers)
     }
 
+    /// Whether any row's outline was drawn from other data.
+    pub fn any_derived(&self) -> bool {
+        self.derived.as_ref().is_some_and(|d| d.contains(&true))
+    }
+
     /// Whether row `r`'s outline was drawn from other data.
     pub fn is_derived(&self, r: usize) -> bool {
         self.derived.as_ref().is_some_and(|d| d[r])

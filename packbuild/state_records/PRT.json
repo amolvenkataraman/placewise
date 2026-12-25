@@ -1,0 +1,114 @@
+{
+  "schema": 1,
+  "iso3": "PRT",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code.",
+    "The islands' own districts are gone since 1976: the Azores and Madeira are one autonomous region each, as in the world pack."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Directorate General for Territory (DGT)",
+    "date": "2024-02-26"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "southern-europe",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:PRT\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:PT-01"
+    },
+    "002": {
+      "id": "iso:PT-02"
+    },
+    "003": {
+      "id": "iso:PT-03"
+    },
+    "004": {
+      "id": "iso:PT-04"
+    },
+    "005": {
+      "id": "iso:PT-05"
+    },
+    "006": {
+      "id": "iso:PT-06"
+    },
+    "007": {
+      "id": "iso:PT-07"
+    },
+    "008": {
+      "id": "iso:PT-08"
+    },
+    "009": {
+      "id": "iso:PT-09"
+    },
+    "010": {
+      "id": "iso:PT-10"
+    },
+    "011": {
+      "id": "iso:PT-11"
+    },
+    "012": {
+      "id": "iso:PT-12"
+    },
+    "013": {
+      "id": "iso:PT-13"
+    },
+    "014": {
+      "id": "iso:PT-14"
+    },
+    "015": {
+      "id": "iso:PT-15"
+    },
+    "016": {
+      "id": "iso:PT-16"
+    },
+    "017": {
+      "id": "iso:PT-17"
+    },
+    "018": {
+      "id": "iso:PT-18"
+    },
+    "020": {
+      "id": "iso:PT-20"
+    },
+    "028": {
+      "id": "iso:PT-30"
+    }
+  },
+  "known_limits": [
+    "Borders of February 2024."
+  ],
+  "type": "District",
+  "moves": [
+    {
+      "units": [
+        "codab:PRT.019.",
+        "codab:PRT.021.",
+        "codab:PRT.022.",
+        "codab:PRT.023.",
+        "codab:PRT.024.",
+        "codab:PRT.025.",
+        "codab:PRT.026.",
+        "codab:PRT.027."
+      ],
+      "to": "020",
+      "why": "the Azores' islands are one autonomous region"
+    },
+    {
+      "units": [
+        "codab:PRT.029."
+      ],
+      "to": "028",
+      "why": "Madeira and Porto Santo are one autonomous region"
+    }
+  ]
+}

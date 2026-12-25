@@ -1,10 +1,10 @@
-"""The park packs: usa-parks (NPS, USFS, PAD-US 4.1), can-parks (CPCAD), eur-parks (EEA Nationally
-designated areas) and world-parks (Wikidata points), read by crates/placewise-engine, parks.rs
-(docs/parks.md).
+"""The park packs: usa-parks (NPS, USFS, PAD-US 4.1), can-parks (CPCAD), aus-parks (CAPAD 2024),
+eur-parks (EEA Nationally designated areas) and world-parks (Wikidata points), read by
+crates/placewise-engine, parks.rs (docs/parks.md).
 
     uv run python -m packbuild.parks usa --version 2026.11   # out/usa-parks-2026.11/
     uv run python -m packbuild.parks usa-local --version 2026.11   # out/usa-parks-local-2026.11/
-    uv run python -m packbuild.parks can eur world --version 2026.11
+    uv run python -m packbuild.parks can aus eur world --version 2026.11
 
 Downloads land once in ~/.placewise/packbuild/ (packbuild.fetch.DEFAULT_CACHE, $PACKBUILD_CACHE): the
 agencies' ArcGIS services are read as query pages (packbuild.sources.parks._rest), the USFS
@@ -25,7 +25,7 @@ from pathlib import Path
 from . import names
 from .fetch import DEFAULT_CACHE, add_keep_downloads, delete_downloads
 from .layer import write_pack
-from .sources.parks import _common, cpcad, eea, wikidata
+from .sources.parks import _common, capad, cpcad, eea, wikidata
 from .sources.parks.usa import nps, padus, usfs
 
 log = logging.getLogger(__name__)
@@ -36,6 +36,7 @@ PACKS = {
     "usa": "usa-parks",
     "usa-local": "usa-parks-local",
     "can": "can-parks",
+    "aus": "aus-parks",
     "eur": "eur-parks",
     "world": "world-parks",
 }
@@ -59,11 +60,15 @@ def can_rows(cache_dir, refresh=False):
     return cpcad.parks(cpcad.fetch(cache_dir, refresh))
 
 
+def aus_rows(cache_dir, refresh=False):
+    return capad.parks(capad.fetch(cache_dir, refresh))
+
+
 def eur_rows(cache_dir, refresh=False):
     return eea.parks(eea.fetch(cache_dir, refresh))
 
 
-ROWS = {"usa": usa_rows, "usa-local": usa_rows, "can": can_rows, "eur": eur_rows}
+ROWS = {"usa": usa_rows, "usa-local": usa_rows, "can": can_rows, "aus": aus_rows, "eur": eur_rows}
 
 
 def build_layers(region, cache_dir, refresh=False):

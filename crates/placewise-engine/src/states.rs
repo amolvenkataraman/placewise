@@ -11,6 +11,9 @@
 //!   decides the country: a national file's idea of its border is one side's.
 //! - A point in no unit (off the shore they are clipped to) takes the nearest within the shore snap
 //!   where that is another state than the world pack's.
+//! - Where the world pack's admin1 no longer exists (Kenya's provinces, a `replaces` column of the
+//!   units that took its ground), a point in no unit takes the nearest within REPLACED_KM: beside
+//!   the border, where Natural Earth's line runs outside the file's, the old one is no answer.
 //! - An outline drawn from other data (`method` "derived") is no state border and is never read.
 
 use std::collections::{BTreeMap, BTreeSet};
@@ -19,7 +22,7 @@ use placewise_pack::{Container, Error};
 
 use crate::answer::Rule;
 use crate::catalog::{Catalog, LayerId};
-use crate::consts::STATES_LAYER;
+use crate::consts::{REPLACED_KM, STATES_LAYER};
 use crate::naming::units::Units;
 
 /// The unit a point takes.
@@ -37,6 +40,8 @@ pub struct Found {
 #[derive(Default)]
 pub struct States {
     layers: Vec<(Units, Vec<i64>)>,
+    /// per layer, the world admin1s its units replaced
+    replaced: Vec<BTreeSet<i64>>,
     /// per row of each layer, whether it may answer
     usable: Vec<Vec<bool>>,
     /// the world admin1s the worldview tables have entries about, which keep their outlines
@@ -63,6 +68,13 @@ impl States {
                 .iter()
                 .map(|id| row_of_id.get(id).copied().unwrap_or(-1))
                 .collect();
+            let old = cat.strs_or_empty(units.key, "replaces")?;
+            let gone = old.iter().flat_map(|ids| ids.split('|'));
+            let gone = gone.filter_map(|id| row_of_id.get(id).copied());
+            out.replaced.push(
+                gone.filter(|w| !out.listed.contains(w) && !row.contains(w))
+                    .collect(),
+            );
             let usable = row
                 .iter()
                 .enumerate()
@@ -83,7 +95,8 @@ impl States {
     }
 
     /// Per point the unit of its country (`code`; None: not asked) that holds it, or, where no unit
-    /// does, the nearest within `shore_km` if that isn't the world admin1 `now` has.
+    /// does, the nearest within `shore_km` if that isn't the world admin1 `now` has, or within
+    /// REPLACED_KM if that one is gone.
     pub fn find<C: Container>(
         &self,
         cat: &Catalog<C>,
@@ -94,7 +107,7 @@ impl States {
         shore_km: f64,
     ) -> Result<Vec<Option<Found>>, Error> {
         let mut out = vec![None; lat.len()];
-        for ((units, admin1), usable) in self.layers.iter().zip(&self.usable) {
+        for (((units, admin1), usable), gone) in self.layers.iter().zip(&self.usable).zip(&self.replaced) {
             let pts: Vec<usize> = (0..lat.len())
                 .filter(|&i| out[i].is_none() && code[i].is_some_and(|c| units.countries.contains(c)))
                 .collect();
@@ -116,10 +129,13 @@ impl States {
                     miss.push(p);
                 }
             }
-            let near = units.nearest(cat, lat, lon, code, &miss, shore_km, |r| usable[r])?;
-            for (&p, (_, r)) in miss.iter().zip(near) {
-                if r >= 0 && (admin1[r as usize] < 0 || admin1[r as usize] != now[p]) {
-                    out[p] = Some(found(r, Rule::Nearest));
+            let (old, kept): (Vec<usize>, Vec<usize>) = miss.iter().partition(|&&p| gone.contains(&now[p]));
+            for (pts, km) in [(old, REPLACED_KM), (kept, shore_km)] {
+                let near = units.nearest(cat, lat, lon, code, &pts, km, |r| usable[r])?;
+                for (&p, (_, r)) in pts.iter().zip(near) {
+                    if r >= 0 && (admin1[r as usize] < 0 || admin1[r as usize] != now[p]) {
+                        out[p] = Some(found(r, Rule::Nearest));
+                    }
                 }
             }
         }

@@ -17,6 +17,7 @@ from ..municipal_borders.read.geometry import THIN_M
 from . import record as rec
 
 E7 = 1e7
+LOST = 0.005  # the share of its units' ground a state may differ by, for overlaps and seams
 _M_PER_E7 = 6_371_008.8 * math.pi / 180 / E7
 
 
@@ -83,16 +84,21 @@ def _within(shapes, parents):
 
 def polygon(feature):
     """A placewise Feature as a valid shapely shape in 1e-7 degrees (whole numbers: shared
-    vertices stay shared)."""
+    vertices stay shared). Its outlines are joined one by one: a city given as its wards has outlines
+    side by side, and mending them as one shape would cut out whatever two of them share."""
     import shapely
 
-    polys = []
+    polys, drawn = [], 0.0
     for o in feature.outlines:
         rings = [np.round(np.array(r, dtype=np.float64)[:, ::-1] * E7) for r in o.rings if len(r) >= 3]
         if rings:
-            polys.append(shapely.Polygon(rings[0], rings[1:]))
-    shape = shapely.MultiPolygon(polys)
-    return shape if shape.is_valid else shapely.make_valid(shape)
+            polys.append(shapely.make_valid(shapely.Polygon(rings[0], rings[1:])))
+            areas = [shapely.Polygon(r).area for r in rings]
+            drawn += areas[0] - sum(areas[1:])
+    shape = shapely.union_all(polys)
+    if shape.area < (1 - LOST) * drawn:
+        raise rec.RecordError(f"{feature.id}: {shape.area / drawn:.1%} of its outlines' ground")
+    return shape
 
 
 def dissolve(shapes, keys):
@@ -106,15 +112,23 @@ def dissolve(shapes, keys):
     out = {}
     for key in sorted(by_state):
         whole = shapely.set_precision(shapely.union_all(by_state[key]), 1.0)
-        out[key] = tuple(o for p in shapely.get_parts(whole) if (o := _outline(p)) is not None)
-        if not out[key]:
-            raise rec.RecordError(f"state {key} has no outline")
+        out[key] = tuple(_outline(p) for p in _polygons(whole))
+        given, made = sum(s.area for s in by_state[key]), sum(p.area for p in _polygons(whole))
+        if not out[key] or abs(made - given) > LOST * given:
+            raise rec.RecordError(f"state {key} has {made / given:.1%} of its units' ground")
     return out
 
 
+def _polygons(shape):
+    """The polygons of any shape, at any depth: units that touch in a line leave the line beside them."""
+    import shapely
+
+    if shape.geom_type == "Polygon":
+        return [shape] if shape.area else []
+    return [p for part in getattr(shape, "geoms", ()) for p in _polygons(shapely.make_valid(part))]
+
+
 def _outline(poly):
-    if poly.geom_type != "Polygon" or not poly.area:
-        return None  # a line where two units only touch
     rings = [poly.exterior, *(r for r in poly.interiors if not _seam(r))]
     return Outline(tuple(_latlon(np.asarray(r.coords)[:-1]) for r in rings))
 

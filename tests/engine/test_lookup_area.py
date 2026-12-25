@@ -126,7 +126,11 @@ def check(geo, area, n, rng):
         want = ident(a.result, f)
         for p, r in zip(points, found, strict=True):
             assert ident(r, f) == want, (area, f, p)
-    if not LABEL_FIELDS & set(a.straddles):
+    # a sublocality in a label leads it: where it straddles, the area's label has none
+    leads = "sublocality" in a.straddles and any(
+        r.label_parts and r.label_parts[0].field == "sublocality" for r in found
+    )
+    if not (LABEL_FIELDS & set(a.straddles) or leads):
         for p, r in zip(points, found, strict=True):
             assert FROM_SHORE.sub("", r.label) == a.result.label, (area, p)
     for key, (low, high) in a.distances.items():

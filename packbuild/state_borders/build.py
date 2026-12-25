@@ -8,6 +8,7 @@ from pathlib import Path
 
 from placewise.constants.countries.countries import BY_ALPHA3
 from placewise.constants.naming import STATES_LAYER
+from placewise.model import Feature
 
 from .. import archive, lockfile
 from ..layer import LayerData, write_pack
@@ -20,6 +21,7 @@ from . import record as rec
 log = logging.getLogger(__name__)
 VERSION = "2026.12.2"
 CREATED = "2026-12-25T00:00:00Z"
+SHARED = 0.05  # of the ground of either, for a state to have replaced an old admin1
 RANK = Rank(base=0.7)  # as a small admin1's of the world pack
 
 
@@ -57,16 +59,44 @@ def layer(doc, outlines, world):
         "name": [e.get("name") or str(names[r]) for e, r in zip(entries, rows, strict=True)],
         "country": [BY_ALPHA3[doc["iso3"]].alpha2] * len(ids),
         "code": [
-            e.get("code") or (str(codes[r]) if r >= 0 else "") for e, r in zip(entries, rows, strict=True)
+            e.get("code") or (str(codes[r]) if r >= 0 else _iso(e["id"]))
+            for e, r in zip(entries, rows, strict=True)
         ],
         "type": [e.get("type", doc.get("type", "")) for e in entries],
         "source": [source] * len(ids),
         "in_world": ["1" if r >= 0 else "" for r in rows],
     }
+    if "replaced" in doc:
+        columns["replaces"] = replaces(doc, [outlines[k] for k in ids], admin1, known)
     for tag in sorted({t for e in entries for t in e.get("names", {})}):
         columns[f"name_{tag.replace('-', '_')}"] = [e.get("names", {}).get(tag, "") for e in entries]
     feats = dissolve.features(outlines, ids)
     return LayerData(STATES_LAYER, "polygon", columns, (source,), features=feats)
+
+
+def replaces(doc, outlines, admin1, known):
+    """Per state, the ids of the record's `replaced` admin1s whose ground it took, "|" between them:
+    those it shares SHARED of its own ground with, or of theirs."""
+    import shapely
+
+    if missing := [i for i in doc["replaced"]["ids"] if i not in known]:
+        raise rec.RecordError(f"{doc['iso3']}: replaced {missing} are not in the world pack")
+    shapes = [dissolve.polygon(Feature(o, {}, "")) for o in outlines]
+    out = [[] for _ in shapes]
+    for ident in sorted(doc["replaced"]["ids"]):
+        old = dissolve.polygon(admin1.feature(known[ident]))
+        shared = [shapely.intersection(old, s).area for s in shapes]
+        took = [k for k, a in enumerate(shared) if a > SHARED * min(old.area, shapes[k].area)]
+        if not took:
+            raise rec.RecordError(f"{doc['iso3']}: no state took the ground of {ident}")
+        for k in took:
+            out[k].append(ident)
+    return ["|".join(ids) for ids in out]
+
+
+def _iso(ident):
+    """The part of an ISO 3166-2 id after the country: "PS" of iso:ID-PS; empty for another id."""
+    return ident.partition("-")[2] if ident.startswith("iso:") else ""
 
 
 def name_spec(data):

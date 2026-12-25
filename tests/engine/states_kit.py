@@ -23,6 +23,11 @@ UNITS = [
     ((0.00, -140.00, 0.55, -139.30), "iso:XA-S", "Province du Sud", "XA", "S", "Province", ""),
     ((0.00, -139.30, 1.00, -138.95), "iso:XA-E", "East Province", "XA", "E", "Province", ""),
 ]
+# North Province no longer exists: the Midlands took its ground, but for the strip its file leaves out
+SINCE = [
+    ((0.50, -139.90, 0.97, -139.30), "iso:XA-M", "Midlands", "XA", "M", "Province", ""),
+    ((0.00, -139.90, 0.50, -139.30), "iso:XA-S", "Province du Sud", "XA", "S", "Province", ""),
+]
 UNUSABLE = [
     ((0.0, -139.0, 1.0, -138.5), "iso:XB-Q", "Drawn Region", "XB", "Q", "Region", "derived"),
     ((0.0, -139.0, 1.0, -138.5), "iso:XA-S", "Stray Province", "XB", "S", "Region", ""),
@@ -47,9 +52,9 @@ def layer(rows, **more):
     return LayerData("states", "polygon", columns | more, ("synthetic",), features=features)
 
 
-def write(out, name, rows, covers):
+def write(out, name, rows, covers, **more):
     about = {"kind": "country", "covers": list(covers), "requires": ["world"]}
-    data = layer(rows)
+    data = layer(rows, **more)
     names = build_names([data], [name_spec(data)])
     return write_pack(out, name, "2026.11", [data], created=CREATED, about=about, names=names)
 

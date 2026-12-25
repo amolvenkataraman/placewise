@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "iso3": "NGA",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Office of the Surveyor General of the Federation (OSGOF), eHealth, United Nations Cartographic Section",
+    "date": "1996-10-01"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "western-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:NGA\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:NG-AB"
+    },
+    "002": {
+      "id": "iso:NG-AD"
+    },
+    "003": {
+      "id": "iso:NG-AK"
+    },
+    "004": {
+      "id": "iso:NG-AN"
+    },
+    "005": {
+      "id": "iso:NG-BA"
+    },
+    "006": {
+      "id": "iso:NG-BY"
+    },
+    "007": {
+      "id": "iso:NG-BE"
+    },
+    "008": {
+      "id": "iso:NG-BO"
+    },
+    "009": {
+      "id": "iso:NG-CR"
+    },
+    "010": {
+      "id": "iso:NG-DE"
+    },
+    "011": {
+      "id": "iso:NG-EB"
+    },
+    "012": {
+      "id": "iso:NG-ED"
+    },
+    "013": {
+      "id": "iso:NG-EK"
+    },
+    "014": {
+      "id": "iso:NG-EN"
+    },
+    "015": {
+      "id": "iso:NG-FC"
+    },
+    "016": {
+      "id": "iso:NG-GO"
+    },
+    "017": {
+      "id": "iso:NG-IM"
+    },
+    "018": {
+      "id": "iso:NG-JI"
+    },
+    "019": {
+      "id": "iso:NG-KD"
+    },
+    "020": {
+      "id": "iso:NG-KN"
+    },
+    "021": {
+      "id": "iso:NG-KT"
+    },
+    "022": {
+      "id": "iso:NG-KE"
+    },
+    "023": {
+      "id": "iso:NG-KO"
+    },
+    "024": {
+      "id": "iso:NG-KW"
+    },
+    "025": {
+      "id": "iso:NG-LA"
+    },
+    "026": {
+      "id": "iso:NG-NA"
+    },
+    "027": {
+      "id": "iso:NG-NI"
+    },
+    "028": {
+      "id": "iso:NG-OG"
+    },
+    "029": {
+      "id": "iso:NG-ON"
+    },
+    "030": {
+      "id": "iso:NG-OS"
+    },
+    "031": {
+      "id": "iso:NG-OY"
+    },
+    "032": {
+      "id": "iso:NG-PL"
+    },
+    "033": {
+      "id": "iso:NG-RI"
+    },
+    "034": {
+      "id": "iso:NG-SO"
+    },
+    "035": {
+      "id": "iso:NG-TA"
+    },
+    "036": {
+      "id": "iso:NG-YO"
+    },
+    "037": {
+      "id": "iso:NG-ZA"
+    }
+  },
+  "known_limits": [
+    "Local government areas of 1996, the last time a state was made."
+  ],
+  "type": "State"
+}

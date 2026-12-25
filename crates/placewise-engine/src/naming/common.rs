@@ -189,7 +189,7 @@ pub fn rows_within(index: &PointIndex<'_>, lat: f64, lon: f64, km: f64) -> Vec<(
 
 /// Per point (positions `pts` of the batch, nearest-first candidates in `c`), the nearest
 /// GeoNames candidate within max_km whose point lies in the point's own `feature` of layer
-/// `key`, whose feature code isn't excluded and whose name `skip(j, name)` doesn't drop.
+/// `key`, whose feature code isn't excluded and which `skip(j, row, name)` doesn't drop.
 #[allow(clippy::too_many_arguments)]
 pub fn geonames_inside<C: Container>(
     cat: &Catalog<C>,
@@ -201,7 +201,7 @@ pub fn geonames_inside<C: Container>(
     c: &CitiesAnswer,
     max_km: f64,
     excluded: &[String],
-    mut skip: impl FnMut(usize, &str) -> bool,
+    mut skip: impl FnMut(usize, usize, &str) -> bool,
 ) -> Result<Vec<i64>, Error> {
     let k = c.local.len() / c.city.len().max(1);
     let mut out = vec![-1i64; pts.len()];
@@ -232,7 +232,7 @@ pub fn geonames_inside<C: Container>(
         if out[j] >= 0 || f != feature[j] {
             continue;
         }
-        if !skip(j, names.get(r)) {
+        if !skip(j, r, names.get(r)) {
             out[j] = r as i64;
         }
     }
@@ -253,7 +253,7 @@ pub fn geonames_inside<C: Container>(
             pick_holds(region, limits, &c, usize::try_from(out[j]).ok(), |r| {
                 let ok = eligible(r)
                     && cities.inside(cat, key, &[r]).map_err(|e| e.to_string())? == [feature[j]]
-                    && !skip(j, names.get(r));
+                    && !skip(j, r, names.get(r));
                 Ok(ok.then_some(Usable { tier: 0, reach }))
             })
             .map_err(|why| format!("places: {why}"))

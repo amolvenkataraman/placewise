@@ -39,6 +39,8 @@ pub enum Maker {
     Area(&'static str, &'static [&'static str], TypeOf),
     /// `naming._common.region_maker`
     Region(TypeOf),
+    /// a `metros` row: a region, official or modelled ("method" in its codes says "derived")
+    Metro,
     /// `naming._points.point_maker`
     Points(&'static str),
     /// `naming.admin2.make`: an area whose rows may carry their own source
@@ -166,6 +168,8 @@ impl Makers {
             add(p, ADMIN4_LAYER, Maker::Municipality, &mut m);
             add(p, MUNICIPALITIES_LAYER, Maker::Municipality, &mut m);
             add(p, POSTAL_AREAS_LAYER, Maker::PostalArea, &mut m);
+            add(p, METROS_LAYER, Maker::Metro, &mut m);
+            add(p, REGIONS, Maker::Region(CURATED), &mut m);
         }
         // parks, water and postcodes as their steps choose them (parks.rs, water.rs, postal.rs),
         // without reading their data
@@ -454,6 +458,17 @@ impl<C: Container> Facts<'_, C> {
                 out.bbox = self.bbox(p)?;
                 codes(self, &mut out, &["kind", "type", "country"])?;
                 out.r#type = self.type_of(layer, row, ty)?;
+            }
+            Maker::Metro => {
+                out.kind = kind::REGION.into();
+                out.point = self.point(p)?;
+                out.bbox = self.bbox(p)?;
+                codes(self, &mut out, &["country", GEONAMES_FIELD, METHOD_FIELD, "year"])?;
+                out.r#type = self.type_of(layer, row, TypeOf::Field("type"))?;
+                let own = self.column(layer, "source")?.get(row).to_string();
+                if !own.is_empty() {
+                    out.source = Some(own);
+                }
             }
             Maker::Points(k) => {
                 out.kind = k.into();

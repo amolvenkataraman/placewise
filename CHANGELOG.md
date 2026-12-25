@@ -27,8 +27,11 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
 - **Towns by their borders.** Where a pack marks a country's municipalities, `locality` and `city`
   are the town whose borders hold the point, not the best-scoring town near it or an urban outline
   that crosses its limits. Towns and postcode areas drawn from open addresses, where no official
-  borders exist, say so: rule `derived` in `sources`, and `Match.derived`. Data without such units
-  answers as before ([docs/naming.md](docs/naming.md#municipal-units)).
+  borders exist, say so: rule `derived` in `sources`, and `Match.derived`, with `Match.accuracy`
+  where they were measured. A smaller place inside the town is the `sublocality`, and leads the
+  label where the point answered it before ("Göreme, Nevşehir, Türkiye"). Islands the world pack
+  doesn't draw take their country from the unit that holds them. Data without such units answers as
+  before ([docs/naming.md](docs/naming.md#municipal-units)).
 - **States by their borders.** Where a pack holds a country's official states or provinces, they decide
   `admin1` in place of Natural Earth's line, which is off by a kilometre and more. The state keeps its
   id and names, `sources["admin1"]` names the layer, and data without such units answers as before

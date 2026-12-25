@@ -217,7 +217,7 @@ impl Can {
             x.c,
             t.rural_place_km,
             &t.city_excluded,
-            |_, _| false,
+            |_, _, _| false,
         )?;
         drop(of_names);
         for (&j, r) in rural.iter().zip(found) {

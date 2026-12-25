@@ -1,0 +1,51 @@
+{
+  "schema": 1,
+  "iso3": "CRI",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Nacional de Estadística y Censos (INEC)",
+    "date": "2022-06-21"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "world-country",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:CRI\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:CR-SJ"
+    },
+    "002": {
+      "id": "iso:CR-A"
+    },
+    "003": {
+      "id": "iso:CR-C"
+    },
+    "004": {
+      "id": "iso:CR-H"
+    },
+    "005": {
+      "id": "iso:CR-G"
+    },
+    "006": {
+      "id": "iso:CR-P"
+    },
+    "007": {
+      "id": "iso:CR-L"
+    }
+  },
+  "known_limits": [
+    "Borders of 2022."
+  ],
+  "type": "Province"
+}

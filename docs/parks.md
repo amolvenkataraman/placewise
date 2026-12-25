@@ -40,6 +40,7 @@ CPCAD gets the same rule. The engine and search skip such rows in older packs.
 | `usa-parks-local` | `parks_local` (polygons): city and county parks, optional beside usa-parks | PAD-US 4.1 (public domain) |
 | `can-parks` | the same four | CPCAD December 2025 (OGL-Canada 2.0) |
 | `eur-parks` | `parks_national`, `parks_state`, `parks_regional`: 36 European countries, optional; in data 2026.11.1 only | EEA Nationally designated areas, July 2026 (CC BY 4.0); English names from Wikidata (CC0) |
+| `aus-parks` | the same three: Australia, optional; not released, its licence is not settled (below) | CAPAD 2024 (DCCEEW) |
 | `world-parks` | `park_points` (points) | Wikidata (CC0) |
 
 - Without `usa-parks-local`, city and county parks (Central Park) are neither in `within` nor found
@@ -97,6 +98,13 @@ simplified to 10 m); sites reported only as a point are skipped.
 - **Natura 2000** is not used: it repeats NatDA's protected land under habitat-directive names
   (often in the national language), and the places people name (national parks, nature parks,
   reserves) are national designations already.
+
+## Australia (aus-parks)
+
+`packbuild/sources/parks/capad.py` reads the Collaborative Australian Protected Areas Database 2024:
+2,940 parks. Its areas agree with CAPAD's own within 2% for all but three parks under 1 km². **Not
+released:** the national portal gives the 2024 edition's licence as "Not Specified", and only a copy of
+it says CC BY 4.0. The source is not in the registry until that is settled.
 
 ## Points without outlines (India and the rest of the world)
 

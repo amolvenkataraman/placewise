@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "iso3": "KEN",
+  "status": "draft",
+  "reasons": [
+    "Dissolved from the publisher's own second level, which carry the first level's code.",
+    "The 47 counties, the first level since 2013, not the world pack's old provinces."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Independent Electoral and Boundaries Commission (IEBC)",
+    "date": "2018-07-03"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "eastern-africa",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:KEN\\.(\\d+)\\."
+  },
+  "states": {
+    "001": {
+      "id": "iso:KE-28",
+      "name": "Mombasa",
+      "code": "28"
+    },
+    "002": {
+      "id": "iso:KE-19",
+      "name": "Kwale",
+      "code": "19"
+    },
+    "003": {
+      "id": "iso:KE-14",
+      "name": "Kilifi",
+      "code": "14"
+    },
+    "004": {
+      "id": "iso:KE-40",
+      "name": "Tana River",
+      "code": "40"
+    },
+    "005": {
+      "id": "iso:KE-21",
+      "name": "Lamu",
+      "code": "21"
+    },
+    "006": {
+      "id": "iso:KE-39",
+      "name": "Taita/Taveta",
+      "code": "39"
+    },
+    "007": {
+      "id": "iso:KE-07",
+      "name": "Garissa",
+      "code": "07"
+    },
+    "008": {
+      "id": "iso:KE-46",
+      "name": "Wajir",
+      "code": "46"
+    },
+    "009": {
+      "id": "iso:KE-24",
+      "name": "Mandera",
+      "code": "24"
+    },
+    "010": {
+      "id": "iso:KE-25",
+      "name": "Marsabit",
+      "code": "25"
+    },
+    "011": {
+      "id": "iso:KE-09",
+      "name": "Isiolo",
+      "code": "09"
+    },
+    "012": {
+      "id": "iso:KE-26",
+      "name": "Meru",
+      "code": "26"
+    },
+    "013": {
+      "id": "iso:KE-41",
+      "name": "Tharaka-Nithi",
+      "code": "41"
+    },
+    "014": {
+      "id": "iso:KE-06",
+      "name": "Embu",
+      "code": "06"
+    },
+    "015": {
+      "id": "iso:KE-18",
+      "name": "Kitui",
+      "code": "18"
+    },
+    "016": {
+      "id": "iso:KE-22",
+      "name": "Machakos",
+      "code": "22"
+    },
+    "017": {
+      "id": "iso:KE-23",
+      "name": "Makueni",
+      "code": "23"
+    },
+    "018": {
+      "id": "iso:KE-35",
+      "name": "Nyandarua",
+      "code": "35"
+    },
+    "019": {
+      "id": "iso:KE-36",
+      "name": "Nyeri",
+      "code": "36"
+    },
+    "020": {
+      "id": "iso:KE-15",
+      "name": "Kirinyaga",
+      "code": "15"
+    },
+    "021": {
+      "id": "iso:KE-29",
+      "name": "Murang'a",
+      "code": "29"
+    },
+    "022": {
+      "id": "iso:KE-13",
+      "name": "Kiambu",
+      "code": "13"
+    },
+    "023": {
+      "id": "iso:KE-43",
+      "name": "Turkana",
+      "code": "43"
+    },
+    "024": {
+      "id": "iso:KE-47",
+      "name": "West Pokot",
+      "code": "47"
+    },
+    "025": {
+      "id": "iso:KE-37",
+      "name": "Samburu",
+      "code": "37"
+    },
+    "026": {
+      "id": "iso:KE-42",
+      "name": "Trans Nzoia",
+      "code": "42"
+    },
+    "027": {
+      "id": "iso:KE-44",
+      "name": "Uasin Gishu",
+      "code": "44"
+    },
+    "028": {
+      "id": "iso:KE-05",
+      "name": "Elgeyo/Marakwet",
+      "code": "05"
+    },
+    "029": {
+      "id": "iso:KE-32",
+      "name": "Nandi",
+      "code": "32"
+    },
+    "030": {
+      "id": "iso:KE-01",
+      "name": "Baringo",
+      "code": "01"
+    },
+    "031": {
+      "id": "iso:KE-20",
+      "name": "Laikipia",
+      "code": "20"
+    },
+    "032": {
+      "id": "iso:KE-31",
+      "name": "Nakuru",
+      "code": "31"
+    },
+    "033": {
+      "id": "iso:KE-33",
+      "name": "Narok",
+      "code": "33"
+    },
+    "034": {
+      "id": "iso:KE-10",
+      "name": "Kajiado",
+      "code": "10"
+    },
+    "035": {
+      "id": "iso:KE-12",
+      "name": "Kericho",
+      "code": "12"
+    },
+    "036": {
+      "id": "iso:KE-02",
+      "name": "Bomet",
+      "code": "02"
+    },
+    "037": {
+      "id": "iso:KE-11",
+      "name": "Kakamega",
+      "code": "11"
+    },
+    "038": {
+      "id": "iso:KE-45",
+      "name": "Vihiga",
+      "code": "45"
+    },
+    "039": {
+      "id": "iso:KE-03",
+      "name": "Bungoma",
+      "code": "03"
+    },
+    "040": {
+      "id": "iso:KE-04",
+      "name": "Busia",
+      "code": "04"
+    },
+    "041": {
+      "id": "iso:KE-38",
+      "name": "Siaya",
+      "code": "38"
+    },
+    "042": {
+      "id": "iso:KE-17",
+      "name": "Kisumu",
+      "code": "17"
+    },
+    "043": {
+      "id": "iso:KE-08",
+      "name": "Homa Bay",
+      "code": "08"
+    },
+    "044": {
+      "id": "iso:KE-27",
+      "name": "Migori",
+      "code": "27"
+    },
+    "045": {
+      "id": "iso:KE-16",
+      "name": "Kisii",
+      "code": "16"
+    },
+    "046": {
+      "id": "iso:KE-34",
+      "name": "Nyamira",
+      "code": "34"
+    },
+    "047": {
+      "id": "iso:KE-110"
+    }
+  },
+  "known_limits": [
+    "The world pack still has the eight provinces the constitution of 2010 ended (in 2013), so each county but Nairobi answers itself, in the file's Latin spelling."
+  ],
+  "type": "County",
+  "contested": [
+    "The Ilemi triangle and Migingo stay with the worldview tables."
+  ],
+  "replaced": {
+    "ids": [
+      "iso:KE-200",
+      "iso:KE-300",
+      "iso:KE-400",
+      "iso:KE-500",
+      "iso:KE-600",
+      "iso:KE-700",
+      "iso:KE-800"
+    ],
+    "why": "the provinces ended with the 47 counties of 2013"
+  }
+}

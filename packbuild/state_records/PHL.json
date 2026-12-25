@@ -831,5 +831,12 @@
     "Borders of 2018, with the two Maguindanaos of 2022.",
     "The world pack calls Manila \"Metro Manila\" (ne:PHL-5543).",
     "The file still has Bonifacio Global City and the ten \"Embo\" barangays in Makati; the Supreme Court gave them to Taguig in 2023."
-  ]
+  ],
+  "replaced": {
+    "ids": [
+      "iso:PH-MAG",
+      "ne:PHL-4932"
+    ],
+    "why": "Maguindanao split in 2022 into del Norte and del Sur; Zamboanga City, which the world pack has as \"Zamboanga Peninsula\", is a unit of its own here"
+  }
 }

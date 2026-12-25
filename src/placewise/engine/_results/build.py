@@ -16,6 +16,7 @@ fields, for the overrides' relabel.
 """
 
 from placewise import _core
+from placewise.constants import lookup
 from placewise.model import LabelPart, Match, Nearby, Relation, Result
 
 # the place fields, as crates/placewise-engine results/label.rs PLACE_FIELDS
@@ -55,8 +56,8 @@ def build(geo, lat, lon, found, locked, prefs=None):
                 near=tuple(nearby(e) for e in near[i]), airport=nearby(airport[i]), water=nearby(water[i]),
                 disputed=None if d is None else admin.disputed(*d, locked, view_prefs), sources=sources[i],
                 matches={
-                    k: _WITHIN if rel == "within" and not derived else Match(_RELATIONS[rel], km, derived)
-                    for k, rel, km, derived in matches[i]
+                    k: _WITHIN if rel == "within" and not drawn[0] else Match(_RELATIONS[rel], km, *drawn)
+                    for k, rel, km, *drawn in matches[i]
                 },
                 data_version=data_version,
             )
@@ -71,6 +72,13 @@ def _places(geo, spec, prefs):
     "", "sublocality" or "admin2"; a borough, a post office's area or a view's unit or name keeps
     the name its rule gives it)."""
     return geo.layers.places(spec, prefs if geo.names.any else None)
+
+
+def _sublocality_leads(get):
+    """Whether the label names the sublocality before the locality (results/label.rs): by its
+    source, or, where a rename cites its rule as the source, by the label as it was."""
+    source, parts = (get("sources") or {}).get("sublocality") or "", get("label_parts")
+    return source.endswith(f":{lookup.SCORE}") or bool(parts and parts[0].field == "sublocality")
 
 
 def compose(label_settings, fields):
@@ -100,5 +108,6 @@ def compose(label_settings, fields):
         label_settings.style, label_settings.template, bool(label_settings.parks), places,
         regions[0].name if regions else None, parks, airport.place.name if airport else None,
         water.place.name if water else None, country.name_en if country else None,
+        _sublocality_leads(get),
     )  # fmt: skip
     return label, tuple(LabelPart(*p) for p in made_of)
