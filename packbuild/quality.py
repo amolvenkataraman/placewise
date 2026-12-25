@@ -12,6 +12,8 @@ over the whole release, not over the place that was reported:
   only, whatever the language.
 - `local-name`: a city of LOCAL_NAME_POPULATION or more, or a capital, where people write in
   another script has a name in it. Hong Kong's Central was "Victoria", in English alone.
+- `borrowed-name` (packbuild.quality_names): no city is shown under its neighbour's name. Data
+  2026.12.1 showed Miraflores in Lima as "san borja" and Motril as "Salobreña".
 - `uninhabited`: a disputed area no city of the world pack lies in is decided by a record of its own,
   not by the one that takes whatever no other record covers. Nine islands were never looked at.
 - `areas`: at a point inside each disputed area, the de facto answer is the holder areas.json
@@ -62,6 +64,7 @@ from . import languages
 from .ind import retired
 from .osm.extract import representative_point
 from .quality_ids import check_ids
+from .quality_names import check_borrowed_names
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -322,6 +325,7 @@ def run(release, names, data, previous, unchanged=()):
     return [
         *check_names(geo, points, table, LANGUAGES),
         *check_local_names(geo, languages_in(folder / "languages")),
+        *check_borrowed_names(geo),
         *check_uninhabited(geo, areas),
         *check_areas(geo, areas),
         *check_search(geo),
