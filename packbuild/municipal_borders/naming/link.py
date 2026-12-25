@@ -25,7 +25,7 @@ from math import ceil
 import numpy as np
 
 from .. import record as rec
-from .names import FUZZY, key, similarity, unlike, without
+from .names import FUZZY, QUALIFIED, key, script, similarity, unlike, without
 from .towns import NEVER, SECTION
 
 NEAR_KM = 5.0
@@ -41,6 +41,7 @@ class Links:
     unlinked: list = field(default_factory=list)  # (unit number, biggest town inside or -1)
     rollups: list = field(default_factory=list)  # (city town number, units, why)
     problems: list = field(default_factory=list)
+    dropped: list = field(default_factory=list)  # (unit number, the wrong name, town): unlink_misnamed
 
 
 def link(level, towns, doc):
@@ -82,6 +83,8 @@ def link(level, towns, doc):
     if doc.get("clean", {}).get("accents_from_geonames"):
         _accents(level, towns, index)
     _review(out, level, towns, inside, by_unit, index)
+    if doc.get("clean", {}).get("unlink_misnamed"):
+        _unlink_misnamed(out, level, towns)
     if doc["town"] == level.name:
         _rollups(out, level, towns, inside, doc, index)
     return out
@@ -200,6 +203,8 @@ def _city(towns, inside, units, name):
 
 
 def _roll(out, level, towns, city, units, rule, what):
+    if city < 0 and units and rule.get("optional"):
+        return  # a group without a town of its name keeps its units' own names
     if city < 0 or not units:
         out.problems.append(f"rollups: {what}: " + ("no such town" if units else "no unit matches"))
         return
@@ -215,6 +220,15 @@ def summary(out):
     return dict(sorted(Counter(out.how.values()).items()))
 
 
+def _unlink_misnamed(out, level, towns):
+    """Drop the links that would show a wrong name; the record's own stay."""
+    for k, shown, _, t in misnamed(out, level, towns)[0]:
+        if out.how[k] != "record":
+            out.dropped.append((k, shown, t))
+            out.how.pop(k)
+            level.units[k].geonames = ""
+
+
 def misnamed(links, level, towns):
     """Links whose town an answer would show under a name unlike the official one: [(unit number,
     the name shown, the official one, town)], and [(city, the name shown, its stored one)] for
@@ -223,7 +237,26 @@ def misnamed(links, level, towns):
     for k, unit in enumerate(level.units):
         if unit.municipal and unit.geonames in index:
             t = index[unit.geonames]
-            if unlike(towns.shown[t], (unit.name, *unit.names.values(), *unit.published)):
+            official = (unit.name, *unit.names.values(), *unit.published)
+            english = towns.english[t] if towns.english else ""
+            if unlike(towns.shown[t], official):
                 out.append((k, towns.shown[t], unit.name, t))
+            elif QUALIFIED.search(english) and unlike(english, official):
+                out.append((k, english, unit.name, t))
     cities = [(c, towns.shown[c], towns.name[c]) for c, *_ in links.rollups]
     return out, [x for x in cities if unlike(x[1], (x[2],))]
+
+
+def respelled(level, towns):
+    """Links whose town an answer shows in another spelling than the official name, though it is the
+    same name: [(unit number, the name shown, town)]. "Paranaque City" for Parañaque: a curated name
+    in placewise-data puts that right and keeps the town's id and its names in other languages."""
+    index, out = towns.index(), []
+    for k, unit in enumerate(level.units):
+        if unit.municipal and unit.geonames in index:
+            t = index[unit.geonames]
+            official = (unit.name, *unit.names.values())
+            same_script = script(towns.shown[t]) in {script(o) for o in official}
+            if same_script and towns.shown[t] not in official and not unlike(towns.shown[t], official):
+                out.append((k, towns.shown[t], t))
+    return out

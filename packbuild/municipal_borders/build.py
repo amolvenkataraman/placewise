@@ -13,7 +13,7 @@ from .. import lockfile
 from ..layer import write_pack
 from ..names import LayerNames, Rank
 from ..names import build as build_names
-from . import flag
+from . import flag, tables
 from . import record as rec
 from .naming import link, towns
 from .read import files, units
@@ -29,6 +29,7 @@ def run(docs, out, cache, packs, version=VERSION):
     """Build every record of `docs`; returns the .pw paths. Records whose town is a layer of the
     same published pack are marked in one copy of it."""
     published, paths = defaultdict(list), []
+    languages = tables.policy(files.pack_path(packs, "world"))
     for doc in docs:
         if doc["status"] not in rec.BUILDABLE:
             raise rec.RecordError(f"{doc['iso3']} is {doc['status']}: {'; '.join(doc['reasons'])}")
@@ -39,10 +40,10 @@ def run(docs, out, cache, packs, version=VERSION):
         if spec["format"] == rec.PACK:
             published[spec["pack"]].append((doc, level))
         else:
-            paths.append(_write(doc, level, Path(out), version))
+            paths.append(_write(doc, level, Path(out), version, languages))
     for pack, marked in sorted(published.items()):
         target = Path(out) / f"{pack}-{version}.pw"
-        flag.write(files.pack_path(packs, pack), target, version, marked)
+        flag.write(files.pack_path(packs, pack), target, version, marked, languages)
         paths.append(target)
     return paths
 
@@ -65,7 +66,7 @@ def about(doc, level):
     }
 
 
-def _write(doc, level, out, version):
+def _write(doc, level, out, version, languages):
     from ..pack3.convert import convert
 
     code = BY_ALPHA3[doc["iso3"]].alpha2
@@ -85,7 +86,8 @@ def _write(doc, level, out, version):
     lockfile.write_inputs(path, [_input(doc, level.name)])
     target = out / f"{name}-{version}.pw"
     target.unlink(missing_ok=True)
-    report = convert(path, target, level=19, threads=2)
+    named = (tables.names([(code, level)]), languages, {})
+    report = convert(path, target, level=19, threads=2, names=named)
     target.with_suffix(".report.json").write_text(json.dumps(report, indent=1) + "\n", encoding="utf-8")
     log.info("%s: %d units, %.1f MB", target.name, len(level.units), target.stat().st_size / 1e6)
     return target

@@ -137,6 +137,14 @@ def _lists(level, links, known, of_unit):
             [us[k].id, official, shown, known.ids[t], round(float(of_unit[k]))]
             for k, shown, official, t in wrong
         ],
+        "unlinked_misnamed": [
+            [us[k].id, us[k].name, shown, known.ids[t], round(float(of_unit[k]))]
+            for k, shown, t in links.dropped
+        ],
+        "respelled": [
+            [us[k].id, us[k].name, shown, known.ids[t], round(float(of_unit[k]))]
+            for k, shown, t in link.respelled(level, known)
+        ],
         "misnamed_cities": [[known.ids[c], stored, shown] for c, shown, stored in cities],
         "unlinked": [
             [us[k].id, us[k].name, round(float(of_unit[k])), town(t) if t >= 0 else ""] for k, t in unlinked
@@ -199,6 +207,14 @@ def _details(v, worst):
         lines.append("\nShown under a name unlike the official one (people, unit | shown | town):")
         lines += [f"  {p:>10,}  {i} {n} | {s} | {t}" for i, n, s, t, p in v["misnamed"][: 2 * worst]]
         lines += [f"  city  {name} | {s} | {t}" for t, name, s in v["misnamed_cities"]]
+    if v["unlinked_misnamed"]:
+        big = sorted(v["unlinked_misnamed"], key=lambda x: -x[4])[:worst]
+        more = "; ".join(f"{name} ({shown})" for _, name, shown, *_ in big)
+        lines.append(f"\nNot linked, for the town's wrong name ({len(v['unlinked_misnamed'])}): {more}")
+    if v["respelled"]:
+        big = sorted(v["respelled"], key=lambda x: -x[4])[:worst]
+        more = "; ".join(f"{shown} for {name}" for _, name, shown, *_ in big)
+        lines.append(f"\nShown in another spelling ({len(v['respelled'])}): {more}")
     if v["suggested_detail"]:
         lines.append("\nPerhaps roll up (city: unit, its places, writing its own name / the city):")
         for city, us in v["suggested_detail"][:worst]:

@@ -3,7 +3,9 @@
   "iso3": "IDN",
   "status": "draft",
   "reasons": [
-    "The kecamatan is the place addresses name below the kabupaten; a kota's or Jakarta's kecamatan also gives its city."
+    "The kecamatan is the place, and the kota or kabupaten it is in the city: Ubud, Gianyar.",
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Measured on 2026-12-25 with places visible to anybody: 80 to 89% of them write the kabupaten or kota and 10% the kecamatan, so the roll-ups carry this level."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -36,7 +38,10 @@
   },
   "town": "admin3",
   "known_limits": [
-    "Borders of 2020: kecamatan made since then are missing."
+    "Borders of 2020: kecamatan made since then are missing.",
+    "A kabupaten without a town of its name (Badung, Deli Serdang, Manggarai Barat) gives no city: only the kecamatan answers.",
+    "A kabupaten and a kota of one name (Bogor, Bandung, Malang) give the same city, the kota's town, though the kabupaten isn't governed from there: people write both by the name alone. To be confirmed by the maintainer.",
+    "A town whose name in the world pack is wrong or says what it is (\"Selçuk district\") isn't linked to it: it answers with its official name and has no names in other languages."
   ],
   "filter": {
     "not_municipal": [
@@ -51,8 +56,215 @@
     {
       "by": "adm2_pcode",
       "name": "adm2_name",
-      "matches": "^Kota (?!Jakarta|Baru$)(.+)$",
+      "matches": "^Kota (?!Jakarta|Baru$|Tidore|Sawah)(.+)$",
       "why": "a kecamatan of a kota: the kota is the city"
+    },
+    {
+      "by": "adm2_pcode",
+      "name": "adm2_name",
+      "matches": "^(?!Kota )(.+)$",
+      "optional": true,
+      "why": "a kecamatan of a kabupaten with a town of the same name: people write that name"
+    },
+    {
+      "city": "geonames:1626649",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID1303"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1648473",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3201"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1626381",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3202"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1650357",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3204"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1624647",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3206"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1646170",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3209"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1649378",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3216"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1636884",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3308"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1627896",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3322"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1631766",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3326"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1624494",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3328"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1648580",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3505"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1640660",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3506"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1636722",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3507"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1630634",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3513"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1632033",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3514"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1635111",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3516"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1636930",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3519"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1625084",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3603"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1627549",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID3604"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1648759",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID5206"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:2057087",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID5303"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1643837",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID7502"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:1626542",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID9107"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
+    },
+    {
+      "city": "geonames:2082600",
+      "where": {
+        "column": "adm2_pcode",
+        "equals": "ID9403"
+      },
+      "why": "a kabupaten around the kota of the same name: people write the name alone"
     },
     {
       "city": "geonames:1642911",
@@ -62,5 +274,8 @@
       },
       "why": "Jakarta's kotas are one city"
     }
-  ]
+  ],
+  "clean": {
+    "unlink_misnamed": true
+  }
 }

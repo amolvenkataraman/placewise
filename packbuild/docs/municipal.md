@@ -56,9 +56,17 @@ decision: read the diff, take out what is wrong, and check again (a rename can m
 
 **Shown under a name unlike the official one** lists linked units whose town an answer would call
 something else in the country's own language, because GeoNames or Wikidata has a wrong name (Lima's
-Miraflores is "san borja"). Where the shown name is wrong, set the unit's link to `""`, so that it
-answers with its official name, and say why in `known_limits`. Old, short and second-language names
-are listed too: those are not wrong.
+Miraflores is "san borja") or one that says what the place is ("Selçuk district"). Where the shown
+name is wrong, set the unit's link to `""`, so that it answers with its official name, and say why in
+`known_limits`. Where most are, `"clean": {"unlink_misnamed": true}` leaves all of them unlinked and
+the report's `unlinked_misnamed` lists them. An unlinked town has no names in other languages, so this
+is for until placewise-data has the right names (the unit's own, in the source's languages, are in
+the pack's names table). Old, short and second-language names are listed too:
+those are not wrong.
+
+**Shown in another spelling** ("Paranaque City" for Parañaque) is for a curated name in
+placewise-data's `datasets/names/overrides.json`, not for unlinking: the town keeps its id and its
+names in other languages. The JSON report's `respelled` lists them all.
 
 This is a development measure from data anybody can see. The score of a country is taken by somebody else,
 from borders and addresses the builder never saw: don't tune a record until this number is 100.
