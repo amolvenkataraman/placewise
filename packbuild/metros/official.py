@@ -1,10 +1,14 @@
 """Official metro areas: a country's own list of the units each is made of, drawn as their union.
 
 A list is a JSON file (placewise-data `datasets/metros/<iso3>.json`): `country`, `status`, `source` (a
-registry id), `year`, `definition` (whose list it is, with its URL), `pack` and `layer` (the published
-units the members are rows of) and `metros`, each with `id`, `name` (as published, in `language`),
-`short_name`, `type` (as published), `members` and `not_drawn` (the names of members the pack has no
-unit for, usually []). A country with a list has no modelled areas."""
+registry id), `year`, `definition` (whose list it is, with its URL), `units` (the layers of finished packs
+the members are rows of, best first: a member comes from the first that has it), `complete` and `metros`,
+each with `id`, `name` (as published, in `language`), `short_name`, `type` (as published), `members` and
+`not_drawn` (the names of members no layer has a unit for, usually []).
+
+A country with a complete list has no modelled areas. Where a country has no list of all of them, only
+laws that make some (`complete` false: Barcelona's, Greater Santiago's), the modelled ones stay, but for
+those whose city an official one holds."""
 
 import json
 from dataclasses import dataclass
@@ -19,7 +23,7 @@ from ..regions_layer import feature_rings, region_area_km2, union
 from .fua import NAMED_PEOPLE
 
 STATUSES = ("draft", "approved")
-FIELDS = {"country", "status", "language", "source", "year", "definition", "pack", "layer", "metros"}
+FIELDS = {"country", "status", "language", "source", "year", "definition", "units", "complete", "metros"}
 SLIVER_KM2 = 0.5  # a smaller hole is two members' borders overlapping, not a unit left out
 METRO_FIELDS = {"id", "name", "short_name", "type", "members", "not_drawn"}
 
@@ -50,8 +54,8 @@ def load(folder, drafts=False):
 
 
 def check(doc, where):
-    if set(doc) != FIELDS or doc["status"] not in STATUSES:
-        raise ListError(f"{where}: needs exactly {sorted(FIELDS)}, status one of {STATUSES}")
+    if set(doc) != FIELDS or doc["status"] not in STATUSES or not doc["units"]:
+        raise ListError(f"{where}: needs exactly {sorted(FIELDS)}, status one of {STATUSES}, and units")
     owner, ids = {}, set()
     for m in doc["metros"]:
         if set(m) != METRO_FIELDS or not m["members"]:
@@ -66,20 +70,47 @@ def check(doc, where):
     return doc
 
 
-def draw(doc, layer):
-    """A list's metro areas as Officials, from the open layer its members are rows of."""
-    rows = {ident: r for r, ident in enumerate(layer.column("id"))}
+def units(layers, wanted, open_layer):
+    """({unit id: feature}, the registry ids of their outlines) of the wanted ids, each from the first of
+    `layers` that has it; `open_layer("jpn-states/states")` gives an open polygon layer."""
+    found, sources = {}, set()
+    for name in layers:
+        opened = open_layer(name)
+        rows = [(i, u) for i, u in enumerate(opened.column("id")) if u in wanted and u not in found]
+        found |= {u: opened.feature(i) for i, u in rows}
+        if "source" in opened.fields:
+            column = opened.column("source")
+            sources |= {column[i] for i, _ in rows}
+        elif rows:
+            sources |= set(opened.sources)
+    return found, sources
+
+
+def draw(doc, open_layer):
+    """(a list's metro areas as Officials, the registry ids of their units' outlines)."""
+    wanted = {u for m in doc["metros"] for u in m["members"]}
+    found, sources = units(doc["units"], wanted, open_layer)
     out = []
     for m in doc["metros"]:
-        if missing := [u for u in m["members"] if u not in rows]:
-            raise ListError(f"{m['id']}: no unit {', '.join(missing)} in the {doc['pack']} pack")
-        rings = feature_rings([layer.feature(rows[u]) for u in m["members"]])
-        feature = filled(union(m["id"], rings))
+        if missing := [u for u in m["members"] if u not in found]:
+            raise ListError(f"{m['id']}: no unit {', '.join(missing)} in {', '.join(doc['units'])}")
+        feature = filled(union(m["id"], feature_rings([found[u] for u in m["members"]])))
         out.append(
             Official(doc["country"], doc["source"], doc["year"], doc["language"], m["id"], m["name"],
                      m["short_name"], m["type"], feature)
         )  # fmt: skip
-    return out
+    return out, sources
+
+
+def replaced(areas, drawn, places):
+    """The modelled areas left beside the drawn official ones: not those whose city one of them holds."""
+    held = np.zeros(len(areas), dtype=bool)
+    lat, lon = (np.array([axis[a.city] for a in areas]) for axis in (places.lat, places.lon))
+    for m in drawn:
+        ours = np.flatnonzero([a.country == m.country for a in areas])
+        for outline in m.feature.outlines:
+            held[ours] |= outline.contains(lat[ours], lon[ours])
+    return [a for a, out in zip(areas, held.tolist(), strict=True) if not out]
 
 
 def filled(feature):

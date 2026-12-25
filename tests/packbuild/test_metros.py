@@ -104,7 +104,7 @@ def metro(ident, members, **more):
 
 def listing(*metros):
     return {"country": "XA", "status": "draft", "language": "es", "source": "s", "year": "2020",
-            "definition": "d", "pack": "xaa", "layer": "admin2", "metros": list(metros)}  # fmt: skip
+            "definition": "d", "units": ["xaa/admin2"], "complete": True, "metros": list(metros)}  # fmt: skip
 
 
 def test_a_list_is_checked():
@@ -125,6 +125,8 @@ BOXES = {"u1": [(0, 0), (1, 0), (1, 1), (0, 1)], "u2": [(0, 1), (1, 1), (1, 2), 
 class Units:
     """Two units side by side."""
 
+    fields, sources = {"id": "str"}, ("borders",)
+
     def column(self, _):
         return list(BOXES)
 
@@ -133,11 +135,12 @@ class Units:
 
 
 def test_a_union_has_no_inner_border_and_no_missing_member():
-    (one,) = official.draw(listing(metro("a", ["u1", "u2"])), Units())
+    ((one,), sources) = official.draw(listing(metro("a", ["u1", "u2"])), lambda name: Units())
+    assert sources == {"borders"}  # the pack credits whoever drew the units
     assert len(one.feature.outlines) == 1 and len(one.feature.outlines[0].rings) == 1
     assert one.feature.outlines[0].contains(0.5, 1.5) and one.feature.outlines[0].contains(0.5, 0.5)
-    with pytest.raises(official.ListError, match="no unit u9 in the xaa pack"):
-        official.draw(listing(metro("a", ["u1", "u9"])), Units())
+    with pytest.raises(official.ListError, match="no unit u9 in xaa/admin2"):
+        official.draw(listing(metro("a", ["u1", "u9"])), lambda name: Units())
 
 
 def test_slivers_between_members_arefilled_and_real_holes_kept():
@@ -163,8 +166,18 @@ def test_an_overlap_of_members_is_no_hole_and_an_islet_stays():
 def test_an_official_area_is_linked_by_the_name_its_city_shows():
     found = places(("Mexico City", (), "PPLC", 9_000_000), ("Elsewhere", (), "PPL", 100_000))
     found.lat[:], found.lon[:] = 0.5, 0.5
-    (one,) = official.draw(listing(metro("Ciudad de México", ["u1"])), Units())
+    ((one,), _) = official.draw(listing(metro("Ciudad de México", ["u1"])), lambda name: Units())
     official.link(
         [one], found, lambda rows: [("XA", {"es": "Ciudad de México" if r == 0 else "x"}) for r in rows]
     )
     assert one.city == 0
+
+
+def test_a_modelled_area_goes_where_an_official_one_holds_its_city():
+    """A law makes some of a country's metro areas: the others stay modelled."""
+    found = places(("In", (), "PPLA", 9e6), ("Out", (), "PPLA", 9e6), ("Abroad", (), "PPLA", 9e6, "XB"))
+    found.lat[:], found.lon[:] = [0.5, 5, 0.5], [0.5, 5, 0.5]
+    drawn, _ = official.draw(listing(metro("a", ["u1"])), lambda name: Units())
+    areas = [fua.Area(i, c, "", 1, [], city=i) for i, c in enumerate(["XA", "XA", "XB"])]
+    assert [a.number for a in official.replaced(areas, drawn, found)] == [1, 2]
+    assert official.replaced([], drawn, found) == []

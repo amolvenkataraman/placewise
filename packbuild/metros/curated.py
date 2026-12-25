@@ -15,7 +15,7 @@ from .. import regions
 from ..layer import write_pack
 from ..names import for_pack
 from ..regions_layer import check_members, feature_rings, region_layer, union
-from .official import filled
+from .official import filled, units
 
 log = logging.getLogger(__name__)
 PACK = "world-regions"
@@ -36,27 +36,14 @@ def load(folder, drafts=False):
 def layer(files, open_layer):
     """The `regions` LayerData; `open_layer("jpn-states/states")` gives an open polygon layer."""
     entries, shapes, sources = [], {}, []
-    for units, kept in files:
-        members = {}
-        for name in units:
-            opened = open_layer(name)
-            wanted = {m for r in kept for m in r["members"]} - set(members)
-            rows = [(i, u) for i, u in enumerate(opened.column("id")) if u in wanted]
-            members |= {u: opened.feature(i) for i, u in rows}
-            sources += _sources(opened, [i for i, _ in rows])
+    for names, kept in files:
+        members, used = units(names, {m for r in kept for m in r["members"]}, open_layer)
+        sources += sorted(used)
         check_members(kept, members)
         for r in kept:
             shapes[r["id"]] = filled(union(r["id"], feature_rings(members[m] for m in r["members"])))
         entries += kept
     return region_layer(entries, shapes, sources)
-
-
-def _sources(opened, rows):
-    """The registry ids of the rows' outlines: each row's own where the layer says, else the layer's."""
-    if "source" not in opened.fields:
-        return opened.sources if rows else ()
-    column = opened.column("source")
-    return sorted({column[i] for i in rows})
 
 
 def write(out, version, files, open_layer):

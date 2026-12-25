@@ -26,18 +26,21 @@ FIELDS = ("id", "name", "type", "country", "geonames", "method", "year", "source
 UNKNOWN = -1  # a population the source doesn't give
 
 
-def layer(archive, world, lists=(), packs=None):
+def layer(archive, world, lists=(), open_layer=None):
     """(the `metros` LayerData, {id: (names region, entries)}), from the GHS-FUA file, the open world
-    pack and the official lists; `packs(name)` opens a published pack."""
+    pack and the official lists; `open_layer("mex/admin2")` opens a layer of a finished pack."""
     cities = world["cities"]
     places = fua.cities(cities)
     countries = world["countries"]
     iso2 = dict(zip(countries.column("iso3"), countries.column("iso2"), strict=True))
-    areas = [a for a in fua.read(archive, iso2) if a.country not in {d["country"] for d in lists}]
-    modelled, _ = fua.name(areas, places)
-    drawn = []
+    listed = {d["country"] for d in lists if d["complete"]}
+    modelled, _ = fua.name([a for a in fua.read(archive, iso2) if a.country not in listed], places)
+    drawn, borders = [], set()
     for doc in lists:
-        drawn += official.draw(doc, packs(doc["pack"])[doc["layer"]])
+        metros, sources = official.draw(doc, open_layer)
+        drawn += metros
+        borders |= sources
+    modelled = official.replaced(modelled, drawn, places)
     official.link(drawn, places, lambda rows: links.shown_names(cities, rows))
     shown = links.shown_names(cities, [a.city for a in (*modelled, *drawn) if a.city >= 0])
     named = iter(shown)
@@ -61,7 +64,7 @@ def layer(archive, world, lists=(), packs=None):
     columns = {f: [r[k] for r in rows] for k, f in enumerate(FIELDS)}
     columns["population"] = np.array(columns["population"], dtype=np.int32)
     types = {**dict.fromkeys(FIELDS, "str"), "population": "i4"}
-    used = sorted({*columns["source"], "geonames"})
+    used = sorted({*columns["source"], *borders, "geonames"})
     data = LayerData(METROS_LAYER, "polygon", columns, tuple(used), features=features, types=types,
                      nulls={"population": UNKNOWN})  # fmt: skip
     return data, table
@@ -77,12 +80,12 @@ def _entries(texts, kind, source):
 
 
 def write(out, version, archive, packs, lists=()):
-    """`<out>/world-metro-<version>.pw`; `packs` is the folder of the release's packs (.pw)."""
+    """`<out>/world-metro-<version>.pw`; `packs` are the folders of the release's packs (.pw)."""
     from ..pack3 import names as names3
     from ..pack3.convert import convert
 
     world = open_release(packs, "world")
-    data, table = layer(archive, world, lists, lambda name: open_release(packs, name))
+    data, table = layer(archive, world, lists, lambda name: open_layer(packs, name))
     index = build_names([data], METRO)
     covers = sorted(set(data.columns["country"]))
     about = {"kind": "metros", "covers": covers, "requires": ["world"]}
@@ -98,8 +101,17 @@ def write(out, version, archive, packs, lists=()):
     return target
 
 
-def open_release(packs, name):
-    found = sorted(Path(packs).glob(f"{name}-2*.pw"))
-    if len(found) != 1:
-        raise FileNotFoundError(f"{packs}: {len(found)} {name} packs, not one")
-    return open_pack(found[0])
+def open_layer(folders, name):
+    """The layer "jpn-states/states" of a pack in the first of `folders` that has it."""
+    pack, _, layer = name.partition("/")
+    return open_release(folders, pack)[layer]
+
+
+def open_release(folders, name):
+    for folder in folders:
+        found = sorted(Path(folder).glob(f"{name}-2*.pw"))
+        if len(found) == 1:
+            return open_pack(found[0])
+        if found:
+            raise FileNotFoundError(f"{folder}: {len(found)} {name} packs, not one")
+    raise FileNotFoundError(f"no {name} pack in {', '.join(map(str, folders))}")
