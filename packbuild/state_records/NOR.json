@@ -8,22 +8,23 @@
   "source": {
     "id": "kartverket-administrative-enheter",
     "licence": "CC-BY-4.0",
-    "upstream": "Kartverket, Administrative enheter 2024",
-    "date": "2024-01-01"
+    "upstream": "Kartverket, Administrative enheter kommuner",
+    "date": "2026-12-17"
   },
   "units": {
     "level": "admin2",
-    "url": "https://raw.githubusercontent.com/robhop/fylker-og-kommuner/ae8782500090144c2b74d6bb2a89365a7ff2236d/Kommuner-L.geojson",
-    "sha256": "cbaa800120130c881c607f8834852b4b9abbea75d767bed795a5781b21cf736f",
-    "size": 10356332,
-    "format": "geojson",
+    "url": "https://nedlasting.geonorge.no/geonorge/Basisdata/Kommuner/FGDB/Basisdata_0000_Norge_25833_Kommuner_FGDB.zip",
+    "sha256": "7d6a1da6acee1b1983bfdef78375cba21a95296524eeac52b8e8967dd0eaba42",
+    "size": 9459460,
+    "format": "filegdb",
+    "layer": "kommune",
     "id": {
       "column": "kommunenummer",
       "prefix": "kommune:"
     },
     "names": [
       {
-        "column": "name",
+        "column": "kommunenavn",
         "tag": "nb"
       }
     ],
@@ -103,8 +104,8 @@
   },
   "type": "County",
   "known_limits": [
-    "Clipped to the coast by the copy's author: a point on the water has no fylke of this pack.",
-    "Svalbard and Jan Mayen are in no fylke; the world pack answers there."
+    "Svalbard and Jan Mayen are in no fylke; the world pack answers there.",
+    "A fylke reaches to the territorial limit: a point on the water off its shore is in it."
   ],
   "replaced": {
     "ids": [

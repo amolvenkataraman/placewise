@@ -1,114 +1,125 @@
 {
   "schema": 1,
   "iso3": "PRT",
-  "status": "needs-decision",
+  "status": "draft",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-prt, read 2026-12-25) says \"Boundaries from Directorate General for Territory, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 78 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
-    "Dissolved from the publisher's own second level, which carry the first level's code.",
+    "Joined from the municípios, whose number starts with the distrito's.",
     "The islands' own districts are gone since 1976: the Azores and Madeira are one autonomous region each, as in the world pack."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
-    "upstream": "Directorate General for Territory (DGT)",
-    "date": "2024-02-26"
+    "id": "dgt-caop",
+    "licence": "CC-BY-4.0",
+    "upstream": "Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal",
+    "date": "2025-12-31"
   },
   "units": {
     "level": "admin2",
-    "format": "pack",
-    "pack": "southern-europe",
-    "layer": "admin2"
+    "url": "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_continente:cont_municipios",
+    "pages": [
+      "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_cen_ori_municipios",
+      "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_oci_municipios",
+      "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_ram:ram_municipios"
+    ],
+    "sha256": "a9e3432a453c1ccda5d0f69f0dd74ddc3230ec6096c4bb412c3dda4415c2aee2",
+    "size": 44662635,
+    "format": "geojson",
+    "id": {
+      "column": "dtmn",
+      "prefix": "dtmn:"
+    },
+    "names": [
+      {
+        "column": "municipio",
+        "tag": "pt"
+      }
+    ],
+    "type": {
+      "value": "município"
+    }
   },
   "state": {
-    "column": "id",
-    "matches": "^codab:PRT\\.(\\d+)\\."
+    "column": "dtmn",
+    "matches": "^(\\d\\d)"
   },
   "states": {
-    "001": {
+    "01": {
       "id": "iso:PT-01"
     },
-    "002": {
+    "02": {
       "id": "iso:PT-02"
     },
-    "003": {
+    "03": {
       "id": "iso:PT-03"
     },
-    "004": {
+    "04": {
       "id": "iso:PT-04"
     },
-    "005": {
+    "05": {
       "id": "iso:PT-05"
     },
-    "006": {
+    "06": {
       "id": "iso:PT-06"
     },
-    "007": {
+    "07": {
       "id": "iso:PT-07"
     },
-    "008": {
+    "08": {
       "id": "iso:PT-08"
     },
-    "009": {
+    "09": {
       "id": "iso:PT-09"
     },
-    "010": {
+    "10": {
       "id": "iso:PT-10"
     },
-    "011": {
+    "11": {
       "id": "iso:PT-11"
     },
-    "012": {
+    "12": {
       "id": "iso:PT-12"
     },
-    "013": {
+    "13": {
       "id": "iso:PT-13"
     },
-    "014": {
+    "14": {
       "id": "iso:PT-14"
     },
-    "015": {
+    "15": {
       "id": "iso:PT-15"
     },
-    "016": {
+    "16": {
       "id": "iso:PT-16"
     },
-    "017": {
+    "17": {
       "id": "iso:PT-17"
     },
-    "018": {
+    "18": {
       "id": "iso:PT-18"
     },
-    "020": {
-      "id": "iso:PT-20"
-    },
-    "028": {
+    "31": {
       "id": "iso:PT-30"
+    },
+    "41": {
+      "id": "iso:PT-20"
     }
   },
   "known_limits": [
-    "Borders of February 2024."
+    "Borders of 31 December 2025."
   ],
   "type": "District",
   "moves": [
     {
       "units": [
-        "codab:PRT.019.",
-        "codab:PRT.021.",
-        "codab:PRT.022.",
-        "codab:PRT.023.",
-        "codab:PRT.024.",
-        "codab:PRT.025.",
-        "codab:PRT.026.",
-        "codab:PRT.027."
+        "dtmn:4"
       ],
-      "to": "020",
-      "why": "the Azores' islands are one autonomous region"
+      "to": "41",
+      "why": "the nine islands of the Azores are one autonomous region"
     },
     {
       "units": [
-        "codab:PRT.029."
+        "dtmn:3"
       ],
-      "to": "028",
+      "to": "31",
       "why": "Madeira and Porto Santo are one autonomous region"
     }
   ]

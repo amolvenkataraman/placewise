@@ -68,13 +68,17 @@ def local(layer, folder):
 
 
 def _join(path):
-    """Make one GeoJSON file of the pages written one after another in `path`."""
-    text, at, features = path.read_text(encoding="utf-8").strip(), 0, []
+    """Make one GeoJSON file of the pages written one after another in `path`, in their one `crs`."""
+    text, at, features, crs = path.read_text(encoding="utf-8").strip(), 0, [], []
     while at < len(text):
         page, at = json.JSONDecoder().raw_decode(text, at)
         features += page["features"]
+        crs.append(page.get("crs"))
         at += len(text[at : at + 80]) - len(text[at : at + 80].lstrip())
-    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
+    if any(c != crs[0] for c in crs):
+        raise rec.RecordError(f"the pages are not all in the coordinates of the first: {crs}")
+    about = {"type": "FeatureCollection", **({"crs": crs[0]} if crs[0] else {})}
+    path.write_text(json.dumps({**about, "features": features}), encoding="utf-8")
 
 
 def wanted(layer, extra=()):

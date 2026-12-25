@@ -39,10 +39,13 @@ should still read each licence for its own obligations.
 | [Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI](https://data.gov.tw/dataset/7441) | OGDL-Taiwan-1.0 | twn/counties, twn/admin2, twn/villages |
 | [Confini delle unità amministrative a fini statistici, 1 January 2026, Istat](https://www.istat.it/it/archivio/222527) | CC-BY-4.0 | ita-municipal/admin3, ita-states/states |
 | [RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK](https://services.cuzk.cz/shp/stat/) | CC-BY-4.0 | cze-municipal/admin3, cze-states/states |
-| [Administrative enheter 2024, Kartverket](https://kartkatalog.geonorge.no) | CC-BY-4.0 | nor-municipal/admin2, nor-states/states |
+| [Administrative enheter kommuner, Kartverket](https://www.kartverket.no) | CC-BY-4.0 | nor-municipal/admin2, nor-states/states |
 | [Register prostorskih enot (register of spatial units), GURS](https://www.e-prostor.gov.si) | CC-BY-4.0 | svn-municipal/admin2, svn-states/states |
 | [Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria](https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1) | CC-BY-4.0 | aut-municipal/admin3, aut-states/states |
 | [Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie](https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/) | CC0-1.0 | lux-municipal/admin2 |
+| [Municipality-based statistical units 2026, Statistics Finland](https://stat.fi/en/services/statistical-data-services/open-data-and-interfaces/interface-use-of-geographic-data) | CC-BY-4.0 | fin-municipal/admin2, fin-states/states |
+| [Carta Administrativa Oficial de Portugal 2025 (CAOP2025), Direção-Geral do Território](https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop) | CC-BY-4.0 | prt-municipal/admin2, prt-states/states |
+| [IS 50V Mörk (boundaries), Náttúrufræðistofnun](https://gatt.natt.is/geonetwork/srv/eng/catalog.search#/metadata/A1919501-BA1F-4AEE-ABB8-00A3217258AA) | CC-BY-4.0 | isl-municipal/admin2, isl-states/states |
 | [GeoNames](https://www.geonames.org) | CC-BY-4.0 | world/country_facts, world/cities, world-towns/towns (names), world/admin1 (alias columns), world/countries (alias columns), package: constants/countries/<country>/cities.py (generated), world-postal/postal, usa-zip/zcta |
 | [Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0](https://cldr.unicode.org) | Unicode-3.0 | world/country_facts, package: constants/countries/currency_codes.py (generated) |
 | [Wikidata](https://www.wikidata.org) | CC0-1.0 | world/country_facts, world-notable/notable, eur-parks/parks_national, eur-parks/parks_state, eur-parks/parks_regional, world-parks/park_points, world-water/lakes |
@@ -85,11 +88,13 @@ should still read each licence for its own obligations.
 | boundaries | cze | RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK |
 | boundaries | deu | Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG |
 | boundaries | dza | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
+| boundaries | fin | Municipality-based statistical units 2026, Statistics Finland |
 | boundaries | fra | ADMIN EXPRESS COG CARTO, IGN |
 | boundaries | gbr | Local Authority Districts (December 2025) Boundaries UK BGC, ONS Open Geography |
 | boundaries | hkg | Natural Earth 1:10m Cultural Vectors, placewise curated datasets: names and airports (datasets/names, datasets/airports) |
 | boundaries | idn | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | ind | Local Government Directory (LGD), Ministry of Panchayati Raj, All India Pincode Boundary (Department of Posts, Open Government Data Platform India), All India Pincode Directory (Department of Posts, Open Government Data Platform India), placewise curated datasets: names and airports (datasets/names, datasets/airports), Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
+| boundaries | isl | IS 50V Mörk (boundaries), Náttúrufræðistofnun |
 | boundaries | ita | Confini delle unità amministrative a fini statistici, 1 January 2026, Istat |
 | boundaries | jpn | National Land Numerical Information: Administrative Areas (N03), MLIT Japan |
 | boundaries | kor | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
@@ -98,8 +103,9 @@ should still read each licence for its own obligations.
 | boundaries | mac | none: No licensable boundary of Macao's 7 parishes (freguesias) or statistical zones: DATA.GOV.MO lists no geospatial dataset (1,377 datasets, 2026-12-15) and nothing from DSCC (now DSSCU); DSSCU sells its 1:1000/1:5000 SHP maps; the Macao online map (webmap.gis.gov.mo) has no reuse licence. COD-AB, GAUL 2024 and geoBoundaries have no Macao subdivisions. OpenStreetMap's parishes (ODbL) ship in the opt-in share-alike pack world-country-sa (docs/share-alike.md). See placewise-data research/china-family.md. |
 | boundaries | mex | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | nld | Woonplaatsen of the Basisregistratie Adressen en Gebouwen (BAG), Kadaster, Bestuurlijke Gebieden 2026, Kadaster |
-| boundaries | nor | Administrative enheter 2024, Kartverket |
+| boundaries | nor | Administrative enheter kommuner, Kartverket |
 | boundaries | pak | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
+| boundaries | prt | Carta Administrativa Oficial de Portugal 2025 (CAOP2025), Direção-Geral do Território |
 | boundaries | rus | OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | svn | Register prostorskih enot (register of spatial units), GURS |
 | boundaries | twn | Administrative boundaries of Taiwan (county, township and village), National Land Surveying and Mapping Center, MOI |
@@ -296,7 +302,7 @@ Licence: CC BY 3.0 IGO as stated on every COD-AB dataset on HDX (licence_id cc-b
 
 Each geoBoundaries boundary carries its own licence (boundaryLicense in the API metadata), set by geoBoundaries from the upstream; this entry lists only ADM2 boundaries whose stated licence is CC BY 4.0 and whose upstream is a national agency or an IGO (Ghana Statistical Service, Stats NZ, WRI Congo Basin atlas, Pacific Data Hub). Boundaries under ODbL or CC BY-SA (OpenStreetMap-derived, e.g. JPN, TWN, RUS ADM2) are share-alike and stay out; 'Public Domain' claims sourced from Wikipedia or Wikimedia Commons and the CHN ADM2 'PDDL' (a blog's relabelling of NASMG 1:4M data) are not credible grants and are not used. The metadata download is the gbOpen ALL/ALL API answer (every country and level with licence, source and download URLs); the per-country table and its reasoning are in placewise-data research/admin2-sources.md.
 
-geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The licence is geoBoundaries' label; the State Land Service's own page on data.gov.lv could not be opened. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json.
+geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The State Land Service (VZD) publishes its address register, with these borders, under CC BY 4.0 (https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati, read 2026-12-25). Compared with its file of 2026-12-25: 562 of 587 names have the same borders, 25 changed since 2021. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json.
 
 ## geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab)
 
@@ -432,7 +438,7 @@ Licence per https://statbel.fgov.be/en/open-data (read 2026-12-25): "Statbel's o
 
 ## Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG
 
-- Credit: © BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Daten geändert
+- Credit: © BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf; Daten geändert
 - Licence: [Datenlizenz Deutschland - Namensnennung - Version 2.0](https://www.govdata.de/dl-de/by-2-0) (`DL-DE-BY-2.0`)
 - Website: https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html
 
@@ -496,19 +502,19 @@ The publisher's own file, the detailed edition (EPSG:32632). Its legal notes (ht
 
 ## RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK
 
-- Credit: Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0; joined into kraje and simplified by placewise
+- Credit: © ČÚZK, 2026: Český úřad zeměměřický a katastrální, RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0, terms: https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx; joined into kraje and simplified by placewise
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://services.cuzk.cz/shp/stat/
 
 The publisher's own file (S-JTSK, EPSG:5514): 6,258 obce, each with its okres and kraj. The service writes the file again every day, so the locked one can't be downloaded again. ČÚZK's terms: https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx (read 2026-12-25).
 
-## Administrative enheter 2024, Kartverket
+## Administrative enheter kommuner, Kartverket
 
-- Credit: © Kartverket, Administrative enheter (kommuner) 2024, https://kartkatalog.geonorge.no, CC BY 4.0; clipped to the coast and simplified by the robhop/fylker-og-kommuner project; joined into fylker and simplified by placewise
+- Credit: © Kartverket (https://www.kartverket.no), Administrative enheter kommuner, 17 December 2026, CC BY 4.0; joined into fylker and simplified by placewise
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
-- Website: https://kartkatalog.geonorge.no
+- Website: https://www.kartverket.no
 
-Read from a copy on GitHub (robhop/fylker-og-kommuner, commit ae87825 of 2025-04-08, made from Kartverket's file of January 2024). Its README: based on Kartverket's data under CC BY 4.0, clipped to the coast ("Klippet etter kystlinje"). Kartverket's own pages could not be opened. 357 kommuner of 15 fylker, 1 January 2024.
+The publisher's own file (EPSG:25833): 357 kommuner of 15 fylker, out to the territorial limit. The service writes it again from time to time under the same address, so the locked one can't be downloaded again later. Terms: https://www.kartverket.no/api-og-data/vilkar-for-bruk (read 2026-12-25).
 
 ## Register prostorskih enot (register of spatial units), GURS
 
@@ -516,7 +522,7 @@ Read from a copy on GitHub (robhop/fylker-og-kommuner, commit ae87825 of 2025-04
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://www.e-prostor.gov.si
 
-Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. GURS's own terms (Preberi_me.docx, 11 November 2026, copied there) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication. 212 občine.
+Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. Compared with GURS's own service (ipi.eprostor.gov.si) on 2026-12-25: all 212 občine have the same borders. GURS's terms (https://www.e-prostor.gov.si/fileadmin/struktura/Preberi_me.docx, read 2026-12-25) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication.
 
 ## Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria
 
@@ -533,6 +539,30 @@ Licence per the publisher's page (read 2026-12-25): "Lizenz Creative Commons Nam
 - Website: https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/
 
 The publisher's own file (EPSG:2169), written again every month: the 100 communes since 1 September 2023. The portal gives its licence as Creative Commons Zero (CC0).
+
+## Municipality-based statistical units 2026, Statistics Finland
+
+- Credit: Source: Statistics Finland, municipalities and regions of 1 January 2026 (1:1,000,000), downloaded from its interface service (geo.stat.fi) on 25 December 2026 with the licence CC BY 4.0; simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://stat.fi/en/services/statistical-data-services/open-data-and-interfaces/interface-use-of-geographic-data
+
+The publisher's own service (EPSG:3067): 308 kunta and 19 maakunta; Åland's 16 kunta are left out, as Åland has a country code of its own. The service writes the time into every answer, so the locked file can't be downloaded again. Terms: https://stat.fi/en/about-us/get-to-know-statistics-finland/legislation/terms-of-use (read 2026-12-25).
+
+## Carta Administrativa Oficial de Portugal 2025 (CAOP2025), Direção-Geral do Território
+
+- Credit: Fonte: Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal 2025 (CAOP2025), https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); joined into distritos and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop
+
+The publisher's own services: 308 municípios, the Azores and Madeira among them, on 31 December 2025. They write the time into every answer, so the locked files can't be downloaded again. Terms: the metadata of its three parts, https://snig.dgterritorio.gov.pt/rndg/srv/por/catalog.search#/metadata/198497815bf647ecaa990c34c42e932e (mainland), d9ca5eef-9860-4f5b-99a8-10661208d727 (Azores), 78aef3be-0232-43ad-9dd5-fcdce15da03f (Madeira) (read 2026-12-25).
+
+## IS 50V Mörk (boundaries), Náttúrufræðistofnun
+
+- Credit: "IS 50V Mörk" (18 December 2026) by Náttúrufræðistofnun (Natural Science Institute of Iceland), https://www.natt.is, is licensed under CC BY 4.0; joined into regions and simplified by placewise
+- Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
+- Website: https://gatt.natt.is/geonetwork/srv/eng/catalog.search#/metadata/A1919501-BA1F-4AEE-ABB8-00A3217258AA
+
+The publisher's own service (EPSG:3057): 61 municipalities. It writes the time into every answer, so the locked file can't be downloaded again. Terms: https://www.natt.is/en/resources/open-data and the dataset's metadata (read 2026-12-25).
 
 ## GeoNames
 

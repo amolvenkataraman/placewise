@@ -120,6 +120,23 @@ def test_geojson_a_service_gives_in_pages(tmp_path, monkeypatch):
     assert any("only geojson" in p for p in rec.problems(doc))
 
 
+def test_pages_keep_their_coordinates(tmp_path):
+    def page(epsg, unit):
+        crs = {"type": "name", "properties": {"name": f"urn:ogc:def:crs:EPSG::{epsg}"}}
+        return json.dumps({"type": "FeatureCollection", "crs": crs, "features": [{"id": unit}]})
+
+    joined = tmp_path / "joined.geojson"
+    joined.write_text(page(3035, 1) + "\n" + page(3035, 2), encoding="utf-8")
+    files._join(joined)
+    whole = json.loads(joined.read_text(encoding="utf-8"))
+    assert whole["crs"]["properties"]["name"].endswith("3035")  # Portugal's: read as degrees without it
+    assert [f["id"] for f in whole["features"]] == [1, 2]
+
+    joined.write_text(page(3035, 1) + "\n" + page(4326, 2), encoding="utf-8")
+    with pytest.raises(rec.RecordError, match="coordinates of the first"):
+        files._join(joined)
+
+
 # --- a shapefile among others in one zip, units merged since, two names in one column
 
 

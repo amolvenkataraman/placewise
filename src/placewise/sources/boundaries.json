@@ -484,7 +484,7 @@
         "name": "Verwaltungsgebiete 1:250 000 (VG250), Ebenen, Stand 01.01., BKG",
         "url": "https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html",
         "licence": "DL-DE-BY-2.0",
-        "credit": "© BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Daten geändert",
+        "credit": "© BKG (2026) dl-de/by-2-0 (www.govdata.de/dl-de/by-2-0), Verwaltungsgebiete 1:250 000 (VG250), Stand 01.01.2026, https://gdz.bkg.bund.de/index.php/default/verwaltungsgebiete-1-250-000-ebenen-stand-01-01-vg250-ebenen-01-01.html; Datenquellen: https://sgx.geodatenzentrum.de/web_public/gdz/datenquellen/datenquellen_vg_nuts.pdf; Daten geändert",
         "used_in": [
           "deu/admin2",
           "deu/laender",
@@ -687,7 +687,7 @@
         "name": "RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK",
         "url": "https://services.cuzk.cz/shp/stat/",
         "licence": "CC-BY-4.0",
-        "credit": "Český úřad zeměměřický a katastrální (ČÚZK), RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0; joined into kraje and simplified by placewise",
+        "credit": "© ČÚZK, 2026: Český úřad zeměměřický a katastrální, RÚIAN, state of 24 December 2026, https://services.cuzk.cz/shp/stat/, CC BY 4.0, terms: https://cuzk.gov.cz/Predpisy/Podminky-poskytovani-prostor-dat-a-sitovych-sluzeb/Podminky-poskytovani-prostorovych-dat-CUZK.aspx; joined into kraje and simplified by placewise",
         "used_in": [
           "cze-municipal/admin3",
           "cze-states/states"
@@ -701,18 +701,18 @@
     "nor": [
       {
         "id": "kartverket-administrative-enheter",
-        "name": "Administrative enheter 2024, Kartverket",
-        "url": "https://kartkatalog.geonorge.no",
+        "name": "Administrative enheter kommuner, Kartverket",
+        "url": "https://www.kartverket.no",
         "licence": "CC-BY-4.0",
-        "credit": "© Kartverket, Administrative enheter (kommuner) 2024, https://kartkatalog.geonorge.no, CC BY 4.0; clipped to the coast and simplified by the robhop/fylker-og-kommuner project; joined into fylker and simplified by placewise",
+        "credit": "© Kartverket (https://www.kartverket.no), Administrative enheter kommuner, 17 December 2026, CC BY 4.0; joined into fylker and simplified by placewise",
         "used_in": [
           "nor-municipal/admin2",
           "nor-states/states"
         ],
         "downloads": {
-          "kommuner": "https://raw.githubusercontent.com/robhop/fylker-og-kommuner/ae8782500090144c2b74d6bb2a89365a7ff2236d/Kommuner-L.geojson"
+          "kommuner": "https://nedlasting.geonorge.no/geonorge/Basisdata/Kommuner/FGDB/Basisdata_0000_Norge_25833_Kommuner_FGDB.zip"
         },
-        "notes": "Read from a copy on GitHub (robhop/fylker-og-kommuner, commit ae87825 of 2025-04-08, made from Kartverket's file of January 2024). Its README: based on Kartverket's data under CC BY 4.0, clipped to the coast (\"Klippet etter kystlinje\"). Kartverket's own pages could not be opened. 357 kommuner of 15 fylker, 1 January 2024."
+        "notes": "The publisher's own file (EPSG:25833): 357 kommuner of 15 fylker, out to the territorial limit. The service writes it again from time to time under the same address, so the locked one can't be downloaded again later. Terms: https://www.kartverket.no/api-og-data/vilkar-for-bruk (read 2026-12-25)."
       }
     ],
     "svn": [
@@ -729,7 +729,7 @@
         "downloads": {
           "obcine": "https://raw.githubusercontent.com/stefanb/gurs-rpe/8e3f906d072182e7e87222d912f3511b45262d63/data/OBCINE.geojson"
         },
-        "notes": "Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. GURS's own terms (Preberi_me.docx, 11 November 2026, copied there) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication. 212 občine."
+        "notes": "Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. Compared with GURS's own service (ipi.eprostor.gov.si) on 2026-12-25: all 212 občine have the same borders. GURS's terms (https://www.e-prostor.gov.si/fileadmin/struktura/Preberi_me.docx, read 2026-12-25) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication."
       }
     ],
     "aut": [
@@ -764,7 +764,7 @@
           "lva_adm2": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM2/geoBoundaries-LVA-ADM2.geojson",
           "lva_adm1": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/8ce2700661a28ee944350e2b329bbabb58d2ff83/releaseData/gbOpen/LVA/ADM1/geoBoundaries-LVA-ADM1.geojson"
         },
-        "notes": "geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The licence is geoBoundaries' label; the State Land Service's own page on data.gov.lv could not be opened. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json."
+        "notes": "geoBoundaries' files of Latvia (GitHub commit 8ce2700): 589 parishes and towns, and the 43 municipalities of 2021. The State Land Service (VZD) publishes its address register, with these borders, under CC BY 4.0 (https://data.gov.lv/dati/lv/dataset/varis-atvertie-dati, read 2026-12-25). Compared with its file of 2026-12-25: 562 of 587 names have the same borders, 25 changed since 2021. The merger of Varakļāni into Madona (2025) is made in packbuild/state_records/LVA.json."
       }
     ],
     "lux": [
@@ -781,6 +781,61 @@
           "limadmin": "https://download.data.public.lu/resources/limites-administratives-du-grand-duche-de-luxembourg/20261205-041955/limadmin-shp.zip"
         },
         "notes": "The publisher's own file (EPSG:2169), written again every month: the 100 communes since 1 September 2023. The portal gives its licence as Creative Commons Zero (CC0)."
+      }
+    ],
+    "fin": [
+      {
+        "id": "statfin-municipalities",
+        "name": "Municipality-based statistical units 2026, Statistics Finland",
+        "url": "https://stat.fi/en/services/statistical-data-services/open-data-and-interfaces/interface-use-of-geographic-data",
+        "licence": "CC-BY-4.0",
+        "credit": "Source: Statistics Finland, municipalities and regions of 1 January 2026 (1:1,000,000), downloaded from its interface service (geo.stat.fi) on 25 December 2026 with the licence CC BY 4.0; simplified by placewise",
+        "used_in": [
+          "fin-municipal/admin2",
+          "fin-states/states"
+        ],
+        "downloads": {
+          "kunta": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:kunta1000k_2026",
+          "maakunta": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:maakunta1000k_2026"
+        },
+        "notes": "The publisher's own service (EPSG:3067): 308 kunta and 19 maakunta; Åland's 16 kunta are left out, as Åland has a country code of its own. The service writes the time into every answer, so the locked file can't be downloaded again. Terms: https://stat.fi/en/about-us/get-to-know-statistics-finland/legislation/terms-of-use (read 2026-12-25)."
+      }
+    ],
+    "prt": [
+      {
+        "id": "dgt-caop",
+        "name": "Carta Administrativa Oficial de Portugal 2025 (CAOP2025), Direção-Geral do Território",
+        "url": "https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop",
+        "licence": "CC-BY-4.0",
+        "credit": "Fonte: Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal 2025 (CAOP2025), https://www.dgterritorio.gov.pt/cartografia/cartografia-tematica/caop, CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/); joined into distritos and simplified by placewise",
+        "used_in": [
+          "prt-municipal/admin2",
+          "prt-states/states"
+        ],
+        "downloads": {
+          "continente": "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_continente:cont_municipios",
+          "acores_central_oriental": "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_cen_ori_municipios",
+          "acores_ocidental": "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_oci_municipios",
+          "madeira": "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_ram:ram_municipios"
+        },
+        "notes": "The publisher's own services: 308 municípios, the Azores and Madeira among them, on 31 December 2025. They write the time into every answer, so the locked files can't be downloaded again. Terms: the metadata of its three parts, https://snig.dgterritorio.gov.pt/rndg/srv/por/catalog.search#/metadata/198497815bf647ecaa990c34c42e932e (mainland), d9ca5eef-9860-4f5b-99a8-10661208d727 (Azores), 78aef3be-0232-43ad-9dd5-fcdce15da03f (Madeira) (read 2026-12-25)."
+      }
+    ],
+    "isl": [
+      {
+        "id": "natt-is50v",
+        "name": "IS 50V Mörk (boundaries), Náttúrufræðistofnun",
+        "url": "https://gatt.natt.is/geonetwork/srv/eng/catalog.search#/metadata/A1919501-BA1F-4AEE-ABB8-00A3217258AA",
+        "licence": "CC-BY-4.0",
+        "credit": "\"IS 50V Mörk\" (18 December 2026) by Náttúrufræðistofnun (Natural Science Institute of Iceland), https://www.natt.is, is licensed under CC BY 4.0; joined into regions and simplified by placewise",
+        "used_in": [
+          "isl-municipal/admin2",
+          "isl-states/states"
+        ],
+        "downloads": {
+          "sveitarfelog": "https://gis.natt.is/geoserver/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3057&typeNames=IS_50V:mork_sveitarf_svaedi"
+        },
+        "notes": "The publisher's own service (EPSG:3057): 61 municipalities. It writes the time into every answer, so the locked file can't be downloaded again. Terms: https://www.natt.is/en/resources/open-data and the dataset's metadata (read 2026-12-25)."
       }
     ]
   },

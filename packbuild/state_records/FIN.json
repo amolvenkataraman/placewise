@@ -1,0 +1,152 @@
+{
+  "schema": 1,
+  "iso3": "FIN",
+  "status": "draft",
+  "reasons": [
+    "The maakunta (region) is Finland's first level, the ISO 3166-2 code and the world pack's admin 1.",
+    "A kunta carries no region in the file, so each goes to the one of the publisher's own regions that holds it."
+  ],
+  "source": {
+    "id": "statfin-municipalities",
+    "licence": "CC-BY-4.0",
+    "upstream": "Statistics Finland, municipality-based statistical units, from the National Land Survey's borders",
+    "date": "2026-01-01"
+  },
+  "units": {
+    "level": "admin2",
+    "url": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:kunta1000k_2026",
+    "sha256": "c2b2044bef3560771646218c28820601bdb42f46dbf8f07570c3e533eb7abe79",
+    "size": 2854337,
+    "format": "geojson",
+    "id": {
+      "column": "kunta",
+      "prefix": "kunta:"
+    },
+    "names": [
+      {
+        "column": "nimi",
+        "tag": "fi"
+      },
+      {
+        "column": "namn",
+        "tag": "sv"
+      }
+    ],
+    "type": {
+      "value": "kunta"
+    }
+  },
+  "state": {
+    "within": {
+      "level": "admin1",
+      "url": "https://geo.stat.fi/geoserver/tilastointialueet/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&typeNames=tilastointialueet:maakunta1000k_2026",
+      "sha256": "c36e8fa80e5e9a5751d03cdcec481957093f5425e558d58247cee5cdcce2358c",
+      "size": 2386499,
+      "format": "geojson",
+      "id": {
+        "column": "maakunta"
+      },
+      "names": [
+        {
+          "column": "nimi",
+          "tag": "fi"
+        }
+      ],
+      "type": {
+        "value": "maakunta"
+      },
+      "source": {
+        "id": "statfin-municipalities",
+        "licence": "CC-BY-4.0",
+        "upstream": "Statistics Finland, municipality-based statistical units, from the National Land Survey's borders",
+        "date": "2026-01-01"
+      }
+    }
+  },
+  "type": "Region",
+  "states": {
+    "01": {
+      "id": "iso:FI-18"
+    },
+    "02": {
+      "id": "iso:FI-19"
+    },
+    "04": {
+      "id": "iso:FI-17"
+    },
+    "05": {
+      "id": "iso:FI-06"
+    },
+    "06": {
+      "id": "iso:FI-11"
+    },
+    "07": {
+      "id": "iso:FI-16"
+    },
+    "08": {
+      "id": "iso:FI-09"
+    },
+    "09": {
+      "id": "iso:FI-02"
+    },
+    "10": {
+      "id": "iso:FI-04"
+    },
+    "11": {
+      "id": "iso:FI-15"
+    },
+    "12": {
+      "id": "iso:FI-13"
+    },
+    "13": {
+      "id": "iso:FI-08"
+    },
+    "14": {
+      "id": "iso:FI-03"
+    },
+    "15": {
+      "id": "iso:FI-12"
+    },
+    "16": {
+      "id": "iso:FI-07"
+    },
+    "17": {
+      "id": "iso:FI-14"
+    },
+    "18": {
+      "id": "iso:FI-05"
+    },
+    "19": {
+      "id": "iso:FI-10"
+    }
+  },
+  "known_limits": [
+    "Borders of 1 January 2026, drawn for maps of 1:1,000,000."
+  ],
+  "filter": {
+    "drop": [
+      {
+        "column": "kunta",
+        "in": [
+          "035",
+          "043",
+          "060",
+          "062",
+          "065",
+          "076",
+          "170",
+          "295",
+          "318",
+          "417",
+          "438",
+          "478",
+          "736",
+          "766",
+          "771",
+          "941"
+        ],
+        "why": "Åland has a country code of its own (AX), as in the world pack"
+      }
+    ]
+  }
+}

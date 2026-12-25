@@ -1,40 +1,63 @@
 {
   "schema": 1,
   "iso3": "PRT",
-  "status": "needs-decision",
+  "status": "draft",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-prt, read 2026-12-25) says \"Boundaries from Directorate General for Territory, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 78 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "The município (concelho) is the municipality and the town addresses and people name: Lisboa, Sintra, Cascais, Funchal.",
     "The freguesia below it is a parish, which few people name on its own.",
-    "The published pack already holds the concelhos, so its rows are marked."
+    "DGT's own official map of 2025 (CAOP2025), with the Azores and Madeira: 308 municípios. COD-AB's borders came through EuroGeographics."
   ],
   "source": {
-    "id": "ocha-cod-ab",
-    "licence": "CC-BY-3.0-IGO",
-    "upstream": "Directorate General for Territory (DGT)",
-    "date": "2024-02-26"
+    "id": "dgt-caop",
+    "licence": "CC-BY-4.0",
+    "upstream": "Direção-Geral do Território (DGT), Carta Administrativa Oficial de Portugal",
+    "date": "2025-12-31"
   },
   "layers": {
     "admin2": {
-      "format": "pack",
-      "pack": "southern-europe",
-      "layer": "admin2"
+      "url": "https://geo2.dgterritorio.gov.pt/geoserver/caop_continente/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_continente:cont_municipios",
+      "pages": [
+        "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_cen_ori_municipios",
+        "https://geo2.dgterritorio.gov.pt/geoserver/caop_raa/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_raa:raa_oci_municipios",
+        "https://geo2.dgterritorio.gov.pt/geoserver/caop_ram/wfs?service=WFS&version=2.0.0&request=GetFeature&outputFormat=application/json&srsName=EPSG:3035&sortBy=dtmn&typeNames=caop_ram:ram_municipios"
+      ],
+      "sha256": "a9e3432a453c1ccda5d0f69f0dd74ddc3230ec6096c4bb412c3dda4415c2aee2",
+      "size": 44662635,
+      "format": "geojson",
+      "id": {
+        "column": "dtmn",
+        "prefix": "dtmn:"
+      },
+      "names": [
+        {
+          "column": "municipio",
+          "tag": "pt"
+        }
+      ],
+      "type": {
+        "value": "município"
+      }
     }
   },
   "town": "admin2",
   "clean": {
-    "show_tag": "pt"
+    "show_tag": "pt",
+    "town_names": true,
+    "english": [
+      "dtmn:1506",
+      "dtmn:4206",
+      "dtmn:0206",
+      "dtmn:1401",
+      "dtmn:0314",
+      "dtmn:0310",
+      "dtmn:0403"
+    ]
   },
   "links": {
-    "codab:PRT.023.001": "geonames:3373251",
-    "codab:PRT.014.001": "",
-    "codab:PRT.003.010": "",
-    "codab:PRT.003.014": "",
-    "codab:PRT.004.003": ""
+    "dtmn:4501": "geonames:3373251"
   },
   "rollups": [],
   "known_limits": [
-    "A concelho answers with one town, also in its other towns: Fátima answers Ourém, Ericeira Mafra, Queluz Sintra, Estoril Cascais, Rio Tinto Gondomar, Ermesinde Valongo, Quarteira and Vilamoura Loulé, Sagres Vila do Bispo, as their addresses mostly do.",
-    "GeoNames shows four seats as \"Cidade de ...\", \"Vila de ...\" or under an old name or spelling: the concelho answers with its official name."
+    "A concelho answers with one town, also in its other towns: Fátima answers Ourém, Ericeira Mafra, Queluz Sintra, Estoril Cascais, Rio Tinto Gondomar, Ermesinde Valongo, Quarteira and Vilamoura Loulé, Sagres Vila do Bispo, as their addresses mostly do."
   ]
 }
