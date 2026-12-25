@@ -1,15 +1,16 @@
 {
   "schema": 1,
   "iso3": "CMR",
-  "status": "draft",
+  "status": "refused",
   "reasons": [
+    "Refused on 2026-12-25: the borders can't be told from OpenStreetMap's (share-alike). The publisher's page (data.humdata.org, cod-ab-cmr) names the Institut National de Cartographie, but says \"The gazetteer contains reference at the administrative 3 (arrondissement) level to OSM feature IDs\"; every vertex of the file has the seven decimals OpenStreetMap stores, and about half of 20,000 sampled vertices are vertices of today's OpenStreetMap to 0.1 m. Which of the two copied the other isn't known.",
     "The arrondissement is the area of a commune, named for its town.",
     "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
   ],
   "source": {
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
-    "upstream": "Institut National de Cartographie (INC)",
+    "upstream": "Institut National de Cartographie (INC), by OCHA and REACH; the outlines match OpenStreetMap's",
     "date": "1987-08-22"
   },
   "layers": {

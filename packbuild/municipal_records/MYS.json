@@ -3,13 +3,14 @@
   "iso3": "MYS",
   "status": "refused",
   "reasons": [
+    "The borders are GADM's, whose licence forbids commercial use: the publisher's page (data.humdata.org, cod-ab-mys, read 2026-12-25) says \"Acquired by UNCHR from www.gadm.org with verification and additional inputs from other sources\".",
     "A district (daerah) is an administrative area, and people write the town in it: Petaling district is Petaling Jaya, Shah Alam and Subang Jaya, Kinta is Ipoh and Batu Gajah. The nearest town stays the better answer.",
     "Measured on 60,000 places: right for 34.8% with all 144 districts, 54.8% as published. Through the engine on 20,000 places, with only the 25 districts that are one town, an island or a federal territory marked: 54.9%, against 56.3% as published."
   ],
   "source": {
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
-    "upstream": "UNHCR",
+    "upstream": "UNHCR, from GADM (www.gadm.org)",
     "date": "2021-01-01"
   },
   "layers": {

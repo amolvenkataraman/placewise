@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "ESP",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held: the provinces the units are matched to are the published pack's, from COD-AB, whose file of Spain is published by EuroGeographics (data.humdata.org, cod-ab-esp, read 2026-12-25). EuroGeographics' own licence isn't read yet (its site was out of reach).",
     "The municipios carry no province, so each goes to the province that holds most of it. The 50 provinces, Ceuta and Melilla are the world pack's."
   ],
   "source": {

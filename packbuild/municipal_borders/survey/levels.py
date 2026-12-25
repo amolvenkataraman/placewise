@@ -84,16 +84,6 @@ KNOWN = {
 # countries whose town borders today's packs already have from other layers
 SERVED = {"USA": "Census places and county subdivisions", "CAN": "census subdivisions", "HKG": "", "MAC": ""}
 
-# COD-AB's admin borders have an upstream that refuses them, whatever ships today (placewise-data
-# research/admin2-sources.md); the files in the reachable copy may be newer, but don't say so
-_GADM = "ALB ATG BES BHS BRB CYM ESH GNQ KNA MSR NIC RUS SLV STP SUR TCA TTO VCT VGB VIR"
-_OSM = "AND BMU DZA HUN IRN KAZ MCO MNE SMR"
-_SALB = "ASM BEN BRN CPV EGY GEO GNB JOR MNP NZL PRI TKM UMI"
-COD_REFUSED = {
-    **dict.fromkeys(_GADM.split(), "GADM (non-commercial)"),
-    **dict.fromkeys(_OSM.split(), "OpenStreetMap (share-alike)"),
-    **dict.fromkeys(_SALB.split(), "UN SALB (non-commercial)"),
-}
 # its upstream isn't stated: the maintainer signs such a country off, or not
 COD_UNSTATED = {"GHA": "FAO", "UZB": "FAO", "MOZ": "not in the metadata"}
 
