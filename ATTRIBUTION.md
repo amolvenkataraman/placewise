@@ -41,7 +41,7 @@ should still read each licence for its own obligations.
 | [RÚIAN, the register of territorial identification, addresses and real estate, ČÚZK](https://services.cuzk.cz/shp/stat/) | CC-BY-4.0 | cze-municipal/admin3, cze-states/states |
 | [Administrative enheter 2024, Kartverket](https://kartkatalog.geonorge.no) | CC-BY-4.0 | nor-municipal/admin2, nor-states/states |
 | [Register prostorskih enot (register of spatial units), GURS](https://www.e-prostor.gov.si) | CC-BY-4.0 | svn-municipal/admin2, svn-states/states |
-| [Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria](https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1) | CC-BY-4.0 | aut-municipal/admin3, aut-states/states |
+| [Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria](https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1) | CC-BY-4.0 | aut-municipal/admin3, aut-states/states |
 | [Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie](https://data.public.lu/en/datasets/limites-administratives-du-grand-duche-de-luxembourg/) | CC0-1.0 | lux-municipal/admin2 |
 | [GeoNames](https://www.geonames.org) | CC-BY-4.0 | world/country_facts, world/cities, world-towns/towns (names), world/admin1 (alias columns), world/countries (alias columns), package: constants/countries/<country>/cities.py (generated), world-postal/postal, usa-zip/zcta |
 | [Unicode CLDR (Common Locale Data Repository), cldr-json 49.0.0](https://cldr.unicode.org) | Unicode-3.0 | world/country_facts, package: constants/countries/currency_codes.py (generated) |
@@ -77,7 +77,7 @@ should still read each licence for its own obligations.
 | airports | world | OurAirports |
 | boundaries | world | Natural Earth 1:10m Cultural Vectors, OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX), geoBoundaries gbOpen (William & Mary geoLab), geoBoundaries gbOpen, boundaries under CC BY 3.0 IGO (William & Mary geoLab), geoBoundaries gbOpen, boundaries stated to be in the public domain (William & Mary geoLab), geoBoundaries gbOpen China ADM2 (county level, stated PDDL), Large Scale International Boundaries (LSIB), U.S. Department of State, placewise curated datasets: worldviews (datasets/worldviews), OpenStreetMap (country extracts by OpenStreetMap France and Geofabrik) |
 | boundaries | aus | Australian Statistical Geography Standard (ASGS) Edition 3 digital boundary files, ABS |
-| boundaries | aut | Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria |
+| boundaries | aut | Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria |
 | boundaries | bel | Statistical sectors of Belgium 2026, Statbel |
 | boundaries | bra | OCHA COD-AB: Common Operational Datasets - Administrative Boundaries (HDX) |
 | boundaries | can | Statistics Canada, 2021 Census Boundary Files (cartographic) |
@@ -518,13 +518,13 @@ Read from a copy on GitHub (robhop/fylker-og-kommuner, commit ae87825 of 2025-04
 
 Read from a copy on GitHub (stefanb/gurs-rpe, commit 8e3f906 of 2026-12-20), updated weekly from GURS. GURS's own terms (Preberi_me.docx, 11 November 2026, copied there) put its data under CC BY 4.0 for any use, and ask for the authority, the kind of data and its date at every publication. 212 občine.
 
-## Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria
+## Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria
 
-- Credit: Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2021, CC BY 4.0; simplified GeoJSON by Flooh Perlot (ginseng666/GeoJSON-TopoJSON-Austria), CC BY 4.0; joined into Länder and simplified by placewise
+- Credit: Datenquelle: Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2026, CC BY 4.0; joined into Länder and simplified by placewise
 - Licence: [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/) (`CC-BY-4.0`)
 - Website: https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1
 
-Licence per the publisher's page (read 2026-12-25): "Lizenz Creative Commons Namensnennung 4.0 International". Read from a copy on GitHub (ginseng666/GeoJSON-TopoJSON-Austria, commit 81df08c of 2021-08-18) that keeps 5% of the vertices. 2,095 Gemeinden of 2021; Matrei am Brenner is made here from its three former Gemeinden (1 January 2022).
+Licence per the publisher's page (read 2026-12-25): "Lizenz Creative Commons Namensnennung 4.0 International". The publisher's own file (EPSG:31287), 2,114 units: 2,091 Gemeinden and the 23 districts of Vienna, joined here into the city. The service writes the time into every zip it sends, so only an archived copy has the checksum in the lock; the borders in it are the same each time.
 
 ## Limites administratives du Grand-Duché de Luxembourg, Administration du cadastre et de la topographie
 

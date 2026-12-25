@@ -4,28 +4,29 @@
   "status": "draft",
   "reasons": [
     "The Gemeinde is the municipality and the town addresses name: Hallstatt, Kitzbühel, Schwechat.",
-    "Statistik Austria's borders of 2021 take the place of COD-AB's, which came through EuroGeographics. Matrei am Brenner, the one merger since, is joined here from its three former Gemeinden.",
-    "Vienna is one Gemeinde: its 23 districts are left out, and addresses write Wien."
+    "Statistik Austria's own borders of 1 January 2026: 2,092 Gemeinden, the mergers since 2021 (Matrei am Brenner, Fürstenfeld) made. COD-AB's came through EuroGeographics.",
+    "Vienna is one Gemeinde: the file has its 23 districts, joined here under the city's own number, and addresses write Wien."
   ],
   "source": {
     "id": "statistik-austria-gemeinden",
     "licence": "CC-BY-4.0",
     "upstream": "Statistik Austria, Gliederung Österreichs in Gemeinden",
-    "date": "2021-01-01"
+    "date": "2026-01-01"
   },
   "layers": {
     "admin3": {
-      "url": "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/81df08cced08b02a873f6375e17424e053a99ac0/2021/simplified-95/gemeinden_95_geo.json",
-      "sha256": "bc9aefd4c0c08920107b5bbcab1eebff2c027812ee444b64387caf33317cd5ae",
-      "size": 9698971,
-      "format": "geojson",
+      "url": "https://www.statistik.gv.at/gs-open/GEODATA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GEODATA:STATISTIK_AUSTRIA_GEM_20260101&outputFormat=SHAPE-ZIP&format_options=CHARSET:UTF-8",
+      "sha256": "e9f7742d0b09f71cc7075a98847197458819c24fdb84393509436ddf1c229151",
+      "size": 26646200,
+      "format": "shapefile",
+      "encoding": "UTF-8",
       "id": {
-        "column": "iso",
+        "column": "g_id",
         "prefix": "gkz:"
       },
       "names": [
         {
-          "column": "name",
+          "column": "g_name",
           "tag": "de"
         }
       ],
@@ -33,8 +34,29 @@
         "value": "Gemeinde"
       },
       "merged": {
-        "70330": "70327",
-        "70341": "70327"
+        "90101": "90001",
+        "90201": "90001",
+        "90301": "90001",
+        "90401": "90001",
+        "90501": "90001",
+        "90601": "90001",
+        "90701": "90001",
+        "90801": "90001",
+        "90901": "90001",
+        "91001": "90001",
+        "91101": "90001",
+        "91201": "90001",
+        "91301": "90001",
+        "91401": "90001",
+        "91501": "90001",
+        "91601": "90001",
+        "91701": "90001",
+        "91801": "90001",
+        "91901": "90001",
+        "92001": "90001",
+        "92101": "90001",
+        "92201": "90001",
+        "92301": "90001"
       }
     }
   },
@@ -43,7 +65,9 @@
     "show_tag": "de",
     "town_names": true,
     "spelling": {
-      "Zwettl-Niederösterreich": "Zwettl"
+      "Zwettl-Niederösterreich": "Zwettl",
+      "Wien-Innere Stadt": "Wien",
+      "Lenzing an der Ager": "Lenzing"
     },
     "english": [
       "gkz:70406",
@@ -65,15 +89,6 @@
       ]
     ]
   },
-  "filter": {
-    "drop": [
-      {
-        "column": "iso",
-        "matches": "^9(?!0001$)",
-        "why": "the 23 districts of Vienna, drawn over the city"
-      }
-    ]
-  },
   "links": {
     "gkz:20305": "geonames:2776497",
     "gkz:20432": "geonames:2766010",
@@ -93,7 +108,6 @@
   },
   "rollups": [],
   "known_limits": [
-    "Simplified by the copy's author to 5% of the vertices: about one place in 37 of those tested, all beside a border, is in another Gemeinde than with COD-AB's finer file.",
     "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Igls answers Innsbruck.",
     "A Bezirk of Vienna is not in the answer as a town: the town is Wien.",
     "The Bezirk of a place is the world pack's or none: this pack has only the Gemeinden."

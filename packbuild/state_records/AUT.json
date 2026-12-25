@@ -9,43 +9,31 @@
     "id": "statistik-austria-gemeinden",
     "licence": "CC-BY-4.0",
     "upstream": "Statistik Austria, Gliederung Österreichs in Gemeinden",
-    "date": "2021-01-01"
+    "date": "2026-01-01"
   },
   "units": {
     "level": "admin3",
-    "url": "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/81df08cced08b02a873f6375e17424e053a99ac0/2021/simplified-95/gemeinden_95_geo.json",
-    "sha256": "bc9aefd4c0c08920107b5bbcab1eebff2c027812ee444b64387caf33317cd5ae",
-    "size": 9698971,
-    "format": "geojson",
+    "url": "https://www.statistik.gv.at/gs-open/GEODATA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GEODATA:STATISTIK_AUSTRIA_GEM_20260101&outputFormat=SHAPE-ZIP&format_options=CHARSET:UTF-8",
+    "sha256": "e9f7742d0b09f71cc7075a98847197458819c24fdb84393509436ddf1c229151",
+    "size": 26646200,
+    "format": "shapefile",
+    "encoding": "UTF-8",
     "id": {
-      "column": "iso",
+      "column": "g_id",
       "prefix": "gkz:"
     },
     "names": [
       {
-        "column": "name",
+        "column": "g_name",
         "tag": "de"
       }
     ],
     "type": {
       "value": "Gemeinde"
-    },
-    "merged": {
-      "70330": "70327",
-      "70341": "70327"
     }
   },
-  "filter": {
-    "drop": [
-      {
-        "column": "iso",
-        "matches": "^9(?!0001$)",
-        "why": "the 23 districts of Vienna, drawn over the city"
-      }
-    ]
-  },
   "state": {
-    "column": "iso",
+    "column": "g_id",
     "matches": "^(\\d)"
   },
   "states": {
@@ -79,6 +67,6 @@
   },
   "type": "State",
   "known_limits": [
-    "Borders of 1 January 2021, simplified to 5% of the publisher's vertices by the copy's author: no border of a Land has moved since."
+    "Borders of 1 January 2026."
   ]
 }

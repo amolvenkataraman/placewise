@@ -187,6 +187,9 @@ def test_units_a_later_law_merged_are_one(local):
     assert np.allclose((ring.min(axis=0), ring.max(axis=0)), ((-1, -1), (1, 0)), atol=1e-4)
     with pytest.raises(rec.RecordError, match="X009"):
         files.read(layer | {"merged": {"X001": "X009"}}, cache, ["code", "name"])
+    # a number the law gave them, as Fürstenfeld's or Vienna's: two units or more have it, or it's a slip
+    table = files.read(layer | {"merged": {"X001": "X009", "X003": "X009"}}, cache, ["code", "name"])
+    assert sorted(table.columns["code"]) == ["X002", "X004", "X009"]
     chain = record(layers={"admin3": layer | {"merged": {"X001": "X002", "X002": "X003"}}})
     assert any("merged" in p for p in rec.problems(chain, "IDN"))
 

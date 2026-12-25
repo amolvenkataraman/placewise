@@ -735,18 +735,18 @@
     "aut": [
       {
         "id": "statistik-austria-gemeinden",
-        "name": "Gliederung Österreichs in Gemeinden, 1 January 2021, Statistik Austria",
+        "name": "Gliederung Österreichs in Gemeinden, 1 January 2026, Statistik Austria",
         "url": "https://data.statistik.gv.at/web/meta.jsp?dataset=OGDEXT_GEM_1",
         "licence": "CC-BY-4.0",
-        "credit": "Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2021, CC BY 4.0; simplified GeoJSON by Flooh Perlot (ginseng666/GeoJSON-TopoJSON-Austria), CC BY 4.0; joined into Länder and simplified by placewise",
+        "credit": "Datenquelle: Statistik Austria - data.statistik.gv.at, Gliederung Österreichs in Gemeinden, 1 January 2026, CC BY 4.0; joined into Länder and simplified by placewise",
         "used_in": [
           "aut-municipal/admin3",
           "aut-states/states"
         ],
         "downloads": {
-          "gemeinden": "https://raw.githubusercontent.com/ginseng666/GeoJSON-TopoJSON-Austria/81df08cced08b02a873f6375e17424e053a99ac0/2021/simplified-95/gemeinden_95_geo.json"
+          "gemeinden": "https://www.statistik.gv.at/gs-open/GEODATA/ows?service=WFS&version=1.0.0&request=GetFeature&typeName=GEODATA:STATISTIK_AUSTRIA_GEM_20260101&outputFormat=SHAPE-ZIP&format_options=CHARSET:UTF-8"
         },
-        "notes": "Licence per the publisher's page (read 2026-12-25): \"Lizenz Creative Commons Namensnennung 4.0 International\". Read from a copy on GitHub (ginseng666/GeoJSON-TopoJSON-Austria, commit 81df08c of 2021-08-18) that keeps 5% of the vertices. 2,095 Gemeinden of 2021; Matrei am Brenner is made here from its three former Gemeinden (1 January 2022)."
+        "notes": "Licence per the publisher's page (read 2026-12-25): \"Lizenz Creative Commons Namensnennung 4.0 International\". The publisher's own file (EPSG:31287), 2,114 units: 2,091 Gemeinden and the 23 districts of Vienna, joined here into the city. The service writes the time into every zip it sends, so only an archived copy has the checksum in the lock; the borders in it are the same each time."
       }
     ],
     "lva": [

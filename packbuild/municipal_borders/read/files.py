@@ -106,11 +106,14 @@ def read(layer, folder, columns):
 
 def _joined(layer, table):
     """The rows of one id joined where the record says so (`join`), or the units a later law merged
-    (`merged`: the unit they became comes first, for its name and columns)."""
+    (`merged`: the unit they became comes first, for its name and columns; the first of them, where
+    the file doesn't have it, as Vienna's districts without Vienna)."""
     column, merged = layer["id"]["column"], layer.get("merged", {})
     if merged:
         ids = table.columns[column]
-        if lost := sorted({*merged, *merged.values()} - set(ids)):
+        parts = list(merged.values())
+        new = {i for i in parts if parts.count(i) > 1}  # a number the law gave: more than one unit has it
+        if lost := sorted({*merged, *parts} - {*ids, *new}):
             raise rec.RecordError(f"{layer['url']}: merged names no unit of the file: {', '.join(lost)}")
         order = sorted(range(len(ids)), key=lambda k: ids[k] in merged)
         table = Table({c: [v[k] for k in order] for c, v in table.columns.items()},
