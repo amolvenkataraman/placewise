@@ -43,6 +43,7 @@ def zipped(tmp_path):
     raw.rename(raw.with_name(f"{sha[:16]}.zip"))
     layer = record()["layers"]["admin3"]
     layer |= {"format": "geopackage", "layer": "units", "member": MEMBER, "sha256": sha, "size": len(data)}
+    layer["url"] = "https://example.com/units.zip"
     return layer, cache
 
 
@@ -60,7 +61,7 @@ def test_a_geopackage_in_a_zip_on_a_national_grid(zipped):
 
 def test_a_member_the_zip_lacks(zipped):
     layer, cache = zipped
-    with pytest.raises(rec.RecordError, match="no file other"):
+    with pytest.raises(rec.RecordError, match="no member other"):
         files.read(layer | {"member": "other.gpkg"}, cache, ["code"])
 
 
