@@ -37,13 +37,14 @@ def main(argv=None):
     parser.add_argument("--origins", type=Path, help="COD-AB's <iso3>_admin0.parquet files")
     parser.add_argument("--packs", type=Path, nargs="*", default=(), help="packs with official units")
     parser.add_argument("--report", type=Path, help="write what moved and what was held here (JSON)")
+    parser.add_argument("--version", help="the version of the pack written (default: the world pack's)")
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
     args.out.mkdir(parents=True, exist_ok=True)
-    out = args.out / args.world.name
+    out = args.out / (f"world-{args.version}.pw" if args.version else args.world.name)
     if out.exists():  # the writer refuses to replace a pack, but only after ten minutes of work
         parser.error(f"{out} exists")
-    report = repack.repack(args.world, out, lines.read(args.origins, args.packs))
+    report = repack.repack(args.world, out, lines.read(args.origins, args.packs), args.version)
     if args.report:
         args.report.write_text(json.dumps(report_json(report)), encoding="utf-8")
     print(out)
