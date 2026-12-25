@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "iso3": "NLD",
+  "status": "refused",
+  "reasons": [
+    "A gemeente is not the town people and addresses name: they write the woonplaats (Hoofddorp, not Haarlemmermeer; Sneek, not Súdwest-Fryslân; Zaandam, not Zaanstad), so the nearest town stays the better answer.",
+    "Measured on 60,000 places: right for 78.7% as published, 55.8% with the gemeenten, 62.9% with forty of them named after their main town."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Cadastre, Land Registry and Mapping Agency (Kadaster)",
+    "date": "2020-01-01"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "western-europe",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "clean": {
+    "show_tag": "nl"
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "The woonplaats borders of the Dutch address register (BAG, Kadaster) would name the town; their licence and size are not looked into.",
+    "The published borders are of 2020: the mergers since then need a newer file."
+  ]
+}

@@ -68,8 +68,10 @@ pub mod stage {
     pub const NEAR_ORDER: usize = 22;
     /// the India pack's districts, looked up among its names
     pub const DISTRICTS: usize = 23;
+    /// the municipal units, which name the town
+    pub const MUNICIPAL: usize = 24;
 
-    pub const NAMES_ALL: [&str; 24] = [
+    pub const NAMES_ALL: [&str; 25] = [
         "country",
         "bounds",
         "zones",
@@ -94,6 +96,7 @@ pub mod stage {
         "sublocality",
         "near_order",
         "districts",
+        "municipal",
     ];
 }
 
@@ -296,6 +299,8 @@ fn needs(f: &str, b: Basis) -> u64 {
     if b.scored {
         names |= bit(CITIES);
     }
+    // a municipal unit may name the town where the point looked up had none
+    let town = names | bit(MUNICIPAL);
     match f {
         "country" => bit(COUNTRY),
         "admin1" | "disputed" => bounds,
@@ -303,11 +308,13 @@ fn needs(f: &str, b: Basis) -> u64 {
         "admin2" | "admin3" => bounds | bit(ADMIN2),
         "borough" if b.answered => bounds,
         "borough" | "sublocality" | "regions" if !b.answered => admin,
-        "sublocality" => names | bit(SUBLOCALITY),
+        "sublocality" => town | bit(SUBLOCALITY),
         "regions" => names,
         "city" | "locality" if !b.land => admin,
-        "city" | "locality" if b.answered => names,
-        "city" | "locality" => bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS),
+        "city" | "locality" if b.answered => town,
+        // the municipal unit's, whatever the score or an outline would say
+        "city" | "locality" if !b.scored => bounds | bit(MUNICIPAL),
+        "city" | "locality" => bounds | bit(ZONES) | bit(CITIES) | bit(TOWNS) | bit(MUNICIPAL),
         "postal" if b.answered => bounds | bit(UNITS) | bit(POSTAL),
         "postal" => admin | bit(POSTAL),
         "tz" if !b.land => admin | bit(RESULTS),
@@ -759,6 +766,14 @@ mod tests {
         }
         assert!(!reads("city", named, stage::CITIES) && reads("city", scored, stage::CITIES));
         assert!(!reads("admin2", named, stage::UNITS) && reads("admin2", named, stage::DISTRICTS));
+        // a municipal unit's town depends on neither the score nor the outlines it beat
+        let unit = Basis { land: true, ..b };
+        let world = Basis { scored: true, ..unit };
+        for f in ["city", "locality"] {
+            assert!(reads(f, unit, stage::MUNICIPAL) && reads(f, world, stage::MUNICIPAL));
+            assert!(!reads(f, unit, stage::TOWNS) && reads(f, world, stage::TOWNS));
+        }
+        assert!(!reads("admin2", unit, stage::MUNICIPAL));
         for f in FIELDS {
             assert_ne!(needs(f, b), 0);
         }

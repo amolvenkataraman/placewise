@@ -12,6 +12,8 @@ over the whole release, not over the place that was reported:
   only, whatever the language.
 - `local-name`: a city of LOCAL_NAME_POPULATION or more, or a capital, where people write in
   another script has a name in it. Hong Kong's Central was "Victoria", in English alone.
+- `borrowed-name`, `described-name`, `garbled-name` (packbuild.quality_names, quality_garbled): no city
+  is shown under its neighbour's name, a title or a broken spelling (Miraflores as "san borja").
 - `uninhabited`: a disputed area no city of the world pack lies in is decided by a record of its own,
   not by the one that takes whatever no other record covers. Nine islands were never looked at.
 - `areas`: at a point inside each disputed area, the de facto answer is the holder areas.json
@@ -33,6 +35,9 @@ over the whole release, not over the place that was reported:
   gives in India's view, found nothing) and the layers its build had no spec for (`towns`,
   `worldviews`); get() finds them since #61. Facts about an area (`timezones`, `country_facts`)
   and rows with no name (Natural Earth's unassigned admin 1 slivers) are no places, and not asked.
+- `border` and `outline` (packbuild.quality_borders): a city answers with its own country, and the
+  seat of an admin 2 unit isn't answered as another unit's city. Bad Säckingen (DE) answered
+  Switzerland, and Takasago Osaka.
 - `missing`: a pack, layer or language of the previous release is in this one. `eur-parks` went
   without notice in the release notes.
 - `fewer`: no layer lost more than FEWER_SHARE of its features, and no pack that share of
@@ -61,7 +66,9 @@ from placewise.engine import Geocoder
 from . import languages
 from .ind import retired
 from .osm.extract import representative_point
+from .quality_borders import check_borders, check_outlines
 from .quality_ids import check_ids
+from .quality_names import check_shown_names
 
 KNOWN_GAPS = "known-gaps.json"
 LANGUAGES = ("ar", "fr", "ja", "ko", "ru", "zh-Hans")  # five scripts, with names for most places
@@ -322,12 +329,15 @@ def run(release, names, data, previous, unchanged=()):
     return [
         *check_names(geo, points, table, LANGUAGES),
         *check_local_names(geo, languages_in(folder / "languages")),
+        *check_shown_names(geo),
         *check_uninhabited(geo, areas),
         *check_areas(geo, areas),
         *check_search(geo),
         *check_labels(geo, points),
         *check_retired(geo, index["version"], [retired.load()]),
         *check_ids(geo),
+        *check_borders(geo),
+        *check_outlines(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
     ]
 

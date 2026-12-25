@@ -24,11 +24,18 @@ use crate::trigram::{self, Postings};
 
 /// Layers no name index covers whose rows [`PackIndex::unindexed`] still finds by id, for get(),
 /// and the kind each row is: the world-towns pack's town outlines (a lookup names a town's
-/// locality), and Natural Earth's disputed areas, which the world pack's index leaves out where
+/// locality), the units that only name a town (`admin4`, `municipalities`), the postcode areas, and
+/// Natural Earth's disputed areas, which the world pack's index leaves out where
 /// each is a country unit's (packbuild/name_specs.py; a lookup names one a `region`). The other
 /// layers no index covers hold facts about an area rather than places (`timezones`,
 /// `country_facts`): no answer gives their ids, and get() finds none of them.
-pub const UNINDEXED_KINDS: [(&str, u8); 2] = [("towns", LOCALITY), ("worldviews", consts::kind("region"))];
+pub const UNINDEXED_KINDS: [(&str, u8); 5] = [
+    ("towns", LOCALITY),
+    ("worldviews", consts::kind("region")),
+    ("admin4", LOCALITY),
+    ("municipalities", LOCALITY),
+    ("postal_areas", consts::kind("postal_code")),
+];
 
 /// A candidate: one (matched name, feature) of one pack, and how it was gathered.
 #[derive(Debug, Clone, Copy, PartialEq)]

@@ -11,7 +11,7 @@
 use placewise_pack::sphere::haversine_km;
 use placewise_pack::{Container, Error};
 
-use super::label::{CITY, PLACE_FIELDS, round3};
+use super::label::{CITY, LOCALITY, PLACE_FIELDS, round3};
 use super::places::{Facts, PlaceRef};
 use super::{Relation, Sources};
 use crate::answer::Rule;
@@ -21,7 +21,9 @@ use crate::consts::MATCH_WITHIN_RULES;
 pub type Match = (usize, Relation, Option<f64>);
 
 /// The matches of a point's place fields. `city_km`: how far a naming rule measured the city
-/// given outside it (a metro's principal city), used instead of the box estimate.
+/// given outside it (a metro's principal city), used instead of the box estimate; `town_km`: how
+/// far the point is from the municipal unit that named its locality and city, off its shore (None:
+/// in it, or no such unit).
 pub fn matches<C: Container>(
     facts: &Facts<'_, C>,
     fields: &[Option<PlaceRef>; 9],
@@ -29,6 +31,7 @@ pub fn matches<C: Container>(
     lat: f64,
     lon: f64,
     city_km: Option<f64>,
+    town_km: Option<f64>,
 ) -> Result<Vec<Match>, Error> {
     let mut out = Vec::new();
     for (k, field) in PLACE_FIELDS.iter().enumerate() {
@@ -37,6 +40,10 @@ pub fn matches<C: Container>(
             continue;
         };
         if layer.is_empty() {
+            continue;
+        }
+        if let Some(km) = town_km.filter(|_| k == CITY || k == LOCALITY) {
+            out.push((k, Relation::Near, Some(round3(km))));
             continue;
         }
         if MATCH_WITHIN_RULES.contains(&rule) {

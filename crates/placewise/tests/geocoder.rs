@@ -18,6 +18,13 @@ const AREA_PACKS: [&str; 2] = [
     concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/parks.pw"),
 ];
 const ANSWERS: &str = include_str!("data/answers.json");
+/// Official and drawn towns, drawn postcode areas, and urban outlines that cross them.
+const MUNICIPAL_PACKS: [&str; 3] = [
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/municipal-world.pw"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/municipal-towns.pw"),
+    concat!(env!("CARGO_MANIFEST_DIR"), "/tests/data/municipal.pw"),
+];
+const MUNICIPAL_ANSWERS: &str = include_str!("data/answers-municipal.json");
 
 fn same(ours: &impl Serialize, python: &Value, what: &str) {
     // through text, as Python's: serde_json may read a number's last bit differently than it was
@@ -49,6 +56,44 @@ fn answers_are_the_python_packages() {
         let got = geo.find(text, &options).unwrap();
         same(&got, &case["result"], &format!("find {text}"));
     }
+}
+
+#[test]
+fn towns_are_the_python_packages() {
+    let geo = Geocoder::open(MUNICIPAL_PACKS).unwrap();
+    let cases: Value = serde_json::from_str(MUNICIPAL_ANSWERS).unwrap();
+    let options = LookupOptions::default();
+    for case in cases["lookup"].as_array().unwrap() {
+        let (lat, lon) = (case["at"][0].as_f64().unwrap(), case["at"][1].as_f64().unwrap());
+        let got = geo.lookup(lat, lon, &options).unwrap();
+        same(&got, &case["result"], &format!("lookup {lat}, {lon}"));
+    }
+    for case in cases["area"].as_array().unwrap() {
+        let b: Vec<f64> = serde_json::from_value(case["box"].clone()).unwrap();
+        let area = Area::rect(b[0], b[1], b[2], b[3]).unwrap();
+        same(
+            &geo.lookup_area(&area, &options).unwrap(),
+            &case["result"],
+            &format!("area {b:?}"),
+        );
+    }
+    for case in cases["get"].as_array().unwrap() {
+        let id = case["id"].as_str().unwrap();
+        let got = geo.get(id, &EntityOptions::default()).unwrap();
+        same(&got, &case["result"], id);
+    }
+}
+
+#[test]
+fn a_unit_beats_the_outline_that_crosses_it_and_a_drawn_one_says_so() {
+    let geo = Geocoder::open(MUNICIPAL_PACKS).unwrap();
+    let at = |lat, lon| geo.lookup(lat, lon, &LookupOptions::default()).unwrap();
+    let r = at(0.75, -139.365);
+    assert_eq!(r.city.as_ref().unwrap().name, "Tinyville");
+    assert!(r.matches["city"].relation == Relation::Within && !r.matches["city"].derived);
+    assert!(at(0.2, -139.5).matches["city"].derived);
+    let near = at(0.095, -139.5).matches["city"];
+    assert!(near.relation == Relation::Near && near.derived);
 }
 
 #[test]

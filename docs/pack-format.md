@@ -814,6 +814,33 @@ ascending, `""` first when an entry has none). A schema-2 pack writes the same a
   first answer costs the same; the first entry's languages decode them, 7 ms on `world`, once
   per session (then 0.05 ms), and on a range reader fetch them whole (`world`: 280 KB).
 
+### Municipal units and postcode areas
+
+Additions within format 3: optional columns and layers. A placewise that doesn't know them reads the
+pack as before, and a pack without them answers as before.
+
+An `admin2` or `admin3` layer may mark the units that are towns, and a pack may hold three more
+polygon layers. All have `id`, `name`, `country` (ISO 3166-1 alpha-2, the de facto holder) and
+optionally `type`, `source` and `name_<tag>`:
+
+| Layer | Rows |
+|---|---|
+| `admin4` | units below admin 3 that only name the town; no Result field shows the level |
+| `municipalities` | towns drawn where no borders are published; every row is a town |
+| `postal_areas` | postcode areas: `id` `postal:<country>:<code>`, `name` the code, optionally `place` |
+
+| Column | Layers | Value |
+|---|---|---|
+| `municipal` | `admin2`, `admin3`, `admin4` | `1`: the unit is the municipality its people call their town |
+| `method` | all five | `derived`: the outline was drawn from other data; anything else is official |
+| `geonames` | all but `postal_areas` | the `id` of the world pack's `cities` row that is the town; empty: none |
+| `city_geonames` | all but `postal_areas` | the `id` of the city the unit is part of and people name; usually empty |
+| `accuracy` | all five | percent of measured points the drawn outlines got right; empty: not measured |
+
+All are strings, and a missing column reads as empty. The rules that read them are in
+[naming.md](naming.md#municipal-units) and [postal.md](postal.md#areas);
+`packbuild/municipal.py` sets them on a layer.
+
 ### Worldview tables
 
 The worldview dataset (placewise-data `datasets/worldviews`) compiled

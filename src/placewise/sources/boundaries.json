@@ -32,6 +32,7 @@
           "world-admin2/admin2"
         ],
         "downloads": {
+          "origin_admin0": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/{iso3}/latest/{iso3}_admin0/{iso3}_admin0.parquet",
           "global_admin2": "https://data.humdata.org/dataset/70f1cb54-a30c-43b2-a751-44e77d8f5ade/resource/ccb21eb7-0a2e-4518-beee-e131317a3b47/download/global_admin2.gdb.zip",
           "global_metadata": "https://data.humdata.org/dataset/70f1cb54-a30c-43b2-a751-44e77d8f5ade/resource/6f58b11a-89f3-4ebe-b352-5e08b728d34f/download/global_admin_boundaries_metadata_latest.csv"
         },

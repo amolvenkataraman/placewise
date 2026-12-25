@@ -14,17 +14,21 @@ whole build takes about 45 minutes on a 16-core machine (2026.12 dry run).
 export PACKBUILD_ARCHIVE=~/placewise-raw
 V=2026.12; B=~/build-$V; OUT=$B/out; PREV=~/packs/world-postal-2026.11.1
 
-# 1. the location packs. twn first: the world pack takes Matsu's outline from it
+# 1. the location packs. twn first: the world pack takes Matsu's outline from it, and its land borders
+#    from every country's official units (packs.md, "Land borders"), so us, ca and admin2 come before it
 uv run --group osm python -m packbuild.china twn --version $V --out $B/china --pw
-uv run python -m packbuild.world --version $V --out $OUT --twn-pack $B/china/pw/twn-$V.pw
-for p in us ca india us_zip water notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
+for p in us ca; do uv run python -m packbuild.$p --version $V --out $OUT; done
+uv run python -m packbuild.admin2.packs prepare --work $B/admin2
+uv run python -m packbuild.admin2.packs measure --work $B/admin2
+uv run --group borders python -m packbuild.world --version $V --out $OUT \
+    --twn-pack $B/china/pw/twn-$V.pw \
+    --border-packs $OUT/usa-$V $OUT/can-$V $B/admin2/units-pw/*.pw
+for p in india us_zip water notable; do uv run python -m packbuild.$p --version $V --out $OUT; done
 uv run python -m packbuild.towns --version $V --out $OUT --world $OUT/world-$V
 uv run python -m packbuild.parks usa usa-local can world --version $V --out $OUT
 uv run python -m packbuild.postal --version $V --out $OUT --previous $PREV
 
-# 2. sizes of the packs whose boundaries the planner decides
-uv run python -m packbuild.admin2.packs prepare --work $B/admin2
-uv run python -m packbuild.admin2.packs measure --work $B/admin2
+# 2. sizes of the packs whose boundaries the planner decides (admin2's: step 1)
 uv run --group osm python -m packbuild.china twn hkg chn --version $V --out $B/china --pw
 uv run --group osm python -m packbuild.osm.sa prepare --work $B/sa --world $OUT/world-$V
 uv run python -m packbuild.osm.sa measure --work $B/sa
@@ -133,6 +137,8 @@ publishing:
 | `uninhabited` | a disputed area without a city that no decision record covers by itself |
 | `search` | a disputed area that its name, as a lookup in it gives it, doesn't find |
 | `label` | an answer that names something and has an empty label |
+| `border` | a city that answers another country than its own, outside the disputed areas |
+| `outline` | the seat of an admin 2 unit answered as another unit's city |
 | `missing` | a pack, layer or language the last release had |
 | `fewer` | a layer, or a language's names, down by more than 2% |
 

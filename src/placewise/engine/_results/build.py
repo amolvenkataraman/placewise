@@ -55,7 +55,8 @@ def build(geo, lat, lon, found, locked, prefs=None):
                 near=tuple(nearby(e) for e in near[i]), airport=nearby(airport[i]), water=nearby(water[i]),
                 disputed=None if d is None else admin.disputed(*d, locked, view_prefs), sources=sources[i],
                 matches={
-                    k: _WITHIN if rel == "within" else Match(_RELATIONS[rel], km) for k, rel, km in matches[i]
+                    k: _WITHIN if rel == "within" and not derived else Match(_RELATIONS[rel], km, derived)
+                    for k, rel, km, derived in matches[i]
                 },
                 data_version=data_version,
             )
