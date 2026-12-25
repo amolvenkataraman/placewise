@@ -8,8 +8,9 @@
   "source": {
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
-    "upstream": "Instituto Nacional de Estadística y Censos (INEC)",
-    "date": "2022-06-21"
+    "upstream": "Instituto Nacional de Estadística y Censos (INEC), Costa Rica",
+    "date": "2024-12-03",
+    "note": "HDX gives 2022-06-21 as the date the source made the borders and 2024-12-03 as the date they are valid from. It names the office in English only: \"Costa Rica National Statistics Office (NSO)\"."
   },
   "units": {
     "level": "admin2",

@@ -9,7 +9,8 @@
     "id": "ocha-cod-ab",
     "licence": "CC-BY-3.0-IGO",
     "upstream": "WFP CO",
-    "date": "2022-09-09"
+    "date": "2022-09-09",
+    "note": "Superseded: HDX's file since 2024-09-11 is another dataset, with none of these ids. No national authority is named."
   },
   "layers": {
     "admin2": {

@@ -3,7 +3,7 @@
   "iso3": "SWE",
   "status": "needs-decision",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-swe, read 2026-12-25) says \"Boundaries from The Swedish mapping, cadastral and land registration authority, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
+    "Held: the publisher's page (data.humdata.org, cod-ab-swe, read 2026-12-25) says \"Boundaries from The Swedish mapping, cadastral and land registration authority, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's: half the vertices on inner borders are within 214 m of the next, against 780 to 1,040 m in the copies of that map HDX has for Greece and North Macedonia. The open 1:250 000 map can't be ruled out.",
     "A kommun mostly holds several towns (Nacka: Saltsjöbaden and Fisksätra; Uppsala: Storvreta and Björklinge), and people write the tätort. Only the kommuner that are one town are marked, so no town loses its name.",
     "Measured on 60,000 places: right for 72.7% as published, 62.6% with every kommun marked; with this record 72.6% before and 72.9% after, through the engine. Counting the smaller place the engine gives beside the town, every kommun marked would be right for 78.0%."
   ],

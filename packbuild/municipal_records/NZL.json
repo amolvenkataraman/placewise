@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "NZL",
-  "status": "draft",
+  "status": "needs-decision",
   "reasons": [
+    "Held on 2026-12-25 with the countries whose COD-AB comes from UN SALB (non-commercial). This layer isn't COD-AB: geoBoundaries names Stats NZ and labels it CC BY 4.0. Whether its lines are Stats NZ's was not compared, and that would settle it.",
     "A district holds several towns or is named for none (Queenstown-Lakes, Southland, Far North), and people write the town: only those that are one town are marked. Auckland is one city since 2010, and its urban local boards are Auckland.",
     "Measured through the engine on 20,000 places, weighted by people: right for 76.5% as published, 81.3% with this record, 66.3% with every unit marked."
   ],
