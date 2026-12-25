@@ -69,6 +69,9 @@ impl<C: Container> Engine<C> {
             if p.sources.derived(PLACE_FIELDS[k]) {
                 m["derived"] = json!(true);
             }
+            if let Some(percent) = p.accuracy_of(k) {
+                m["accuracy"] = json!(percent);
+            }
             matches.insert(PLACE_FIELDS[k].into(), m);
         }
         r.insert("matches".into(), Value::Object(matches));

@@ -22,6 +22,7 @@ pub mod municipal;
 pub mod points;
 pub mod regions;
 pub mod rules;
+pub mod smaller;
 pub mod towns;
 pub mod units;
 pub mod usa;
@@ -43,6 +44,7 @@ use crate::worldview::Order;
 pub struct Tables {
     pub shore_km: f64,
     pub sublocality_km: f64,
+    pub sublocality_scored_km: f64,
     pub rural_place_km: f64,
     pub postal_city_km: f64,
     pub metro_city_km: f64,
@@ -81,6 +83,7 @@ impl Default for Tables {
         Self {
             shore_km: 1.0,
             sublocality_km: 2.0,
+            sublocality_scored_km: 6.0,
             rural_place_km: 8.0,
             postal_city_km: 20.0,
             metro_city_km: 25.0,
@@ -292,6 +295,9 @@ pub struct Named {
     pub answered: Vec<bool>,
     /// the municipal unit that named the locality and city, where one did
     pub town: Vec<Option<municipal::Town>>,
+    /// points in a unit that has towns of its own inside: the city score decided whether one of
+    /// them answers; empty: no such point
+    pub own_towns: Vec<bool>,
     /// points whose names the ZIP Code area they lie in had a say in
     pub by_zip: Vec<bool>,
     /// the source of the admin1 a rule corrected
@@ -308,6 +314,7 @@ impl Named {
             fields: std::array::from_fn(|_| vec![None; n]),
             answered: vec![false; n],
             town: vec![None; n],
+            own_towns: Vec::new(),
             by_zip: vec![false; n],
             admin1: vec![None; n],
             regions: vec![Vec::new(); n],

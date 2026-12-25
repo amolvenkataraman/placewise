@@ -165,6 +165,7 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
     let (sources, labels, matches) = (PyList::empty(py), PyList::empty(py), PyList::empty(py));
     let empty = PyTuple::empty(py);
     for p in points {
+        let accuracy: [Option<f64>; PLACE_FIELDS.len()] = std::array::from_fn(|k| p.accuracy_of(k));
         refs.at(e.point_at(&p));
         let f: Vec<i64> = p.fields.iter().map(|&f| refs.of(f)).collect();
         fields.append(PyTuple::new(py, f)?)?;
@@ -213,7 +214,14 @@ fn answer<'py>(py: Python<'py>, e: &Inner, points: Vec<Point>) -> PyResult<Bound
             .iter()
             .map(|&(k, rel, km)| {
                 let derived = p.sources.derived(PLACE_FIELDS[k]);
-                (s.get(PLACE_FIELDS[k]), s.get(rel.as_str()), km, derived).into_pyobject(py)
+                (
+                    s.get(PLACE_FIELDS[k]),
+                    s.get(rel.as_str()),
+                    km,
+                    derived,
+                    accuracy[k],
+                )
+                    .into_pyobject(py)
             })
             .collect::<PyResult<Vec<_>>>()?;
         matches.append(PyTuple::new(py, m)?)?;
@@ -386,7 +394,7 @@ type ParkArg = (String, Option<i64>, Option<String>, Option<(f64, f64, f64, f64)
 /// `Result.matches`); `within`: per park (name, tier,
 /// designation, bbox), most significant first.
 #[pyfunction]
-#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None))]
+#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None, sublocality_leads=false))]
 #[allow(clippy::too_many_arguments)]
 pub fn compose_label(
     style: &str,
@@ -398,6 +406,7 @@ pub fn compose_label(
     airport: Option<String>,
     water: Option<String>,
     country_en: Option<String>,
+    sublocality_leads: bool,
 ) -> PyResult<(String, Vec<(&'static str, String)>)> {
     if places.len() != PLACE_FIELDS.len() {
         return Err(PyValueError::new_err(format!(
@@ -408,6 +417,7 @@ pub fn compose_label(
     }
     let settings = label_settings(style, template, parks)?;
     let mut f = Fields {
+        sublocality_leads,
         country_en: country_en.as_deref(),
         region: region.as_deref(),
         airport: airport.as_deref(),

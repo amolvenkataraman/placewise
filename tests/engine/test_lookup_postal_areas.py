@@ -36,7 +36,7 @@ def test_a_drawn_area_answers_and_says_it_is_derived(geo):
     assert (r.postal.id, r.postal.name, r.postal.kind) == ("postal:XA:A900", "A900", PlaceKind.POSTAL_CODE)
     assert r.postal.codes == {"place": "Hand Drawn", "country": "XA", "accuracy": "88"}
     assert r.sources["postal"] == SOURCE
-    assert r.matches["postal"] == Match(Relation.WITHIN, 0.0, derived=True)
+    assert r.matches["postal"] == Match(Relation.WITHIN, 0.0, derived=True, accuracy=88.0)
     got = geo.get("postal:XA:A900").place
     assert (got.id, got.name, got.kind) == (r.postal.id, "A900", PlaceKind.POSTAL_CODE)
     assert got.codes["accuracy"] == "88"
@@ -47,6 +47,7 @@ def test_a_code_with_a_point_too_is_one_place(geo):
     assert r.sources["postal"] == SOURCE and r.matches["postal"].derived
     assert r.postal.source == "geonames" and r.postal.id == geo.get("postal:XA:A100").place.id
     assert "accuracy" not in r.postal.codes  # the postcode pack's own place
+    assert r.matches["postal"].accuracy == 88.0
 
 
 def test_between_areas_the_nearest_point_answers_as_before(geo, packs):

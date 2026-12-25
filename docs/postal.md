@@ -39,7 +39,7 @@ from the first of these that has one:
 3. the nearest postcode point, as below.
 
 A drawn area says so: the source's rule is `derived` (`"xyz-postal/postal_areas:derived"`), and
-`matches["postal"]` is `within` with `derived` True. An official area's rule is `polygon`. There is no
+`matches["postal"]` is `within` with `derived` True, and `accuracy` in percent where it was measured. An official area's rule is `polygon`. There is no
 snap: between areas the nearest point answers.
 
 An area's id is its code's, `postal:<country>:<code>`. Where an open postcode pack has that id, its

@@ -163,3 +163,36 @@ def test_server_languages_parameter():
     for bad in ("x!", 3, ["en"] * 17):
         with pytest.raises(validation.ApiError):
             validation.languages(bad)
+
+
+def test_a_units_official_names_come_before_the_world_packs(pw, tmp_path):
+    from municipal_kit import UNITS, layer, write
+
+    from packbuild import municipal
+
+    def geo(where, **given):
+        units = layer("admin2", UNITS[:2])
+        units.columns.update(name_fr=["Commune Alpha", ""], name_de=["Alphastadt", "Kleinstadt"])
+        links = {"xaa:1": "geonames:1", "xaa:2": "geonames:2"}
+        pack = write(where, "xaa", [municipal.official(units, geonames=links, **given)])
+        return Geocoder(packs=[pw, pack])
+
+    # linked, but the names are the district's: the world pack's stand
+    assert geo(tmp_path / "a").lookup(*ALPHA_CITY).city.name == "Ville Alpha"
+    g = geo(tmp_path / "b", town_names={"xaa:1", "xaa:2"})
+    city = g.lookup(*ALPHA_CITY).city
+    assert (city.id, city.name, city.name_en) == ("geonames:1", "Commune Alpha", "Alpha City")
+    assert city.names[:3] == (
+        Name("Commune Alpha", "fr", "official"),
+        Name("Alphastadt", "de", "official"),
+        Name("Alpha City", "en", "official", "cldr"),
+    )
+    assert Name("Ville Alpha", "fr", "official", "cldr") in city.names[3:]  # still known, not shown
+    assert g.lookup(*ALPHA_CITY, languages=["de"]).city.name == "Alphastadt"
+    some = geo(tmp_path / "c", town_names={"xaa:1": ("de",)}).lookup(*ALPHA_CITY).city
+    assert some.name == "Ville Alpha" and some.names[0].text == "Alphastadt"  # only the German one
+    assert g.lookup(*ALPHA_CITY, languages=["en"]).city.name == "Alpha City"
+    assert "Commune Alpha" in [n.place.name for n in g.lookup(*TINYVILLE).near]  # the same everywhere
+    # a town without a name in the language shown keeps the stored one
+    assert g.lookup(*TINYVILLE).city.name == "Tinyville"
+    assert g.lookup(*BETA_TOWN).city.name == "Betastadt"

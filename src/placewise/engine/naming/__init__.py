@@ -30,6 +30,7 @@ def tables():
     return {
         "shore_km": const.SHORE_KM,
         "sublocality_km": const.SUBLOCALITY_KM,
+        "sublocality_scored_km": const.SUBLOCALITY_SCORED_KM,
         "rural_place_km": const.RURAL_PLACE_KM,
         "postal_city_km": const.POSTAL_CITY_KM,
         "metro_city_km": const.METRO_CITY_KM,

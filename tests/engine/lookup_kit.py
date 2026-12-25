@@ -102,18 +102,20 @@ def admin1_layer():
     return LayerData("admin1", "polygon", columns, ("synthetic",), features=features)
 
 
-def cities_layer():
+def cities_layer(extra=()):
+    """CITIES, and `extra` rows as theirs."""
+    cities = [*CITIES, *extra]
     columns = {
-        "id": [c[0] for c in CITIES],
-        "name": [c[1] for c in CITIES],
-        "country": [c[4] for c in CITIES],
-        "admin1": [""] * len(CITIES),
-        "feature_code": [c[6] for c in CITIES],
-        "population": np.array([c[5] for c in CITIES], dtype=np.int64),
-        "timezone": [c[7] for c in CITIES],
+        "id": [c[0] for c in cities],
+        "name": [c[1] for c in cities],
+        "country": [c[4] for c in cities],
+        "admin1": [""] * len(cities),
+        "feature_code": [c[6] for c in cities],
+        "population": np.array([c[5] for c in cities], dtype=np.int64),
+        "timezone": [c[7] for c in cities],
     }
-    lat = np.array([c[2] for c in CITIES])
-    lon = np.array([c[3] for c in CITIES])
+    lat = np.array([c[2] for c in cities])
+    lon = np.array([c[3] for c in cities])
     return LayerData("cities", "point", columns, ("synthetic",), lat=lat, lon=lon)
 
 

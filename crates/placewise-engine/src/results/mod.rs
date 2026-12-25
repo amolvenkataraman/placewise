@@ -33,7 +33,7 @@ use placewise_pack::probe;
 use placewise_pack::sphere::initial_bearing;
 use placewise_pack::{Container, Error};
 
-use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, Park, compass};
+use self::label::{ADMIN1, CITY, COUNTRY, Fields, LOCALITY, Named, PLACE_FIELDS, Park, compass};
 use self::places::{Facts, PlaceRef};
 use crate::answer::{Admin as AdminAnswer, Rule};
 use crate::area::stage as st;
@@ -108,6 +108,16 @@ impl Nearby {
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct Sources(pub Vec<(&'static str, String)>);
 
+impl Point {
+    /// `Match.accuracy` of the field at `k` in PLACE_FIELDS.
+    pub fn accuracy_of(&self, k: usize) -> Option<f64> {
+        self.accuracy
+            .iter()
+            .find(|(f, _)| *f == k)
+            .map(|&(_, percent)| percent)
+    }
+}
+
 impl Sources {
     pub fn get(&self, field: &str) -> Option<&str> {
         self.0.iter().find(|(k, _)| *k == field).map(|(_, v)| v.as_str())
@@ -171,6 +181,9 @@ pub struct Point {
     pub sources: Sources,
     pub label: label::Composed,
     pub matches: Vec<matches::Match>,
+    /// (index in PLACE_FIELDS, percent) for each field from a drawn outline whose accuracy was
+    /// measured (`Match.accuracy`)
+    pub accuracy: Vec<(usize, f64)>,
     /// what the answer rests on, for an area lookup ([`crate::area`])
     pub basis: crate::area::Basis,
 }
@@ -233,6 +246,13 @@ fn place_of(p: &Pick) -> PlaceRef {
         row: p.row,
         make: p.make,
     }
+}
+
+/// How often a drawn unit's layer was right where it was measured, in percent (its `accuracy`).
+fn accuracy<C: Container>(cat: &Catalog<C>, layer: LayerId, row: usize) -> Result<Option<f64>, Error> {
+    let text = cat.strs(layer, crate::consts::ACCURACY_FIELD)?;
+    let percent = text.and_then(|t| t.get(row).parse::<f64>().ok());
+    Ok(percent.filter(|p| p.is_finite()))
 }
 
 /// The licences of the share-alike packs any of a point's places come from, or whose outline chose
@@ -424,6 +444,8 @@ impl<C: Container> Engine<C> {
                     answered: named.is_some_and(|m| m.answered[i]),
                     by_zip: named.is_some_and(|m| m.by_zip[i]),
                     scored: named.is_none_or(|m| m.scored(i)),
+                    own_towns: named.is_some_and(|m| m.own_towns.get(i) == Some(&true)),
+                    units: self.naming()?.is_some_and(|n| n.municipal.is_some()),
                     zone: core.zones.as_ref().is_some_and(|z| z.zone[i].is_some()),
                     on_water: false, // set with the water, below
                 },
@@ -571,8 +593,12 @@ impl<C: Container> Engine<C> {
                 }
                 if !m.answered[i] {
                     // admin 2 and 3 from `admin2` and `admin3` layers, where no country pack's
-                    // rules ran
-                    for (f, field) in [(naming::ADMIN2, "admin2"), (naming::ADMIN3, "admin3")] {
+                    // rules ran, and the smaller place in a municipal unit
+                    for (f, field) in [
+                        (naming::ADMIN2, "admin2"),
+                        (naming::ADMIN3, "admin3"),
+                        (naming::SUBLOCALITY, "sublocality"),
+                    ] {
                         if let Some(pick) = &m.fields[f][i] {
                             src.set(field, source(key(pick.layer), pick.rule));
                         }
@@ -720,6 +746,22 @@ impl<C: Container> Engine<C> {
             }
             // before the label, whose park rule reads how far the point is from its town
             let town_km = named.and_then(|m| m.town[i].as_ref()).and_then(|t| t.km);
+            for (k, field) in PLACE_FIELDS.into_iter().enumerate() {
+                if !p.sources.derived(field) {
+                    continue;
+                }
+                let town = named.and_then(|m| m.town[i].as_ref());
+                let unit = match (k, town) {
+                    (CITY | LOCALITY, Some(t)) => Some((t.layer, t.row)),
+                    _ if k == 7 => postal_area.get(i).copied().flatten().map(|f| (f.layer, f.row)),
+                    _ => p.fields[k].map(|r| (r.layer, r.row)),
+                };
+                if let Some((layer, row)) = unit {
+                    if let Some(percent) = accuracy(cat, layer, row)? {
+                        p.accuracy.push((k, percent));
+                    }
+                }
+            }
             p.matches = matches::matches(&facts, &p.fields, &p.sources, lat[i], lon[i], city_km, town_km)?;
             p.water = water_near.clone();
             p.label = if land {
@@ -914,6 +956,7 @@ impl<C: Container> Engine<C> {
             region: region.as_deref(),
             airport: airport.as_deref(),
             water: water.as_deref(),
+            sublocality_leads: label::sublocality_leads(p.sources.get("sublocality")),
             ..Fields::default()
         };
         for (k, name) in names.iter().enumerate() {

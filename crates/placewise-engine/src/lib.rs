@@ -30,6 +30,7 @@ pub mod catalog;
 pub mod cities;
 pub mod consts;
 pub mod index;
+pub mod islands;
 pub mod margins;
 pub mod names;
 pub mod naming;
@@ -73,6 +74,7 @@ pub struct Engine<C> {
     parks: OnceLock<Option<parks::Parks>>,
     water: OnceLock<Option<water::Water>>,
     notable: OnceLock<Option<notable::Notable>>,
+    islands: OnceLock<Option<islands::Islands>>,
     pub tables: naming::Tables,
     naming: OnceLock<naming::Naming>,
     /// the countries layer's Place names per row, as Python's maker gives them (ISO short
@@ -187,6 +189,7 @@ impl<C: Container> Engine<C> {
             parks: OnceLock::new(),
             water: OnceLock::new(),
             notable: OnceLock::new(),
+            islands: OnceLock::new(),
             tables,
             naming: OnceLock::new(),
             country_names: Vec::new(),
@@ -344,7 +347,8 @@ impl<C: Container> Engine<C> {
                 }
             }
             stage(st::MUNICIPAL);
-            let municipal = match naming.and_then(|n| n.municipal.as_ref()) {
+            let units = naming.and_then(|n| n.municipal.as_ref());
+            let mut municipal = match units {
                 Some(m) => {
                     let shore = self.tables.shore_km;
                     m.answer(cat, &self.admin, order, &a, lat, lon, shore, &own_rules)?
@@ -353,11 +357,6 @@ impl<C: Container> Engine<C> {
             };
             stage(st::TOWNS);
             if let Some(t) = naming.and_then(|n| n.towns.as_ref()) {
-                // an outline crosses town limits: a municipal unit always beats it
-                let mut skip = answered.clone();
-                for (skip, t) in skip.iter_mut().zip(&municipal) {
-                    *skip |= t.is_some();
-                }
                 towns = Some(t.answer(
                     cat,
                     &self.admin,
@@ -367,8 +366,21 @@ impl<C: Container> Engine<C> {
                     &found,
                     lat,
                     lon,
-                    &skip,
+                    &answered,
                 )?);
+            }
+            // where a unit holds the point: the place it answers without the unit
+            let (mut without, mut own_towns) = (Vec::new(), Vec::new());
+            if let Some(m) = units.filter(|_| municipal.iter().any(Option::is_some)) {
+                without.clone_from(&found.city);
+                if let Some(t) = &towns {
+                    t.over(&mut without);
+                }
+                own_towns = m.leave_own_towns(&mut municipal, &without);
+                if let Some(t) = &mut towns {
+                    // an outline crosses town limits: a municipal unit always beats it
+                    t.clear(|p| municipal[p].is_some());
+                }
             }
             stage(st::NAMES);
             if let (Some(n), false) = (naming, work.is_empty()) {
@@ -389,11 +401,17 @@ impl<C: Container> Engine<C> {
                 };
                 named = Some(n.names(&mut x, &work)?);
             }
-            if municipal.iter().any(Option::is_some) {
+            if own_towns.contains(&true) {
+                let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
+                m.own_towns = own_towns;
+            }
+            if let Some(units) = units.filter(|_| municipal.iter().any(Option::is_some)) {
                 let m = named.get_or_insert_with(|| naming::Named::new(lat.len()));
                 m.set_towns(&municipal);
                 stage(st::MUNICIPAL);
                 m.skip_near_towns(cat, cities, &mut found)?;
+                stage(st::SUBLOCALITY);
+                m.smaller_places(cat, cities, &self.tables, units, &found, &without, lat, lon)?;
             }
             // admin 2 and admin 3 from any pack's `admin2` and `admin3` layers
             stage(st::ADMIN2);
@@ -491,6 +509,14 @@ impl<C: Container> Engine<C> {
         let mut a = self.admin.places_coast(&self.catalog, lat, lon, coast)?;
         self.borders
             .answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
+        if a.cmode.iter().any(|&m| m != answer::Rule::Polygon) {
+            let made = lazy(&self.islands, || {
+                islands::Islands::new(&self.catalog, &self.admin)
+            })?;
+            if let Some(islands) = made {
+                islands.answer(&self.catalog, &self.admin, &mut a, lat, lon)?;
+            }
+        }
         self.admin
             .finish(&self.catalog, order, &mut a, lat, lon, self.tables.shore_km)?;
         Ok(a)

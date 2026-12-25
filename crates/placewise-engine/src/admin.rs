@@ -383,6 +383,11 @@ impl Admin {
         self.probe_subs(cat, lat, lon)?;
         placewise_pack::probe::stage(crate::area::stage::ADMIN1);
         self.admin1_of(cat, a, lat, lon)?;
+        for (i, &r) in a.island_admin1.iter().enumerate() {
+            if r >= 0 && a.amode[i] != Rule::Polygon {
+                (a.aidx[i], a.amode[i]) = (r, Rule::Nearest);
+            }
+        }
         self.refine(cat, a, lat, lon, shore_km)?;
         a.sub = a
             .aidx

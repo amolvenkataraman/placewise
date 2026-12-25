@@ -4,8 +4,7 @@ called uniform is what a lookup answers everywhere in the area (test_lookup_area
 import random
 
 import pytest
-from lookup_kit import write_world
-from municipal_kit import STRETCHED, areas, drawn, official, write
+from municipal_kit import QUAY, SMALLER, STRETCHED, areas, drawn, official, write, write_named_world
 from postal_kit import write_postal
 from test_lookup_area import check, polygons
 from towns_kit import write_towns
@@ -18,12 +17,28 @@ def geo(tmp_path_factory):
     out = tmp_path_factory.mktemp("municipal-area")
     layers = [official(), drawn(), areas()]
     return Geocoder(
-        packs=[write_world(out), write_towns(out, STRETCHED), write(out, "xaa", layers), write_postal(out)]
+        packs=[
+            write_named_world(out, SMALLER),
+            write_towns(out, [*STRETCHED, QUAY]),
+            write(out, "xaa", layers),
+            write_postal(out),
+        ]
     )
 
 
-# around the units' borders: a corner where three meet, the overlap, the coast, the drawn towns
-PLACES = [(0.75, -139.40), (0.545, -139.92), (0.52, -139.997), (0.60, -139.60), (0.10, -139.5), (0.7, -139.3)]
+# around the units' borders: a corner where three meet, the overlap, the coast, the drawn towns and
+# the sea by one; and the villages of Dock Ward and beside it
+PLACES = [
+    (0.75, -139.40),
+    (0.545, -139.92),
+    (0.52, -139.997),
+    (0.60, -139.60),
+    (0.10, -139.5),
+    (0.7, -139.3),
+    (0.0, -139.5),
+    (0.805, -139.65),
+    (0.75, -139.60),
+]
 
 
 @pytest.mark.parametrize("size", [0.004, 0.03, 0.2])
@@ -47,6 +62,13 @@ def test_a_box_inside_a_unit_has_one_town_whatever_the_outline_does(geo):
     a = geo.lookup_area(0.70, -139.39, 0.80, -139.31)
     assert "city" not in a.straddles and "locality" not in a.straddles
     assert a.result.city.id == "geonames:2"
+
+
+def test_a_box_by_a_village_has_its_name(geo):
+    a = geo.lookup_area(0.801, -139.652, 0.803, -139.648)
+    assert "sublocality" not in a.straddles and a.result.sublocality.name == "Big Quay"
+    a = geo.lookup_area(0.80, -139.66, 0.87, -139.64)  # and beyond its reach
+    assert "sublocality" in a.straddles and a.result.sublocality is None
 
 
 def test_a_box_across_a_limit_has_none(geo):
