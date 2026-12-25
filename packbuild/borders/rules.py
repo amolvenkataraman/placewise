@@ -23,20 +23,36 @@ CRUMB = 1e-5  # square degrees (about 0.1 km2): no smaller exclave is made by a 
 # kilometres off in places (Balanbale, A Lưới, Mbamba Bay), so there two neighbours always
 # "agree". Only countries whose COD-AB upstream packbuild.admin2.candidates accepts.
 ORIGIN_LINES = (
-    "AFG", "AGO", "ARM", "BDI", "BFA", "BGD", "BGR", "BHR", "BLR", "BOL", "BTN", "CAF",
-    "CHL", "CIV", "CMR", "COD", "COG", "COL", "COM", "CRI", "DOM", "ECU", "ERI", "ETH",
-    "GAB", "GIN", "GMB", "GTM", "HND", "HTI", "IDN", "IRQ", "JAM", "KEN", "KGZ", "KHM",
-    "KWT", "LAO", "LBN", "LBR", "LBY", "LKA", "MAR", "MDA", "MDG", "MDV", "MEX", "MLI",
-    "MMR", "MNG", "MOZ", "MRT", "MWI", "MYS", "NAM", "NER", "NGA", "NPL", "OMN", "PAK",
-    "PAN", "PER", "PHL", "PNG", "POL", "PRK", "PRY", "PSE", "QAT", "ROU", "SAU", "SDN",
-    "SEN", "SLE", "SOM", "SSD", "SVK", "SWZ", "SYR", "TCD", "THA", "TLS", "TUN", "TUR",
-    "UGA", "UKR", "VEN", "VNM", "VUT", "YEM", "ZAF", "ZMB", "ZWE",
+    "AFG", "AGO", "ARM", "BDI", "BFA", "BGD", "BGR", "BHR", "BOL", "BTN", "CHL", "CIV",
+    "CMR", "COD", "COL", "COM", "CRI", "DOM", "ECU", "ERI", "ETH", "GAB", "GIN", "GMB",
+    "GTM", "HND", "HTI", "IDN", "IRQ", "JAM", "KEN", "KGZ", "KHM", "KWT", "LAO", "LBN",
+    "LBR", "LBY", "LKA", "MAR", "MDA", "MDG", "MDV", "MEX", "MLI", "MMR", "MNG", "MRT",
+    "MWI", "NAM", "NER", "NGA", "NPL", "OMN", "PAK", "PAN", "PER", "PHL", "PNG", "POL",
+    "PRK", "PRY", "PSE", "QAT", "ROU", "SAU", "SDN", "SEN", "SLE", "SOM", "SSD", "SVK",
+    "SWZ", "SYR", "TCD", "THA", "TLS", "TUN", "UGA", "UKR", "VEN", "VNM", "VUT", "YEM",
+    "ZAF", "ZMB", "ZWE",
 )  # fmt: skip
-# countries whose shipped units are no evidence: India's are made of post office areas, Hong Kong's
-# are Natural Earth's own. COD-AB's file of Hungary and of Kazakhstan comes from OpenStreetMap (ODbL),
-# spelled in ways packbuild.admin2.candidates let through up to 2026.12.1, and that of Azerbaijan and
-# of Togo from FAO GAUL as it was before 2024, whose terms were non-commercial
-NO_LINE = frozenset(("AZ", "HK", "HU", "IN", "KZ", "MO", "TG", "TW"))
+# ISO alpha-2 of the countries no line is taken from, whatever file or pack holds one, and why. Their
+# neighbours' own lines still speak, one-sided. COD-AB's are by the origin its page on
+# data.humdata.org states (read 2026-12-25), which its licence label (CC BY-IGO) doesn't show.
+GAUL = "from FAO GAUL as it was before 2024, whose terms were non-commercial"
+HUMANITARIAN = "its page says for humanitarian use only"
+NO_LINE = {
+    "AZ": GAUL,
+    "BY": GAUL,
+    "CF": HUMANITARIAN,
+    "CG": GAUL,
+    "HK": "the units shipped are Natural Earth's own",
+    "HU": "from OpenStreetMap (ODbL)",
+    "IN": "the units shipped are made of post office areas",
+    "KZ": "from OpenStreetMap (ODbL)",
+    "MO": "the units shipped are Natural Earth's own",
+    "MY": "acquired from GADM (no commercial use, no redistribution)",
+    "MZ": HUMANITARIAN,
+    "TG": GAUL,
+    "TR": HUMANITARIAN,
+    "TW": "no neighbour by land",
+}
 
 WAR = "the line of control moves with a war"
 UNSETTLED = "the two governments don't agree on the line, or have not marked it on the ground"

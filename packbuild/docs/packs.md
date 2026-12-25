@@ -69,10 +69,15 @@ Natural Earth's line and the official one to the country it belongs to, and to t
 first-level unit, in both layers, so the two agree. Time zones and postcodes follow the country.
 
 **The evidence** is what a country publishes as its own extent: COD-AB's file of the country as its
-source drew it (`rules.ORIGIN_LINES`), else the units placewise ships (`admin2`, the US states, Canada's
-provinces). COD-AB's global file, which most `admin2` layers come from, isn't enough by itself: OCHA
-matches its edges to one common admin 0, so two neighbours always agree there, also where that line
-is kilometres off. India's units are made of post office areas and are not used.
+source drew it (`rules.ORIGIN_LINES`), else the units placewise ships (`admin2`, the US states,
+Canada's provinces). COD-AB's global file, which most `admin2` layers come from, isn't enough by
+itself: OCHA matches its edges to one common admin 0, so two neighbours always agree there, also
+where that line is kilometres off. No line is taken from the countries of `rules.NO_LINE`, from any
+file: India's units are made of post office areas, and some COD-AB files say on their own page what
+the licence label doesn't: Malaysia's comes from GADM, Hungary's and Kazakhstan's from
+OpenStreetMap, those of Azerbaijan, Belarus, Congo and Togo from the FAO GAUL of before 2024, and
+Türkiye's, Mozambique's and the Central African Republic's are for humanitarian use only. There a
+neighbour's own line speaks alone.
 
 **What moves.** Per border one line is taken: a country's own before a matched one, then the one
 drawn with more vertices. Ground changes country only where the other country's outline covers it, or
