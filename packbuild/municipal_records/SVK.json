@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "iso3": "SVK",
+  "status": "draft",
+  "reasons": [
+    "The obec is the municipality and the town addresses name: Poprad, Vysoké Tatry, Trnava.",
+    "The 17 boroughs of Bratislava and the 22 of Košice are units of the file: each is a part of its city, which addresses name.",
+    "Measured on 60,000 places: right for 97.1%, 73.2% as published."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Geodetický a kartografický ústav Bratislava (GKÚ), published by EuroGeographics",
+    "date": "2023-12-31",
+    "note": "The ZBGIS file of GKÚ (CC BY 4.0) is at www.geoportal.sk, which wasn't among the hosts allowed."
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://data.humdata.org/dataset/5ece4149-f0d0-4bca-b079-e220d4871172/resource/cac8ad33-4ed7-48ce-9b60-a1b4e1fa3386/download/svk_admin_boundaries.gdb.zip",
+      "sha256": "fb4c479c3c8d8698af63970d1c6182ea83592f7c780dc394b7a28f055fe800e2",
+      "size": 5971094,
+      "format": "filegdb",
+      "layer": "svk_admin3",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "sk"
+        }
+      ],
+      "type": {
+        "value": "obec"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "show_tag": "sk",
+    "town_names": true
+  },
+  "links": {
+    "codab:SVK.001.005.003": "geonames:3058213",
+    "codab:SVK.001.002.003": "geonames:3056708",
+    "codab:SVK.001.002.001": "geonames:3058117",
+    "codab:SVK.001.004.001": "geonames:3077170",
+    "codab:SVK.001.004.005": "geonames:3059163",
+    "codab:SVK.001.005.004": "geonames:3057792"
+  },
+  "rollups": [
+    {
+      "city": "geonames:3060972",
+      "where": {
+        "column": "adm3_name",
+        "matches": "^Bratislava-"
+      },
+      "why": "the 17 boroughs of Bratislava are one city"
+    },
+    {
+      "city": "geonames:724443",
+      "where": {
+        "column": "adm3_name",
+        "matches": "^Košice-"
+      },
+      "why": "the 22 boroughs of Košice are one city"
+    }
+  ],
+  "known_limits": [
+    "A part of an obec answers with the obec (Starý Smokovec and Štrbské Pleso with Vysoké Tatry and Štrba); its own name is the sublocality where GeoNames has it.",
+    "Borders of December 2023.",
+    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+  ],
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "adm3_name",
+        "matches": "\\(vojenský obvod\\)$",
+        "why": "a military area without a town"
+      }
+    ]
+  }
+}

@@ -1,0 +1,57 @@
+{
+  "schema": 1,
+  "iso3": "CZE",
+  "status": "draft",
+  "reasons": [
+    "The obec is the municipality and the town addresses name: Český Krumlov, Karlovy Vary, Brno.",
+    "Prague is one obec: its districts (Praha 1) are not in the file, and addresses write Praha.",
+    "Measured on 60,000 places: right for 96.7%, 78.2% as published."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Český úřad zeměměřický a katastrální (ČÚZK), Land Survey Office, published by EuroGeographics",
+    "date": "2022-10-01",
+    "note": "ČÚZK's own file (RÚIAN) is at services.cuzk.gov.cz, to which services.cuzk.cz now sends every request and which couldn't be reached."
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://data.humdata.org/dataset/8d38d926-22ae-4ab8-9822-0f8824a6f594/resource/4628be6f-a127-4364-bb2d-7b42d4bf3ba1/download/cze_admin_boundaries.gdb.zip",
+      "sha256": "08d1eb08c5efa963763c0c3caa8fb3435a1c3ab8721e462b40ef14487e4338b3",
+      "size": 8924807,
+      "format": "filegdb",
+      "layer": "cze_admin3",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "cs"
+        }
+      ],
+      "type": {
+        "value": "obec"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "show_tag": "cs",
+    "town_names": true,
+    "english": [
+      "codab:CZE.004.002.054",
+      "codab:CZE.008.005.070",
+      "codab:CZE.014.003.006"
+    ]
+  },
+  "links": {},
+  "rollups": [],
+  "known_limits": [
+    "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it.",
+    "Borders of October 2022: the few obce changed since then are missing.",
+    "The military areas (vojenské újezdy) are units of the file like any other.",
+    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+  ]
+}

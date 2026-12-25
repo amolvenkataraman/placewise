@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "iso3": "AUT",
+  "status": "draft",
+  "reasons": [
+    "The Gemeinde is the municipality and the town addresses name: Hallstatt, Kitzbühel, Schwechat.",
+    "Vienna is one Gemeinde: the file has no Bezirke, and addresses write Wien.",
+    "Measured on 60,000 places: right for 96.8%, 79.0% as published."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Bundesamt für Eich- und Vermessungswesen (BEV), published by EuroGeographics",
+    "date": "2024-12-02",
+    "note": "Statistik Austria's own file (CC BY 4.0) is listed at data.statistik.gv.at but served from www.statistik.gv.at, which couldn't be reached."
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://data.humdata.org/dataset/19b7af89-3629-4de5-96f0-60b25be4b963/resource/c2158c56-8bd0-4232-958e-b5472dfe6283/download/aut_admin_boundaries.gdb.zip",
+      "sha256": "e3b25f93c0c77fc89f091df0cf653688b1508cad922e57420fd23e7c20ffa4c5",
+      "size": 6074040,
+      "format": "filegdb",
+      "layer": "aut_admin3",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "de"
+        }
+      ],
+      "type": {
+        "value": "Gemeinde"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "show_tag": "de",
+    "town_names": true,
+    "replace": [
+      [
+        "\\ba\\.d\\.\\s*",
+        "an der "
+      ]
+    ],
+    "spelling": {
+      "Lenzing an der Ager": "Lenzing",
+      "Zwettl-Niederösterreich": "Zwettl"
+    },
+    "english": [
+      "codab:AUT.002.006.005",
+      "codab:AUT.002.006.032",
+      "codab:AUT.003.018.031",
+      "codab:AUT.007.004.006"
+    ]
+  },
+  "links": {
+    "codab:AUT.002.003.002": "geonames:2776497",
+    "codab:AUT.002.004.016": "geonames:2766010",
+    "codab:AUT.002.005.019": "geonames:2761547",
+    "codab:AUT.003.019.020": "geonames:2771882",
+    "codab:AUT.004.007.004": "geonames:2780547",
+    "codab:AUT.004.007.015": "geonames:2767249",
+    "codab:AUT.004.013.035": "geonames:2767280",
+    "codab:AUT.004.017.002": "geonames:2782287",
+    "codab:AUT.005.003.036": "geonames:2761941",
+    "codab:AUT.006.003.030": "geonames:2778079",
+    "codab:AUT.006.003.035": "geonames:2765207",
+    "codab:AUT.006.004.011": "geonames:2772800",
+    "codab:AUT.006.004.019": "geonames:2780316",
+    "codab:AUT.006.004.024": "geonames:2772564",
+    "codab:AUT.003.020.008": "geonames:2768236"
+  },
+  "rollups": [],
+  "known_limits": [
+    "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it. So Igls answers Innsbruck.",
+    "Borders of December 2024: later mergers are missing.",
+    "A Bezirk of Vienna is not in the answer as a town: the town is Wien.",
+    "The outer border was fitted to FAO's coarse country outline by OCHA: at the land border it is up to a few hundred metres off (160 m at most where checked against swisstopo's own, in Switzerland). A point in such a gap takes the nearest unit."
+  ]
+}

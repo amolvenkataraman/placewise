@@ -34,13 +34,13 @@ _KEYS = {
     "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source",
               "member"},
     "id": {"column", "prefix"},
-    "name": {"column", "tag"},
+    "name": {"column", "tag", "unless"},
     "type": {"column", "value"},
     "filter": {"drop", "not_municipal"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
               "show_tag", "spelling", "stem", "ignore",
-              "unlink_misnamed", "town_names", "names"},
+              "unlink_misnamed", "town_names", "names", "english"},
     "rollup": {"city", "where", "by", "name", "matches", "as", "why", "optional", "unit",
                "unlinked", "except"},
 }  # fmt: skip
@@ -175,6 +175,8 @@ def _layers(out, doc):
         for n in names:
             if _keys(out, n, "name", f"{where}.names") and not _TAG.fullmatch(n["tag"]):
                 out.append(f"{where}.names: {n['tag']!r} is not a BCP-47 tag (und: not known)")
+            elif set(n.get("unless", ())) - {o.get("column") for o in names}:
+                out.append(f"{where}.names: unless lists columns that are names of this layer")
         if "type" in layer:
             _keys(out, layer["type"], "type", f"{where}.type")
 

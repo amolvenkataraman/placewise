@@ -9,7 +9,8 @@ import pytest
 from municipal_kit import UNITS, geojson, record
 
 from packbuild.municipal_borders import record as rec
-from packbuild.municipal_borders.read import files
+from packbuild.municipal_borders.naming.names import Cleaner
+from packbuild.municipal_borders.read import files, units
 
 MEMBER = "borders/units.gpkg"
 
@@ -65,3 +66,28 @@ def test_only_a_geopackage_has_a_member():
     doc = record()
     doc["layers"]["admin3"]["member"] = MEMBER
     assert any("member" in p for p in rec.problems(doc))
+
+
+def test_a_name_repeated_from_another_language_is_not_of_this_one():
+    """Switzerland's file gives every commune a "German" name, Genève's being Genève."""
+    spec = record()["layers"]["admin3"]
+    spec["names"] = [
+        {"column": "de", "tag": "de", "unless": ["fr", "rm"]},
+        {"column": "fr", "tag": "fr"},
+        {"column": "rm", "tag": "rm"},
+    ]
+
+    def names(**given):
+        attributes = {"de": "", "fr": "", "rm": ""} | given
+        unit = units._unit("x", spec, attributes, Cleaner({}), {}, "de")
+        return unit.name, unit.names
+
+    assert names(de="Genève", fr="Genève") == ("Genève", {"fr": "Genève"})
+    assert names(de="Biel", fr="Bienne") == ("Biel", {"de": "Biel", "fr": "Bienne"})
+    assert names(de="Bern") == ("Bern", {"de": "Bern"})
+
+
+def test_unless_names_columns_of_the_layer():
+    doc = record()
+    doc["layers"]["admin3"]["names"][0]["unless"] = ["elsewhere"]
+    assert any("unless" in p for p in rec.problems(doc))
