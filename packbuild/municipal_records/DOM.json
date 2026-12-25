@@ -3,9 +3,9 @@
   "iso3": "DOM",
   "status": "draft",
   "reasons": [
-    "The municipio is the municipality, and what addresses name.",
-    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
-    "Checked on 60,000 places: the municipio or its city is the town written for 92% of the people near them, the published packs' town for 79.6%."
+    "The distrito municipal is the finest unit with its own local government; it bears the name people say where they live: Punta Cana, Cabarete, Bayahíbe, Las Galeras. Its municipio is the city.",
+    "Level choice only: on 2026-12-25 the maintainer, asked \"Should I switch the Dominican Republic to the finer borders?\", answered \"Use finer borders\", as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Checked on 60,000 places: the distrito or its municipio is the town written for 91.1% of the people near them, the municipio alone for 88.8%, the published packs' town for 79.6%."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -34,27 +34,62 @@
           "tag": "es"
         }
       ]
+    },
+    "admin4": {
+      "url": "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/hdx/cod-ab/original/dom/latest/dom_admin4/dom_admin4.parquet",
+      "sha256": "c790e4fa58992908317f128283dffca5afd47bc4c6d46f62b60582e26f955795",
+      "size": 5295856,
+      "format": "geoparquet",
+      "id": {
+        "column": "adm4_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm4_name",
+          "tag": "es"
+        }
+      ]
     }
   },
-  "town": "admin3",
+  "town": "admin4",
   "known_limits": [
     "Borders of 2017: changes since then are missing.",
-    "A distrito municipal isn't told apart: Verón-Punta Cana and Bávaro are Higüey's, Cabarete Sosúa's, Las Galeras Samaná's, Bayahibe San Rafael del Yuma's. The smaller place is named only where the engine keeps it beside its municipio.",
-    "GeoNames has other names for El Cercado (Cercado Abajo), Villa Montellano (Monte Llano) and Azua (Municipio de Azua), so these aren't linked and have no names in other languages."
+    "The source calls the distrito municipal of Punta Cana Verón Punta Cana; Punta Cana is shown. This name isn't approved yet.",
+    "GeoNames has other names for El Cercado (Cercado Abajo), Villa Montellano (Monte Llano) and Azua (Municipio de Azua), so these aren't linked and have no names in other languages.",
+    "Pantoja, Palmarejo-Villa Linda and La Guáyiga aren't put under their municipio (Los Alcarrizos, Pedro Brand), which GeoNames' world pack doesn't have as a town."
   ],
   "clean": {
     "show_tag": "es",
     "strip_prefix": [
       "Municipio "
-    ]
+    ],
+    "replace": [
+      [
+        " \\(D\\.M\\.\\)$",
+        ""
+      ]
+    ],
+    "spelling": {
+      "Verón Punta Cana": "Punta Cana"
+    }
   },
   "links": {
-    "codab:DO040304": "geonames:9294278",
-    "codab:DO050203": "",
-    "codab:DO090308": "",
-    "codab:DO090101": ""
+    "codab:DO09010101": "",
+    "codab:DO04030401": "geonames:9294278",
+    "codab:DO05020301": "",
+    "codab:DO09030801": "",
+    "codab:DO07020102": "",
+    "codab:DO10010102": ""
   },
   "rollups": [
+    {
+      "by": "adm3_pcode",
+      "name": "adm3_name",
+      "matches": "^Municipio (.+)$",
+      "optional": true,
+      "why": "a distrito municipal is part of its municipio"
+    },
     {
       "city": "geonames:3492908",
       "where": {
