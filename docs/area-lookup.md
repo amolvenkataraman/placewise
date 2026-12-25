@@ -152,7 +152,7 @@ A failed check fails the *stage* the query belongs to:
 | Stage | What it covers |
 |---|---|
 | country | country polygons, disputed areas, worldview subdivisions, territorial waters |
-| admin1 | admin-1 polygons |
+| admin1 | admin-1 polygons, and any pack's official states. An area across the world pack's own line is not proven uniform, even where the official one runs elsewhere |
 | bounds | the country packs' boundaries |
 | zones | time zone polygons |
 | cities | the GeoNames city search |

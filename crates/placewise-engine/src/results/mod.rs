@@ -431,7 +431,10 @@ impl<C: Container> Engine<C> {
             };
             let src = &mut p.sources;
             p.fields[COUNTRY] = country_place(PlaceRef::of(countries, a.view[i]))?;
-            p.fields[ADMIN1] = PlaceRef::of(self.admin.admin1, a.aidx[i]);
+            p.fields[ADMIN1] = match a.own_state(i) {
+                Some((layer, row)) => Some(PlaceRef::own(layer, row)),
+                None => PlaceRef::of(self.admin.admin1, a.aidx[i]),
+            };
             if let (Ok(k), Some(d)) = (u16::try_from(a.unit[i]), a.decider[i]) {
                 // a view-only admin-1 unit, on the feature whose entries name it
                 p.fields[ADMIN1] = self.decider_ref(d).map(|r| PlaceRef {
@@ -458,7 +461,11 @@ impl<C: Container> Engine<C> {
             }
             if p.fields[ADMIN1].is_some() && a.amode[i] != Rule::None {
                 // else a country pack's rule gave it, with its source
-                src.set("admin1", world(self.admin.admin1, a.amode[i]));
+                let s = match a.state[i] {
+                    Some(unit) => source(key(unit.layer), unit.rule),
+                    None => world(self.admin.admin1, a.amode[i]),
+                };
+                src.set("admin1", s);
             }
             let c = core.cities.as_ref();
             let (mut city, mut locality) = (None, None);
@@ -837,7 +844,17 @@ impl<C: Container> Engine<C> {
                 return None;
             }
         }
-        at_of(fields)
+        at_of(fields).map(|at| self.speaks(at, fields))
+    }
+
+    /// The row whose region's languages a point speaks: a state the world pack doesn't have is in
+    /// no language policy, so its country's.
+    fn speaks(&self, at: (LayerId, usize), fields: &[Option<PlaceRef>; 9]) -> (LayerId, usize) {
+        let own = self.admin.states.as_ref().is_some_and(|s| s.has(at.0));
+        match fields[COUNTRY] {
+            Some(c) if own => (c.layer, c.row),
+            _ => at,
+        }
     }
 
     /// The row of the feature whose worldview entries decided (its point and box).

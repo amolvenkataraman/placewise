@@ -172,6 +172,7 @@ pub fn engine_constants(py: Python<'_>) -> PyResult<Bound<'_, PyDict>> {
         ("lookup.TZ_NONE", c::TZ_NONE),
         ("lookup.TZ_SEPARATOR", c::TZ_SEPARATOR),
         ("naming.REGIONS", c::REGIONS),
+        ("naming.STATES_LAYER", c::STATES_LAYER),
         ("naming.USA_STATES", c::USA_STATES),
         ("naming.CAN_PROVINCES", c::CAN_PROVINCES),
         ("worldviews.IND_VIEW_ONLY", c::IND_VIEW_ONLY),
@@ -352,8 +353,9 @@ impl Engine {
     }
 
     /// Country, disputed area, worldview and admin1 of each point: (cidx, cmode, area, csrc,
-    /// view, applied, aidx, amode, foreign); csrc names the country pack's unit layer that
-    /// decided the country (else None).
+    /// view, applied, aidx, amode, foreign, own); csrc names the country pack's unit layer that
+    /// decided the country (else None); own is {point: (code, stored name)} of the points whose
+    /// admin1 is an official state the world pack doesn't have.
     fn admin_answer<'py>(
         &self,
         py: Python<'py>,
@@ -754,6 +756,15 @@ fn admin_tuple<'py>(
 ) -> PyResult<Bound<'py, PyTuple>> {
     let csrc: Vec<Option<&str>> = a.csrc.iter().map(|s| s.map(|id| e.catalog.key(id))).collect();
     let applied: Vec<&str> = a.applied.iter().map(|&k| order.label(k)).collect();
+    let own = PyDict::new(py);
+    if (0..a.len()).any(|i| a.own_state(i).is_some()) {
+        let named = e.admin1_named(&a).map_err(py_err)?;
+        for (i, s) in named.into_iter().enumerate() {
+            if a.own_state(i).is_some() {
+                own.set_item(i, (s.code, s.name))?;
+            }
+        }
+    }
     (
         arr(py, a.cidx),
         PyList::new(py, rule_names(&a.cmode))?,
@@ -764,6 +775,7 @@ fn admin_tuple<'py>(
         arr(py, a.aidx),
         PyList::new(py, rule_names(&a.amode))?,
         arr(py, a.foreign),
+        own,
     )
         .into_pyobject(py)
 }
