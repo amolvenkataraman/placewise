@@ -4,7 +4,8 @@
   "status": "draft",
   "reasons": [
     "The ilçe is the municipality and the town addresses name; the published pack already holds it, so its rows are marked.",
-    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending."
+    "Level choice only: approved by the maintainer on 2026-12-25, as relayed by the coordinating session. Names, contested ground, licences, golden deviations and releases stay pending.",
+    "Hadim isn't linked: its GeoNames town shows \"Hadim district\" in English, and the engine takes the official Hadim for a misspelling of it."
   ],
   "source": {
     "id": "ocha-cod-ab",
@@ -394,6 +395,7 @@
       "Adakli": "Adaklı",
       "Adapazari": "Adapazarı",
       "Adiyaman": "Adıyaman",
+      "Ahirli": "Ahırlı",
       "Akincilar": "Akıncılar",
       "Akpinar": "Akpınar",
       "Akyazi": "Akyazı",
@@ -454,6 +456,7 @@
       "Gümüşhaciköy": "Gümüşhacıköy",
       "Gürpinar": "Gürpınar",
       "Hacibektaş": "Hacıbektaş",
+      "Hacilar": "Hacılar",
       "Halkapinar": "Halkapınar",
       "Harmancik": "Harmancık",
       "Hinis": "Hınıs",
@@ -519,6 +522,7 @@
       "Reyhanli": "Reyhanlı",
       "Salipazari": "Salıpazarı",
       "Sandikli": "Sandıklı",
+      "Saricakaya": "Sarıcakaya",
       "Sarigöl": "Sarıgöl",
       "Sarikamiş": "Sarıkamış",
       "Sarikaya": "Sarıkaya",
@@ -526,6 +530,7 @@
       "Sariveliler": "Sarıveliler",
       "Sariyahşi": "Sarıyahşi",
       "Sariyer": "Sarıyer",
+      "Sariz": "Sarız",
       "Sariçam": "Sarıçam",
       "Sarkişla": "Şarkışla",
       "Saruhanli": "Saruhanlı",
@@ -533,6 +538,7 @@
       "Sivasli": "Sivaslı",
       "Sultandaği": "Sultandağı",
       "Sultanhani": "Sultanhanı",
+      "Tarakli": "Taraklı",
       "Tavşanli": "Tavşanlı",
       "Taşliçay": "Taşlıçay",
       "Tepebaşi": "Tepebaşı",
@@ -542,6 +548,7 @@
       "Yahyali": "Yahyalı",
       "Yaprakli": "Yapraklı",
       "Yayladaği": "Yayladağı",
+      "Yazihan": "Yazıhan",
       "Yağlidere": "Yağlıdere",
       "Yenifakili": "Yenifakılı",
       "Yildirim": "Yıldırım",
@@ -574,5 +581,8 @@
     },
     "unlink_misnamed": true,
     "town_names": true
+  },
+  "links": {
+    "codab:TUR.042.016": ""
   }
 }

@@ -72,6 +72,10 @@ Where the units' own names are their towns' names, `"clean": {"town_names": true
 a linked town then shows the unit's name in the languages the source has, and keeps its id and its
 other names. Not where the source's names are a district's ("Mueang Chiang Mai") or lost their accents.
 
+A name that is only the shown one without its accents (`name_en` "Cesme" beside Çeşme) is left out and
+stays searchable; where GeoNames' English name is only a label ("Selçuk district"), the unit's own
+spelling stands in for it.
+
 This is a development measure from data anybody can see. The score of a country is taken by somebody else,
 from borders and addresses the builder never saw: don't tune a record until this number is 100.
 

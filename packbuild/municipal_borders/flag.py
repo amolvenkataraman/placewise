@@ -112,7 +112,7 @@ def _renamed(level, unit, row):
     """{column: name} of the names the record's clean-up changes; the published ones stay in the
     name index, so a search still finds them."""
     out = {}
-    for tag, name in unit.names.items():
+    for tag, name in [*unit.names.items(), *((t, "") for t in unit.bare if t not in unit.names)]:
         field = "name" if tag == "und" else "name_" + tag.replace("-", "_")
         if field in level.layer.fields and str(level.layer.column(field)[row]) != name:
             out[field] = name

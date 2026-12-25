@@ -16,7 +16,7 @@ from placewise.constants.countries.countries import BY_ALPHA3
 from ...admin2.packs import tag_field
 from ...layer import LayerData
 from .. import record as rec
-from ..naming.names import Cleaner, key
+from ..naming.names import Cleaner, bare, key
 from . import files, geometry
 
 log = logging.getLogger(__name__)
@@ -40,6 +40,7 @@ class Unit:
     city_keys: frozenset = field(default=frozenset())
     town_names: bool = False  # an answer shows the unit's names before the linked town's
     keys: frozenset = field(default=frozenset())  # its names' comparison keys
+    bare: tuple = ()  # the tags whose name was only the shown one without its accents: left out
 
 
 @dataclass
@@ -134,6 +135,9 @@ def _unit(ident, spec, attributes, clean, rules, tag):
         names.setdefault(n["tag"], shown)
         if raw != shown:
             published.append(raw)
+    local = names.get(tag, "")
+    plain = tuple(t for t, name in names.items() if t != tag and bare(name, local))
+    published += [names.pop(t) for t in plain]
     out = [r for r in rules.get("not_municipal", ()) if r["column"] in attributes]
     kind = spec.get("type", {})
     unit = Unit(
@@ -145,6 +149,7 @@ def _unit(ident, spec, attributes, clean, rules, tag):
         kind.get("value") or attributes.get(kind.get("column"), ""),
         municipal=bool(names) and not any(rec.matches(r, attributes[r["column"]]) for r in out),
     )
+    unit.bare = plain
     unit.keys = frozenset(k for t in (*names.values(), *published) if (k := key(t)))
     return unit
 

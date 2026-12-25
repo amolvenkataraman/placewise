@@ -89,9 +89,17 @@ def link(level, towns, doc):
         _rollups(out, level, towns, inside, doc, index)
     if doc.get("clean", {}).get("town_names"):
         for unit in level.units:
-            tagged = any(tag != "und" for tag in unit.names)
-            unit.town_names = bool(tagged and unit.geonames and unit.geonames != unit.city_geonames)
+            show_own(unit, towns, index)
     return out
+
+
+def show_own(unit, towns, index):
+    """Let a linked town show the unit's names first (`clean.town_names`)."""
+    tagged = any(tag != "und" for tag in unit.names)
+    unit.town_names = bool(tagged and unit.geonames and unit.geonames != unit.city_geonames)
+    town = index.get(unit.geonames) if towns.english else None
+    if unit.town_names and "en" in unit.bare and town is not None and QUALIFIED.search(towns.english[town]):
+        unit.names["en"] = unit.name  # not the world pack's "Selçuk district"
 
 
 def _accents(level, towns, index):
