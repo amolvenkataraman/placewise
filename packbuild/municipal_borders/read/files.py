@@ -6,6 +6,7 @@ SHA-256, and read as rows (`Table`). GeoParquet is read with pyarrow, everything
 import json
 import logging
 import os
+import shutil
 import urllib.request
 from dataclasses import dataclass
 from functools import cache
@@ -48,10 +49,11 @@ def local(layer, folder):
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
-        log.info("downloading %s", layer["url"])
-        with urllib.request.urlopen(layer["url"], timeout=600) as r, open(tmp, "wb") as f:
-            while chunk := r.read(1 << 20):
-                f.write(chunk)
+        with open(tmp, "wb") as f:
+            for url in (layer["url"], *layer.get("pages", ())):
+                log.info("downloading %s", url)
+                with urllib.request.urlopen(url, timeout=600) as r:
+                    shutil.copyfileobj(r, f, 1 << 20)
         sha, size = archive.digest(tmp)
         if (sha, size) != (layer["sha256"], layer["size"]):
             tmp.unlink()
@@ -59,8 +61,20 @@ def local(layer, folder):
                 f"{layer['url']} has SHA-256 {sha} and {size} bytes, not the record's: the publisher "
                 "changed it. Look at what changed, then put the new values in the record"
             )
+        if "pages" in layer:
+            _join(tmp)
         tmp.replace(path)
     return path
+
+
+def _join(path):
+    """Make one GeoJSON file of the pages written one after another in `path`."""
+    text, at, features = path.read_text(encoding="utf-8").strip(), 0, []
+    while at < len(text):
+        page, at = json.JSONDecoder().raw_decode(text, at)
+        features += page["features"]
+        at += len(text[at : at + 80]) - len(text[at : at + 80].lstrip())
+    path.write_text(json.dumps({"type": "FeatureCollection", "features": features}), encoding="utf-8")
 
 
 def wanted(layer, extra=()):

@@ -133,7 +133,7 @@ def _unit(ident, spec, attributes, clean, rules, tag):
     lead = tag if any(n["tag"] == tag for n in spec["names"]) else spec["names"][0]["tag"]
     for n in spec["names"]:
         raw = attributes[n["column"]]
-        if not raw:
+        if not raw or raw in (attributes[c] for c in n.get("unless", ())):
             continue
         shown = clean(raw)
         if n["tag"] == lead and ident in clean.names:
