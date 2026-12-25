@@ -68,6 +68,10 @@ those are not wrong.
 placewise-data's `datasets/names/overrides.json`, not for unlinking: the town keeps its id and its
 names in other languages. The JSON report's `respelled` lists them all.
 
+Where the units' own names are their towns' names, `"clean": {"town_names": true}` is better than either:
+a linked town then shows the unit's name in the languages the source has, and keeps its id and its
+other names. Not where the source's names are a district's ("Mueang Chiang Mai") or lost their accents.
+
 This is a development measure from data anybody can see. The score of a country is taken by somebody else,
 from borders and addresses the builder never saw: don't tune a record until this number is 100.
 
@@ -106,7 +110,7 @@ from borders and addresses the builder never saw: don't tune a record until this
 | `filter` | `drop`: rows that aren't units at all. `not_municipal`: units that are no town (a lake, a forest, a zone, disputed ground); they stay in the layer, so that no neighbour's name reaches into them. Rules: `column`, one of `equals`, `in` and `matches`, and `why` |
 | `clean` | the names as shown: `replace` ([[pattern, to]]), `strip_prefix`, `strip_suffix`, `title_case`, `spelling` ({as published: as written}), `accents_from_geonames`, `ignore` (words that make no difference when names are compared: `["City"]`, so that Bacoor City is Bacoor; the name shown keeps them), `stem` (link a unit to the town in it whose name starts with the same letters, at least so many: Yaltynska and Yalta), `show_tag` (the language of `name`; default `en`, else the first). The published name stays, as an alias |
 | `links` | {unit id: GeoNames id}, over the automatic links; `""`: no town |
-| `rollups` | units whose city is a bigger one: `city`, `where` and `why`, or by parent, `{"by": "adm2_pcode", "name": "adm2_name", "matches": "^Kota (.+)$"}`, which finds each city by name inside its group. `"as": "town"`: the units have no name of their own that people use |
+| `rollups` | units whose city is a bigger one: `city`, `where` and `why`, or by parent, `{"by": "adm2_pcode", "name": "adm2_name", "matches": "^Kota (.+)$"}`, which finds each city by name inside its group. With `"optional": true` a group without a town of its name is left alone. `{"unit": {"pack": "idn", "layer": "admin2"}, "name": "adm2_name", "why": ...}` gives the units still without a city that layer's unit of the same name (Badung for Kuta): only where they are really part of it. `"as": "town"`: the units have no name of their own that people use |
 | `known_limits` | what is wrong and stays wrong; the pack's manifest carries it |
 
 **Licences.** Public domain or attribution only. The upstream decides, not the label: COD-AB's files of

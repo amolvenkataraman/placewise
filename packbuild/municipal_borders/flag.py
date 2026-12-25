@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .read.units import ENGINE_KEYS
+from .read.units import ENGINE_KEYS, engine_values
 
 
 def write(source, target, version, marked, languages):
@@ -82,9 +82,7 @@ def _mark(manifest, sections, layer, levels):
             if k < 0:
                 continue
             unit = level.units[k]
-            for key, value in zip(
-                ENGINE_KEYS, ("1" if unit.municipal else "", unit.geonames, unit.city_geonames), strict=True
-            ):
+            for key, value in engine_values(unit).items():
                 columns[key][row] = offset(value)
             for field, new in _renamed(level, unit, row).items():
                 shown.setdefault(field, []).append((row, offset(new)))

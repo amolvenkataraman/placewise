@@ -15,7 +15,7 @@ from ..names import LayerNames, Rank
 from ..names import build as build_names
 from . import flag, tables
 from . import record as rec
-from .naming import link, towns
+from .naming import city_units, link, towns
 from .read import files, units
 
 log = logging.getLogger(__name__)
@@ -52,7 +52,9 @@ def linked(doc, cache, packs):
     """(the Level of a record's town, its Links)."""
     known = towns.load(files.pack_path(packs, "world"), BY_ALPHA3[doc["iso3"]].alpha2)
     level = units.load(doc, doc["town"], cache, packs)
-    return level, link.link(level, known, doc)
+    links = link.link(level, known, doc)
+    links.problems += city_units.fill(level, doc, packs)
+    return level, links
 
 
 def about(doc, level):

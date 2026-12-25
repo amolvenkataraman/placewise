@@ -87,6 +87,10 @@ def link(level, towns, doc):
         _unlink_misnamed(out, level, towns)
     if doc["town"] == level.name:
         _rollups(out, level, towns, inside, doc, index)
+    if doc.get("clean", {}).get("town_names"):
+        for unit in level.units:
+            tagged = any(tag != "und" for tag in unit.names)
+            unit.town_names = bool(tagged and unit.geonames and unit.geonames != unit.city_geonames)
     return out
 
 
@@ -175,6 +179,8 @@ def _review(out, level, towns, inside, by_unit, index):
 
 def _rollups(out, level, towns, inside, doc, index):
     for rule in doc.get("rollups", ()):
+        if "unit" in rule:
+            continue  # city_units.fill
         if "city" in rule:
             units = [
                 k

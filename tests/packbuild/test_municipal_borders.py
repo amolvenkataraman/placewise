@@ -2,6 +2,7 @@
 units find their towns, and a pack comes out the same twice."""
 
 import json
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -10,7 +11,7 @@ from municipal_kit import NATIVE, UNITS, geojson, known, record, square, world
 from packbuild.municipal_borders import build, flag
 from packbuild.municipal_borders import record as rec
 from packbuild.municipal_borders.measure import agree, suggest
-from packbuild.municipal_borders.naming import link, towns
+from packbuild.municipal_borders.naming import city_units, link, towns
 from packbuild.municipal_borders.naming.names import Cleaner, key, similarity, unlike, without
 from packbuild.municipal_borders.read import files, geometry, units
 from placewise.packs import open_pack
@@ -289,6 +290,23 @@ def test_units_answer_with_their_name_in_each_language(country, tmp_path):
     meta = json.loads(core.pack.manifest)["names"]
     assert meta["layers"] == {"admin3": {"entries": len(UNITS)}} and meta["policy"] == {"ID": ["id"]}
     assert len(core.array("admin3/names/start")) == len(UNITS) + 1
+
+
+def test_a_city_that_is_another_layers_unit(country):
+    doc, cache, packs = country
+    doc["links"], doc["clean"] = {}, {**doc.get("clean", {}), "town_names": True}
+    doc["rollups"] = [{"unit": {"pack": "idn", "layer": "admin2"}, "name": "prov_name", "why": "its part"}]
+    level = units.load(doc, "admin3", cache, packs)
+    link.link(level, known(), doc)
+    assert all(u.town_names == bool(u.geonames) for u in level.units)
+    column = {"id": ["idn:1", "idn:2"], "name": ["Kota Alpha", "Delta"]}
+    pack = SimpleNamespace(column=column.get)
+    level.units[1].city_geonames = "geonames:1"  # has a city already
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(city_units.files, "pack_rows", lambda *_: (pack, np.arange(2)))
+        problems = city_units.fill(level, doc, packs)
+    assert [u.city_unit for u in level.units] == ["idn:1", "", "", ""]
+    assert problems == ["rollups: 0 units of idn are named Gamma"]
 
 
 def test_unlike_compares_names_of_one_script():
