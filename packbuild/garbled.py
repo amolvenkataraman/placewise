@@ -20,9 +20,16 @@ def repair(text):
 def _reread(match):
     run = match[0]
     try:
-        return b"".join(c.encode("latin-1" if ord(c) < 256 else "cp1252") for c in run).decode()
+        text = b"".join(c.encode("latin-1" if ord(c) < 256 else "cp1252") for c in run).decode()
     except UnicodeError:
         return run
+    return text if all(map(_western, text)) else run
+
+
+def _western(c):
+    """Whether `c` is what these garbled names were written in: a letter of Western or Central Europe, or
+    a character of Windows-1252. "Úš" in Úštěk is the UTF-8 of an Arabic letter by chance, and right."""
+    return c <= "\u017f" or bool(c.encode("cp1252", "ignore"))
 
 
 def check_garbled(geo):

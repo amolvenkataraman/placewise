@@ -272,6 +272,12 @@ def test_a_name_read_in_the_wrong_encoding():
     assert "dell\u2019Alta Val Borbera" in found[0].text
 
 
+@pytest.mark.parametrize("name", ["Úštěk", "İTÜ—Ayazağa", "CAFFÈ”", "Žďár"])
+def test_a_sound_name_whose_bytes_are_utf8_by_chance(name):
+    # data 2026.12.1's Úštěk would have become "ښtěk", with an Arabic letter
+    assert garbled.repair(name) == name
+
+
 def test_what_the_last_release_had():
     before = {
         "eur-parks": {"layers": {"parks": 100}},
