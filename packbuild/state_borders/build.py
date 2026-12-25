@@ -162,9 +162,4 @@ def _input(doc, packs):
     else:
         path = files.pack_path(packs, spec["pack"])
         file, sha = path.name, archive.digest(path)[0]
-    return {
-        "source": doc["source"]["id"],
-        "file": f"{doc['iso3'].lower()}/{file}",
-        "sha256": sha,
-        "parts": [doc["iso3"]],
-    }
+    return lockfile.input_row(doc["source"]["id"], f"{doc['iso3'].lower()}/{file}", sha, [doc["iso3"]])

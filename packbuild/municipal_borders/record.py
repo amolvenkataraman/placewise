@@ -16,7 +16,8 @@ DRAFT, CHECKED, REFUSED, DECISION = "draft", "checked", "refused", "needs-decisi
 STATUSES = (DRAFT, CHECKED, REFUSED, DECISION)
 BUILDABLE = (DRAFT, CHECKED)
 PACK = "pack"  # format of a layer a published pack already has: its rows are flagged, not copied
-FORMATS = ("geoparquet", "geojson", "topojson", "flatgeobuf", "geopackage", "shapefile", "filegdb", PACK)
+FORMATS = ("geoparquet", "geojson", "topojson", "flatgeobuf", "geopackage", "sqlite", "shapefile", "filegdb",
+           PACK)  # fmt: skip
 LAYERS = ("admin1", "admin2", "admin3", "admin4")
 AS_CITY, AS_TOWN = "city", "town"
 
@@ -31,7 +32,8 @@ _KEYS = {
     "record": {"schema", "iso3", "status", "reasons", "source", "layers", "town", "filter", "clean",
                "links", "rollups", "known_limits"},
     "source": {"id", "licence", "upstream", "date", "note"},
-    "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source"},
+    "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source",
+              "member", "join"},
     "id": {"column", "prefix"},
     "name": {"column", "tag"},
     "type": {"column", "value"},
@@ -39,7 +41,7 @@ _KEYS = {
     "one_town": {"why"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
-              "show_tag", "spelling", "stem", "ignore",
+              "show_tag", "show_tags", "spelling", "stem", "ignore",
               "unlink_misnamed", "town_names", "names"},
     "rollup": {"city", "where", "by", "name", "matches", "as", "why", "optional", "unit",
                "unlinked", "except"},
@@ -166,6 +168,10 @@ def _layers(out, doc):
             out.append(f"{where}: sha256 (64 hex digits) and size (bytes) say which file was checked")
         if _keys(out, layer.get("id"), "id", f"{where}.id") and not layer["id"]["column"]:
             out.append(f"{where}.id.column is empty")
+        if not isinstance(layer.get("member", "-"), str) or layer.get("join", True) is not True:
+            out.append(f"{where}: member is the path of a file in the archive, join is true or absent")
+        if "member" in layer and not str(layer.get("url", "")).endswith((".zip", ".7z")):
+            out.append(f"{where}: a member is read of a .zip or .7z")
         names = layer.get("names")
         if not isinstance(names, list) or not names:
             out.append(f"{where}.names must list at least one name column")
@@ -190,6 +196,11 @@ def _rules(out, doc):
     if _keys(out, clean, "clean", "clean"):
         for pattern, _ in clean.get("replace", []):
             _pattern(out, pattern, "clean.replace")
+        for rule in clean.get("show_tags", []):
+            if not isinstance(rule, dict) or not _TAG.fullmatch(str(rule.get("tag"))):
+                out.append("clean.show_tags: a rule with the BCP-47 tag it shows")
+                continue
+            _rule(out, {k: v for k, v in rule.items() if k != "tag"}, "clean.show_tags")
     for unit, target in doc.get("links", {}).items():
         if target and not _GEONAMES.fullmatch(target):
             out.append(f'links.{unit}: {target!r} is not "geonames:<id>", or "" for no town')

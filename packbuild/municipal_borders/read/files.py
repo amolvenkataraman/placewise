@@ -18,11 +18,12 @@ from placewise.constants.countries.countries import BY_ALPHA3
 from ... import archive, gpkg
 from ...osm import attr
 from .. import record as rec
+from . import members
 
 log = logging.getLogger(__name__)
 _SUFFIX = {
     "geoparquet": ".parquet", "geojson": ".geojson", "topojson": ".topojson", "flatgeobuf": ".fgb",
-    "geopackage": ".gpkg", "shapefile": ".shp.zip", "filegdb": ".gdb.zip",
+    "geopackage": ".gpkg", "sqlite": ".sqlite", "shapefile": ".shp.zip", "filegdb": ".gdb.zip",
 }  # fmt: skip
 _LON_LAT = ("CRS84", "WGS 84", "WGS84", "GCS_WGS_1984")
 
@@ -42,7 +43,8 @@ class Table:
 def local(layer, folder):
     """The path of a layer's file in the cache, downloaded if need be and checked (RecordError when
     the bytes are not the ones the record was checked with)."""
-    path = Path(folder) / "files" / (layer["sha256"][:16] + _SUFFIX[layer["format"]])
+    suffix = Path(layer["url"]).suffix if "member" in layer else _SUFFIX[layer["format"]]
+    path = Path(folder) / "files" / (layer["sha256"][:16] + suffix)
     if not path.exists():
         path.parent.mkdir(parents=True, exist_ok=True)
         tmp = path.with_name(f"{path.name}.{os.getpid()}.part")
@@ -72,15 +74,21 @@ def wanted(layer, extra=()):
 def read(layer, folder, columns):
     """The Table of a downloaded layer (every format but `pack`)."""
     path = local(layer, folder)
+    if "member" in layer:
+        path = members.extract(path, layer["member"])
     if layer["format"] == "geoparquet":
-        return geoparquet(path, columns)
+        return _joined(layer, geoparquet(path, columns))
     source = str(path)
-    if layer["format"] in ("shapefile", "filegdb"):
+    if layer["format"] in ("shapefile", "filegdb") and "member" not in layer:
         source = f"/vsizip/{path}"
     values, polys = attr._ogr(source, layer.get("layer"), columns)
     if missing := sorted(set(columns) - set(values)):
         raise rec.RecordError(f"{layer['url']} has no column {', '.join(missing)}")
-    return Table({c: [_plain(v) for v in values[c].tolist()] for c in columns}, polys)
+    return _joined(layer, Table({c: [_plain(v) for v in values[c].tolist()] for c in columns}, polys))
+
+
+def _joined(layer, table):
+    return members.join(table, layer["id"]["column"]) if layer.get("join") else table
 
 
 def geoparquet(path, columns):

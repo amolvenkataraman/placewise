@@ -7,7 +7,7 @@ import subprocess
 from pathlib import Path
 
 import pytest
-from test_release import CLEAN, _pack, _plan_for, _pw, _release, exclude_names
+from test_release import CLEAN, LOCKED, _pack, _plan_for, _pw, _release, exclude_names
 from test_release_coverage import add_computed_report
 
 from packbuild import frozen, lockfile, release, release_publish
@@ -16,10 +16,10 @@ from packbuild.planner.units import EXTRA_ASSETS
 
 @pytest.fixture(autouse=True)
 def lock(tmp_path, monkeypatch):
-    """An empty sources.lock.json as placewise-data's (as test_release's), and beside it its coverage
+    """A sources.lock.json as placewise-data's (as test_release's), and beside it its coverage
     report and the names it excludes (none)."""
     path = tmp_path / "sources.lock.json"
-    lockfile.dump([], path)
+    lockfile.dump([LOCKED], path)
     add_computed_report(tmp_path)
     exclude_names(tmp_path)
     monkeypatch.setenv(lockfile.ENV_LOCKFILE, str(path))

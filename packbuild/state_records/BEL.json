@@ -3,28 +3,38 @@
   "iso3": "BEL",
   "status": "draft",
   "reasons": [
-    "The communes carry no province, so each goes to the province that holds most of it. The ten provinces and the Brussels region are the world pack's."
+    "Each commune carries the NUTS 2 code of its province. The ten provinces and the Brussels region are the world pack's."
   ],
   "source": {
-    "id": "geoboundaries",
+    "id": "statbel-statistical-sectors",
     "licence": "CC-BY-4.0",
-    "upstream": "Statistics Belgium (Statbel), republished by the city of Namur",
-    "date": "2018"
+    "upstream": "Statistics Belgium (Statbel), on the municipal borders of the General Administration of Patrimonial Documentation (FPS Finance)",
+    "date": "2026-01-01"
   },
   "units": {
     "level": "admin4",
-    "url": "https://media.githubusercontent.com/media/wmgeolab/geoBoundaries/main/releaseData/gbOpen/BEL/ADM4/geoBoundaries-BEL-ADM4.geojson",
-    "sha256": "021d3fa87b144302a13d9c6f98c8ef811d35dcf92845765548f0c01712240671",
-    "size": 11215274,
-    "format": "geojson",
+    "url": "https://statbel.fgov.be/sites/default/files/files/opendata/Statistische%20sectoren/sh_statbel_statistical_sectors_3812_20260101.sqlite.zip",
+    "sha256": "0c5998f4df9408fb22ab4748983c1551e5db6e934395309d73cf1d088e3527a9",
+    "size": 38213276,
+    "format": "sqlite",
+    "member": "sh_statbel_statistical_sectors_3812_20260101.sqlite/sh_statbel_statistical_sectors_3812_20260101.sqlite",
+    "join": true,
     "id": {
-      "column": "shapeID",
-      "prefix": "geoboundaries:"
+      "column": "cd_munty_refnis",
+      "prefix": "nis:"
     },
     "names": [
       {
-        "column": "shapeName",
-        "tag": "und"
+        "column": "tx_munty_descr_nl",
+        "tag": "nl"
+      },
+      {
+        "column": "tx_munty_descr_fr",
+        "tag": "fr"
+      },
+      {
+        "column": "tx_munty_descr_de",
+        "tag": "de"
       }
     ],
     "type": {
@@ -32,57 +42,45 @@
     }
   },
   "state": {
-    "within": {
-      "level": "admin2",
-      "format": "pack",
-      "pack": "western-europe",
-      "layer": "admin2",
-      "source": {
-        "id": "ocha-cod-ab",
-        "licence": "CC-BY-3.0-IGO",
-        "upstream": "National Geographic Institute (NGI)",
-        "date": "2026-12-06"
-      }
-    },
-    "matches": "^codab:BEL\\.(\\d+\\.\\d+)$"
+    "column": "cd_nuts_lvl2"
   },
   "type": "Province",
   "states": {
-    "001.001": {
+    "BE10": {
+      "id": "iso:BE-BRU"
+    },
+    "BE21": {
       "id": "iso:BE-VAN"
     },
-    "001.002": {
-      "id": "iso:BE-VBR"
-    },
-    "001.003": {
-      "id": "iso:BE-VWV"
-    },
-    "001.004": {
-      "id": "iso:BE-VOV"
-    },
-    "001.005": {
+    "BE22": {
       "id": "iso:BE-VLI"
     },
-    "002.001": {
+    "BE23": {
+      "id": "iso:BE-VOV"
+    },
+    "BE24": {
+      "id": "iso:BE-VBR"
+    },
+    "BE25": {
+      "id": "iso:BE-VWV"
+    },
+    "BE31": {
       "id": "iso:BE-WBR"
     },
-    "002.002": {
+    "BE32": {
       "id": "iso:BE-WHT"
     },
-    "002.003": {
+    "BE33": {
       "id": "iso:BE-WLG"
     },
-    "002.004": {
+    "BE34": {
       "id": "iso:BE-WLX"
     },
-    "002.005": {
+    "BE35": {
       "id": "iso:BE-WNA"
-    },
-    "003.001": {
-      "id": "iso:BE-BRU"
     }
   },
   "known_limits": [
-    "Communes of 2018: a few merged across no province border since."
+    "Borders of 1 January 2026."
   ]
 }
