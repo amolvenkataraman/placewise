@@ -13,6 +13,7 @@ from placewise.model import Feature
 from .. import archive, lockfile
 from ..layer import LayerData, write_pack
 from ..municipal_borders.read import files
+from ..municipal_borders.record import BUILDABLE
 from ..names import LayerNames, Rank
 from ..names import build as build_names
 from . import dissolve
@@ -110,6 +111,9 @@ def run(docs, out, cache, packs, version=VERSION):
     """Build every record of `docs`; returns the .pw paths."""
     from placewise.packs import open_pack
 
+    for doc in docs:
+        if doc["status"] not in BUILDABLE:
+            raise rec.RecordError(f"{doc['iso3']} is {doc['status']}: {'; '.join(doc['reasons'])}")
     world = open_pack(files.pack_path(packs, "world"))
     paths = []
     for doc in docs:

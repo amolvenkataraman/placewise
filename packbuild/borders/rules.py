@@ -15,7 +15,8 @@ DISPUTED_KM = 5.0  # around each of Natural Earth's disputed areas nothing moves
 TOWN_KM = 3.0  # around a town GeoNames gives to the country that would lose it, nothing moves
 SEAM_KM = 0.06  # gaps between a country's units narrower than twice this are drawing noise
 MIN_AREA = 1e-7  # square degrees (about 1,000 m2): smaller strips are vertices for nobody
-CRUMB = 1e-5  # square degrees (about 0.1 km2): no smaller exclave is made by a move
+CRUMB = 1e-5  # square degrees (about 0.1 km2): no smaller exclave is made by a move,
+#               except where the ground beside it is held or undecided
 
 # ISO alpha-3 of the countries whose extent is COD-AB's own file for the country, as its source drew
 # it. The global file the admin2 packs use has its edges matched to FAO GAUL's admin 0, which lies

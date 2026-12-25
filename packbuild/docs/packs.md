@@ -82,9 +82,11 @@ where that country has none and the ground is within 5 km of Natural Earth's lin
 
 - ground within 5 km of Natural Earth's disputed areas, and the borders and places of
   `rules.HELD_PAIRS` and `HELD_PLACES` (Russia - Ukraine, Armenia - Azerbaijan, Ethiopia - Somalia,
-  Preah Vihear, Sir Creek ...): packbuild decides no contested ground;
+  Preah Vihear, Sir Creek ...): packbuild decides no contested ground,
+  and none of it goes to a third country either;
 - ground where the two countries' own lines are more than 500 m apart;
 - ground neither outline covers, such as a river both stop at;
+- ground two countries' outlines would both gain;
 - ground a move would leave cut off from its new country, under 0.1 km²;
 - 3 km around a town GeoNames has in the country that would lose it.
 

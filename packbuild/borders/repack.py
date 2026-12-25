@@ -51,6 +51,14 @@ def repack(world, out, official, version=None, level=19):
     if found := caveats(used):
         manifest["caveats"] = {**manifest.get("caveats", {}), **found}
     manifest["version"] = version or manifest["version"]
+    write(core, manifest, replaced, out, level)
+    return report
+
+
+def write(core, manifest, replaced, out, level=19):
+    """Write `out`: the opened pack `core` with `manifest`, and the `replaced` sections."""
+    from placewise import _core
+
     out = Path(out)
     first = out.with_name(out.name + ".noindex")
     fresh = {n: (n, code, shape, data) for n, code, shape, data in section_list(replaced)}
@@ -67,7 +75,6 @@ def repack(world, out, official, version=None, level=19):
                            per_feature=False)  # fmt: skip
     finally:
         first.unlink(missing_ok=True)
-    return report
 
 
 def _columns(layer):
