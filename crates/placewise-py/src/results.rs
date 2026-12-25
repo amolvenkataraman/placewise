@@ -10,7 +10,9 @@ use numpy::{PyArray1, PyReadonlyArray1};
 use placewise_engine::area::Effect;
 use placewise_engine::catalog::LayerId;
 use placewise_engine::pack::probe::Limits;
-use placewise_engine::results::label::{self, Fields, Label, Named, OnWater, PLACE_FIELDS, Park, Template};
+use placewise_engine::results::label::{
+    self, Fields, Label, Leading, Named, OnWater, PLACE_FIELDS, Park, Template,
+};
 use placewise_engine::results::places::{PlaceRef, Seen};
 use placewise_engine::results::{AirportReach, Nearby, Point, Settings};
 use placewise_engine::worldview::Order;
@@ -392,9 +394,11 @@ type ParkArg = (String, Option<i64>, Option<String>, Option<(f64, f64, f64, f64)
 /// results/label.rs). `places`: per place field (country, admin1, admin2, city, locality,
 /// sublocality, borough, postal, admin3) None or (name, point or None, km from the point or None:
 /// `Result.matches`); `within`: per park (name, tier,
-/// designation, bbox), most significant first.
+/// designation, bbox), most significant first; `sources`: those of the sublocality, the locality and
+/// the city, which with the city's id and the first field of the label as it was say which names it
+/// has (`Leading::read`).
 #[pyfunction]
-#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None, sublocality_leads=false))]
+#[pyo3(signature = (style, template, parks, places, region, within, airport, water, country_en=None, sources=(None, None, None), city_id=None, first_part=None))]
 #[allow(clippy::too_many_arguments)]
 pub fn compose_label(
     style: &str,
@@ -406,7 +410,9 @@ pub fn compose_label(
     airport: Option<String>,
     water: Option<String>,
     country_en: Option<String>,
-    sublocality_leads: bool,
+    sources: (Option<String>, Option<String>, Option<String>),
+    city_id: Option<String>,
+    first_part: Option<String>,
 ) -> PyResult<(String, Vec<(&'static str, String)>)> {
     if places.len() != PLACE_FIELDS.len() {
         return Err(PyValueError::new_err(format!(
@@ -417,7 +423,11 @@ pub fn compose_label(
     }
     let settings = label_settings(style, template, parks)?;
     let mut f = Fields {
-        sublocality_leads,
+        leading: Leading::read(
+            [&sources.0, &sources.1, &sources.2].map(|s| s.as_deref()),
+            city_id.as_deref(),
+            first_part.as_deref(),
+        ),
         country_en: country_en.as_deref(),
         region: region.as_deref(),
         airport: airport.as_deref(),

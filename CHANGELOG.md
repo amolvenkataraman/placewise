@@ -29,7 +29,8 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   that crosses its limits. Towns and postcode areas drawn from open addresses, where no official
   borders exist, say so: rule `derived` in `sources`, and `Match.derived`, with `Match.accuracy`
   where they were measured. A smaller place inside the town is the `sublocality`, and leads the
-  label where the point answered it before ("Göreme, Nevşehir, Türkiye"). Islands the world pack
+  label where the point answered it before ("Göreme, Nevşehir, Türkiye"). A town that is only a part
+  of its city is followed by it ("Sumur Bandung, Bandung, Jawa Barat, Indonesia"). Islands the world pack
   doesn't draw take their country from the unit that holds them. Data without such units answers as
   before ([docs/naming.md](docs/naming.md#municipal-units)).
 - **States by their borders.** Where a pack holds a country's official states or provinces, they decide
