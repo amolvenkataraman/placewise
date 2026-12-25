@@ -34,10 +34,10 @@ class Tested:
     density: np.ndarray
 
 
-def test(p, squares, grid, part, ids, size_km, target=threshold.TARGET):
+def test(p, squares, grid, part, ids, size_km, target=threshold.TARGET, on=TEST):
     """(Tested, Drawing) for one block size."""
     fold = blocks.fold(blocks.number(*blocks.of(p.lat, p.lon, size_km)))
-    out = fold == TEST
+    out = fold == on
     left = p.without(out)
     table, sample = dr.learn(left, squares, target=target)
     drawing = dr.draw(left, table, sample, grid, part, ids)

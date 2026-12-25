@@ -51,6 +51,8 @@ def main(argv=None):
         command.add_argument("--code-length", type=int, help="postcodes: draw areas of this many characters")
         command.add_argument("--target", type=float, default=draw.threshold.TARGET)
         command.add_argument("--out", type=Path, required=True, help="a folder (draw) or a .json (measure)")
+        command.add_argument("--fold", type=int, default=measure.TEST, choices=(1, 4, 5, 6, 7, 8, 9),
+                             help="measure: the fold of blocks to test on")  # fmt: skip
         command.add_argument("--polygons", action="store_true", help="draw: write parquet polygons, no pack")
         command.add_argument("--today", nargs="+", help="measure: released packs to ask at the same points")
         command.add_argument("--name", help="the pack's name; default <country>-<what>")
@@ -114,9 +116,16 @@ def _draw(args):
 
 def _measure(args):
     p, part, squares, grid, ids = _ready(args)
-    out = {"country": args.country, "what": args.what, "points": len(p.lat), "tests": []}
+    out = {
+        "country": args.country,
+        "what": args.what,
+        "points": len(p.lat),
+        "target": args.target,
+        "fold": args.fold,
+        "tests": [],
+    }
     for size in blocks.SIZES_KM:
-        tested, drawing = measure.test(p, squares, grid, part, ids, size, args.target)
+        tested, drawing = measure.test(p, squares, grid, part, ids, size, args.target, args.fold)
         right = tested.town == p.names[tested.rows]
         result = measure.summary(tested, right)
         result["range"] = measure.spread(tested, right, p.lat[tested.rows], p.lon[tested.rows])
