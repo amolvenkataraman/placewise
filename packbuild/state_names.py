@@ -1,6 +1,6 @@
 """States Natural Earth gives another state's code and name, found by the cities in them.
 
-Natural Earth 5.1.2 draws Guyana's regions right and labels nine of the ten as one another: Georgetown is
+Natural Earth 5.1.2 draws Guyana's regions right and labels eight of the ten as one another: Georgetown is
 in "East Berbice-Corentyne", its ISO code included. So are four of Eritrea's six (Asmara in "Anseba"),
 Napo and Tungurahua in Ecuador, and two municipalities of Slovenia. Its GeoNames link is right, and so
 the names in other languages: Ambato answered "Provincia de Tungurahua" in Spanish, "Napo" in English.

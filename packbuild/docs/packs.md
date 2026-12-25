@@ -49,7 +49,7 @@ IATA code: of the cities of its country within 60 km, the highest population / (
 Attribution records (`placewise.model.Source`) are in `packbuild/sources/__init__.py`; building
 them checks each licence against `placewise.constants.licences`.
 
-Natural Earth labels some states as one another (nine of Guyana's ten regions, four of Eritrea's,
+Natural Earth labels some states as one another (eight of Guyana's ten regions, four of Eritrea's,
 Ecuador's Napo and Tungurahua, a Slovenian pair): `packbuild.state_names` finds them by the cities in
 them and gives each its own code and name.
 
