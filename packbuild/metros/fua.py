@@ -20,6 +20,7 @@ import numpy as np
 
 from .. import gpkg
 from ..municipal_borders.naming.names import key
+from ..polygons import oriented
 from ..projection import WORLD_MOLLWEIDE
 
 log = logging.getLogger(__name__)
@@ -94,7 +95,7 @@ def read(path, iso2):
         if code is None:
             raise ValueError(f"GHS-FUA {row['eFUA_ID']}: unknown country {row['Cntry_ISO']!r}")
         if code not in LEFT_OUT:
-            rings = [r for p in polygons for r in p]
+            rings = oriented(polygons)
             out.append(
                 Area(int(row["eFUA_ID"]), code, row["eFUA_name"] or "", round(row["FUA_p_2015"]), rings)
             )
