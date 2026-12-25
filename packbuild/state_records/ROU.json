@@ -3,7 +3,7 @@
   "iso3": "ROU",
   "status": "needs-decision",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-rou, read 2026-12-25) says \"Boundaries from CNGCFT (National Center of Geodesie, Cartography, Fotogrametry and Remote Sensing), published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
+    "Held: the publisher's page (data.humdata.org, cod-ab-rou, read 2026-12-25) says \"Boundaries from CNGCFT (National Center of Geodesie, Cartography, Fotogrametry and Remote Sensing), published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's.",
     "Dissolved from the publisher's own second level, which carry the first level's code.",
     "The file's first level is the eight development regions; the 41 counties and Bucharest, its second, are the world pack's admin 1."
   ],

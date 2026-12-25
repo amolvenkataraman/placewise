@@ -3,7 +3,7 @@
   "iso3": "CHE",
   "status": "needs-decision",
   "reasons": [
-    "Held: the publisher's page (data.humdata.org, cod-ab-che, read 2026-12-25) says \"Boundaries from Federal Office of Topography, published by EuroGeographics\", and EuroGeographics' own licence isn't read yet (its site was out of reach). OCHA's CC BY-IGO label alone doesn't show that EuroGeographics allows it.",
+    "Held: the publisher's page (data.humdata.org, cod-ab-che, read 2026-12-25) says \"Boundaries from Federal Office of Topography, published by EuroGeographics\". EuroGeographics sells its borders (\"Our products are priced according to coverage, number of users and other rights\", eurogeographics.org, read 2026-12-25) and gives only smaller-scale maps away as open data. HDX doesn't say which of them OCHA took, and the lines are finer than the open 1:1 000 000 map's.",
     "The commune (Gemeinde, comune) is the municipality and the town addresses name: Zermatt, Interlaken, Lausanne.",
     "A Bezirk or district is not a place people give. Zürich, Genève and Basel are one commune each: the file has no city districts.",
     "Measured on 60,000 places: right for 89.0%, 70.6% as published. Most of what is left is a village of a merged commune (Verbier in Val de Bagnes), which is the sublocality."

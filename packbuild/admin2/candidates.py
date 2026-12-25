@@ -53,10 +53,10 @@ FAO_UNATTESTED = "HDX COD-AB (OCHA)"
 # research/sources/ocha-cod-ab.md.
 SIGNED_OFF = frozenset(("CHN", "CUB", "MAR", "TJK"))
 # Held until the maintainer decides: a use the owner limits or terms nobody confirmed, whatever OCHA's
-# label (Türkiye, Mozambique, the Central African Republic; Oman), EuroGeographics as the publisher
-# (its own licence isn't read yet), and FAO GAUL as the origin (Azerbaijan, Belarus, Congo, Togo),
-# whose terms were non-commercial before 2024. Every file is "edge-matched to the FAO GAUL admin 0 layer":
-# that sentence is about its outer edge and is left out first.
+# label (Türkiye, Mozambique, the Central African Republic; Oman), EuroGeographics as the publisher (it
+# sells its borders, and HDX doesn't say OCHA took an open product), and FAO GAUL as the origin
+# (Azerbaijan, Belarus, Congo, Togo), whose terms were non-commercial before 2024. Every file is
+# "edge-matched to the FAO GAUL admin 0 layer": that sentence is about its outer edge and is left out first.
 LIMITED_USE = re.compile(
     r"humanitarian (?:use|purposes?) only|non-?\s?commercial|terms (?:are|is) (?:unconfirmed|unknown)", re.I
 )
@@ -72,7 +72,7 @@ _EURO = (
 )
 COD_HELD = {
     **dict.fromkeys(_LIMITED.split(), "shared for a limited use only"),
-    **dict.fromkeys(_EURO.split(), "published by EuroGeographics, whose own terms are not read"),
+    **dict.fromkeys(_EURO.split(), "published by EuroGeographics, which sells its borders"),
     **dict.fromkeys(
         ["AIA", "AZE", "BLR", "COG", "GGY", "IMN", "ISR", "JEY", "TGO"],
         "FAO GAUL, not shown to be its CC BY edition",
