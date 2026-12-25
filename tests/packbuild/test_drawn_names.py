@@ -161,3 +161,10 @@ def test_arabic_spellings_and_words_around_a_town():
         for t in ("مركز شبرا الخيمة", "شبرا الخيمه", "شبرا الخيمة قسم 2", "مدينة شبرا الخيمة")
     ]
     assert len(set(same)) == 1
+
+
+def test_a_taluk_s_name_never_takes_a_bigger_town():
+    g = cities([("Domchanch", 24.47, 85.69, 15800, False), ("Jhumri Telaiya", 24.43, 85.64, 87000, False)])
+    lat, lon, texts = places(("Domchanch", 24.43, 85.64, 300, 1), ("Domchanch", 24.47, 85.69, 50, 1))
+    town, _, rural = refined(g, lat, lon, texts)
+    assert (town[:300] == rural).all() and (town[300:] == 0).all()

@@ -23,6 +23,7 @@ from .vote import Evidence
 log = logging.getLogger(__name__)
 TOWNS, POSTCODES = "towns", "postcodes"
 REACH_KM = 3.0  # how far from its evidence the map is asked
+UNIT_FLOOR = 0.85  # a unit right less often than this is not drawn
 CREDIT = 50.0  # a unit's accuracy starts as this many points of the country's own
 
 
@@ -56,7 +57,11 @@ class Drawing:
         """The unit whose cell each point is in, NOBODY where nothing is drawn."""
         out = np.full(len(lat), cl.NOBODY, dtype=np.int64)
         for cells in self.cells:
-            out = np.where(out == cl.NOBODY, cells.owner_at(lat, lon), out)
+            south, west, north, east = cells.box()
+            ask = np.flatnonzero(
+                (out == cl.NOBODY) & (lat >= south) & (lat <= north) & (lon >= west) & (lon <= east)
+            )
+            out[ask] = cells.owner_at(lat[ask], lon[ask])
         return out
 
 
@@ -115,8 +120,17 @@ def draw(p, table, sample, grid, part, ids):
         for row, feature in outline.features(cells, ids).items():
             pieces.setdefault(row, []).append(feature)
         log.info("part %d: cells %s, %d units so far", home, [len(k) for k in cells.keys], len(pieces))
+    right = accuracy(table, sample, pieces)
+    pieces = {r: fs for r, fs in pieces.items() if right[r] >= UNIT_FLOOR}
+    built = [_only(cells, pieces) for cells in built]
     shapes = {r: Feature([o for f in fs for o in f.outlines], {}, ids(r)) for r, fs in sorted(pieces.items())}
-    return Drawing(built, shapes, accuracy(table, sample, shapes), table, p)
+    return Drawing(built, shapes, {r: right[r] for r in shapes}, table, p)
+
+
+def _only(cells, kept):
+    """The cells with the units not in `kept` undrawn."""
+    owner = cells.leaves()[3]
+    return cells.with_owners(np.where(np.isin(owner, list(kept)), owner, cl.NOBODY))
 
 
 def accuracy(table, sample, units):

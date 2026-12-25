@@ -17,10 +17,12 @@ import re
 from dataclasses import replace
 
 import numpy as np
+from scipy.spatial import cKDTree
 
 from . import gazetteer as gz
 from .evidence import encode
 from .link import NONE, km, reach
+from .vote import sphere
 
 BIN = 0.01  # degrees
 SECTION_POINTS, SECTION_SHARE, SECTION_PEOPLE = 50, 0.5, 1_000_000
@@ -29,6 +31,9 @@ OWN_CORE_KM, OWN_PER_ROOT = 2.5, 0.05  # a town of its own, by its points: 1,000
 AREA_TOWNS, AREA_POINTS = 2, 20  # an own name around this many other towns, each named this often,
 AREA_SPREAD = 0.5  # its points' median this much of its core away, is an area's
 TWINS_KM = 10.0
+INNER_KM, INNER_PER_ROOT = 1.5, 0.006  # where a town is surely itself: 50,000 people: 2.8 km
+INNER_MOST_KM = 5.0
+SAME_KM = 3.0  # two names this close may be one town (Barabanki, Nawabganj)
 _AREA = re.compile(
     r"[ ,-]*(\((t|m|pt)\)|-i{1,3}v?"
     r"|\b(sub[ -]?dist(rict)?|tehsil|tahsil|taluka?|mandal|block|rural|sadar)\b.*)$"
@@ -161,6 +166,26 @@ def without_area_word(text):
     return text[: len(cut)] if cut else text
 
 
+def _in_another(gazetteer, lat, lon, town, towns):
+    """Whether each point lies in the inner core of another city, with more people than the one it names and
+    nearer: Domchanch, named in Jhumri Telaiya, is the taluk."""
+    people = np.append(gazetteer.population, np.zeros(len(towns) - len(gazetteer)))
+    cities = np.flatnonzero(~gazetteer.section)
+    inner = np.minimum(INNER_KM + INNER_PER_ROOT * np.sqrt(gazetteer.population[cities]), INNER_MOST_KM)
+    tree = cKDTree(sphere(gazetteer.lat[cities], gazetteer.lon[cities]))
+    out = np.zeros(len(town), dtype=bool)
+    for s in range(0, len(town), 200_000):
+        rows = slice(s, s + 200_000)
+        d, near = tree.query(sphere(lat[rows], lon[rows]), k=min(3, len(cities)))
+        d, near = d.reshape(-1, min(3, len(cities))), near.reshape(-1, min(3, len(cities)))
+        other, mine = cities[near], town[rows][:, None]
+        own = km(lat[rows], lon[rows], towns.lat[town[rows]], towns.lon[town[rows]])[:, None]
+        apart = km(towns.lat[mine], towns.lon[mine], gazetteer.lat[other], gazetteer.lon[other])
+        hit = (d <= inner[near]) & (d < own) & (people[other] > people[mine])
+        out[rows] = (hit & (other != mine) & (apart > SAME_KM)).any(1)
+    return out
+
+
 def countryside(gazetteer, lat, lon, town, towns, texts):
     """(town per point, Towns with the countryside as its last row, its row)."""
     texts = encode(texts)
@@ -177,6 +202,7 @@ def countryside(gazetteer, lat, lon, town, towns, texts):
         middle[:, r] = np.median(lat[mine]), np.median(lon[mine])
     away = np.minimum(km(lat, lon, towns.lat[known], towns.lon[known]), km(lat, lon, *middle[:, known]))
     outside = (town != NONE) & (away > core[known])
+    outside |= (town != NONE) & _in_another(gazetteer, lat, lon, known, towns)
     area = np.zeros(row + 1, dtype=bool)
     named = np.flatnonzero((n[: len(gazetteer)] >= AREA_POINTS) & ~gazetteer.section)
     for own in np.flatnonzero(n[len(gazetteer) :] > 0) + len(gazetteer):

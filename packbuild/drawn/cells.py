@@ -73,6 +73,18 @@ class Cells:
             parts.append((r * s, c * s, np.full(len(keys), s, dtype=np.int64), owners))
         return tuple(np.concatenate([p[k] for p in parts]) for k in range(4))
 
+    def box(self):
+        """(south, west, north, east) in degrees; an empty one for no cells."""
+        r, c, s, _ = self.leaves()
+        if not len(r):
+            return 1.0, 1.0, 0.0, 0.0
+        return (
+            r.min() * STEP,
+            c.min() * self.grid.step_lon,
+            (r + s).max() * STEP,
+            (c + s).max() * self.grid.step_lon,
+        )
+
     def with_owners(self, owner):
         """The same leaves with other owners (in leaves() order)."""
         bounds = np.cumsum([0, *(len(k) for k in self.keys)])
