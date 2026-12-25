@@ -1,9 +1,10 @@
 {
   "schema": 1,
   "iso3": "ZAF",
-  "status": "draft",
+  "status": "refused",
   "reasons": [
-    "Local municipalities hold several towns each."
+    "A municipality isn't a town here: each holds several, under a name few people write. On 2026-12-25 17% of the places visible to anybody wrote it (admin3), 4% the district (admin2), none the numbered ward (admin4); the packs of 2026.12.1 are right for 50%.",
+    "The towns have to be drawn from addresses and places, or come from the official main places of Statistics South Africa, if their licence allows."
   ],
   "source": {
     "id": "ocha-cod-ab",
