@@ -15,6 +15,7 @@ from placewise.packs._arrays import polygon_geometry
 from placewise.packs._geometry import grid_index, planar
 
 from ..pack3.convert import section_list
+from .lines import caveats
 from .outlines import move, sources
 from .shapes import from_layer, to_feature
 
@@ -47,6 +48,8 @@ def repack(world, out, official, version=None, level=19):
         replaced.update(_sections(name, geoms, meta, priority))
         meta["sources"] = list(dict.fromkeys((*meta["sources"], *used)))
     manifest["sources"] = list(dict.fromkeys((*manifest["sources"], *used)))
+    if found := caveats(used):
+        manifest["caveats"] = {**manifest.get("caveats", {}), **found}
     manifest["version"] = version or manifest["version"]
     out = Path(out)
     first = out.with_name(out.name + ".noindex")

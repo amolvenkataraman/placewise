@@ -100,6 +100,14 @@ def test_two_official_lines_apart_move_nothing_between_them():
     assert list(report.strips.undecided) == [(0, 1)]
 
 
+def test_a_river_both_outlines_stop_at_stays_where_it_is():
+    # both extents end at their own bank, 300 m apart; Natural Earth has the river in the west
+    west, east = NE_LINE - 2.3 * KM, NE_LINE - 2 * KM
+    countries, _, _ = correct(*world(), official(west=west, east=east))
+    assert country_at(countries, 47.25, (west + east) / 2) == "iso:AT"
+    assert country_at(countries, 47.25, NE_LINE - KM) == "iso:DE"
+
+
 def test_one_country_alone_reaches_a_few_kilometres():
     near = correct(*world(), official(east=NE_LINE - 2 * KM))[0]
     assert country_at(near, 47.25, NE_LINE - KM) == "iso:DE"

@@ -7,8 +7,8 @@ order is in [release.md](release.md). Counts and sizes are data 2026.11.1's unle
 
 | Layer | Kind | Source | Licence |
 |---|---|---|---|
-| `countries` | polygon | Natural Earth 1:10m admin-0 countries | public domain |
-| `admin1` | polygon | Natural Earth 1:10m admin-1 states/provinces | public domain |
+| `countries` | polygon | Natural Earth 1:10m admin-0 countries, land borders from official outlines ([Land borders](#land-borders)) | public domain + the outlines' (attribution) |
+| `admin1` | polygon | Natural Earth 1:10m admin-1 states/provinces, their outer land borders as `countries` | the same |
 | `cities` | point | GeoNames cities1000, without placewise-data's `datasets/names/excluded_places.json`, + admin1CodesASCII + countryInfo | CC BY 4.0 |
 | `airports` | point | OurAirports airports.csv (large, medium, scheduled small) | public domain |
 | `timezones` | polygon | the hand-drawn shapes of `datasets/timezones/world.json`; every unit's zone is the `tz` column of `countries` and `admin1` (see [Time zones](#time-zones)) | CC BY 4.0 + public domain |
@@ -59,6 +59,40 @@ name, by that name with Natural Earth's "I." and "Is." spelled out ("Rockall Isl
 and by the `default` and `aliases` placewise-data's `worldviews/names.json` gives it (the `aliases`
 column); an area a same-named country unit stands for (Bir Tawil, Taiwan) is found as that unit
 alone (the `unit` column).
+
+### Land borders
+
+Natural Earth is drawn for maps at 1:10,000,000: its land borders lie one or two kilometres from the
+real ones, in places more. Bad Säckingen (Germany) answered Switzerland and Gamboru (Nigeria)
+Cameroon until data 2026.12.1. `packbuild.borders` (`world --border-packs`) moves the ground between
+Natural Earth's line and the official one to the country it belongs to, and to that country's nearest
+first-level unit, in both layers, so the two agree. Time zones and postcodes follow the country.
+
+**The evidence** is what a country publishes as its own extent: COD-AB's file of the country as its
+source drew it (`rules.ORIGIN_LINES`), else the units placewise ships (`admin2`, the US states, Canada's
+provinces). COD-AB's global file, which most `admin2` layers come from, isn't enough by itself: OCHA
+matches its edges to one common admin 0, so two neighbours always agree there, also where that line
+is kilometres off. India's units are made of post office areas and are not used.
+
+**What moves.** Per border one line is taken: a country's own before a matched one, then the one
+drawn with more vertices. Ground changes country only where the other country's outline covers it, or
+where that country has none and the ground is within 5 km of Natural Earth's line.
+
+**What keeps today's answer**, and is written to `--report`:
+
+- ground within 5 km of Natural Earth's disputed areas, and the borders and places of
+  `rules.HELD_PAIRS` and `HELD_PLACES` (Russia - Ukraine, Armenia - Azerbaijan, Ethiopia - Somalia,
+  Preah Vihear, Sir Creek ...): packbuild decides no contested ground;
+- ground where the two countries' own lines are more than 500 m apart;
+- ground neither outline covers, such as a river both stop at;
+- 3 km around a town GeoNames has in the country that would lose it.
+
+A worldview's answers don't change: the disputed areas and every view's columns are as before. The
+vertices depend on GEOS, so shapely is pinned in the `borders` dependency group. The world pack grows
+by about 13%, and `world-admin` needs a coarser `--tolerance-m` to stay under its 8 MB.
+
+`python -m packbuild.borders WORLD.pw` does the same to a published pack, for a trial without the raw
+sources: its names, search and worldview tables stay the published ones.
 
 ## Time zones
 

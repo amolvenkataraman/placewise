@@ -19,8 +19,8 @@ It never decides who a place belongs to. Which countries exist, who holds a disp
 worldview stay as Natural Earth and the decision register have them: only the line between two
 countries that agree where it runs is drawn finer. It leaves today's answer (a) within
 rules.DISPUTED_KM of Natural Earth's disputed areas, (b) at the pairs and places of rules.HELD_PAIRS and
-HELD_PLACES, (c) where the two countries' own lines are more than rules.AGREE_KM apart. packbuild's
-docs/packs.md ("Land borders") has the figures.
+HELD_PLACES, (c) where the two countries' own lines are more than rules.AGREE_KM apart, or neither
+covers the ground. packbuild/docs/packs.md ("Land borders") says how.
 
 Needs the `borders` dependency group (shapely, pinned: its version decides the vertices written).
 """
