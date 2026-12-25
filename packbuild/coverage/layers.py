@@ -24,6 +24,7 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from placewise.constants import lookup as lookup_const
+from placewise.constants import naming
 
 ANY = "*"
 LOCAL = "local"
@@ -110,6 +111,25 @@ ATTRIBUTES = {
 # `name` and `name_<BCP-47 tag with _>`
 BY_NAME = {"admin2": 2, "admin3": 3, "villages": 3}
 
+# keys of the borders the engine answers a state and a town from (packbuild.coverage.grade): the units
+# of any country's `states` layer, and those marked as the municipality (packbuild.municipal)
+OFFICIAL_STATE, OFFICIAL_TOWN = "official_state", "official_town"
+
+
+def official(layer):
+    """{key: per feature, whether it is an official border the engine answers it from} of a polygon
+    layer. An outline drawn from other data (`method` "derived") never is."""
+    if layer.kind != "polygon" or "country" not in layer.fields:
+        return {}
+    drawn = np.zeros(layer.count, dtype=bool)
+    if naming.METHOD_FIELD in layer.fields:
+        drawn = np.asarray(layer.column(naming.METHOD_FIELD)) == naming.METHOD_DERIVED
+    if layer.name == naming.STATES_LAYER:
+        return {OFFICIAL_STATE: ~drawn}
+    if naming.MUNICIPAL_FIELD in layer.fields:
+        return {OFFICIAL_TOWN: (np.asarray(layer.column(naming.MUNICIPAL_FIELD)) == "1") & ~drawn}
+    return {}
+
 
 def tagged_names(layer):
     """{field: language} of a layer's `name_<tag>` columns (`name` is a copy of one of them: the
@@ -123,6 +143,8 @@ def spec(pack, layer):
     found = TABLE.get(f"{pack}/{layer.name}")
     if found is not None:
         return found
+    if layer.name == naming.STATES_LAYER and "country" in layer.fields:
+        return Spec(ADMIN, 1, names=tagged_names(layer))
     if layer.name in BY_NAME and layer.kind == "polygon":
         return Spec(ADMIN, BY_NAME[layer.name], names=tagged_names(layer))
     if layer.name in PARK_LAYERS:

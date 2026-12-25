@@ -6,11 +6,12 @@ One level per country, from a coverage report's de facto population shares and f
 - 0 **No data**: the report has no number for it (no population cell falls in it, or Natural
   Earth's unit is folded into another), or admin 1 answers for under THRESHOLD of its people;
 - 4 **Accurate**: a city answers for THRESHOLD, and every point answers from official boundaries,
-  the state or province (OFFICIAL_ADMIN1) and the city (CITY_OUTLINES), with fewer than SOME of the
-  EXTRAS; 5 **Some extras** with SOME or more, 6 **Most extras** with MOST or more;
+  the state or province (OFFICIAL_ADMIN1) and the city (CITY_OUTLINES), or official states and
+  official municipalities each answer for THRESHOLD of the people (STATE_SHARE, TOWN_SHARE), with
+  fewer than SOME of the EXTRAS; 5 **Some extras** with SOME or more, 6 **Most extras** with MOST or more;
 - 3 **Mostly accurate**: the country's admin 2 units are municipalities (MUNICIPAL: the city, town
-  or village a person would name, which a nearest-point geocoder gets wrong near their edges), and
-  they answer for MOSTLY of its people;
+  or village a person would name, which a nearest-point geocoder gets wrong near their edges), or a
+  pack marks its municipalities, and they answer for MOSTLY of its people;
 - 1 **Region only**: a city (`locality:*`) answers for under THRESHOLD of its people;
 - 2 **Approximate**: a city answers, but with the known limits placewise's README lists: the city
   is the nearest GeoNames point rather than a municipal boundary, state lines are Natural Earth's
@@ -20,9 +21,9 @@ The EXTRAS count only data a country has beyond the world packs; WORLDWIDE names
 country has from them (lakes and rivers, landmarks, airports, postcode points, time zones). Below the
 greens a country's extras show as stripes (Grade.hatch).
 
-Not city boundaries: world-towns' built-up outlines (GHS-SMOD, where buildings are, not a city's
-legal limit). Not official states: India's, unions of PIN-code areas missing the districts created
-since India Post's directory.
+Not city boundaries: outlines drawn from other data (`method` "derived"), and world-towns' built-up
+outlines (GHS-SMOD, where buildings are, not a city's legal limit). Not official states: India's,
+unions of PIN-code areas missing the districts created since India Post's directory.
 
 Stdlib only: placewise-data's CI imports it.
 """
@@ -88,6 +89,9 @@ MUNICIPAL = {
 OFFICIAL_ADMIN1 = ("usa/states", "can/provinces")
 # (India's cities left with the Local Government Directory in 2026.12: no pack has them)
 CITY_OUTLINES = ("usa/places", "can/csd")
+# the shares of people an official state and an official municipality answer for, whatever the pack
+# (packbuild.coverage.layers.official: outlines drawn from other data are in neither)
+STATE_SHARE, TOWN_SHARE = "official_state:*", "official_town:*"
 _PARKS = ("usa-parks", "can-parks", "eur-parks")
 PARK_OUTLINES = tuple(f"{p}/parks_{tier}" for p in _PARKS for tier in ("national", "state", "regional"))
 LOCAL_PARKS = ("usa-parks-local/parks_local", "can-parks/parks_local")
@@ -155,7 +159,9 @@ def grade(doc, code):
     city = share.get("locality:*") or 0.0
     if (share.get("admin1:*") or 0.0) < THRESHOLD:
         return Grade(0, have, missing, "nothing below the country for most people")
+    state, town = share.get(STATE_SHARE) or 0.0, share.get(TOWN_SHARE) or 0.0
     official = features(doc, CITY_OUTLINES, code) and features(doc, OFFICIAL_ADMIN1, code)
+    official = official or (state >= THRESHOLD and town >= THRESHOLD)
     if official and city >= THRESHOLD:
         level = 6 if len(have) >= MOST else 5 if len(have) >= SOME else 4
         why = f"official state and city boundaries, {len(have)} of {len(EXTRAS)} extras"
@@ -165,6 +171,12 @@ def grade(doc, code):
     if layer and features(doc, (layer,), code) and municipal >= MOSTLY:
         pct = round(100 * municipal)
         why = f"municipal boundaries ({layer}) give the city, town or village for {pct}% of people"
+        return Grade(3, have, missing, why)
+    if town >= MOSTLY:
+        why = (
+            f"municipal boundaries give the city, town or village for {round(100 * town)}% of people, "
+            f"official state boundaries the state for {round(100 * state)}%"
+        )
         return Grade(3, have, missing, why)
     if city < THRESHOLD:
         return Grade(1, have, missing, f"a city answers for only {round(100 * city)}% of people")

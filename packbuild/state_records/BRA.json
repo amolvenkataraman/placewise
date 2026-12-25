@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "iso3": "BRA",
+  "status": "draft",
+  "reasons": [
+    "The state of each município is in its number. The 26 states and the Distrito Federal are the world pack's."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Instituto Brasileiro de Geografia e Estatística (IBGE)",
+    "date": "2020-09-30"
+  },
+  "units": {
+    "level": "admin2",
+    "format": "pack",
+    "pack": "bra",
+    "layer": "admin2"
+  },
+  "state": {
+    "column": "id",
+    "matches": "^codab:BRA\\.(\\d+)\\."
+  },
+  "type": "State",
+  "states": {
+    "001": {
+      "id": "iso:BR-RO"
+    },
+    "002": {
+      "id": "iso:BR-AC"
+    },
+    "003": {
+      "id": "iso:BR-AM"
+    },
+    "004": {
+      "id": "iso:BR-RR"
+    },
+    "005": {
+      "id": "iso:BR-PA"
+    },
+    "006": {
+      "id": "iso:BR-AP"
+    },
+    "007": {
+      "id": "iso:BR-TO"
+    },
+    "008": {
+      "id": "iso:BR-MA"
+    },
+    "009": {
+      "id": "iso:BR-PI"
+    },
+    "010": {
+      "id": "iso:BR-CE"
+    },
+    "011": {
+      "id": "iso:BR-RN"
+    },
+    "012": {
+      "id": "iso:BR-PB"
+    },
+    "013": {
+      "id": "iso:BR-PE"
+    },
+    "014": {
+      "id": "iso:BR-AL"
+    },
+    "015": {
+      "id": "iso:BR-SE"
+    },
+    "016": {
+      "id": "iso:BR-BA"
+    },
+    "017": {
+      "id": "iso:BR-MG"
+    },
+    "018": {
+      "id": "iso:BR-ES"
+    },
+    "019": {
+      "id": "iso:BR-RJ"
+    },
+    "020": {
+      "id": "iso:BR-SP"
+    },
+    "021": {
+      "id": "iso:BR-PR"
+    },
+    "022": {
+      "id": "iso:BR-SC"
+    },
+    "023": {
+      "id": "iso:BR-RS"
+    },
+    "024": {
+      "id": "iso:BR-MS"
+    },
+    "025": {
+      "id": "iso:BR-MT"
+    },
+    "026": {
+      "id": "iso:BR-GO"
+    },
+    "027": {
+      "id": "iso:BR-DF"
+    }
+  },
+  "known_limits": [
+    "Borders of 2020.",
+    "Ceará and Piauí dispute a strip of their border before the Supreme Court (ACO 1831): the file has the line IBGE publishes."
+  ]
+}
