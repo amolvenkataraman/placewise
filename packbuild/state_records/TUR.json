@@ -1,8 +1,9 @@
 {
   "schema": 1,
   "iso3": "TUR",
-  "status": "draft",
+  "status": "refused",
   "reasons": [
+    "Refused on 2026-12-25: the publisher's page (data.humdata.org, cod-ab-tur) says the dataset \"is the property of General Command of Mapping, Turkey\" and \"was shared ... for humanitarian use only\", whatever its CC BY-IGO label. No other source without such a limit is known.",
     "The il of each ilçe is in the unit's number (codab:TUR.034 is İstanbul's). The 81 provinces are the world pack's."
   ],
   "source": {

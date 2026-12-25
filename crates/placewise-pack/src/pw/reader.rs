@@ -26,6 +26,7 @@ use crate::layer::StringTable;
 use crate::ordered::Ordered;
 use crate::pw::codec::{Decoders, undelta_planes};
 use crate::pw::format::{self, Codec, Directory, FLAG_INFLATED, HEADER_BYTES, Section, SectionType};
+use crate::pw::lazy::Lazy;
 use crate::source::ByteSource;
 
 /// The decoded frame cache's default bound: 32 MiB per pack, for range readers, whose frames
@@ -121,8 +122,10 @@ pub struct Pw<S> {
     manifest: Value,
     pack_json: Value,
     options: Options,
-    decoders: OnceLock<Result<Decoders, Error>>,
+    decoders: OnceLock<Result<Arc<Decoders>, Error>>,
     whole: Vec<OnceLock<Arc<[u8]>>>,
+    /// sections read a frame at a time ([`Container::lazy`]), one per section
+    lazy: Vec<OnceLock<Option<Lazy>>>,
     /// str columns (and id exceptions) as string-table indexes, i4
     translated: Vec<OnceLock<Box<[u8]>>>,
     /// section -> its layer, for str columns
@@ -130,7 +133,7 @@ pub struct Pw<S> {
     /// layer -> where each string starts in `<layer>/strings` (plus the end)
     starts: BTreeMap<String, OnceLock<Vec<i64>>>,
     cache: Mutex<FrameCache>,
-    stats: Mutex<ReadStats>,
+    stats: Arc<Mutex<ReadStats>>,
 }
 
 fn json_err(what: &str, e: impl core::fmt::Display) -> Error {
@@ -232,11 +235,12 @@ impl<S: ByteSource> Pw<S> {
             options,
             decoders: OnceLock::new(),
             whole: (0..n).map(|_| OnceLock::new()).collect(),
+            lazy: (0..n).map(|_| OnceLock::new()).collect(),
             translated: (0..n).map(|_| OnceLock::new()).collect(),
             str_columns,
             starts,
             cache: Mutex::new(cache),
-            stats: Mutex::new(ReadStats::default()),
+            stats: Arc::new(Mutex::new(ReadStats::default())),
         })
     }
 
@@ -286,6 +290,25 @@ impl<S: ByteSource> Pw<S> {
         self.cache.lock().unwrap_or_else(|e| e.into_inner()).used
     }
 
+    /// Decoded bytes the reader holds: sections decoded whole, string columns translated, the
+    /// frames of sections read a frame at a time, and the frame cache.
+    pub fn held_bytes(&self) -> usize {
+        let whole: usize = self.whole.iter().filter_map(OnceLock::get).map(|b| b.len()).sum();
+        let translated: usize = self
+            .translated
+            .iter()
+            .filter_map(OnceLock::get)
+            .map(|b| b.len())
+            .sum();
+        let lazy: usize = self
+            .lazy
+            .iter()
+            .filter_map(|l| l.get()?.as_ref())
+            .map(Lazy::kept_bytes)
+            .sum();
+        whole + translated + lazy + self.frame_cache_bytes()
+    }
+
     fn index(&self, name: &str) -> Result<usize, Error> {
         self.by_name
             .get(name)
@@ -293,7 +316,7 @@ impl<S: ByteSource> Pw<S> {
             .ok_or_else(|| Error::Format(format!("{name}: missing")))
     }
 
-    fn decoders(&self) -> Result<&Decoders, Error> {
+    fn decoders(&self) -> Result<&Arc<Decoders>, Error> {
         let made = self.decoders.get_or_init(|| {
             let mut dicts = Vec::new();
             for s in &self.dir.sections {
@@ -301,7 +324,7 @@ impl<S: ByteSource> Pw<S> {
                     dicts.push(self.src.bytes(s.offset, s.raw_length as usize)?.into_owned());
                 }
             }
-            Decoders::new(dicts)
+            Decoders::new(dicts).map(Arc::new)
         });
         made.as_ref().map_err(Clone::clone)
     }
@@ -371,6 +394,38 @@ impl<S: ByteSource> Pw<S> {
         let end = whole.len();
         let owner: Arc<dyn AsRef<[u8]> + Send + Sync> = Arc::new(whole);
         Ok(crate::source::Shared::new(owner, 0, end))
+    }
+
+    /// Section i read a frame at a time ([`Container::lazy`]): a framed section of a source that
+    /// holds it in place, not decoded whole already; one per section, so every reader of it
+    /// shares the frames decoded.
+    fn section_lazy(&self, i: usize) -> Result<Option<Lazy>, Error> {
+        let s = &self.dir.sections[i];
+        if s.codec == Codec::Raw || !self.src.in_place() || self.whole[i].get().is_some() {
+            return Ok(None);
+        }
+        if let Some(made) = self.lazy[i].get() {
+            return Ok(made.clone());
+        }
+        let decoders = Arc::clone(self.decoders()?);
+        let start = s.frames.iter().map(|f| f.offset).min().unwrap_or(0);
+        let end = s
+            .frames
+            .iter()
+            .map(|f| f.offset + u64::from(f.length))
+            .max()
+            .unwrap_or(0);
+        let made = self.src.shared(start, (end - start) as usize).and_then(|stored| {
+            Lazy::new(
+                s,
+                stored,
+                start,
+                self.options.verify_frames,
+                decoders,
+                Arc::clone(&self.stats),
+            )
+        });
+        Ok(self.lazy[i].get_or_init(|| made).clone())
     }
 
     /// The section called `name`, whole, as [`Pw::section_bytes`].
@@ -886,6 +941,20 @@ impl<S: ByteSource> Container for Pw<S> {
             Some(&i) => self.section_shared(i),
             None => Ok(None),
         }
+    }
+
+    fn lazy(&self, name: &str) -> Result<Option<Lazy>, Error> {
+        match self.by_name.get(name) {
+            Some(&i) => self.section_lazy(i),
+            None => Ok(None),
+        }
+    }
+
+    fn take_read_error(&self) -> Option<Error> {
+        self.lazy
+            .iter()
+            .filter_map(|l| l.get()?.as_ref())
+            .find_map(Lazy::take_error)
     }
 
     fn verify(&self) -> Result<(), Error> {

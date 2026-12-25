@@ -24,6 +24,7 @@ class Held:
     gainer: int
     reason: str
     ground: object
+    contested: bool = False  # by rules.HELD_PAIRS, HELD_COUNTRIES or HELD_PLACES: no third country gets it
 
 
 def review(strips, geoms, codes, labels, official, towns):
@@ -36,18 +37,18 @@ def review(strips, geoms, codes, labels, official, towns):
     moves, held = {}, []
     for (n, c), ground in strips.moves.items():
         if why := rules.held_pair(labels[n], labels[c]):
-            held.append(Held(n, c, why, ground))
+            held.append(Held(n, c, why, ground, contested=True))
             continue
 
-        def hold(zone, why, n=n, c=c):
+        def hold(zone, why, contested=False, n=n, c=c):
             nonlocal ground
             kept = areal(shapely.intersection(ground, zone))
             if not kept.is_empty:
-                held.append(Held(n, c, why, kept))
+                held.append(Held(n, c, why, kept, contested))
                 ground = areal(shapely.difference(ground, zone))
 
         for name, box in places.items():
-            hold(box, name)
+            hold(box, name, contested=True)
         if codes[c] not in official.extents:  # only n's line speaks: the strip must reach c's ground
             ground = shapely.MultiPolygon([p for p in polygons(ground) if p.dwithin(geoms[c], 2e-6)])
         if not {codes[n], codes[c]} <= set(official.extents) or not {codes[n], codes[c]} & official.own:
@@ -63,7 +64,28 @@ def review(strips, geoms, codes, labels, official, towns):
         ground = shapely.MultiPolygon([p for p in polygons(ground) if p.area > rules.MIN_AREA])
         if not ground.is_empty:
             moves[n, c] = ground
-    return moves, held
+    return apart(moves, [h.ground for h in held if h.contested]), held
+
+
+def apart(moves, contested):
+    """`moves` without `contested` ground, which another pair's strip can reach where three countries
+    meet, and without ground two countries would gain: it stays with the one that has it."""
+    zones = defaultdict(list)
+    if contested:
+        zone = union(contested)
+        for key in moves:
+            zones[key].append(zone)
+    keys = sorted(moves)
+    for k, a in enumerate(keys):
+        for b in keys[k + 1 :]:
+            if a[0] == b[0] and moves[a].intersects(moves[b]):
+                both = areal(shapely.intersection(moves[a], moves[b]))
+                if not both.is_empty:
+                    zones[a].append(both)
+                    zones[b].append(both)
+    out = {key: areal(shapely.difference(moves[key], union(zones[key]))) if zones[key] else moves[key]
+           for key in moves}  # fmt: skip
+    return {key: g for key, g in out.items() if not g.is_empty}
 
 
 def tidy(geoms, moves, closed):

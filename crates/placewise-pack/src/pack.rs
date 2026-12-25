@@ -200,7 +200,10 @@ impl<C: Container> Pack<C> {
     /// an error, so a feature they couldn't read counts as containing nothing and having no
     /// borders, and the error waits here: a caller reading by range checks it after each query.
     pub fn take_read_error(&self) -> Option<Error> {
-        self.caches.iter().find_map(LayerCache::take_error)
+        self.caches
+            .iter()
+            .find_map(LayerCache::take_error)
+            .or_else(|| self.container.take_read_error())
     }
 
     /// Re-check every byte against the pack's checksums; the error names the first bad part.

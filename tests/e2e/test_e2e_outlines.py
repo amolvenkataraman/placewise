@@ -21,7 +21,9 @@ def _vertices(g):
 def test_lesotho_is_a_hole_in_south_africa(geo):
     g = geo.outline("iso:ZA")
     assert g["type"] == "MultiPolygon"  # the mainland and the Prince Edward Islands
-    assert any(len(polygon) == 2 for polygon in g["coordinates"])  # the mainland with Lesotho's hole
+    # the mainland with Lesotho's hole; a corrected border may leave Botswana a pocket on the Limpopo,
+    # where the two countries' own lines disagree
+    assert any(len(polygon) >= 2 for polygon in g["coordinates"])
     (za,) = read_geojson(g)
     assert za.contains(-26.2041, 28.0473) and not za.contains(-29.3100, 27.4800)  # Johannesburg, Maseru
 
