@@ -11,9 +11,9 @@ from pathlib import Path
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
-from .. import archive
-from . import files
-from . import record as rec
+from ... import archive
+from .. import record as rec
+from ..read import files
 
 HOST = "https://s3.us-west-2.amazonaws.com/us-west-2.opendata.source.coop/"
 CODAB = HOST + "hdx/cod-ab/original/{iso3}/latest/{stem}/"

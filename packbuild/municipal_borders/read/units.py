@@ -13,11 +13,11 @@ import numpy as np
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
-from ..admin2.packs import tag_field
-from ..layer import LayerData
+from ...admin2.packs import tag_field
+from ...layer import LayerData
+from .. import record as rec
+from ..naming.names import Cleaner, key
 from . import files, geometry
-from . import record as rec
-from .names import Cleaner, key
 
 log = logging.getLogger(__name__)
 ENGINE_KEYS = ("municipal", "geonames", "city_geonames")

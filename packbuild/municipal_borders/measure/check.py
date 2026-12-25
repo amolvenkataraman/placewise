@@ -10,7 +10,9 @@ import numpy as np
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
-from . import agree, files, geometry, link, people, places, suggest, towns, units
+from ..naming import link, towns
+from ..read import files, geometry, units
+from . import agree, people, places, suggest
 
 log = logging.getLogger(__name__)
 SAMPLE = 60_000  # places a level is judged on
@@ -124,11 +126,18 @@ def _lists(level, links, known, of_unit):
         return f"{known.name[t]} {known.ids[t]}"
 
     us = level.units
+    wrong, cities = link.misnamed(links, level, known)
+    wrong.sort(key=lambda x: (-of_unit[x[0]], x[0]))
     unlinked = sorted(links.unlinked, key=lambda x: (-of_unit[x[0]], x[0]))[:60]
     return {
         "ambiguous": [
             [us[k].id, us[k].name, town(t), [town(o) for o in more]] for k, t, more in links.ambiguous
         ],
+        "misnamed": [
+            [us[k].id, official, shown, known.ids[t], round(float(of_unit[k]))]
+            for k, shown, official, t in wrong
+        ],
+        "misnamed_cities": [[known.ids[c], stored, shown] for c, shown, stored in cities],
         "unlinked": [
             [us[k].id, us[k].name, round(float(of_unit[k])), town(t) if t >= 0 else ""] for k, t in unlinked
         ],
@@ -186,6 +195,10 @@ def _details(v, worst):
             f"Between neighbours: {s['overlap']} km² twice, {s['gap']} km² in no unit, of {s['of']:,}"
         )
     lines.append("\nRolled up: " + (", ".join(f"{n} ({c})" for n, _, c in v["rollups"]) or "nothing"))
+    if v["misnamed"] or v["misnamed_cities"]:
+        lines.append("\nShown under a name unlike the official one (people, unit | shown | town):")
+        lines += [f"  {p:>10,}  {i} {n} | {s} | {t}" for i, n, s, t, p in v["misnamed"][: 2 * worst]]
+        lines += [f"  city  {name} | {s} | {t}" for t, name, s in v["misnamed_cities"]]
     if v["suggested_detail"]:
         lines.append("\nPerhaps roll up (city: unit, its places, writing its own name / the city):")
         for city, us in v["suggested_detail"][:worst]:

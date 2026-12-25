@@ -3,10 +3,13 @@
 A town is a candidate for the unit it lies in, and for one whose border it lies within NEAR_KM of
 (points are often a little off). Candidates are taken in this order, each town and each unit once:
 
-1. `name`: inside, and one of the town's names in any language is one of the unit's;
-2. `near`: the same, just outside;
-3. `spelling`: inside, and the names are alike (names.similarity);
-4. `stem`: inside, and the names start alike, where the record gives the number of letters
+1. `name`: inside, and the town's own name is one of the unit's;
+2. `near`: the same, just outside (Lima's point lies in Rímac, a district that is also an old name
+   of Lima: Lima is the town of the district Lima);
+3. `alias`: inside, and any of the town's names in any language is one of the unit's;
+4. `near alias`: the same, just outside;
+5. `spelling`: inside, and the names are alike (names.similarity);
+6. `stem`: inside, and the names start alike, where the record gives the number of letters
    (`clean.stem`): a hromada is named by an adjective of its town, Yaltynska of Yalta.
 
 Among a unit's candidates of one step the seat of a higher level wins, then the bigger town. A unit
@@ -21,12 +24,13 @@ from math import ceil
 
 import numpy as np
 
-from . import record as rec
-from .names import FUZZY, key, similarity
+from .. import record as rec
+from .names import FUZZY, key, similarity, unlike, without
 from .towns import NEVER, SECTION
 
 NEAR_KM = 5.0
-STEPS = ("name", "near", "spelling", "stem")
+STEPS = ("name", "near", "alias", "near alias", "spelling", "stem")
+NAME, NEAR, ALIAS, SPELLING, STEM = 0, 1, 2, 4, 5  # an alias step is its own-name step + ALIAS
 RIVAL = 0.5  # a second candidate with this share of the first one's people makes the link ambiguous
 
 
@@ -43,8 +47,12 @@ def link(level, towns, doc):
     """Fill `geonames` and `city_geonames` of a Level's units; returns the Links report."""
     out = Links()
     index = towns.index()
+    if words := [key(w) for w in doc.get("clean", {}).get("ignore", ())]:
+        towns.keys = [without(keys, words) for keys in towns.keys]
+        for unit in level.units:
+            unit.keys = frozenset(without(unit.keys, words))
     inside = level.locate(towns.lat, towns.lon)
-    pairs = _pairs(level, towns, inside, doc.get("clean", {}).get("stem", 0))
+    pairs = _pairs(level, towns, inside, doc.get("clean", {}).get("stem", 0), words)
     used_units, used_towns = set(), set()
     unit_of = {u.id: k for k, u in enumerate(level.units)}
     for ident, target in doc.get("links", {}).items():
@@ -93,7 +101,7 @@ def _accents(level, towns, index):
             unit.published = tuple(dict.fromkeys((*unit.published, old)))
 
 
-def _pairs(level, towns, inside, stem=0):
+def _pairs(level, towns, inside, stem=0, words=()):
     """Every (step, -likeness, -rank, -population, town, unit), best first."""
     out = []
     near = _near(level, towns)
@@ -101,22 +109,24 @@ def _pairs(level, towns, inside, stem=0):
         if towns.kind[t] in NEVER:
             continue
         weight = (-towns.rank(t), -int(towns.population[t]), t)
+        own = without({key(towns.name[t])}, words)
         k = int(inside[t])
         if k >= 0:
             unit = level.units[k]
             if towns.keys[t] & unit.keys:
-                out.append((0, -1.0, *weight, k))
+                out.append((NAME if own & unit.keys else ALIAS, -1.0, *weight, k))
             else:
                 like = max((similarity(a, b) for a in towns.keys[t] for b in unit.keys), default=0.0)
                 if like >= FUZZY:
-                    out.append((2, -like, *weight, k))
+                    out.append((SPELLING, -like, *weight, k))
                 elif stem and any(_starts(a, b, stem) for a in towns.keys[t] for b in unit.keys):
-                    out.append((3, 0.0, *weight, k))
+                    out.append((STEM, 0.0, *weight, k))
         if towns.kind[t] == SECTION:
             continue
         for k in near.get(t, ()):
             if towns.keys[t] & level.units[k].keys:
-                out.append((1, -1.0, *weight, k))
+                own_name = own & level.units[k].keys
+                out.append((NEAR if own_name else NEAR + ALIAS, -1.0, *weight, k))
     return sorted(out)
 
 
@@ -203,3 +213,17 @@ def _roll(out, level, towns, city, units, rule, what):
 def summary(out):
     """How many units each step linked."""
     return dict(sorted(Counter(out.how.values()).items()))
+
+
+def misnamed(links, level, towns):
+    """Links whose town an answer would show under a name unlike the official one: [(unit number,
+    the name shown, the official one, town)], and [(city, the name shown, its stored one)] for
+    roll-ups. GeoNames has such mistakes: Lima's Miraflores is "san borja" in its Spanish names."""
+    index, out = towns.index(), []
+    for k, unit in enumerate(level.units):
+        if unit.municipal and unit.geonames in index:
+            t = index[unit.geonames]
+            if unlike(towns.shown[t], (unit.name, *unit.names.values(), *unit.published)):
+                out.append((k, towns.shown[t], unit.name, t))
+    cities = [(c, towns.shown[c], towns.name[c]) for c, *_ in links.rollups]
+    return out, [x for x in cities if unlike(x[1], (x[2],))]
