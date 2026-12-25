@@ -140,7 +140,7 @@ def test_a_drawing_says_it_is_derived_and_how_right_it_is(drawing, tmp_path):
 
     layer = packs.layer(drawing[0], "XX", "towns", also=("naturalearth",))
     assert layer.columns["method"] == ["derived", "derived"]
-    assert all(0.9 <= a <= 1 for a in layer.columns["accuracy"])
+    assert all(isinstance(a, str) and 90 <= float(a) <= 100 for a in layer.columns["accuracy"])
     path = packs.write(tmp_path / "a", "xx-towns", "2026.12", [layer])
     again = packs.write(tmp_path / "b", "xx-towns", "2026.12", [layer])
     assert path.read_bytes() == again.read_bytes()

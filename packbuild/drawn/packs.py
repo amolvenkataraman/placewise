@@ -2,11 +2,11 @@
 
 | Column | |
 |---|---|
-| `id` | `drawn:<country>:<GeoNames number>` (else a slug and place), `drawn-postal:<country>:<code>` |
+| `id` | `drawn:<country>:<GeoNames number>` (else a slug and place), `postal:<country>:<code>` |
 | `name`, `name_<tag>` | the GeoNames name (its local ones too), else the commonest spelling in the evidence |
 | `country`, `type` | alpha-2; `town` or `postcode` |
 | `method` | `derived`, always: a shape inferred from addresses and places, not an official border |
-| `accuracy` | the share of people the drawing was right for on withheld blocks, 0 to 1 |
+| `accuracy` | how often the drawing was right on withheld blocks, weighted by people: percent, as text |
 | `geonames`, `city_geonames` | the world pack's city this town is; the bigger city people name (empty) |
 """
 
@@ -33,7 +33,7 @@ SOURCE_PLACES, GEONAMES = "overture-places", "geonames"
 
 def unit_id(country, what, units, row):
     if what != TOWNS:
-        return f"drawn-postal:{country}:{units.ids[row].replace(' ', '').replace('-', '')}"
+        return f"postal:{country}:{units.ids[row]}"
     if units.ids[row]:
         return f"drawn:{country}:{units.ids[row].rpartition(':')[2]}"
     slug = gz.key(units.names[row]).replace(" ", "-")
@@ -50,16 +50,11 @@ def layer(drawing, country, what, also=()):
         "country": [country] * len(rows),
         "type": ["town" if what == TOWNS else "postcode"] * len(rows),
         "method": [METHOD] * len(rows),
-        "accuracy": np.array([drawing.accuracy[r] for r in rows], dtype=np.float32),
+        "accuracy": [f"{100 * drawing.accuracy[r]:.1f}".removesuffix(".0") for r in rows],
     }
-    types = {k: "str" for k in ("id", "name", "country", "type", "method")} | {"accuracy": "f4"}
     if what == TOWNS:
         columns["geonames"] = [units.ids[r] for r in rows]
         columns["city_geonames"] = [""] * len(rows)
-        types |= {"geonames": "str", "city_geonames": "str"}
-    else:
-        columns["code"] = [units.ids[r] for r in rows]
-        types["code"] = "str"
     sources = [SOURCE_PLACES, *([GEONAMES] if what == TOWNS else []), *also]
     return LayerData(
         LAYERS[what],
@@ -67,7 +62,7 @@ def layer(drawing, country, what, also=()):
         columns,
         tuple(dict.fromkeys(sources)),
         features=[drawing.features[r] for r in rows],
-        types=types,
+        types=dict.fromkeys(columns, "str"),
     )
 
 
