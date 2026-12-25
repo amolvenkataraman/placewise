@@ -18,10 +18,11 @@ SMALL = frozenset(
 FUZZY = 0.84  # a similarity from here on is the same name in another spelling, given the place agrees
 # a name that says what the place is, as Wikidata's labels do: "Selçuk district", "Mut (ilçe merkezi)",
 # เทศบาลนครนนทบุรี (the city municipality of Nonthaburi), "Municipio de Azua", সাভার উপজেলা
-# (Savar Upazila)
+# (Savar Upazila), "Gmina Zabierzów"
 QUALIFIED = re.compile(
     r"\(.*\)|\b(sub-?)?(district|municipality|county|upazila|tehsil)$|^(เทศบาล|ตำบล)"
-    r"|^(municipio|partido) de\b| (জেলা|উপজেলা|जिल्ला|नगरपालिका|දිස්ත්‍රික්කය|மாவட்டம்)$|^(تحصیل|ضلع) ",
+    r"|^((urban |rural )?gmina|(municipio|partido) de)\b"
+    r"| (জেলা|উপজেলা|जिल्ला|नगरपालिका|දිස්ත්‍රික්කය|மாவட்டம்)$|^(تحصیل|ضلع) ",
     re.I,
 )
 

@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "iso3": "CHE",
+  "status": "draft",
+  "reasons": [
+    "The commune (Gemeinde, comune) is the municipality and the town addresses name: Zermatt, Interlaken, Lausanne.",
+    "A Bezirk or district is not a place people give. Zürich, Genève and Basel are one commune each: the file has no city districts.",
+    "Measured on 60,000 places: right for 89.0%, 70.6% as published. Most of what is left is a village of a merged commune (Verbier in Val de Bagnes), which is the sublocality."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Bundesamt für Landestopografie swisstopo, published by EuroGeographics",
+    "date": "2024-01-01",
+    "note": "swisstopo's own file of 2026 (swissBOUNDARIES3D, data.geo.admin.ch) is newer and exact, but its terms have no analysis yet: once they are accepted, a release should take it."
+  },
+  "layers": {
+    "admin3": {
+      "url": "https://data.humdata.org/dataset/a9f6a86b-30dd-4636-8c04-fec04df9e546/resource/92b6b18a-760a-434f-ac48-0bdbd949c4ae/download/che_admin_boundaries.gdb.zip",
+      "sha256": "36086436fff735efea7018e3d9970f74b162382cec5cdfd35f6818103d87fcb6",
+      "size": 2689869,
+      "format": "filegdb",
+      "layer": "che_admin3",
+      "id": {
+        "column": "adm3_pcode",
+        "prefix": "codab:"
+      },
+      "names": [
+        {
+          "column": "adm3_name",
+          "tag": "de",
+          "unless": [
+            "adm3_name1",
+            "adm3_name2",
+            "adm3_name3"
+          ]
+        },
+        {
+          "column": "adm3_name1",
+          "tag": "fr"
+        },
+        {
+          "column": "adm3_name2",
+          "tag": "it"
+        },
+        {
+          "column": "adm3_name3",
+          "tag": "rm"
+        }
+      ],
+      "type": {
+        "value": "commune"
+      }
+    }
+  },
+  "town": "admin3",
+  "clean": {
+    "replace": [
+      [
+        "\\s*\\((AG|AI|AR|BE|BL|BS|FR|GE|GL|GR|JU|LU|NE|NW|OW|SG|SH|SO|SZ|TG|TI|UR|VD|VS|ZG|ZH)\\)$",
+        ""
+      ]
+    ],
+    "show_tag": "de",
+    "town_names": true,
+    "spelling": {
+      "Vaz": "Vaz/Obervaz"
+    },
+    "english": [
+      "codab:CHE.005.005.001",
+      "codab:CHE.016.001.004"
+    ]
+  },
+  "links": {
+    "codab:CHE.002.001.010": "",
+    "codab:CHE.002.001.016": "geonames:2659228",
+    "codab:CHE.003.006.008": "geonames:2660856",
+    "codab:CHE.011.002.008": "geonames:2658021",
+    "codab:CHE.017.006.008": "geonames:2659099",
+    "codab:CHE.017.007.002": "geonames:2657988",
+    "codab:CHE.017.007.009": "geonames:2661302",
+    "codab:CHE.019.003.013": "geonames:2658937",
+    "codab:CHE.019.011.015": "geonames:2657891",
+    "codab:CHE.021.004.015": "geonames:2661066",
+    "codab:CHE.022.010.012": "geonames:2661468",
+    "codab:CHE.023.006.011": "geonames:2660672",
+    "codab:CHE.023.006.012": "geonames:2658287",
+    "codab:CHE.023.008.002": "geonames:2661148"
+  },
+  "rollups": [],
+  "known_limits": [
+    "A place that is a part of a municipality answers with the municipality; its own name is the sublocality where GeoNames has it.",
+    "Borders of 2024-01-01: the mergers of 2024 to 2026 are missing (Fétigny-Ménières, Grolley-Ponthaux, Laténa, Lema and others), and their communes answer under their former names.",
+    "Moutier is still in the canton of Bern in this file; it moved to Jura on 2026-01-01.",
+    "In the bilingual cantons of Fribourg and Valais the data shows French names first, so Brig-Glis is shown as Brigue, Leukerbad as Loèche-les-Bains and Murten as Morat, as in data 2026.12.1. Which is shown first is for a curated name in placewise-data.",
+    "Saint-Imier is not linked: its town would be shown as Sankt Immer.",
+    "Lakes that belong to no commune name no town, and Lake Constance, whose border no treaty draws, is not in the file.",
+    "Liechtenstein, Büsingen (Germany) and Campione (Italy) are not in the file.",
+    "The outer border was fitted to FAO's coarse country outline by OCHA, so it is not the survey's own there. A point in a gap takes the nearest unit within 1 km. Against swisstopo's file of 2026 the gaps with people in them are 170 m wide at most."
+  ],
+  "filter": {
+    "not_municipal": [
+      {
+        "column": "adm3_srcid",
+        "matches": "9\\d\\d\\d$",
+        "why": "a canton's part of a lake, which belongs to no commune"
+      },
+      {
+        "column": "adm3_name",
+        "matches": "^(Comunanza |Staatswald )",
+        "why": "common land or a forest that belongs to no commune"
+      }
+    ]
+  }
+}

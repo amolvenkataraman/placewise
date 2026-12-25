@@ -33,16 +33,16 @@ _KEYS = {
                "links", "rollups", "known_limits"},
     "source": {"id", "licence", "upstream", "date", "note"},
     "layer": {"url", "sha256", "size", "format", "layer", "id", "names", "type", "pack", "source",
-              "member", "join"},
+              "member", "join", "pages"},
     "id": {"column", "prefix"},
-    "name": {"column", "tag"},
+    "name": {"column", "tag", "unless"},
     "type": {"column", "value"},
     "filter": {"drop", "not_municipal", "one_town"},
     "one_town": {"why"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
               "show_tag", "show_tags", "spelling", "stem", "ignore",
-              "unlink_misnamed", "town_names", "names"},
+              "unlink_misnamed", "town_names", "names", "english"},
     "rollup": {"city", "where", "by", "name", "matches", "as", "why", "optional", "unit",
                "unlinked", "except"},
 }  # fmt: skip
@@ -162,7 +162,11 @@ def _layers(out, doc):
             if not layer.get("pack"):
                 out.append(f"{where}: a layer of a published pack names it (pack)")
             continue
-        if not str(layer.get("url", "")).startswith("https://"):
+        if "member" in layer and layer["format"] not in ("geopackage", "sqlite"):
+            out.append(f"{where}.member: only a geopackage or an sqlite file is taken out of an archive")
+        if "pages" in layer and layer["format"] != "geojson":
+            out.append(f"{where}.pages: only geojson is read in pages")
+        if not all(str(u).startswith("https://") for u in (layer.get("url", ""), *layer.get("pages", ()))):
             out.append(f"{where}.url must be an https URL")
         if not _SHA.fullmatch(str(layer.get("sha256", ""))) or not isinstance(layer.get("size"), int):
             out.append(f"{where}: sha256 (64 hex digits) and size (bytes) say which file was checked")
@@ -179,6 +183,8 @@ def _layers(out, doc):
         for n in names:
             if _keys(out, n, "name", f"{where}.names") and not _TAG.fullmatch(n["tag"]):
                 out.append(f"{where}.names: {n['tag']!r} is not a BCP-47 tag (und: not known)")
+            elif set(n.get("unless", ())) - {o.get("column") for o in names}:
+                out.append(f"{where}.names: unless lists columns that are names of this layer")
         if "type" in layer:
             _keys(out, layer["type"], "type", f"{where}.type")
 
