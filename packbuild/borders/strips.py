@@ -1,7 +1,7 @@
 """The ground Natural Earth gives to the wrong side of a land border.
 
-For each pair of neighbours one side's official line is taken, its own rather than one matched to
-the neighbour's, then the one drawn with more vertices to the kilometre. Ground Natural Earth has
+For each pair of neighbours one side's official line is taken, the one drawn with more vertices to the
+kilometre. Ground Natural Earth has
 in country n goes to c where c's line is the one taken and encloses it, or where n's is, leaves it out,
 and c's own (if it has one) encloses it. Where both have a line, and they part by more than
 rules.AGREE_KM (ground claimed by both, or by neither), nothing moves: the strip is returned as
@@ -82,7 +82,7 @@ def find(geoms, codes, areas, official):
     for pair in out.lines:
         density = {i: seen[pair, i][0] / seen[pair, i][1] for i in pair if seen[pair, i][1] > 0}
         if density:
-            out.taken[pair] = max(density, key=lambda i: (codes[i] in official.own, density[i], -i))
+            out.taken[pair] = max(density, key=lambda i: (density[i], -i))
     moves, undecided = defaultdict(list), defaultdict(list)
     for at, pairs in sorted(tiles.items()):
         _tile(at, [p for p in pairs if p in out.taken], *cut.pop(at), out, keep_out, moves, undecided)

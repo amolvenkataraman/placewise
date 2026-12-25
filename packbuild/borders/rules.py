@@ -5,6 +5,8 @@ maintainer decides (placewise-data's decision register, the record on land borde
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
+from ..admin2 import candidates
+
 KM = 1 / 111.32  # a kilometre in degrees of latitude; in longitude it is less on the ground, so
 #                  every distance below is an upper bound away from the equator
 GRID = 1e-7  # the packs' coordinates
@@ -12,7 +14,9 @@ GRID = 1e-7  # the packs' coordinates
 SIMPLIFY_KM = 0.05  # official extents, before anything else: their vertices end up in the pack
 AGREE_KM = 0.5  # two countries' own lines further apart than this don't agree: nothing moves there
 REACH_KM = 20.0  # how far from Natural Earth's line a strip may reach when both sides have a line
-ONE_SIDED_KM = 5.0  # and when one side alone has one: past it, something else is going on
+ONE_SIDED_KM = 5.0  # and when the only line is the one that gains by it: past that, something else is
+#                     going on. A line that leaves ground to the neighbour is believed: Uzbekistan's
+#                     leaves Zhetisay to Kazakhstan, which Natural Earth has 20 km inside Uzbekistan
 DISPUTED_KM = 5.0  # around each of Natural Earth's disputed areas nothing moves
 TOWN_KM = 3.0  # around a town GeoNames gives to the country that would lose it, nothing moves
 SEAM_KM = 0.06  # gaps between a country's units narrower than twice this are drawing noise
@@ -21,33 +25,18 @@ CRUMB = 1e-5  # square degrees (about 0.1 km2): no smaller exclave is made by a 
 #               except where the ground beside it is held or undecided
 
 # ISO alpha-2 of the countries no line is taken from, whatever file or pack holds one, and why. Their
-# neighbours' own lines still speak, one-sided. COD-AB's are by the origin its page on
-# data.humdata.org states (read 2026-12-25), which its licence label (CC BY-IGO) doesn't show.
-# To leave a country out, add it here and build again: nothing else lists it.
-GAUL = "from FAO GAUL as it was before 2024, whose terms were non-commercial"
-HUMANITARIAN = "its page says for humanitarian use only"
+# neighbours' own lines still speak, one-sided
 NO_LINE = {
-    "AZ": GAUL,
-    "BY": GAUL,
-    "CF": HUMANITARIAN,
-    "CG": GAUL,
-    "CM": "its vertices are OpenStreetMap's (ODbL)",
+    "EG": "the units shipped may be UN SALB's (packbuild/municipal_records/EGY.json)",
     "HK": "the units shipped are Natural Earth's own",
-    "HU": "from OpenStreetMap (ODbL)",
     "IN": "the units shipped are made of post office areas",
-    "KZ": "from OpenStreetMap (ODbL)",
     "MO": "the units shipped are Natural Earth's own",
-    "MY": "acquired from GADM (no commercial use, no redistribution)",
-    "MZ": HUMANITARIAN,
-    "OM": "its terms of reuse are not confirmed",
-    "TG": GAUL,
-    "TR": HUMANITARIAN,
+    "RO": "the licence of the file is to be confirmed (packbuild/municipal_records/ROU.json)",
     "TW": "no neighbour by land",
 }
-# ISO alpha-3 of the countries whose extent is COD-AB's own file for the country, as its source drew
-# it, but for those of NO_LINE. The global file the admin2 packs use has its edges matched to FAO
-# GAUL's admin 0, which lies kilometres off in places (Balanbale, A Lưới, Mbamba Bay), so there two
-# neighbours always "agree".
+
+# ISO alpha-3 of the countries COD-AB's original files (Source Cooperative) are read for. One that
+# packbuild.admin2.candidates refuses or holds for its origin gives no line, and nor do these
 _ORIGIN = (
     "AFG", "AGO", "ARM", "BDI", "BFA", "BGD", "BGR", "BHR", "BLR", "BOL", "BTN", "CAF",
     "CHL", "CIV", "CMR", "COD", "COG", "COL", "COM", "CRI", "DOM", "ECU", "ERI", "ETH",
@@ -58,7 +47,18 @@ _ORIGIN = (
     "SEN", "SLE", "SOM", "SSD", "SVK", "SWZ", "SYR", "TCD", "THA", "TLS", "TUN", "TUR",
     "UGA", "UKR", "VEN", "VNM", "VUT", "YEM", "ZAF", "ZMB", "ZWE",
 )  # fmt: skip
-ORIGIN_LINES = tuple(c for c in _ORIGIN if BY_ALPHA3[c].alpha2 not in NO_LINE)
+ORIGIN_OPEN = {
+    "IDN": "part of its lines are OpenStreetMap's too, and which copied the other isn't shown",
+}
+
+
+def refused(iso3):
+    """Why COD-AB's file of a country gives no line, or ""."""
+    held = candidates.COD_REFUSED.get(iso3) or candidates.COD_HELD.get(iso3) or ORIGIN_OPEN.get(iso3)
+    return held or NO_LINE.get(BY_ALPHA3[iso3].alpha2, "")
+
+
+ORIGIN_LINES = tuple(c for c in _ORIGIN if not refused(c))
 
 WAR = "the line of control moves with a war"
 UNSETTLED = "the two governments don't agree on the line, or have not marked it on the ground"

@@ -46,12 +46,12 @@ log = logging.getLogger(__name__)
 UNIT = "unit"  # the worldviews column: a country unit is the same place (same_as_units)
 
 
-def build_layers(cache_dir, refresh=False, twn_pack=None, border_packs=None):
+def build_layers(cache_dir, refresh=False, twn_pack=None, border_packs=None, border_cod_ab=False):
     """The world layers, fetching (or reusing) the source files in `cache_dir`. `twn_pack`: a built
     twn pack whose Lienchiang and Kinmen counties complete Natural Earth's Taiwan
     (packbuild.offshore_islands); None leaves Matsu undrawn, with a warning. `border_packs`: the built
-    packs whose admin units correct the land borders beside COD-AB's country files
-    (packbuild.borders); None leaves Natural Earth's borders, with a warning."""
+    packs whose admin units correct the land borders (packbuild.borders); None leaves Natural Earth's
+    borders, with a warning. `border_cod_ab`: COD-AB's original country files too."""
 
     def get(url):
         return fetch(url, cache_dir, refresh=refresh)
@@ -93,7 +93,8 @@ def build_layers(cache_dir, refresh=False, twn_pack=None, border_packs=None):
     area_names(worldviews)
     same_as_units(worldviews, countries)
     if border_packs is not None:
-        countries, admin1 = corrected_borders(countries, admin1, worldviews, cities, cache_dir, border_packs)
+        origins = cache_dir if border_cod_ab else None
+        countries, admin1 = corrected_borders(countries, admin1, worldviews, cities, origins, border_packs)
     else:
         log.warning("no --border-packs: land borders are Natural Earth's, a kilometre or two off")
     airports = ourairports.airports(get(url("ourairports", "airports")))
@@ -109,12 +110,13 @@ def build_layers(cache_dir, refresh=False, twn_pack=None, border_packs=None):
     return [countries, admin1, worldviews, cities, airports, facts, *([shapes] if shapes else [])]
 
 
-def corrected_borders(countries, admin1, worldviews, cities, cache_dir, packs):
+def corrected_borders(countries, admin1, worldviews, cities, origins, packs):
     """(countries, admin1) with their land borders corrected (packbuild.borders, which needs the
-    `borders` dependency group, so it is imported here)."""
+    `borders` dependency group, so it is imported here); `origins`: the cache for COD-AB's original
+    files, None to do without."""
     from .borders import correct, lines
 
-    official = lines.read(lines.fetch_origins(cache_dir), packs)
+    official = lines.read(origins and lines.fetch_origins(origins), packs)
     countries, admin1, _ = correct(countries, admin1, worldviews, cities, official)
     return countries, admin1
 
@@ -228,9 +230,11 @@ def admin1_population(admin1, cities, admin1_codes_path):
     )
 
 
-def build_world(cache_dir, out_dir, version, refresh=False, twn_pack=None, border_packs=None):
+def build_world(
+    cache_dir, out_dir, version, refresh=False, twn_pack=None, border_packs=None, border_cod_ab=False
+):
     """Fetch the sources, build the layers and write `<out_dir>/world-<version>/`."""
-    layers = build_layers(cache_dir, refresh=refresh, twn_pack=twn_pack, border_packs=border_packs)
+    layers = build_layers(cache_dir, refresh, twn_pack, border_packs, border_cod_ab)
     for layer in layers:
         log.info("%s: %d features", layer.name, len(layer.columns["id"]))
     about = {}
@@ -259,6 +263,11 @@ def main(argv=None):
         nargs="+",
         help="built packs with official admin units (.pw or directories): correct the land borders",
     )
+    parser.add_argument(
+        "--border-cod-ab",
+        action="store_true",
+        help="with --border-packs: COD-AB's original country files too, once the maintainer accepts them",
+    )
     add_keep_downloads(parser)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s: %(message)s")
@@ -269,6 +278,7 @@ def main(argv=None):
         refresh=args.refresh,
         twn_pack=args.twn_pack,
         border_packs=args.border_packs,
+        border_cod_ab=args.border_cod_ab,
     )
     print(path)
     delete_downloads(args)  # the raw downloads, once the pack is written

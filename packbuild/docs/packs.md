@@ -68,20 +68,19 @@ Cameroon until data 2026.12.1. `packbuild.borders` (`world --border-packs`) move
 Natural Earth's line and the official one to the country it belongs to, and to that country's nearest
 first-level unit, in both layers, so the two agree. Time zones and postcodes follow the country.
 
-**The evidence** is what a country publishes as its own extent: COD-AB's file of the country as its
-source drew it (`rules.ORIGIN_LINES`), else the units placewise ships (`admin2`, the US states,
-Canada's provinces). COD-AB's global file, which most `admin2` layers come from, isn't enough by
-itself: OCHA matches its edges to one common admin 0, so two neighbours always agree there, also
-where that line is kilometres off. No line is taken from the
-countries of `rules.NO_LINE`, from any file. India's units are made of post office areas. Some COD-AB
-files have an origin their licence label doesn't show, by their own page or their vertices: Malaysia's
-is GADM, Hungary's, Kazakhstan's and Cameroon's OpenStreetMap, that of Azerbaijan, Belarus, Congo and
-Togo the FAO GAUL of before 2024; Türkiye's, Mozambique's and the Central African Republic's are for
-humanitarian use only, and Oman's terms aren't confirmed. There a neighbour's own line speaks alone.
+**The evidence** is what a country publishes as its own extent: the units of built packs that come from
+its own agency (`states` before `admin2` before the towns; the US states, Canada's provinces), and only
+with `--border-cod-ab` COD-AB's original file of the country, from Source Cooperative
+(`rules.ORIGIN_LINES`), whose use the maintainer decides. COD-AB's units in a pack are no evidence:
+OCHA gives them the outer edge of FAO GAUL's admin 0, so two neighbours always agree there, also where
+that line is kilometres off. No line comes from a file `packbuild.admin2.candidates` refuses or holds
+for its origin (GADM, OpenStreetMap, EuroGeographics ...), nor from the countries of `rules.NO_LINE`.
+There a neighbour's own line speaks alone.
 
-**What moves.** Per border one line is taken: a country's own before a matched one, then the one
-drawn with more vertices. Ground changes country only where the other country's outline covers it, or
-where that country has none and the ground is within 5 km of Natural Earth's line.
+**What moves.** Per border one line is taken, the one drawn with more vertices. Ground changes country
+where the other country's outline covers it. Where only one of the two has a line, ground it claims
+moves within 5 km of Natural Earth's; ground it leaves to the neighbour moves at any distance, to a
+country whose own line has it before one without a line.
 
 **What keeps today's answer**, and is written to `--report`:
 
