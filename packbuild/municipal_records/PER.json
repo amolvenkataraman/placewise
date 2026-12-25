@@ -37,7 +37,9 @@
   "town": "admin3",
   "known_limits": [
     "Borders of 2015: districts made since then are missing.",
-    "The source's names have no accents; a district linked to a GeoNames town takes that town's spelling."
+    "The source's names have no accents; a district linked to a GeoNames town takes that town's spelling.",
+    "Miraflores in Lima (codab:PE150122) has no GeoNames link: geonames:3934876 is named \"san borja\" in Spanish there, which is another district. Link it again when that is corrected.",
+    "Nuevo Chimbote (codab:PE021809) has no GeoNames link: geonames:6559994 is named \"Buenos Aires\" there."
   ],
   "rollups": [
     {
@@ -252,6 +254,8 @@
   "links": {
     "codab:PE250101": "geonames:3693345",
     "codab:PE250301": "geonames:3699831",
-    "codab:PE100604": "geonames:3699516"
+    "codab:PE100604": "geonames:3699516",
+    "codab:PE150122": "",
+    "codab:PE021809": ""
   }
 }

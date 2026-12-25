@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "iso3": "VNM",
+  "status": "draft",
+  "reasons": [
+    "The commune (phường, xã, đặc khu) is the only level below the province since July 2025."
+  ],
+  "source": {
+    "id": "ocha-cod-ab",
+    "licence": "CC-BY-3.0-IGO",
+    "upstream": "Department of Surveying, Mapping and Geographic Information, Ministry of Agriculture and Environment",
+    "date": "2026-02-18"
+  },
+  "layers": {
+    "admin2": {
+      "format": "pack",
+      "pack": "vnm",
+      "layer": "admin2"
+    }
+  },
+  "town": "admin2",
+  "known_limits": [
+    "Addresses still name the districts and towns abolished in 2025."
+  ]
+}

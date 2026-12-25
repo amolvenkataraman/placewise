@@ -3,11 +3,14 @@ units find their towns, and a pack comes out the same twice."""
 
 import numpy as np
 import pytest
-from municipal_kit import UNITS, geojson, known, record, square, world
+from municipal_kit import NATIVE, UNITS, geojson, known, record, square, world
 
-from packbuild.municipal_borders import agree, build, files, flag, geometry, link, suggest, units
+from packbuild.municipal_borders import build, flag
 from packbuild.municipal_borders import record as rec
-from packbuild.municipal_borders.names import Cleaner, key, similarity
+from packbuild.municipal_borders.measure import agree, suggest
+from packbuild.municipal_borders.naming import link, towns
+from packbuild.municipal_borders.naming.names import Cleaner, key, similarity, unlike, without
+from packbuild.municipal_borders.read import files, geometry, units
 from placewise.packs import open_pack
 
 
@@ -44,6 +47,11 @@ def test_clean_names():
     assert clean("Kota ") == "Kota"  # nothing left: as it was
     assert Cleaner({"title_case": True})("SAN JUAN DE LA MAR") == "San Juan de la Mar"
     assert Cleaner({})("Deri\u0307k") == "Derik"  # Türkiye's file decomposes the dotted i
+
+
+def test_words_that_make_no_difference():
+    assert without({"bacoorcity"}, ["city"]) == {"bacoorcity", "bacoor"}
+    assert without({"city", "ab"}, ["city"]) == {"city", "ab"}
 
 
 def test_names_compare_whatever_their_spelling():
@@ -154,12 +162,16 @@ def test_a_unit_named_by_an_adjective_of_its_town():
     assert not link._starts(key("Sumy"), key("Sambirska"), 4)
 
 
-def test_weights_share_a_squares_people():
+def test_weights_share_a_squares_people(monkeypatch):
     class Cells:
         lat, lon, people = np.array([0.01, 5.0]), np.array([0.01, 5.0]), np.array([90.0, 10.0])
 
-    w, covered = agree.weights(Cells, np.array([0.02, 0.03, 40.0]), np.array([0.02, 0.03, 0.0]))
+    at = np.array([0.02, 0.03, 40.0]), np.array([0.02, 0.03, 0.0])
+    monkeypatch.setattr(agree, "MOST", 1.0)
+    w, covered = agree.weights(Cells, *at)
     assert (w.tolist(), covered) == ([45.0, 45.0, 0.0], 0.9)
+    monkeypatch.setattr(agree, "MOST", 0.1)
+    assert agree.weights(Cells, *at)[0].tolist() == [10.0, 10.0, 0.0]  # none stands for too many
 
 
 # --- packs
@@ -233,3 +245,36 @@ def test_geoparquet(tmp_path):
     assert got.polys[0][0][0].tolist() == square(0, 0)
     with pytest.raises(rec.RecordError, match="no column nope"):
         files.geoparquet(tmp_path / "a.parquet", ["nope"])
+
+
+def test_towns_have_the_names_only_the_names_table_gives(tmp_path):
+    found = towns.load(world(tmp_path) / "world-2026.12.pw", "ID")
+    for ident, name in NATIVE.items():
+        assert found.shown[found.index()[f"geonames:{ident}"]] != name  # not the country's language
+        assert key(name) in found.keys[found.index()[f"geonames:{ident}"]]
+
+
+def test_a_town_shown_under_another_places_name_is_listed(country):
+    level, links = linked(country)
+    towns_ = known()
+    towns_.shown = list(towns_.name)
+    assert link.misnamed(links, level, towns_) == ([], [])
+    k = next(k for k, u in enumerate(level.units) if u.geonames)
+    t = towns_.index()[level.units[k].geonames]
+    towns_.shown[t] = "san borja"
+    assert link.misnamed(links, level, towns_)[0] == [(k, "san borja", level.units[k].name, t)]
+
+
+def test_unlike_compares_names_of_one_script():
+    assert unlike("san borja", ["Miraflores"])
+    assert not unlike("Mueang Nakhon Pathom", ["Nakhon Pathom"])
+    assert unlike("กรุงเทพ", ["Bangkok"]) is None
+
+
+def test_a_towns_own_name_beats_an_old_one_across_the_border(country):
+    doc, cache, packs = country
+    level = units.load(doc, "admin3", cache, packs)
+    point = np.array([-0.5]), np.array([0.01])  # in Beta Lama, a kilometre from Alpha
+    city = towns.Towns(["geonames:9"], ["Alpha"], *point, ["PPLA"], np.array([9]), [{"alpha", "betalama"}])
+    link.link(level, city, {**doc, "links": {}, "rollups": []})
+    assert {u.name: u.geonames for u in level.units if u.geonames} == {"Alpha": "geonames:9"}

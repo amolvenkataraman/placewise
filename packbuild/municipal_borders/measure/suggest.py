@@ -12,8 +12,8 @@ from collections import Counter, defaultdict
 
 import numpy as np
 
-from .names import key, tidy
-from .towns import NEVER, SECTION
+from ..naming.names import key, tidy
+from ..naming.towns import NEVER, SECTION
 
 LEAST_PLACES = 15  # a unit with fewer says nothing
 LEAST_SHARE = 0.2  # of its places that write the city

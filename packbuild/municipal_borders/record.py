@@ -38,7 +38,7 @@ _KEYS = {
     "filter": {"drop", "not_municipal"},
     "rule": {"column", "equals", "in", "matches", "why"},
     "clean": {"strip_prefix", "strip_suffix", "replace", "title_case", "accents_from_geonames",
-              "show_tag", "spelling", "stem"},
+              "show_tag", "spelling", "stem", "ignore"},
     "rollup": {"city", "where", "by", "name", "matches", "as", "why"},
 }  # fmt: skip
 _REQUIRED = {

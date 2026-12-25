@@ -16,10 +16,10 @@ import numpy as np
 
 from placewise.constants.countries.countries import BY_ALPHA3
 
-from ..coverage.grade import MUNICIPAL
-from . import files
+from ...coverage.grade import MUNICIPAL
+from ..read import files
+from ..record import REFUSED_UPSTREAM
 from .levels import COD_REFUSED, COD_UNSTATED, KNOWN, OFFICIAL_ELSEWHERE, REACHABLE, SERVED
-from .record import REFUSED_UPSTREAM
 
 COLUMNS = (
     "iso3", "country", "population", "population_unserved", "best_source", "town_level", "town_unit",

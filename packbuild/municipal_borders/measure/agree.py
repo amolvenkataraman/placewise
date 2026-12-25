@@ -4,7 +4,8 @@ choosing a level and finding mistakes; it is not the accuracy score, which a sep
 from data the builders never see.
 
 A place counts for the people around it: each BIN_DEG square's people are shared by its places, so
-a city's many shops don't outweigh the towns.
+a city's many shops don't outweigh the towns. One place stands for at most MOST of the people: a
+shop put in the sea off Lima isn't 310,000 of them.
 """
 
 import re
@@ -13,10 +14,11 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .names import FUZZY, Cleaner, key, similarity
-from .towns import NEVER, SECTION
+from ..naming.names import FUZZY, Cleaner, key, similarity
+from ..naming.towns import NEVER, SECTION
 
 BIN_DEG = 0.1
+MOST = 1 / 2000
 RIGHT, CITY, OTHER, UNKNOWN, NOWHERE = "right", "city", "other", "unknown", "nowhere"
 OUTCOMES = {
     RIGHT: "the unit's own name",
@@ -58,7 +60,7 @@ def weights(cells, lat, lon):
     count = np.bincount(pos[known], minlength=len(bins))
     w = np.where(known, people[pos] / np.maximum(count[pos], 1), 0.0)
     total = float(cells.people.sum())
-    return w, float(people[count > 0].sum()) / total if total else 0.0
+    return np.minimum(w, total * MOST), float(people[count > 0].sum()) / total if total else 0.0
 
 
 class Written:

@@ -17,9 +17,9 @@ import numpy as np
 
 from placewise.model import Feature, Outline
 
-from ..pack3.topology import triangle
-from ..polygons import _keep_many
-from ..projection import WORLD_MOLLWEIDE
+from ...pack3.topology import triangle
+from ...polygons import _keep_many
+from ...projection import WORLD_MOLLWEIDE
 
 TOLERANCE_M = 25.0  # packbuild.admin2.packs' own
 _BATCH = 1_000_000  # vertices simplified at once

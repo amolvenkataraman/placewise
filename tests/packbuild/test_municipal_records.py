@@ -5,8 +5,8 @@ import json
 import pytest
 from municipal_kit import record
 
-from packbuild.municipal_borders import draft
 from packbuild.municipal_borders import record as rec
+from packbuild.municipal_borders.survey import draft
 
 COMMITTED = sorted(p.stem for p in rec.FOLDER.glob("*.json"))
 

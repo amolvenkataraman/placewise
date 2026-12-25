@@ -8,8 +8,8 @@ import json
 import numpy as np
 
 from packbuild.layer import LayerData, write_pack
-from packbuild.municipal_borders import towns
-from packbuild.municipal_borders.names import key
+from packbuild.municipal_borders.naming import towns
+from packbuild.municipal_borders.naming.names import key
 
 # (id, name, province code, province, west, south): one-degree squares sharing a corner at 0, 0
 UNITS = (
@@ -115,6 +115,9 @@ def known():
     )
 
 
+NATIVE = {TOWNS[0][0]: "アルファ"}  # only in the names table, as the published world pack has it
+
+
 def world(folder):
     """A stand-in for the published world pack, with only the towns; returns its folder."""
     columns = {
@@ -132,5 +135,6 @@ def world(folder):
     from packbuild.pack3.convert import convert
 
     path = write_pack(folder / "dir", "world", "2026.12", [layer], created="2026-12-01T00:00:00Z")
-    convert(path, folder / "world-2026.12.pw", level=1)
+    table = {"cities": {f"geonames:{i}": ("ID", [("ja", n, "local", "wikidata")]) for i, n in NATIVE.items()}}
+    convert(path, folder / "world-2026.12.pw", level=1, names=(table, {"ID": ["id"]}, {}))
     return folder
