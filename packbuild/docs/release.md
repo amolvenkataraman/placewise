@@ -146,6 +146,7 @@ publishing:
 | `garbled` | a name in UTF-8 read as Latin-1 ("dellâ€™Alta") |
 | `missing` | a pack, layer or language the last release had, or a country's layer (`admin2:IT`) |
 | `fewer` | a layer, or a language's names, down by more than 2% |
+| `review` | a source past the day it is due for review: its date (downloaded, or for placewise's own data last edited) plus a span set by how often its upstream publishes ([freshness.py](../freshness.py)); refresh it, or record the review as `reviewed:` in its research record |
 
 Fix each finding, or list it with its reason in placewise-data's `known-gaps.pkl`. A listed finding
 that is gone is refused too, so the list stays true. `python -m packbuild.quality DIR --names ...

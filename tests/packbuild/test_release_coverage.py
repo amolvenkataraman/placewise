@@ -135,9 +135,15 @@ def test_views_hold_only_what_differs_and_null_for_no_such_country(doc):
     assert "-" not in doc["countries"] and "-" not in doc["views"]["CN"]
 
 
-def test_sources_have_their_newest_date(doc):
-    assert doc["sources"]["geonames"] == {"retrieved": "2026-12-16", "packs": ["can", "world"]}
+def test_sources_have_their_newest_date_and_the_day_they_are_due_for_review(doc):
+    assert doc["sources"]["geonames"] == {
+        "retrieved": "2026-12-16",
+        "updates": "unknown",
+        "review_by": "2027-12-16",
+        "packs": ["can", "world"],
+    }
     assert doc["sources"]["placewise-regions"]["retrieved"] is None
+    assert doc["sources"]["placewise-regions"]["review_by"] is None  # no checkout: no edit date
     assert "cldr" not in doc["sources"]  # names packs' sources aren't listed pack by pack
 
 
@@ -159,6 +165,14 @@ def data(tmp_path):
 def test_from_a_checkout_with_the_newest_names_report_before_it(data, doc):
     assert release_coverage.from_data(data, "2026.12", PACKS) == doc
     assert release_coverage.from_data(data, "2026.11", PACKS) is None
+
+
+def test_a_checkout_gives_each_source_its_cadence_from_its_research_record(data):
+    record = data / "research" / "sources" / "geonames.md"
+    record.parent.mkdir(parents=True)
+    record.write_text("---\nupdates: daily\n---\n\n# geonames\n")
+    got = release_coverage.from_data(data, "2026.12", PACKS)["sources"]["geonames"]
+    assert (got["updates"], got["review_by"]) == ("daily", "2027-03-16")
 
 
 def test_the_command_writes_it_beside_the_index(data, tmp_path, capsys):

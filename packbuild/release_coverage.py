@@ -23,7 +23,11 @@ This keeps what a page shows, already graded, about 150 KB:
      "views": {"CN": {"CN": {"population", "depth", "shares"}}},   those that differ from de facto
                                                                    (null: no such country)
      "languages": {"ja": names in the release's packs},
-     "sources": {"geonames": {"retrieved", "packs"}}}
+     "sources": {"geonames": {"retrieved", "updates", "review_by", "packs"}}}
+
+Each source's dates are packbuild.freshness's: `retrieved` (its newest download, None for placewise's
+own data), `edited` (placewise's own data only: its last commit in placewise-data), `reviewed` (when
+its research record has one), `updates` (how often its upstream publishes) and `review_by`.
 
 Countries are ISO 3166-1 alpha-2, or Natural Earth's code where it has none. A share that is 0 is left
 out. `python -m packbuild.release_coverage` writes one by hand; packbuild.release puts it in every
@@ -40,6 +44,7 @@ from pathlib import Path
 
 from placewise.constants.countries.countries import COUNTRIES
 
+from . import freshness
 from .coverage import grade
 
 KIND = "placewise-coverage"
@@ -138,10 +143,11 @@ def _gaps(code, entry, g, depth, packs):
     return gaps
 
 
-def build(computed, packs, names=None, policy=None, lock=()):
+def build(computed, packs, names=None, policy=None, lock=(), data=None):
     """The compact report. `computed`: placewise-data's coverage/computed/<version>.json; `packs`:
     index-v3.json's packs; `names`: its coverage/names/<version>.json; `policy`: its language policy
-    (datasets/languages/world.json); `lock`: sources.lock.json's entries."""
+    (datasets/languages/world.json); `lock`: sources.lock.json's entries; `data`: the checkout, for
+    the sources' research records and edits (None: no cadences, and no dates of placewise's own)."""
     views = computed["worldviews"]
     tags = {c: e["languages"] for c, e in ((policy or {}).get("countries") or {}).items()}
     tags = tags or (names or {}).get("local_languages", {}).get("languages", {})
@@ -184,7 +190,7 @@ def build(computed, packs, names=None, policy=None, lock=()):
         "countries": countries,
         "views": {v: _view(doc) for v, doc in sorted(views.items()) if v != "de_facto"},
         "languages": _languages(packs),
-        "sources": _sources(packs, lock),
+        "sources": _sources(packs, lock, data),
     }
 
 
@@ -214,18 +220,16 @@ def _languages(packs):
     return dict(sorted(count.items()))
 
 
-def _sources(packs, lock):
-    """Each source the packs cite: when its newest download was made (None: made by placewise, or not
-    a download), and the packs it is in."""
-    retrieved = defaultdict(str)
-    for e in lock:
-        retrieved[e["source"]] = max(retrieved[e["source"]], e.get("retrieved") or "")
+def _sources(packs, lock, data):
+    """Each source the packs cite: its dates (packbuild.freshness; `data`, the placewise-data checkout,
+    gives the research records and placewise's own data's edits), and the packs it is in."""
     used = defaultdict(list)
     for name, entry in sorted(packs.items()):
         if entry.get("kind") != "names":  # there are 200: their sources are the names tables' four
             for source in entry.get("sources", ()):
                 used[source].append(name)
-    return {s: {"retrieved": retrieved.get(s) or None, "packs": p} for s, p in sorted(used.items())}
+    dated = freshness.dates(data, sorted(used), lock)
+    return {s: {**dated[s], "packs": p} for s, p in sorted(used.items())}
 
 
 def dumps(doc):
@@ -260,6 +264,7 @@ def from_data(data, version, packs, lock=None):
         names,
         _read(policy) if policy.is_file() else None,
         _read(lock)["inputs"] if Path(lock).is_file() else (),
+        data,
     )
 
 

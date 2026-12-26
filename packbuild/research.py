@@ -4,7 +4,8 @@ lockfile (`python -m packbuild.sources check`).
 - Every licence a registry source uses has `research/licences/<id>.md` whose front matter (`id`,
   `family`, `verdict`) agrees with placewise.constants.licences, and every licence listed there has
   its analysis: an accepted licence id always points to the analysis that admitted it.
-- Every registry source has `research/sources/<id>.md`.
+- Every registry source has `research/sources/<id>.md`, whose front matter says how often its upstream
+  publishes (`updates`) and may say when it was last reviewed (packbuild.freshness).
 - Every sources.lock.json entry's source has its record, the record lists the entry's SHA-256 (the
   table `lock` generates), and the entry's licence is the registry's.
 """
@@ -49,9 +50,15 @@ def check(root, registry=None, entries=None, known=None):
     used = {s.licence: sid for sid, s in registry.items()}
     for licence_id in sorted({*used, *known}):
         problems += _licence(root, licence_id, known.get(licence_id), used.get(licence_id))
+    from . import freshness
+
+    recorded = []
     for sid in sorted(registry):
         if not (root / "research" / "sources" / f"{sid}.md").exists():
             problems.append(f"source {sid}: no research/sources/{sid}.md")
+        else:
+            recorded.append(sid)
+    problems += freshness.record_problems(root, recorded)
     docs = {}
     for e in entries:
         where = f"lockfile {e['source']} {e['file']}"

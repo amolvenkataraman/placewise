@@ -7,7 +7,7 @@ import json
 
 import pytest
 
-from packbuild import datasets, research
+from packbuild import datasets, freshness, research
 from placewise import attribution
 from placewise.constants import licences
 from placewise.model import Source
@@ -165,10 +165,10 @@ def _analysis(root, licence_id, family, verdict="accepted"):
     path.write_text(f"---\nid: {licence_id}\nfamily: {family}\nverdict: {verdict}\n---\n\n# {licence_id}\n")
 
 
-def _record(root, sid, text=""):
+def _record(root, sid, text="", updates="annual"):
     path = root / "research" / "sources" / f"{sid}.md"
     path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(f"# {sid}\n{text}")
+    path.write_text(f"---\nupdates: {updates}\n---\n\n# {sid}\n{text}")
 
 
 def _repo(tmp_path):
@@ -199,6 +199,14 @@ def test_research_check_finds_every_gap(tmp_path):
     assert "source other: no research/sources/other.md" in text
     assert "lockfile demo c.zip: demo.md doesn't list its SHA-256" in text
     assert "lockfile demo c.zip: licence CC0-1.0, the registry says CC-BY-4.0" in text
+
+
+def test_research_check_wants_each_sources_cadence(tmp_path):
+    known, registry, entries = _repo(tmp_path)
+    _record(tmp_path, "demo", "| `a/b.csv` | 2026-12-15 | 3 | `" + "ab" * 32 + "` | yes |", updates="often")
+    problems = research.check(tmp_path, registry=registry, entries=entries, known=known)
+    words = ", ".join(freshness.UPDATES)
+    assert len(problems) == 1 and problems[0].endswith(f"/demo.md: updates 'often' is not one of {words}")
 
 
 def test_research_check_refuses_an_accepted_verdict_on_a_refused_family(tmp_path):

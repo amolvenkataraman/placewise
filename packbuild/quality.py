@@ -46,6 +46,8 @@ over the whole release, not over the place that was reported:
   (packbuild.quality_previous). `eur-parks` went without notice in the release notes.
 - `fewer`: no layer lost more than 2% of its features, and no pack that share of
   a language's names, since the previous release.
+- `review` (packbuild.freshness): no source of the release is past the day it is due for review,
+  which its coverage report gives: data goes stale, and the upstream may have newer data.
 
 A finding is fixed, or listed in placewise-data's known-gaps.pkl with the reason it stays (`excuses`:
 check -> keys, which may have wildcards). One that is neither refuses the release, and so does a
@@ -54,6 +56,7 @@ listed key that no longer finds anything: the list says what is true of this rel
 
 import argparse
 import csv
+import datetime as dt
 import gzip
 import json
 import sys
@@ -67,7 +70,7 @@ import numpy as np
 from placewise.constants.store import PACK_FILE_SUFFIX
 from placewise.engine import Geocoder
 
-from . import languages
+from . import freshness, languages
 from .garbled import check_garbled
 from .ind import retired
 from .osm.extract import representative_point
@@ -267,6 +270,17 @@ def check_retired(geo, version, tables):
     return out
 
 
+def check_review(release, index, today=None):
+    """`review`: the sources of the release's coverage report (index-v3.json's `files`) past their
+    review day on `today` (YYYY-MM-DD, default today in UTC); none without a report."""
+    today = today or dt.datetime.now(dt.timezone.utc).date().isoformat()
+    for name in index.get("files") or {}:
+        if name.startswith("coverage-") and (path := Path(release) / name).is_file():
+            sources = json.loads(path.read_text(encoding="utf-8")).get("sources", {})
+            return [Finding("review", sid, why) for sid, why in freshness.overdue(sources, today)]
+    return []
+
+
 def unlisted(findings, excuses):
     """(the findings no excuse covers, the excuses that cover nothing)."""
     used, left = set(), []
@@ -309,6 +323,7 @@ def run(release, names, data, previous, unchanged=()):
         *check_outlines(geo),
         *check_garbled(geo),
         *check_against(index, json.loads(Path(previous).read_text(encoding="utf-8"))),
+        *check_review(release, index),
     ]
 
 

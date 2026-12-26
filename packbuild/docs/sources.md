@@ -142,6 +142,12 @@ analysis and its required notice (Unicode License v3's full notice, CC BY's stat
 `python -m packbuild.sources check` holds placewise-data to the same rules: every licence in use
 and every listed licence has an analysis whose front matter matches, every source has
 `research/sources/<id>.md`, and every `sources.lock.json` entry's SHA-256 is in its source's record.
+Each record's front matter says how often its upstream publishes (`updates:`, one of
+`packbuild.freshness.UPDATES`; `curated` for placewise's own data alone) and may say when a
+maintainer last checked it for newer data (`reviewed:`): from these and the source's date the release
+gives each source a review day, which the quality gate's `review` check holds it to
+([release.md](release.md); placewise-data's
+[stale-data policy](https://github.com/amolvenkataraman/placewise-data/blob/main/docs/stale-data.md)).
 
 Refused sources, whose ids stay in `constants.licences.DENIED_SOURCES`, which no analysis overrides:
 

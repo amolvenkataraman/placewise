@@ -1043,8 +1043,8 @@ At the top level:
   GitHub page first, then each `--mirror`, so the index alone is enough to install from.
 - `files` (optional): the release's files that aren't packs but are read by a program, by name, each
   with `url`, `sha256` and `size_bytes`. One so far: `coverage-<version>.json`, the report behind
-  the Sandbox's data views (per country: admin depth, names, known gaps; each source's date), which
-  `packbuild.release_coverage` describes and makes. No lookup needs it.
+  the Sandbox's data views (per country: admin depth, names, known gaps; each source's date and
+  review day), which `packbuild.release_coverage` describes and makes. No lookup needs it.
 - `sources` (since data 2026.12): what to credit, by source id: exactly the ids the packs' `sources`
   lists use. Each has a `title`, `url`, `licence` (placewise's id: SPDX's, or `LicenseRef-…`) and
   `credit` (the line to show), a `licence_url` where the licence has a text online, and a `notice`
