@@ -1,0 +1,3 @@
+# scripts/prepare.mjs: the site's folder and the list of packs to upload (it names this machine's paths)
+/dist/
+/.wrangler/

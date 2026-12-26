@@ -1,0 +1,26 @@
+// The public Sandbox on Cloudflare, Workers Paid plan (docs/deploy-cloudflare.md). Not deployed from
+// CI: a maintainer runs `pnpm prepare-site`, `pnpm upload -- --yes` and `wrangler deploy` with their
+// own account. Change `name`, the bucket and the route to yours.
+{
+  "name": "placewise-sandbox",
+  "main": "src/worker.ts",
+  "compatibility_date": "2026-12-01",
+  // the page, its data files and /packs/index.json, from scripts/prepare.mjs; served without running
+  // the Worker, and without charge. Only the pack files run it (they need HTTP Range, and are larger
+  // than an asset may be).
+  "assets": {
+    "directory": "./dist/site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/packs/*", "!/packs/index.json"]
+  },
+  // the pack files, uploaded by scripts/upload.mjs under packs/<name>/<file>
+  "r2_buckets": [{ "binding": "PACKS", "bucket_name": "placewise-packs" }],
+  // per visitor address and Cloudflare location: a whole engaged visit is about 550 pack reads
+  // (docs/deploy-cloudflare.md), so this stops a flood from one address, not a person
+  "ratelimits": [{ "name": "LIMITER", "namespace_id": "8771", "simple": { "limit": 3000, "period": 60 } }],
+  // no request logs: a pack and its byte range say which part of the world a visitor looks at
+  "observability": { "enabled": false },
+  "workers_dev": false,
+  // the Cache API needs a custom domain (it does nothing on workers.dev): set yours
+  "routes": [{ "pattern": "sandbox.example.org", "custom_domain": true }]
+}

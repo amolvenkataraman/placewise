@@ -2,3 +2,4 @@ packages:
   - core
   - map
   - sandbox
+  - deploy/cloudflare
