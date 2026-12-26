@@ -31,8 +31,9 @@ packs go to an R2 bucket, and a small Worker (`web/deploy/cloudflare/src/`) serv
   the index's size without touching R2. GET and HEAD only.
 - **Cached ranges.** A pack never changes under its name, because the file name carries the
   release. After the first range read of a pack in a Cloudflare location, the whole pack goes into
-  that location's cache, and later ranges come from there. The query string is not part of the cache
-  key.
+  that location's cache, and later ranges come from there. A cache that refuses the pack (none on
+  the host) is not filled again, so each read then costs only its own range. The query string is not
+  part of the cache key.
 - **Headers.** `Cache-Control: immutable`, a strong `ETag` (the SHA-256), `nosniff`, and
   `Cross-Origin-Resource-Policy: same-origin`, with no CORS. Another site's page can't read the
   packs, so it can't build on this bucket at our cost.

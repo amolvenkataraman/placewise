@@ -126,17 +126,21 @@ function refuse(status: number, message: string, headers: Record<string, string>
 
 /** Puts are in flight here already: one isolate fills a pack into the cache once. */
 const filling = new Set<string>();
+/** Caches that refused a pack (none on this host, or too small): not filled again, or every range
+ * read would read the whole pack from R2 as well. */
+const refused = new WeakSet<PackCache>();
 
 /** Reads the whole pack from R2 into this data centre's cache, under its URL without a query. */
 async function fill(cache: PackCache, bucket: Bucket, file: Published, cacheKey: string) {
-  if (filling.has(cacheKey)) return;
+  if (filling.has(cacheKey) || refused.has(cache)) return;
   filling.add(cacheKey);
   try {
     const whole = await bucket.get(file.key);
     if (!whole) return;
     await cache.put(new Request(cacheKey), new Response(whole.body, { status: 200, headers: packHeaders(file, null) }));
   } catch {
-    // a cache that can't take it (none on this host, or full): the next read goes to R2 again
+    // a cache that can't take it: later reads go to R2 for their range only
+    refused.add(cache);
   } finally {
     filling.delete(cacheKey);
   }

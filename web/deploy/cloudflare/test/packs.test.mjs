@@ -144,6 +144,20 @@ test("a cache that fails is passed by, never in the way", async () => {
   await ctx.settle();
 });
 
+test("a cache that refuses the pack is not filled again: one whole read, not one per range", async () => {
+  const r2 = bucket();
+  const refusing = { match: async () => undefined, put: async () => { throw new Error("not on this host"); } };
+  for (const range of ["bytes=0-3", "bytes=10-19", "bytes=-5"]) {
+    const ctx = context();
+    const response = await servePack(get({ Range: range }), { PACKS: r2 }, ctx, FILES, refusing);
+    assert.equal(response.status, 206);
+    await body(response);
+    await ctx.settle();
+  }
+  assert.equal(r2.reads.filter((r) => r.range === null).length, 1, JSON.stringify(r2.reads));
+  assert.equal(r2.reads.length, 4);
+});
+
 test("no Range, or a range we ignore, is the whole file; HEAD reads nothing", async () => {
   for (const headers of [{}, { Range: "bytes=0-1,4-5" }, { Range: "bytes=0-999" }, { Range: "bytes=0-1", "If-Range": '"old"' }]) {
     const response = await servePack(get(headers), { PACKS: bucket() }, context(), FILES, undefined);
