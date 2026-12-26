@@ -335,7 +335,7 @@ function Packs({ host, state }: { host: DataHost; state: DataState }) {
           <b>
             {here.length} of {entries.length}
           </b>
-          <span>on this machine</span>
+          <span>{library.state.mode === "static" ? "on this site" : "on this machine"}</span>
         </div>
         <div>
           <b>{bytes(here.reduce((s, [, p]) => s + (p.size ?? 0), 0))}</b>
@@ -348,13 +348,25 @@ function Packs({ host, state }: { host: DataHost; state: DataState }) {
             Release {library.state.release ?? "unknown"}
             {library.state.offline ? ", offline" : ""}. In <code>{library.state.cache ?? ""}</code>.
           </>
+        ) : library.state.mode === "static" ? (
+          <>
+            Release {library.state.release ?? "unknown"}, read from this site a range at a time: nothing is installed, and the site keeps
+            nothing about you.
+          </>
         ) : (
           "Packs on this machine, as they are."
         )}{" "}
         {refused ? (
-          <>
-            Packs marked “needs opt-in” are OpenStreetMap's, under the share-alike ODbL: set <code>data.share_alike</code> to use them.
-          </>
+          library.state.mode === "static" ? (
+            <>
+              Packs marked “needs opt-in” are OpenStreetMap's, under the share-alike ODbL: this site doesn't publish them. With placewise
+              itself, set <code>data.share_alike</code> to use them.
+            </>
+          ) : (
+            <>
+              Packs marked “needs opt-in” are OpenStreetMap's, under the share-alike ODbL: set <code>data.share_alike</code> to use them.
+            </>
+          )
         ) : null}
       </p>
       {table(main)}

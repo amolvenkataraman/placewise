@@ -14,12 +14,21 @@ from placewise.service.server.validation import ApiError
 # MapLibre runs its workers from blob: URLs and draws images from data: and blob: URLs. Beyond its own
 # server the page may reach only the imagery hosts, and does only once the user turns imagery on.
 _IMAGERY = " ".join(f"https://{host}" for host in const.SANDBOX_IMAGERY_HOSTS)
-PAGE_CSP = (
-    "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; child-src blob:; "
-    f"img-src 'self' data: blob: {_IMAGERY}; style-src 'self' 'unsafe-inline'; "
-    f"connect-src 'self' {_IMAGERY}; "
-    "frame-ancestors 'none'"
-)
+
+
+def page_csp(connect=()):
+    """The page's Content-Security-Policy; `connect`: origins it may also read from (a public
+    Sandbox's packs on another host, placewise.tools.sandbox_site)."""
+    extra = "".join(f" {origin}" for origin in connect)
+    return (
+        "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self' blob:; child-src blob:; "
+        f"img-src 'self' data: blob: {_IMAGERY}; style-src 'self' 'unsafe-inline'; "
+        f"connect-src 'self'{extra} {_IMAGERY}; "
+        "frame-ancestors 'none'"
+    )
+
+
+PAGE_CSP = page_csp()
 _TYPES = {
     ".js": "text/javascript",
     ".mjs": "text/javascript",

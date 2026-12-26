@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { HELD_LIMIT, pageEngine } from "../src/engine.ts";
+import { HELD_LIMIT, NO_ENGINE, pageEngine } from "../src/engine.ts";
 
 const tick = () => new Promise((resolve) => setImmediate(resolve));
 const settle = async () => {
@@ -80,4 +80,31 @@ test("packs that change while the fresh worker opens keep the old one", async (t
   assert.equal(made.length, 2);
   assert.ok(made[1].stopped && !made[0].stopped);
   assert.equal(await engine.lookup(1, 2), "lookup by 0");
+});
+
+test("without a server behind the page, a worker that can't start leaves no engine, and asks no /v1", async () => {
+  globalThis.Worker = class {
+    constructor() {
+      setImmediate(() => this.onmessage({ data: { id: 0, error: "no WebAssembly" } }));
+    }
+    terminate() {}
+  };
+  const asked = [];
+  const fetched = globalThis.fetch;
+  globalThis.fetch = async (url) => (asked.push(String(url)), new Response("{}"));
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    const engine = pageEngine("wasm-only");
+    assert.equal(await engine.started, "none");
+    await assert.rejects(engine.lookup(1, 2), { message: NO_ENGINE });
+    await assert.rejects(engine.suggest("Kyiv"), { message: NO_ENGINE });
+    assert.deepEqual(await engine.tileLayers(), []);
+    assert.deepEqual(asked, []);
+    // with a server, the same failure falls back to its /v1
+    assert.equal(await pageEngine(null).started, "http");
+  } finally {
+    globalThis.fetch = fetched;
+    console.warn = warn;
+  }
 });

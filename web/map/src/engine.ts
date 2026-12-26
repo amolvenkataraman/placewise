@@ -2,14 +2,15 @@
 // Worker (engine.worker.ts), reading the packs `placewise sandbox` serves with HTTP Range
 // requests: lookups, search, names and the map's vector tiles. If it can't start (an old browser),
 // or with ?engine=http, the server's /v1 API answers lookups instead (the Python engine), and the
-// map has no tiles.
+// map has no tiles. A page without a server (the public Sandbox, mode "wasm-only") has no fallback:
+// its engine is "none" then, and every question fails with a reason.
 
 import type {
   Area, AreaResult, Entity, EntityOptions, FindOptions, LookupOptions, PackInfo, PlaceNames, Result, TileLayer, TileOptions,
 } from "placewise";
 
 export interface PageEngine {
-  /** Which engine answers: "wasm", "http", or "starting". */
+  /** Which engine answers: "wasm", "http", "none" (no wasm and no server), or "starting". */
   readonly kind: string;
   /** The worker's time on the last call of each op, in ms (the rest of a call's time is waiting). */
   readonly lastMs: Record<string, number>;
@@ -39,6 +40,14 @@ async function http<T>(path: string): Promise<T> {
   if (!response.ok) throw new Error(`placewise: ${path.split("?")[0]} answered ${response.status}`);
   return (await response.json()) as T;
 }
+
+/** Why a page without a server can't answer when the wasm engine didn't start. */
+export const NO_ENGINE = "this browser didn't start the wasm engine, and this site has no server to answer instead";
+
+const noEngine = {
+  lookup: (): Promise<Result> => Promise.reject(new Error(NO_ENGINE)),
+  find: (): Promise<Entity[]> => Promise.reject(new Error(NO_ENGINE)),
+};
 
 const httpEngine = {
   lookup: (lat: number, lon: number, options: LookupOptions = {}) => {
@@ -113,8 +122,11 @@ class EngineWorker {
   }
 }
 
-/** The engine for this page: `mode` "wasm" (default) or "http". */
+/** The engine for this page: `mode` "wasm" (default), "http", or "wasm-only" (no server behind the
+ * page: nothing falls back to /v1). */
 export function pageEngine(mode: string | null): PageEngine {
+  const fallback = mode === "wasm-only" ? noEngine : httpEngine;
+  const fallbackKind = mode === "wasm-only" ? "none" : "http";
   const state = { kind: "starting" };
   const lastMs: Record<string, number> = {};
   const totalMs: Record<string, number> = {};
@@ -164,8 +176,8 @@ export function pageEngine(mode: string | null): PageEngine {
     } catch (error) {
       failed = String(error);
     }
-    if (failed) console.warn("placewise: the wasm engine didn't start; the server's /v1 answers instead:", failed);
-    return (state.kind = failed ? "http" : "wasm");
+    if (failed) console.warn(`placewise: the wasm engine didn't start; ${fallback === noEngine ? "nothing" : "the server's /v1"} answers instead:`, failed);
+    return (state.kind = failed ? fallbackKind : "wasm");
   })();
   const call = <T>(op: string, args: unknown[], signal?: AbortSignal): Promise<T> => worker!.call<T>(op, args, signal);
   const wasm = async () => (await started) === "wasm";
@@ -188,14 +200,14 @@ export function pageEngine(mode: string | null): PageEngine {
       packs = args;
       await call("setPacks", args);
     },
-    lookup: async (lat, lon, options) => ((await wasm()) ? call("lookup", [lat, lon, options]) : httpEngine.lookup(lat, lon, options)),
+    lookup: async (lat, lon, options) => ((await wasm()) ? call("lookup", [lat, lon, options]) : fallback.lookup(lat, lon, options)),
     lookupArea: async (area, options) => {
       if (!(await wasm())) throw new Error("area lookups need the wasm engine");
       return call("lookupArea", [area, options]);
     },
-    find: async (query, options) => ((await wasm()) ? call("find", [query, options]) : httpEngine.find(query, options)),
+    find: async (query, options) => ((await wasm()) ? call("find", [query, options]) : fallback.find(query, options)),
     suggest: async (query, options) =>
-      (await wasm()) ? call("suggest", [query, options]) : httpEngine.find(query, { ...options, prefix: true }),
+      (await wasm()) ? call("suggest", [query, options]) : fallback.find(query, { ...options, prefix: true }),
     get: async (id, options) => ((await wasm()) ? call<Entity>("get", [id, options]).catch(() => null) : null),
     names: async (layer, row, languages) => ((await wasm()) ? call("names", [layer, row, languages]) : null),
     tileLayers: async (zooms) => ((await wasm()) ? call("tileLayers", [zooms ?? false]) : []),

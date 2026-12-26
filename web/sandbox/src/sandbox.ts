@@ -16,7 +16,7 @@
 import * as maplibregl from "maplibre-gl";
 import type { Result } from "placewise";
 
-import { type SandboxState, getState } from "./api";
+import { STATIC, type SandboxState, getState } from "./api";
 import { kindOf, showCard } from "./card";
 import { layerActions } from "./layerpanel";
 import { imageryActions } from "./imagerypanel";
@@ -64,7 +64,8 @@ import { setupTour } from "./tour";
 
 const $ = <T extends HTMLElement>(selector: string) => document.querySelector<T>(selector)!;
 const params = new URLSearchParams(location.search);
-const engine = pageEngine(params.get("engine"));
+// the public build has no server: no /v1 to fall back to
+const engine = pageEngine(STATIC ? "wasm-only" : params.get("engine"));
 const drawer = $("#drawer");
 
 /** What the page measures (UC4, docs/use-cases.md), read by scripts/uc4.mjs and the tests. */
@@ -188,7 +189,6 @@ async function main() {
   (window as unknown as { __map: maplibregl.Map }).__map = map;
   map.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
   map.addControl(new maplibregl.ScaleControl(), "bottom-left");
-  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: "Data: placewise packs" }), "bottom-left");
   const marker = new maplibregl.Marker({ color: "#d9581a" });
 
   // --- the packs ---------------------------------------------------------------------------------
@@ -205,8 +205,9 @@ async function main() {
     }
   };
   const state = await getState().catch(
-    (): SandboxState => ({ mode: "local", started: true, release: null, error: null, packs: {} }),
+    (): SandboxState => ({ mode: STATIC ? "static" : "local", started: true, release: null, error: null, packs: {} }),
   );
+  map.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: credit(state) }), "bottom-left");
   let answeredCountry: string[] = []; // the country of the open answer: its pack is wanted at any zoom
   const ctx: Context = {
     engine,
@@ -932,7 +933,11 @@ async function main() {
   metrics.engine = await engine.started;
   if (metrics.engine !== "wasm") {
     noticeState.set({ firstPaint: false });
-    toast("The map can't be drawn: this browser didn't start the wasm engine. The server still answers lookups.");
+    toast(
+      STATIC
+        ? "The map can't be drawn: this browser didn't start the wasm engine, and this site has no server to answer instead."
+        : "The map can't be drawn: this browser didn't start the wasm engine. The server still answers lookups.",
+    );
   }
   wish();
   await library.begin().catch((error) => toast(String(error instanceof Error ? error.message : error)));
@@ -965,6 +970,18 @@ async function main() {
       flyToBox(box, true);
     } else if (route.pin) void openPin(route);
   }
+}
+
+/** The map's credit line. A public site links the credits and licences of every source it serves
+ * (ATTRIBUTION.md, written beside the page), and credits OpenStreetMap when it serves a share-alike
+ * pack (docs/share-alike.md: a public site that answers from one owes that credit). */
+function credit(state: SandboxState): string {
+  if (state.mode !== "static") return "Data: placewise packs";
+  const shareAlike = Object.entries(state.packs).some(([name, s]) => s.state === "ready" && name.endsWith("-sa"));
+  const osm = shareAlike
+    ? ' · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a>, ODbL'
+    : "";
+  return `Data: <a href="/ATTRIBUTION.md" target="_blank" rel="noopener">placewise packs: sources and licences</a>${osm}`;
 }
 
 void main();

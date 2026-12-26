@@ -5,13 +5,21 @@ countries and a disputed area between them) and the test register
     uv run python web/sandbox/e2e/serve.py [--port 8772]
     uv run python web/sandbox/e2e/serve.py --release DIR [--port 0]
 
+    uv run python web/sandbox/e2e/serve.py --static DIR [--port 0]
+
 With --release the packs are a release on a local web server, fetched as a real one is: the page
 asks first, then loads each country's own pack with the map. DIR holds the cache, and what the test
 does to the downloads: a file `hold-<pack>` there makes that pack's answer wait, `break-<pack>`
 makes it fail, until the test deletes the file.
+
+With --static the same release is a public Sandbox (placewise.tools.sandbox_site) over the page's
+public build (web/sandbox/dist/static, `pnpm build:static`), served as Cloudflare would by
+web/deploy/cloudflare/scripts/serve.mjs, whose request counts go to DIR/counts.json when it stops.
 """
 
 import argparse
+import os
+import shutil
 import sys
 import tempfile
 import time
@@ -151,7 +159,18 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--port", default="8772")
     parser.add_argument("--release", type=Path, metavar="DIR")
+    parser.add_argument("--static", type=Path, metavar="DIR")
     args = parser.parse_args()
+    if args.static:
+        from placewise.tools.sandbox_site import build_site
+
+        write_release(args.static / VERSION)
+        site = args.static / "site"
+        build_site([args.static / VERSION], site, web=ROOT / "web/sandbox/dist/static", decisions=REGISTER)
+        serve_js = ROOT / "web/deploy/cloudflare/scripts/serve.mjs"
+        node = shutil.which("node") or "node"
+        command = [node, str(serve_js), "--site", str(site), "--port", args.port]
+        os.execv(node, [*command, "--count", str(args.static / "counts.json")])
     serve = ["sandbox", "--port", args.port, "--decisions", str(REGISTER)]
     if args.release:
         tempfile.tempdir = str(args.release)  # the cache goes there, not beside the user's own
