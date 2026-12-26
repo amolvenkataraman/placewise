@@ -180,7 +180,12 @@ allow it. Apple's imagery can't be drawn by another map library.
   made, so a cold start can be measured as often as a warm one. Each says how much first. Both are
   for a Sandbox that fetches its packs; packs given with `--packs` or `--data-dir` are yours, and
   never deleted;
-- **Sources**: each source's licence, the day it was retrieved, and the packs that use it;
+- **Sources**: each source's licence, the day its data is of, the day it is due for review, and the
+  packs that use it. A downloaded source's day is the day it was retrieved, not the day its
+  publisher last changed it; placewise's own datasets are not downloaded, and theirs is the day of
+  their last change in placewise-data. The review day comes from how often the source publishes;
+  one past it is marked overdue (placewise-data's
+  [stale-data policy](https://github.com/amolvenkataraman/placewise-data/blob/main/docs/stale-data.md));
 - **Trace**: how the last answer was found, step by step.
 
 ![How deep each country goes, and the country table](images/sandbox-coverage.png)

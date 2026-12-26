@@ -124,7 +124,9 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   projection, so a link or a reload shows the same; a right-click chooses among the areas under the
   pointer; names can be in any locale or a list of languages; the map can be a globe; settings
   reset one by one or all at once; and every pack can be fetched, or removed to measure a cold start,
-  at once ([docs/sandbox.md](docs/sandbox.md)).
+  at once. Each source shows the day its data is of (retrieved, or for placewise's own data last
+  edited) and the day it is due for review, which a data release is held to
+  ([docs/sandbox.md](docs/sandbox.md)).
 - **HTTP.** `Client` has every method a `Geocoder` has; the server gains `/v1/lookup_area` and
   `/v1/parse`, and `near`, `altitude_m` and `languages` on lookups.
 - The same answers, bit for bit, on every platform ([docs/determinism.md](docs/determinism.md)).

@@ -37,7 +37,32 @@ export interface Report {
   countries: Record<string, CountryReport>;
   views: Record<string, Record<string, Pick<CountryReport, "population" | "depth" | "shares"> | null>>;
   languages: Record<string, number>;
-  sources: Record<string, { retrieved: string | null; packs: string[] }>;
+  sources: Record<string, SourceDates>;
+}
+
+/** A source's dates in the report (packbuild.freshness). Reports made before review dates have only
+ * `retrieved` and `packs`. */
+export interface SourceDates {
+  /** the day its newest input was downloaded, not the day its publisher made it; null for placewise's
+   * own data, which nobody downloads */
+  retrieved: string | null;
+  /** placewise's own data: the day of its last change in placewise-data */
+  edited?: string | null;
+  /** the day a maintainer last checked the upstream and found nothing newer */
+  reviewed?: string;
+  /** how often the upstream publishes, as its research record says: daily, annual, irregular, unknown … */
+  updates?: string;
+  /** the day it is due for a look for newer data; null with no date to count from */
+  review_by?: string | null;
+  packs: string[];
+}
+
+/** The day a source's data is of and what that day is (downloaded or edited), and whether it is past
+ * its review day on `today` (YYYY-MM-DD). */
+export function sourceDay(s: SourceDates | undefined, today: string): { day: string | null; kind: "retrieved" | "edited" | null; overdue: boolean } {
+  const kind = s?.retrieved ? "retrieved" : s?.edited ? "edited" : null;
+  const day = kind ? (s![kind] ?? null) : null;
+  return { day, kind, overdue: !!s?.review_by && s.review_by < today };
 }
 
 export async function loadReport(): Promise<Report | null> {

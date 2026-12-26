@@ -7,7 +7,7 @@ import { BASE, type DataHost, type DataState, VIEWS, dataActions, dataHost, data
 import { licenceLabel, viewName } from "@/inspector";
 import { useStore } from "@/lib/store";
 import { drawerState } from "@/pagestate";
-import { type CountryReport, DEPTHS, METRICS, type Report, percent, underView } from "@/report";
+import { type CountryReport, DEPTHS, METRICS, type Report, percent, sourceDay, underView } from "@/report";
 
 const SHARES: [string, string][] = [
   ["admin1", "States, provinces"], ["admin2", "Counties, districts"], ["admin3", "Municipalities, wards"], ["locality", "City or town"],
@@ -373,27 +373,32 @@ function Sources({ host }: { host: DataHost }) {
   const known = { ...host.library.sources, ...host.ctx.sources };
   const ids = new Set([...Object.keys(report?.sources ?? {}), ...Object.keys(known)]);
   if (!ids.size) return <p className="muted">No sources are listed.</p>;
+  const today = new Date().toISOString().slice(0, 10);
   const rows = [...ids]
-    .map((id) => ({ id, info: known[id], seen: report?.sources[id] }))
-    .sort((a, b) => (b.seen?.retrieved ?? "").localeCompare(a.seen?.retrieved ?? "") || (a.info?.name ?? a.id).localeCompare(b.info?.name ?? b.id));
-  const dates = rows.map((r) => r.seen?.retrieved).filter((d): d is string => !!d).sort();
+    .map((id) => ({ id, info: known[id], seen: report?.sources[id], when: sourceDay(report?.sources[id], today) }))
+    .sort((a, b) => (b.when.day ?? "").localeCompare(a.when.day ?? "") || (a.info?.name ?? a.id).localeCompare(b.info?.name ?? b.id));
+  const dates = rows.filter((r) => r.when.kind === "retrieved").map((r) => r.when.day!).sort();
+  const reviews = rows.some((r) => r.seen?.review_by !== undefined);
   return (
     <>
       <p className="muted">
         {dates.length
-          ? `Retrieved between ${dates[0]} and ${dates[dates.length - 1]}: the day each was downloaded for this release, not the day it was last edited.`
+          ? `Retrieved between ${dates[0]} and ${dates[dates.length - 1]}: the day each was downloaded for this release, not the day its publisher last changed it. `
           : ""}
+        {rows.some((r) => r.when.kind === "edited") ? "placewise's own datasets are not downloaded: theirs is the day they were last edited in placewise-data. " : ""}
+        {reviews ? "Review by: the day we look for newer data, from how often each source publishes." : ""}
       </p>
       <table className="list" id="source-table">
         <thead>
           <tr>
             <th scope="col">Source</th>
-            <th scope="col">Retrieved</th>
+            <th scope="col">Data of</th>
+            {reviews ? <th scope="col">Review by</th> : null}
             <th scope="col">Used by</th>
           </tr>
         </thead>
         <tbody>
-          {rows.map(({ id, info, seen }) => (
+          {rows.map(({ id, info, seen, when }) => (
             <tr key={id}>
               <th scope="row">
                 {info ? (
@@ -407,7 +412,16 @@ function Sources({ host }: { host: DataHost }) {
                   <code>{id}</code>
                 )}
               </th>
-              <td className="num">{seen?.retrieved ?? "unknown"}</td>
+              <td className="num">
+                {when.day ?? "unknown"}
+                {when.kind ? <span className="muted"> {when.kind}</span> : null}
+              </td>
+              {reviews ? (
+                <td className="num" title={seen?.updates ? `It publishes: ${seen.updates}${seen.reviewed ? `; last reviewed ${seen.reviewed}` : ""}` : undefined}>
+                  {seen?.review_by ?? "unknown"}
+                  {when.overdue ? <span className="straddle"> overdue</span> : null}
+                </td>
+              ) : null}
               <td title={(seen?.packs ?? []).join(", ")}>{seen ? `${seen.packs.length} pack${seen.packs.length === 1 ? "" : "s"}` : ""}</td>
             </tr>
           ))}

@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 
-import { METRICS, steps, underView } from "../src/report.ts";
+import { METRICS, sourceDay, steps, underView } from "../src/report.ts";
 
 const country = (depth, postal, city) => ({ name: "X", depth, shares: { postal }, names: { city }, gaps: [], languages: [], extras: [] });
 const report = {
@@ -31,4 +31,15 @@ test("levels only a share-alike pack answers don't count until opted in to", () 
   assert.equal(underView(r, "RU", "de_facto").depth, 1);
   assert.deepEqual(underView(r, "RU", "de_facto").shares, { admin1: 1, postal: 0.9 });
   assert.equal(underView(r, "RU", "de_facto", true).depth, 3);
+});
+
+test("a source's day says whether it was downloaded or edited, and whether its review is overdue", () => {
+  const geonames = { retrieved: "2026-12-16", updates: "daily", review_by: "2027-03-16", packs: ["world"] };
+  assert.deepEqual(sourceDay(geonames, "2027-03-16"), { day: "2026-12-16", kind: "retrieved", overdue: false });
+  assert.equal(sourceDay(geonames, "2027-03-17").overdue, true);
+  const own = { retrieved: null, edited: "2026-12-20", updates: "curated", review_by: "2027-12-20", packs: ["world"] };
+  assert.deepEqual(sourceDay(own, "2027-01-01"), { day: "2026-12-20", kind: "edited", overdue: false });
+  const older = { retrieved: "2026-12-16", packs: ["world"] }; // a report made before review dates
+  assert.deepEqual(sourceDay(older, "2030-01-01"), { day: "2026-12-16", kind: "retrieved", overdue: false });
+  assert.deepEqual(sourceDay(undefined, "2027-01-01"), { day: null, kind: null, overdue: false });
 });
