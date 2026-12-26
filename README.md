@@ -139,6 +139,13 @@ rest.
 
 ## Coverage
 
+**Coming next (preview, not released yet):** with official town borders, 11 European countries turn
+light green, and Japan and Iceland dark blue. The colours are estimates until that data is released.
+
+<a href="https://github.com/amolvenkataraman/placewise-data#readme"><img src="https://raw.githubusercontent.com/amolvenkataraman/placewise-data/main/coverage/map-preview.svg" alt="Preview map, not released: with the new official borders and parks, 11 European countries are light green, Japan and Iceland dark blue"></a>
+
+**Today**, with the newest measured data:
+
 <table>
 <tr>
 <th>placewise</th>
