@@ -126,7 +126,9 @@ Upgrading: read [Breaking changes](#breaking-changes) below, and
   reset one by one or all at once; and every pack can be fetched, or removed to measure a cold start,
   at once. Each source shows the day its data is of (retrieved, or for placewise's own data last
   edited) and the day it is due for review, which a data release is held to
-  ([docs/sandbox.md](docs/sandbox.md)).
+  ([docs/sandbox.md](docs/sandbox.md)). Its public build needs no server: a release's packs
+  as files and ranges, ready for Cloudflare's Workers Paid plan, with the cost and threat model in
+  [docs/deploy-cloudflare.md](docs/deploy-cloudflare.md).
 - **HTTP.** `Client` has every method a `Geocoder` has; the server gains `/v1/lookup_area` and
   `/v1/parse`, and `near`, `altitude_m` and `languages` on lookups.
 - The same answers, bit for bit, on every platform ([docs/determinism.md](docs/determinism.md)).

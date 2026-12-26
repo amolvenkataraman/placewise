@@ -16,7 +16,9 @@ API](python-api.md) on one page and [getting data](data.md).
 - [data-policy.md](data-policy.md): which releases a client reads, how often data changes, what an
   update downloads, and retired ids
 - [self-hosting.md](self-hosting.md): the HTTP server: keys, TLS, mirrors
-- [sandbox.md](sandbox.md): a local map of the data and what it answers
+- [sandbox.md](sandbox.md): a local map of the data and what it answers;
+  [deploy-cloudflare.md](deploy-cloudflare.md): the same map as a public site, its cost and threat
+  model
 
 **What it answers**
 

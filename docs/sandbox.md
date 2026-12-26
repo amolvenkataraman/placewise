@@ -6,7 +6,9 @@ district, ask what placewise answers at any point under every worldview and in a
 two worldviews side by side, and see what the data covers and what it lacks.
 
 It runs on your machine only. `placewise sandbox` serves it on a loopback address (127.0.0.1 or
-`::1`) and refuses any other. There is no hosted copy.
+`::1`) and refuses any other. A public copy needs no server of placewise's at all: the page's
+public build reads a release's packs as files, by range ([deploy-cloudflare.md](deploy-cloudflare.md)).
+Nothing is hosted yet.
 
 ```sh
 placewise sandbox [--port 8771] [--open] [--packs DIR ...] [--decisions DIR] [--coverage FILE]
@@ -340,10 +342,17 @@ and says how to make it. `mise run sandbox` does all of it
 ([CONTRIBUTING.md](../CONTRIBUTING.md#the-sandbox)). `pnpm dev` in `web/sandbox` runs Vite against a
 running `placewise sandbox`.
 
+`pnpm build:static` in `web/sandbox` makes the public build in `web/sandbox/dist/static/`: the same
+page with no server behind it, which reads static files and fetches and deletes nothing.
+`python -m placewise.tools.sandbox_site` writes the data files it reads, and `web/deploy/cloudflare`
+puts both on Cloudflare ([deploy-cloudflare.md](deploy-cloudflare.md)).
+
 ## Tests
 
 `pnpm smoke` in `web/sandbox` runs the browser tests over synthetic packs, and `pnpm test` the
-page's unit tests (in `web/map`, the map's); CI's `web` job runs all three. With `SANDBOX_URL=http://127.0.0.1:8771` the smoke test
+page's unit tests (in `web/map`, the map's; in `web/deploy/cloudflare`, the public site's Worker);
+CI's `web` job runs them all. The smoke tests include the public build (`e2e/static.spec.ts`), so
+run `pnpm build:static` first. `pnpm requests [URL]` counts what a scripted visit reads. With `SANDBOX_URL=http://127.0.0.1:8771` the smoke test
 runs against a Sandbox you started over real packs.
 
 CI's `sandbox-quicklinks` job clicks all 62 places of the Places tab and checks the page's answer

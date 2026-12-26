@@ -24,11 +24,12 @@ If a module doesn't fit any folder's purpose below, the map is wrong: change thi
 | `sources/`, `attribution.py` | The source registry (`sources/*.json`, one file per purpose listing sources per region) and the attribution made from it | build code |
 | `service/` | Network access: `service/server/` (HTTP API), `service/local.py` (cached local service), `service/client.py` (over `transport.py`), `service/sandbox/` (the Sandbox map's loopback server: its web build, pack files with HTTP Range, the API) | lookup logic |
 | `cli/` | The `placewise` command, one module per command group | logic the library lacks |
-| `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to; the same for `geo`'s maths (`tools/geodiff/`); what still blocks a release, such as a difference nobody approved (`tools/release.py`) | anything the library itself uses |
+| `tools/` | Developer tools run with `python -m`: the golden corpus and its diff (`tools/golden/`), which every change to the engine is held to; the same for `geo`'s maths (`tools/geodiff/`); what still blocks a release, such as a difference nobody approved (`tools/release.py`); a public Sandbox's data files (`tools/sandbox_site.py`) | anything the library itself uses |
 
 Outside the package: `web/` is the pnpm workspace of the browser side (`web/core`, the npm package
 `placewise`, docs/wasm.md; `web/sandbox`, the Sandbox, whose Vite build lands in
-`service/sandbox/web/`); `packbuild/` turns public datasets into packs (`packbuild/planner/` decides
+`service/sandbox/web/`; `web/deploy/cloudflare`, the public Sandbox's Worker and deploy scripts,
+docs/deploy-cloudflare.md); `packbuild/` turns public datasets into packs (`packbuild/planner/` decides
 which data goes in which pack, docs/pack-planning.md; `packbuild/sources/<region>/` loaders, one
 builder per pack beside them, `packbuild/pack3/` the schema-3 converter and `index-v3.json`, release
 tooling); `tests/` mirrors `src/`; `scripts/` holds the checks CI runs; `docs/` holds specs and
